@@ -25,6 +25,8 @@ func _ready() -> void:
 		img.generate_mipmaps()
 		textures.append(ImageTexture.create_from_image(img))
 	grid = WorldGrid.new(meta.colliders)
+	var b: Dictionary = meta.box
+	grid.bounds = Rect2(b.x0, b.z0, float(b.x1) - float(b.x0), float(b.z1) - float(b.z0))
 	_build_environment()
 	_build_meshes()
 	_build_sprites()
