@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bowhunter</title>
+<link rel="icon" href="data:," />
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1d261c; font-family: ui-monospace, Menlo, monospace; color: #f1ead8; user-select: none; }
+  #app, canvas { position: fixed; inset: 0; display: block; cursor: none; }
+  #hud { position: fixed; left: 18px; top: 16px; pointer-events: none; }
+  #hpwrap { width: 220px; height: 14px; background: rgba(0,0,0,.45); border: 2px solid rgba(241,234,216,.6); }
+  #hp { height: 100%; width: 100%; background: linear-gradient(90deg, #8a1010, #d33a2a); transition: width .12s; }
+  #label { font-size: 11px; letter-spacing: 2px; margin-bottom: 6px; opacity: .8; }
+  #score { position: fixed; right: 18px; top: 16px; text-align: right; font-size: 13px; letter-spacing: 1.5px; line-height: 1.6; pointer-events: none; text-shadow: 0 1px 2px #000; }
+  #score b { color: #ffcf7a; font-weight: 700; }
+  #cross { position: fixed; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; pointer-events: none; z-index: 5; }
+  #cross circle { fill: none; }
+  #flash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 40%, rgba(140,0,0,.75) 100%); opacity: 0; transition: opacity .25s; }
+  #pops { position: fixed; left: 50%; top: 28%; transform: translateX(-50%); pointer-events: none; text-align: center; }
+  .pop { font-size: 30px; font-weight: 900; letter-spacing: 6px; color: #ff3b2a; text-shadow: 0 2px 0 #000, 0 0 18px rgba(255,40,20,.6); animation: pop 1.3s ease-out forwards; }
+  .pop.small { font-size: 18px; color: #ffcf7a; text-shadow: 0 2px 0 #000; }
+  @keyframes pop { 0% { transform: scale(1.8); opacity: 0 } 12% { transform: scale(1); opacity: 1 } 70% { opacity: 1 } 100% { transform: translateY(-40px); opacity: 0 } }
+  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(12,16,11,.72); z-index: 10; cursor: pointer; text-align: center; }
+  .overlay h1 { font-size: 64px; letter-spacing: 14px; margin: 0 0 8px; color: #e9dcc0; text-shadow: 0 4px 0 #5a1010; }
+  .overlay p { margin: 4px; opacity: .85; font-size: 14px; letter-spacing: 1px; }
+  .overlay .go { margin-top: 26px; font-size: 18px; letter-spacing: 4px; color: #ffcf7a; animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .35 } }
+  #dead { display: none; }
+  #dead h1 { color: #c0221a; text-shadow: 0 4px 0 #000; }
+  #hint { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); font-size: 11px; letter-spacing: 1.5px; opacity: .55; pointer-events: none; }
+</style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="flash"></div>
+  <div id="hud"><div id="label">HUNTER</div><div id="hpwrap"><div id="hp"></div></div></div>
+  <div id="score"></div>
+  <div id="pops"></div>
+  <div id="hint">WASD move · SHIFT sprint · hold LMB draw · release fire · full draw = max velocity</div>
+  <svg id="cross" viewBox="0 0 46 46">
+    <circle cx="23" cy="23" r="17" stroke="rgba(255,255,255,.25)" stroke-width="2" />
+    <circle id="ring" cx="23" cy="23" r="17" stroke="#fff" stroke-width="3" stroke-dasharray="106.8" stroke-dashoffset="106.8" transform="rotate(-90 23 23)" />
+    <circle id="dot" cx="23" cy="23" r="2.2" fill="#fff" />
+  </svg>
+  <div id="start" class="overlay">
+    <h1>BOWHUNTER</h1>
+    <p>Dense woods. Deer to hunt. The dead walk.</p>
+    <p>WASD move &middot; SHIFT sprint &middot; hold LMB to draw &middot; release to loose</p>
+    <p>Full draw = max velocity: dismemberment, pinning, head pops</p>
+    <div class="go">CLICK TO HUNT</div>
+  </div>
+  <div id="dead" class="overlay">
+    <h1>YOU DIED</h1>
+    <p id="deadstats"></p>
+    <div class="go">PRESS R TO RESTART</div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

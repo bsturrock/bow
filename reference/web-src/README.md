@@ -1,16 +1,13 @@
-# Web game asset source (reference only)
+# Web game source (reference only)
 
-A read-only copy of the modules in the Three.js web game (repo `bowhunter`, branch `feedback-1`,
-commit c38cfcf) that build the game's meshes: buildings, props, the Hallowmere kit and map pieces,
-terrain and trees, the hunter and zombie models, weapons, arrows and the machines. It's here so the
-port can see how each asset is put together. The web repo has no git remote.
+A read-only copy of the whole Three.js web game (repo `bowhunter`, branch `feedback-1`,
+commit c38cfcf): every tracked file, including gameplay (`main`, `entities`, `perks`, `upgrades`,
+`bench`, `buffs`, `quest`, `inventory`, `interact`, `nav`, `physics`, `gore`, `audio`, `voice`,
+`debug`), the design docs under `docs/`, and the old prototype under `archive/v1-hunting/`.
+The web repo has no git remote, so this is how the port sees it.
 
 - Nothing here runs from this repo. `reference/.gdignore` keeps Godot from scanning it.
-- The layout mirrors the web repo's `src/`, so relative imports read the same.
-- Gameplay-only modules were left out: `main`, `entities`, `gore`, `audio`, `voice`, `debug`,
-  `interact`, `inventory`, `quest`, `perks`, `upgrades`, `bench`, `buffs`, `nav`, `physics`.
-  Imports that point at them (`sfx`, `physics`, `PERKS`, `hallowmereQuest`, `setNameStyle`, ...)
-  are game hooks, not geometry.
+- The layout mirrors the web repo, so relative imports read the same.
 - These files are a snapshot. If the web game changes, copy them over again and note the commit here.
 
 ## Conventions shared by the builders
