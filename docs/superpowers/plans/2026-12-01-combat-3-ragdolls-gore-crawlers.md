@@ -55,12 +55,15 @@ corpse hits, head bursts, severs and pins; `Combat.roll` is the dice, so tests c
 
 ### Task 2: Death into ragdolls, hits on bodies, pins
 
-- [ ] Tests: a kill turns the zombie into a ragdoll that keeps its momentum and its arrows; arrows
+- [x] Tests: a kill turns the zombie into a ragdoll that keeps its momentum and its arrows; arrows
   hit ragdoll parts, shove them and stick; a head kill with power > 0.5 bursts the head (HEADSHOT);
   a strong limb kill can sever it; a shot with power > 0.85 pins the body to a wall behind it
   (PINNED) and pulling the arrow out drops it; machete kills sometimes take the head or an arm.
-- [ ] Implement (`Zombie.die`, `Combat` corpse rules, `Corpses.ray`, Arrows rec ownership by part).
-- [ ] Commit.
+- [x] Implement (`Zombie.die`, `Combat` corpse rules, `Corpses.ray`, Arrows rec ownership by part).
+- [x] Commit.
+  Notes: flesh hits are `{ target: Zombie | Ragdoll, part, mesh, point, normal }` (`Combat.ray_flesh`);
+  `Combat.arrow_hit` returns stick | pierce | pass | pinned. Pins drag the part's back face to the
+  wall, then fix it with a PinJoint3D. Slow motion follows the web (a fifth speed, eases back 3/s).
 
 ### Task 3: Gore
 

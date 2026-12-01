@@ -24,7 +24,8 @@ var horde: Horde
 var zombies: Array:             # alive and dead, until the bodies sink (Horde owns them)
 	get:
 		return horde.zombies
-var slow_t := 0.0               # slow motion (the hunter's death)
+var slow_t := 0.0               # slow motion left (the hunter's death, a pin, a big shot)
+var time_scale := 1.0
 var wheel_t := 0.0
 var fire_pressed := false
 var script_input := {}          # scripted demo overrides (shots mode)
@@ -46,8 +47,10 @@ func _ready() -> void:
 		arrows.use_model(nk.mesh, nk.material_override)
 	arrows.floor_surface = slice.floor_surface
 	arrows.bounds = slice.grid.bounds
-	arrows.flesh_ray = func(p0: Vector3, p1: Vector3, ig: Array) -> Dictionary: return Combat.ray_zombies(zombies, p0, p1, ig)
-	arrows.on_flesh = _on_arrow_flesh
+	arrows.flesh_ray = func(p0: Vector3, p1: Vector3, ig: Array) -> Dictionary:
+		return Combat.ray_flesh(zombies, corpses, p0, p1, ig)
+	arrows.on_flesh = combat.arrow_hit
+	combat.grid = slice.grid
 	add_child(arrows)
 	physics = PhysicsWorld.new()
 	add_child(physics)
@@ -113,11 +116,6 @@ func spawn_zombie(variant: String, at: Vector3, base_hp: float, rising := true) 
 	return horde.spawn_at(variant, at, base_hp, rising, player.pos)
 
 
-func _on_arrow_flesh(a: Dictionary, z: Zombie, part: String, dir: Vector3) -> String:
-	cam.shake = minf(1.2, cam.shake + 0.12 + 0.22 * float(a.power))
-	return combat.arrow_hit(a, z, part, dir)
-
-
 ## A zombie's blow lands: knocked back, shake, red flash; at 0 hp he goes down.
 func hurt_player(dmg: float, src: Zombie) -> void:
 	if not player.alive:
@@ -126,7 +124,7 @@ func hurt_player(dmg: float, src: Zombie) -> void:
 	cam.shake = minf(1.2, cam.shake + 0.45)
 	hud.flash()
 	if died:
-		slow_t = 1.2
+		slow_t = maxf(slow_t, 1.2)
 		var s := combat.stats
 		var rounds := horde.round - (1 if horde.state == "active" else 0)
 		hud.dead_stats = "survived %d wave%s · %d kills · %d headshots · %d points earned" % [
@@ -165,9 +163,13 @@ func _input_state() -> Dictionary:
 
 func _process(delta: float) -> void:
 	var dt := minf(delta, 0.05)
+	# web slowmo: a fifth speed while it lasts, then easing back
 	if slow_t > 0.0:
-		slow_t -= dt
-		dt *= 0.35
+		slow_t = maxf(0.0, slow_t - dt)
+		time_scale = 0.2
+	else:
+		time_scale = minf(1.0, time_scale + dt * 3.0)
+	dt *= time_scale
 	wheel_t -= dt
 	var mouse := get_viewport().get_mouse_position()
 	if scripted:
@@ -210,8 +212,8 @@ func _process(delta: float) -> void:
 ## Where the cursor aims: the zombie part under it, else a torso within 38 px (aim assist), else the
 ## aim plane.
 func _aim(mouse: Vector2) -> Vector3:
-	var hit := Combat.under_cursor(mouse, zombies, cam)
-	if not hit.is_empty() and (hit.zombie as Zombie).alive:
+	var hit := Combat.under_cursor(mouse, zombies, cam, corpses)
+	if not hit.is_empty():
 		return hit.point
 	var z := Combat.assist(mouse, zombies, cam)
 	if z:
@@ -238,6 +240,10 @@ func _drain_combat() -> void:
 				hud.popup(e.text)
 			else:
 				hud.popup(e.text, false, Hud.GOLD)
+		elif e.kind == "shake":
+			cam.shake = minf(1.2, cam.shake + float(e.amount))
+		elif e.kind == "slowmo":
+			slow_t = maxf(slow_t, float(e.t))
 	combat.events.clear()
 
 

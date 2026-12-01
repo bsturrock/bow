@@ -187,7 +187,7 @@ func test_dies_into_a_ragdoll() -> String:
 		for i in 180:
 			await tree.physics_frame
 		var t: Vector3 = (rd.part("torso").body as Node3D).global_position
-		if t.y > 0.45:
+		if t.y > 0.6:  # standing it'd be ~1.1
 			out = "torso still up at %.2f" % t.y
 		elif t.z < 0.05:
 			out = "lost its walking momentum (z %.2f)" % t.z

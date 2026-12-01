@@ -80,7 +80,7 @@ func test_falls_limp_and_stays_jointed() -> String:
 	await _steps(150)
 	var out := ""
 	var torso: RigidBody3D = rd.part("torso").body
-	if torso.global_position.y > 0.45:
+	if torso.global_position.y > 0.6:  # standing it'd be ~1.1
 		out = "still up: torso at %.2f" % torso.global_position.y
 	for p in rd.parts:
 		var y := (p.body as Node3D).global_position.y

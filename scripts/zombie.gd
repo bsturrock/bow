@@ -92,6 +92,7 @@ var duty := 0.62
 var last_drop := 0.0
 # death
 var corpses: Corpses            # where its ragdoll goes when it dies (Horde sets it)
+var corpse: Ragdoll             # its body once it's down
 var defs_by := {}               # part name -> rig def (size, mass, cone, twist, flags)
 var off := {}                   # part name -> true once it has come off (severed or destroyed)
 
@@ -300,7 +301,8 @@ func die(_dir: Vector3, _power: float) -> Ragdoll:
 	atk = -1.0
 	pos.y = maxf(pos.y, 0.0)  # never make ragdoll bodies under the ground plane
 	_sync()
-	return _ragdoll(_subtree("torso"), Vector3(vel.x, 0, vel.z))
+	corpse = _ragdoll(_subtree("torso"), Vector3(vel.x, 0, vel.z))
+	return corpse
 
 
 ## `root` and every part below it that is still attached, parent first.

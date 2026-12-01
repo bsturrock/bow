@@ -2,10 +2,11 @@ class_name Arrows
 extends Node3D
 ## Arrows in flight, stuck in the world, and on their way back to the quiver (web arrows.js).
 ## Flight: light gravity until the shot's range, then it bleeds speed and drops out of the air.
-## Hits zombies (`flesh_ray` finds the part, `on_flesh` deals the damage; the arrow then rides in
-## that part), the world grid (stone and rock bounce, the rest takes the arrow) or the ground.
-## Stuck arrows wobble, glint, and fly back to the hip when the hunter walks over them; one in a
-## zombie can only be pulled out once it's dead, and goes when the body sinks.
+## Hits zombies and bodies (`flesh_ray` finds the part, `on_flesh` deals the damage; the arrow then
+## rides in that part, flies on, or carries the body to a wall and pins it there), the world grid
+## (stone and rock bounce, the rest takes the arrow) or the ground. Stuck arrows wobble, glint, and fly
+## back to the hip when the hunter walks over them; one in a zombie can only be pulled out once it's
+## dead, and goes when the body sinks; pulling a pinning arrow out of the wall drops the body.
 
 const GRAVITY := 4.5            # light: flat-ish trajectory
 const MAX_STUCK := 240
@@ -35,7 +36,7 @@ var arrow_mat: Material
 var trail_mesh: ArrayMesh
 var trail_mat: Material
 var flying: Array = []          # { node, trail, pos, vel, power, dmg, range, pierce, ignore, age, travel, bounces, recoverable }
-var stuck: Array = []           # { node, at (where it went in), recoverable, live, riding? (in a body part) }
+var stuck: Array = []           # { node, at, recoverable, live, riding? (in a body part), pin? { ragdoll, id } }
 var collecting: Array = []      # { node, t, from }
 var wobbles: Array = []         # { node, q, t }
 var glints: MultiMeshInstance3D
@@ -43,9 +44,10 @@ var glint_mat: ShaderMaterial
 var glint_t := 0.0
 var bounds := Rect2(-64, -64, 128, 128)
 var floor_surface: Callable = func(_p: Vector3) -> String: return "earth"
-## func(p0, p1, ignore: Array) -> { zombie, part, t, point, normal } or {} (Combat.ray_zombies)
+## func(p0, p1, ignore: Array) -> { target (Zombie | Ragdoll), part, mesh, t, point, normal } or {}
+## (Combat.ray_flesh)
 var flesh_ray: Callable
-## func(arrow, zombie, part, dir) -> "stick" | "pierce" (Combat.arrow_hit)
+## func(arrow, hit, dir) -> "stick" | "pierce" | "pass" | "pinned" (Combat.arrow_hit)
 var on_flesh: Callable
 
 
@@ -136,8 +138,8 @@ func _orient(a: Dictionary) -> void:
 
 
 ## Advance arrows in flight. Returns what landed this frame:
-## [{ kind: "stick" | "bounce", surface: "wood" | "stone" | "metal" | "earth" | "flesh", point: Vector3,
-##    on: "world" | "ground" | "flesh", zombie?, part?, power }]
+## [{ kind: "stick" | "bounce" | "pierce" | "pass" | "pinned", surface: "wood" | "stone" | "metal" | "earth" |
+##    "flesh", point: Vector3, on: "world" | "ground" | "flesh", target?, part?, power }]
 func update(dt: float, grid: WorldGrid) -> Array:
 	var events: Array = []
 	for i in range(flying.size() - 1, -1, -1):
@@ -177,8 +179,7 @@ func update(dt: float, grid: WorldGrid) -> Array:
 		if flesh_ray.is_valid():
 			var fh: Dictionary = flesh_ray.call(p, nxt, a.ignore)
 			if not fh.is_empty() and (best.is_empty() or float(fh.t) * len < float(best.dist)):
-				best = { "kind": "flesh", "dist": float(fh.t) * len, "point": fh.point, "normal": fh.normal,
-					"zombie": fh.zombie, "part": fh.part }
+				best = { "kind": "flesh", "dist": float(fh.t) * len, "point": fh.point, "normal": fh.normal, "hit": fh }
 		if best.is_empty():
 			a.pos = nxt
 			a.travel += len
@@ -186,19 +187,22 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			continue
 
 		if best.kind == "flesh":
-			var z: Zombie = best.zombie
-			var res: String = on_flesh.call(a, z, best.part, dir) if on_flesh.is_valid() else "stick"
-			events.append({ "kind": "stick" if res == "stick" else "pierce", "surface": "flesh", "point": best.point,
-				"on": "flesh", "zombie": z, "part": best.part, "power": a.power })
-			if res == "pierce":
+			var hit: Dictionary = best.hit
+			var res: String = on_flesh.call(a, hit, dir) if on_flesh.is_valid() else "stick"
+			events.append({ "kind": res, "surface": "flesh", "point": best.point, "on": "flesh", "target": hit.target,
+				"part": hit.part, "power": a.power })
+			if res == "pierce" or res == "pass":
 				# straight through: on to whatever is behind, minus this body
-				a.ignore.append(z)
+				a.ignore.append(hit.target)
 				a.pos = best.point + dir * 0.02
-				a.vel = v * 0.9
+				a.vel = v * (0.9 if res == "pierce" else 0.55)
 				_orient(a)
 				continue
-			var m := z.meshes[z.parts.find(best.part)]
-			_stick_to(a, best.point, dir, 0.1 + 0.42 * float(a.power), m, z)
+			if res == "pinned":
+				var rec := _stick_to(a, a.pin_point, dir, 0.28)
+				rec.pin = a.pin
+			else:
+				_stick_to(a, best.point, dir, 0.1 + 0.42 * float(a.power), hit.mesh)
 			_kill(i, false)
 		elif best.kind == "rock" or best.kind == "stone":
 			a.bounces += 1
@@ -240,7 +244,7 @@ func _kill(i: int, remove_mesh: bool) -> void:
 
 
 ## Leave the arrow in the world (or in `part`, moving with it from now on) `depth` past `point`.
-func _stick_to(a: Dictionary, point: Vector3, dir: Vector3, depth: float, part: Node3D = null, z: Zombie = null) -> Dictionary:
+func _stick_to(a: Dictionary, point: Vector3, dir: Vector3, depth: float, part: Node3D = null) -> Dictionary:
 	var node: Node3D = a.node
 	node.position = point + dir * depth
 	node.quaternion = Quaternion(Vector3.BACK, dir)
@@ -248,7 +252,7 @@ func _stick_to(a: Dictionary, point: Vector3, dir: Vector3, depth: float, part: 
 	if part:
 		node.reparent(part, true)
 		rec.riding = true
-		rec.live = z != null and z.alive
+		rec.live = not host_still(node)
 	wobbles.append({ "node": node, "q": node.quaternion, "t": 0.0 })
 	stuck.append(rec)
 	if stuck.size() > MAX_STUCK:
@@ -263,6 +267,12 @@ func _stick_to(a: Dictionary, point: Vector3, dir: Vector3, depth: float, part: 
 			stuck[j].node.queue_free()
 		stuck.remove_at(j)
 	return rec
+
+
+static func _unpin(rec: Dictionary) -> void:
+	if rec.has("pin") and is_instance_valid(rec.pin.ragdoll):
+		(rec.pin.ragdoll as Ragdoll).unpin(int(rec.pin.id))
+	rec.erase("pin")
 
 
 ## The body an arrow rides in: the Zombie or Ragdoll above it in the tree (null in the world).
@@ -317,6 +327,7 @@ func update_pickup(dt: float, pl: Player) -> int:
 			continue
 		stuck.remove_at(i)
 		_forget_wobble(node)
+		_unpin(rec)
 		if node.get_parent() != self:
 			node.reparent(self, true)
 		collecting.append({ "node": node, "t": 0.0, "from": node.position })
@@ -359,6 +370,7 @@ func clear() -> void:
 		a.node.queue_free()
 		a.trail.queue_free()
 	for r in stuck:
+		_unpin(r)
 		if is_instance_valid(r.node):
 			r.node.queue_free()
 	for c in collecting:
