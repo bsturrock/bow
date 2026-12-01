@@ -139,14 +139,19 @@ The user's playtest feedback:
 - Hallowmere becomes **one big loop once its doors/gates are open**. Side paths and dead ends are fine.
 - The **church and crypt are roomier**. They felt cramped because of room shapes, not because of 1 m corridors.
 
-To settle with the user before designing (brainstorming had just started):
-- **Where the map is authored.**
-  - Option a: edit the web map (`src/maps/hallowmere*.js`, `src/maps/hm-kit.js`) and export the whole map through `exportslice.js`.
-  - Option b: author it natively in Godot, porting the kit's generators, and leave the web game frozen.
-  - New gameplay is supposed to go into Godot, but the whole low-poly building kit lives in JS today (copy in `reference/web-src/`).
-- **Gates.** Whether paid gates (spending points to open paths) stay as they are.
-- **Quest landmarks.** Which ones stay in the layout even with quests skipped: the bell tower, mill, crypt, the Reliquary, the shrines. Quests come back later, and the story is to end in the crypt tomb and the UFO in the lake.
-- **Scale.** At full map size, check the flow-field nav bounds, the dark-map texture (0.25 m texels over the map box), the occlusion cost and the draw calls.
+Settled with the user (2026-12-01, on the PC):
+- **The map is authored natively in Godot.** The kit's generators (`src/maps/hallowmere.js`, the
+  `hm-*.js` pieces, `hm-kit.js` and what they import) get ported to GDScript, and the web game stays
+  frozen. Read them in `reference/web-src/` (its README maps each file to what it builds).
+- **Gates stay as they are:** spending points opens paths.
+- **Landmarks:** the web layout's landmarks (the bell tower, mill, crypt, the Reliquary, the shrines)
+  are the starting point, but nothing is set in stone. Quests come back later, and the story is to
+  end in the crypt tomb and the UFO in the lake.
+
+Still open:
+- **Scale.** At full map size, check the flow-field nav bounds, the dark-map texture (0.25 m texels
+  over the map box), the occlusion cost and the draw calls (about 1,000 for the slice alone, see
+  the perf numbers above).
 
 ### 2. Weather and day/night (one atmosphere project)
 
