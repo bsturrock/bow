@@ -156,6 +156,18 @@ func dress(model: Node) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
+## What the ground is made of here: flagstones inside the church/crypt zones, earth elsewhere.
+func floor_surface(p: Vector3) -> String:
+	for id in meta.roofs:
+		var r: Dictionary = meta.roofs[id]
+		if r.kind != "zone":
+			continue
+		for rc in r.rects:
+			if p.x >= rc[0] and p.x < rc[1] and p.z >= rc[2] and p.z < rc[3]:
+				return "stone"
+	return "earth"
+
+
 # ------------------------------------------------------------------ per frame
 func update(dt: float, hunter_pos: Vector3) -> void:
 	t += dt

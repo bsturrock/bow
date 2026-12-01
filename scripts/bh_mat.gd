@@ -168,6 +168,15 @@ static func shader_for(info: Dictionary, vc: bool, uv: bool, recv: bool) -> Shad
 	return sh
 
 
+## A material description like the exporter's, from a few overrides (for things built in Godot).
+static func info(over: Dictionary) -> Dictionary:
+	var d := { "kind": "lambert", "color": "#ffffff", "emissive": "#000000", "emissiveIntensity": 0.0, "opacity": 1.0,
+		"transparent": false, "blend": "normal", "flat": true, "map": -1, "depthWrite": true, "depthTest": true,
+		"fog": true, "fade": "", "cut": "", "side": "front", "anim": "" }
+	d.merge(over, true)
+	return d
+
+
 static func make(info: Dictionary, vc: bool, uv: bool, recv: bool, textures: Array) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = shader_for(info, vc, uv, recv)

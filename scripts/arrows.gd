@@ -1,0 +1,305 @@
+class_name Arrows
+extends Node3D
+## Arrows in flight, stuck in the world, and on their way back to the quiver (web arrows.js).
+## Flight: light gravity until the shot's range, then it bleeds speed and drops out of the air.
+## Hits the world grid (stone and rock bounce, the rest takes the arrow) or the ground.
+## Stuck arrows wobble, glint, and fly back to the hip when the hunter walks over them.
+
+const GRAVITY := 4.5            # light: flat-ish trajectory
+const MAX_STUCK := 240
+const PICKUP_HEIGHT := 2.6      # arrows stuck higher than this (up a trunk) are out of reach
+const GLINT_SIZE := 0.34        # web points of size 1.2 at fov 32 ≈ a 0.34 m quad
+const GLINT_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
+uniform float opacity = 0.7;
+void vertex() {
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+}
+void fragment() {
+	float r = length(UV - 0.5) * 2.0;
+	// radial gradient: white core, warm halo, gone at the edge (web glintTexture)
+	vec4 g = r < 0.25 ? mix(vec4(1.0), vec4(1.0, 0.941, 0.745, 0.7), r / 0.25)
+		: mix(vec4(1.0, 0.941, 0.745, 0.7), vec4(1.0, 0.863, 0.549, 0.0), clamp((r - 0.25) / 0.75, 0.0, 1.0));
+	vec3 tint = vec3(1.0, 0.851, 0.541);
+	ALBEDO = g.rgb * tint;
+	ALPHA = g.a * opacity;
+}
+"""
+
+var arrow_mesh: Mesh
+var arrow_mat: Material
+var trail_mesh: ArrayMesh
+var trail_mat: Material
+var flying: Array = []          # { node, trail, pos, vel, power, dmg, range, age, travel, bounces, recoverable }
+var stuck: Array = []           # { node, recoverable, live }
+var collecting: Array = []      # { node, t, from }
+var wobbles: Array = []         # { node, q, t }
+var glints: MultiMeshInstance3D
+var glint_mat: ShaderMaterial
+var glint_t := 0.0
+var bounds := Rect2(-64, -64, 128, 128)
+var floor_surface: Callable = func(_p: Vector3) -> String: return "earth"
+
+
+func _init() -> void:
+	if not arrow_mesh:
+		var b := BoxMesh.new()
+		b.size = Vector3(0.03, 0.03, 0.97)
+		arrow_mesh = b
+	trail_mesh = _box(Vector3(0.035, 0.035, 1.0), Vector3(0, 0, -0.5))
+	if not trail_mat:
+		trail_mat = BhMat.make(BhMat.info({ "kind": "basic", "color": "#fff6e0", "opacity": 0.4, "transparent": true,
+			"depthWrite": false, "flat": false }), false, false, false, [])
+	glint_mat = ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = GLINT_SHADER
+	glint_mat.shader = sh
+	var quad := QuadMesh.new()
+	quad.size = Vector2(GLINT_SIZE, GLINT_SIZE)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = quad
+	mm.instance_count = MAX_STUCK
+	mm.visible_instance_count = 0
+	glints = MultiMeshInstance3D.new()
+	glints.multimesh = mm
+	glints.material_override = glint_mat
+	glints.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glints.custom_aabb = AABB(Vector3(-200, -10, -200), Vector3(400, 40, 400))
+	add_child(glints)
+
+
+## The arrow as the hunter's model has it (tip at the origin, shaft along -Z, slice material).
+func use_model(mesh: Mesh, mat: Material) -> void:
+	arrow_mesh = mesh
+	arrow_mat = mat
+
+
+static func _box(size: Vector3, offset: Vector3) -> ArrayMesh:
+	var b := BoxMesh.new()
+	b.size = size
+	var arrays := b.get_mesh_arrays()
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in v.size():
+		v[i] += offset
+	arrays[Mesh.ARRAY_VERTEX] = v
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m
+
+
+func _new_arrow_node() -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = arrow_mesh
+	if arrow_mat:
+		mi.material_override = arrow_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(mi)
+	return mi
+
+
+## shot: { speed (m/s), power (0-1), dmg, range (m before the arrow dives) }
+func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) -> Dictionary:
+	var trail := MeshInstance3D.new()
+	trail.mesh = trail_mesh
+	trail.material_override = trail_mat
+	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(trail)
+	var a := {
+		"node": _new_arrow_node(), "trail": trail, "pos": origin, "vel": dir.normalized() * float(shot.speed),
+		"power": float(shot.power), "dmg": float(shot.get("dmg", 0.0)), "range": float(shot.get("range", INF)),
+		"age": 0.0, "travel": 0.0, "bounces": 0, "recoverable": recoverable,
+	}
+	_orient(a)
+	flying.append(a)
+	return a
+
+
+func _orient(a: Dictionary) -> void:
+	var dir: Vector3 = a.vel.normalized()
+	var q := Quaternion(Vector3.BACK, dir)
+	var node: Node3D = a.node
+	node.position = a.pos
+	node.quaternion = q
+	var trail: Node3D = a.trail
+	trail.position = a.pos - dir * 0.85
+	trail.quaternion = q
+	trail.scale = Vector3(1, 1, maxf(0.01, minf(a.travel, 1.5 + 4.0 * a.power * a.power)))
+
+
+## Advance arrows in flight. Returns what landed this frame:
+## [{ kind: "stick" | "bounce", surface: "wood" | "stone" | "metal" | "earth", point: Vector3, on: "world" | "ground" }]
+func update(dt: float, grid: WorldGrid) -> Array:
+	var events: Array = []
+	for i in range(flying.size() - 1, -1, -1):
+		var a: Dictionary = flying[i]
+		a.age += dt
+		var p: Vector3 = a.pos
+		if a.age > 4.0 or p.x < bounds.position.x - 20.0 or p.x > bounds.end.x + 20.0 or p.z < bounds.position.y - 20.0 or p.z > bounds.end.y + 20.0:
+			_kill(i, true)
+			continue
+		var v: Vector3 = a.vel
+		if a.travel > a.range:
+			# out of steam: bleeds speed and drops out of the air
+			var k := exp(-dt * 1.6)
+			v.x *= k
+			v.z *= k
+			v.y -= GRAVITY * 6.0 * dt
+		else:
+			v.y -= GRAVITY * dt
+		a.vel = v
+		var stp := v * dt
+		var len := stp.length()
+		if len < 1e-6:
+			continue
+		var dir := stp / len
+		var nxt := p + stp
+
+		var best := {}
+		if grid:
+			var th := grid.ray_segment(p, nxt)
+			if not th.is_empty():
+				best = { "kind": th.collider.kind, "dist": th.t * len, "point": th.point, "normal": th.normal, "collider": th.collider }
+		if nxt.y <= 0.0:
+			var t := p.y / (p.y - nxt.y)
+			var d := t * len
+			if best.is_empty() or d < best.dist:
+				best = { "kind": "ground", "dist": d, "point": p + dir * d, "normal": Vector3.UP }
+		if best.is_empty():
+			a.pos = nxt
+			a.travel += len
+			_orient(a)
+			continue
+
+		if best.kind == "rock" or best.kind == "stone":
+			a.bounces += 1
+			var n: Vector3 = best.normal
+			v = (v - 2.0 * v.dot(n) * n) * 0.3
+			v.y += 2.0
+			a.vel = v
+			a.pos = best.point + n * 0.05
+			events.append({ "kind": "bounce", "surface": "stone", "point": best.point, "on": "world" })
+			if a.bounces > 2:
+				_kill(i, true)
+			else:
+				_orient(a)
+		else:
+			var ground: bool = best.kind == "ground"
+			var depth: float = 0.22 + 0.25 * a.power if ground else 0.16 + 0.22 * a.power
+			_stick_to(a, best.point, dir, depth)
+			var surf: String = floor_surface.call(best.point) if ground else grid.surface(best.collider)
+			events.append({ "kind": "stick", "surface": surf, "point": best.point, "on": "ground" if ground else "world" })
+			_kill(i, false)
+
+	for i in range(wobbles.size() - 1, -1, -1):
+		var w: Dictionary = wobbles[i]
+		w.t += dt
+		var k := maxf(0.0, 1.0 - w.t / 0.45)
+		var node: Node3D = w.node
+		node.quaternion = w.q * Quaternion(Vector3.RIGHT, sin(w.t * 70.0) * 0.09 * k)
+		if k <= 0.0:
+			wobbles.remove_at(i)
+	return events
+
+
+func _kill(i: int, remove_mesh: bool) -> void:
+	var a: Dictionary = flying[i]
+	a.trail.queue_free()
+	if remove_mesh:
+		a.node.queue_free()
+	flying.remove_at(i)
+
+
+func _stick_to(a: Dictionary, point: Vector3, dir: Vector3, depth: float) -> Dictionary:
+	var node: Node3D = a.node
+	node.position = point + dir * depth
+	node.quaternion = Quaternion(Vector3.BACK, dir)
+	wobbles.append({ "node": node, "q": node.quaternion, "t": 0.0 })
+	var rec := { "node": node, "recoverable": a.recoverable, "live": false }
+	stuck.append(rec)
+	if stuck.size() > MAX_STUCK:
+		# cull clutter first, never an arrow the hunter could still pick up
+		var j := 0
+		for k in stuck.size():
+			if not stuck[k].recoverable:
+				j = k
+				break
+		_forget_wobble(stuck[j].node)
+		stuck[j].node.queue_free()
+		stuck.remove_at(j)
+	return rec
+
+
+func _forget_wobble(node: Node3D) -> void:
+	for k in range(wobbles.size() - 1, -1, -1):
+		if wobbles[k].node == node:
+			wobbles.remove_at(k)
+
+
+## Walk over stuck arrows to pull them back into the quiver. Returns how many came back.
+func update_pickup(dt: float, pl: Player) -> int:
+	var space: int = int(pl.bow.quiver) - pl.ammo if pl.alive else 0
+	var reach: float = float(pl.bow.pickup)
+	var got := 0
+	for i in range(stuck.size() - 1, -1, -1):
+		var rec: Dictionary = stuck[i]
+		if not rec.recoverable or rec.live:
+			continue
+		var node: Node3D = rec.node
+		var p := node.position
+		if space <= 0 or p.y > PICKUP_HEIGHT:
+			continue
+		var dx := p.x - pl.pos.x
+		var dz := p.z - pl.pos.z
+		if dx * dx + dz * dz > reach * reach:
+			continue
+		stuck.remove_at(i)
+		_forget_wobble(node)
+		collecting.append({ "node": node, "t": 0.0, "from": p })
+		pl.ammo += 1
+		space -= 1
+		got += 1
+
+	# glints on every arrow still out there
+	var mm := glints.multimesh
+	var n := 0
+	for rec in stuck:
+		if not rec.recoverable or rec.live:
+			continue
+		var p: Vector3 = rec.node.position
+		if p.y > PICKUP_HEIGHT:
+			continue
+		mm.set_instance_transform(n, Transform3D(Basis.IDENTITY, p + Vector3(0, 0.12, 0)))
+		n += 1
+	mm.visible_instance_count = n
+	glint_t += dt
+	glint_mat.set_shader_parameter("opacity", (0.7 if pl.ammo < int(pl.bow.quiver) else 0.35) + 0.25 * sin(glint_t * 4.5))
+
+	# collected arrows zip to the hunter's hip
+	for i in range(collecting.size() - 1, -1, -1):
+		var c: Dictionary = collecting[i]
+		c.t += dt * 5.0
+		var k := minf(1.0, c.t)
+		var e := k * k
+		var node: Node3D = c.node
+		node.position = (c.from as Vector3).lerp(Vector3(pl.pos.x, 1.2, pl.pos.z), e)
+		node.scale = Vector3.ONE * (1.0 - 0.7 * e)
+		if k >= 1.0:
+			node.queue_free()
+			collecting.remove_at(i)
+	return got
+
+
+func clear() -> void:
+	for a in flying:
+		a.node.queue_free()
+		a.trail.queue_free()
+	for r in stuck:
+		r.node.queue_free()
+	for c in collecting:
+		c.node.queue_free()
+	flying.clear()
+	stuck.clear()
+	wobbles.clear()
+	collecting.clear()

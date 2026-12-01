@@ -3,7 +3,7 @@ extends SceneTree
 ## Loads every res://tests/test_*.gd, calls each method named test_*; a test fails by returning a
 ## non-empty String. Exit code = number of failures.
 
-func _init() -> void:
+func _initialize() -> void:
 	var filter := ""
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
@@ -18,6 +18,11 @@ func _init() -> void:
 	files.sort()
 	for f in files:
 		var script: GDScript = load("res://tests/" + f)
+		if script == null or not script.can_instantiate():
+			fails += 1
+			count += 1
+			print("FAIL ", f, " · does not compile")
+			continue
 		var inst: Object = script.new()
 		if inst.has_method("setup"):
 			inst.setup()
@@ -27,9 +32,9 @@ func _init() -> void:
 				continue
 			count += 1
 			var res = inst.call(name)
-			if res is String and res != "":
+			if not (res is String) or res != "":
 				fails += 1
-				print("FAIL ", f.get_basename(), ".", name, " · ", res)
+				print("FAIL ", f.get_basename(), ".", name, " · ", res if res is String else "crashed (see error above)")
 			else:
 				print("PASS ", f.get_basename(), ".", name)
 	print("%d/%d passed" % [count - fails, count])
