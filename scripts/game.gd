@@ -8,7 +8,10 @@ extends Node3D
 ## `-- --gore <dir>` stages a pin, a head burst, an arm off and a crawler, with close-ups;
 ## `-- --horde-perf` times 30 zombies on the hunter over 20 fresh ragdolls and quits.
 
-const START := Vector3(4, 0, 18)
+const START := Vector3(4, 0, 18)   # in the exported slice
+const HALLOWMERE := "res://assets/maps/hallowmere.json"
+## The demos and the perf run are staged in the exported slice; they use it unless --map says otherwise.
+const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--walls", "--debug", "--horde-perf"]
 const AIM_HEIGHT := 1.15
 
 var slice: Slice
@@ -42,10 +45,19 @@ var perf := {}                  # section -> ms this frame, smoothed (the debug 
 var frame_timer: FrameTimer     # physics / process ms per frame (the engine's own monitors are per-second peaks)
 var _frame_ms: Array = []       # the last second of frame times
 var _perf_t := 0.0
+var map_name := ""              # "hallowmere" (built in Godot) or "slice" (the web export)
+var builder: MapBuilder
+var gates: Gates
+var reached := { "S": true }    # areas the hunter has opened up
 
 
 func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	map_name = _pick_map(args)
 	slice = Slice.new()
+	if map_name == "hallowmere":
+		builder = MapBuilder.build(MapLayout.load_file(HALLOWMERE))
+		slice.use_map(builder)
 	add_child(slice)
 	var model := Slice.load_glb(Slice.DIR + "hunter.glb")
 	slice.dress(model)
@@ -73,7 +85,7 @@ func _ready() -> void:
 	combat.fx = fx
 	physics = PhysicsWorld.new()
 	add_child(physics)
-	physics.build(slice.meta.colliders, slice.meta.roofs)
+	physics.build(slice.world.colliders, slice.world.roofs)
 	corpses = Corpses.new()
 	corpses.world = physics
 	corpses.on_pool = func(x: float, z: float, r: float) -> void: gore.pool(x, z, r)
@@ -81,7 +93,15 @@ func _ready() -> void:
 	horde = Horde.new()
 	horde.corpses = corpses
 	add_child(horde)
-	horde.setup(slice.grid, slice.meta.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
+	if builder:
+		# before the horde builds nav: shut gates are walls to it
+		gates = Gates.new().setup(builder.gates, slice.grid)
+		add_child(gates)
+		gates.after_open = _gate_opened
+	horde.setup(slice.grid, slice.world.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
+	if gates:
+		gates.nav = horde.nav
+		slice.occlusion.rebuild_sight()  # shut doors stop the eye
 	bombs = Bombs.new()
 	bombs.combat = combat
 	bombs.arrows = arrows
@@ -91,19 +111,19 @@ func _ready() -> void:
 	add_child(bombs)
 	arrows.on_land = bombs.arm
 	player = Player.new()
-	player.pos = START
+	var start := START if not builder else Vector3(builder.layout.start.x, 0, builder.layout.start.y)
+	player.pos = start
 	cam = IsoCamera.new()
 	add_child(cam)
 	cam.make_current()
-	cam.snap(START)
-	aim_point = START + Vector3(0, AIM_HEIGHT, -4)
+	cam.snap(start)
+	aim_point = start + Vector3(0, AIM_HEIGHT, -4)
 	hud = Hud.new()
 	add_child(hud)
 	frame_timer = FrameTimer.new()
 	add_child(frame_timer)
 	_build_debug()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
-	var args := OS.get_cmdline_user_args()
 	var i := args.find("--shots")
 	if i >= 0:
 		_demo(args[i + 1] if i + 1 < args.size() else "res://compare/game")
@@ -131,6 +151,55 @@ func _ready() -> void:
 		var nz := int(args[i + 1]) if i + 1 < args.size() and args[i + 1].is_valid_int() else 30
 		var nb := int(args[i + 2]) if i + 2 < args.size() and args[i + 2].is_valid_int() else 20
 		_horde_perf(nz, nb)
+	i = args.find("--tour")
+	if i >= 0:
+		_tour(args[i + 1] if i + 1 < args.size() else "res://compare/tour")
+
+
+## `--map slice|hallowmere`; without it Hallowmere, except for the demos staged in the slice.
+static func _pick_map(args: PackedStringArray) -> String:
+	var i := args.find("--map")
+	if i >= 0 and i + 1 < args.size():
+		return args[i + 1]
+	for a: String in SLICE_RUNS:
+		if args.has(a):
+			return "slice"
+	return "hallowmere"
+
+
+## E: buy the gate in reach (web main.js pressE).
+func _press_e() -> void:
+	if not gates or not player.alive:
+		return
+	var g := gates.near(player.pos)
+	if g.is_empty():
+		return
+	if combat.points < int(g.cost):
+		hud.popup("NOT ENOUGH POINTS", false, Color("#c96a4a"))
+		return
+	combat.points -= gates.buy(g, combat.points)
+
+
+## A gate came down (bought, or from the debug panel): sight lines catch up, the arrows stuck in it
+## go back in the quiver, dust, and the name of whatever opened up.
+func _gate_opened(g: Dictionary) -> void:
+	slice.occlusion.rebuild_sight()
+	var c: Dictionary = g.collider
+	var mid := Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, 0.8, (float(c.min[1]) + float(c.max[1])) / 2.0)
+	for rec: Dictionary in arrows.stuck.duplicate():
+		var at: Vector3 = rec.at
+		if at.x > float(c.min[0]) - 1.2 and at.x < float(c.max[0]) + 1.2 and at.z > float(c.min[1]) - 1.2 and at.z < float(c.max[1]) + 1.2:
+			arrows.consume(rec.node)
+			if rec.recoverable:
+				player.ammo = mini(player.ammo + 1, int(player.bow.quiver))
+	fx.burst(mid, 70, { "colors": "dirt", "speed": 6.0, "up": 3.0, "size": [0.1, 0.3], "life": [0.6, 1.4], "grav": 8.0, "drag": 2.0, "spread": 1.4 })
+	cam.shake = minf(1.2, cam.shake + 0.5)
+	var fresh := ""
+	for k: String in g.between:
+		if not reached.has(k):
+			reached[k] = true
+			fresh = k
+	hud.popup(String(builder.layout.areas[fresh].name).to_upper() if fresh != "" else "PATH CLEARED", fresh != "", Hud.GOLD)
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -163,6 +232,8 @@ func _unhandled_input(e: InputEvent) -> void:
 				_set_explosive(not player.bow.explosive)
 			KEY_I:
 				_set_unlimited(not player.infinite_ammo)
+			KEY_E:
+				_press_e()
 			KEY_R:
 				if not player.alive:
 					get_tree().reload_current_scene()
@@ -283,6 +354,10 @@ func _process(delta: float) -> void:
 	hud.slots = player.slots.map(func(id: String) -> String: return Melee.WEAPONS[id].name if Melee.WEAPONS.has(id) else id.to_upper())
 	hud.slot = player.slot
 	hud.melee_hot = player.alive and player.weapon != "bow" and not Melee.targets(player.pos, player.facing, zombies, null, player.melee).is_empty()
+	if gates:
+		var g := gates.near(player.pos) if player.alive else {}
+		hud.prompt = "" if g.is_empty() else "E   %s   %d" % [String(g.name).to_upper(), int(g.cost)]
+		hud.prompt_ok = g.is_empty() or combat.points >= int(g.cost)
 	hud.update(dt, player, cam, aim_point, mouse)
 	_lap("hud", t1)
 	_perf_frame(delta)
@@ -301,6 +376,10 @@ func _build_debug() -> void:
 	for v: String in Zombie.VARIANTS:
 		debug.action(v.capitalize(), _dbg_spawn.bind(v))
 	debug.action("Crawler", _dbg_crawler)
+	if gates:
+		debug.heading("MAP")
+		debug.action("Open all gates", func() -> void: gates.open_all())
+		debug.action("+5000 points", func() -> void: combat.points += 5000)
 	debug.heading("WAVES")
 	debug.action("Skip wave", _dbg_skip_wave)
 	debug.action("Kill all", _dbg_kill_all)
@@ -532,6 +611,49 @@ func _walls_demo(dir: String) -> void:
 				low.append(id)
 		print("%s at %s: lowered %s, trees faded %d" % [sp[0], player.pos, low, slice.occlusion.tree_fade.size()])
 		await _shot(out, sp[0])
+	get_tree().quit()
+
+
+## `-- --tour <dir>`: the built map with its gates shut, then every gate open and a shot from each
+## area in ring order, and quit.
+func _tour(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.god = true
+	script_target = player.pos + Vector3(-2, 0, -3)
+	await _secs(0.8)
+	await _frames(30)  # shader compiles
+	await _shot(out, "0_start_gates_shut")
+	if not builder:
+		get_tree().quit()
+		return
+	# buy the barricade the way a player does: walk up, E (not enough points first)
+	player.pos = Vector3(2, 0, 38.6)
+	cam.snap(player.pos)
+	_press_e()
+	var g: Dictionary = gates.list[0]
+	print("barricade with 0 points: open %s" % g.open)
+	combat.points = 1000
+	await _frames(2)
+	print("prompt: '%s' (affordable %s)" % [hud.prompt, hud.prompt_ok])
+	_press_e()
+	print("barricade with 1000 points: open %s, %d points left" % [g.open, combat.points])
+	await _secs(1.0)
+	await _shot(out, "0_barricade_bought")
+	gates.open_all()
+	var n := 1
+	for key: String in ["S", "V", "I", "G", "C", "L", "M", "O"]:
+		var p: Vector2 = builder.homes[key]
+		player.pos = Vector3(p.x, 0, p.y)
+		cam.snap(player.pos)
+		script_target = player.pos + Vector3(-2, 0, -3)
+		await _secs(0.8)
+		await _frames(20)
+		print("%s at %s" % [key, player.pos])
+		await _shot(out, "%d_%s" % [n, String(builder.layout.areas[key].short).to_lower()])
+		n += 1
 	get_tree().quit()
 
 

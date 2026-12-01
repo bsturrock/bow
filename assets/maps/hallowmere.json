@@ -37,7 +37,7 @@
     "==#########SSSSSSSSSS###########",
     "==##############################"
   ],
-  "start": [2, 48],
+  "start": [2, 53],
   "areas": {
     "S": {"name": "Poacher's Camp", "short": "Camp", "color": "#c9a46c", "kind": "outdoor", "label": [0, 54]},
     "V": {"name": "Village Square", "short": "Village", "color": "#c9a77a", "kind": "outdoor", "label": [4, 30]},

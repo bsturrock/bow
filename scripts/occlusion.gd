@@ -93,6 +93,13 @@ func _build_sight() -> void:
 				sight[iz * sight_w + ix] = 1
 
 
+## The walls changed (a door opened): redo what stops the eye, and repaint.
+func rebuild_sight() -> void:
+	if grid:
+		_build_sight()
+	dirty = true
+
+
 ## Nothing that stops the eye between a and b (their own cells don't count: he stands by walls,
 ## and sample points sit close to them).
 func clear_line(a: Vector2, b: Vector2) -> bool:

@@ -8,7 +8,10 @@ extends Node3D
 const DIR := "res://assets/slice/"
 const DARK_TEXEL := 0.25
 
-var meta: Dictionary
+var meta: Dictionary            # the export: materials, rig, zombie, bow, globals (and its world)
+var world: Dictionary           # box, colliders, occluders, roofs, trees, spawns, lights: the export's or a built map's
+var built: MapBuilder           # a map built in Godot (use_map), else the exported slice
+var map_meshes: MapMeshes
 var textures: Array = []
 var grid: WorldGrid
 var mats := {}                 # "mat|vc|uv|recv" -> ShaderMaterial
@@ -25,6 +28,11 @@ var moon: DirectionalLight3D
 var t := 0.0
 
 
+## Play on a map built in Godot (MapBuilder) instead of the exported slice. Call before adding.
+func use_map(b: MapBuilder) -> void:
+	built = b
+
+
 func _ready() -> void:
 	meta = JSON.parse_string(FileAccess.get_file_as_string(DIR + "meta.json"))
 	for url in meta.textures:
@@ -33,13 +41,18 @@ func _ready() -> void:
 		img.load_png_from_buffer(raw)
 		img.generate_mipmaps()
 		textures.append(ImageTexture.create_from_image(img))
-	grid = WorldGrid.new(meta.colliders)
-	var b: Dictionary = meta.box
+	world = built.world() if built else meta
+	grid = WorldGrid.new(world.colliders)
+	var b: Dictionary = world.box
 	grid.bounds = Rect2(b.x0, b.z0, float(b.x1) - float(b.x0), float(b.z1) - float(b.z0))
 	_build_environment()
-	_build_meshes()
+	if built:
+		_build_map()
+	else:
+		_build_meshes()
 	_build_occlusion()
-	_build_sprites()
+	if not built:
+		_build_sprites()
 	_build_lights()
 
 
@@ -96,7 +109,7 @@ func material(mi: int, vc: bool, uv: bool, recv: bool, occl := "", own := "") ->
 
 func _roof(id: String) -> Dictionary:
 	if not roofs.has(id):
-		var r: Dictionary = meta.roofs[id]
+		var r: Dictionary = world.roofs[id]
 		roofs[id] = { "kind": r.kind, "h": float(r.get("h", 0.0)), "rects": r.rects, "nodes": [], "mats": [], "opacity": 1.0 }
 	return roofs[id]
 
@@ -143,9 +156,24 @@ func _build_meshes() -> void:
 				r.mats.append(m)
 
 
+## The greybox meshes of a built map: building pieces slice down with their occluder, roofs fade.
+func _build_map() -> void:
+	map_meshes = MapMeshes.build(built)
+	add_child(map_meshes.root)
+	occ_nodes = map_meshes.occ_nodes
+	occ_tops = map_meshes.occ_tops
+	for id: String in map_meshes.roof_nodes:
+		var rn: Dictionary = map_meshes.roof_nodes[id]
+		var r := _roof(id)
+		r.nodes.append(rn.node)
+		r.mats.append(rn.mat)
+	if map_meshes.lake_mat:
+		anim_mats.append([map_meshes.lake_mat, "lake"])
+
+
 func _build_occlusion() -> void:
-	occlusion = Occlusion.new().setup(meta.get("occluders", {}), meta.get("trees", []), grid, occ_tops)
-	var b: Dictionary = meta.box
+	occlusion = Occlusion.new().setup(world.get("occluders", {}), world.get("trees", []), grid, occ_tops)
+	var b: Dictionary = world.box
 	var w := ceili((float(b.x1) - float(b.x0)) / DARK_TEXEL)
 	var h := ceili((float(b.z1) - float(b.z0)) / DARK_TEXEL)
 	dark_img = Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
@@ -170,7 +198,7 @@ func _build_sprites() -> void:
 
 
 func _build_lights() -> void:
-	for l in meta.lights:
+	for l in world.lights:
 		var o := OmniLight3D.new()
 		o.position = Vector3(l.pos[0], l.pos[1], l.pos[2])
 		o.light_color = Color.html(l.color)
@@ -196,8 +224,16 @@ func dress(model: Node) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
-## What the ground is made of here: flagstones inside the church/crypt zones, earth elsewhere.
+## What the ground is made of here: flagstones inside the church/crypt zones, earth elsewhere (a built
+## map: the chapel's flags, grass in the orchard and the graveyard).
 func floor_surface(p: Vector3) -> String:
+	if built:
+		match built.layout.area_at(p.x, p.z):
+			"C":
+				return "stone"
+			"O", "G":
+				return "grass"
+		return "earth"
 	for id in meta.roofs:
 		var r: Dictionary = meta.roofs[id]
 		if r.kind != "zone":
@@ -220,7 +256,7 @@ func update(dt: float, hunter_pos: Vector3) -> void:
 			for n: GeometryInstance3D in occ_nodes[id]:
 				n.set_instance_shader_parameter("cut_h", c)
 	if occlusion.dirty:
-		occlusion.paint(dark_img, Vector2(float(meta.box.x0), float(meta.box.z0)), DARK_TEXEL)
+		occlusion.paint(dark_img, Vector2(float(world.box.x0), float(world.box.z0)), DARK_TEXEL)
 		dark_tex.update(dark_img)
 	for a in anim_mats:
 		var k := 0.0

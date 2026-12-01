@@ -56,6 +56,8 @@ var melee_hot := false          # a swing now would connect
 var flash_t := 9.0
 var dead_t := -1.0              # seconds since the hunter died (-1 alive)
 var dead_stats := ""
+var prompt := ""                # E and what it does here (a gate and its cost)
+var prompt_ok := true           # the points cover it
 
 
 func _init() -> void:
@@ -106,7 +108,7 @@ func _init() -> void:
 	add_child(canvas)
 
 	hint = Label.new()
-	hint.text = "WASD move · SHIFT sprint · LMB shoot / swing · RMB aim · 1 / 2 / Q / wheel switch · walk over arrows to pick them up · ` debug"
+	hint.text = "WASD move · SHIFT sprint · LMB shoot / swing · RMB aim · 1 / 2 / Q / wheel switch · walk over arrows to pick them up · E open a gate · ` debug"
 	hint.add_theme_font_override("font", font)
 	hint.add_theme_font_size_override("font_size", 11)
 	hint.add_theme_color_override("font_color", Color(INK, 0.45))
@@ -257,6 +259,8 @@ func _draw_hud() -> void:
 		var col: Color = p.color
 		col.a = f
 		_text(Vector2(vs.x * 0.5, vs.y * 0.28 + 36 * i - 18.0 * p.t), p.text, 30 if p.big else 18, col, true, HORIZONTAL_ALIGNMENT_CENTER, 4)
+	if prompt != "" and dead_t < 0.0:
+		_text(Vector2(vs.x * 0.5, vs.y - 70), prompt, 18, GOLD if prompt_ok else Color("#c96a4a"), true, HORIZONTAL_ALIGNMENT_CENTER, 4)
 	if dead_t >= 1.6:
 		_draw_dead(vs)
 		return
