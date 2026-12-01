@@ -48,6 +48,8 @@ func setup(d: Dictionary) -> MapLayout:
 		buildings[key] = b
 	for g: Dictionary in d.gates:
 		var gate := g.duplicate()
+		gate.id = int(g.id)          # JSON numbers load as floats
+		gate.cost = int(g.cost)
 		gate.at = Vector2(float(g.at[0]), float(g.at[1]))
 		gate.width = cell
 		gate.building = ""
