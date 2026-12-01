@@ -78,9 +78,16 @@ and sinks.
 
 ### Task 5: Combat — arrows, machete, hurting the hunter, death
 
-- [ ] Tests: body arrow 45 dmg, head ×2.6 (kills a 90 hp walker), limb ×0.55; arrow sticks to the part and stays with the zombie; after the kill the arrow can be picked up; machete 60 dmg to up to 2 zombies in a 1.1 rad arc within 2 m, not through walls; switching weapons takes 0.35 s; the hunter dies at 0 hp and can't act.
-- [ ] Implement: `Arrows` flesh hook (Horde ray query) + stick-to-part + live flag; `Player` slots (1 bow, 2 machete, Q/wheel switch), melee swing timing (0.72 s, hit at 0.42), `HunterRig` machete pose (web `meleePose`) and slung bow; `Game.hurt_player` (knockback 5, shake, red flash), death topple + "YOU DIED" + R restart; kill = points (hit 10 / kill 60 / head 100), popups (KILL, HEADSHOT), scripted fall + 6 s then sink; aim assist (cursor within 38 px of a torso snaps the aim point to it).
-- [ ] Commit.
+- [x] Tests: body arrow 45 dmg, head ×2.6 (kills a 90 hp walker), limb ×0.55; arrow sticks to the part and stays with the zombie; after the kill the arrow can be picked up; machete 60 dmg to up to 2 zombies in a 1.1 rad arc within 2 m, not through walls; switching weapons takes 0.35 s; the hunter dies at 0 hp and can't act.
+- [x] Implement: `Arrows` flesh hook (Horde ray query) + stick-to-part + live flag; `Player` slots (1 bow, 2 machete, Q/wheel switch), melee swing timing (0.72 s, hit at 0.42), `HunterRig` machete pose (web `meleePose`) and slung bow; `Game.hurt_player` (knockback 5, shake, red flash), death topple + "YOU DIED" + R restart; kill = points (hit 10 / kill 60 / head 100), popups (KILL, HEADSHOT), scripted fall + 6 s then sink; aim assist (cursor within 38 px of a torso snaps the aim point to it).
+- [x] Commit.
+
+Notes: rules live in `Combat` (damage multipliers, points, popups, melee strike, `ray_zombies`, aim assist /
+cursor-on-zombie) so Game stays wiring; `Melee` holds the weapon table and the reach/arc test. Bow `pierce`
+is honoured (the arrow goes on through, ignoring that body). Arrows in a zombie ride its part mesh and can be
+pulled out once it is dead, until the body sinks. The machete is in slot 2 from the start until pickups
+exist. Hunter death: topple about the feet + 1.2 s slow motion, YOU DIED after 1.6 s. `--combat <dir>`
+windowed demo: walkers, aimed headshot, machete cleanup, overrun.
 
 ### Task 6: Waves, HUD, playable
 

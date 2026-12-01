@@ -1,8 +1,9 @@
 class_name Player
 extends RefCounted
-## The hunter's control state (web entities.js Player.update / fire): movement with sprint and
-## stamina, hip fire vs. aimed shots, cooldown with a buffered click, health regen.
-## Pure logic: HunterRig poses from it, Game feeds it input.
+## The hunter's control state (web entities.js Player.update / fire / updateMelee): movement with
+## sprint and stamina, hip fire vs. aimed shots, cooldown with a buffered click, the machete in slot 2
+## (switching takes 0.35 s; a swing plants him and the blade connects partway through), getting hurt
+## and knocked back, health regen. Pure logic: HunterRig poses from it, Game feeds it input.
 
 const WALK := 2.5
 const SPRINT := 5.6
@@ -41,12 +42,35 @@ var fire_buffer := 0.0
 var trigger := false               # LMB held (the pose keeps the bow up)
 var ammo := 20
 var aim_point := Vector3.ZERO
-var events: Array = []             # this frame: "creak", "aim_lock", "pant", "nock", "twang", "dryfire"
+var events: Array = []             # this frame: "creak", "aim_lock", "pant", "nock", "twang", "dryfire", "swing"
+# weapons: slot 1 the bow, slot 2 the machete (in hand from the start until pickups exist)
+var slots := ["bow", "machete"]
+var slot := 0
+var last_slot := 1
+var weapon := "bow"
+var melee: Dictionary
+var switch_t := 0.0                # > 0 while the new weapon comes up
+var swing_t := -1.0                # 0..1 through a swing, -1 idle
+var swing_side := -1               # alternates forehand / backhand
+var hit_done := false
 
 
 func _init(b: Dictionary = {}) -> void:
 	bow = b if not b.is_empty() else Bow.create()
 	ammo = int(bow.quiver)
+	melee = Melee.create("machete")
+
+
+## Switch to slot i (0 bow, 1 melee); Q goes back to `last_slot`.
+func select(i: int) -> void:
+	if i == slot or i < 0 or i >= slots.size() or slots[i] == "" or not alive:
+		return
+	last_slot = slot
+	slot = i
+	weapon = slots[i]
+	switch_t = Melee.SWITCH_T
+	swing_t = -1.0
+	aim = 0.0
 
 
 ## input: move (Vector2, world x/z, length <= 1), sprint, fire_down, fire_pressed, aim_down, aim_point.
@@ -62,8 +86,11 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 	if bool(input.get("fire_pressed", false)) and alive:
 		fire_buffer = FIRE_BUFFER
 	aim_point = input.get("aim_point", aim_point)
+	if switch_t > 0.0:
+		switch_t = maxf(0.0, switch_t - dt)
+	var is_melee := weapon != "bow"
 
-	var aim_held: bool = bool(input.get("aim_down", false)) and alive
+	var aim_held: bool = bool(input.get("aim_down", false)) and alive and not is_melee and switch_t <= 0.0
 	var was := aim
 	aim = minf(1.0, aim + dt / float(bow.aimTime)) if aim_held else maxf(0.0, aim - dt * 4.0)
 	if aim_held and was == 0.0:
@@ -89,6 +116,8 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 			exhausted = false
 	var speed := SPRINT if sprinting else WALK * (0.85 if exhausted else 1.0)
 	speed *= 1.0 - (1.0 - float(bow.aimSlow)) * aim_hold
+	if swing_t >= 0.0:
+		speed *= 0.7  # planted for the swing
 	_move_toward(mv, speed, 4.5 if sprinting else 7.0, dt, grid)
 
 	# shot quality: tighter, longer and harder the more settled the aim; moving shakes it
@@ -111,7 +140,9 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 	last_hurt += dt
 	fire_buffer = maxf(0.0, fire_buffer - dt)
 	var shot := {}
-	if alive and cool <= 0.0 and (trigger or fire_buffer > 0.0):
+	if is_melee:
+		shot = _update_melee(dt)
+	elif alive and switch_t <= 0.0 and cool <= 0.0 and (trigger or fire_buffer > 0.0):
 		fire_buffer = 0.0
 		if ammo > 0:
 			shot = _fire()
@@ -123,6 +154,26 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 	if alive and last_hurt > 4.0 and hp < max_hp:
 		hp = minf(max_hp, hp + 5.0 * dt)
 	return shot
+
+
+## Click swings (holding keeps swinging); returns { strike: weapon } the frame the blade connects.
+func _update_melee(dt: float) -> Dictionary:
+	if alive and swing_t < 0.0 and switch_t <= 0.0 and (trigger or fire_buffer > 0.0):
+		fire_buffer = 0.0
+		swing_t = 0.0
+		swing_side = -swing_side
+		hit_done = false
+		events.append("swing")
+	if swing_t < 0.0:
+		return {}
+	swing_t += dt / float(melee.swing)
+	var out := {}
+	if not hit_done and swing_t >= float(melee.hitAt):
+		hit_done = true
+		out = { "strike": melee }
+	if swing_t >= 1.0:
+		swing_t = -1.0
+	return out
 
 
 func _move_toward(mv: Vector2, speed: float, accel: float, dt: float, grid: WorldGrid) -> void:
@@ -186,11 +237,20 @@ func reload() -> float:
 	return 1.0 - cool / cool_max if cool > 0.0 else 1.0
 
 
-func hurt(dmg: float) -> void:
+## Takes a blow from `from` (knocked back 5 m/s away from it). Returns true if it killed him.
+func hurt(dmg: float, from := Vector3.INF) -> bool:
 	if not alive:
-		return
+		return false
 	hp -= dmg
 	last_hurt = 0.0
+	if from != Vector3.INF:
+		var d := Vector3(pos.x - from.x, 0, pos.z - from.z)
+		if d.length() > 1e-4:
+			vel += d.normalized() * 5.0
 	if hp <= 0.0:
 		hp = 0.0
 		alive = false
+		swing_t = -1.0
+		aim = 0.0
+		return true
+	return false

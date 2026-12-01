@@ -2,8 +2,10 @@ class_name Arrows
 extends Node3D
 ## Arrows in flight, stuck in the world, and on their way back to the quiver (web arrows.js).
 ## Flight: light gravity until the shot's range, then it bleeds speed and drops out of the air.
-## Hits the world grid (stone and rock bounce, the rest takes the arrow) or the ground.
-## Stuck arrows wobble, glint, and fly back to the hip when the hunter walks over them.
+## Hits zombies (`flesh_ray` finds the part, `on_flesh` deals the damage; the arrow then rides in
+## that part), the world grid (stone and rock bounce, the rest takes the arrow) or the ground.
+## Stuck arrows wobble, glint, and fly back to the hip when the hunter walks over them; one in a
+## zombie can only be pulled out once it's dead, and goes when the body sinks.
 
 const GRAVITY := 4.5            # light: flat-ish trajectory
 const MAX_STUCK := 240
@@ -32,8 +34,8 @@ var arrow_mesh: Mesh
 var arrow_mat: Material
 var trail_mesh: ArrayMesh
 var trail_mat: Material
-var flying: Array = []          # { node, trail, pos, vel, power, dmg, range, age, travel, bounces, recoverable }
-var stuck: Array = []           # { node, at (where it went in), recoverable, live }
+var flying: Array = []          # { node, trail, pos, vel, power, dmg, range, pierce, ignore, age, travel, bounces, recoverable }
+var stuck: Array = []           # { node, at (where it went in), recoverable, live, zombie? }
 var collecting: Array = []      # { node, t, from }
 var wobbles: Array = []         # { node, q, t }
 var glints: MultiMeshInstance3D
@@ -41,6 +43,10 @@ var glint_mat: ShaderMaterial
 var glint_t := 0.0
 var bounds := Rect2(-64, -64, 128, 128)
 var floor_surface: Callable = func(_p: Vector3) -> String: return "earth"
+## func(p0, p1, ignore: Array) -> { zombie, part, t, point, normal } or {} (Combat.ray_zombies)
+var flesh_ray: Callable
+## func(arrow, zombie, part, dir) -> "stick" | "pierce" (Combat.arrow_hit)
+var on_flesh: Callable
 
 
 func _init() -> void:
@@ -110,7 +116,7 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 	var a := {
 		"node": _new_arrow_node(), "trail": trail, "pos": origin, "vel": dir.normalized() * float(shot.speed),
 		"power": float(shot.power), "dmg": float(shot.get("dmg", 0.0)), "range": float(shot.get("range", INF)),
-		"age": 0.0, "travel": 0.0, "bounces": 0, "recoverable": recoverable,
+		"pierce": int(shot.get("pierce", 0)), "ignore": [], "age": 0.0, "travel": 0.0, "bounces": 0, "recoverable": recoverable,
 	}
 	_orient(a)
 	flying.append(a)
@@ -130,7 +136,8 @@ func _orient(a: Dictionary) -> void:
 
 
 ## Advance arrows in flight. Returns what landed this frame:
-## [{ kind: "stick" | "bounce", surface: "wood" | "stone" | "metal" | "earth", point: Vector3, on: "world" | "ground" }]
+## [{ kind: "stick" | "bounce", surface: "wood" | "stone" | "metal" | "earth" | "flesh", point: Vector3,
+##    on: "world" | "ground" | "flesh", zombie?, part?, power }]
 func update(dt: float, grid: WorldGrid) -> Array:
 	var events: Array = []
 	for i in range(flying.size() - 1, -1, -1):
@@ -167,13 +174,33 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			var d := t * len
 			if best.is_empty() or d < best.dist:
 				best = { "kind": "ground", "dist": d, "point": p + dir * d, "normal": Vector3.UP }
+		if flesh_ray.is_valid():
+			var fh: Dictionary = flesh_ray.call(p, nxt, a.ignore)
+			if not fh.is_empty() and (best.is_empty() or float(fh.t) * len < float(best.dist)):
+				best = { "kind": "flesh", "dist": float(fh.t) * len, "point": fh.point, "normal": fh.normal,
+					"zombie": fh.zombie, "part": fh.part }
 		if best.is_empty():
 			a.pos = nxt
 			a.travel += len
 			_orient(a)
 			continue
 
-		if best.kind == "rock" or best.kind == "stone":
+		if best.kind == "flesh":
+			var z: Zombie = best.zombie
+			var res: String = on_flesh.call(a, z, best.part, dir) if on_flesh.is_valid() else "stick"
+			events.append({ "kind": "stick" if res == "stick" else "pierce", "surface": "flesh", "point": best.point,
+				"on": "flesh", "zombie": z, "part": best.part, "power": a.power })
+			if res == "pierce":
+				# straight through: on to whatever is behind, minus this body
+				a.ignore.append(z)
+				a.pos = best.point + dir * 0.02
+				a.vel = v * 0.9
+				_orient(a)
+				continue
+			var m := z.meshes[z.parts.find(best.part)]
+			_stick_to(a, best.point, dir, 0.1 + 0.42 * float(a.power), m, z)
+			_kill(i, false)
+		elif best.kind == "rock" or best.kind == "stone":
 			a.bounces += 1
 			var n: Vector3 = best.normal
 			v = (v - 2.0 * v.dot(n) * n) * 0.3
@@ -212,12 +239,17 @@ func _kill(i: int, remove_mesh: bool) -> void:
 	flying.remove_at(i)
 
 
-func _stick_to(a: Dictionary, point: Vector3, dir: Vector3, depth: float) -> Dictionary:
+## Leave the arrow in the world (or in `part`, moving with it from now on) `depth` past `point`.
+func _stick_to(a: Dictionary, point: Vector3, dir: Vector3, depth: float, part: Node3D = null, z: Zombie = null) -> Dictionary:
 	var node: Node3D = a.node
 	node.position = point + dir * depth
 	node.quaternion = Quaternion(Vector3.BACK, dir)
-	wobbles.append({ "node": node, "q": node.quaternion, "t": 0.0 })
 	var rec := { "node": node, "at": point, "recoverable": a.recoverable, "live": false }
+	if part:
+		node.reparent(part, true)
+		rec.zombie = z
+		rec.live = z.alive
+	wobbles.append({ "node": node, "q": node.quaternion, "t": 0.0 })
 	stuck.append(rec)
 	if stuck.size() > MAX_STUCK:
 		# cull clutter first, never an arrow the hunter could still pick up
@@ -226,8 +258,9 @@ func _stick_to(a: Dictionary, point: Vector3, dir: Vector3, depth: float) -> Dic
 			if not stuck[k].recoverable:
 				j = k
 				break
-		_forget_wobble(stuck[j].node)
-		stuck[j].node.queue_free()
+		if is_instance_valid(stuck[j].node):
+			_forget_wobble(stuck[j].node)
+			stuck[j].node.queue_free()
 		stuck.remove_at(j)
 	return rec
 
@@ -245,6 +278,16 @@ func update_pickup(dt: float, pl: Player) -> int:
 	var got := 0
 	for i in range(stuck.size() - 1, -1, -1):
 		var rec: Dictionary = stuck[i]
+		if rec.has("zombie"):
+			# riding in a zombie: gone with the body when it sinks, out of reach while it walks
+			if not is_instance_valid(rec.node) or not (rec.node as Node3D).is_inside_tree() or not is_instance_valid(rec.zombie):
+				stuck.remove_at(i)
+				continue
+			var zb: Zombie = rec.zombie
+			rec.live = zb.alive
+			rec.at = (rec.node as Node3D).global_position
+			if zb.pos.y < -0.05:
+				rec.live = true  # sinking into the ground
 		if not rec.recoverable or rec.live:
 			continue
 		var node: Node3D = rec.node
@@ -257,6 +300,8 @@ func update_pickup(dt: float, pl: Player) -> int:
 			continue
 		stuck.remove_at(i)
 		_forget_wobble(node)
+		if node.get_parent() != self:
+			node.reparent(self, true)
 		collecting.append({ "node": node, "t": 0.0, "from": node.position })
 		pl.ammo += 1
 		space -= 1
@@ -297,7 +342,8 @@ func clear() -> void:
 		a.node.queue_free()
 		a.trail.queue_free()
 	for r in stuck:
-		r.node.queue_free()
+		if is_instance_valid(r.node):
+			r.node.queue_free()
 	for c in collecting:
 		c.node.queue_free()
 	flying.clear()

@@ -1,7 +1,9 @@
 class_name Hud
 extends CanvasLayer
-## Minimal HUD (web index.html styles): health and stamina bars, arrow count, the crosshair with
-## spread brackets / lock pulse / reload ring, an aim vignette, popups and the key hint.
+## HUD (web index.html styles): health and stamina bars, points with +N pops, arrow count, weapon
+## slots, the crosshair (bow: spread brackets / lock pulse / reload ring; machete: a dot that goes
+## red when a swing would connect, ring tracking the swing), an aim vignette, the red hurt flash,
+## popups, the key hint and the YOU DIED screen.
 
 const INK := Color("#f1ead8")
 const GOLD := Color("#ffcf7a")
@@ -14,12 +16,23 @@ void fragment() {
 	COLOR = vec4(0.0, 0.0, 0.0, clamp((r / 1.4142 - 0.45) / 0.55, 0.0, 1.0) * 0.55 * amount);
 }
 """
+# web #flash: radial gradient, clear inside 40%, rgba(140,0,0,.75) at the corners
+const FLASH := """
+shader_type canvas_item;
+uniform float amount = 0.0;
+void fragment() {
+	float r = length((UV - 0.5) * 2.0) / 1.4142;
+	COLOR = vec4(0.549, 0.0, 0.0, clamp((r - 0.4) / 0.6, 0.0, 1.0) * 0.75 * amount);
+}
+"""
 
 var font: FontVariation
 var font_bold: FontVariation
+var font_title: FontVariation    # wide-spaced, for YOU DIED
 var canvas: Control
 var vignette: ColorRect
 var vignette_mat: ShaderMaterial
+var flash_mat: ShaderMaterial
 var hint: Label
 
 # state for drawing
@@ -31,6 +44,14 @@ var was_locked := false
 var lock_t := 9.0
 var t := 0.0
 var pops: Array = []            # { text, t, big, color }
+var points := 0
+var pt_pops: Array = []         # { n, t }
+var slots: Array = []           # weapon names, slot 1 first
+var slot := 0
+var melee_hot := false          # a swing now would connect
+var flash_t := 9.0
+var dead_t := -1.0              # seconds since the hunter died (-1 alive)
+var dead_stats := ""
 
 
 func _init() -> void:
@@ -45,6 +66,9 @@ func _init() -> void:
 	font_bold = FontVariation.new()
 	font_bold.base_font = sysb
 	font_bold.spacing_glyph = 1
+	font_title = FontVariation.new()
+	font_title.base_font = sysb
+	font_title.spacing_glyph = 12
 
 	vignette = ColorRect.new()
 	vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -55,6 +79,15 @@ func _init() -> void:
 	vignette_mat.shader = sh
 	vignette.material = vignette_mat
 	add_child(vignette)
+	var flash := ColorRect.new()
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash_mat = ShaderMaterial.new()
+	var fsh := Shader.new()
+	fsh.code = FLASH
+	flash_mat.shader = fsh
+	flash.material = flash_mat
+	add_child(flash)
 
 	canvas = Control.new()
 	canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -63,7 +96,7 @@ func _init() -> void:
 	add_child(canvas)
 
 	hint = Label.new()
-	hint.text = "WASD move · SHIFT sprint · LMB shoot · RMB aim · walk over arrows to pick them up"
+	hint.text = "WASD move · SHIFT sprint · LMB shoot / swing · RMB aim · 1 / 2 / Q / wheel switch · walk over arrows to pick them up"
 	hint.add_theme_font_override("font", font)
 	hint.add_theme_font_size_override("font_size", 11)
 	hint.add_theme_color_override("font_color", Color(INK, 0.45))
@@ -80,15 +113,37 @@ func popup(text: String, big := true, color := Color("#ff3b2a")) -> void:
 		pops.pop_front()
 
 
+## +N beside the points (web .ptpop).
+func add_points(n: int) -> void:
+	pt_pops.append({ "n": n, "t": 0.0 })
+	while pt_pops.size() > 5:
+		pt_pops.pop_front()
+
+
+## The red edge flash when the hunter takes a hit: full for 0.14 s, then a 0.25 s fade.
+func flash() -> void:
+	flash_t = 0.0
+
+
 func update(dt: float, player: Player, cam: Camera3D, aim_point: Vector3, mouse_pos: Vector2) -> void:
 	t += dt
 	pl = player
 	mouse = mouse_pos
 	lock_t += dt
+	flash_t += dt
+	flash_mat.set_shader_parameter("amount", 1.0 if flash_t < 0.14 else clampf(1.0 - (flash_t - 0.14) / 0.25, 0.0, 1.0))
+	if not pl.alive:
+		dead_t = 0.0 if dead_t < 0.0 else dead_t + dt
+	else:
+		dead_t = -1.0
 	for i in range(pops.size() - 1, -1, -1):
 		pops[i].t += dt
 		if pops[i].t > 1.3:
 			pops.remove_at(i)
+	for i in range(pt_pops.size() - 1, -1, -1):
+		pt_pops[i].t += dt
+		if pt_pops[i].t > 0.9:
+			pt_pops.remove_at(i)
 	# brackets sit where the shot can land: the spread cone's width at the cursor, in pixels
 	var d := maxf(2.5, Vector2(aim_point.x - pl.pos.x, aim_point.z - pl.pos.z).length())
 	var s0 := cam.unproject_position(aim_point)
@@ -146,15 +201,32 @@ func _draw_hud() -> void:
 		st_col.a = 1.0 if fmod(t, 0.5) < 0.25 else 0.35
 	st_col.a *= st_a
 	c.draw_rect(Rect2(st_r.position, Vector2(st_r.size.x * pl.stamina, st_r.size.y)), st_col)
+	# points, with +N rising beside them
+	var pts := str(points)
+	_text(Vector2(18, 92), pts, 30, GOLD, true, HORIZONTAL_ALIGNMENT_LEFT, 4)
+	var px := 18.0 + font_bold.get_string_size(pts, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 10.0
+	for pp in pt_pops:
+		var kp: float = pp.t / 0.9
+		var a := clampf(kp / 0.15, 0.0, 1.0) * (1.0 - kp)
+		_text(Vector2(px, 80 + 6 - 32.0 * kp), "+%d" % pp.n, 15, Color(1.0, 0.902, 0.659, a), true, HORIZONTAL_ALIGNMENT_LEFT, 3)
 	# arrows
 	var ammo_col := INK
 	if pl.ammo == 0:
 		ammo_col = Color("#ff5a44")
 	elif pl.ammo <= 5:
 		ammo_col = Color("#ffb347")
-	_text(Vector2(18, 92), "ARROWS", 10, Color(INK, 0.65))
-	_text(Vector2(80, 94), str(pl.ammo), 22, ammo_col, true)
-	_text(Vector2(84 + font_bold.get_string_size(str(pl.ammo), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, 93), "/ %d" % int(pl.bow.quiver), 14, Color(INK, 0.55))
+	_text(Vector2(18, 120), "ARROWS", 10, Color(INK, 0.65))
+	_text(Vector2(80, 122), str(pl.ammo), 22, ammo_col, true)
+	_text(Vector2(84 + font_bold.get_string_size(str(pl.ammo), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, 121), "/ %d" % int(pl.bow.quiver), 14, Color(INK, 0.55))
+	# weapon slots, bottom left
+	var vs0 := c.size
+	for i in slots.size():
+		var r := Rect2(16 + i * 92, vs0.y - 38 - 26, 86, 26)
+		var on := i == slot
+		c.draw_rect(r, Color(0.157, 0.11, 0.055, 0.6) if on else Color(0, 0, 0, 0.45))
+		c.draw_rect(r, GOLD if on else Color(INK, 0.18), false, 1.0)
+		_text(r.position + Vector2(7, 14), str(i + 1), 10, Color(INK, 0.7))
+		_text(r.position + Vector2(22, 17), str(slots[i]), 11, INK if on else Color(INK, 0.55))
 	# popups
 	var vs := c.size
 	for i in pops.size():
@@ -163,11 +235,37 @@ func _draw_hud() -> void:
 		var col: Color = p.color
 		col.a = f
 		_text(Vector2(vs.x * 0.5, vs.y * 0.28 + 36 * i - 18.0 * p.t), p.text, 30 if p.big else 18, col, true, HORIZONTAL_ALIGNMENT_CENTER, 4)
-	_draw_cross()
+	if dead_t >= 1.6:
+		_draw_dead(vs)
+		return
+	if pl.alive:
+		_draw_cross()
+
+
+## web #dead overlay: dim the world, YOU DIED, the run's stats, how to go again.
+func _draw_dead(vs: Vector2) -> void:
+	var a := clampf((dead_t - 1.6) / 0.4, 0.0, 1.0)
+	canvas.draw_rect(Rect2(Vector2.ZERO, vs), Color(0.047, 0.063, 0.043, 0.72 * a))
+	var mid := vs * 0.5
+	var title := "YOU DIED"
+	var tw := font_title.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
+	var tp := mid + Vector2(-tw * 0.5 + 6.0, -10)
+	canvas.draw_string(font_title, tp + Vector2(0, 4), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 64, Color(0, 0, 0, a))
+	canvas.draw_string(font_title, tp, title, HORIZONTAL_ALIGNMENT_LEFT, -1, 64, Color(Color("#c0221a"), a))
+	_text(mid + Vector2(0, 30), dead_stats, 14, Color(INK, 0.85 * a), false, HORIZONTAL_ALIGNMENT_CENTER)
+	_text(mid + Vector2(0, 70), "PRESS R TO RESTART", 14, Color(GOLD, a * (0.6 + 0.4 * sin(t * 3.0))), true, HORIZONTAL_ALIGNMENT_CENTER, 3)
 
 
 func _draw_cross() -> void:
 	var c := canvas
+	if pl.weapon != "bow":
+		# blade: no brackets; the dot goes red when a swing would land, the ring follows the swing
+		if pl.swing_t >= 0.0:
+			c.draw_arc(mouse, 9, 0, TAU, 32, Color(1, 1, 1, 0.2), 2.0, true)
+			c.draw_arc(mouse, 9, -PI / 2.0, -PI / 2.0 + TAU * pl.swing_t, 32, Color.WHITE, 2.0, true)
+		c.draw_circle(mouse, 3.4, Color(0, 0, 0, 0.4))
+		c.draw_circle(mouse, 2.6, Color("#ff3b2a") if melee_hot else Color.WHITE)
+		return
 	var e := pl.aim_ease
 	var locked := pl.aim >= 1.0
 	var reloading := pl.cool > 0.0

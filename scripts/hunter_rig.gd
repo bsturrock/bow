@@ -2,7 +2,9 @@ class_name HunterRig
 extends Node3D
 ## The hunter's body: the web game's box rig (exported with its pivots) posed from Player state —
 ## stride-matched gait (entities.js Actor.gait), legs turning toward travel while the torso aims,
-## bow arms from hip to cheek, the reload reach to the quiver, the drawn string and nocked arrow.
+## bow arms from hip to cheek, the reload reach to the quiver, the drawn string and nocked arrow;
+## with the machete out the bow is slung on the back and the right arm cuts guard -> wind-up -> cut
+## -> recover (entities.js meleePose). Dead, he topples over about his feet (ragdoll comes later).
 
 var P := {}            # part name -> pivot Node3D
 var rest := {}         # part name -> rest position
@@ -19,6 +21,10 @@ var draw_vis := 0.5
 var vib := 0.0         # string vibration after a release, 1 -> 0
 var bow: Node3D
 var nocked: Node3D
+var machete: Node3D
+var slung: Node3D
+var dead_t := -1.0
+var fall_axis := Vector3.RIGHT
 var string_mesh := ImmediateMesh.new()
 var bow_meta: Dictionary
 
@@ -35,10 +41,9 @@ func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = 
 		eul[r.name] = Vector3(r.rot[0], r.rot[1], r.rot[2])
 	bow = model.find_child("bow", true, false)
 	nocked = model.find_child("nocked", true, false)
-	for hide in ["machete", "slung"]:
-		var n := model.find_child(hide, true, false)
-		if n:
-			n.visible = false
+	machete = model.find_child("machete", true, false)
+	slung = model.find_child("slung", true, false)
+	_show(false)
 	if bow and not bow_meta.is_empty():
 		var mi := MeshInstance3D.new()
 		mi.mesh = string_mesh
@@ -96,9 +101,18 @@ func gait(along: float, sp: float, dt: float, lean: float) -> float:
 	return drop
 
 
+func _show(melee: bool) -> void:
+	if bow:
+		bow.visible = not melee
+	if machete:
+		machete.visible = melee
+	if slung:
+		slung.visible = melee
+
+
 func pose(dt: float, pl: Player) -> void:
 	position = pl.pos
-	rotation.y = pl.facing
+	_topple(dt, pl)
 	var dx := pl.step.x
 	var dz := pl.step.y
 	var dist := sqrt(dx * dx + dz * dz)
@@ -130,7 +144,9 @@ func pose(dt: float, pl: Player) -> void:
 	aim_blend += ((1.0 if aiming else 0.0) - aim_blend) * (1.0 - exp(-dt * 12.0))
 	var b := aim_blend
 	var arm_swing := sin(phase) * sw * (1.4 if pl.sprinting else 0.7)
-	var torso_yaw := -0.25 * b - 0.2 * e
+	var melee := pl.weapon != "bow"
+	var mp := _melee_pose(pl, arm_swing) if melee else PackedFloat32Array()
+	var torso_yaw: float = mp[3] if melee else -0.25 * b - 0.2 * e
 	set_rot("torso", pitch, torso_yaw, euler_of("torso").z)
 	# turn the hips (leg joints + swing plane) toward travel so strafing legs don't cross
 	var hy := leg_yaw - torso_yaw
@@ -143,12 +159,22 @@ func pose(dt: float, pl: Player) -> void:
 
 	if not pl.alive:
 		return
+	_show(melee)
+	var up := pl.switch_t / Melee.SWITCH_T  # the weapon comes up from the hip while switching
+	if melee:
+		set_rot("armUR", mp[0] + up * 0.9, mp[1], -0.1)
+		set_rot("armLR", mp[2] * (1.0 - up * 0.5), 0.0, 0.0)
+		set_rot("armUL", -0.45 - arm_swing * 0.4 + (-0.35 if pl.swing_t >= 0.0 else 0.0), -mp[1] * 0.3, 0.15)
+		set_rot("armLL", -0.7, 0.0, 0.0)
+		if nocked:
+			nocked.visible = false
+		return
 	# bow held at a ready half-draw once an arrow is nocked; hip: loose, aimed: drawn to the cheek
 	var ready := pl.cool <= 0.0 and pl.ammo > 0
 	draw_vis += ((0.5 + 0.5 * e if ready else 0.0) - draw_vis) * (1.0 - exp(-dt * (10.0 if ready else 30.0)))
 	var d := draw_vis
 	var low := (1.0 - e) * b
-	set_rot("armUL", -0.3 + arm_swing * 0.5 * (1.0 - b) + (-PI / 2.0 + 0.35) * b + 0.32 * low, -0.2 * b, 0.12 * (1.0 - b) + 0.3 * low)
+	set_rot("armUL", -0.3 + arm_swing * 0.5 * (1.0 - b) + (-PI / 2.0 + 0.35) * b + 0.32 * low + up * 0.9, -0.2 * b, 0.12 * (1.0 - b) + 0.3 * low)
 	set_rot("armLL", -0.5 * (1.0 - b), 0.0, 0.0)
 	var ur := Vector3(-0.15 - arm_swing * 0.5 * (1.0 - b) + (-PI / 2.0 + 0.25) * b, 0.45 * b, -0.12 * (1.0 - b))
 	var lr := Vector3(-0.4 * (1.0 - b) - (0.9 if pl.sprinting else 0.0), 0.0, (0.4 + 2.3 * d) * b)
@@ -160,6 +186,48 @@ func pose(dt: float, pl: Player) -> void:
 	set_rot("armUR", ur.x, ur.y, ur.z)
 	set_rot("armLR", lr.x, lr.y, lr.z)
 	_set_draw(d, ready, dt)
+
+
+## Right-arm machete pose (armUR.x, armUR.y, armLR.x, torso yaw): guard -> wind-up -> fast cut ->
+## recover. Flat sweeps read best from above, so the blade stays near shoulder height.
+func _melee_pose(pl: Player, arm_swing: float) -> PackedFloat32Array:
+	var s := pl.swing_t
+	var G := PackedFloat32Array([-0.5 + arm_swing * 0.3, 0.15, -1.0, 0.0])
+	var fore := pl.swing_side > 0
+	var W := PackedFloat32Array([-1.9, -1.25, -1.1, -0.65] if fore else [-1.45, 1.35, -1.6, 0.6])
+	var F := PackedFloat32Array([-1.45, 1.2, -0.2, 0.65] if fore else [-1.4, -1.3, -0.15, -0.65])
+	if s < 0.0:
+		return G
+	if s < 0.3:
+		return _mix(G, W, smoothstep(0.0, 1.0, s / 0.3))
+	if s < 0.5:
+		return _mix(W, F, 1.0 - pow(1.0 - (s - 0.3) / 0.2, 3.0))
+	return _mix(F, G, smoothstep(0.0, 1.0, (s - 0.5) / 0.5))
+
+
+static func _mix(a: PackedFloat32Array, b: PackedFloat32Array, k: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for i in a.size():
+		out.append(a[i] + (b[i] - a[i]) * k)
+	return out
+
+
+## Facing while alive; once dead, over onto the ground about the feet, the way he was knocked.
+func _topple(dt: float, pl: Player) -> void:
+	if pl.alive:
+		dead_t = -1.0
+		transform.basis = Basis(Vector3.UP, pl.facing)
+		return
+	if dead_t < 0.0:
+		dead_t = 0.0
+		var d := Vector3(pl.vel.x, 0, pl.vel.z)
+		d = d.normalized() if d.length() > 0.2 else -Vector3(sin(pl.facing), 0, cos(pl.facing))
+		fall_axis = Vector3.UP.cross(d).normalized()
+	dead_t += dt
+	var k := clampf(dead_t / 0.6, 0.0, 1.0)
+	var ang := (PI / 2.0 - 0.08) * k * k
+	transform.basis = Basis(fall_axis, ang) * Basis(Vector3.UP, pl.facing)
+	position = pl.pos + Vector3(0, 0.12 * k, 0)
 
 
 ## The string's nocking point pulled back by d (0..1), wobbling after a release.
