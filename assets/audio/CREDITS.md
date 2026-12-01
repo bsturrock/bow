@@ -16,7 +16,7 @@ attribution is required in the shipped game. Check ElevenLabs' current terms bef
 | `footsteps/grass`, `footsteps/dirt`, `footsteps/stone` | single boot footstep per surface | all takes except `step_dirt_04_long5s` |
 | `melee` | object swung through the air; machete chopping into a carcass (trimmed) | `machete_swing_02`, both hits |
 | `gore` | wet blood splatter; head exploding (silence trimmed) | all |
-| `explosive` | burning fuse fizz; body bursting from inside (wet thump, no boom); small charge in the ground (dirt/stone chips) — trimmed, ground takes peak-normalised | all |
+| `explosive` | burning fuse fizz; body bursting from inside (wet thump, no boom); small charge in the ground (dirt/stone chips); close grenade explosion layered on flesh blasts — trimmed, ground takes peak-normalised | all |
 | `zombie` | groans, moans, snarls, hurt grunts | not yet |
 
 Takes named `_long5s` came back 5 s long instead of short. They are kept only for reference.

@@ -23,7 +23,8 @@ const CUES := {
 	"head_burst": { "files": ["gore/head_burst_01", "gore/head_burst_02"], "db": -2.0 },
 	# explosive arrows: the fuse once it lodges; a body bursting from inside, or a charge in the ground/wall
 	"fuse": { "files": ["explosive/fuse_01", "explosive/fuse_02"], "db": 4.0 },
-	"blast": { "files": ["explosive/blast_flesh_01", "explosive/blast_flesh_02"], "db": -6.0 },
+	"blast": { "files": ["explosive/blast_flesh_01", "explosive/blast_flesh_02"], "db": -6.0, "with": "explosion" },
+	"explosion": { "files": ["explosive/explosion_01", "explosive/explosion_02"], "db": -6.0 },
 	"blast_ground": { "files": ["explosive/blast_ground_01", "explosive/blast_ground_02"], "db": -2.0 },
 	# the slice's floor is "earth" or "stone"; earth mixes the grass and dirt takes
 	"step_earth": { "files": ["footsteps/grass/step_grass_01", "footsteps/grass/step_grass_02",
@@ -81,6 +82,8 @@ func play(cue: String, at: Vector3, db := 0.0, parent: Node3D = null) -> AudioSt
 		i = (i + 1) % list.size()
 	last_take[cue] = i
 	var c: Dictionary = CUES[cue]
+	if c.has("with"):  # layered cue: plays alongside, at the same spot
+		play(String(c.with), at, db, parent)
 	var p: AudioStreamPlayer3D
 	if parent:
 		# rides along with something that moves (an arrow in flight) and goes when it does

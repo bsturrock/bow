@@ -71,3 +71,9 @@ func test_never_same_take_twice_in_a_row() -> String:
 			return "take %d repeated" % prev
 		prev = s.last_take.step_earth
 	return ""
+
+
+func test_layered_cue_plays_its_partner() -> String:
+	var s := _sfx()
+	s.play("blast", Vector3.ZERO)
+	return "" if s.played == ["blast", "explosion"] else "played %s" % [s.played]
