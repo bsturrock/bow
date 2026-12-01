@@ -76,7 +76,7 @@ func test_fire_cooldown_and_ammo() -> String:
 	# t=0, 0.9, 1.8 -> three shots in two seconds of holding
 	if shots.size() != 3:
 		return "%d shots in 2 s" % shots.size()
-	if pl.ammo != 17:
+	if pl.ammo != int(pl.bow.quiver) - 3:
 		return "ammo %d" % pl.ammo
 	var s: Dictionary = shots[0]
 	if absf(s.speed - 58.0 * 0.72) > 1e-3 or absf(s.power - 0.55 * 0.8) > 1e-3 or absf(s.range - 11.0) > 1e-3:
@@ -87,7 +87,7 @@ func test_fire_cooldown_and_ammo() -> String:
 func test_click_before_nock_is_buffered() -> String:
 	var pl := Player.new()
 	_run(pl, DT, { "fire_pressed": true, "fire_down": true })
-	if pl.ammo != 19:
+	if pl.ammo != int(pl.bow.quiver) - 1:
 		return "first click did not fire"
 	_run(pl, 0.9 - 0.2 - DT, {})
 	var shots := _run(pl, DT, { "fire_pressed": true })

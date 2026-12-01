@@ -130,7 +130,7 @@ func test_no_pickup_when_full() -> String:
 	_stuck_arrow(a, Vector3(0.5, 0, 0))
 	var got := a.update_pickup(DT, pl)
 	_done(a)
-	return "" if got == 0 and pl.ammo == 20 else "picked up into a full quiver"
+	return "" if got == 0 and pl.ammo == int(pl.bow.quiver) else "picked up into a full quiver"
 
 
 func test_no_pickup_high_up() -> String:

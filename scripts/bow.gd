@@ -16,7 +16,7 @@ static func create() -> Dictionary:
 		"aimRange": 20.0,
 		"hipDraw": 0.72,    # fraction of launch speed from a hip shot
 		"aimSlow": 0.5,     # move speed multiplier while aiming
-		"quiver": 20,       # arrows carried
+		"quiver": 30,       # arrows carried (web 20; user wants 30)
 		"pickup": 1.7,      # walk-over pickup radius, m
 		"shots": 1,         # arrows per release
 		"pierce": 0,        # extra bodies an arrow passes through
