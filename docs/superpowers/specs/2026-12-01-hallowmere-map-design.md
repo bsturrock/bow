@@ -1,7 +1,7 @@
 # Hallowmere map rework: the main loop — design
 
-**Status:** draft for the user's review. Claude wrote it on 2026-12-01 from the user's brief
-while they were in a meeting. Nothing is built yet.
+**Status:** approved by the user on 2026-12-01. The questions at the end were taken at the
+recommended answers. The build plan is `docs/superpowers/plans/2026-12-01-map-1-hallowmere-greybox.md`.
 
 **Drawings:** `hallowmere-map/` (map and plans as SVG, the tile grid as text). They're generated
 by `tools/map_sketch/hallowmere_sketch.py`, which holds the layout data; edit that and rerun it.
