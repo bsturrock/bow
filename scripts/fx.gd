@@ -6,6 +6,8 @@ extends Node3D
 
 const MAX := 3000
 const LIGHTS := 3
+const BALLS := 4                # fireballs on screen at once (pooled)
+const BALL_T := 0.25
 
 const PAL := {
 	"fire": ["#ffb02e", "#ff7a1a", "#ffd86b", "#ff4d12"],
@@ -29,6 +31,7 @@ var rot := PackedVector2Array()
 var n := 0
 var mm: MultiMesh
 var lights: Array = []          # { light: OmniLight3D, t, dur, peak }
+var balls: Array = []           # { core, edge (MeshInstance3D), t, r }
 var _pal := {}                  # name -> PackedColorArray (linear)
 
 
@@ -67,6 +70,61 @@ func _init() -> void:
 		l.visible = false
 		add_child(l)
 		lights.append({ "light": l, "t": 1.0, "dur": 1.0, "peak": 0.0 })
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.5
+	sphere.height = 1.0
+	sphere.radial_segments = 10
+	sphere.rings = 5
+	for i in BALLS:
+		balls.append({ "core": _ball(sphere, Color("#fff4c8")), "edge": _ball(sphere, Color("#ff7a1a")), "t": BALL_T, "r": 1.0 })
+
+
+func _ball(mesh: Mesh, col: Color) -> MeshInstance3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.no_depth_test = false
+	m.disable_fog = true
+	m.albedo_color = col
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visible = false
+	add_child(mi)
+	return mi
+
+
+## A small fireball at `at`: a white-yellow core inside an orange edge, swelling to `r` m and fading
+## over BALL_T.
+func fireball(at: Vector3, r := 0.9) -> void:
+	var best: Dictionary = balls[0]
+	for b: Dictionary in balls:
+		if b.t > best.t:
+			best = b
+	best.t = 0.0
+	best.r = r
+	for k in ["core", "edge"]:
+		var mi: MeshInstance3D = best[k]
+		mi.position = at + Vector3(0, 0.25, 0)
+		mi.visible = true
+	_pose_ball(best)
+
+
+func _pose_ball(b: Dictionary) -> void:
+	var k: float = clampf(b.t / BALL_T, 0.0, 1.0)
+	var grow := 1.0 - (1.0 - k) * (1.0 - k) * (1.0 - k)  # fast out, then slows
+	var fade := 1.0 - k
+	var edge: MeshInstance3D = b.edge
+	var core: MeshInstance3D = b.core
+	edge.scale = Vector3.ONE * float(b.r) * 2.0 * (0.35 + 0.65 * grow)
+	core.scale = Vector3.ONE * float(b.r) * 2.0 * (0.3 + 0.35 * grow) * (1.0 - 0.5 * k)
+	((edge.material_override) as StandardMaterial3D).albedo_color.a = 0.85 * fade * fade
+	((core.material_override) as StandardMaterial3D).albedo_color.a = fade
+	if k >= 1.0:
+		edge.visible = false
+		core.visible = false
 
 
 func palette(nm: String) -> PackedColorArray:
@@ -160,6 +218,10 @@ func update(dt: float) -> void:
 		var b := Basis.from_euler(Vector3(rot[k].x, rot[k].y, 0.0)) * Basis.from_scale(Vector3(s, s, s))
 		mm.set_instance_transform(k, Transform3D(b, pos[k]))
 	mm.visible_instance_count = n
+	for b: Dictionary in balls:
+		if b.t < BALL_T:
+			b.t += dt
+			_pose_ball(b)
 	for s: Dictionary in lights:
 		var l: OmniLight3D = s.light
 		if not l.visible:
@@ -187,22 +249,30 @@ func _remove(i: int) -> void:
 	mm.set_instance_color(i, mm.get_instance_color(n))
 
 
-## How a blast looks. In a body: a brief dark-red flash and a puff of smoke (the blood is Gore's).
-## In the world: dirt, stone or wood chips thrown up and a puff of dust. Never a fireball.
+## How a blast looks: a small, real detonation under the gore. A bright warm flash that lights the
+## walls and ground around it, a short fireball (white-yellow core, orange edge), embers thrown out
+## and a darker smoke puff that hangs about a second. In the world, also dirt, stone or wood chips.
+## Kept small: the blood (Gore's) is the star.
 func blast(at: Vector3, inside: bool, surface := "earth") -> void:
+	flash(at, Color("#ffc98a"), 26.0, 0.13, 9.0)
+	fireball(at, 0.8 if inside else 0.65)
+	burst(at, 22, { "speed": 3.2, "up": 1.5, "colors": "fire", "size": [0.07, 0.16], "life": [0.12, 0.3], "drag": 4.0,
+		"grow": 0.3 })
+	burst(at, 26, { "speed": 8.0, "up": 4.0, "colors": "ember", "size": [0.025, 0.06], "life": [0.35, 0.8], "grav": 7.0,
+		"drag": 1.0 })
+	burst(at + Vector3(0, 0.3, 0), 22, { "speed": 1.8, "up": 1.6, "colors": "smoke", "size": [0.14, 0.28], "life": [0.8, 1.3],
+		"drag": 2.0, "grow": 0.45, "grav": -0.6 })
 	if inside:
-		flash(at, Color("#8a1a10"), 14.0, 0.2, 7.0)
-		burst(at, 20, { "speed": 1.8, "up": 1.4, "colors": "smoke", "size": [0.12, 0.24], "life": [0.6, 1.1], "drag": 2.2,
-			"grow": 0.4, "grav": -0.5 })
 		return
 	var chips := { "stone": "stone", "wood": "wood", "metal": "stone" }.get(surface, "dirt") as String
-	flash(at, Color("#6a2a14"), 6.0, 0.14, 5.0)
-	burst(at, 55, { "speed": 9.0, "up": 6.0, "colors": chips, "size": [0.05, 0.15], "life": [0.6, 1.3], "grav": 18.0,
+	burst(at, 50, { "speed": 9.0, "up": 6.0, "colors": chips, "size": [0.05, 0.15], "life": [0.6, 1.3], "grav": 18.0,
 		"drag": 0.6 })
-	burst(at, 24, { "speed": 2.2, "up": 1.6, "colors": "smoke", "size": [0.12, 0.26], "life": [0.6, 1.2], "drag": 2.0,
-		"grow": 0.4, "grav": -0.4 })
 
 
 func clear() -> void:
 	n = 0
 	mm.visible_instance_count = 0
+	for b: Dictionary in balls:
+		b.t = BALL_T
+		(b.core as Node3D).visible = false
+		(b.edge as Node3D).visible = false
