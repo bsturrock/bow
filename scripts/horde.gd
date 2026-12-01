@@ -22,6 +22,7 @@ var looks: Array = []          # zombie look templates (hidden children of `temp
 var templates: Node3D
 var defs: Array = []
 var clips: ZombieClips
+var corpses: Corpses            # where the dead go (null: next to the horde, uncounted)
 var round := 0
 var state := "break"            # "break" | "active"
 var timer := FIRST_DELAY        # break countdown
@@ -128,6 +129,7 @@ func _end_wave() -> void:
 ## A zombie at `at` (rising out of the ground facing `face`, or standing).
 func spawn_at(variant: String, at: Vector3, base_hp: float, rising := true, face := Vector3.ZERO) -> Zombie:
 	var z := Zombie.new()
+	z.corpses = corpses
 	add_child(z)
 	z.setup((looks[randi() % looks.size()] as Node3D).duplicate(), defs, clips, variant, base_hp, at, rising, face)
 	zombies.append(z)

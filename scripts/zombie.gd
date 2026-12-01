@@ -20,8 +20,6 @@ const DODGE := 0.5              # the blow still lands this far past reach
 # the limp are lopsided: widening them makes the planted foot skate)
 const WALKS := { "walk_a": [2.4, 1.0], "walk_b": [2.4, 1.0], "walk_c": [2.0, 1.35] }
 const LIFT := 0.02              # soles rest this far above the ground
-const LIE := 6.0                # seconds a body lies before sinking
-const SINK := 2.0
 # hp multiplies the wave's base health
 const VARIANTS := {
 	"walker": { "speed": [0.85, 1.35], "hp": 1.0, "dmg": 10.0, "scale": [0.9, 1.05], "lean": 0.2, "arms": -1.35,
@@ -93,8 +91,9 @@ var sw := 0.0
 var duty := 0.62
 var last_drop := 0.0
 # death
-var dead_t := 0.0
-var fall_axis := Vector3.RIGHT
+var corpses: Corpses            # where its ragdoll goes when it dies (Horde sets it)
+var defs_by := {}               # part name -> rig def (size, mass, cone, twist, flags)
+var off := {}                   # part name -> true once it has come off (severed or destroyed)
 
 
 ## The 8 zombie looks from zombies.glb, detached and ready to duplicate (materials when `slice`).
@@ -141,6 +140,7 @@ func setup(look_: Node3D, defs: Array, clips_: ZombieClips, variant_: String, ba
 	parts = clips.parts
 	var sizes := {}
 	for d: Dictionary in defs:
+		defs_by[d.name] = d
 		sizes[d.name] = Vector3(d.size[0], d.size[1], d.size[2])
 		if d.name == "legUL" or d.name == "legUR":
 			sockets.append(Vector3(d.joint[0], d.joint[1], d.joint[2]))
@@ -188,8 +188,9 @@ func setup(look_: Node3D, defs: Array, clips_: ZombieClips, variant_: String, ba
 	return self
 
 
+## Dead: its body is a ragdoll now and this node can go.
 func gone() -> bool:
-	return not alive and dead_t > LIE + SINK
+	return not alive
 
 
 # ------------------------------------------------------------------ behaviour
@@ -199,7 +200,6 @@ func update(dt: float, ctx: Dictionary) -> void:
 	t += dt
 	var grid: WorldGrid = ctx.grid
 	if not alive:
-		_update_dead(dt, grid)
 		return
 	if rise > 0.0:
 		_update_rise(dt)
@@ -294,35 +294,48 @@ func hurt(dir: Vector3, power: float) -> void:
 		atk = -1.0
 
 
-func die(dir: Vector3, power: float) -> void:
+## Down: every part still on it goes limp as one ragdoll carrying its momentum (Combat adds the shove).
+func die(_dir: Vector3, _power: float) -> Ragdoll:
 	alive = false
 	atk = -1.0
-	dead_t = 0.0
-	pos.y = maxf(pos.y, 0.0)
-	var d := Vector3(dir.x, 0, dir.z)
-	d = d.normalized() if d.length() > 1e-3 else Vector3(sin(facing), 0, cos(facing))
-	vel = d * (1.5 + 3.5 * power)
-	# tip over about the feet, toward the shove (the axis in the zombie's own frame)
-	fall_axis = (Basis(Vector3.UP, facing).inverse() * Vector3.UP.cross(d)).normalized()
-
-
-func _update_dead(dt: float, grid: WorldGrid) -> void:
-	dead_t += dt
-	pos.x += vel.x * dt
-	pos.z += vel.z * dt
-	vel *= exp(-dt * 5.0)
-	pos = grid.resolve(pos, radius * 0.6)
-	var k := clampf(dead_t / 0.55, 0.0, 1.0)
-	var ang := (PI / 2.0 - 0.06) * k * k
-	look.transform = Transform3D(Basis(fall_axis, ang).scaled(Vector3.ONE * body_scale),
-		Vector3(0, 0.15 * body_scale * k, 0))
-	# limbs go slack
-	var a := 1.0 - exp(-dt * 6.0)
-	for i in parts.size():
-		piv[i].quaternion = piv[i].quaternion.slerp(Quaternion.IDENTITY if i != idx.get("head", -1) else _e(0.4, 0, 0.3), a)
-	if dead_t > LIE:
-		pos.y = -minf(1.0, (dead_t - LIE) / SINK) * 0.6 * body_scale
+	pos.y = maxf(pos.y, 0.0)  # never make ragdoll bodies under the ground plane
 	_sync()
+	return _ragdoll(_subtree("torso"), Vector3(vel.x, 0, vel.z))
+
+
+## `root` and every part below it that is still attached, parent first.
+func _subtree(root: String) -> Array:
+	var out: Array = []
+	if off.has(root):
+		return out
+	out.append(root)
+	var k := 0
+	while k < out.size():
+		for p in parts:
+			if not off.has(p) and not out.has(p) and str(defs_by[p].get("parent", "")) == out[k]:
+				out.append(p)
+		k += 1
+	return out
+
+
+func _ragdoll(names: Array, v: Vector3) -> Ragdoll:
+	var parts_in: Array = []
+	for nm: String in names:
+		var i: int = idx[nm]
+		var m := meshes[i]
+		if m == null or not is_instance_valid(m):
+			continue
+		parts_in.append({ "name": nm, "def": defs_by[nm], "mesh": m, "joint": piv[i].global_position,
+			"parent": str(defs_by[nm].get("parent", "")) })
+		meshes[i] = null
+		off[nm] = true
+	if parts_in.is_empty():
+		return null
+	if corpses:
+		return corpses.make(parts_in, body_scale, v)
+	var rd := Ragdoll.new()
+	get_parent().add_child(rd)
+	return rd.build(parts_in, body_scale, v)
 
 
 func _update_rise(dt: float) -> void:
@@ -460,49 +473,4 @@ func _apply(hip: Vector3) -> void:
 # ------------------------------------------------------------------ hits
 ## First body part a segment touches: { t (0..1), point, normal, part } or {}.
 func ray(p0: Vector3, p1: Vector3) -> Dictionary:
-	var best_t := INF
-	var best := -1
-	var best_n := Vector3.ZERO
-	for i in parts.size():
-		var m := meshes[i]
-		if m == null or not m.is_visible_in_tree():
-			continue
-		var xf := m.global_transform
-		var inv := xf.affine_inverse()
-		var a := inv * p0
-		var d := inv * p1 - a
-		var h := half[i]
-		var tmin := 0.0
-		var tmax := 1.0
-		var n := Vector3.ZERO
-		var miss := false
-		for ax in 3:
-			if absf(d[ax]) < 1e-9:
-				if a[ax] < -h[ax] or a[ax] > h[ax]:
-					miss = true
-					break
-				continue
-			var t1 := (-h[ax] - a[ax]) / d[ax]
-			var t2 := (h[ax] - a[ax]) / d[ax]
-			var sgn := -1.0
-			if t1 > t2:
-				var tmp := t1
-				t1 = t2
-				t2 = tmp
-				sgn = 1.0
-			if t1 > tmin:
-				tmin = t1
-				n = Vector3.ZERO
-				n[ax] = sgn
-			tmax = minf(tmax, t2)
-			if tmin > tmax:
-				miss = true
-				break
-		if miss or tmin >= best_t:
-			continue
-		best_t = tmin
-		best = i
-		best_n = (xf.basis * n).normalized() if n != Vector3.ZERO else -(p1 - p0).normalized()
-	if best < 0:
-		return {}
-	return { "t": best_t, "point": p0.lerp(p1, best_t), "normal": best_n, "part": parts[best] }
+	return Hitbox.ray_parts(meshes, half, Array(parts), p0, p1)

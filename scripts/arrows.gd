@@ -35,7 +35,7 @@ var arrow_mat: Material
 var trail_mesh: ArrayMesh
 var trail_mat: Material
 var flying: Array = []          # { node, trail, pos, vel, power, dmg, range, pierce, ignore, age, travel, bounces, recoverable }
-var stuck: Array = []           # { node, at (where it went in), recoverable, live, zombie? }
+var stuck: Array = []           # { node, at (where it went in), recoverable, live, riding? (in a body part) }
 var collecting: Array = []      # { node, t, from }
 var wobbles: Array = []         # { node, q, t }
 var glints: MultiMeshInstance3D
@@ -247,8 +247,8 @@ func _stick_to(a: Dictionary, point: Vector3, dir: Vector3, depth: float, part: 
 	var rec := { "node": node, "at": point, "recoverable": a.recoverable, "live": false }
 	if part:
 		node.reparent(part, true)
-		rec.zombie = z
-		rec.live = z.alive
+		rec.riding = true
+		rec.live = z != null and z.alive
 	wobbles.append({ "node": node, "q": node.quaternion, "t": 0.0 })
 	stuck.append(rec)
 	if stuck.size() > MAX_STUCK:
@@ -265,6 +265,26 @@ func _stick_to(a: Dictionary, point: Vector3, dir: Vector3, depth: float, part: 
 	return rec
 
 
+## The body an arrow rides in: the Zombie or Ragdoll above it in the tree (null in the world).
+static func host_of(node: Node) -> Node:
+	var n := node.get_parent()
+	while n:
+		if n is Zombie or n is Ragdoll:
+			return n
+		n = n.get_parent()
+	return null
+
+
+## An arrow in a body can be pulled out once the body lies still: dead and not sinking away.
+static func host_still(node: Node) -> bool:
+	var h := host_of(node)
+	if h is Zombie:
+		return not (h as Zombie).alive
+	if h is Ragdoll:
+		return (h as Ragdoll).sinking <= 0.0
+	return true
+
+
 func _forget_wobble(node: Node3D) -> void:
 	for k in range(wobbles.size() - 1, -1, -1):
 		if wobbles[k].node == node:
@@ -278,16 +298,13 @@ func update_pickup(dt: float, pl: Player) -> int:
 	var got := 0
 	for i in range(stuck.size() - 1, -1, -1):
 		var rec: Dictionary = stuck[i]
-		if rec.has("zombie"):
-			# riding in a zombie: gone with the body when it sinks, out of reach while it walks
-			if not is_instance_valid(rec.node) or not (rec.node as Node3D).is_inside_tree() or not is_instance_valid(rec.zombie):
+		if rec.get("riding", false):
+			# riding in a body part: gone with it, out of reach while it walks or sinks
+			if not is_instance_valid(rec.node) or not (rec.node as Node3D).is_inside_tree():
 				stuck.remove_at(i)
 				continue
-			var zb: Zombie = rec.zombie
-			rec.live = zb.alive
 			rec.at = (rec.node as Node3D).global_position
-			if zb.pos.y < -0.05:
-				rec.live = true  # sinking into the ground
+			rec.live = not host_still(rec.node)
 		if not rec.recoverable or rec.live:
 			continue
 		var node: Node3D = rec.node

@@ -1,7 +1,8 @@
 extends SceneTree
 ## Headless test runner: `godot --headless --path . -s res://tests/run.gd [-- name_filter]`
 ## Loads every res://tests/test_*.gd, calls each method named test_*; a test fails by returning a
-## non-empty String. Exit code = number of failures.
+## non-empty String. Exit code = number of failures. A test may `await` (e.g. physics frames); run with
+## `--fixed-fps 60` so simulated time doesn't wait on the wall clock.
 
 func _initialize() -> void:
 	# run once the tree is live, so tests can add nodes to root and use the viewport
@@ -36,7 +37,12 @@ func _run_all() -> void:
 			if not name.begins_with("test_") or (filter != "" and not name.contains(filter) and not f.contains(filter)):
 				continue
 			count += 1
-			var res = inst.call(name)
+			var before := root.get_children()
+			var res = await inst.call(name)
+			for n in root.get_children():  # whatever a test left in the tree (e.g. ragdolls) goes
+				if not before.has(n) and not n.is_queued_for_deletion():
+					n.queue_free()
+			await process_frame
 			if not (res is String) or res != "":
 				fails += 1
 				print("FAIL ", f.get_basename(), ".", name, " · ", res if res is String else "crashed (see error above)")

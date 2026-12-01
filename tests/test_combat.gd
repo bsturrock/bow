@@ -135,7 +135,9 @@ func test_arrow_rides_in_zombie_then_pulls_out_of_the_body() -> String:
 	pl.ammo = 10
 	if out == "" and a.update_pickup(DT, pl) != 0:
 		out = "pulled out of a live zombie"
-	z.die(Vector3(1, 0, 0), 0.5)
+	var rd := z.die(Vector3(1, 0, 0), 0.5)
+	if out == "" and Arrows.host_of(node) != rd:
+		out = "arrow didn't go with the body (host %s)" % Arrows.host_of(node)
 	if out == "" and a.update_pickup(DT, pl) != 1:
 		out = "couldn't pick it out of the body"
 	_done(a, [z])

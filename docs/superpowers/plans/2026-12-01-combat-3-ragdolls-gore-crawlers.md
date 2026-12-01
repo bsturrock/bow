@@ -1,0 +1,86 @@
+# Combat step 3: ragdolls, gore, live limb loss, crawlers — Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Killed zombies go limp as Jolt ragdolls that stay inside walls and under roofs; arrows
+shove, pin and dismember bodies; blood sprays, pools and stains the ground; a strong arrow can take
+an arm off a living zombie, and a lost leg drops it into a crawler.
+
+**Architecture:** `PhysicsWorld` turns the slice colliders, roofs and ground into static Jolt bodies.
+`Ragdoll` builds one `RigidBody3D` per remaining rig part (box = part size, mass from the rig defs,
+CCD on) joined by `ConeTwistJoint3D`s with the rig's cone/twist limits; the part meshes (and any
+arrows in them) move under the bodies. `Corpses` keeps them (oldest sinks past 36, as the web
+game). `Zombie.die()` hands its parts to a ragdoll; `Zombie.sever(part)` hands a limb subtree to one
+while it keeps walking — or crawling, if a leg went. `Gore` ports `gore.js` (droplets, decals, gibs,
+pools, spurts, wounds) on MultiMeshes with `BhMat` materials. `Combat` grows the web rules for
+corpse hits, head bursts, severs and pins; `Combat.roll` is the dice, so tests can fix it.
+
+**Tech Stack:** Godot 4.7.1 GDScript, Jolt Physics (built in).
+
+## Global Constraints
+
+- Camera isometric only; no see-through cut-out; look via `BhMat`.
+- Numbers from the web game (`rig.js` Ragdoll, `gore.js`, `main.js` onArrowHitFlesh / kill /
+  explodePart / severRagdollPart / severLive / stumpFx, `characters.js` ZOMBIE defs).
+- Gravity on ragdolls and gore as the web game: 16 m/s² (bodies), 18 (droplets, gibs).
+- Nothing passes through walls or roofs: CCD on every part, impulses capped.
+- Crawlers (spec): leg hit with power > 0.7 severs 15% of the time; crawl 0.9 m/s (walker) to
+  1.4 m/s (faster variants); bite range 1.1 m, same damage; still count for the wave and recycle.
+- Commit after every task.
+
+## File structure
+
+| File | Responsibility |
+|---|---|
+| `scripts/physics_world.gd` | Static bodies for colliders, roof slabs, ground plane |
+| `scripts/ragdoll.gd` | One body per part, cone-twist joints, sever / destroy part / pin, sink |
+| `scripts/corpses.gd` | All ragdolls: cap, sinking, pools under them, ray hits on parts |
+| `scripts/gore.gd` | Droplets, decals, gibs, pools, spurts, wounds |
+| `scripts/zombie.gd` | `die()` -> ragdoll, `sever()`, crawler state, pose and gait |
+| `scripts/combat.gd` | Corpse hits, head bursts, severs, pins, arm/leg loss rules |
+| `scripts/arrows.gd` | Arrows ride ragdoll parts, pinned arrows unpin when pulled |
+| `tests/run.gd` | Tests may `await` (physics frames); `--fixed-fps 60` runs them fast |
+
+### Task 1: Static world, ragdolls, corpses
+
+- [x] Tests (async, physics): a dropped ragdoll settles on the ground with its parts still jointed
+  (joint gap < 5 cm); 60 ragdolls flung at up to the impulse cap inside closed rooms never end up
+  inside a wall, outside the room or above the ceiling; sever() frees a part; past 36 corpses the
+  oldest sinks and is freed.
+- [x] Implement `PhysicsWorld`, `Ragdoll`, `Corpses`; project physics engine = Jolt.
+- [x] Commit.
+  Notes: ragdoll death replaced the scripted fall (`Zombie.die` returns the `Ragdoll`; the zombie node
+  is freed at once). Arrows find their body by ancestry (`Arrows.host_of`), so they ride into the
+  ragdoll. The test runner awaits tests and frees whatever a test leaves under the root.
+
+### Task 2: Death into ragdolls, hits on bodies, pins
+
+- [ ] Tests: a kill turns the zombie into a ragdoll that keeps its momentum and its arrows; arrows
+  hit ragdoll parts, shove them and stick; a head kill with power > 0.5 bursts the head (HEADSHOT);
+  a strong limb kill can sever it; a shot with power > 0.85 pins the body to a wall behind it
+  (PINNED) and pulling the arrow out drops it; machete kills sometimes take the head or an arm.
+- [ ] Implement (`Zombie.die`, `Combat` corpse rules, `Corpses.ray`, Arrows rec ownership by part).
+- [ ] Commit.
+
+### Task 3: Gore
+
+- [ ] Tests: a burst makes n droplets and ground streaks; droplets that land leave decals; a pool
+  under a corpse grows to its radius; a spurt follows its stump and stops after its duration;
+  capacities wrap without errors.
+- [ ] Implement `Gore` and hook it to hits, kills, severs, head bursts, the hunter's wounds.
+- [ ] Commit.
+
+### Task 4: Live arm loss and crawlers
+
+- [ ] Tests: an arm hit with power > 0.7 (roll < 0.65) takes the arm off and the zombie keeps
+  coming; a leg hit with power > 0.7 (roll < 0.15) makes a crawler that is down within 0.5 s, crawls
+  at its speed, bites from 1.1 m and is still counted and recycled by the Horde; hits on a severed
+  part no longer register on the zombie.
+- [ ] Implement `Zombie.sever`, crawler pose and gait, Combat rules, popups (ARM OFF, CRAWLER).
+- [ ] Commit.
+
+### Task 5: Demo, perf, push
+
+- [ ] `--gore <dir>` windowed demo: ragdoll falls, head burst, pin, arm off, crawler.
+- [ ] `--horde-perf` with 20 ragdolls on the ground too: 60 fps.
+- [ ] Commit, push to origin.

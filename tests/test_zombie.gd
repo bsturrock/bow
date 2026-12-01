@@ -164,21 +164,35 @@ func test_ray_hits_parts() -> String:
 	return out
 
 
-func test_dies_falls_and_sinks() -> String:
+func test_dies_into_a_ragdoll() -> String:
+	var tree := Engine.get_main_loop() as SceneTree
+	var w := PhysicsWorld.new()
+	tree.root.add_child(w)
+	w.build([])
 	var grid := _grid()
 	var pl := _player(Vector3(0, 0, 10))
 	var z := _zombie("walker", Vector3.ZERO)
 	var hits: Array = []
 	var ctx := _ctx(pl, grid, null, [z], hits)
-	z.update(DT, ctx)
-	z.die(Vector3(1, 0, 0), 0.5)
-	_run(z, ctx, 1.0)
-	var up := z.look.global_transform.basis.y.normalized()
-	if up.y > 0.3:
-		return "still standing (up %s)" % up
-	if z.pos.x < 0.2:
-		return "not knocked along (x %.2f)" % z.pos.x
-	_run(z, ctx, 8.0)
-	var gone := z.gone()
+	_run(z, ctx, 0.5)  # walking: the body keeps that momentum
+	var rd := z.die(Vector3(0, 0, 1), 0.5)
+	var out := ""
+	if not z.gone():
+		out = "zombie node not done with"
+	elif rd == null or rd.parts.size() != 10:
+		out = "ragdoll %s" % rd
+	elif z.ray(Vector3(0, 3, 0), Vector3(0, -1, 0)).size() > 0:
+		out = "zombie still has hit boxes"
+	else:
+		for i in 180:
+			await tree.physics_frame
+		var t: Vector3 = (rd.part("torso").body as Node3D).global_position
+		if t.y > 0.45:
+			out = "torso still up at %.2f" % t.y
+		elif t.z < 0.05:
+			out = "lost its walking momentum (z %.2f)" % t.z
 	z.queue_free()
-	return "" if gone else "never sank"
+	if rd:
+		rd.queue_free()
+	w.queue_free()
+	return out

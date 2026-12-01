@@ -18,6 +18,8 @@ var cam: IsoCamera
 var hud: Hud
 var aim_point := Vector3.ZERO
 var combat := Combat.new()
+var physics: PhysicsWorld
+var corpses: Corpses
 var horde: Horde
 var zombies: Array:             # alive and dead, until the bodies sink (Horde owns them)
 	get:
@@ -47,7 +49,14 @@ func _ready() -> void:
 	arrows.flesh_ray = func(p0: Vector3, p1: Vector3, ig: Array) -> Dictionary: return Combat.ray_zombies(zombies, p0, p1, ig)
 	arrows.on_flesh = _on_arrow_flesh
 	add_child(arrows)
+	physics = PhysicsWorld.new()
+	add_child(physics)
+	physics.build(slice.meta.colliders, slice.meta.roofs)
+	corpses = Corpses.new()
+	corpses.world = physics
+	add_child(corpses)
 	horde = Horde.new()
+	horde.corpses = corpses
 	add_child(horde)
 	horde.setup(slice.grid, slice.meta.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
 	player = Player.new()
@@ -363,7 +372,7 @@ func _combat_demo(dir: String) -> void:
 	script_input = {}
 	await _frames(8)
 	await _shot(out, "c2_headshot")
-	print("after headshot: lead alive ", a.alive, " points ", combat.points)
+	print("after headshot: lead alive ", is_instance_valid(a) and a.alive, " points ", combat.points)
 	# out with the machete; cut down whoever gets close
 	player.select(1)
 	var swings := 0

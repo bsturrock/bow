@@ -69,7 +69,10 @@ func kill(z: Zombie, part: String, dir: Vector3, power: float, pts := -1) -> voi
 	stats.kills += 1
 	var head := part == "head"
 	add_points(pts if pts >= 0 else (POINTS.head if head else POINTS.kill))
-	z.die(dir, power)
+	var rd := z.die(dir, power)
+	if rd:
+		# whole-body shove and launch (a fast arrow hits hard), and a kick where it went in
+		rd.add_velocity(Vector3(dir.x * (1.5 + 5.5 * power), 0.8 + 2.6 * power, dir.z * (1.5 + 5.5 * power)))
 	if head:
 		stats.heads += 1
 		popup("HEADSHOT")

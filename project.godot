@@ -14,6 +14,10 @@ window/size/viewport_height=800
 window/dpi/allow_hidpi=false
 window/vsync/vsync_mode=1
 
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
 [rendering]
 
 renderer/rendering_method="forward_plus"
