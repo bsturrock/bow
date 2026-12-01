@@ -93,6 +93,10 @@ func _shoot(sc: Dictionary, from: Vector3, dir: Vector3, power: float, dmg := 45
 	return ev
 
 
+func _sounds(cb: Combat) -> Array:
+	return cb.events.filter(func(e: Dictionary) -> bool: return e.kind == "sound").map(func(e: Dictionary) -> String: return e.cue)
+
+
 func _popups(cb: Combat) -> Array:
 	return cb.events.filter(func(e: Dictionary) -> bool: return e.kind == "popup").map(func(e: Dictionary) -> String: return e.text)
 
@@ -217,6 +221,8 @@ func test_machete_kill_can_take_the_head() -> String:
 	await _steps(2)
 	if rd.part("head").joint != null:
 		return "head still on"
+	if not (_sounds(cb).has("machete_hit") and _sounds(cb).has("splatter")):
+		return "sounds %s" % [_sounds(cb)]
 	return "" if _popups(cb).has("DECAPITATED") else "popups %s" % [_popups(cb)]
 
 
@@ -255,5 +261,7 @@ func test_severing_pumps_both_stumps() -> String:
 	if objs.size() != 2 or not objs.has(rd.part("torso").mesh) or not objs.has(rd.part("armUR").mesh):
 		return "spurts on %s" % [objs]
 	cb.explode_part(rd, "head", Vector3(1, 0, 0))
+	if _sounds(cb).count("splatter") != 1 or _sounds(cb).count("head_burst") != 1:
+		return "sounds %s" % [_sounds(cb)]
 	await _steps(2)
 	return "" if g.emitters.size() == 3 and g.g_count >= 21 else "after the head: %d spurts, %d gibs" % [g.emitters.size(), g.g_count]

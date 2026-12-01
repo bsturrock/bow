@@ -3,7 +3,8 @@ extends RefCounted
 ## Damage rules (web main.js onArrowHitFlesh / meleeStrike / meleeHit / kill / explodePart /
 ## severRagdollPart): arrows and the machete against zombies and the bodies they leave, the points they
 ## pay, kill stats, and what the HUD should shout about it. Game drains `events` each frame:
-## { kind: "points", n }, { kind: "popup", text, big }, { kind: "shake", amount }, { kind: "slowmo", t }.
+## { kind: "points", n }, { kind: "popup", text, big }, { kind: "shake", amount }, { kind: "slowmo", t },
+## { kind: "sound", cue, at } (an Sfx cue).
 
 const POINTS := { "hit": 10, "kill": 60, "head": 100 }
 const DMG_MULT := { "head": 2.6, "vital": 1.0, "limb": 0.55 }
@@ -41,6 +42,10 @@ func _shake(amount: float) -> void:
 
 func _slowmo(t: float) -> void:
 	events.append({ "kind": "slowmo", "t": t })
+
+
+func _sound(cue: String, at: Vector3) -> void:
+	events.append({ "kind": "sound", "cue": cue, "at": at })
 
 
 static func _def(target: Object, part: String) -> Dictionary:
@@ -113,6 +118,7 @@ func melee_strike(pl: Player, zombies: Array, grid_: WorldGrid) -> int:
 		dir = dir.normalized() if dir.length() > 1e-4 else Vector3(sin(pl.facing), 0, cos(pl.facing))
 		var torso := z.meshes[z.parts.find("torso")]
 		var point := torso.global_position - dir * 0.15
+		_sound("machete_hit", point)
 		if gore:
 			gore.burst(point, dir, 38, 7.0, "zombie")
 		z.hp -= float(w.dmg)
@@ -207,6 +213,7 @@ func explode_part(rd: Ragdoll, part: String, dir: Vector3) -> void:
 	var p := rd.part(part)
 	if p.is_empty() or p.destroyed:
 		return
+	_sound("head_burst", (p.body as Node3D).global_position)
 	if gore:
 		var pos := (p.body as Node3D).global_position
 		gore.burst(pos, dir, 140, 11.0, rd.kind)
@@ -256,6 +263,7 @@ func sever_live(z: Zombie, part: String, dir: Vector3, power: float) -> Ragdoll:
 
 ## Both sides of a cut pump blood, and it sprays where it came apart.
 func stump_fx(parent_mesh: Variant, part_mesh: Variant, joint: Vector3, dir: Vector3, kind: String) -> void:
+	_sound("splatter", joint)
 	if gore == null:
 		return
 	if is_instance_valid(parent_mesh) and parent_mesh is MeshInstance3D:

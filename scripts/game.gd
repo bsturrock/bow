@@ -29,6 +29,7 @@ var zombies: Array:             # alive and dead, until the bodies sink (Horde o
 		return horde.zombies
 var slow_t := 0.0               # slow motion left (the hunter's death, a pin, a big shot)
 var time_scale := 1.0
+var _swinging := false
 var wheel_t := 0.0
 var fire_pressed := false
 var script_input := {}          # scripted demo overrides (shots mode)
@@ -194,6 +195,10 @@ func _process(delta: float) -> void:
 	var input := _input_state()
 	fire_pressed = false
 	var shot := player.update(dt, input, slice.grid)
+	# the swish peaks ~0.35 s into the swing sound, about when the blade lands (0.3 s in)
+	if player.swing_t >= 0.0 and not _swinging:
+		sfx.play("machete_swing", player.pos)
+	_swinging = player.swing_t >= 0.0
 	if shot.has("strike"):
 		if combat.melee_strike(player, zombies, slice.grid) > 0:
 			cam.shake = minf(1.2, cam.shake + 0.28)
@@ -261,6 +266,8 @@ func _drain_combat() -> void:
 			cam.shake = minf(1.2, cam.shake + float(e.amount))
 		elif e.kind == "slowmo":
 			slow_t = maxf(slow_t, float(e.t))
+		elif e.kind == "sound":
+			sfx.play(e.cue, e.at)
 	combat.events.clear()
 
 
