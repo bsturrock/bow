@@ -1,130 +1,56 @@
 """Hallowmere main-loop sketch: the layout grid, the map and the three building plans as SVG.
 
-The design data for docs/superpowers/specs/2026-12-01-hallowmere-map-design.md. Edit the data here
-and rerun (python tools/map_sketch/hallowmere_sketch.py) to redraw. World metres: x east, z south,
-the map box -64..64 on both; 4 m tiles, row 0 = north (the lake).
+Drawings for docs/superpowers/specs/2026-12-01-hallowmere-map-design.md. The layout is
+assets/maps/hallowmere.json (the game reads the same file): edit it and rerun
+(python tools/map_sketch/hallowmere_sketch.py) to redraw. World metres: x east, z south, the map
+box -64..64 on both; 4 m tiles, row 0 = north (the lake).
 """
 import os
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "docs", "superpowers", "specs", "hallowmere-map")
 
 # ----------------------------------------------------------------------------------------- layout
-N = 32
-CELL = 4
-grid = [["#"] * N for _ in range(N)]
+# The layout lives in assets/maps/hallowmere.json, which the game reads too.
+import json
+
+with open(os.path.join(os.path.dirname(__file__), "..", "..", "assets", "maps", "hallowmere.json"), encoding="utf-8") as _fh:
+    DATA = json.load(_fh)
+
+N = len(DATA["rows"])
+CELL = DATA["cell"]
+grid = [list(r) for r in DATA["rows"]]
+AREAS = {k: dict(name=a["name"], short=a["short"], color=a["color"], out=a["kind"] == "outdoor", label=tuple(a["label"]))
+         for k, a in DATA["areas"].items()}
+# id, between, name, style, cost, world x, z, axis of the barrier ('x': runs east-west)
+GATES = [(g["id"], "-".join(g["between"]), g["name"], g["style"], g["cost"], g["at"][0], g["at"][1], g["axis"])
+         for g in DATA["gates"]]
 
 
-def fill(c, i0, j0, i1, j1):
-    for j in range(j0, j1 + 1):
-        for i in range(i0, i1 + 1):
-            grid[j][i] = c
+def _building(b):
+    d = dict(name=b["name"], at=tuple(b["at"]), size=tuple(b["size"]), color=b["color"],
+             rooms=[tuple(r) for r in b["rooms"]],
+             walls=[(w["from"][0], w["from"][1], w["to"][0], w["to"][1], [tuple(g) for g in w["gaps"]], w["kind"])
+                    for w in b["walls"]],
+             columns=[tuple(c) for c in b.get("columns", [])],
+             things=[(t["kind"], *t["rect"]) for t in b.get("things", [])],
+             marks=[(m["name"], m["at"][0], m["at"][1], m["kind"]) for m in b.get("marks", [])],
+             doors={int(n): tuple(p) for n, p in b["doors"].items()})
+    for key in ("millstones", "water"):
+        if key in b:
+            d[key] = [tuple(v) for v in b[key]]
+    if "bridges" in b:
+        d["bridges"] = [(t["kind"], *t["rect"]) for t in b["bridges"]]
+    if "label_at" in b:
+        d["label_at"] = {n: tuple(v) for n, v in b["label_at"].items()}
+    if "wheel" in b:
+        d["wheel"] = tuple(b["wheel"])
+    return d
 
 
-fill("~", 0, 0, 31, 2)    # the lake
-fill("~", 0, 3, 18, 3)
-fill("~", 27, 3, 31, 3)
-fill("=", 0, 3, 1, 31)    # the river, down the west edge into the lake
-fill("L", 2, 4, 18, 9)    # lake shore
-fill("L", 2, 10, 2, 11)
-fill("L", 9, 10, 10, 11)
-fill("O", 2, 13, 10, 26)  # orchard
-fill("=", 2, 12, 10, 12)  # the mill race, river -> bog
-fill("M", 3, 10, 8, 14)   # THE MILL (straddles the race)
-fill(",", 11, 10, 18, 17) # the drowned bog (centre)
-fill("C", 19, 3, 26, 8)   # THE CHAPEL
-fill("G", 19, 9, 28, 17)  # graveyard
-fill("V", 11, 18, 23, 24) # village square
-fill("I", 24, 18, 29, 21) # THE INN
-fill("S", 11, 25, 20, 30) # poacher's camp (start)
-
-AREAS = {
-    "S": dict(name="Poacher's Camp", short="Camp", color="#c9a46c", out=True, label=(0, 54)),
-    "V": dict(name="Village Square", short="Village", color="#c9a77a", out=True, label=(4, 30)),
-    "I": dict(name="The Drowned Lantern", short="Inn", color="#d59a6a", out=False, label=(44, 27)),
-    "G": dict(name="Graveyard", short="Graveyard", color="#a7a1bd", out=True, label=(36, -16)),
-    "C": dict(name="The Chapel", short="Chapel", color="#b9a8d6", out=False, label=(28, -55)),
-    "L": dict(name="Lake Shore", short="Shore", color="#86b3c2", out=True, label=(-26, -42)),
-    "M": dict(name="Weir Mill", short="Mill", color="#c79a62", out=False, label=(-40, -27)),
-    "O": dict(name="The Orchard", short="Orchard", color="#7fae8a", out=True, label=(-36, 22)),
-}
-
-# gates: id, between, name, style, cost, world x, z, axis of the barrier ('x': runs east-west)
-GATES = [
-    (1, "S-V", "The Barricade", "carts and hay", 750, 2, 36, "x"),
-    (2, "S-O", "Bramble Gap", "bramble", 750, -20, 42, "z"),
-    (3, "V-I", "Inn Doors", "door", 1000, 32, 13, "z"),
-    (4, "O-M", "Mill Door", "door", 1000, -39.75, -4, "x"),
-    (5, "I-G", "Wake Door", "door", 1250, 49, 8, "x"),
-    (6, "M-L", "Loading Doors", "door", 1250, -37.5, -24, "x"),
-    (7, "G-C", "South Porch", "door", 1500, 28.5, -28, "x"),
-    (8, "L-C", "West Doors", "door", 1500, 12, -39.5, "z"),
-]
-
-# buildings: origin = NW corner (world), size, rooms (x0, z0, x1, z1 local), walls with openings
-BUILDINGS = {
-    "C": dict(
-        name="The Chapel", at=(12, -52), size=(32, 24), color="#b9a8d6",
-        rooms=[("Tower", 0, 0, 8, 8), ("Narthex", 0, 8, 8, 24), ("North aisle", 8, 0, 26, 6),
-               ("Nave", 8, 6, 26, 18), ("South aisle", 8, 18, 26, 24), ("Lady chapel", 26, 0, 32, 6),
-               ("Chancel", 26, 6, 32, 18), ("Vestry", 26, 18, 32, 24)],
-        # (x0, z0, x1, z1, [(from, to) openings along the wall], kind)
-        walls=[(0, 0, 32, 0, [], "outer"), (32, 0, 32, 24, [], "outer"), (0, 24, 32, 24, [(15, 18)], "outer"),
-               (0, 0, 0, 24, [(11, 14)], "outer"),
-               (0, 8, 8, 8, [(5, 6.5)], "wall"), (8, 0, 8, 24, [(9, 15), (19, 22)], "wall"),
-               (8, 6, 26, 6, [], "arcade"), (8, 18, 26, 18, [], "arcade"),
-               (26, 6, 26, 18, [(10.5, 13.5)], "screen"), (26, 0, 26, 6, [(2, 3.5)], "wall"),
-               (26, 18, 26, 24, [(20, 21.5)], "wall"), (26, 6, 32, 6, [(28, 29.5)], "wall"),
-               (26, 18, 32, 18, [(28, 29.5)], "wall")],
-        columns=[(x, z) for z in (6, 18) for x in (11, 15.5, 20, 24.5)],
-        things=[("pews", 10, 7.5, 24, 10.5), ("pews", 10, 13.5, 24, 16.5)],
-        marks=[("Reliquary", 29, 12.6, "altar"), ("font", 4, 16, "dot"), ("bell rope", 4, 5.2, "up"),
-               ("crypt stair", 29, 4.4, "down")],
-        label_at={"Nave": (17, 12.1)},
-        doors={7: (16.5, 24), 8: (0, 12.5)},
-    ),
-    "I": dict(
-        name="The Drowned Lantern", at=(32, 8), size=(24, 16), color="#d59a6a",
-        rooms=[("Taproom", 0, 0, 12, 10), ("Snug", 0, 10, 12, 16), ("Wake room", 12, 0, 24, 6),
-               ("Kitchen", 12, 6, 20, 16), ("Stair hall", 20, 6, 24, 16)],
-        walls=[(0, 0, 24, 0, [(16, 18)], "outer"), (24, 0, 24, 16, [], "outer"), (0, 16, 24, 16, [], "outer"),
-               (0, 0, 0, 16, [(3.5, 6.5)], "outer"),
-               (0, 10, 12, 10, [(4, 8)], "wall"), (12, 0, 12, 6, [(2, 3.5)], "wall"), (12, 6, 12, 10, [], "wall"),
-               (12, 10, 12, 16, [(12, 13.5)], "wall"), (12, 6, 20, 6, [], "wall"),
-               (20, 6, 24, 6, [(21, 22.5)], "wall"), (20, 6, 20, 16, [(10, 11.5)], "wall")],
-        columns=[],
-        things=[("bar", 9.6, 2.4, 10.6, 8.6), ("biers", 14, 2.6, 22.5, 5.2)],
-        marks=[("hearth", 2, 14.6, "dot"), ("stair up", 22, 9, "up"), ("cellar", 22, 14, "down")],
-        doors={3: (0, 5), 5: (17, 0)},
-    ),
-    "M": dict(
-        name="Weir Mill", at=(-52, -24), size=(24, 20), color="#c79a62",
-        rooms=[("Wheel room", 0, 0, 8, 20), ("Grinding floor", 8, 0, 24, 8), ("Sack store", 8, 12, 18, 20),
-               ("Office", 18, 12, 24, 20)],
-        walls=[(0, 0, 24, 0, [(13, 16)], "outer"), (24, 0, 24, 20, [(8, 12)], "outer"), (0, 20, 24, 20, [(11, 13.5)], "outer"),
-               (0, 0, 0, 20, [(8, 12)], "outer"),
-               (8, 0, 8, 8, [(3, 5)], "wall"), (8, 12, 8, 20, [(15, 17)], "wall"), (18, 12, 18, 20, [(15, 16.5)], "wall"),
-               (8, 8, 24, 8, [(20, 22)], "rail"), (8, 12, 24, 12, [(20, 22)], "rail")],
-        columns=[],
-        water=[(-2.4, 8, 26.4, 12)],
-        bridges=[("gantry", 2.5, 8, 5, 12), ("sluice walk", 20, 8, 22, 12)],
-        things=[("sacks", 9.5, 15.5, 13, 18.8)],
-        millstones=[(13, 4), (19, 4)],
-        marks=[("loft ladder", 21, 17.5, "up")],
-        wheel=(-1.6, 10),
-        doors={6: (14.5, 0), 4: (12.25, 20)},
-    ),
-}
-
-FUTURE = [  # (glyph, label, world x, z)
-    ("up", "Bell tower", 16, -48), ("down", "Crypt (story end)", 41, -49), ("up", "Inn upstairs", 54, 17),
-    ("down", "Inn cellar", 54, 22), ("up", "Mill loft", -31, -6.5),
-]
-DEAD_ENDS = [("Jetty", -6, -58), ("Charnel house", 48, -12), ("Smithy", 22, 30), ("Hostel ruin", -49, -43)]
-
-ROUTE = [(2, 48), (2, 36), (2, 22), (20, 13), (32, 13), (38, 13), (44, 10.75), (48, 11), (49, 8), (42, -6),
-         (30, -20), (28.5, -28), (28.5, -32), (22, -40), (14, -40), (12, -39.5), (0, -38), (-20, -34),
-         (-37.5, -28), (-37.5, -24), (-37.5, -20), (-44, -20), (-48.25, -20), (-48.25, -8), (-44, -8),
-         (-39.75, -8), (-39.75, -4), (-32, 8), (-28, 34), (-20, 42), (-8, 46), (2, 48)]
+BUILDINGS = {k: _building(b) for k, b in DATA["buildings"].items()}
+FUTURE = [(f["kind"], f["name"], f["at"][0], f["at"][1]) for f in DATA["later"]]  # (glyph, label, world x, z)
+DEAD_ENDS = [(d["name"], d["at"][0], d["at"][1]) for d in DATA["dead_ends"]]
+ROUTE = [tuple(p) for p in DATA["route"]]
 
 # ----------------------------------------------------------------------------------------- drawing
 K = 6.0

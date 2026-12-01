@@ -1,0 +1,291 @@
+{
+  "name": "Hallowmere",
+  "cell": 4,
+  "origin": [-64, -64],
+  "legend": {"~": "lake", "=": "water", ",": "bog", "#": "forest"},
+  "rows": [
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "==~~~~~~~~~~~~~~~~~CCCCCCCC~~~~~",
+    "==LLLLLLLLLLLLLLLLLCCCCCCCC#####",
+    "==LLLLLLLLLLLLLLLLLCCCCCCCC#####",
+    "==LLLLLLLLLLLLLLLLLCCCCCCCC#####",
+    "==LLLLLLLLLLLLLLLLLCCCCCCCC#####",
+    "==LLLLLLLLLLLLLLLLLCCCCCCCC#####",
+    "==LLLLLLLLLLLLLLLLLGGGGGGGGGG###",
+    "==LMMMMMMLL,,,,,,,,GGGGGGGGGG###",
+    "==LMMMMMMLL,,,,,,,,GGGGGGGGGG###",
+    "===MMMMMM==,,,,,,,,GGGGGGGGGG###",
+    "==OMMMMMMOO,,,,,,,,GGGGGGGGGG###",
+    "==OMMMMMMOO,,,,,,,,GGGGGGGGGG###",
+    "==OOOOOOOOO,,,,,,,,GGGGGGGGGG###",
+    "==OOOOOOOOO,,,,,,,,GGGGGGGGGG###",
+    "==OOOOOOOOO,,,,,,,,GGGGGGGGGG###",
+    "==OOOOOOOOOVVVVVVVVVVVVVIIIIII##",
+    "==OOOOOOOOOVVVVVVVVVVVVVIIIIII##",
+    "==OOOOOOOOOVVVVVVVVVVVVVIIIIII##",
+    "==OOOOOOOOOVVVVVVVVVVVVVIIIIII##",
+    "==OOOOOOOOOVVVVVVVVVVVVV########",
+    "==OOOOOOOOOVVVVVVVVVVVVV########",
+    "==OOOOOOOOOVVVVVVVVVVVVV########",
+    "==OOOOOOOOOSSSSSSSSSS###########",
+    "==OOOOOOOOOSSSSSSSSSS###########",
+    "==#########SSSSSSSSSS###########",
+    "==#########SSSSSSSSSS###########",
+    "==#########SSSSSSSSSS###########",
+    "==#########SSSSSSSSSS###########",
+    "==##############################"
+  ],
+  "start": [2, 48],
+  "areas": {
+    "S": {"name": "Poacher's Camp", "short": "Camp", "color": "#c9a46c", "kind": "outdoor", "label": [0, 54]},
+    "V": {"name": "Village Square", "short": "Village", "color": "#c9a77a", "kind": "outdoor", "label": [4, 30]},
+    "I": {"name": "The Drowned Lantern", "short": "Inn", "color": "#d59a6a", "kind": "building", "label": [44, 27]},
+    "G": {"name": "Graveyard", "short": "Graveyard", "color": "#a7a1bd", "kind": "outdoor", "label": [36, -16]},
+    "C": {"name": "The Chapel", "short": "Chapel", "color": "#b9a8d6", "kind": "building", "label": [28, -55]},
+    "L": {"name": "Lake Shore", "short": "Shore", "color": "#86b3c2", "kind": "outdoor", "label": [-26, -42]},
+    "M": {"name": "Weir Mill", "short": "Mill", "color": "#c79a62", "kind": "building", "label": [-40, -27]},
+    "O": {"name": "The Orchard", "short": "Orchard", "color": "#7fae8a", "kind": "outdoor", "label": [-36, 22]}
+  },
+  "gates": [
+    {
+      "id": 1,
+      "between": ["S", "V"],
+      "name": "The Barricade",
+      "style": "carts and hay",
+      "cost": 750,
+      "at": [2, 36],
+      "axis": "x"
+    },
+    {
+      "id": 2,
+      "between": ["S", "O"],
+      "name": "Bramble Gap",
+      "style": "bramble",
+      "cost": 750,
+      "at": [-20, 42],
+      "axis": "z"
+    },
+    {
+      "id": 3,
+      "between": ["V", "I"],
+      "name": "Inn Doors",
+      "style": "door",
+      "cost": 1000,
+      "at": [32, 13],
+      "axis": "z"
+    },
+    {
+      "id": 4,
+      "between": ["O", "M"],
+      "name": "Mill Door",
+      "style": "door",
+      "cost": 1000,
+      "at": [-39.75, -4],
+      "axis": "x"
+    },
+    {
+      "id": 5,
+      "between": ["I", "G"],
+      "name": "Wake Door",
+      "style": "door",
+      "cost": 1250,
+      "at": [49, 8],
+      "axis": "x"
+    },
+    {
+      "id": 6,
+      "between": ["M", "L"],
+      "name": "Loading Doors",
+      "style": "door",
+      "cost": 1250,
+      "at": [-37.5, -24],
+      "axis": "x"
+    },
+    {
+      "id": 7,
+      "between": ["G", "C"],
+      "name": "South Porch",
+      "style": "door",
+      "cost": 1500,
+      "at": [28.5, -28],
+      "axis": "x"
+    },
+    {
+      "id": 8,
+      "between": ["L", "C"],
+      "name": "West Doors",
+      "style": "door",
+      "cost": 1500,
+      "at": [12, -39.5],
+      "axis": "z"
+    }
+  ],
+  "buildings": {
+    "C": {
+      "name": "The Chapel",
+      "at": [12, -52],
+      "size": [32, 24],
+      "color": "#b9a8d6",
+      "wall_h": 5.4,
+      "rooms": [
+        ["Tower", 0, 0, 8, 8],
+        ["Narthex", 0, 8, 8, 24],
+        ["North aisle", 8, 0, 26, 6],
+        ["Nave", 8, 6, 26, 18],
+        ["South aisle", 8, 18, 26, 24],
+        ["Lady chapel", 26, 0, 32, 6],
+        ["Chancel", 26, 6, 32, 18],
+        ["Vestry", 26, 18, 32, 24]
+      ],
+      "walls": [
+        {"from": [0, 0], "to": [32, 0], "gaps": [], "kind": "outer"},
+        {"from": [32, 0], "to": [32, 24], "gaps": [], "kind": "outer"},
+        {"from": [0, 24], "to": [32, 24], "gaps": [[15, 18]], "kind": "outer"},
+        {"from": [0, 0], "to": [0, 24], "gaps": [[11, 14]], "kind": "outer"},
+        {"from": [0, 8], "to": [8, 8], "gaps": [[5, 6.5]], "kind": "wall"},
+        {"from": [8, 0], "to": [8, 24], "gaps": [[9, 15], [19, 22]], "kind": "wall"},
+        {"from": [8, 6], "to": [26, 6], "gaps": [], "kind": "arcade"},
+        {"from": [8, 18], "to": [26, 18], "gaps": [], "kind": "arcade"},
+        {"from": [26, 6], "to": [26, 18], "gaps": [[10.5, 13.5]], "kind": "screen"},
+        {"from": [26, 0], "to": [26, 6], "gaps": [[2, 3.5]], "kind": "wall"},
+        {"from": [26, 18], "to": [26, 24], "gaps": [[20, 21.5]], "kind": "wall"},
+        {"from": [26, 6], "to": [32, 6], "gaps": [[28, 29.5]], "kind": "wall"},
+        {"from": [26, 18], "to": [32, 18], "gaps": [[28, 29.5]], "kind": "wall"}
+      ],
+      "doors": {"7": [16.5, 24], "8": [0, 12.5]},
+      "columns": [[11, 6], [15.5, 6], [20, 6], [24.5, 6], [11, 18], [15.5, 18], [20, 18], [24.5, 18]],
+      "things": [{"kind": "pews", "rect": [10, 7.5, 24, 10.5]}, {"kind": "pews", "rect": [10, 13.5, 24, 16.5]}],
+      "marks": [
+        {"name": "Reliquary", "at": [29, 12.6], "kind": "altar"},
+        {"name": "font", "at": [4, 16], "kind": "dot"},
+        {"name": "bell rope", "at": [4, 5.2], "kind": "up"},
+        {"name": "crypt stair", "at": [29, 4.4], "kind": "down"}
+      ],
+      "label_at": {"Nave": [17, 12.1]}
+    },
+    "I": {
+      "name": "The Drowned Lantern",
+      "at": [32, 8],
+      "size": [24, 16],
+      "color": "#d59a6a",
+      "wall_h": 2.9,
+      "rooms": [
+        ["Taproom", 0, 0, 12, 10],
+        ["Snug", 0, 10, 12, 16],
+        ["Wake room", 12, 0, 24, 6],
+        ["Kitchen", 12, 6, 20, 16],
+        ["Stair hall", 20, 6, 24, 16]
+      ],
+      "walls": [
+        {"from": [0, 0], "to": [24, 0], "gaps": [[16, 18]], "kind": "outer"},
+        {"from": [24, 0], "to": [24, 16], "gaps": [], "kind": "outer"},
+        {"from": [0, 16], "to": [24, 16], "gaps": [], "kind": "outer"},
+        {"from": [0, 0], "to": [0, 16], "gaps": [[3.5, 6.5]], "kind": "outer"},
+        {"from": [0, 10], "to": [12, 10], "gaps": [[4, 8]], "kind": "wall"},
+        {"from": [12, 0], "to": [12, 6], "gaps": [[2, 3.5]], "kind": "wall"},
+        {"from": [12, 6], "to": [12, 10], "gaps": [], "kind": "wall"},
+        {"from": [12, 10], "to": [12, 16], "gaps": [[12, 13.5]], "kind": "wall"},
+        {"from": [12, 6], "to": [20, 6], "gaps": [], "kind": "wall"},
+        {"from": [20, 6], "to": [24, 6], "gaps": [[21, 22.5]], "kind": "wall"},
+        {"from": [20, 6], "to": [20, 16], "gaps": [[10, 11.5]], "kind": "wall"}
+      ],
+      "doors": {"3": [0, 5], "5": [17, 0]},
+      "things": [{"kind": "bar", "rect": [9.6, 2.4, 10.6, 8.6]}, {"kind": "biers", "rect": [14, 2.6, 22.5, 5.2]}],
+      "marks": [
+        {"name": "hearth", "at": [2, 14.6], "kind": "dot"},
+        {"name": "stair up", "at": [22, 9], "kind": "up"},
+        {"name": "cellar", "at": [22, 14], "kind": "down"}
+      ]
+    },
+    "M": {
+      "name": "Weir Mill",
+      "at": [-52, -24],
+      "size": [24, 20],
+      "color": "#c79a62",
+      "wall_h": 3.6,
+      "rooms": [
+        ["Wheel room", 0, 0, 8, 20],
+        ["Grinding floor", 8, 0, 24, 8],
+        ["Sack store", 8, 12, 18, 20],
+        ["Office", 18, 12, 24, 20]
+      ],
+      "walls": [
+        {"from": [0, 0], "to": [24, 0], "gaps": [[13, 16]], "kind": "outer"},
+        {"from": [24, 0], "to": [24, 20], "gaps": [[8, 12]], "kind": "outer"},
+        {"from": [0, 20], "to": [24, 20], "gaps": [[11, 13.5]], "kind": "outer"},
+        {"from": [0, 0], "to": [0, 20], "gaps": [[8, 12]], "kind": "outer"},
+        {"from": [8, 0], "to": [8, 8], "gaps": [[3, 5]], "kind": "wall"},
+        {"from": [8, 12], "to": [8, 20], "gaps": [[15, 17]], "kind": "wall"},
+        {"from": [18, 12], "to": [18, 20], "gaps": [[15, 16.5]], "kind": "wall"},
+        {"from": [8, 8], "to": [24, 8], "gaps": [[20, 22]], "kind": "rail"},
+        {"from": [8, 12], "to": [24, 12], "gaps": [[20, 22]], "kind": "rail"}
+      ],
+      "doors": {"6": [14.5, 0], "4": [12.25, 20]},
+      "millstones": [[13, 4], [19, 4]],
+      "things": [{"kind": "sacks", "rect": [9.5, 15.5, 13, 18.8]}],
+      "bridges": [{"kind": "gantry", "rect": [2.5, 8, 5, 12]}, {"kind": "sluice walk", "rect": [20, 8, 22, 12]}],
+      "water": [[-2.4, 8, 26.4, 12]],
+      "marks": [{"name": "loft ladder", "at": [21, 17.5], "kind": "up"}],
+      "wheel": [-1.6, 10]
+    }
+  },
+  "borders": {
+    "G|L": "railing",
+    "G|,": "railing",
+    "S|V": "barricade",
+    "G|V": "vaults",
+    "O|S": "hedge",
+    ",|L": "reeds",
+    ",|V": "reeds",
+    ",|O": "reeds"
+  },
+  "later": [
+    {"kind": "up", "name": "Bell tower", "at": [16, -48]},
+    {"kind": "down", "name": "Crypt (story end)", "at": [41, -49]},
+    {"kind": "up", "name": "Inn upstairs", "at": [54, 17]},
+    {"kind": "down", "name": "Inn cellar", "at": [54, 22]},
+    {"kind": "up", "name": "Mill loft", "at": [-31, -6.5]}
+  ],
+  "dead_ends": [
+    {"name": "Jetty", "at": [-6, -58]},
+    {"name": "Charnel house", "at": [48, -12]},
+    {"name": "Smithy", "at": [22, 30]},
+    {"name": "Hostel ruin", "at": [-49, -43]}
+  ],
+  "route": [
+    [2, 48],
+    [2, 36],
+    [2, 22],
+    [20, 13],
+    [32, 13],
+    [38, 13],
+    [44, 10.75],
+    [48, 11],
+    [49, 8],
+    [42, -6],
+    [30, -20],
+    [28.5, -28],
+    [28.5, -32],
+    [22, -40],
+    [14, -40],
+    [12, -39.5],
+    [0, -38],
+    [-20, -34],
+    [-37.5, -28],
+    [-37.5, -24],
+    [-37.5, -20],
+    [-44, -20],
+    [-48.25, -20],
+    [-48.25, -8],
+    [-44, -8],
+    [-39.75, -8],
+    [-39.75, -4],
+    [-32, 8],
+    [-28, 34],
+    [-20, 42],
+    [-8, 46],
+    [2, 48]
+  ]
+}

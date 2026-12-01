@@ -1,0 +1,89 @@
+extends RefCounted
+## Hallowmere's layout file (assets/maps/hallowmere.json) holds together: the grid, gates on the
+## borders they name, buildings filling their tiles, doors lining up with their gates.
+
+const PATH := "res://assets/maps/hallowmere.json"
+
+
+func test_grid_is_32_by_32_of_known_tiles() -> String:
+	var m := MapLayout.load_file(PATH)
+	if m.w != 32 or m.h != 32:
+		return "grid %d x %d" % [m.w, m.h]
+	for j in m.h:
+		if m.rows[j].length() != 32:
+			return "row %d is %d long" % [j, m.rows[j].length()]
+		for i in m.w:
+			var c := m.tile(i, j)
+			if not (m.is_area(c) or c in [MapLayout.LAKE, MapLayout.WATER, MapLayout.BOG, MapLayout.FOREST]):
+				return "unknown tile '%s' at %d, %d" % [c, i, j]
+	if m.bounds() != Rect2(-64, -64, 128, 128):
+		return "bounds %s" % m.bounds()
+	return ""
+
+
+func test_eight_areas_eight_gates() -> String:
+	var m := MapLayout.load_file(PATH)
+	if m.areas.size() != 8 or m.gates.size() != 8:
+		return "%d areas, %d gates" % [m.areas.size(), m.gates.size()]
+	# a ring: every area has exactly two gates
+	var count := {}
+	for g: Dictionary in m.gates:
+		for k: String in g.between:
+			count[k] = int(count.get(k, 0)) + 1
+	for k: String in m.areas:
+		if int(count.get(k, 0)) != 2:
+			return "%s has %d gates" % [k, int(count.get(k, 0))]
+	return ""
+
+
+func test_gates_sit_between_their_areas() -> String:
+	var m := MapLayout.load_file(PATH)
+	for g: Dictionary in m.gates:
+		var sides := m.gate_sides(g)
+		var want: Array = g.between.duplicate()
+		sides.sort()
+		want.sort()
+		if sides != want:
+			return "gate %d (%s) is between %s, not %s" % [g.id, g.name, sides, want]
+		if g.width < 1.5:
+			return "gate %d is %.1f m wide" % [g.id, g.width]
+	return ""
+
+
+func test_buildings_fill_their_tiles() -> String:
+	var m := MapLayout.load_file(PATH)
+	for key: String in m.buildings:
+		var r: Rect2 = m.buildings[key].rect
+		for j in m.h:
+			for i in m.w:
+				var t := m.tile_rect(i, j)
+				var inside := r.encloses(t)
+				if inside != (m.tile(i, j) == key):
+					return "%s: tile %d, %d is '%s' (inside the building: %s)" % [key, i, j, m.tile(i, j), inside]
+	return ""
+
+
+func test_doors_line_up_with_gates() -> String:
+	var m := MapLayout.load_file(PATH)
+	var doors := 0
+	for key: String in m.buildings:
+		for id: String in m.buildings[key].doors:
+			var g := m.gate(int(id))
+			if g.is_empty() or g.building != key:
+				return "%s door %s has no gate" % [key, id]
+			if m.door_world(key, int(id)).distance_to(g.at) > 0.01:
+				return "%s door %s at %s, gate at %s" % [key, id, m.door_world(key, int(id)), g.at]
+			doors += 1
+	return "" if doors == 6 else "%d building doors" % doors
+
+
+func test_start_is_in_the_camp() -> String:
+	var m := MapLayout.load_file(PATH)
+	return "" if m.area_at(m.start.x, m.start.y) == "S" else "start in '%s'" % m.area_at(m.start.x, m.start.y)
+
+
+func test_borders_read_either_way() -> String:
+	var m := MapLayout.load_file(PATH)
+	if m.border("L", "G") != "railing" or m.border("G", "L") != "railing" or m.border("S", "G") != "":
+		return "borders: %s %s %s" % [m.border("L", "G"), m.border("G", "L"), m.border("S", "G")]
+	return ""
