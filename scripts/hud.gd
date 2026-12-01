@@ -29,6 +29,8 @@ void fragment() {
 var font: FontVariation
 var font_bold: FontVariation
 var font_title: FontVariation    # wide-spaced, for YOU DIED
+var font_wave: SystemFont        # the wave number (web: Georgia, heavy)
+var font_sub: FontVariation      # letter-spaced small caps line under it
 var canvas: Control
 var vignette: ColorRect
 var vignette_mat: ShaderMaterial
@@ -45,6 +47,8 @@ var lock_t := 9.0
 var t := 0.0
 var pops: Array = []            # { text, t, big, color }
 var points := 0
+var wave := 0                   # round number (0 before the first)
+var wave_sub := ""
 var pt_pops: Array = []         # { n, t }
 var slots: Array = []           # weapon names, slot 1 first
 var slot := 0
@@ -69,6 +73,12 @@ func _init() -> void:
 	font_title = FontVariation.new()
 	font_title.base_font = sysb
 	font_title.spacing_glyph = 12
+	font_wave = SystemFont.new()
+	font_wave.font_names = PackedStringArray(["Georgia", "Times New Roman", "serif"])
+	font_wave.font_weight = 900
+	font_sub = FontVariation.new()
+	font_sub.base_font = sys
+	font_sub.spacing_glyph = 3
 
 	vignette = ColorRect.new()
 	vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -218,8 +228,20 @@ func _draw_hud() -> void:
 	_text(Vector2(18, 120), "ARROWS", 10, Color(INK, 0.65))
 	_text(Vector2(80, 122), str(pl.ammo), 22, ammo_col, true)
 	_text(Vector2(84 + font_bold.get_string_size(str(pl.ammo), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, 121), "/ %d" % int(pl.bow.quiver), 14, Color(INK, 0.55))
-	# weapon slots, bottom left
+	# wave number and what's coming, top centre
 	var vs0 := c.size
+	if wave > 0:
+		var wn := str(wave)
+		var ww := font_wave.get_string_size(wn, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
+		var wp := Vector2(vs0.x * 0.5 - ww * 0.5, 12 + 40)
+		c.draw_string(font_wave, wp + Vector2(0, 3), wn, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Color.BLACK)
+		c.draw_string(font_wave, wp, wn, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Color("#b3170f"))
+	if wave_sub != "":
+		var sw := font_sub.get_string_size(wave_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		var sp := Vector2(vs0.x * 0.5 - sw * 0.5, (12 + 46 + 4 + 10) if wave > 0 else 24)
+		c.draw_string(font_sub, sp + Vector2(0, 1), wave_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0, 0, 0, 0.8))
+		c.draw_string(font_sub, sp, wave_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(INK, 0.75))
+	# weapon slots, bottom left
 	for i in slots.size():
 		var r := Rect2(16 + i * 92, vs0.y - 38 - 26, 86, 26)
 		var on := i == slot

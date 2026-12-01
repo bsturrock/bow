@@ -1,0 +1,193 @@
+class_name Horde
+extends Node3D
+## The zombies and the waves that bring them (web main.js waves & spawning). Waves grow in size and
+## health and blend in faster and bigger types; each zombie rises at a spawn point 11–48 m from the
+## hunter that the flow field can reach, picked from the ten nearest so pressure follows him. Between
+## waves there's a 30 s break (N calls the next one early). Stragglers lost far from him are recycled
+## so a wave can always end. Owns the zombie nodes and the flow field toward the hunter.
+
+const FIRST_DELAY := 8.0
+const BREAK := 30.0             # time between waves to bench, roll, quest
+const SPAWN_MIN := 11.0
+const SPAWN_MAX := 48.0
+const LOST_PATH := 64.0         # m of path from the hunter
+const LOST_T := 8.0             # seconds that far before a zombie is recycled
+const NAV_EVERY := 0.25
+
+var zombies: Array = []         # Zombie, alive and dead (bodies stay until they've sunk)
+var spawns: Array[Vector2] = []
+var grid: WorldGrid
+var nav: Nav
+var looks: Array = []
+var defs: Array = []
+var clips: ZombieClips
+var round := 0
+var state := "break"            # "break" | "active"
+var timer := FIRST_DELAY        # break countdown
+var to_spawn := 0
+var spawn_t := 0.0
+var nav_t := 0.0
+var events: Array = []          # { kind: "wave_start", round } | { kind: "wave_end", round }
+
+
+static func wave_count(r: int) -> int:
+	return roundi(6.0 + 3.0 * (r - 1) + 0.25 * (r - 1) * (r - 1))  # 6, 9, 13, 17, 22, 27, 33...
+
+
+static func wave_hp(r: int) -> float:
+	return 90.0 + 25.0 * (r - 1) if r <= 10 else 315.0 * pow(1.08, r - 10)
+
+
+static func max_alive(r: int) -> int:
+	return mini(24, 6 + 2 * r)
+
+
+static func spawn_gap(r: int) -> float:
+	return maxf(0.5, 2.0 - 0.12 * r)
+
+
+## Slow walkers only at first; faster, tougher and bigger types blend in as rounds climb.
+static func wave_mix(r: int) -> Dictionary:
+	return {
+		"walker": maxf(0.25, 1.0 - 0.08 * (r - 1)),
+		"jogger": minf(0.6, 0.15 * (r - 2)) if r >= 3 else 0.0,
+		"runner": minf(0.45, 0.08 * (r - 4)) if r >= 5 else 0.0,
+		"brute": minf(0.25, 0.05 * (r - 5)) if r >= 6 else 0.0,
+		"hulk": minf(0.12, 0.03 * (r - 9)) if r >= 10 else 0.0,
+	}
+
+
+static func pick_variant(r: int) -> String:
+	var mix := wave_mix(r)
+	var total := 0.0
+	for k in mix:
+		total += float(mix[k])
+	var x := randf() * total
+	for k in mix:
+		x -= float(mix[k])
+		if x <= 0.0:
+			return k
+	return "walker"
+
+
+## spawn_points: [[x, z, zone]...] (meta.spawns) or Vector2s.
+func setup(grid_: WorldGrid, spawn_points: Array, looks_: Array, defs_: Array, clips_: ZombieClips) -> Horde:
+	grid = grid_
+	nav = Nav.new(grid, grid.bounds)
+	for s in spawn_points:
+		spawns.append(s if s is Vector2 else Vector2(float(s[0]), float(s[1])))
+	looks = looks_
+	defs = defs_
+	clips = clips_
+	return self
+
+
+func alive_count() -> int:
+	var n := 0
+	for z: Zombie in zombies:
+		if z.alive:
+			n += 1
+	return n
+
+
+## Still to come this wave plus those up and walking.
+func left() -> int:
+	return to_spawn + alive_count()
+
+
+## N: cut the break short.
+func call_next() -> bool:
+	if state != "break" or timer <= 1.0:
+		return false
+	timer = 0.01
+	return true
+
+
+func start_wave(r: int) -> void:
+	round = r
+	state = "active"
+	to_spawn = wave_count(r)
+	spawn_t = 1.5
+	events.append({ "kind": "wave_start", "round": r })
+
+
+func _end_wave() -> void:
+	state = "break"
+	timer = BREAK
+	events.append({ "kind": "wave_end", "round": round })
+
+
+## A zombie at `at` (rising out of the ground facing `face`, or standing).
+func spawn_at(variant: String, at: Vector3, base_hp: float, rising := true, face := Vector3.ZERO) -> Zombie:
+	var z := Zombie.new()
+	add_child(z)
+	z.setup((looks[randi() % looks.size()] as Node3D).duplicate(), defs, clips, variant, base_hp, at, rising, face)
+	zombies.append(z)
+	return z
+
+
+## A zombie rising at a spawn point the hunter can be reached from, 11–48 m away, one of the ten
+## nearest; null if none fits right now (or another is already standing on it).
+func spawn(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
+	var cands: Array = []
+	for s in spawns:
+		var d := Vector2(s.x - hunter.x, s.y - hunter.z).length()
+		if d < SPAWN_MIN or d > SPAWN_MAX or nav.dist_at(s.x, s.y) >= Nav.FAR:
+			continue
+		cands.append([d, s])
+	if cands.is_empty():
+		return null
+	cands.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var s: Vector2 = cands[randi() % mini(10, cands.size())][1]
+	for z: Zombie in zombies:
+		if z.alive and absf(z.pos.x - s.x) < 1.0 and absf(z.pos.z - s.y) < 1.0:
+			return null
+	var at := Vector3(s.x + randf_range(-0.4, 0.4), 0, s.y + randf_range(-0.4, 0.4))
+	return spawn_at(variant, at, base_hp, true, hunter)
+
+
+## ctx as Zombie.update wants it, minus nav and others (Horde fills those in).
+func update(dt: float, ctx: Dictionary) -> void:
+	var pl: Player = ctx.player
+	nav_t -= dt
+	if nav_t <= 0.0:
+		nav_t = NAV_EVERY
+		nav.update(pl.pos.x, pl.pos.z)
+	if pl.alive:
+		_update_waves(dt, pl)
+	ctx.nav = nav
+	ctx.others = zombies
+	for i in range(zombies.size() - 1, -1, -1):
+		var z: Zombie = zombies[i]
+		z.update(dt, ctx)
+		if z.gone():
+			zombies.remove_at(i)
+			z.queue_free()
+
+
+func _update_waves(dt: float, pl: Player) -> void:
+	if state == "break":
+		timer -= dt
+		if timer <= 0.0:
+			start_wave(round + 1)
+		return
+	spawn_t -= dt
+	if to_spawn > 0 and spawn_t <= 0.0 and alive_count() < max_alive(round):
+		if spawn(pick_variant(round), wave_hp(round), pl.pos):
+			to_spawn -= 1
+			spawn_t = spawn_gap(round) * randf_range(0.6, 1.3)
+		else:
+			spawn_t = 0.3
+	# stragglers lost, stuck or left far behind go back in the pot so a wave can always end
+	for i in range(zombies.size() - 1, -1, -1):
+		var z: Zombie = zombies[i]
+		if not z.alive or z.rise > 0.0:
+			continue
+		var far := float(nav.dist_at(z.pos.x, z.pos.z)) * nav.cell > LOST_PATH
+		z.lost = z.lost + dt if far else 0.0
+		if z.lost > LOST_T:
+			zombies.remove_at(i)
+			z.queue_free()
+			to_spawn += 1
+	if to_spawn == 0 and alive_count() == 0:
+		_end_wave()

@@ -1,0 +1,188 @@
+extends RefCounted
+## Horde: wave numbers, where zombies come up, the alive cap, wave end / break / N, recycling.
+
+const DT := 1.0 / 30.0
+
+var looks: Array = []
+var defs: Array = []
+var clips: ZombieClips
+
+
+func setup() -> void:
+	looks = Zombie.load_looks(null)
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/slice/meta.json"))
+	defs = meta.zombie.parts
+	clips = ZombieClips.load_file()
+
+
+func _box(x0: float, z0: float, x1: float, z1: float) -> Dictionary:
+	return { "type": "box", "min": [x0, z0], "max": [x1, z1], "h": 2.5, "kind": "building" }
+
+
+## A sealed 6 x 6 room around (30, 30): walkable inside, no way in.
+func _room() -> Array:
+	return [_box(27, 27, 33, 27.4), _box(27, 32.6, 33, 33), _box(27, 27, 27.4, 33), _box(32.6, 27, 33, 33)]
+
+
+func _horde(spawns: Array, cols := []) -> Horde:
+	var g := WorldGrid.new(cols)
+	g.bounds = Rect2(-60, -60, 120, 120)
+	var h := Horde.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(h)
+	h.setup(g, spawns, looks, defs, clips)
+	return h
+
+
+func _ctx(pl: Player) -> Dictionary:
+	return { "player": pl, "grid": null, "hurt_player": func(_d: float, _z: Zombie) -> void: pass }
+
+
+func _run(h: Horde, pl: Player, secs: float) -> void:
+	var ctx := _ctx(pl)
+	ctx.grid = h.grid
+	for i in int(round(secs / DT)):
+		h.update(DT, ctx)
+
+
+func test_wave_numbers() -> String:
+	var counts := []
+	for r in range(1, 8):
+		counts.append(Horde.wave_count(r))
+	if counts != [6, 9, 13, 17, 22, 27, 33]:
+		return "counts %s" % [counts]
+	if Horde.wave_hp(1) != 90.0 or Horde.wave_hp(2) != 115.0 or Horde.wave_hp(10) != 315.0:
+		return "hp %s %s %s" % [Horde.wave_hp(1), Horde.wave_hp(2), Horde.wave_hp(10)]
+	if absf(Horde.wave_hp(12) - 315.0 * 1.08 * 1.08) > 1e-3:
+		return "hp 12 %s" % Horde.wave_hp(12)
+	if Horde.max_alive(1) != 8 or Horde.max_alive(9) != 24 or Horde.max_alive(30) != 24:
+		return "max alive"
+	return "" if Horde.spawn_gap(1) == 1.88 and Horde.spawn_gap(20) == 0.5 else "gap %s" % Horde.spawn_gap(1)
+
+
+func test_walkers_only_at_first() -> String:
+	for i in 60:
+		if Horde.pick_variant(1) != "walker" or Horde.pick_variant(2) != "walker":
+			return "not a walker in round 1-2"
+	var seen := {}
+	for i in 600:
+		seen[Horde.pick_variant(12)] = true
+	return "" if seen.size() == 5 else "round 12 mix %s" % [seen.keys()]
+
+
+func test_spawns_in_range_and_reachable() -> String:
+	# 5 m (too close), 20 and 30 m (fine), 55 m (too far), 20 m but sealed in a room
+	var spawns := [[5, 0, "v"], [20, 0, "v"], [0, -30, "v"], [55, 0, "v"], [30, 30, "v"]]
+	var h := _horde(spawns, _room())
+	var pl := Player.new()
+	h.nav.update(0, 0)
+	var at := {}
+	for i in 40:
+		var z := h.spawn("walker", 90.0, pl.pos)
+		if z:
+			at[Vector2(roundf(z.pos.x / 5.0) * 5.0, roundf(z.pos.z / 5.0) * 5.0)] = true
+			h.zombies.erase(z)
+			z.queue_free()
+	h.queue_free()
+	var want := { Vector2(20, 0): true, Vector2(0, -30): true }
+	return "" if at.keys().size() == 2 and at.has(Vector2(20, 0)) and at.has(Vector2(0, -30)) else "spawned at %s, want %s" % [at.keys(), want.keys()]
+
+
+func test_no_double_spawn_on_one_point() -> String:
+	var h := _horde([[20, 0, "v"]])
+	var pl := Player.new()
+	h.nav.update(0, 0)
+	var a := h.spawn("walker", 90.0, pl.pos)
+	var b := h.spawn("walker", 90.0, pl.pos)
+	h.queue_free()
+	return "" if a != null and b == null else "second zombie came up on top of the first"
+
+
+func test_first_wave_after_eight_seconds() -> String:
+	var h := _horde([[20, 0, "v"]])
+	var pl := Player.new()
+	_run(h, pl, 7.9)
+	var early := h.state
+	_run(h, pl, 0.2)
+	var out := ""
+	if early != "break":
+		out = "started early"
+	elif h.state != "active" or h.round != 1 or h.to_spawn != 6:
+		out = "state %s round %d to_spawn %d" % [h.state, h.round, h.to_spawn]
+	h.queue_free()
+	return out
+
+
+func test_alive_cap() -> String:
+	var spawns: Array = []
+	for i in 24:
+		var a := TAU * i / 24.0
+		spawns.append([sin(a) * 30.0, cos(a) * 30.0, "v"])
+	var h := _horde(spawns)
+	var pl := Player.new()
+	h.start_wave(1)
+	h.to_spawn = 30
+	var most := 0
+	var ctx := _ctx(pl)
+	ctx.grid = h.grid
+	for i in int(32.0 / DT):
+		h.update(DT, ctx)
+		most = maxi(most, h.alive_count())
+	h.queue_free()
+	return "" if most == Horde.max_alive(1) else "most alive %d" % most
+
+
+func test_wave_end_break_and_call_next() -> String:
+	var h := _horde([[20, 0, "v"]])
+	var pl := Player.new()
+	h.start_wave(1)
+	h.to_spawn = 0
+	_run(h, pl, DT)
+	var out := ""
+	if h.state != "break" or absf(h.timer - Horde.BREAK) > 0.01:
+		out = "state %s timer %.2f" % [h.state, h.timer]
+	elif not h.events.any(func(e: Dictionary) -> bool: return e.kind == "wave_end"):
+		out = "no wave_end event"
+	elif not h.call_next():
+		out = "N refused"
+	else:
+		_run(h, pl, DT * 2.0)
+		if h.state != "active" or h.round != 2 or h.to_spawn != 9:
+			out = "after N: state %s round %d to_spawn %d" % [h.state, h.round, h.to_spawn]
+	h.queue_free()
+	return out
+
+
+func test_wave_waits_for_the_living() -> String:
+	var h := _horde([[20, 0, "v"]])
+	var pl := Player.new()
+	h.start_wave(1)
+	h.to_spawn = 0
+	var z := h.spawn_at("walker", Vector3(0, 0, 15), 90.0, false)
+	_run(h, pl, DT)
+	if h.state != "active":
+		return "ended with one still walking"
+	z.die(Vector3.FORWARD, 0.5)
+	_run(h, pl, DT)
+	var st := h.state
+	h.queue_free()
+	return "" if st == "break" else "didn't end once it died"
+
+
+func test_lost_zombie_recycled() -> String:
+	var h := _horde([[20, 0, "v"]], _room())
+	var pl := Player.new()
+	h.start_wave(1)
+	h.to_spawn = 0
+	var z := h.spawn_at("walker", Vector3(30, 0, 30), 90.0, false)  # shut in, no path to the hunter
+	_run(h, pl, 7.5)
+	var kept := h.zombies.has(z)
+	_run(h, pl, 1.0)
+	var out := ""
+	if not kept:
+		out = "recycled too soon"
+	elif h.zombies.has(z):
+		out = "still there"
+	elif h.to_spawn + h.zombies.size() != 1:
+		out = "not put back in the pot: to_spawn %d zombies %d" % [h.to_spawn, h.zombies.size()]
+	h.queue_free()
+	return out

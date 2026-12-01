@@ -91,7 +91,13 @@ windowed demo: walkers, aimed headshot, machete cleanup, overrun.
 
 ### Task 6: Waves, HUD, playable
 
-- [ ] Tests: wave counts 6, 9, 13…; HP 90 + 25(r−1); spawns only 11–48 m away and reachable; max alive; a wave ends when all are dead; break 30 s, N calls the next wave; lost zombies (> 64 m path for 8 s) are recycled.
-- [ ] Implement in `Horde`; HUD wave number + sub line, points, +N pops, slot boxes; first wave after 8 s.
-- [ ] Windowed demo `--shots`: wave 1 rising, a horde closing in (iso), a headshot kill, machete swing, death screen. Check 60 fps with 30 zombies (`--horde-perf`).
-- [ ] Commit, push to origin.
+- [x] Tests: wave counts 6, 9, 13…; HP 90 + 25(r−1); spawns only 11–48 m away and reachable; max alive; a wave ends when all are dead; break 30 s, N calls the next wave; lost zombies (> 64 m path for 8 s) are recycled.
+- [x] Implement in `Horde`; HUD wave number + sub line, points, +N pops, slot boxes; first wave after 8 s.
+- [x] Windowed demo `--shots`: wave 1 rising, a horde closing in (iso), a headshot kill, machete swing, death screen. Check 60 fps with 30 zombies (`--horde-perf`).
+- [x] Commit, push to origin.
+
+Notes: `Horde` (Node3D) owns the zombies, the flow field and the wave state; Game drains its events into
+WAVE N / WAVE CLEARED popups. Wave HUD: number top centre, "FIRST/NEXT WAVE IN n · N TO CALL IT" or
+"n LEFT". Demos: `--waves <dir>` (break, wave 1 called, risers, closing in), `--combat <dir>` (headshot,
+machete, death), `--horde-perf`: 30 zombies on the hunter hold 60 fps (vsync), worst frame 19 ms on an M2.
+Surge (Hallowmere's waking) left for the quest stage.

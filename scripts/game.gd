@@ -1,9 +1,11 @@
 extends Node3D
 ## The game: the hunter with his bow and machete in the Hallowmere slice, isometric camera, zombies.
 ## WASD move (screen-relative), Shift sprint, LMB shoot / swing (hold repeats), RMB aim,
-## 1 / 2 / Q / mouse wheel switch weapons, R restarts after death.
+## 1 / 2 / Q / mouse wheel switch weapons, N calls the next wave, R restarts after death.
 ## `-- --shots <dir>` runs a scripted shooting demo, saves screenshots and quits;
-## `-- --combat <dir>` does the same against a few walkers (headshot, machete, dying).
+## `-- --combat <dir>` does the same against a few walkers (headshot, machete, dying);
+## `-- --waves <dir>` calls wave 1 and watches it rise and close in;
+## `-- --horde-perf` times 30 zombies on the hunter and quits.
 
 const START := Vector3(4, 0, 18)
 const AIM_HEIGHT := 1.15
@@ -16,12 +18,10 @@ var cam: IsoCamera
 var hud: Hud
 var aim_point := Vector3.ZERO
 var combat := Combat.new()
-var zombies: Array = []
-var looks: Array = []
-var zombie_defs: Array = []
-var clips: ZombieClips
-var nav: Nav
-var nav_t := 0.0
+var horde: Horde
+var zombies: Array:             # alive and dead, until the bodies sink (Horde owns them)
+	get:
+		return horde.zombies
 var slow_t := 0.0               # slow motion (the hunter's death)
 var wheel_t := 0.0
 var fire_pressed := false
@@ -47,10 +47,9 @@ func _ready() -> void:
 	arrows.flesh_ray = func(p0: Vector3, p1: Vector3, ig: Array) -> Dictionary: return Combat.ray_zombies(zombies, p0, p1, ig)
 	arrows.on_flesh = _on_arrow_flesh
 	add_child(arrows)
-	looks = Zombie.load_looks(slice)
-	zombie_defs = slice.meta.zombie.parts
-	clips = ZombieClips.load_file()
-	nav = Nav.new(slice.grid, slice.grid.bounds)
+	horde = Horde.new()
+	add_child(horde)
+	horde.setup(slice.grid, slice.meta.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
 	player = Player.new()
 	player.pos = START
 	cam = IsoCamera.new()
@@ -68,6 +67,11 @@ func _ready() -> void:
 	i = args.find("--combat")
 	if i >= 0:
 		_combat_demo(args[i + 1] if i + 1 < args.size() else "res://compare/combat")
+	i = args.find("--waves")
+	if i >= 0:
+		_waves_demo(args[i + 1] if i + 1 < args.size() else "res://compare/waves")
+	if args.has("--horde-perf"):
+		_horde_perf()
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -85,18 +89,17 @@ func _unhandled_input(e: InputEvent) -> void:
 				player.select(1)
 			KEY_Q:
 				player.select(player.last_slot)
+			KEY_N:
+				if player.alive:
+					horde.call_next()
 			KEY_R:
 				if not player.alive:
 					get_tree().reload_current_scene()
 
 
-## A zombie (Horde decides which and where): rising out of the ground facing the hunter, or standing.
+## A zombie placed by hand (demos): rising out of the ground facing the hunter, or standing.
 func spawn_zombie(variant: String, at: Vector3, base_hp: float, rising := true) -> Zombie:
-	var z := Zombie.new()
-	add_child(z)
-	z.setup((looks[randi() % looks.size()] as Node3D).duplicate(), zombie_defs, clips, variant, base_hp, at, rising, player.pos)
-	zombies.append(z)
-	return z
+	return horde.spawn_at(variant, at, base_hp, rising, player.pos)
 
 
 func _on_arrow_flesh(a: Dictionary, z: Zombie, part: String, dir: Vector3) -> String:
@@ -114,7 +117,9 @@ func hurt_player(dmg: float, src: Zombie) -> void:
 	if died:
 		slow_t = 1.2
 		var s := combat.stats
-		hud.dead_stats = "%d kills · %d headshots · %d points earned" % [s.kills, s.heads, s.earned]
+		var rounds := horde.round - (1 if horde.state == "active" else 0)
+		hud.dead_stats = "survived %d wave%s · %d kills · %d headshots · %d points earned" % [
+			rounds, "" if rounds == 1 else "s", s.kills, s.heads, s.earned]
 
 
 func _input_state() -> Dictionary:
@@ -178,6 +183,13 @@ func _process(delta: float) -> void:
 	slice.update(dt, player.pos)
 	slice.set_view_globals(cam, player.pos + Vector3(0, 1.1, 0), aim_point, cam.target)
 	hud.points = combat.points
+	hud.wave = horde.round
+	if horde.state == "break" and horde.timer > 1e6:
+		hud.wave_sub = ""  # scripted demos hold the waves off
+	elif horde.state == "break":
+		hud.wave_sub = "%s IN %d · N TO CALL IT" % ["NEXT WAVE" if horde.round > 0 else "FIRST WAVE", ceili(horde.timer)]
+	else:
+		hud.wave_sub = "%d LEFT" % horde.left()
 	hud.slots = player.slots.map(func(id: String) -> String: return Melee.WEAPONS[id].name if Melee.WEAPONS.has(id) else id.to_upper())
 	hud.slot = player.slot
 	hud.melee_hot = player.alive and player.weapon != "bow" and not Melee.targets(player.pos, player.facing, zombies, null, player.melee).is_empty()
@@ -197,17 +209,13 @@ func _aim(mouse: Vector2) -> Vector3:
 
 
 func _update_zombies(dt: float) -> void:
-	nav_t -= dt
-	if nav_t <= 0.0 and not zombies.is_empty():
-		nav_t = 0.25
-		nav.update(player.pos.x, player.pos.z)
-	var ctx := { "player": player, "grid": slice.grid, "nav": nav, "others": zombies, "hurt_player": hurt_player }
-	for i in range(zombies.size() - 1, -1, -1):
-		var z: Zombie = zombies[i]
-		z.update(dt, ctx)
-		if z.gone():
-			zombies.remove_at(i)
-			z.queue_free()
+	horde.update(dt, { "player": player, "grid": slice.grid, "hurt_player": hurt_player })
+	for e: Dictionary in horde.events:
+		if e.kind == "wave_start":
+			hud.popup("WAVE %d" % e.round)
+		elif e.kind == "wave_end":
+			hud.popup("WAVE CLEARED", false, Hud.GOLD)
+	horde.events.clear()
 
 
 func _drain_combat() -> void:
@@ -265,6 +273,7 @@ func _demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
 	scripted = true
+	horde.timer = INF
 	# west of the square: a house's east wall (faces the camera), 5 m in front of the hunter
 	player.pos = Vector3(-3.5, 0, 18)
 	cam.snap(player.pos)
@@ -332,6 +341,7 @@ func _combat_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
 	scripted = true
+	horde.timer = INF
 	player.pos = Vector3(4, 0, 20)
 	cam.snap(player.pos)
 	var a := spawn_zombie("walker", Vector3(4, 0, 11), 90.0, false)
@@ -387,4 +397,68 @@ func _combat_demo(dir: String) -> void:
 	await _secs(2.6)
 	await _shot(out, "c6_you_died")
 	print("dead: ", not player.alive, " stats ", combat.stats, " stuck ", arrows.stuck.size(), " ammo ", player.ammo)
+	get_tree().quit()
+
+
+func _waves_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	player.pos = Vector3(4, 0, 20)
+	cam.snap(player.pos)
+	script_target = Vector3(4, 0, 14)
+	await _secs(1.0)
+	await _shot(out, "w1_break")
+	horde.call_next()
+	await _secs(0.5)
+	await _shot(out, "w2_wave_1")
+	while horde.alive_count() < 3:
+		await get_tree().process_frame
+	await _secs(0.5)
+	# look toward the newest riser
+	var z: Zombie = horde.zombies[-1]
+	script_target = Vector3(z.pos.x, 0, z.pos.z)
+	await _secs(0.4)
+	await _shot(out, "w3_rising")
+	print("rising at ", z.pos, " dist ", z.pos.distance_to(player.pos))
+	var t_end := Time.get_ticks_msec() + 14000
+	while Time.get_ticks_msec() < t_end:
+		var n := _nearest_alive()
+		if n and n.pos.distance_to(player.pos) < 7.0:
+			break
+		if n:
+			script_target = Vector3(n.pos.x, 0, n.pos.z)
+		await get_tree().process_frame
+	await _shot(out, "w4_closing_in")
+	var near := _nearest_alive()
+	print("closing: alive ", horde.alive_count(), " left ", horde.left(), " nearest ", near.pos.distance_to(player.pos) if near else -1.0)
+	get_tree().quit()
+
+
+## 30 zombies on the hunter (he can't die): average and worst frame over 6 s.
+func _horde_perf() -> void:
+	scripted = true
+	horde.timer = INF
+	player.pos = Vector3(4, 0, 20)
+	player.max_hp = 1e9
+	player.hp = 1e9
+	cam.snap(player.pos)
+	script_target = Vector3(4, 0, 14)
+	for k in 30:
+		var a := TAU * k / 30.0
+		var r := 6.0 + 8.0 * float(k % 3) / 2.0
+		spawn_zombie(["walker", "walker", "jogger", "runner", "brute"][k % 5], player.pos + Vector3(sin(a), 0, cos(a)) * r, 90.0, false)
+	await _secs(1.0)
+	var frames := 0
+	var worst := 0.0
+	var t0 := Time.get_ticks_usec()
+	var last := t0
+	while Time.get_ticks_usec() - t0 < 6000000:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		worst = maxf(worst, (now - last) / 1000.0)
+		last = now
+		frames += 1
+	var avg := (Time.get_ticks_usec() - t0) / 1000.0 / frames
+	print("horde perf: %d zombies, %d frames, avg %.2f ms (%.0f fps), worst %.2f ms" % [horde.alive_count(), frames, avg, 1000.0 / avg, worst])
 	get_tree().quit()
