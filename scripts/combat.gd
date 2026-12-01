@@ -76,7 +76,13 @@ func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 		add_points(POINTS.hit)
 		z.hurt(dir, power)
 		_wound(hit.get("mesh"), point, normal, kind)
-		return "pierce" if pierce else "stick"
+		if pierce:
+			return "pierce"
+		# a strong arrow can take an arm off (it keeps coming) or a leg (it keeps coming, crawling)
+		var def := _def(z, part)
+		if power > 0.7 and (def.get("arm", false) and roll.call() < 0.65 or def.get("leg", false) and roll.call() < 0.15):
+			sever_live(z, part, dir, power)
+		return "stick"
 	# a body on the ground (or a severed limb)
 	var rd: Ragdoll = hit.target as Ragdoll
 	if rd == null:
@@ -232,6 +238,20 @@ func sever_part(rd: Ragdoll, part: String, dir: Vector3, power: float, label := 
 	stats.limbs += 1
 	if label != "":
 		popup(label)
+
+
+## A limb off a living zombie: it flies, both stumps pump, and the zombie carries on without it.
+func sever_live(z: Zombie, part: String, dir: Vector3, power: float) -> Ragdoll:
+	var joint := z.joint_world(part)
+	var parent_mesh := z.mesh_of(str(z.defs_by[part].get("parent", "")))
+	var rd := z.sever(part)
+	if rd == null:
+		return null
+	rd.add_velocity(Vector3(dir.x * (4.0 + 7.0 * power), 2.0 + 2.0 * power, dir.z * (4.0 + 7.0 * power)))
+	stump_fx(parent_mesh, rd.part(part).mesh, joint, dir, "zombie")
+	stats.limbs += 1
+	popup("LEG OFF" if z.defs_by[part].get("leg", false) else "ARM OFF")
+	return rd
 
 
 ## Both sides of a cut pump blood, and it sprays where it came apart.

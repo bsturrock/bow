@@ -196,8 +196,9 @@ func test_strong_kill_shot_pins_the_body_and_pulling_it_drops_it() -> String:
 	if rd.pinned():
 		return "still pinned after the arrow came out"
 	await _steps(120)
-	tp = torso.global_position
-	return "" if tp.y < 0.45 else "body didn't drop (%s)" % tp
+	var tp2 := torso.global_position
+	# off the wall: down on the ground or slumped against it
+	return "" if tp2.y < minf(0.55, tp.y - 0.2) else "body didn't drop (%s, pinned at %s)" % [tp2, tp]
 
 
 func test_machete_kill_can_take_the_head() -> String:

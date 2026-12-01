@@ -8,7 +8,9 @@ extends Node3D
 ## procedural stride-matched gait. The lurching and limping clips are slow by nature: walkers that
 ## get one are capped at what it can cover (about 0.85 m/s); the hunched shuffle goes faster. Every zombie attacks with a clip; the blow lands on the clip's
 ## hit frame, so stepping out of reach during the wind-up dodges it.
-## Step 2 death: a scripted topple, then the body sinks (ragdolls come in step 3).
+## Killed, every part still on it goes limp as one ragdoll. A limb can come off while it lives (the
+## limb becomes its own ragdoll); a zombie that loses a leg drops and crawls on its hands, slower, and
+## bites from closer.
 
 const RISE := 1.5
 const LEG := 0.93               # hip pivot to sole at scale 1
@@ -20,6 +22,11 @@ const DODGE := 0.5              # the blow still lands this far past reach
 # the limp are lopsided: widening them makes the planted foot skate)
 const WALKS := { "walk_a": [2.4, 1.0], "walk_b": [2.4, 1.0], "walk_c": [2.0, 1.35] }
 const LIFT := 0.02              # soles rest this far above the ground
+# crawlers (spec): slower, lower, bite from closer, same damage
+const CRAWL_SPEED := { "walker": 0.9, "brute": 0.95, "hulk": 1.0, "jogger": 1.2, "runner": 1.4 }
+const BITE := 1.1
+const DOWN_T := 0.4             # seconds to drop to the ground once a leg goes
+const CRAWL_STRIDE := 0.55      # m per pull of the arms (scale 1)
 # hp multiplies the wave's base health
 const VARIANTS := {
 	"walker": { "speed": [0.85, 1.35], "hp": 1.0, "dmg": 10.0, "scale": [0.9, 1.05], "lean": 0.2, "arms": -1.35,
@@ -95,6 +102,10 @@ var corpses: Corpses            # where its ragdoll goes when it dies (Horde set
 var corpse: Ragdoll             # its body once it's down
 var defs_by := {}               # part name -> rig def (size, mass, cone, twist, flags)
 var off := {}                   # part name -> true once it has come off (severed or destroyed)
+var crawler := false
+var crawl_k := 0.0              # 0 standing .. 1 down on the ground
+var crawl_phase := 0.0
+var _stand_q: Array[Quaternion] = []
 
 
 ## The 8 zombie looks from zombies.glb, detached and ready to duplicate (materials when `slice`).
@@ -247,15 +258,17 @@ func update(dt: float, ctx: Dictionary) -> void:
 			var d := sqrt(d2)
 			dx += ox / d * (m - d) * 3.0
 			dz += oz / d * (m - d) * 3.0
-	var reach := 1.15 * body_scale
+	var reach := BITE if crawler else 1.15 * body_scale
+	if crawler:
+		crawl_k = minf(1.0, crawl_k + dt / DOWN_T)
 	stagger = maxf(0.0, stagger - dt)
-	var sp := speed * (0.1 if stagger > 0.0 else 1.0) * (0.0 if dist < reach * 0.85 else 1.0)
+	var sp := speed * (0.1 if stagger > 0.0 or (crawler and crawl_k < 1.0) else 1.0) * (0.0 if dist < reach * 0.85 else 1.0)
 	_move_toward(dx, dz, sp, 6.0, dt, grid)
 	var f := steer_dir if dist > 4.0 else Vector2(tx, tz)
 	facing = lerp_angle(facing, atan2(f.x, f.y), 1.0 - exp(-dt * 6.0))
 
 	# swipe: the timer runs while in reach and in sight; the blow lands on the clip's hit frame
-	if pl.alive and dist < reach + 0.25 and stagger <= 0.0 and los:
+	if pl.alive and dist < reach + 0.25 and stagger <= 0.0 and los and (not crawler or crawl_k >= 1.0):
 		attack_t -= dt
 		if attack_t <= 0.0 and atk < 0.0:
 			attack_t = ATTACK_EVERY
@@ -303,6 +316,38 @@ func die(_dir: Vector3, _power: float) -> Ragdoll:
 	_sync()
 	corpse = _ragdoll(_subtree("torso"), Vector3(vel.x, 0, vel.z))
 	return corpse
+
+
+## A limb comes off while it lives: `part` and everything below it become a ragdoll flung off with its
+## momentum; losing a leg drops it into a crawler. Null if that part can't come off (or already has).
+func sever(part: String) -> Ragdoll:
+	if not alive or off.has(part) or not defs_by.has(part) or not defs_by[part].get("limb", false):
+		return null
+	pos.y = maxf(pos.y, 0.0)
+	_sync()
+	var rd := _ragdoll(_subtree(part), Vector3(vel.x, 0, vel.z))
+	if defs_by[part].get("leg", false) and not crawler:
+		crawler = true
+		crawl_k = 0.0
+		speed = float(CRAWL_SPEED.get(variant, 0.9))
+		# the bite is its own move: a lunge from the ground, landing halfway through
+		attack = ""
+		atk = -1.0
+		atk_len = 0.7
+		atk_hit = 0.35
+		atk_rate = 1.0
+		attack_t = 0.6
+	return rd
+
+
+## Where a part hangs off its parent, in the world.
+func joint_world(part: String) -> Vector3:
+	return piv[idx[part]].global_position
+
+
+func mesh_of(part: String) -> MeshInstance3D:
+	var m := meshes[idx[part]]
+	return m if m and is_instance_valid(m) else null
 
 
 ## `root` and every part below it that is still attached, parent first.
@@ -380,11 +425,42 @@ func _animate(dt: float) -> void:
 			q[i] = q[i].slerp(q_tmp[i], w_atk)
 		hip = hip.lerp(h2, w_atk)
 	# a hit rocks it back
-	if stagger > 0.0:
+	if stagger > 0.0 and not crawler:
 		q[idx.torso] = Quaternion(Vector3.RIGHT, -stagger * 0.9) * q[idx.torso]
 	if walk != "":
 		hip.y = _stand_height()
+	if crawler:
+		# down onto its hands: blend from the standing pose to the crawl
+		_stand_q.assign(q)
+		var hc := _crawl(along)
+		var k := crawl_k * crawl_k * (3.0 - 2.0 * crawl_k)
+		if k < 1.0:
+			for i in parts.size():
+				q[i] = _stand_q[i].slerp(q[i], k)
+			hc = hip.lerp(hc, k)
+		hip = hc
 	_apply(hip)
+
+
+## Belly down, head up, hauling itself along hand over hand, the legs (or what's left) dragging; the
+## bite rears the chest up and lunges.
+func _crawl(along: float) -> Vector3:
+	crawl_phase += along * TAU / (CRAWL_STRIDE * body_scale)
+	var s := sin(crawl_phase)
+	var c := cos(crawl_phase)
+	var bite := sin(clampf(atk / atk_len, 0.0, 1.0) * PI) if atk >= 0.0 else 0.0
+	var hurt := stagger * 0.8
+	q[idx.torso] = _e(1.38 - bite * 0.4 - hurt, s * 0.07, c * 0.08)
+	q[idx.head] = _e(-1.05 + bite * 0.45 + sin(t * 1.3 + seed_) * 0.1, sin(t * 0.7 + seed_) * 0.25, 0)
+	q[idx.armUL] = _e(-2.45 + s * 0.45 - bite * 0.35, 0, 0.3)
+	q[idx.armLL] = _e(-0.35 - maxf(0.0, -s) * 0.7, 0, 0)
+	q[idx.armUR] = _e(-2.45 - s * 0.45 - bite * 0.35, 0, -0.3)
+	q[idx.armLR] = _e(-0.35 - maxf(0.0, s) * 0.7, 0, 0)
+	q[idx.legUL] = _e(-0.05 + c * 0.12, 0, 0.12)
+	q[idx.legLL] = _e(0.4 + maxf(0.0, c) * 0.35, 0, 0)
+	q[idx.legUR] = _e(-0.05 - c * 0.12, 0, -0.12)
+	q[idx.legLR] = _e(0.4 + maxf(0.0, -c) * 0.35, 0, 0)
+	return Vector3(0, 0.2 + absf(s) * 0.03 + bite * 0.12, 0)
 
 
 ## Hip height that puts the lower sole of the current pose on the ground (blends and wider strides

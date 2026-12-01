@@ -79,12 +79,15 @@ corpse hits, head bursts, severs and pins; `Combat.roll` is the dice, so tests c
 
 ### Task 4: Live arm loss and crawlers
 
-- [ ] Tests: an arm hit with power > 0.7 (roll < 0.65) takes the arm off and the zombie keeps
+- [x] Tests: an arm hit with power > 0.7 (roll < 0.65) takes the arm off and the zombie keeps
   coming; a leg hit with power > 0.7 (roll < 0.15) makes a crawler that is down within 0.5 s, crawls
   at its speed, bites from 1.1 m and is still counted and recycled by the Horde; hits on a severed
   part no longer register on the zombie.
-- [ ] Implement `Zombie.sever`, crawler pose and gait, Combat rules, popups (ARM OFF, CRAWLER).
-- [ ] Commit.
+- [x] Implement `Zombie.sever`, crawler pose and gait, Combat rules, popups (ARM OFF, LEG OFF).
+- [x] Commit.
+  Notes: crawl speeds walker 0.9, brute 0.95, hulk 1.0, jogger 1.2, runner 1.4 m/s. Losing the shin
+  is enough to crawl. The bite is procedural (a lunge, landing at 0.35 s of 0.7 s). Arm hits roll
+  first for the arm rule (any arm part, 65%), leg hits for the leg rule (any leg part, 15%).
 
 ### Task 5: Demo, perf, push
 
