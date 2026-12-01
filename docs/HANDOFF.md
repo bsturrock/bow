@@ -25,15 +25,18 @@ z −60..36), exported from the web game into `assets/slice/`. The full map hasn
 
 ## Run it
 
-- **Godot 4.7.1** (Forward+, Jolt physics). On a fresh checkout, import once:
+- **Godot 4.7** (4.7.1 on the Mac, 4.7.2 on the PC; Forward+, Jolt physics). On a fresh checkout, import once:
   `godot --headless --path . --import`
 - **Play:** `godot --path .` (the main scene is `game.tscn`).
 - **Tests:** `godot --headless --fixed-fps 60 --path . -s res://tests/run.gd [-- name_filter]`.
-  All 133 should pass. `--fixed-fps 60` is required because the physics tests await frames.
+  All 137 should pass. `--fixed-fps 60` is required because the physics tests await frames.
 - **Windowed demos** (each writes screenshots to `<dir>`):
   `godot --path . --resolution 1280x800 -- --shots|--combat|--waves|--gore|--blast|--walls|--debug <dir>`
-- **Perf:** `godot --path . -- --horde-perf [zombies] [bodies]` (default 30 / 20). It prints the
-  average and worst frame, the CPU split (scripts, physics, render) and any frame over 18 ms.
+- **Perf:** `godot --disable-vsync --path . -- --horde-perf [zombies] [bodies]` (default 30 / 20). It
+  prints the average and worst frame, the CPU split per frame (process, physics, render, other: they
+  sum to the frame), physics per tick, GPU time, the game's own sections and any frame over 18 ms.
+  - Per-frame process and physics come from `FrameTimer`. Don't use `Performance.TIME_PROCESS` or
+    `TIME_PHYSICS_PROCESS` for this: they hold the slowest frame of the last second.
 
 **Keys:**
 - WASD move, Shift sprint.
@@ -62,6 +65,7 @@ crawler; skip wave, kill all; a 10-body ragdoll test; a live perf readout.
 | `scripts/ragdoll.gd`, `corpses.gd`, `physics_world.gd` | Jolt ragdolls and the static physics world |
 | `scripts/gore.gd`, `fx.gd` | Blood, decals, gibs; dust, smoke, embers, flashes, fireballs |
 | `scripts/hud.gd`, `debug_panel.gd`, `iso_camera.gd`, `sfx.gd` | HUD, debug panel, camera, sound |
+| `scripts/frame_timer.gd` | Per-frame process and physics time, from the engine's frame signals |
 
 ## Asset pipeline
 
@@ -101,9 +105,26 @@ crawler; skip wave, kill all; a 10-body ragdoll test; a live perf readout.
 
 - **Flicker inside buildings:** the user saw some while step 5 was being built. Hysteresis and a back-face fix went in (b12ad5d, fb0363a), but the user hasn't confirmed it's gone.
 - **Exit leak warning:** "ObjectDB instances leaked at exit" shows up now and then on quit. It was there before step 6 and doesn't affect play.
-- **GPU time unmeasured:** macOS Metal forces vsync and reports 0 GPU time.
-  - On the PC, run `godot --disable-vsync --path . -- --horde-perf 60 36` and open the debug panel to read GPU ms.
-  - CPU at 60 zombies + 36 bodies is about 4 ms a frame.
+- **Perf, measured on the PC (2026-12-01):** Ryzen 5 5600X, RTX 4070 SUPER, Godot 4.7.2, the
+  default 1280×800 window, vsync off. The CPU may have been heat-throttling (a new cooler is on the
+  way), so CPU times are an upper bound; rerun once it's fitted.
+
+  | ms per frame | 60 zombies, 36 bodies | 30 zombies, 20 bodies |
+  |---|---|---|
+  | Frame, avg (fps) | 7.34 (136) | 4.13 (242) |
+  | Frame, worst | 15.5 | 10.1 |
+  | Process | 4.95 (zombie code 2.90) | 2.46 (zombie code 1.61) |
+  | Physics (per tick) | 0.24 (0.55) | 0.09 (0.37) |
+  | Render CPU | 1.00 | 0.74 |
+  | Other | 1.15 | 0.84 |
+  | GPU | 0.40 | 0.39 |
+  | Draw calls | ~990 | ~940 |
+
+  - The game is CPU-bound with lots of headroom: the GPU is idle for 95% of the frame.
+  - Draw calls hardly change with the horde size, so they come from the slice. A full-size map
+    multiplies them, which belongs in the map stage's scale check.
+  - The Mac's "about 4 ms of CPU" figure predates `FrameTimer` and may come from the per-second-peak
+    monitors, so don't compare it with these.
 - **Zombie vocals:** generated but parked (not wired in).
 
 ## Next steps (the user's order, 2026-12-01)
