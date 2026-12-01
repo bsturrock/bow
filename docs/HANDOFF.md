@@ -77,6 +77,7 @@ crawler; skip wave, kill all; a 10-body ragdoll test; a live perf readout.
   - That refreshes `assets/slice/` (slice.glb, hunter.glb, zombies.glb, meta.json) and the reference shots in `compare/web/`.
   - Chrome path and URL can be set with the `CHROME` and `WEB_URL` environment variables.
   - **The web repo has no git remote**, so it only exists on the Mac. Copy it over or give it a remote before re-exporting elsewhere.
+- **Web asset source:** `reference/web-src/` holds a read-only copy of the web modules that build the meshes (buildings, props, the Hallowmere kit, terrain, characters, weapons). Its README maps each file to what it builds. Godot skips the folder (`.gdignore`).
 - **Zombie animation:**
   - Raw Mixamo FBX files sit in `assets/src/mixamo/`. That folder is gitignored; **never commit or redistribute the raw FBX**.
   - `tools/bake_zombie_clips.gd` bakes them into `assets/anims/zombie_clips.json`, which is committed. Re-baking needs the FBX files.
@@ -142,7 +143,7 @@ To settle with the user before designing (brainstorming had just started):
 - **Where the map is authored.**
   - Option a: edit the web map (`src/maps/hallowmere*.js`, `src/maps/hm-kit.js`) and export the whole map through `exportslice.js`.
   - Option b: author it natively in Godot, porting the kit's generators, and leave the web game frozen.
-  - New gameplay is supposed to go into Godot, but the whole low-poly building kit lives in JS today.
+  - New gameplay is supposed to go into Godot, but the whole low-poly building kit lives in JS today (copy in `reference/web-src/`).
 - **Gates.** Whether paid gates (spending points to open paths) stay as they are.
 - **Quest landmarks.** Which ones stay in the layout even with quests skipped: the bell tower, mill, crypt, the Reliquary, the shrines. Quests come back later, and the story is to end in the crypt tomb and the UFO in the lake.
 - **Scale.** At full map size, check the flow-field nav bounds, the dark-map texture (0.25 m texels over the map box), the occlusion cost and the draw calls.
