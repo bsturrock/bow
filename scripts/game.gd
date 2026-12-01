@@ -39,6 +39,7 @@ var scripted := false
 var script_target := Vector3.ZERO  # scripted demo: the world point the cursor sits on
 var debug: DebugPanel
 var perf := {}                  # section -> ms this frame, smoothed (the debug readout)
+var frame_timer: FrameTimer     # physics / process ms per frame (the engine's own monitors are per-second peaks)
 var _frame_ms: Array = []       # the last second of frame times
 var _perf_t := 0.0
 
@@ -98,6 +99,8 @@ func _ready() -> void:
 	aim_point = START + Vector3(0, AIM_HEIGHT, -4)
 	hud = Hud.new()
 	add_child(hud)
+	frame_timer = FrameTimer.new()
+	add_child(frame_timer)
 	_build_debug()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	var args := OS.get_cmdline_user_args()
@@ -422,8 +425,9 @@ func _perf_frame(delta: float) -> void:
 		parts.append("%s %.2f" % [k, float(perf.get(k, 0.0))])
 	lines.append(" · ".join(parts.slice(0, 3)))
 	lines.append(" · ".join(parts.slice(3)))
-	lines.append("physics %.2f · render cpu %.2f gpu %.2f" % [Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
-		RenderingServer.viewport_get_measured_render_time_cpu(vp), RenderingServer.viewport_get_measured_render_time_gpu(vp)])
+	lines.append("process %.2f · physics %.2f" % [frame_timer.smooth.process, frame_timer.smooth.physics])
+	lines.append("render cpu %.2f · gpu %.2f" % [RenderingServer.viewport_get_measured_render_time_cpu(vp),
+		RenderingServer.viewport_get_measured_render_time_gpu(vp)])
 	lines.append("draw calls %d · objects %d · tris %dk" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 		int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0)])
@@ -989,10 +993,12 @@ func _horde_perf(n_zombies := 30, n_bodies := 20) -> void:
 	var last := t0
 	var vp := get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(vp, true)
-	# CPU work per frame (vsync hides the headroom): scripts, physics, the renderer's CPU side
+	# CPU work per frame (vsync hides the headroom): process, physics (FrameTimer: the engine's
+	# monitors are per-second peaks), the renderer's CPU side; the rest of the frame is "other"
 	var sums := { "process": 0.0, "physics": 0.0, "render": 0.0, "gpu": 0.0 }
 	var peaks := { "process": 0.0, "physics": 0.0, "render": 0.0 }
 	var spikes: Array = []
+	var ticks0 := frame_timer.ticks
 	while Time.get_ticks_usec() - t0 < 6000000:
 		await get_tree().process_frame
 		var now := Time.get_ticks_usec()
@@ -1000,8 +1006,7 @@ func _horde_perf(n_zombies := 30, n_bodies := 20) -> void:
 		worst = maxf(worst, ft)
 		last = now
 		frames += 1
-		var w := { "process": Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
-			"physics": Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+		var w := { "process": float(frame_timer.last.process), "physics": float(frame_timer.last.physics),
 			"render": RenderingServer.viewport_get_measured_render_time_cpu(vp),
 			"gpu": RenderingServer.viewport_get_measured_render_time_gpu(vp) }
 		for k: String in w:
@@ -1014,9 +1019,12 @@ func _horde_perf(n_zombies := 30, n_bodies := 20) -> void:
 	var avg := (Time.get_ticks_usec() - t0) / 1000.0 / frames
 	print("horde perf: %d zombies, %d ragdolls, %d frames, avg %.2f ms (%.0f fps), worst %.2f ms" % [horde.alive_count(),
 		corpses.list.size(), frames, avg, 1000.0 / avg, worst])
-	print("  cpu per frame avg: process %.2f physics %.2f render %.2f (gpu %.2f) · peaks process %.2f physics %.2f render %.2f" % [
-		sums.process / frames, sums.physics / frames, sums.render / frames, sums.gpu / frames, peaks.process, peaks.physics,
+	var ticks := maxi(1, frame_timer.ticks - ticks0)
+	print("  cpu per frame avg: process %.2f physics %.2f render %.2f other %.2f (gpu %.2f) · peaks process %.2f physics %.2f render %.2f" % [
+		sums.process / frames, sums.physics / frames, sums.render / frames,
+		avg - (sums.process + sums.physics + sums.render) / frames, sums.gpu / frames, peaks.process, peaks.physics,
 		peaks.render])
+	print("  physics per tick avg %.2f (%d ticks)" % [sums.physics / ticks, ticks])
 	print("  sections: %s" % ", ".join(perf.keys().map(func(k: String) -> String: return "%s %.2f" % [k, perf[k]])))
 	print("  draw calls %d objects %d" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)])
