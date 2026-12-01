@@ -114,9 +114,14 @@ crawler; skip wave, kill all; a 10-body ragdoll test; a live perf readout.
 - Keep today's look (BhMat). Godot's fancier lighting may come later as an opt-in.
 - Isometric camera only: orthographic, yaw 45°, pitch 30°.
 - No see-through cut-out around the hunter. Walls only drop when they're in front of him.
+- Lowered walls go down to ankle height (0.35 m, black), and door frames stay up (user, 2026-12-01:
+  doors were hard to find). A building also drops while he's close behind it.
 
 **Gameplay**
 - The quiver holds 30 arrows.
+- Walking is 3.2 m/s, up from the web's 2.5: the user found it plodding. Keep foot sliding to a
+  minimum (the gait is stride-matched). The procedural walk looks jerky: the user has Mixamo clips
+  to replace it, baked like the zombies'.
 
 **Sound**
 - Sounds should be visceral. No points sound.

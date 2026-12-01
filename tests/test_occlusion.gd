@@ -196,7 +196,7 @@ func test_slice_lowers_the_lantern() -> String:
 		err = "his own room is dark"
 	if err == "":
 		for i in 45:
-			slice.update(1.0 / 60.0, Vector3(4, 0, 18))
+			slice.update(1.0 / 60.0, Vector3(4, 0, 34))   # off to the south-west, clear in front of it
 		if slice.occ_cut.get("b1", 0.0) < 100.0:
 			err = "b1 still lowered after he left"
 	root.remove_child(slice)

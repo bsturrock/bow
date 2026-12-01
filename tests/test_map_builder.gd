@@ -103,7 +103,7 @@ func test_spawns_stand_clear_in_their_areas() -> String:
 
 
 func test_buildings_have_their_rooms_and_roofs() -> String:
-	var want := { "C": 8, "I": 5, "M": 4 }
+	var want := { "C": 8, "I": 3, "M": 4 }
 	for key: String in want:
 		if not b.occluders.has(key) or b.occluders[key].rooms.size() != want[key]:
 			return "%s occluder rooms: %s" % [key, b.occluders.get(key, {}).get("rooms", []).size()]

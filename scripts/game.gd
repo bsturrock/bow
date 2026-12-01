@@ -154,6 +154,10 @@ func _ready() -> void:
 	i = args.find("--tour")
 	if i >= 0:
 		_tour(args[i + 1] if i + 1 < args.size() else "res://compare/tour")
+	i = args.find("--soak")
+	if i >= 0:
+		var secs := float(args[i + 1]) if i + 1 < args.size() and args[i + 1].is_valid_float() else 90.0
+		_soak(secs, args[i + 2] if i + 2 < args.size() else "S")
 
 
 ## `--map slice|hallowmere`; without it Hallowmere, except for the demos staged in the slice.
@@ -654,6 +658,86 @@ func _tour(dir: String) -> void:
 		print("%s at %s" % [key, player.pos])
 		await _shot(out, "%d_%s" % [n, String(builder.layout.areas[key].short).to_lower()])
 		n += 1
+	# doors from outside: the inn's front from its yard, the inn from behind (the graveyard side), the
+	# chapel's west doors from the shore
+	for spot: Array in [["9_inn_yard", Vector3(36, 0, 31.5)], ["10_behind_inn", Vector3(47, 0, 4)],
+			["11_chapel_west_doors", Vector3(8, 0, -39.5)]]:
+		player.pos = spot[1]
+		cam.snap(player.pos)
+		script_target = player.pos + Vector3(-2, 0, -3)
+		await _secs(0.8)
+		await _frames(20)
+		await _shot(out, spot[0])
+	get_tree().quit()
+
+
+## `-- --soak [secs] [area]`: every gate open, god mode, the hunter standing in an area (the camp by
+## default) while waves come back to back. Each zombie that reaches him is cut down at once so more
+## rise. At the end: where they rose, how long they took to reach him, and any that stopped getting
+## closer. Runs headless: godot --headless --fixed-fps 60 --path . -- --soak 90 V
+func _soak(secs: float, spot: String) -> void:
+	scripted = true
+	player.god = true
+	player.infinite_ammo = true
+	if gates:
+		gates.open_all()
+	var home: Vector2 = builder.homes.get(spot, builder.layout.start) if builder else Vector2(START.x, START.z)
+	player.pos = Vector3(home.x, 0, home.y)
+	cam.snap(player.pos)
+	script_target = player.pos + Vector3(-2, 0, -3)
+	horde.start_wave(4)
+	var info := {}                  # instance id -> { z, from, area, t0, best, best_t, reached } (never key on a node that gets freed)
+	var took: Array = []
+	var t := 0.0
+	while t < secs:
+		await get_tree().process_frame
+		t += 1.0 / 60.0
+		if int(t * 60.0) % 60 == 0:
+			printraw("t %.0f: %d alive, %d bodies, wave %d %s
+" % [t, horde.alive_count(), corpses.list.size(), horde.round, horde.state])
+		if horde.state == "break":
+			horde.call_next()
+		for z: Zombie in zombies.duplicate():
+			if not is_instance_valid(z) or not z.alive:
+				continue
+			var zid := z.get_instance_id()
+			if not info.has(zid):
+				info[zid] = { "z": z, "from": z.pos, "area": builder.layout.area_at(z.pos.x, z.pos.z) if builder else "",
+					"t0": t, "best": INF, "best_t": t, "reached": false }
+			var rec: Dictionary = info[zid]
+			var d := Vector2(z.pos.x - player.pos.x, z.pos.z - player.pos.z).length()
+			if d < rec.best - 0.5:
+				rec.best = d
+				rec.best_t = t
+			if d < 1.8:
+				rec.reached = true
+				took.append(t - rec.t0)
+				var away := Vector3(z.pos.x - player.pos.x, 0, z.pos.z - player.pos.z).normalized()
+				combat.kill(z, "torso", _part_pos(z, "torso"), away, 0.4, { "quiet": true, "points": 0 })
+	var by_area := {}
+	var recycled := 0
+	var coming := 0
+	var stuck: Array = []
+	for zid: int in info:
+		var rec: Dictionary = info[zid]
+		by_area[rec.area] = int(by_area.get(rec.area, 0)) + 1
+		if rec.reached:
+			continue
+		if not is_instance_id_valid(zid) or not (instance_from_id(zid) as Zombie).alive:
+			recycled += 1
+		elif t - float(rec.best_t) > 12.0:
+			var zz := instance_from_id(zid) as Zombie
+			stuck.append("%s from %s (%.0f, %.0f), now (%.1f, %.1f), %.0f m off, path %d" % [zz.variant, rec.area,
+				rec.from.x, rec.from.z, zz.pos.x, zz.pos.z, rec.best, horde.nav.dist_at(zz.pos.x, zz.pos.z)])
+		else:
+			coming += 1
+	took.sort()
+	var med: float = took[took.size() / 2] if not took.is_empty() else 0.0
+	var slow: float = took.back() if not took.is_empty() else 0.0
+	print("soak at %s for %.0f s: %d rose %s, %d reached him (median %.1f s, slowest %.1f s), %d recycled, %d still coming, %d stuck" % [
+		spot, secs, info.size(), by_area, took.size(), med, slow, recycled, coming, stuck.size()])
+	for line: String in stuck:
+		print("  stuck: ", line)
 	get_tree().quit()
 
 

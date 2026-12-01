@@ -22,12 +22,12 @@
     "==OOOOOOOOO,,,,,,,,GGGGGGGGGG###",
     "==OOOOOOOOO,,,,,,,,GGGGGGGGGG###",
     "==OOOOOOOOO,,,,,,,,GGGGGGGGGG###",
-    "==OOOOOOOOOVVVVVVVVVVVVVIIIIII##",
-    "==OOOOOOOOOVVVVVVVVVVVVVIIIIII##",
-    "==OOOOOOOOOVVVVVVVVVVVVVIIIIII##",
-    "==OOOOOOOOOVVVVVVVVVVVVVIIIIII##",
-    "==OOOOOOOOOVVVVVVVVVVVVV########",
-    "==OOOOOOOOOVVVVVVVVVVVVV########",
+    "==OOOOOOOOOVVVVVVVVVVVVVIIIIIII#",
+    "==OOOOOOOOOVVVVVVVVVVVVVIIIIIII#",
+    "==OOOOOOOOOVVVVVVVVVVVVVIIIIIII#",
+    "==OOOOOOOOOVVVVVVVVVVVVVIIIIIII#",
+    "==OOOOOOOOOVVVVVVVVVVVVVIIIIIII#",
+    "==OOOOOOOOOVVVVVVVVVVVVVVVVVVVV#",
     "==OOOOOOOOOVVVVVVVVVVVVV########",
     "==OOOOOOOOOSSSSSSSSSS###########",
     "==OOOOOOOOOSSSSSSSSSS###########",
@@ -41,7 +41,7 @@
   "areas": {
     "S": {"name": "Poacher's Camp", "short": "Camp", "color": "#c9a46c", "kind": "outdoor", "label": [0, 54]},
     "V": {"name": "Village Square", "short": "Village", "color": "#c9a77a", "kind": "outdoor", "label": [4, 30]},
-    "I": {"name": "The Drowned Lantern", "short": "Inn", "color": "#d59a6a", "kind": "building", "label": [44, 27]},
+    "I": {"name": "The Drowned Lantern", "short": "Inn", "color": "#d59a6a", "kind": "building", "label": [46, 31]},
     "G": {"name": "Graveyard", "short": "Graveyard", "color": "#a7a1bd", "kind": "outdoor", "label": [36, -16]},
     "C": {"name": "The Chapel", "short": "Chapel", "color": "#b9a8d6", "kind": "building", "label": [28, -55]},
     "L": {"name": "Lake Shore", "short": "Shore", "color": "#86b3c2", "kind": "outdoor", "label": [-26, -42]},
@@ -73,8 +73,8 @@
       "name": "Inn Doors",
       "style": "door",
       "cost": 1000,
-      "at": [32, 13],
-      "axis": "z"
+      "at": [38.5, 28],
+      "axis": "x"
     },
     {
       "id": 4,
@@ -91,7 +91,7 @@
       "name": "Wake Door",
       "style": "door",
       "cost": 1250,
-      "at": [49, 8],
+      "at": [49.75, 8],
       "axis": "x"
     },
     {
@@ -168,35 +168,24 @@
     "I": {
       "name": "The Drowned Lantern",
       "at": [32, 8],
-      "size": [24, 16],
+      "size": [28, 20],
       "color": "#d59a6a",
       "wall_h": 2.9,
-      "rooms": [
-        ["Taproom", 0, 0, 12, 10],
-        ["Snug", 0, 10, 12, 16],
-        ["Wake room", 12, 0, 24, 6],
-        ["Kitchen", 12, 6, 20, 16],
-        ["Stair hall", 20, 6, 24, 16]
-      ],
+      "rooms": [["Taproom", 0, 0, 16, 20], ["Wake room", 16, 0, 28, 10], ["Kitchen", 16, 10, 28, 20]],
       "walls": [
-        {"from": [0, 0], "to": [24, 0], "gaps": [[16, 18]], "kind": "outer"},
-        {"from": [24, 0], "to": [24, 16], "gaps": [], "kind": "outer"},
-        {"from": [0, 16], "to": [24, 16], "gaps": [], "kind": "outer"},
-        {"from": [0, 0], "to": [0, 16], "gaps": [[3.5, 6.5]], "kind": "outer"},
-        {"from": [0, 10], "to": [12, 10], "gaps": [[4, 8]], "kind": "wall"},
-        {"from": [12, 0], "to": [12, 6], "gaps": [[2, 3.5]], "kind": "wall"},
-        {"from": [12, 6], "to": [12, 10], "gaps": [], "kind": "wall"},
-        {"from": [12, 10], "to": [12, 16], "gaps": [[12, 13.5]], "kind": "wall"},
-        {"from": [12, 6], "to": [20, 6], "gaps": [], "kind": "wall"},
-        {"from": [20, 6], "to": [24, 6], "gaps": [[21, 22.5]], "kind": "wall"},
-        {"from": [20, 6], "to": [20, 16], "gaps": [[10, 11.5]], "kind": "wall"}
+        {"from": [0, 0], "to": [28, 0], "gaps": [[16.5, 19]], "kind": "outer"},
+        {"from": [28, 0], "to": [28, 20], "gaps": [], "kind": "outer"},
+        {"from": [0, 20], "to": [28, 20], "gaps": [[5, 8]], "kind": "outer"},
+        {"from": [0, 0], "to": [0, 20], "gaps": [], "kind": "outer"},
+        {"from": [16, 0], "to": [16, 20], "gaps": [[3.5, 6.5], [13.5, 16.5]], "kind": "wall"},
+        {"from": [16, 10], "to": [28, 10], "gaps": [[24, 26]], "kind": "wall"}
       ],
-      "doors": {"3": [0, 5], "5": [17, 0]},
-      "things": [{"kind": "bar", "rect": [9.6, 2.4, 10.6, 8.6]}, {"kind": "biers", "rect": [14, 2.6, 22.5, 5.2]}],
+      "doors": {"3": [6.5, 20], "5": [17.75, 0]},
+      "things": [{"kind": "bar", "rect": [9, 6, 10.2, 14]}, {"kind": "biers", "rect": [19, 3, 26, 5.5]}],
       "marks": [
-        {"name": "hearth", "at": [2, 14.6], "kind": "dot"},
-        {"name": "stair up", "at": [22, 9], "kind": "up"},
-        {"name": "cellar", "at": [22, 14], "kind": "down"}
+        {"name": "hearth", "at": [2, 18], "kind": "dot"},
+        {"name": "cellar", "at": [20.5, 17.5], "kind": "down"},
+        {"name": "stair up", "at": [25.5, 17.5], "kind": "up"}
       ]
     },
     "M": {
@@ -245,26 +234,28 @@
   "later": [
     {"kind": "up", "name": "Bell tower", "at": [16, -48]},
     {"kind": "down", "name": "Crypt (story end)", "at": [41, -49]},
-    {"kind": "up", "name": "Inn upstairs", "at": [54, 17]},
-    {"kind": "down", "name": "Inn cellar", "at": [54, 22]},
+    {"kind": "up", "name": "Inn upstairs", "at": [57.5, 25.5]},
+    {"kind": "down", "name": "Inn cellar", "at": [52.5, 25.5]},
     {"kind": "up", "name": "Mill loft", "at": [-31, -6.5]}
   ],
   "dead_ends": [
     {"name": "Jetty", "at": [-6, -58]},
     {"name": "Charnel house", "at": [48, -12]},
-    {"name": "Smithy", "at": [22, 30]},
+    {"name": "Smithy", "at": [16, 37.5]},
     {"name": "Hostel ruin", "at": [-49, -43]}
   ],
   "route": [
     [2, 48],
     [2, 36],
     [2, 22],
-    [20, 13],
-    [32, 13],
-    [38, 13],
-    [44, 10.75],
-    [48, 11],
-    [49, 8],
+    [20, 26],
+    [34, 30],
+    [38.5, 30],
+    [38.5, 28],
+    [40, 20],
+    [48, 13],
+    [49.75, 10],
+    [49.75, 8],
     [42, -6],
     [30, -20],
     [28.5, -28],
@@ -299,7 +290,7 @@
     {"kind": "cottage", "area": "V", "rect": [-20, 30, -14, 35.5]},
     {"kind": "gibbet", "area": "V", "at": [6, 16]},
     {"kind": "well", "area": "V", "at": [-4, 22], "r": 1.15},
-    {"kind": "shed", "area": "V", "name": "SMITHY", "rect": [18, 26, 26, 34], "open": "w"},
+    {"kind": "shed", "area": "V", "name": "SMITHY", "rect": [12, 28, 20, 35], "open": "n"},
     {"kind": "stall", "area": "V", "rect": [-6, 28, -2.5, 30]},
     {"kind": "stall", "area": "V", "rect": [0, 28, 3.5, 30]},
     {"kind": "stall", "area": "V", "rect": [6, 28, 9.5, 30]},

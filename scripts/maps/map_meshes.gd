@@ -7,6 +7,7 @@ extends RefCounted
 ## the dithering one. Colours ride on the vertices, so a bucket is one draw call.
 
 const FLAT := ["ground", "floor", "water", "deck", "reeds"]
+const CUT_KINDS := ["wall", "column", "block", "rail"]   # slice down with their building; furniture and door frames stay
 const DARK := Color("#161b15")
 const ROOF := "#3a3c40"
 
@@ -95,7 +96,7 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 	else:
 		cx = float(p.at[0])
 		cz = float(p.at[1])
-	var occ := _occ_at(b, cx, cz)
+	var occ := _occ_at(b, cx, cz) if kind in CUT_KINDS else ""
 	var key := ("cut|" + occ) if occ != "" else ("solid|" + String(p.group))
 	var st := _bucket(key, Grey.mat("#ffffff", "cut" if occ != "" else "", true), occ)
 	if occ != "":

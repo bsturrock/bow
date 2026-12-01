@@ -13,10 +13,14 @@ extends RefCounted
 ## Trees: canopies the ray passes through (between him and the camera) dither out to 30%.
 
 const FROM_Y := 0.6             # the ray leaves from his hips, so a wall he stands behind always drops
-const CUT := 1.0                # lowered walls in front of him stand this high (the shader keeps those behind)
+const CUT := 0.35               # lowered walls in front of him drop to ankle height (the shader keeps those behind);
+                                # door frames stay up, so doorways read
 const LOWER_T := 0.15
 const DARK_T := 0.25
 const EDGE := 0.35              # walls stand on a footprint's edge: count this far past it
+const BEHIND := 2.5             # the ray test reaches this far above the roof: a building drops while he's
+                                # anywhere close behind it (about 8 m), not only once it hides him, so the doors
+                                # on its far side show
 const EDGE_KEEP := 0.9          # once lowered, it takes this far clear to rise (no flicker along a wall)
 const HOLD := 0.35              # and it stays down at least this long after the last cross
 const SEEN_HOLD := 0.3          # a room lost from sight waits this long before going dark
@@ -59,7 +63,7 @@ func setup(occluders: Dictionary, trees_: Array, grid_: WorldGrid, tops := {}) -
 		var o: Dictionary = occluders[id]
 		var h := float(o.h)
 		var building: bool = o.kind == "building"
-		var reach: float = float(tops.get(id, h + 1.5)) if building else h + 1.0
+		var reach: float = (float(tops.get(id, h + 1.5)) if building else h + 1.0) + BEHIND
 		occ[id] = { "kind": o.kind, "h": h, "reach": reach, "boxes": o.areas if building else merge_cells(o.areas),
 			"lowered": 0.0, "want": false, "hold": 0.0 }
 		for r: Array in o.rooms:

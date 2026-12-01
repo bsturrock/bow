@@ -316,6 +316,9 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float) -> void:
 		cuts.append(g[1])
 	cuts.append(hi)
 	var e := a.x if vertical else a.y
+	if kind == "outer" or kind == "wall":
+		for g: Array in gaps:
+			_door_frame(key, vertical, e, g[0], g[1], minf(2.4, wh), kind == "outer")
 	for s in range(0, cuts.size(), 2):
 		var s0: float = cuts[s]
 		var s1: float = cuts[s + 1]
@@ -333,6 +336,33 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float) -> void:
 			"screen":
 				box(r, h, "prop", { "surface": "wood" })
 		piece("wall" if kind != "rail" else "rail", key, r, h, color)
+
+
+## Posts either side of an opening (inside the wall's own length, so the doorway keeps its width) and
+## a lintel over it, standing full height when the walls drop; a threshold across an outside door.
+## Pieces only: the wall either side already stops walkers. Openings that carry water aren't doors.
+func _door_frame(key: String, vertical: bool, e: float, g0: float, g1: float, h: float, outside: bool) -> void:
+	var mid := (g0 + g1) / 2.0
+	var p := Vector2(e, mid) if vertical else Vector2(mid, e)
+	var bd: Dictionary = layout.buildings[key]
+	var o := Vector2(float(bd.at[0]), float(bd.at[1]))
+	for wr: Array in bd.get("water", []):
+		if Rect2(o.x + float(wr[0]), o.y + float(wr[1]), float(wr[2]) - float(wr[0]), float(wr[3]) - float(wr[1])).grow(0.01).has_point(p):
+			return
+	var t := 0.2
+	var post := 0.22
+	var along := [[g0 - post, g0], [g1, g1 + post], [g0 - post, g1 + post]]
+	for k in 3:
+		var s0: float = along[k][0]
+		var s1: float = along[k][1]
+		var r := [e - t, s0, e + t, s1] if vertical else [s0, e - t, s1, e + t]
+		if k < 2:
+			piece("doorpost", key, r, h, "#9a7448")
+		else:
+			piece("doorpost", key, r, 0.22, "#9a7448", h - 0.22)
+	if outside:
+		var r := [e - 0.7, g0, e + 0.7, g1] if vertical else [g0, e - 0.7, g1, e + 0.7]
+		piece("threshold", key, r, 0.04, "#b9ae96")
 
 
 func _thing(key: String, o: Vector2, t: Dictionary) -> void:

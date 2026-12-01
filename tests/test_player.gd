@@ -32,7 +32,7 @@ func test_exhausted_walks_slower_then_recovers() -> String:
 	_run(pl, 0.6, { "move": Vector2(1, 0), "sprint": true })
 	if pl.sprinting:
 		return "sprinting while exhausted"
-	if absf(pl.vel.x - 2.5 * 0.85) > 0.05:
+	if absf(pl.vel.x - Player.WALK * 0.85) > 0.05:
 		return "exhausted speed %f" % pl.vel.x
 	_run(pl, 1.4, {})
 	if not pl.exhausted:
@@ -67,7 +67,7 @@ func test_hip_values() -> String:
 func test_aiming_slows_walk() -> String:
 	var pl := Player.new()
 	_run(pl, 1.5, { "move": Vector2(1, 0), "aim_down": true })
-	return "" if absf(pl.vel.x - 1.25) < 0.05 else "aimed walk %f" % pl.vel.x
+	return "" if absf(pl.vel.x - Player.WALK * 0.5) < 0.05 else "aimed walk %f" % pl.vel.x
 
 
 func test_fire_cooldown_and_ammo() -> String:

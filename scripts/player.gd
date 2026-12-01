@@ -5,7 +5,7 @@ extends RefCounted
 ## (switching takes 0.35 s; a swing plants him and the blade connects partway through), getting hurt
 ## and knocked back, health regen. Pure logic: HunterRig poses from it, Game feeds it input.
 
-const WALK := 2.5
+const WALK := 3.2               # was 2.5 (web); the user found it plodding. The gait is stride-matched: no sliding
 const SPRINT := 5.6
 const RADIUS := 0.4
 const STAMINA_DRAIN := 1.0 / 2.2   # a full bar lasts 2.2 s of sprinting

@@ -32,7 +32,7 @@ camp.
 |---|---|---|---|---|
 | 1 | Poacher's Camp | outdoor, start | 40 × 24 | First waves with both gates shut; the choice of direction |
 | 2 | Village Square | outdoor | 52 × 28 | The crossroads: gibbet, well, stalls; open ground to kite in |
-| 3 | The Drowned Lantern (inn) | building, 5 rooms | 24 × 16 | Village to graveyard, with a loop through its rooms |
+| 3 | The Drowned Lantern (inn) | building, 3 rooms | 28 × 20 | Village to graveyard, with a loop through its rooms |
 | 4 | Graveyard | outdoor | 40 × 36 | Lanes between graves; iron railings onto the shore and bog |
 | 5 | The Chapel | building, 8 rooms | 32 × 24 | Graveyard to shore; the ring's far point; Reliquary, crypt stair |
 | 6 | Lake Shore | outdoor | 68 × 24 | Long open beach facing the glow in the lake |
@@ -69,14 +69,16 @@ roofless ruin with knee-high walls, so it's cover, not a building. Boundaries: t
 - The west edge is a terrace of four cottages with their backs to the orchard. They are the wall.
 - The smithy is an open-fronted forge shed in the south-east corner, a dead end.
 - The north edge is a flood bank above the bog: you can see across it but not cross.
-- The inn's front faces the square from the east.
+- The inn stands on the square's east side. Its front door is round the corner, on the south wall,
+  off a small inn yard, so the door faces the camera.
 
-**The Drowned Lantern** (inn). The front doors open from the square into the taproom.
-- At the back is the wake room, where the village laid out its dead before burial; zombies can
-  rise from the biers. The Wake Door leads out of it into the graveyard.
-- There are two routes through: taproom to wake room directly, or taproom, snug, kitchen, stair
-  hall, wake room. That second route makes a loop inside the building to kite around.
-- The stair up and the cellar hatch wait for later.
+**The Drowned Lantern** (inn). Reworked after the first playtest: the user found the five-room
+version too tight. It is now bigger (28 × 20 m) and simpler (3 rooms).
+- The front doors open from the inn yard into the taproom: one big hall with the bar as an island.
+- Behind it are the wake room, where the village laid out its dead before burial (zombies can rise
+  from the biers), and the kitchen. A 3 m arch leads into each from the taproom, and a door joins
+  them, which keeps a loop to kite round. The Wake Door leads from the wake room into the graveyard.
+- The stair up and the cellar hatch, both in the kitchen, wait for later.
 
 ![The Drowned Lantern](hallowmere-map/inn.svg)
 
@@ -152,6 +154,15 @@ the mill wheel, the railings. South and east edges must be one of these:
 - trees, which already fade;
 - buildings, which already lower;
 - the vault row, which must be an occluder or stay under about 1.8 m.
+
+**Doors you can find** (from the first playtest). A door on a north or west wall can't be seen from
+outside: the building is in the way.
+- When a building drops, its walls go down to a black, ankle-high strip (0.35 m).
+- Every doorway keeps a frame (posts and a lintel) standing at full height, and outside doors get a
+  threshold.
+- A building also drops while the hunter is close behind it (about 8 m), not only once it hides
+  him, so the doors on its far side show.
+- Front doors go on the walls the camera sees where the layout allows, like the inn's.
 
 ## Later (hooks placed now, built in later stages)
 
