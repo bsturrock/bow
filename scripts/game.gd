@@ -111,6 +111,9 @@ func _ready() -> void:
 	i = args.find("--blast")
 	if i >= 0:
 		_blast_demo(args[i + 1] if i + 1 < args.size() else "res://compare/blast")
+	i = args.find("--walls")
+	if i >= 0:
+		_walls_demo(args[i + 1] if i + 1 < args.size() else "res://compare/walls")
 	if args.has("--horde-perf"):
 		_horde_perf()
 
@@ -300,6 +303,38 @@ func _drain_combat() -> void:
 
 
 # ------------------------------------------------------------------ scripted demo
+## Walls lowering and dark rooms (step 5): the hunter stood at spots around the Drowned Lantern,
+## the cottages and the church, and under a tree, one shot each.
+func _walls_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	var spots := [
+		["1_lantern_behind", Vector3(12.7, 0, 21.7)],
+		["2_lantern_inside", Vector3(17, 0, 27)],
+		["3_lantern_front", Vector3(22, 0, 33)],
+		["4_smithy_behind", Vector3(-12, 0, -0.6)],
+		["5_cottage_west", Vector3(-10.2, 0, -1)],
+		["6_nave", Vector3(0, 0, -40)],
+		["7_church_behind", Vector3(4, 0, -49)],
+		["8_tree", Vector3(14.6, 0, -5.4)],
+	]
+	for sp: Array in spots:
+		player.pos = sp[1]
+		cam.snap(player.pos)
+		script_target = player.pos + Vector3(-2, 0, -3)
+		await _secs(0.7)
+		await _frames(30)  # the first spot also waits out shader compiles
+		var low: Array = []
+		for id: String in slice.occlusion.occ:
+			if slice.occlusion.occ[id].lowered > 0.0:
+				low.append(id)
+		print("%s at %s: lowered %s, trees faded %d" % [sp[0], player.pos, low, slice.occlusion.tree_fade.size()])
+		await _shot(out, sp[0])
+	get_tree().quit()
+
+
 func _frames(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame

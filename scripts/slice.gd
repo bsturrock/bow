@@ -1,16 +1,25 @@
 class_name Slice
 extends Node3D
 ## The Hallowmere slice exported from the web game, rendered like it: environment, moon, merged
-## meshes with BhMat materials, sprites, lamps, roofs that lift and walls that slice down indoors,
-## breathing emissives. Also owns the static collision (WorldGrid).
+## meshes with BhMat materials, sprites, lamps, breathing emissives. Buildings and indoor zones lower
+## (roof off, walls sliced) when they hide the hunter or he's inside, with the rooms he can't see into
+## black, and trees in front of him thin out (Occlusion). Also owns the static collision (WorldGrid).
 
 const DIR := "res://assets/slice/"
+const DARK_TEXEL := 0.25
 
 var meta: Dictionary
 var textures: Array = []
 var grid: WorldGrid
 var mats := {}                 # "mat|vc|uv|recv" -> ShaderMaterial
-var roofs := {}                # id -> { kind, h, rects, nodes, mats, opacity, cut_mats }
+var roofs := {}                # id -> { kind, h, rects, nodes, mats, opacity }
+var occlusion: Occlusion
+var occ_nodes := {}            # occluder id -> [MeshInstance3D] that slice down
+var occ_cut := {}              # occluder id -> cut height last set
+var occ_tops := {}             # occluder id -> highest point of its meshes
+var dark_img: Image
+var dark_tex: ImageTexture
+var to_cam := IsoCamera.view_dir()
 var anim_mats: Array = []      # [ShaderMaterial, kind]
 var moon: DirectionalLight3D
 var t := 0.0
@@ -29,8 +38,13 @@ func _ready() -> void:
 	grid.bounds = Rect2(b.x0, b.z0, float(b.x1) - float(b.x0), float(b.z1) - float(b.z0))
 	_build_environment()
 	_build_meshes()
+	_build_occlusion()
 	_build_sprites()
 	_build_lights()
+
+
+func _exit_tree() -> void:
+	RenderingServer.global_shader_parameter_set("bh_dark_box", Vector4.ZERO)
 
 
 static func lin(hex: String) -> Vector3:
@@ -67,23 +81,23 @@ func _build_environment() -> void:
 	add_child(moon)
 
 
-func material(mi: int, vc: bool, uv: bool, recv: bool) -> ShaderMaterial:
-	var key := "%d|%s|%s|%s" % [mi, vc, uv, recv]
+## occl: see BhMat.shader_for. own: a tag that keeps this material apart from its twins (each roof
+## fades on its own, so roofs don't share).
+func material(mi: int, vc: bool, uv: bool, recv: bool, occl := "", own := "") -> ShaderMaterial:
+	var key := "%d|%s|%s|%s|%s|%s" % [mi, vc, uv, recv, occl, own]
 	if not mats.has(key):
 		var info: Dictionary = meta.materials[mi]
-		var m := BhMat.make(info, vc, uv, recv, textures)
+		var m := BhMat.make(info, vc, uv, recv, textures, occl)
 		mats[key] = m
 		if info.anim != "":
 			anim_mats.append([m, info.anim])
-		if info.cut != "":
-			_roof(info.cut).cut_mats.append(m)
 	return mats[key]
 
 
 func _roof(id: String) -> Dictionary:
 	if not roofs.has(id):
 		var r: Dictionary = meta.roofs[id]
-		roofs[id] = { "kind": r.kind, "h": float(r.get("h", 0.0)), "rects": r.rects, "nodes": [], "mats": [], "opacity": 1.0, "cut_mats": [] }
+		roofs[id] = { "kind": r.kind, "h": float(r.get("h", 0.0)), "rects": r.rects, "nodes": [], "mats": [], "opacity": 1.0 }
 	return roofs[id]
 
 
@@ -106,14 +120,38 @@ func _build_meshes() -> void:
 		if g.is_empty():
 			push_warning("unmatched mesh " + mi.name)
 			continue
-		var m := material(int(g.mat), g.vc, g.uv, g.recv)
+		var oc: String = g.get("occ", "")
+		var occl := ""
+		if oc == "trees":
+			occl = "tree"
+		elif oc != "" and g.roof == "":
+			occl = "cut"
+		var m := material(int(g.mat), g.vc, g.uv, g.recv, occl, g.roof)
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if g.cast else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if occl == "cut":
+			if not occ_nodes.has(oc):
+				occ_nodes[oc] = []
+			occ_nodes[oc].append(mi)
+		if oc != "" and oc != "trees":
+			var box: AABB = (mi.global_transform if mi.is_inside_tree() else Transform3D.IDENTITY) * mi.get_aabb()
+			occ_tops[oc] = maxf(float(occ_tops.get(oc, 0.0)), box.end.y)
 		if g.roof != "":
 			var r := _roof(g.roof)
 			r.nodes.append(mi)
 			if not r.mats.has(m):
 				r.mats.append(m)
+
+
+func _build_occlusion() -> void:
+	occlusion = Occlusion.new().setup(meta.get("occluders", {}), meta.get("trees", []), grid, occ_tops)
+	var b: Dictionary = meta.box
+	var w := ceili((float(b.x1) - float(b.x0)) / DARK_TEXEL)
+	var h := ceili((float(b.z1) - float(b.z0)) / DARK_TEXEL)
+	dark_img = Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
+	dark_tex = ImageTexture.create_from_image(dark_img)
+	RenderingServer.global_shader_parameter_set("bh_dark_map", dark_tex)
+	RenderingServer.global_shader_parameter_set("bh_dark_box", Vector4(float(b.x0), float(b.z0), 1.0 / DARK_TEXEL, 1.0))
 
 
 func _build_sprites() -> void:
@@ -173,7 +211,17 @@ func floor_surface(p: Vector3) -> String:
 # ------------------------------------------------------------------ per frame
 func update(dt: float, hunter_pos: Vector3) -> void:
 	t += dt
+	occlusion.update(dt, hunter_pos, to_cam)
 	_update_roofs(dt, hunter_pos)
+	for id: String in occ_nodes:
+		var c := occlusion.cut_for(id)
+		if c != occ_cut.get(id, -1.0):
+			occ_cut[id] = c
+			for n: GeometryInstance3D in occ_nodes[id]:
+				n.set_instance_shader_parameter("cut_h", c)
+	if occlusion.dirty:
+		occlusion.paint(dark_img, Vector2(float(meta.box.x0), float(meta.box.z0)), DARK_TEXEL)
+		dark_tex.update(dark_img)
 	for a in anim_mats:
 		var k := 0.0
 		match a[1]:
@@ -186,8 +234,8 @@ func update(dt: float, hunter_pos: Vector3) -> void:
 func _update_roofs(dt: float, hp: Vector3) -> void:
 	for id in roofs:
 		var r: Dictionary = roofs[id]
-		var inside := false
-		for rc in r.rects:
+		var inside := occlusion.roof_off(id)
+		for rc in ([] if occlusion.occ.has(id) else r.rects):
 			# zones are grid cells (lower edge included, like the web's floor()); building rooms are open rects
 			var lo: bool = r.kind == "zone"
 			if (hp.x >= rc[0] if lo else hp.x > rc[0]) and hp.x < rc[1] and (hp.z >= rc[2] if lo else hp.z > rc[2]) and hp.z < rc[3]:
@@ -202,10 +250,6 @@ func _update_roofs(dt: float, hp: Vector3) -> void:
 			m.set_shader_parameter("opacity", r.opacity)
 		for n in r.nodes:
 			n.visible = r.opacity > 0.01
-		if r.kind == "zone":
-			var cut: float = r.h + 1.0 if r.opacity >= 1.0 else float(meta.globals.cut) + (r.h + 0.6 - float(meta.globals.cut)) * r.opacity
-			for m in r.cut_mats:
-				m.set_shader_parameter("cut_h", cut)
 
 
 ## Camera-dependent shader globals: which camera renders (shadow pass test), the hunter's and the
@@ -214,6 +258,7 @@ func _update_roofs(dt: float, hp: Vector3) -> void:
 func set_view_globals(cam: Camera3D, focus: Vector3, aim: Vector3, center: Vector3) -> void:
 	var h := get_viewport().get_visible_rect().size.y
 	var inv := cam.global_transform.affine_inverse()
+	to_cam = cam.global_basis.z.normalized()
 	RenderingServer.global_shader_parameter_set("bh_cam_pos", cam.global_position)
 	RenderingServer.global_shader_parameter_set("bh_player_screen", cam.unproject_position(focus))
 	RenderingServer.global_shader_parameter_set("bh_player_depth", -(inv * focus).z)

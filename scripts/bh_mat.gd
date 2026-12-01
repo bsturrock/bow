@@ -22,6 +22,21 @@ global uniform float bh_fog_density;
 global uniform float bh_fog_offset;
 global uniform vec3 bh_hemi_sky;
 global uniform vec3 bh_hemi_ground;
+global uniform sampler2D bh_dark_map;
+global uniform vec4 bh_dark_box;
+
+// The dark map (Occlusion.paint): R how black a room is, G its top / 20 m, B a tree's fade.
+vec4 bh_dark_at(vec3 p) {
+	if (bh_dark_box.w < 0.5) return vec4(0.0);
+	ivec2 sz = textureSize(bh_dark_map, 0);
+	ivec2 c = ivec2(floor((p.xz - bh_dark_box.xy) * bh_dark_box.z));
+	if (c.x < 0 || c.y < 0 || c.x >= sz.x || c.y >= sz.y) return vec4(0.0);
+	return texelFetch(bh_dark_map, c, 0);
+}
+
+float bh_dark(vec4 dk, float y) {
+	return y < dk.g * 20.0 ? dk.r : 0.0;
+}
 """
 
 const BODY := """
@@ -29,21 +44,37 @@ uniform vec3 albedo : source_color = vec3(1.0);
 uniform vec3 emissive : source_color = vec3(0.0);
 uniform float emissive_intensity = 1.0;
 uniform float opacity = 1.0;
-uniform float cut_h = 1000.0;
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
+#ifdef CUT
+// per mesh, so each building lowers on its own (Occlusion.cut_for)
+instance uniform float cut_h = 1000.0;
+#endif
 
-varying float world_y;
+varying vec3 world_p;
 
 void vertex() {
-	world_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
+	world_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
 	// the shadow pass renders from the light: no dither, no cut there (Three's depth pass has neither)
 	bool shadow_pass = distance(CAMERA_POSITION_WORLD, bh_cam_pos) > 0.05;
 	float depth = -VERTEX.z;
+	vec4 dk = shadow_pass ? vec4(0.0) : bh_dark_at(world_p);
 #ifdef CUT
-	if (!shadow_pass && world_y > cut_h) discard;
+	if (!shadow_pass && world_p.y > cut_h) discard;
+#endif
+#ifdef CUT_CAP
+	// single-sided walls draw both sides only so a sliced wall shows its inside; anywhere else a back
+	// face would fight with the faces flush in front of it (and shadows stay one-sided as before)
+	if (!FRONT_FACING && (shadow_pass || world_p.y < cut_h - 0.6)) discard;
+#endif
+#ifdef TREE
+	// a canopy between the hunter and the camera dithers out to 30%
+	if (dk.b > 0.0) {
+		float d = fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.9898, 78.233))) * 43758.5453);
+		if (d > 1.0 - 0.7 * dk.b) discard;
+	}
 #endif
 #ifdef FADE
 	// fade mode 0: off; 1: clean see-through circle; 2: the web game's dither
@@ -102,6 +133,17 @@ void fragment() {
 #endif
 	}
 #endif
+	// a room the hunter can't see into: black
+	float dark = bh_dark(dk, world_p.y);
+	if (dark > 0.0) {
+		ALBEDO *= 1.0 - dark;
+#ifdef LIT
+		EMISSION = mix(EMISSION, vec3(0.00654, 0.00604, 0.00544), dark);
+#endif
+#ifdef FOG_ON
+		FOG.a *= 1.0 - dark;
+#endif
+	}
 }
 """
 
@@ -114,8 +156,9 @@ void light() {
 
 
 ## info: one entry of meta.materials; group: one entry of meta.groups (vc / uv / recv), or the
-## equivalent for the hunter.
-static func shader_for(info: Dictionary, vc: bool, uv: bool, recv: bool) -> Shader:
+## equivalent for the hunter. occl: "cut" for a building's or indoor zone's meshes (they slice down
+## when lowered), "tree" for trees (they dither out between the hunter and the camera).
+static func shader_for(info: Dictionary, vc: bool, uv: bool, recv: bool, occl := "") -> Shader:
 	var lit: bool = info.kind != "basic"
 	var alpha: bool = info.transparent or info.blend == "add"
 	var defs := PackedStringArray()
@@ -146,13 +189,21 @@ static func shader_for(info: Dictionary, vc: bool, uv: bool, recv: bool) -> Shad
 		defs.append("FADE")
 		if info.fade == "aim":
 			defs.append("FADE_AIM")
-	if info.cut != "":
+	var cut: bool = info.cut != "" or occl == "cut"
+	if cut:
 		defs.append("CUT")
-	match info.side:
-		"double":
-			modes.append("cull_disabled")
-		"back":
-			modes.append("cull_front")
+	if occl == "tree":
+		defs.append("TREE")
+	if cut and info.side == "front":
+		defs.append("CUT_CAP")
+	if cut and info.side != "back":
+		modes.append("cull_disabled")  # the sliced wall's inside shows, dark
+	else:
+		match info.side:
+			"double":
+				modes.append("cull_disabled")
+			"back":
+				modes.append("cull_front")
 	if not recv:
 		modes.append("shadows_disabled")
 	var key := ",".join(defs) + "|" + ",".join(modes)
@@ -177,9 +228,9 @@ static func info(over: Dictionary) -> Dictionary:
 	return d
 
 
-static func make(info: Dictionary, vc: bool, uv: bool, recv: bool, textures: Array) -> ShaderMaterial:
+static func make(info: Dictionary, vc: bool, uv: bool, recv: bool, textures: Array, occl := "") -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = shader_for(info, vc, uv, recv)
+	m.shader = shader_for(info, vc, uv, recv, occl)
 	m.set_shader_parameter("albedo", Color.html(info.color))
 	m.set_shader_parameter("emissive", Color.html(info.emissive))
 	m.set_shader_parameter("emissive_intensity", float(info.emissiveIntensity))
@@ -222,6 +273,8 @@ void fragment() {
 	vec4 t = texture(tex, UV);
 	ALBEDO = color * t.rgb;
 	ALPHA = opacity * t.a;
+	vec3 wp = MODEL_MATRIX[3].xyz;
+	ALBEDO *= 1.0 - bh_dark(bh_dark_at(wp), wp.y);
 	if (use_fog) {
 		float fd = max(-VERTEX.z - bh_fog_offset, 0.0);
 		FOG = vec4(bh_fog_color, 1.0 - exp(-bh_fog_density * bh_fog_density * fd * fd));
