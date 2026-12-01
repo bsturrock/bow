@@ -179,7 +179,7 @@ def building_svg(b, ox, oy, k, labels, detail):
                        f'fill="#6b5236" fill-opacity=".85"/>')
     for x, z in b.get("millstones", []):
         c = P(x, z)
-        out.append(f'<circle cx="{f(c[0])}" cy="{f(c[1])}" r="{f(1.4 * k)}" fill="#77736a" stroke="#2a2826"/>')
+        out.append(f'<circle cx="{f(c[0])}" cy="{f(c[1])}" r="{f(1.1 * k)}" fill="#77736a" stroke="#2a2826"/>')
     for x, z in b.get("columns", []):
         c = P(x, z)
         out.append(f'<circle cx="{f(c[0])}" cy="{f(c[1])}" r="{f(max(2, 0.45 * k))}" fill="#e6dcc6"/>')
@@ -398,7 +398,8 @@ def plan_svg(key):
     w, d = b["size"]
     m = 40
     ml = 150 if any(x == 0 for x, z in b["doors"].values()) else 64
-    W, H = w * k + ml + m, d * k + m * 2
+    mr = 150 if any(x == w for x, z in b["doors"].values()) else m
+    W, H = w * k + ml + mr, d * k + m * 2
     o = [svg_open(W, H, f'role="img" aria-label="{esc(b["name"])} floor plan"'), defs()]
     o.append(f'<rect width="{f(W)}" height="{f(H)}" fill="#141914"/>')
     o.append(building_svg(b, ml, m, k, True, True))
@@ -418,6 +419,10 @@ def plan_svg(key):
             tx -= 16
             ty += 4
             anchor = "end"
+        elif x == w:
+            tx += 16
+            ty += 4
+            anchor = "start"
         o.append(f'<text x="{f(tx)}" y="{f(ty)}" text-anchor="{anchor}" font-size="13" fill="{GOLD}">'
                  f'{esc(g[2])} → {esc(AREAS[other]["short"])}</text>')
     o.append("</svg>")

@@ -113,9 +113,10 @@ crawler; skip wave, kill all; a 10-body ragdoll test; a live perf readout.
 **Look and camera**
 - Keep today's look (BhMat). Godot's fancier lighting may come later as an opt-in.
 - Isometric camera only: orthographic, yaw 45°, pitch 30°.
-- No see-through cut-out around the hunter. Walls only drop when they're in front of him.
-- Lowered walls go down to ankle height (0.35 m, black), and door frames stay up (user, 2026-12-01:
-  doors were hard to find). A building also drops while he's close behind it.
+- No see-through cut-out around the hunter.
+- A building drops all or nothing (user, 2026-12-01): every wall goes down to ankle height (0.35 m,
+  black) once it hides him, he's inside, or he's close behind it. Door frames stay up so doors
+  can be found. Put front doors on walls the camera sees (south or east).
 
 **Gameplay**
 - The quiver holds 30 arrows.

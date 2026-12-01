@@ -68,15 +68,15 @@ void fragment() {
 	float depth = -VERTEX.z;
 	vec4 dk = shadow_pass ? vec4(0.0) : bh_dark_at(world_p);
 #ifdef CUT
-	// only what stands in front of the hunter (camera side) is sliced; walls behind him stay whole
-	float ahead = bh_ahead(world_p);
-	if (!shadow_pass && world_p.y > cut_h && ahead > -0.2) discard;
+	// a lowered building drops whole: every wall down to cut_h, all or nothing (a cut that followed a
+	// line through the hunter slid along the walls as he moved, which the user found distracting)
+	if (!shadow_pass && world_p.y > cut_h) discard;
 #endif
 #ifdef CUT_CAP
 	// single-sided walls draw both sides only so a sliced wall shows its inside (and the end of a
 	// wall cut part-way along); anywhere else a back face would fight with the faces flush in front of
 	// it (and shadows stay one-sided as before)
-	if (!FRONT_FACING && (shadow_pass || world_p.y < cut_h - 0.6 || ahead < -0.8)) discard;
+	if (!FRONT_FACING && (shadow_pass || world_p.y < cut_h - 0.6)) discard;
 #endif
 #ifdef TREE
 	// a canopy between the hunter and the camera dithers out to 30%

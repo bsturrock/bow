@@ -157,12 +157,14 @@ the mill wheel, the railings. South and east edges must be one of these:
 
 **Doors you can find** (from the first playtest). A door on a north or west wall can't be seen from
 outside: the building is in the way.
-- When a building drops, its walls go down to a black, ankle-high strip (0.35 m).
+- When a building drops, all its walls go down together to a black, ankle-high strip (0.35 m). It's
+  all or nothing: a cut that followed the hunter slid along the walls and was distracting.
 - Every doorway keeps a frame (posts and a lintel) standing at full height, and outside doors get a
   threshold.
 - A building also drops while the hunter is close behind it (about 8 m), not only once it hides
   him, so the doors on its far side show.
-- Front doors go on the walls the camera sees where the layout allows, like the inn's.
+- Front doors go on the walls the camera sees where the layout allows, like the inn's and the
+  mill's Loading Doors (on its east wall, off the strip of shore beside it).
 
 ## Later (hooks placed now, built in later stages)
 

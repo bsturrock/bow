@@ -692,9 +692,6 @@ func _soak(secs: float, spot: String) -> void:
 	while t < secs:
 		await get_tree().process_frame
 		t += 1.0 / 60.0
-		if int(t * 60.0) % 60 == 0:
-			printraw("t %.0f: %d alive, %d bodies, wave %d %s
-" % [t, horde.alive_count(), corpses.list.size(), horde.round, horde.state])
 		if horde.state == "break":
 			horde.call_next()
 		for z: Zombie in zombies.duplicate():
@@ -725,7 +722,7 @@ func _soak(secs: float, spot: String) -> void:
 			continue
 		if not is_instance_id_valid(zid) or not (instance_from_id(zid) as Zombie).alive:
 			recycled += 1
-		elif t - float(rec.best_t) > 12.0:
+		elif t - float(rec.best_t) > 12.0 and float(rec.best) > 4.0:  # queuing in the crowd round him isn't stuck
 			var zz := instance_from_id(zid) as Zombie
 			stuck.append("%s from %s (%.0f, %.0f), now (%.1f, %.1f), %.0f m off, path %d" % [zz.variant, rec.area,
 				rec.from.x, rec.from.z, zz.pos.x, zz.pos.z, rec.best, horde.nav.dist_at(zz.pos.x, zz.pos.z)])

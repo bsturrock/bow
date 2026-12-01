@@ -269,8 +269,8 @@ func _building(key: String) -> void:
 	for t: Dictionary in b.get("things", []):
 		_thing(key, o, t)
 	for m: Array in b.get("millstones", []):
-		circle(o.x + float(m[0]), o.y + float(m[1]), 1.4, 0.9, "stone")
-		round_piece("millstone", key, o.x + float(m[0]), o.y + float(m[1]), 1.4, 0.9, "#77736a")
+		circle(o.x + float(m[0]), o.y + float(m[1]), 1.1, 0.9, "stone")
+		round_piece("millstone", key, o.x + float(m[0]), o.y + float(m[1]), 1.1, 0.9, "#77736a")
 	var bridges: Array = []
 	for br: Dictionary in b.get("bridges", []):
 		var r: Array = br.rect
