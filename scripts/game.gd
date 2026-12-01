@@ -5,7 +5,8 @@ extends Node3D
 ## `-- --shots <dir>` runs a scripted shooting demo, saves screenshots and quits;
 ## `-- --combat <dir>` does the same against a few walkers (headshot, machete, dying);
 ## `-- --waves <dir>` calls wave 1 and watches it rise and close in;
-## `-- --horde-perf` times 30 zombies on the hunter and quits.
+## `-- --gore <dir>` stages a pin, a head burst, an arm off and a crawler, with close-ups;
+## `-- --horde-perf` times 30 zombies on the hunter over 20 fresh ragdolls and quits.
 
 const START := Vector3(4, 0, 18)
 const AIM_HEIGHT := 1.15
@@ -90,6 +91,9 @@ func _ready() -> void:
 	i = args.find("--waves")
 	if i >= 0:
 		_waves_demo(args[i + 1] if i + 1 < args.size() else "res://compare/waves")
+	i = args.find("--gore")
+	if i >= 0:
+		_gore_demo(args[i + 1] if i + 1 < args.size() else "res://compare/gore")
 	if args.has("--horde-perf"):
 		_horde_perf()
 
@@ -466,6 +470,151 @@ func _waves_demo(dir: String) -> void:
 
 
 ## 30 zombies on the hunter (he can't die): average and worst frame over 6 s.
+## A full screenshot plus a 2x close-up around `at`.
+func _shot_at(out: String, name: String, at: Vector3) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("%s/%s.png" % [out, name])
+	var c := cam.unproject_position(at)
+	var r := Rect2i(int(c.x) - 240, int(c.y) - 170, 480, 300)
+	r.position = r.position.clamp(Vector2i.ZERO, img.get_size() - r.size)
+	var crop := img.get_region(r)
+	crop.resize(960, 600, Image.INTERPOLATE_NEAREST)
+	crop.save_png("%s/%s_close.png" % [out, name])
+	print("shot ", name)
+
+
+## A straight shot from the hunter's bow at `part` of `z` with the given power and damage (dice loaded);
+## `outward` m out from the body's middle (an arm's outer edge, clear of the torso).
+func _demo_fire(z: Zombie, part: String, power: float, dmg: float, dice: float, outward := 0.0) -> void:
+	combat.roll = func() -> float: return dice
+	var aim := func() -> Vector3:
+		var p := _part_pos(z, part)
+		var o := p - _part_pos(z, "torso")
+		o.y = 0.0
+		return p + (o.normalized() * outward if o.length() > 1e-4 else Vector3.ZERO)
+	var t_end := Time.get_ticks_msec() + 500
+	while Time.get_ticks_msec() < t_end:
+		script_target = aim.call()
+		await get_tree().process_frame
+	var at: Vector3 = aim.call()
+	var shot := Bow.create()
+	shot.power = power
+	shot.dmg = dmg
+	shot.range = 40.0
+	var origin := rig.bow_tip()
+	sfx.shoot(origin, arrows.fire(origin, (at - origin).normalized(), shot))
+	rig.release()
+
+
+## The first wall (not rock or stone) 4–8 m out from `from` in one of 16 directions: [wall point, dir].
+func _find_wall(from: Vector3) -> Array:
+	for k in 16:
+		var a := TAU * k / 16.0
+		var d := Vector3(sin(a), 0, cos(a))
+		var p0 := from + Vector3(0, 1.2, 0)
+		var th := slice.grid.ray_segment(p0 + d * 4.0, p0 + d * 8.0)
+		if not th.is_empty() and th.collider.kind != "rock" and th.collider.kind != "stone" \
+				and slice.grid.ray_segment(p0, p0 + d * 4.0).is_empty():
+			return [th.point, d]
+	return []
+
+
+## A spot `dist` out from the hunter, in clear view (nothing in the way at chest height), trying the
+## preferred direction first and then turning; never one of `taken`.
+func _open_spot(pref: Vector3, dist: float, taken: Array) -> Vector3:
+	var base := atan2(pref.x, pref.z)
+	for k in 24:
+		var a := base + (k / 2 + 1) * 0.26 * (1 if k % 2 == 0 else -1) if k > 0 else base
+		var d := Vector3(sin(a), 0, cos(a))
+		var at := player.pos + d * dist
+		var p0 := player.pos + Vector3(0, 1.2, 0)
+		if not slice.grid.ray_segment(p0, at + Vector3(0, 1.2, 0)).is_empty() or slice.grid.resolve(at, 0.6) != at:
+			continue
+		if taken.any(func(t: Vector3) -> bool: return t.distance_to(at) < 3.0):
+			continue
+		return at
+	return player.pos + pref * dist
+
+
+func _gore_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.max_hp = 1e9
+	player.hp = 1e9
+	# 1. pinned to a wall
+	var found := []
+	for c: Vector3 in [Vector3(4, 0, 18), Vector3(-6, 0, 10), Vector3(12, 0, 6), Vector3(0, 0, 0), Vector3(-10, 0, 24)]:
+		found = _find_wall(c)
+		if not found.is_empty():
+			player.pos = c
+			break
+	if found.is_empty():
+		print("gore demo: no wall found")
+		get_tree().quit()
+		return
+	cam.snap(player.pos)
+	var wall: Vector3 = found[0]
+	var wd: Vector3 = found[1]
+	var z := spawn_zombie("walker", Vector3(wall.x, 0, wall.z) - wd * 1.6, 90.0, false)
+	z.speed = 0.0
+	await _secs(0.6)
+	await _demo_fire(z, "torso", 0.95, 400.0, 0.99)
+	await _secs(0.25)
+	await _shot_at(out, "g1_pinned", wall)
+	await _secs(1.6)
+	await _shot_at(out, "g1b_hanging", wall)
+	print("pinned: ", combat.stats.pinned, " corpse pinned ", is_instance_valid(z) == false and corpses.list.back().pinned())
+	# 2. head burst
+	var side := Vector3(-wd.z, 0, wd.x)
+	var taken: Array = [Vector3(wall.x, 0, wall.z) - wd * 1.6]
+	var s2 := _open_spot(side, 6.0, taken)
+	taken.append(s2)
+	var z2 := spawn_zombie("walker", s2, 90.0, false)
+	z2.speed = 0.0
+	await _secs(0.6)
+	await _demo_fire(z2, "head", 0.9, 400.0, 0.99)
+	await _secs(0.12)
+	var head_at := s2 + Vector3(0, 1.5, 0)
+	await _shot_at(out, "g2_head", head_at)
+	await _secs(1.2)
+	await _shot_at(out, "g2b_after", head_at)
+	# 3. arm off, still coming
+	var s3 := _open_spot(-side, 7.0, taken)
+	taken.append(s3)
+	var z3 := spawn_zombie("walker", s3, 90.0, false)
+	await _secs(0.6)
+	await _demo_fire(z3, "armUL", 0.8, 5.0, 0.0, 0.05)
+	await _secs(0.15)
+	await _shot_at(out, "g3_arm_off", z3.pos + Vector3(0, 1.0, 0))
+	await _secs(1.0)
+	await _shot_at(out, "g3b_still_coming", z3.pos + Vector3(0, 1.0, 0))
+	print("arm: alive ", z3.alive, " arm off ", z3.mesh_of("armUL") == null or z3.mesh_of("armLL") == null, " limbs ", combat.stats.limbs)
+	# 4. leg off: down and crawling
+	var s4 := _open_spot(-wd, 7.0, taken)
+	var z4 := spawn_zombie("walker", s4, 90.0, false)
+	await _secs(0.6)
+	await _demo_fire(z4, "legUL", 0.8, 5.0, 0.0)
+	await _secs(0.2)
+	await _shot_at(out, "g4_leg_off", z4.pos + Vector3(0, 0.6, 0))
+	await _secs(2.0)
+	await _shot_at(out, "g4b_crawling", z4.pos + Vector3(0, 0.4, 0))
+	while is_instance_valid(z4) and z4.alive and Vector2(z4.pos.x - player.pos.x, z4.pos.z - player.pos.z).length() > 1.4:
+		script_target = z4.pos
+		await get_tree().process_frame
+	await _secs(0.5)
+	await _shot_at(out, "g4c_biting", player.pos)
+	print("crawler: ", z4.crawler, " speed ", z4.speed, " hp ", player.hp)
+	# 5. the aftermath: pools spread under the bodies
+	z3.speed = 0.0
+	await _secs(5.0)
+	await _shot_at(out, "g5_pools", wall)
+	print("gore: drops %d decals %d gibs %d pools %d corpses %d" % [gore.p_n, gore.d_count, gore.g_count, gore.pools.size(), corpses.list.size()])
+	get_tree().quit()
+
+
 func _horde_perf() -> void:
 	scripted = true
 	horde.timer = INF
@@ -474,6 +623,12 @@ func _horde_perf() -> void:
 	player.hp = 1e9
 	cam.snap(player.pos)
 	script_target = Vector3(4, 0, 14)
+	# 20 bodies on the ground first (spec: 60 fps with 30 zombies and 20 ragdolls)
+	for k in 20:
+		var a := TAU * k / 20.0 + 0.1
+		var zd := spawn_zombie("walker", player.pos + Vector3(sin(a), 0, cos(a)) * (3.0 + float(k % 4)), 90.0, false)
+		combat.kill(zd, "torso", _part_pos(zd, "torso"), Vector3(sin(a), 0, cos(a)), 0.6)
+	await _secs(0.3)
 	for k in 30:
 		var a := TAU * k / 30.0
 		var r := 6.0 + 8.0 * float(k % 3) / 2.0
@@ -490,5 +645,6 @@ func _horde_perf() -> void:
 		last = now
 		frames += 1
 	var avg := (Time.get_ticks_usec() - t0) / 1000.0 / frames
-	print("horde perf: %d zombies, %d frames, avg %.2f ms (%.0f fps), worst %.2f ms" % [horde.alive_count(), frames, avg, 1000.0 / avg, worst])
+	print("horde perf: %d zombies, %d ragdolls, %d frames, avg %.2f ms (%.0f fps), worst %.2f ms" % [horde.alive_count(),
+		corpses.list.size(), frames, avg, 1000.0 / avg, worst])
 	get_tree().quit()
