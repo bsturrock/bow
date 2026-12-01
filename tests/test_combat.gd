@@ -16,6 +16,13 @@ func setup() -> void:
 	clips = ZombieClips.load_file()
 
 
+func teardown() -> void:
+	for l: Node in looks:
+		if is_instance_valid(l):
+			l.free()
+	looks.clear()
+
+
 func _root() -> Node:
 	return (Engine.get_main_loop() as SceneTree).root
 

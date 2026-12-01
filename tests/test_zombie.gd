@@ -15,6 +15,13 @@ func setup() -> void:
 	clips = ZombieClips.load_file()
 
 
+func teardown() -> void:
+	for l: Node in looks:
+		if is_instance_valid(l):
+			l.free()
+	looks.clear()
+
+
 func _grid(cols := []) -> WorldGrid:
 	var g := WorldGrid.new(cols)
 	g.bounds = Rect2(-30, -30, 60, 60)

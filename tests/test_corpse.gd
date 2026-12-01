@@ -18,6 +18,13 @@ func setup() -> void:
 	clips = ZombieClips.load_file()
 
 
+func teardown() -> void:
+	for l: Node in looks:
+		if is_instance_valid(l):
+			l.free()
+	looks.clear()
+
+
 func _tree() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
 
@@ -37,15 +44,19 @@ func _scene(cols: Array = [], dice := 0.99) -> Dictionary:
 	_tree().root.add_child(c)
 	var grid := WorldGrid.new(cols)
 	grid.bounds = Rect2(-30, -30, 60, 60)
+	var gore := Gore.new()
+	_tree().root.add_child(gore)
+	c.on_pool = func(x: float, z: float, r: float) -> void: gore.pool(x, z, r)
 	var cb := Combat.new()
 	cb.grid = grid
+	cb.gore = gore
 	cb.roll = func() -> float: return dice
 	var ar := Arrows.new()
 	_tree().root.add_child(ar)
 	var zs: Array = []
 	ar.flesh_ray = func(p0: Vector3, p1: Vector3, ig: Array) -> Dictionary: return Combat.ray_flesh(zs, c, p0, p1, ig)
 	ar.on_flesh = cb.arrow_hit
-	return { "combat": cb, "corpses": c, "grid": grid, "arrows": ar, "zombies": zs }
+	return { "combat": cb, "corpses": c, "grid": grid, "arrows": ar, "zombies": zs, "gore": gore }
 
 
 func _zombie(sc: Dictionary, at: Vector3, face := Vector3(0, 0, 10)) -> Zombie:
@@ -206,3 +217,42 @@ func test_machete_kill_can_take_the_head() -> String:
 	if rd.part("head").joint != null:
 		return "head still on"
 	return "" if _popups(cb).has("DECAPITATED") else "popups %s" % [_popups(cb)]
+
+
+func test_kills_bleed_and_bodies_pool() -> String:
+	var sc := _scene()
+	var cb: Combat = sc.combat
+	var g: Gore = sc.gore
+	var z := _zombie(sc, Vector3.ZERO)
+	z.hp = 10.0
+	var t := _center(z, "torso")
+	await _shoot(sc, t + Vector3(0, 0, -5), Vector3(0, 0, 1), 0.6)
+	if z.corpse == null:
+		return "no kill"
+	if g.p_n < 30 or g.g_count < 3:
+		return "spray %d droplets %d gibs" % [g.p_n, g.g_count]
+	var torso: MeshInstance3D = z.corpse.part("torso").mesh
+	var wounds := torso.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D and (n as MeshInstance3D).mesh is BoxMesh)
+	if wounds.is_empty():
+		return "no wound on the torso"
+	for i in 90:
+		g.update(DT)
+		await _tree().physics_frame
+	return "" if not g.pools.is_empty() else "no pool under the body (decals %d)" % g.d_count
+
+
+func test_severing_pumps_both_stumps() -> String:
+	var sc := _scene([], 0.1)
+	var cb: Combat = sc.combat
+	var g: Gore = sc.gore
+	var z := _zombie(sc, Vector3.ZERO)
+	cb.kill(z, "torso", _center(z, "torso"), Vector3(1, 0, 0), 0.2)
+	g.emitters.clear()
+	cb.sever_part(z.corpse, "armUR", Vector3(1, 0, 0), 0.8)
+	var objs: Array = g.emitters.map(func(e: Dictionary) -> Node: return e.obj)
+	var rd := z.corpse
+	if objs.size() != 2 or not objs.has(rd.part("torso").mesh) or not objs.has(rd.part("armUR").mesh):
+		return "spurts on %s" % [objs]
+	cb.explode_part(rd, "head", Vector3(1, 0, 0))
+	await _steps(2)
+	return "" if g.emitters.size() == 3 and g.g_count >= 21 else "after the head: %d spurts, %d gibs" % [g.emitters.size(), g.g_count]

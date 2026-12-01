@@ -2,7 +2,8 @@ extends SceneTree
 ## Headless test runner: `godot --headless --path . -s res://tests/run.gd [-- name_filter]`
 ## Loads every res://tests/test_*.gd, calls each method named test_*; a test fails by returning a
 ## non-empty String. Exit code = number of failures. A test may `await` (e.g. physics frames); run with
-## `--fixed-fps 60` so simulated time doesn't wait on the wall clock.
+## `--fixed-fps 60` so simulated time doesn't wait on the wall clock. Optional setup() / teardown() run
+## once per file around its tests.
 
 func _initialize() -> void:
 	# run once the tree is live, so tests can add nodes to root and use the viewport
@@ -29,13 +30,17 @@ func _run_all() -> void:
 			count += 1
 			print("FAIL ", f, " · does not compile")
 			continue
+		var names: Array = []
+		for m in script.get_script_method_list():
+			var name: String = m.name
+			if name.begins_with("test_") and (filter == "" or name.contains(filter) or f.contains(filter)):
+				names.append(name)
+		if names.is_empty():
+			continue
 		var inst: Object = script.new()
 		if inst.has_method("setup"):
 			inst.setup()
-		for m in script.get_script_method_list():
-			var name: String = m.name
-			if not name.begins_with("test_") or (filter != "" and not name.contains(filter) and not f.contains(filter)):
-				continue
+		for name: String in names:
 			count += 1
 			var before := root.get_children()
 			var res = await inst.call(name)
@@ -48,5 +53,7 @@ func _run_all() -> void:
 				print("FAIL ", f.get_basename(), ".", name, " · ", res if res is String else "crashed (see error above)")
 			else:
 				print("PASS ", f.get_basename(), ".", name)
+		if inst.has_method("teardown"):
+			inst.teardown()
 	print("%d/%d passed" % [count - fails, count])
 	quit(fails)

@@ -13,6 +13,7 @@ var points := 0
 var stats := { "kills": 0, "heads": 0, "limbs": 0, "pinned": 0, "earned": 0 }
 var events: Array = []
 var grid: WorldGrid             # for pins (null: nothing to pin to)
+var gore: Gore                  # blood (null: none)
 var roll: Callable = randf      # the dice (tests load them)
 
 
@@ -58,7 +59,11 @@ func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 	var power: float = a.power
 	var part: String = hit.part
 	var point: Vector3 = hit.point
+	var normal: Vector3 = hit.get("normal", -dir)
+	var kind := _kind(hit.target)
 	_shake(0.12 + 0.22 * power)
+	if gore:
+		gore.burst(point, dir, roundi(16.0 + 55.0 * power), 5.0 + 16.0 * power, kind)
 	if hit.target is Zombie and (hit.target as Zombie).alive:
 		var z: Zombie = hit.target
 		z.hp -= float(a.dmg) * mult(part)
@@ -66,10 +71,11 @@ func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 		if pierce:
 			a.pierce -= 1
 		if z.hp <= 0.0:
-			var res := kill(z, part, point, dir, power, { "arrow": a, "no_pin": pierce })
+			var res := kill(z, part, point, dir, power, { "arrow": a, "no_pin": pierce, "normal": normal })
 			return "pierce" if pierce else res
 		add_points(POINTS.hit)
 		z.hurt(dir, power)
+		_wound(hit.get("mesh"), point, normal, kind)
 		return "pierce" if pierce else "stick"
 	# a body on the ground (or a severed limb)
 	var rd: Ragdoll = hit.target as Ragdoll
@@ -87,6 +93,7 @@ func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 		return "pass"
 	if p.def.get("limb", false) and p.joint != null and power > 0.6 and roll.call() < 0.5:
 		sever_part(rd, part, dir, power)
+	_wound(p.mesh, point, normal, kind)
 	return "stick"
 
 
@@ -98,11 +105,15 @@ func melee_strike(pl: Player, zombies: Array, grid_: WorldGrid) -> int:
 	for z: Zombie in hits:
 		var dir := Vector3(z.pos.x - pl.pos.x, 0, z.pos.z - pl.pos.z)
 		dir = dir.normalized() if dir.length() > 1e-4 else Vector3(sin(pl.facing), 0, cos(pl.facing))
-		var point := z.meshes[z.parts.find("torso")].global_position - dir * 0.15
+		var torso := z.meshes[z.parts.find("torso")]
+		var point := torso.global_position - dir * 0.15
+		if gore:
+			gore.burst(point, dir, 38, 7.0, "zombie")
 		z.hp -= float(w.dmg)
 		if z.hp > 0.0:
 			add_points(POINTS.hit)
 			z.hurt(dir, float(w.power))
+			_wound(torso, point, -dir, "zombie")
 			continue
 		# a killing blow takes something with it now and then
 		var r: float = roll.call()
@@ -131,6 +142,8 @@ func kill(z: Zombie, part: String, point: Vector3, dir: Vector3, power: float, o
 	if not p.is_empty() and not p.destroyed:
 		var j := (3.0 + 9.0 * power) * minf(3.0, (p.body as RigidBody3D).mass)
 		rd.impulse(part, dir * j, point)
+	if gore:
+		gore.gibs(point, dir, roundi(2.0 + 5.0 * power), 4.0 + 8.0 * power, rd.kind)
 	var result := "stick"
 	var popped := false
 	if head and power > 0.5:
@@ -156,11 +169,16 @@ func kill(z: Zombie, part: String, point: Vector3, dir: Vector3, power: float, o
 			var wall: Vector3 = th.point
 			a.pin = { "ragdoll": rd, "id": rd.pin(part, _back_face(rd, part, point, dir), wall - dir * 0.02) }
 			a.pin_point = wall
+			if gore:
+				var m: MeshInstance3D = rd.part(part).mesh
+				gore.spurt(m, m.to_local(point), Vector3.DOWN, 4.0, 25.0, 0.4, rd.kind)
 			stats.pinned += 1
 			popup("PINNED")
 			if not popped:
 				_slowmo(0.35)
 			result = "pinned"
+	if result == "stick" and not rd.part(part).is_empty():
+		_wound(rd.part(part).mesh, point, o.get("normal", -dir), rd.kind)
 	if not popped and result == "stick":
 		popup("KILL", false)
 	if power > 0.9 and roll.call() < 0.18:
@@ -178,22 +196,65 @@ static func _back_face(rd: Ragdoll, part: String, point: Vector3, dir: Vector3) 
 	return far.lerp(point, float(r[0])) if not r.is_empty() else point
 
 
-## A head bursting: gone, with a spray (Gore).
-func explode_part(rd: Ragdoll, part: String, _dir: Vector3) -> void:
+## A head bursting: gone in a spray of blood and bits, the neck pumping.
+func explode_part(rd: Ragdoll, part: String, dir: Vector3) -> void:
+	var p := rd.part(part)
+	if p.is_empty() or p.destroyed:
+		return
+	if gore:
+		var pos := (p.body as Node3D).global_position
+		gore.burst(pos, dir, 140, 11.0, rd.kind)
+		gore.burst(pos, Vector3.UP, 40, 5.0, rd.kind)
+		gore.gibs(pos, dir, 16, 9.0, rd.kind)
+		var ang := atan2(dir.x, dir.z)
+		for i in 6:
+			gore.decal(pos.x + dir.x * randf_range(1, 4) + randf_range(-1, 1), pos.z + dir.z * randf_range(1, 4) + randf_range(-1, 1),
+				randf_range(0.25, 0.6), ang, randf_range(1.5, 3.0), rd.kind)
+		var joint: Variant = rd.joint_world(part)
+		var par := rd.part(p.parent)
+		if joint != null and not par.is_empty() and not par.destroyed:
+			var pm: MeshInstance3D = par.mesh
+			var lp := pm.to_local(joint)
+			gore.spurt(pm, lp, lp, 4.5, 110.0, 1.3, rd.kind)
 	rd.destroy_part(part)
 	_shake(0.5)
 
 
 ## Cut a ragdoll part loose and fling it.
 func sever_part(rd: Ragdoll, part: String, dir: Vector3, power: float, label := "DISMEMBERED") -> void:
-	if rd.joint_world(part) == null or not rd.sever(part):
+	var joint: Variant = rd.joint_world(part)
+	if joint == null or not rd.sever(part):
 		return
+	stump_fx(rd.part(rd.part(part).parent).get("mesh"), rd.part(part).mesh, joint, dir, rd.kind)
 	var b: RigidBody3D = rd.part(part).body
 	var j := (5.0 + 10.0 * power) * b.mass
 	rd.impulse(part, Vector3(dir.x * j, j * 0.4, dir.z * j), b.global_position)
 	stats.limbs += 1
 	if label != "":
 		popup(label)
+
+
+## Both sides of a cut pump blood, and it sprays where it came apart.
+func stump_fx(parent_mesh: Variant, part_mesh: Variant, joint: Vector3, dir: Vector3, kind: String) -> void:
+	if gore == null:
+		return
+	if is_instance_valid(parent_mesh) and parent_mesh is MeshInstance3D:
+		var lp: Vector3 = (parent_mesh as Node3D).to_local(joint)
+		gore.spurt(parent_mesh, lp, lp, 3.5, 85.0, 1.1, kind)
+	if is_instance_valid(part_mesh) and part_mesh is MeshInstance3D:
+		var lp2: Vector3 = (part_mesh as Node3D).to_local(joint)
+		gore.spurt(part_mesh, lp2, lp2, 2.0, 45.0, 0.7, kind)
+	gore.burst(joint, dir, 45, 7.0, kind)
+	gore.gibs(joint, dir, 5, 6.0, kind)
+
+
+func _wound(mesh: Variant, point: Vector3, normal: Vector3, kind: String) -> void:
+	if gore and is_instance_valid(mesh) and mesh is Node3D:
+		gore.wound(mesh, point, normal, kind)
+
+
+static func _kind(target: Object) -> String:
+	return (target as Ragdoll).kind if target is Ragdoll else "zombie"
 
 
 ## The nearest living zombie part a segment passes through: { target, part, mesh, t (0..1), point,

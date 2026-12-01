@@ -15,6 +15,13 @@ func setup() -> void:
 	clips = ZombieClips.load_file()
 
 
+func teardown() -> void:
+	for l: Node in looks:
+		if is_instance_valid(l):
+			l.free()
+	looks.clear()
+
+
 func _box(x0: float, z0: float, x1: float, z1: float) -> Dictionary:
 	return { "type": "box", "min": [x0, z0], "max": [x1, z1], "h": 2.5, "kind": "building" }
 

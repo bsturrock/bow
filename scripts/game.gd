@@ -19,6 +19,7 @@ var cam: IsoCamera
 var hud: Hud
 var aim_point := Vector3.ZERO
 var combat := Combat.new()
+var gore: Gore
 var physics: PhysicsWorld
 var corpses: Corpses
 var horde: Horde
@@ -55,11 +56,15 @@ func _ready() -> void:
 	add_child(arrows)
 	sfx = Sfx.new()
 	add_child(sfx)
+	gore = Gore.new()
+	add_child(gore)
+	combat.gore = gore
 	physics = PhysicsWorld.new()
 	add_child(physics)
 	physics.build(slice.meta.colliders, slice.meta.roofs)
 	corpses = Corpses.new()
 	corpses.world = physics
+	corpses.on_pool = func(x: float, z: float, r: float) -> void: gore.pool(x, z, r)
 	add_child(corpses)
 	horde = Horde.new()
 	horde.corpses = corpses
@@ -124,9 +129,12 @@ func hurt_player(dmg: float, src: Zombie) -> void:
 	if not player.alive:
 		return
 	var died := player.hurt(dmg, src.pos)
+	var away := Vector3(player.pos.x - src.pos.x, 0, player.pos.z - src.pos.z).normalized()
+	gore.burst(player.pos + Vector3(0, 1.3, 0), away, 22, 4.0, "player")
 	cam.shake = minf(1.2, cam.shake + 0.45)
 	hud.flash()
 	if died:
+		gore.burst(player.pos + Vector3(0, 1.2, 0), away, 90, 7.0, "player")
 		slow_t = maxf(slow_t, 1.2)
 		var s := combat.stats
 		var rounds := horde.round - (1 if horde.state == "active" else 0)
@@ -196,6 +204,7 @@ func _process(delta: float) -> void:
 	sfx.footsteps(player.pos, player.sprinting, player.alive, slice.floor_surface)
 	arrows.update_pickup(dt, player)
 	_drain_combat()
+	gore.update(dt)
 	cam.follow(dt, player.pos, aim_point, player.aim_ease)
 	slice.update(dt, player.pos)
 	slice.set_view_globals(cam, player.pos + Vector3(0, 1.1, 0), aim_point, cam.target)

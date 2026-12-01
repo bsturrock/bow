@@ -67,11 +67,15 @@ corpse hits, head bursts, severs and pins; `Combat.roll` is the dice, so tests c
 
 ### Task 3: Gore
 
-- [ ] Tests: a burst makes n droplets and ground streaks; droplets that land leave decals; a pool
+- [x] Tests: a burst makes n droplets and ground streaks; droplets that land leave decals; a pool
   under a corpse grows to its radius; a spurt follows its stump and stops after its duration;
   capacities wrap without errors.
-- [ ] Implement `Gore` and hook it to hits, kills, severs, head bursts, the hunter's wounds.
-- [ ] Commit.
+- [x] Implement `Gore` and hook it to hits, kills, severs, head bursts, the hunter's wounds.
+- [x] Commit.
+  Notes: `Gore` is driven by `Game` (`gore.update(dt)` with the slow-motion dt); Combat calls it when
+  `combat.gore` is set. Palettes are linearised for the MultiMesh instance colours (BhMat VC). The
+  test runner now runs setup() only for files with matching tests and calls teardown(), so the zombie
+  look templates are freed and test runs exit without leak warnings.
 
 ### Task 4: Live arm loss and crawlers
 
