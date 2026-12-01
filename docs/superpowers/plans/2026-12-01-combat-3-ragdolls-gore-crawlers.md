@@ -91,6 +91,8 @@ corpse hits, head bursts, severs and pins; `Combat.roll` is the dice, so tests c
 
 ### Task 5: Demo, perf, push
 
-- [ ] `--gore <dir>` windowed demo: ragdoll falls, head burst, pin, arm off, crawler.
-- [ ] `--horde-perf` with 20 ragdolls on the ground too: 60 fps.
-- [ ] Commit, push to origin.
+- [x] `--gore <dir>` windowed demo: ragdoll falls, head burst, pin, arm off, crawler.
+- [x] `--horde-perf` with 20 ragdolls on the ground too: 60 fps.
+- [x] Commit, push to origin.
+  Notes: --horde-perf with 30 zombies over 20 ragdolls: 60 fps, worst frame 20 ms (M2). Machete and
+  gore sounds (cues from the sfx work) ride on Combat sound events.
