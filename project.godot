@@ -36,6 +36,10 @@ bh_dark_box={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+bh_cut_plane={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0)
+}
 bh_player_screen={
 "type": "vec2",
 "value": Vector2(-9999, -9999)

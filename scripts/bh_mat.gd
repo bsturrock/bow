@@ -24,6 +24,12 @@ global uniform vec3 bh_hemi_sky;
 global uniform vec3 bh_hemi_ground;
 global uniform sampler2D bh_dark_map;
 global uniform vec4 bh_dark_box;
+global uniform vec4 bh_cut_plane;
+
+// How far a point is in front of the hunter, toward the camera, on the ground (m; < 0 behind him).
+float bh_ahead(vec3 p) {
+	return dot(p.xz, bh_cut_plane.xy) + bh_cut_plane.z;
+}
 
 // The dark map (Occlusion.paint): R how black a room is, G its top / 20 m, B a tree's fade.
 vec4 bh_dark_at(vec3 p) {
@@ -62,12 +68,15 @@ void fragment() {
 	float depth = -VERTEX.z;
 	vec4 dk = shadow_pass ? vec4(0.0) : bh_dark_at(world_p);
 #ifdef CUT
-	if (!shadow_pass && world_p.y > cut_h) discard;
+	// only what stands in front of the hunter (camera side) is sliced; walls behind him stay whole
+	float ahead = bh_ahead(world_p);
+	if (!shadow_pass && world_p.y > cut_h && ahead > -0.2) discard;
 #endif
 #ifdef CUT_CAP
-	// single-sided walls draw both sides only so a sliced wall shows its inside; anywhere else a back
-	// face would fight with the faces flush in front of it (and shadows stay one-sided as before)
-	if (!FRONT_FACING && (shadow_pass || world_p.y < cut_h - 0.6)) discard;
+	// single-sided walls draw both sides only so a sliced wall shows its inside (and the end of a
+	// wall cut part-way along); anywhere else a back face would fight with the faces flush in front of
+	// it (and shadows stay one-sided as before)
+	if (!FRONT_FACING && (shadow_pass || world_p.y < cut_h - 0.6 || ahead < -0.8)) discard;
 #endif
 #ifdef TREE
 	// a canopy between the hunter and the camera dithers out to 30%

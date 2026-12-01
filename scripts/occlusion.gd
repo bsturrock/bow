@@ -5,14 +5,15 @@ extends RefCounted
 ##
 ## Lowering: a ray runs from the hunter's hips toward the camera. Any occluder (a building, or an
 ## indoor zone such as the church) whose footprint it crosses below the occluder's top is lowered:
-## roof off, walls sliced to the 1.8 m cut. It rises again once he's clear. Easing 0.15 s.
+## roof off, and the walls in front of him (camera side) sliced to 1 m; those behind him stay whole.
+## It rises again once he's clear. Easing 0.15 s.
 ## Darkness: each room of a lowered occluder (a building's rooms, a zone's 4 m cells) that the hunter
 ## can't see into goes black. Sight lines run at chest height to points in the room; walls and high
 ## stone stop them, furniture doesn't, doors and windows let them through. Easing 0.25 s.
 ## Trees: canopies the ray passes through (between him and the camera) dither out to 30%.
 
 const FROM_Y := 0.6             # the ray leaves from his hips, so a wall he stands behind always drops
-const CUT := 1.8
+const CUT := 1.0                # lowered walls in front of him stand this high (the shader keeps those behind)
 const LOWER_T := 0.15
 const DARK_T := 0.25
 const EDGE := 0.35              # walls stand on a footprint's edge: count this far past it

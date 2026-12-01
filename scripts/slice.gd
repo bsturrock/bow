@@ -259,6 +259,8 @@ func set_view_globals(cam: Camera3D, focus: Vector3, aim: Vector3, center: Vecto
 	var h := get_viewport().get_visible_rect().size.y
 	var inv := cam.global_transform.affine_inverse()
 	to_cam = cam.global_basis.z.normalized()
+	var d := Vector2(to_cam.x, to_cam.z).normalized()
+	RenderingServer.global_shader_parameter_set("bh_cut_plane", Vector4(d.x, d.y, -d.dot(Vector2(focus.x, focus.z)), 0.0))
 	RenderingServer.global_shader_parameter_set("bh_cam_pos", cam.global_position)
 	RenderingServer.global_shader_parameter_set("bh_player_screen", cam.unproject_position(focus))
 	RenderingServer.global_shader_parameter_set("bh_player_depth", -(inv * focus).z)
