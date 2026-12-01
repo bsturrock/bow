@@ -1,0 +1,196 @@
+class_name Player
+extends RefCounted
+## The hunter's control state (web entities.js Player.update / fire): movement with sprint and
+## stamina, hip fire vs. aimed shots, cooldown with a buffered click, health regen.
+## Pure logic: HunterRig poses from it, Game feeds it input.
+
+const WALK := 2.5
+const SPRINT := 5.6
+const RADIUS := 0.4
+const STAMINA_DRAIN := 1.0 / 2.2   # a full bar lasts 2.2 s of sprinting
+const STAMINA_REGEN := 1.0 / 3.5   # 3.5 s to refill from empty
+const STAMINA_DELAY := 1.0         # pause after sprinting before regen starts
+const STAMINA_RECOVER := 0.4       # exhausted: refill to this before sprinting again
+const GRAVITY := 4.5               # arrows (Arrows.GRAVITY)
+const FIRE_BUFFER := 0.25          # a click this long before the nock still fires
+
+var bow: Dictionary
+var pos := Vector3.ZERO
+var vel := Vector3.ZERO
+var step := Vector2.ZERO           # real displacement last frame (after collision), x/z
+var facing := 0.0
+var hp := 100.0
+var max_hp := 100.0
+var alive := true
+var stamina := 1.0
+var since_sprint := 99.0
+var exhausted := false
+var sprinting := false
+var aim := 0.0                     # raw aim progress 0..1 (RMB held)
+var aim_ease := 0.0                # smoothstep of aim
+var aim_hold := 0.0                # how hard we're braking for the aim
+var spread := 0.07
+var shot_range := 11.0
+var draw_k := 0.72
+var cool := 0.0
+var cool_max := 1.0
+var since_shot := 99.0
+var since_dry := 99.0
+var last_hurt := 99.0
+var fire_buffer := 0.0
+var trigger := false               # LMB held (the pose keeps the bow up)
+var ammo := 20
+var aim_point := Vector3.ZERO
+var events: Array = []             # this frame: "creak", "aim_lock", "pant", "nock", "twang", "dryfire"
+
+
+func _init(b: Dictionary = {}) -> void:
+	bow = b if not b.is_empty() else Bow.create()
+	ammo = int(bow.quiver)
+
+
+## input: move (Vector2, world x/z, length <= 1), sprint, fire_down, fire_pressed, aim_down, aim_point.
+## Returns a shot { speed, power, dmg, range, pierce } when the bow fires this frame, else {}.
+func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
+	events.clear()
+	var mv: Vector2 = input.get("move", Vector2.ZERO)
+	if not alive:
+		mv = Vector2.ZERO
+	if mv.length() > 1.0:
+		mv = mv.normalized()
+	trigger = bool(input.get("fire_down", false)) and alive
+	if bool(input.get("fire_pressed", false)) and alive:
+		fire_buffer = FIRE_BUFFER
+	aim_point = input.get("aim_point", aim_point)
+
+	var aim_held: bool = bool(input.get("aim_down", false)) and alive
+	var was := aim
+	aim = minf(1.0, aim + dt / float(bow.aimTime)) if aim_held else maxf(0.0, aim - dt * 4.0)
+	if aim_held and was == 0.0:
+		events.append("creak")
+	if aim >= 1.0 and was < 1.0:
+		events.append("aim_lock")
+	aim_ease = aim * aim * (3.0 - 2.0 * aim)
+	aim_hold += ((1.0 if aim_held else 0.0) - aim_hold) * (1.0 - exp(-dt * 10.0))
+
+	var want_sprint: bool = bool(input.get("sprint", false)) and mv.length() > 0.0 and not aim_held
+	sprinting = want_sprint and not exhausted and stamina > 0.0
+	if sprinting:
+		stamina = maxf(0.0, stamina - STAMINA_DRAIN * dt)
+		since_sprint = 0.0
+		if stamina <= 0.0:
+			exhausted = true
+			events.append("pant")
+	else:
+		since_sprint += dt
+		if since_sprint > STAMINA_DELAY:
+			stamina = minf(1.0, stamina + STAMINA_REGEN * dt)
+		if exhausted and stamina >= STAMINA_RECOVER:
+			exhausted = false
+	var speed := SPRINT if sprinting else WALK * (0.85 if exhausted else 1.0)
+	speed *= 1.0 - (1.0 - float(bow.aimSlow)) * aim_hold
+	_move_toward(mv, speed, 4.5 if sprinting else 7.0, dt, grid)
+
+	# shot quality: tighter, longer and harder the more settled the aim; moving shakes it
+	var e := aim_ease
+	var moving := minf(1.0, step.length() / dt / WALK) if dt > 0.0 else 0.0
+	spread = (float(bow.hipSpread) + (float(bow.aimSpread) - float(bow.hipSpread)) * e) * (1.0 + 0.6 * moving) * (1.6 if sprinting else 1.0)
+	shot_range = float(bow.hipRange) + (float(bow.aimRange) - float(bow.hipRange)) * e
+	draw_k = float(bow.hipDraw) + (1.0 - float(bow.hipDraw)) * e
+
+	var ax := aim_point.x - pos.x
+	var az := aim_point.z - pos.z
+	if ax * ax + az * az > 0.05 and alive:
+		facing = lerp_angle(facing, atan2(ax, az), 1.0 - exp(-dt * 16.0))
+
+	if cool > 0.0:
+		cool -= dt
+		if cool <= 0.0:
+			events.append("nock")
+	since_shot += dt
+	last_hurt += dt
+	fire_buffer = maxf(0.0, fire_buffer - dt)
+	var shot := {}
+	if alive and cool <= 0.0 and (trigger or fire_buffer > 0.0):
+		fire_buffer = 0.0
+		if ammo > 0:
+			shot = _fire()
+		elif since_dry > 0.35:
+			events.append("dryfire")
+			since_dry = 0.0
+	since_dry += dt
+
+	if alive and last_hurt > 4.0 and hp < max_hp:
+		hp = minf(max_hp, hp + 5.0 * dt)
+	return shot
+
+
+func _move_toward(mv: Vector2, speed: float, accel: float, dt: float, grid: WorldGrid) -> void:
+	var a := 1.0 - exp(-dt * accel)
+	var p0 := pos
+	vel.x += (mv.x * speed - vel.x) * a
+	vel.z += (mv.y * speed - vel.z) * a
+	pos.x += vel.x * dt
+	pos.z += vel.z * dt
+	if grid:
+		pos = grid.resolve(pos, RADIUS)
+	# real displacement drives the legs, so walking into a wall doesn't moonwalk
+	step = Vector2(pos.x - p0.x, pos.z - p0.z)
+
+
+func _fire() -> Dictionary:
+	var shot := {
+		"speed": float(bow.speed) * draw_k,
+		"power": float(bow.power) * (0.8 + 0.2 * aim_ease),
+		"dmg": float(bow.dmg),
+		"range": shot_range,
+		"pierce": int(bow.pierce),
+	}
+	ammo -= 1
+	cool = float(bow.cooldown)
+	cool_max = cool
+	since_shot = 0.0
+	shot.spread = spread
+	aim = maxf(0.0, aim - 0.35)  # the release jolts the aim; it re-settles while nocking
+	events.append("twang")
+	return shot
+
+
+## Launch direction from the bow tip toward the aim point, lifted for drop so slow arrows still land
+## on the cursor (out to the shot's range), then scattered inside the spread cone.
+static func aim_dir(origin: Vector3, target: Vector3, facing_: float, speed: float, range_: float, spread_: float) -> Vector3:
+	var to := target - origin
+	var flat := Vector2(to.x, to.z).length()
+	var dir: Vector3
+	if flat < 2.5:
+		dir = Vector3(sin(facing_), -0.02, cos(facing_))
+	else:
+		var l := to.length()
+		var t := minf(l, range_) / speed
+		dir = to / (l / speed)
+		dir.y += 0.5 * GRAVITY * t
+	dir = dir.normalized()
+	if spread_ > 0.0:
+		var side := dir.cross(Vector3.UP).normalized()
+		dir = dir.rotated(Vector3.UP, _tri() * spread_)
+		dir = dir.rotated(side, _tri() * spread_ * 0.6).normalized()
+	return dir
+
+
+static func _tri() -> float:
+	return randf() + randf() - 1.0  # -1..1, centre-weighted
+
+
+## Seconds through the reload: 0 just fired, 1 nocked.
+func reload() -> float:
+	return 1.0 - cool / cool_max if cool > 0.0 else 1.0
+
+
+func hurt(dmg: float) -> void:
+	if not alive:
+		return
+	hp -= dmg
+	last_hurt = 0.0
+	if hp <= 0.0:
+		hp = 0.0
+		alive = false
