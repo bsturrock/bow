@@ -4,6 +4,11 @@ extends SceneTree
 ## non-empty String. Exit code = number of failures.
 
 func _initialize() -> void:
+	# run once the tree is live, so tests can add nodes to root and use the viewport
+	process_frame.connect(_run_all, CONNECT_ONE_SHOT)
+
+
+func _run_all() -> void:
 	var filter := ""
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
