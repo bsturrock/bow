@@ -126,3 +126,20 @@ func test_cut_splits_round_a_hole() -> String:
 	for p: Array in parts:
 		area += (p[2] - p[0]) * (p[3] - p[1])
 	return "" if parts.size() == 4 and is_equal_approx(area, 96.0) else "%d parts, %.1f m2" % [parts.size(), area]
+
+
+func test_meshes_build_with_roofs_and_cutaways() -> String:
+	var m := MapMeshes.build(b)
+	var err := ""
+	for key: String in ["C", "I", "M"]:
+		if not m.roof_nodes.has(key) or not m.roof_nodes[key].has("node"):
+			err = "%s has no roof mesh" % key
+		elif m.occ_nodes.get(key, []).is_empty():
+			err = "%s has no walls that drop" % key
+	# the lowering reaches to the roof ridge, not up the chapel's tower
+	if err == "" and not is_equal_approx(float(m.occ_tops.get("C", 0.0)), 5.4 + 3.2):
+		err = "chapel top %.2f" % float(m.occ_tops.get("C", 0.0))
+	if err == "" and m.root.get_child_count() < 20:
+		err = "%d meshes" % m.root.get_child_count()
+	m.root.free()
+	return err

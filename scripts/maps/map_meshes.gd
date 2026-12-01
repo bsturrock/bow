@@ -6,8 +6,8 @@ extends RefCounted
 ## gets the "cut" material and slices down with it; each roof has its own fading material; trees get
 ## the dithering one. Colours ride on the vertices, so a bucket is one draw call.
 
-const FLAT := ["ground", "floor", "water", "deck", "reeds"]
-const CUT_KINDS := ["wall", "column", "block", "rail"]   # slice down with their building; furniture and door frames stay
+const FLAT := ["ground", "floor", "floorseam", "water", "deck", "reeds"]
+const CUT_KINDS := ["wall", "column", "block", "rail", "post", "trim"]   # slice down with their building; furniture and door frames stay
 const DARK := Color("#161b15")
 const ROOF := "#3a3c40"
 
@@ -58,14 +58,20 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		return
 	if kind == "roof":
 		var id: String = p.group
-		var mat := BhMat.make(BhMat.info({ "color": ROOF, "transparent": true }), false, false, true, [])
-		var st := _bucket("roof|" + id, mat)
-		_box(st, p.rect, y0, y0 + h, Color.WHITE)
-		roof_nodes[id] = { "mat": mat }
+		if not roof_nodes.has(id):
+			roof_nodes[id] = { "mat": BhMat.make(BhMat.info({ "color": "#ffffff", "transparent": true }), true, false, true, []) }
+		var st := _bucket("roof|" + id, roof_nodes[id].mat)
+		if p.get("spire", false):
+			_spire(st, p.rect, y0, h, col)
+		elif p.has("ridge") and h > 0.3:
+			_gable(st, p, col)
+			occ_tops[id] = maxf(float(occ_tops.get(id, 0.0)), y0 + h)
+		else:
+			_box(st, p.rect, y0, y0 + h, col)
 		return
 	if kind in FLAT:
 		var c := col
-		if kind == "ground" and b.layout.is_area(String(p.group)):
+		if kind == "ground" and b.layout.is_area(String(p.group)) and not b.layout.areas[p.group].has("floor"):
 			c = col.lerp(DARK, 0.68)
 		elif kind == "floor":
 			c = col.lerp(DARK, 0.55)
@@ -73,7 +79,7 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 			_reeds(b, p)
 			return
 		var st := _bucket("flat|" + String(p.group), Grey.mat("#ffffff", "", true))
-		var lift := 0.0 if kind == "ground" else (0.02 if kind == "floor" else 0.0)
+		var lift: float = { "ground": 0.0, "floor": 0.02, "floorseam": 0.03 }.get(kind, 0.0)
 		if kind == "deck":
 			_box(st, p.rect, 0.0, h, c)
 		else:
@@ -84,8 +90,34 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		var group := String(p.group)
 		var st := _bucket("tree|" + group, Grey.mat("#ffffff", "tree", true))
 		var r := float(p.r)
-		_cylinder(st, float(at[0]), float(at[1]), 0.18, 0.0, h * 0.45, Color("#3a2a1c"))
-		_cone(st, float(at[0]), float(at[1]), r, h * 0.3, h, col)
+		var x := float(at[0])
+		var z := float(at[1])
+		_cylinder(st, x, z, 0.16, 0.0, h * 0.45, Color("#3a2a1c"), 6)
+		if p.get("style", "pine") == "round":
+			# an apple tree's crown: two cones base to base
+			_cone(st, x, z, r, h * 0.62, h, col)
+			_cone_down(st, x, z, r, h * 0.62, h * 0.34, col.darkened(0.15))
+		else:
+			# a pine: three tiers
+			_cone(st, x, z, r, h * 0.22, h * 0.62, col.darkened(0.1))
+			_cone(st, x, z, r * 0.75, h * 0.45, h * 0.85, col)
+			_cone(st, x, z, r * 0.5, h * 0.66, h, col.lightened(0.06))
+		return
+	if kind == "glow" or kind == "flame":
+		var st := _bucket("glow|" + String(p.color), Grey.glow(String(p.color)))
+		if kind == "flame":
+			_cone(st, float(p.at[0]), float(p.at[1]), float(p.r), y0, y0 + h, Color.WHITE, 5)
+		else:
+			_box(st, p.rect, y0, y0 + h, Color.WHITE)
+		return
+	if kind == "tuft":
+		var at: Array = p.at
+		var st := _bucket("tuft|" + String(p.group), Grey.mat("#ffffff", "", true))
+		_cone(st, float(at[0]), float(at[1]), float(p.r), 0.0, h, col, 5)
+		return
+	if kind == "path":
+		var st := _bucket("flat|" + String(p.group), Grey.mat("#ffffff", "", true))
+		_strip(st, Vector2(float(p.a[0]), float(p.a[1])), Vector2(float(p.b[0]), float(p.b[1])), float(p.w), 0.012, col)
 		return
 	# everything else stands up: cut with its building if it's in one
 	var cx: float
@@ -99,7 +131,7 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 	var occ := _occ_at(b, cx, cz) if kind in CUT_KINDS else ""
 	var key := ("cut|" + occ) if occ != "" else ("solid|" + String(p.group))
 	var st := _bucket(key, Grey.mat("#ffffff", "cut" if occ != "" else "", true), occ)
-	if occ != "":
+	if occ != "" and y0 < 0.01:   # what stands on the ground: the tower's upper walls don't widen the lowering
 		occ_tops[occ] = maxf(float(occ_tops.get(occ, 0.0)), y0 + h)
 	if p.has("rect"):
 		_box(st, p.rect, y0, y0 + h, col)
@@ -133,6 +165,83 @@ func _finish() -> void:
 			occ_nodes[bk.occ].append(mi)
 		if key.begins_with("roof|"):
 			roof_nodes[key.substr(5)].node = mi
+
+
+# ------------------------------------------------------------------ roofs
+## A quad facing `want` (corners in order round it, either way): flips the order if need be.
+func _quad_toward(st: SurfaceTool, want: Vector3, c: Color, a: Vector3, b: Vector3, d: Vector3, e: Vector3) -> void:
+	var n := (b - a).cross(d - a)
+	if n.dot(want) > 0.0:
+		_face(st, want.normalized(), c, a, b, d, e)
+	else:
+		_face(st, want.normalized(), c, a, e, d, b)
+
+
+func _tri_toward(st: SurfaceTool, want: Vector3, c: Color, a: Vector3, b: Vector3, d: Vector3) -> void:
+	if (b - a).cross(d - a).dot(want) > 0.0:
+		_tri(st, want.normalized(), c, a, d, b)
+	else:
+		_tri(st, want.normalized(), c, a, b, d)
+
+
+## A gable roof over a rect (web Building.gable): two slopes past the walls by `ov`, rows of shingle,
+## a ridge cap, and the gable ends in the wall colour.
+func _gable(st: SurfaceTool, p: Dictionary, col: Color) -> void:
+	var r: Array = p.rect
+	var y := float(p.y0)
+	var rise := float(p.h)
+	var ov := float(p.ov)
+	var along_x: bool = p.ridge == "x"
+	# a: along the ridge, b: across it
+	var a0: float = (r[0] if along_x else r[1]) - ov
+	var a1: float = (r[2] if along_x else r[3]) + ov
+	var b0: float = r[1] if along_x else r[0]
+	var b1: float = r[3] if along_x else r[2]
+	var bm := (b0 + b1) / 2.0
+	var half := (b1 - b0) / 2.0
+	var drop := ov * rise / half
+	var P := func(a: float, b: float, yy: float) -> Vector3:
+		return Vector3(a, yy, b) if along_x else Vector3(b, yy, a)
+	var sh := Color(p.shingle)
+	for s: float in [-1.0, 1.0]:
+		var be := bm + s * (half + ov)
+		var want: Vector3 = (P.call(0.0, s, 0.0) - P.call(0.0, 0.0, 0.0)) * rise / half + Vector3.UP
+		_quad_toward(st, want, col, P.call(a0, be, y - drop), P.call(a1, be, y - drop), P.call(a1, bm, y + rise), P.call(a0, bm, y + rise))
+		# shingle rows down the slope
+		var k := 0.12
+		while k < 0.96:
+			var bb := lerpf(be, bm, k)
+			var yy := lerpf(y - drop, y + rise, k) + 0.03
+			var bb2 := lerpf(be, bm, k + 0.025)
+			var yy2 := lerpf(y - drop, y + rise, k + 0.025) + 0.03
+			_quad_toward(st, want, sh, P.call(a0, bb, yy), P.call(a1, bb, yy), P.call(a1, bb2, yy2), P.call(a0, bb2, yy2))
+			k += 0.11
+	# the ridge cap
+	var rc := col.darkened(0.25)
+	_quad_toward(st, Vector3.UP, rc, P.call(a0, bm - 0.12, y + rise + 0.06), P.call(a1, bm - 0.12, y + rise + 0.06),
+		P.call(a1, bm + 0.12, y + rise + 0.06), P.call(a0, bm + 0.12, y + rise + 0.06))
+	# gable ends, flush with the end walls
+	var gc := Color(p.gable)
+	for end: Array in [[(r[0] if along_x else r[1]), -1.0], [(r[2] if along_x else r[3]), 1.0]]:
+		var ae: float = end[0]
+		var want: Vector3 = P.call(float(end[1]), 0.0, 0.0) - P.call(0.0, 0.0, 0.0)
+		_tri_toward(st, want, gc, P.call(ae, b0, y), P.call(ae, b1, y), P.call(ae, bm, y + rise))
+
+
+## A four-sided spire over a rect.
+func _spire(st: SurfaceTool, r: Array, y: float, h: float, col: Color) -> void:
+	var x0 := float(r[0])
+	var z0 := float(r[1])
+	var x1 := float(r[2])
+	var z1 := float(r[3])
+	var tip := Vector3((x0 + x1) / 2.0, y + h, (z0 + z1) / 2.0)
+	var cs := [Vector3(x0, y, z0), Vector3(x1, y, z0), Vector3(x1, y, z1), Vector3(x0, y, z1)]
+	for i in 4:
+		var a: Vector3 = cs[i]
+		var b: Vector3 = cs[(i + 1) % 4]
+		var mid := (a + b) / 2.0
+		var want := Vector3(mid.x - tip.x, 0.0, mid.z - tip.z).normalized() + Vector3.UP * 0.4
+		_tri_toward(st, want, col.darkened(0.08 * i), a, b, tip)
 
 
 # ------------------------------------------------------------------ geometry
@@ -180,6 +289,29 @@ func _cylinder(st: SurfaceTool, x: float, z: float, r: float, y0: float, y1: flo
 		var nm := Vector3(cos((a0 + a1) / 2.0), 0, sin((a0 + a1) / 2.0))
 		_face(st, nm, c.darkened(0.1), Vector3(p1.x, y0, p1.z), Vector3(p0.x, y0, p0.z), Vector3(p0.x, y1, p0.z), Vector3(p1.x, y1, p1.z))
 		_tri(st, Vector3.UP, c, Vector3(x, y1, z), Vector3(p0.x, y1, p0.z), Vector3(p1.x, y1, p1.z))
+
+
+## A flat band between two points, rounded off at the ends with a square so joins don't gap.
+func _strip(st: SurfaceTool, a: Vector2, b: Vector2, w: float, y: float, c: Color) -> void:
+	var d := (b - a).normalized()
+	var n := Vector2(-d.y, d.x) * w / 2.0
+	var a2 := a - d * w * 0.3
+	var b2 := b + d * w * 0.3
+	var p := [a2 + n, b2 + n, b2 - n, a2 - n]
+	var v: Array = p.map(func(q: Vector2) -> Vector3: return Vector3(q.x, y, q.y))
+	_quad_toward(st, Vector3.UP, c, v[0], v[1], v[2], v[3])
+
+
+## A cone pointing down (the underside of a round crown).
+func _cone_down(st: SurfaceTool, x: float, z: float, r: float, y0: float, y1: float, c: Color, n := 7) -> void:
+	var tip := Vector3(x, y1, z)
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var p0 := Vector3(x + cos(a0) * r, y0, z + sin(a0) * r)
+		var p1 := Vector3(x + cos(a1) * r, y0, z + sin(a1) * r)
+		var mid := (a0 + a1) / 2.0
+		_tri_toward(st, Vector3(cos(mid), -0.6, sin(mid)), c, p0, p1, tip)
 
 
 func _cone(st: SurfaceTool, x: float, z: float, r: float, y0: float, y1: float, c: Color, n := 7) -> void:

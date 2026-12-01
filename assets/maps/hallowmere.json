@@ -39,14 +39,54 @@
   ],
   "start": [2, 53],
   "areas": {
-    "S": {"name": "Poacher's Camp", "short": "Camp", "color": "#c9a46c", "kind": "outdoor", "label": [0, 54]},
-    "V": {"name": "Village Square", "short": "Village", "color": "#c9a77a", "kind": "outdoor", "label": [4, 30]},
+    "S": {
+      "name": "Poacher's Camp",
+      "short": "Camp",
+      "color": "#c9a46c",
+      "kind": "outdoor",
+      "label": [0, 54],
+      "floor": ["#3d4529", "#46472c", "#413f29", "#3a4227"],
+      "grass": ["#3f5a2c", "#4a6630", "#36502a"]
+    },
+    "V": {
+      "name": "Village Square",
+      "short": "Village",
+      "color": "#c9a77a",
+      "kind": "outdoor",
+      "label": [4, 30],
+      "floor": ["#4a4230", "#433c2b", "#4f4633", "#3e3828"],
+      "grass": ["#4a5a2c", "#56602f", "#3f5028"]
+    },
     "I": {"name": "The Drowned Lantern", "short": "Inn", "color": "#d59a6a", "kind": "building", "label": [46, 31]},
-    "G": {"name": "Graveyard", "short": "Graveyard", "color": "#a7a1bd", "kind": "outdoor", "label": [36, -16]},
+    "G": {
+      "name": "Graveyard",
+      "short": "Graveyard",
+      "color": "#a7a1bd",
+      "kind": "outdoor",
+      "label": [36, -16],
+      "floor": ["#383d33", "#3f4339", "#33372e", "#3b3c33"],
+      "grass": ["#44523a", "#4c5a40", "#3a4632"]
+    },
     "C": {"name": "The Chapel", "short": "Chapel", "color": "#b9a8d6", "kind": "building", "label": [28, -55]},
-    "L": {"name": "Lake Shore", "short": "Shore", "color": "#86b3c2", "kind": "outdoor", "label": [-26, -42]},
+    "L": {
+      "name": "Lake Shore",
+      "short": "Shore",
+      "color": "#86b3c2",
+      "kind": "outdoor",
+      "label": [-26, -42],
+      "floor": ["#3b4237", "#424a3d", "#363d33", "#3e4439"],
+      "grass": ["#3a5236", "#42583a", "#344a30"]
+    },
     "M": {"name": "Weir Mill", "short": "Mill", "color": "#c79a62", "kind": "building", "label": [-40, -27]},
-    "O": {"name": "The Orchard", "short": "Orchard", "color": "#7fae8a", "kind": "outdoor", "label": [-36, 22]}
+    "O": {
+      "name": "The Orchard",
+      "short": "Orchard",
+      "color": "#7fae8a",
+      "kind": "outdoor",
+      "label": [-36, 22],
+      "floor": ["#36432f", "#3c4a33", "#33402c", "#404a35"],
+      "grass": ["#3d5a2e", "#466632", "#35502c"]
+    }
   },
   "gates": [
     {
@@ -140,10 +180,22 @@
         ["Vestry", 26, 18, 32, 24]
       ],
       "walls": [
-        {"from": [0, 0], "to": [32, 0], "gaps": [], "kind": "outer"},
-        {"from": [32, 0], "to": [32, 24], "gaps": [], "kind": "outer"},
-        {"from": [0, 24], "to": [32, 24], "gaps": [[15, 18]], "kind": "outer"},
-        {"from": [0, 0], "to": [0, 24], "gaps": [[11, 14]], "kind": "outer"},
+        {
+          "from": [0, 0],
+          "to": [32, 0],
+          "gaps": [],
+          "kind": "outer",
+          "windows": [[12, 1.2, 1.6, 4.0], [17, 1.2, 1.6, 4.0], [22, 1.2, 1.6, 4.0], [29, 1.0, 1.6, 3.4]]
+        },
+        {"from": [32, 0], "to": [32, 24], "gaps": [], "kind": "outer", "windows": [[12, 2.0, 1.8, 4.6]]},
+        {
+          "from": [0, 24],
+          "to": [32, 24],
+          "gaps": [[15, 18]],
+          "kind": "outer",
+          "windows": [[11, 1.2, 1.6, 4.0], [22, 1.2, 1.6, 4.0], [29, 1.0, 1.4, 3.0]]
+        },
+        {"from": [0, 0], "to": [0, 24], "gaps": [[11, 14]], "kind": "outer", "windows": [[19, 1.2, 1.6, 3.8]]},
         {"from": [0, 8], "to": [8, 8], "gaps": [[5, 6.5]], "kind": "wall"},
         {"from": [8, 0], "to": [8, 24], "gaps": [[9, 15], [19, 22]], "kind": "wall"},
         {"from": [8, 6], "to": [26, 6], "gaps": [], "kind": "arcade"},
@@ -163,7 +215,17 @@
         {"name": "bell rope", "at": [4, 5.2], "kind": "up"},
         {"name": "crypt stair", "at": [29, 4.4], "kind": "down"}
       ],
-      "label_at": {"Nave": [17, 12.1]}
+      "label_at": {"Nave": [17, 12.1]},
+      "look": {
+        "wall": "#6e6a62",
+        "seam": "#5e5a54",
+        "trim": "#4a4844",
+        "floor": "#5a5a54",
+        "floor_seam": "#46463f",
+        "floor_kind": "flags"
+      },
+      "roof": {"ridge": "x", "rise": 3.2, "ov": 0.4, "color": "#3a3c40", "shingle": "#2e3034"},
+      "tower": {"rect": [0, 0, 8, 8], "h": 12.0, "spire": 5.0}
     },
     "I": {
       "name": "The Drowned Lantern",
@@ -173,10 +235,34 @@
       "wall_h": 2.9,
       "rooms": [["Taproom", 0, 0, 16, 20], ["Wake room", 16, 0, 28, 10], ["Kitchen", 16, 10, 28, 20]],
       "walls": [
-        {"from": [0, 0], "to": [28, 0], "gaps": [[16.5, 19]], "kind": "outer"},
-        {"from": [28, 0], "to": [28, 20], "gaps": [], "kind": "outer"},
-        {"from": [0, 20], "to": [28, 20], "gaps": [[5, 8]], "kind": "outer"},
-        {"from": [0, 0], "to": [0, 20], "gaps": [], "kind": "outer"},
+        {
+          "from": [0, 0],
+          "to": [28, 0],
+          "gaps": [[16.5, 19]],
+          "kind": "outer",
+          "windows": [[5, 1.2, 1.0, 2.1], [11, 1.2, 1.0, 2.1], [24, 1.0, 1.0, 2.1]]
+        },
+        {
+          "from": [28, 0],
+          "to": [28, 20],
+          "gaps": [],
+          "kind": "outer",
+          "windows": [[5, 1.1, 1.0, 2.1], [15, 1.1, 1.0, 2.1]]
+        },
+        {
+          "from": [0, 20],
+          "to": [28, 20],
+          "gaps": [[5, 8]],
+          "kind": "outer",
+          "windows": [[11.5, 1.4, 1.0, 2.1], [20, 1.0, 1.0, 2.1], [25, 1.0, 1.0, 2.1]]
+        },
+        {
+          "from": [0, 0],
+          "to": [0, 20],
+          "gaps": [],
+          "kind": "outer",
+          "windows": [[5, 1.2, 1.0, 2.1], [10, 1.2, 1.0, 2.1], [15, 1.2, 1.0, 2.1]]
+        },
         {"from": [16, 0], "to": [16, 20], "gaps": [[3.5, 6.5], [13.5, 16.5]], "kind": "wall"},
         {"from": [16, 10], "to": [28, 10], "gaps": [[24, 26]], "kind": "wall"}
       ],
@@ -186,7 +272,16 @@
         {"name": "hearth", "at": [2, 18], "kind": "dot"},
         {"name": "cellar", "at": [20.5, 17.5], "kind": "down"},
         {"name": "stair up", "at": [25.5, 17.5], "kind": "up"}
-      ]
+      ],
+      "look": {
+        "wall": "#8a7c62",
+        "seam": "#6e624c",
+        "trim": "#3a2a1c",
+        "floor": "#4a3524",
+        "floor_seam": "#3a291c",
+        "floor_kind": "planks"
+      },
+      "roof": {"ridge": "x", "rise": 2.4, "ov": 0.4, "color": "#6e5a34", "shingle": "#58482a"}
     },
     "M": {
       "name": "Weir Mill",
@@ -201,10 +296,34 @@
         ["Office", 18, 12, 24, 20]
       ],
       "walls": [
-        {"from": [0, 0], "to": [24, 0], "gaps": [], "kind": "outer"},
-        {"from": [24, 0], "to": [24, 20], "gaps": [[2.5, 5.5], [8, 12]], "kind": "outer"},
-        {"from": [0, 20], "to": [24, 20], "gaps": [[11, 13.5]], "kind": "outer"},
-        {"from": [0, 0], "to": [0, 20], "gaps": [[8, 12]], "kind": "outer"},
+        {
+          "from": [0, 0],
+          "to": [24, 0],
+          "gaps": [],
+          "kind": "outer",
+          "windows": [[4, 1.0, 1.2, 2.4], [12, 1.0, 1.2, 2.4], [20, 1.0, 1.2, 2.4]]
+        },
+        {
+          "from": [24, 0],
+          "to": [24, 20],
+          "gaps": [[2.5, 5.5], [8, 12]],
+          "kind": "outer",
+          "windows": [[16, 1.0, 1.2, 2.4]]
+        },
+        {
+          "from": [0, 20],
+          "to": [24, 20],
+          "gaps": [[11, 13.5]],
+          "kind": "outer",
+          "windows": [[4, 1.0, 1.2, 2.4], [20, 1.0, 1.2, 2.4]]
+        },
+        {
+          "from": [0, 0],
+          "to": [0, 20],
+          "gaps": [[8, 12]],
+          "kind": "outer",
+          "windows": [[3, 1.0, 1.2, 2.4], [16, 1.0, 1.2, 2.4]]
+        },
         {"from": [8, 0], "to": [8, 8], "gaps": [[3, 5]], "kind": "wall"},
         {"from": [8, 12], "to": [8, 20], "gaps": [[15, 17]], "kind": "wall"},
         {"from": [18, 12], "to": [18, 20], "gaps": [[15, 16.5]], "kind": "wall"},
@@ -217,7 +336,16 @@
       "bridges": [{"kind": "gantry", "rect": [2.5, 8, 5, 12]}, {"kind": "sluice walk", "rect": [20, 8, 22, 12]}],
       "water": [[-2.4, 8, 26.4, 12]],
       "marks": [{"name": "loft ladder", "at": [21, 17.5], "kind": "up"}],
-      "wheel": [-1.6, 10]
+      "wheel": [-1.6, 10],
+      "look": {
+        "wall": "#7a6a52",
+        "seam": "#5e5040",
+        "trim": "#3a2c1e",
+        "floor": "#4a3d2c",
+        "floor_seam": "#3d3224",
+        "floor_kind": "planks"
+      },
+      "roof": {"ridge": "x", "rise": 2.2, "ov": 0.4, "color": "#5a4a32", "shingle": "#4a3c28"}
     }
   },
   "borders": {
@@ -323,7 +451,12 @@
     {"kind": "deadtree", "area": ",", "at": [4, -2]},
     {"kind": "deadtree", "area": ",", "at": [-2, -20]},
     {"kind": "deadtree", "area": ",", "at": [8, 4]},
-    {"kind": "drowned_roof", "area": ",", "poly": [[-10, -4], [-4, -8], [2, -4]]}
+    {"kind": "drowned_roof", "area": ",", "poly": [[-10, -4], [-4, -8], [2, -4]]},
+    {"kind": "crate", "area": "L", "at": [-10, -47]},
+    {"kind": "crate", "area": "L", "at": [-10.9, -46.2]},
+    {"kind": "crate", "area": "L", "at": [-23, -46]},
+    {"kind": "crate", "area": "L", "at": [-22.2, -46.8]}
   ],
-  "crown_wall": {"z": 60.5, "spans": [[-20, -6], [6, 20]]}
+  "crown_wall": {"z": 60.5, "spans": [[-20, -6], [6, 20]]},
+  "path_color": ["#5a4a34", "#54452f"]
 }

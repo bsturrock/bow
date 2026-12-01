@@ -13,6 +13,14 @@ static func mat(color: String, occl := "", vc := false) -> ShaderMaterial:
 	return _mats[key]
 
 
+## Something that gives off light: a lantern's glass, flames.
+static func glow(color: String) -> ShaderMaterial:
+	var key := "glow|" + color
+	if not _mats.has(key):
+		_mats[key] = BhMat.make(BhMat.info({ "color": color, "emissive": color, "emissiveIntensity": 1.6 }), false, false, false, [])
+	return _mats[key]
+
+
 ## A water surface: the lake's teal glow (it breathes in Slice), the river darker, the bog murky.
 static func water(kind: String) -> ShaderMaterial:
 	var key := "water|" + kind

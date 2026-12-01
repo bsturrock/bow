@@ -47,15 +47,6 @@ func _block(g: Dictionary) -> Node3D:
 	mi.position = Vector3((lo.x + hi.x) / 2.0, top / 2.0, (lo.z + hi.z) / 2.0)
 	mi.material_override = Grey.mat(color)
 	root.add_child(mi)
-	if door and hi.y > top:
-		# the wall above the doorway, so a shut door reads as a door in a wall
-		var lintel := MeshInstance3D.new()
-		var lm := BoxMesh.new()
-		lm.size = Vector3(hi.x - lo.x, hi.y - top, hi.z - lo.z) * Vector3(1, 1, 1)
-		lintel.mesh = lm
-		lintel.position = Vector3((lo.x + hi.x) / 2.0, (top + hi.y) / 2.0, (lo.z + hi.z) / 2.0)
-		lintel.material_override = Grey.mat("#8a8478", "cut")
-		root.add_child(lintel)
 	var label := Label3D.new()
 	label.text = "%s\n%d" % [String(g.name).to_upper(), int(g.cost)]
 	label.font_size = 40
