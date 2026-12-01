@@ -15,6 +15,11 @@ const CUES := {
 	"hit_metal": { "files": ["arrow/impact_metal/hit_metal_01"], "db": -4.0 },
 	# no ground-impact take yet: the wood thunk, pitched down and softer
 	"hit_earth": { "files": ["arrow/impact_wood/hit_wood_01"], "db": -8.0, "pitch": 0.72 },
+	"machete_swing": { "files": ["melee/machete_swing_02"], "db": -6.0 },
+	"machete_hit": { "files": ["melee/machete_hit_01", "melee/machete_hit_02"], "db": -4.0 },
+	# limbs off, decapitations: the generic wet splatter; heads bursting get their own
+	"splatter": { "files": ["gore/splatter_01", "gore/splatter_02"], "db": -4.0 },
+	"head_burst": { "files": ["gore/head_burst_01", "gore/head_burst_02"], "db": -2.0 },
 	# the slice's floor is "earth" or "stone"; earth mixes the grass and dirt takes
 	"step_earth": { "files": ["footsteps/grass/step_grass_01", "footsteps/grass/step_grass_02",
 		"footsteps/grass/step_grass_03", "footsteps/grass/step_grass_04", "footsteps/dirt/step_dirt_01",

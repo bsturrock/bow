@@ -14,6 +14,8 @@ attribution is required in the shipped game. Check ElevenLabs' current terms bef
 | `arrow/impact_stone` | arrow glancing off stone, clack + clatter | `hit_stone_01` |
 | `arrow/impact_metal` | arrowhead off metal armour, ping + clang | `hit_metal_01` |
 | `footsteps/grass`, `footsteps/dirt`, `footsteps/stone` | single boot footstep per surface | all takes except `step_dirt_04_long5s` |
+| `melee` | object swung through the air; machete chopping into a carcass (trimmed) | `machete_swing_02`, both hits |
+| `gore` | wet blood splatter; head exploding (silence trimmed) | all |
 | `zombie` | groans, moans, snarls, hurt grunts | not yet |
 
 Takes named `_long5s` came back 5 s long instead of short. They are kept only for reference.
