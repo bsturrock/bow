@@ -15,6 +15,7 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, 
 uniform float opacity = 0.7;
 void vertex() {
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+	VERTEX.z += 0.3;  // toward the camera: a glint on a wall isn't cut in half by it (web points use the centre's depth)
 }
 void fragment() {
 	float r = length(UV - 0.5) * 2.0;
@@ -32,7 +33,7 @@ var arrow_mat: Material
 var trail_mesh: ArrayMesh
 var trail_mat: Material
 var flying: Array = []          # { node, trail, pos, vel, power, dmg, range, age, travel, bounces, recoverable }
-var stuck: Array = []           # { node, recoverable, live }
+var stuck: Array = []           # { node, at (where it went in), recoverable, live }
 var collecting: Array = []      # { node, t, from }
 var wobbles: Array = []         # { node, q, t }
 var glints: MultiMeshInstance3D
@@ -216,7 +217,7 @@ func _stick_to(a: Dictionary, point: Vector3, dir: Vector3, depth: float) -> Dic
 	node.position = point + dir * depth
 	node.quaternion = Quaternion(Vector3.BACK, dir)
 	wobbles.append({ "node": node, "q": node.quaternion, "t": 0.0 })
-	var rec := { "node": node, "recoverable": a.recoverable, "live": false }
+	var rec := { "node": node, "at": point, "recoverable": a.recoverable, "live": false }
 	stuck.append(rec)
 	if stuck.size() > MAX_STUCK:
 		# cull clutter first, never an arrow the hunter could still pick up
@@ -247,7 +248,7 @@ func update_pickup(dt: float, pl: Player) -> int:
 		if not rec.recoverable or rec.live:
 			continue
 		var node: Node3D = rec.node
-		var p := node.position
+		var p: Vector3 = rec.at
 		if space <= 0 or p.y > PICKUP_HEIGHT:
 			continue
 		var dx := p.x - pl.pos.x
@@ -256,7 +257,7 @@ func update_pickup(dt: float, pl: Player) -> int:
 			continue
 		stuck.remove_at(i)
 		_forget_wobble(node)
-		collecting.append({ "node": node, "t": 0.0, "from": p })
+		collecting.append({ "node": node, "t": 0.0, "from": node.position })
 		pl.ammo += 1
 		space -= 1
 		got += 1
@@ -267,7 +268,7 @@ func update_pickup(dt: float, pl: Player) -> int:
 	for rec in stuck:
 		if not rec.recoverable or rec.live:
 			continue
-		var p: Vector3 = rec.node.position
+		var p: Vector3 = rec.at
 		if p.y > PICKUP_HEIGHT:
 			continue
 		mm.set_instance_transform(n, Transform3D(Basis.IDENTITY, p + Vector3(0, 0.12, 0)))
