@@ -25,7 +25,7 @@ const CUES := {
 	"fuse": { "files": ["explosive/fuse_01", "explosive/fuse_02"], "db": 4.0 },
 	"blast": { "files": ["explosive/blast_flesh_01", "explosive/blast_flesh_02"], "db": -6.0, "with": "explosion" },
 	"explosion": { "files": ["explosive/explosion_01", "explosive/explosion_02"], "db": -6.0 },
-	"blast_ground": { "files": ["explosive/blast_ground_01", "explosive/blast_ground_02"], "db": -2.0 },
+	"blast_ground": { "files": ["explosive/blast_ground_01", "explosive/blast_ground_02"], "db": -2.0, "with": "explosion" },
 	# the slice's floor is "earth" or "stone"; earth mixes the grass and dirt takes
 	"step_earth": { "files": ["footsteps/grass/step_grass_01", "footsteps/grass/step_grass_02",
 		"footsteps/grass/step_grass_03", "footsteps/grass/step_grass_04", "footsteps/dirt/step_dirt_01",
