@@ -154,8 +154,9 @@ func wall_between(x0: float, z0: float, x1: float, z1: float, y := 0.5) -> bool:
 	return false
 
 
-## First collider a segment touches: { t (0..1), point, normal, collider } or {}.
-func ray_segment(p0: Vector3, p1: Vector3) -> Dictionary:
+## First collider a segment touches: { t (0..1), point, normal, collider } or {}. Colliders flagged
+## noRay (water, railings: they stop feet, not arrows or eyes) only count when `all` is set (nav).
+func ray_segment(p0: Vector3, p1: Vector3, all := false) -> Dictionary:
 	var dx := p1.x - p0.x
 	var dz := p1.z - p0.z
 	var dy := p1.y - p0.y
@@ -172,7 +173,7 @@ func ray_segment(p0: Vector3, p1: Vector3) -> Dictionary:
 				if c.s == stamp:
 					continue
 				c.s = stamp
-				if c.noRay:
+				if c.noRay and not all:
 					continue
 				var t := 0.0
 				var axis := 0

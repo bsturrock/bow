@@ -29,6 +29,8 @@ func build(colliders: Array, roofs: Dictionary = {}) -> PhysicsWorld:
 	ground.add_child(plane)
 	body = _static("world")
 	for c: Dictionary in colliders:
+		if c.get("noPhysics", false):
+			continue  # water and bog: bodies sink to the ground under them
 		var h := float(c.h)
 		if c.type == "box":
 			var mn: Array = c.min

@@ -38,19 +38,30 @@ func _init(grid_: WorldGrid, bounds: Rect2, cell_ := 1.0) -> void:
 
 
 func rebuild() -> void:
-	for j in h:
-		for i in w:
+	_rebuild(0, w - 1, 0, h - 1)
+
+
+## Rebuild only the cells over a world rect (a gate that just opened), and a cell round it.
+func rebuild_rect(r: Rect2) -> void:
+	_rebuild(maxi(0, floori((r.position.x - x0) / cell) - 1), mini(w - 1, floori((r.end.x - x0) / cell) + 1),
+		maxi(0, floori((r.position.y - z0) / cell) - 1), mini(h - 1, floori((r.end.y - z0) / cell) + 1))
+
+
+func _rebuild(i0: int, i1: int, j0: int, j1: int) -> void:
+	for j in range(j0, j1 + 1):
+		for i in range(i0, i1 + 1):
 			blocked[j * w + i] = 0 if grid.is_clear(x0 + (i + 0.5) * cell, z0 + (j + 0.5) * cell, clear_r) else 1
 	# walls are thinner than a cell: both sides can be clear while the step between them isn't
-	for j in h:
-		for i in w:
+	# (railings and water count: they stop feet even though arrows and eyes pass)
+	for j in range(maxi(0, j0 - 1), j1 + 1):
+		for i in range(maxi(0, i0 - 1), i1 + 1):
 			var c := j * w + i
 			var e := 0
 			if not blocked[c]:
 				var a := Vector3(x0 + (i + 0.5) * cell, 0.3, z0 + (j + 0.5) * cell)
-				if i + 1 < w and not blocked[c + 1] and not grid.ray_segment(a, a + Vector3(cell, 0, 0)).is_empty():
+				if i + 1 < w and not blocked[c + 1] and not grid.ray_segment(a, a + Vector3(cell, 0, 0), true).is_empty():
 					e |= 1
-				if j + 1 < h and not blocked[c + w] and not grid.ray_segment(a, a + Vector3(0, 0, cell)).is_empty():
+				if j + 1 < h and not blocked[c + w] and not grid.ray_segment(a, a + Vector3(0, 0, cell), true).is_empty():
 					e |= 2
 			edges[c] = e
 	target = -1

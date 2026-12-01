@@ -5,7 +5,25 @@ extends SceneTree
 ## `--fixed-fps 60` so simulated time doesn't wait on the wall clock. Optional setup() / teardown() run
 ## once per file around its tests.
 
+## Counts script errors: a test typed `-> String` that crashes returns "" (its type's default), which
+## would read as a pass, so any script error during a test fails it.
+class ErrorCount extends Logger:
+	var n := 0
+	var lock := Mutex.new()
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String,
+			_editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_SCRIPT:
+			lock.lock()
+			n += 1
+			lock.unlock()
+
+
+var errors := ErrorCount.new()
+
+
 func _initialize() -> void:
+	OS.add_logger(errors)
 	# run once the tree is live, so tests can add nodes to root and use the viewport
 	process_frame.connect(_run_all, CONNECT_ONE_SHOT)
 
@@ -43,7 +61,10 @@ func _run_all() -> void:
 		for name: String in names:
 			count += 1
 			var before := root.get_children()
+			var errs := errors.n
 			var res = await inst.call(name)
+			if errors.n > errs and res is String and res == "":
+				res = null  # it crashed
 			for n in root.get_children():  # whatever a test left in the tree (e.g. ragdolls) goes
 				if not before.has(n) and not n.is_queued_for_deletion():
 					n.queue_free()

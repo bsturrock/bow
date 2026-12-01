@@ -52,6 +52,25 @@ FUTURE = [(f["kind"], f["name"], f["at"][0], f["at"][1]) for f in DATA["later"]]
 DEAD_ENDS = [(d["name"], d["at"][0], d["at"][1]) for d in DATA["dead_ends"]]
 ROUTE = [tuple(p) for p in DATA["route"]]
 
+
+def grid_cells(d):
+    """Positions of a patterned dressing item (rows of graves, orchard trees): a step grid over its
+    rect, x and z ends excluded, minus the skipped spots. The game expands it the same way."""
+    x0, z0, x1, z1 = d["rect"]
+    sx, sz = d["step"]
+    skip = {tuple(p) for p in d.get("skip", [])}
+    out = []
+    z = z0
+    while z < z1:
+        x = x0
+        while x < x1:
+            if (x, z) not in skip:
+                out.append((x, z))
+            x += sx
+        z += sz
+    return out
+
+
 # ----------------------------------------------------------------------------------------- drawing
 K = 6.0
 PAD = 18
@@ -91,6 +110,8 @@ def edge_style(a, b):
         return "vaults"
     if pair == {"O", "S"}:
         return "hedge"
+    if pair == {"O", "V"}:
+        return "terrace"
     if "," in pair and pair & {"L", "V", "O"}:
         return "reeds"
     if pair & {"~", "="} and pair & set("SVGLO"):
@@ -267,6 +288,7 @@ def map_svg():
         "barricade": 'stroke="#b07a3e" stroke-width="7" stroke-dasharray="9 4"',
         "railing": 'stroke="#d6dbe2" stroke-width="2.5"',
         "vaults": 'stroke="#9d98ae" stroke-width="9" stroke-dasharray="14 4"',
+        "terrace": 'stroke="#8e8b84" stroke-width="3"',
     }
     for st, lst in segs.items():
         for x0, z0, x1, z1 in lst:
@@ -278,8 +300,9 @@ def map_svg():
                     py = Y(z0 + (z1 - z0) * t / n)
                     o.append(f'<circle cx="{f(px)}" cy="{f(py)}" r="2" fill="#d6dbe2"/>')
     # crown wall along the camp's south edge, broken where the poacher came through
-    for a, b in ((-20, -6), (6, 20)):
-        o.append(f'<line x1="{f(X(a))}" y1="{f(Y(60.5))}" x2="{f(X(b))}" y2="{f(Y(60.5))}" stroke="#8e8b84" stroke-width="6" stroke-dasharray="10 3"/>')
+    cw = DATA["crown_wall"]
+    for a, b in cw["spans"]:
+        o.append(f'<line x1="{f(X(a))}" y1="{f(Y(cw["z"]))}" x2="{f(X(b))}" y2="{f(Y(cw["z"]))}" stroke="#8e8b84" stroke-width="6" stroke-dasharray="10 3"/>')
     o.append(f'<text x="{f(X(0))}" y="{f(Y(63))}" text-anchor="middle" font-size="13" fill="{SOFT}">the crown\'s wall, broken</text>')
     # outdoor dressing (sketch level)
     def dot(x, z, r, c, op=1):
@@ -289,46 +312,45 @@ def map_svg():
         st = f' stroke="{stroke}" stroke-width="1.5"' if stroke else ""
         o.append(f'<rect x="{f(X(x0))}" y="{f(Y(z0))}" width="{f((x1 - x0) * K)}" height="{f((z1 - z0) * K)}" fill="{c}" fill-opacity="{op}"{st}/>')
 
-    # camp
-    dot(2, 48, 6, "#ff8a3a")
-    dot(2, 48, 14, "#ff8a3a", .18)
-    box(8, 44, 13, 47, "#5a4a32")
-    box(-13, 45, -7, 51, "none", 1, "#8e8b84")
-    # village: cottage terrace on the west edge, gibbet, well, smithy, stalls, flood bank
-    for z0 in (9, 16.5, 24, 31.5):
-        box(-19.6, z0, -13.6, z0 + 5.5, "#8a7458", .9, "#efe4cc")
-    dot(6, 16, 4, "#d9ccb0")
-    dot(-4, 22, 5, "#77736a")
-    box(18, 26, 26, 34, "#5e5a52", .9, "#efe4cc")
-    for x in (-6, 0, 6):
-        box(x, 28, x + 3.5, 30, "#7a5a3a", .8)
-    # graveyard: rows of graves, mausoleums, yews, charnel house
-    for gz in range(-24, 4, 4):
-        for gx in range(16, 42, 3):
-            if (gx, gz) in ((28, -24), (28, -20), (31, -24), (31, -20), (25, -24)):
-                continue
-            box(gx, gz, gx + 1.2, gz + 2, "#bdb6cc", .55)
-    for x, z in ((18, -18), (40, -2), (22, 2)):
-        dot(x, z, 9, "#22331f")
-    box(44, -16, 52, -8, "#6c677c", .9, "#efe4cc")
-    # shore: jetty, boats, net racks, hostel ruin
-    box(-7.2, -62, -4.8, -48, "#6b5536")
-    for x, z in ((-20, -44), (-14, -46)):
-        box(x, z, x + 4.5, z + 1.8, "#5a4630")
-    for x in (-34, -30, -26):
-        o.append(f'<line x1="{f(X(x))}" y1="{f(Y(-36))}" x2="{f(X(x))}" y2="{f(Y(-30))}" stroke="#a7b7bd" stroke-width="2" stroke-dasharray="2 2"/>')
-    box(-54, -46, -44, -40, "none", 1, "#c8bea8")
-    # orchard: tree rows, cider press, hives
-    for oz in range(-1, 44, 6):
-        for ox in range(-52, -22, 6):
-            dot(ox, oz, 6, "#3f6a3a")
-    box(-50, 37, -44, 43, "#7a5a3a", .9, "#efe4cc")
-    for x in (-30, -28, -26):
-        dot(x, 40, 2.6, "#d8b04a")
-    # bog: dead trees, a drowned roof
-    for x, z in ((-12, -16), (4, -2), (-2, -20), (8, 4)):
-        dot(x, z, 3, "#3a3326")
-    o.append(f'<path d="M{f(X(-10))} {f(Y(-4))} L{f(X(-4))} {f(Y(-8))} L{f(X(2))} {f(Y(-4))} Z" fill="#4a3e2c" stroke="#6b5a40"/>')
+    for d in DATA["dressing"]:
+        k = d["kind"]
+        if k == "campfire":
+            dot(*d["at"], 6, "#ff8a3a")
+            dot(*d["at"], 14, "#ff8a3a", .18)
+        elif k in ("leanto", "jetty", "boat"):
+            box(*d["rect"][:2], *d["rect"][2:], {"leanto": "#5a4a32", "jetty": "#6b5536", "boat": "#5a4630"}[k])
+        elif k == "ruin":
+            box(*d["rect"][:2], *d["rect"][2:], "none", 1, "#8e8b84" if d.get("name") == "watch post" else SOFT)
+        elif k == "cottage":
+            box(*d["rect"][:2], *d["rect"][2:], "#8a7458", .9, "#efe4cc")
+        elif k == "gibbet":
+            dot(*d["at"], 4, "#d9ccb0")
+        elif k == "well":
+            dot(*d["at"], 5, "#77736a")
+        elif k == "shed":
+            box(*d["rect"][:2], *d["rect"][2:], "#5e5a52" if d["area"] == "V" else "#7a5a3a", .9, "#efe4cc")
+        elif k == "stall":
+            box(*d["rect"][:2], *d["rect"][2:], "#7a5a3a", .8)
+        elif k == "graves":
+            for gx, gz in grid_cells(d):
+                box(gx, gz, gx + d["size"][0], gz + d["size"][1], "#bdb6cc", .55)
+        elif k == "yew":
+            dot(*d["at"], 9, "#22331f")
+        elif k == "charnel":
+            box(*d["rect"][:2], *d["rect"][2:], "#6c677c", .9, "#efe4cc")
+        elif k == "netrack":
+            x = (d["rect"][0] + d["rect"][2]) / 2
+            o.append(f'<line x1="{f(X(x))}" y1="{f(Y(d["rect"][1]))}" x2="{f(X(x))}" y2="{f(Y(d["rect"][3]))}" stroke="#a7b7bd" stroke-width="2" stroke-dasharray="2 2"/>')
+        elif k == "orchard":
+            for ox, oz in grid_cells(d):
+                dot(ox, oz, 6, "#3f6a3a")
+        elif k == "hive":
+            dot(*d["at"], 2.6, "#d8b04a")
+        elif k == "deadtree":
+            dot(*d["at"], 3, "#3a3326")
+        elif k == "drowned_roof":
+            pts = " L".join(f"{f(X(x))} {f(Y(z))}" for x, z in d["poly"])
+            o.append(f'<path d="M{pts} Z" fill="#4a3e2c" stroke="#6b5a40"/>')
     # buildings
     for key, b in BUILDINGS.items():
         ax, az = b["at"]
