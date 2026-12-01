@@ -8,7 +8,7 @@ attribution is required in the shipped game. Check ElevenLabs' current terms bef
 | Folder | Prompt (short) | Used in game |
 |---|---|---|
 | `arrow/shoot` | recurve bow shot, string twang + launch whoosh | `bow_shoot_05`–`_08`, random per shot (heavy bow thwack / tight-string snap; `_04` retired as too plucky) |
-| `arrow/fly` | arrow fly-by, whistling whoosh | `arrow_flyby_03` |
+| `arrow/fly` | arrow flight, soft air whoosh, no whistle | `arrow_whoosh_01`–`_04`, random per shot |
 | `arrow/impact_zombie` | arrow into rotting flesh, wet thunk | `hit_zombie_01` |
 | `arrow/impact_wood` | arrow into tree trunk, thunk + wobble | `hit_wood_01` (also pitched down for earth) |
 | `arrow/impact_stone` | arrow glancing off stone, clack + clatter | `hit_stone_01` |
