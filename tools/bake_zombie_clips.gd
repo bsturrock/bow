@@ -2,8 +2,10 @@ extends SceneTree
 ## Bakes the Mixamo zombie clips (assets/src/mixamo — licensed source files, kept out of git) onto the
 ## box zombie rig and writes assets/anims/zombie_clips.json for ZombieClips.
 ##   godot --headless --path . -s res://tools/bake_zombie_clips.gd
-## Walk loops are made in place (forward travel removed, its rate kept as `speed`); attacks are cut to
-## the window around the blow, with `hit` the moment the striking hand reaches furthest forward.
+## Walk loops are made in place (forward travel removed). Each frame also stores how fast the planted
+## sole sweeps backward under the box rig's own legs, so playback can advance by distance travelled
+## and keep that foot still; `speed` is its average. Attacks are cut to the window around the blow,
+## with `hit` the moment the striking hand reaches furthest forward.
 
 const SRC := "res://assets/src/mixamo/"
 const OUT := "res://assets/anims/zombie_clips.json"
@@ -39,7 +41,7 @@ func _run() -> void:
 	for d: Dictionary in meta.zombie.parts:
 		defs[d.name] = d
 		order.append(d.name)
-	var out := { "fps": FPS, "parts": Array(order), "clips": {} }
+	var out := { "fps": FPS, "parts": Array(order), "width": order.size() * 4 + 4, "clips": {} }
 	for c: Dictionary in CLIPS:
 		var baked := _bake(c)
 		if baked.is_empty():
@@ -108,6 +110,7 @@ func _bake(c: Dictionary) -> Dictionary:
 	var hips1: Vector3 = pos.call("Hips")
 
 	var frames: Array = []
+	var soles: Array = []           # per frame [left, right] in root space
 	var reach := -INF
 	var hit := -1.0
 	var hip_y := Vector2(INF, -INF)
@@ -130,7 +133,10 @@ func _bake(c: Dictionary) -> Dictionary:
 			var parent: String = defs[p].parent
 			var q := Retarget.local(world[parent] if parent != "" else Basis(), world[p])
 			frames.append_array([_r(q.x), _r(q.y), _r(q.z), _r(q.w)])
-		frames.append_array([_r(off.x), _r(y), _r(off.z)])
+		var hip := Vector3(off.x, y, off.z)
+		soles.append([hip + torso * sockets.legUL + world.legUL * Vector3(0, -thigh, 0) + world.legLL * Vector3(0, -shin, 0),
+			hip + torso * sockets.legUR + world.legUR * Vector3(0, -thigh, 0) + world.legLR * Vector3(0, -shin, 0)])
+		frames.append_array([_r(off.x), _r(y), _r(off.z), 0.0])
 		if not loop:
 			var front := maxf((pos.call("LeftHand") as Vector3).z, (pos.call("RightHand") as Vector3).z) - hips0.z
 			if front > reach:
@@ -138,9 +144,28 @@ func _bake(c: Dictionary) -> Dictionary:
 				hit = t - t0
 	var speed := 0.0
 	if loop:
-		speed = Vector2(hips1.x - hips0.x, hips1.z - hips0.z).length() * scale / (t1 - t0)
-	print("%-9s %-20s frames %3d  len %.2f s  speed %.2f m/s  hit %.2f  hip y %.2f..%.2f  scale %.3f" % [
-		c.name, c.file, n, t1 - t0, speed, hit, hip_y.x, hip_y.y, scale])
+		# backward sweep of the planted (lower) sole, frame to frame, smoothed and kept sane
+		var travel := Vector2(hips1.x - hips0.x, hips1.z - hips0.z).length() * scale / (t1 - t0)
+		var dt := (t1 - t0) / n
+		var raw: Array[float] = []
+		for i in n:
+			var s0: Array = soles[(i - 1 + n) % n]
+			var s1: Array = soles[(i + 1) % n]
+			var cur: Array = soles[i]
+			var lo := 0 if (cur[0] as Vector3).y < (cur[1] as Vector3).y else 1
+			var v := -((s1[lo] as Vector3).z - (s0[lo] as Vector3).z) / (2.0 * dt)
+			raw.append(clampf(v, travel * 0.35, travel * 2.5))
+		var w := order.size() * 4 + 4
+		for i in n:
+			var acc := 0.0
+			for k in range(-2, 3):
+				acc += raw[(i + k + n) % n]
+			var v := acc / 5.0
+			frames[i * w + w - 1] = _r(v)
+			speed += v / n
+	print("%-9s %-20s frames %3d  len %.2f s  speed %.2f m/s (hips %.2f)  hit %.2f  hip y %.2f..%.2f" % [
+		c.name, c.file, n, t1 - t0, speed, Vector2(hips1.x - hips0.x, hips1.z - hips0.z).length() * scale / (t1 - t0) if loop else 0.0,
+		hit, hip_y.x, hip_y.y])
 	root.queue_free()
 	return { "loop": loop, "length": _r(t1 - t0), "speed": _r(speed), "hit": _r(hit), "frames": frames }
 

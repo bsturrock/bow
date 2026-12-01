@@ -67,9 +67,14 @@ and sinks.
 
 **Interfaces:** `Zombie.new(look: Node3D, meta_zombie: Dictionary, clips: ZombieClips, variant: String, hp: float, pos: Vector3, rise: bool)`; `update(dt, ctx)` where ctx = `{ player: Player, grid: WorldGrid, nav: Nav, others: Array, hurt_player: Callable }`; `hit_boxes() -> Array` of `{ part, xform: Transform3D, half: Vector3 }`; `ray(p0, p1) -> Dictionary` (`{ dist, point, normal, part }`); `hurt(dir, power)`; `die(dir, power)`; fields `alive`, `hp`, `variant`, `lost`.
 
-- [ ] Tests: a walker 10 m away on open ground reaches attack range in about distance / speed; once in reach and in sight it hurts the hunter every 1.0 s for `dmg`; a wall between stops the swipe; stagger slows it to 10%; rising takes 1.5 s and it can't attack meanwhile; `ray` hits the head box and reports part `head`.
-- [ ] Implement: VARIANTS table, scale, speeds, rise from below ground, steering (flow field beyond 3 m or out of sight, direct within 2.2 m), separation from others, face target, attack timer (1.0 s, damage at the clip's hit frame), pose: walk clip (walker/brute/hulk, stride-scaled, phase by distance) or web procedural gait (jogger/runner), attack clip blended on the upper body, rise claw pose, head sway, stagger lean.
-- [ ] Commit.
+- [x] Tests: a walker 10 m away on open ground reaches attack range in about distance / speed; once in reach and in sight it hurts the hunter every 1.0 s for `dmg`; a wall between stops the swipe; stagger slows it to 10%; rising takes 1.5 s and it can't attack meanwhile; `ray` hits the head box and reports part `head`.
+- [x] Implement: VARIANTS table, scale, speeds, rise from below ground, steering (flow field beyond 3 m or out of sight, direct within 2.2 m), separation from others, face target, attack timer (1.0 s, damage at the clip's hit frame), pose: walk clip (walker/brute/hulk, stride-scaled, phase by distance) or web procedural gait (jogger/runner), attack clip blended over the pose, rise claw pose, head sway, stagger lean.
+  Walks advance by distance over the baked planted-foot speed (time-warp, foot stays put) and the hips
+  settle so the lower sole is on the ground. Lurch/limp clips: walkers only, capped at ~0.85 m/s
+  (rate ≤ 2.4, no stride widening); brutes and hulks use the hunched shuffle (rate ≤ 2, stride ≤ 1.35).
+  The blow lands 0.45 s into the swing; out of reach + 0.5 m by then dodges it; a hit during the
+  wind-up spoils the swing.
+- [x] Commit.
 
 ### Task 5: Combat — arrows, machete, hurting the hunter, death
 

@@ -79,9 +79,9 @@ func _clips(loop: bool) -> ZombieClips:
 	var angles := [0.2, 0.0, -0.2, 0.0]
 	for i in 4:
 		var q := Quaternion(Vector3.RIGHT, angles[i])
-		frames.append_array([0.0, 0.0, 0.0, 1.0, q.x, q.y, q.z, q.w, 0.0, 0.9 + 0.01 * i, 0.0])
+		frames.append_array([0.0, 0.0, 0.0, 1.0, q.x, q.y, q.z, q.w, 0.0, 0.9 + 0.01 * i, 0.0, 0.4 + 0.1 * i])
 	return ZombieClips.from_data({
-		"fps": 30, "parts": ["torso", "legUL"],
+		"fps": 30, "parts": ["torso", "legUL"], "width": 12,
 		"clips": { "c": { "loop": loop, "length": 1.0, "speed": 0.5, "hit": 0.5 if not loop else -1.0, "frames": frames } },
 	})
 
@@ -122,3 +122,9 @@ func test_stride_widens_leg_swing() -> String:
 	if not _qnear(t, Quaternion.IDENTITY):
 		return "torso moved"
 	return "" if _qnear(s.q[1], Quaternion(Vector3.RIGHT, 0.4)) else "leg %s" % (s.q[1] as Quaternion).get_euler()
+
+
+func test_foot_speed_interpolates() -> String:
+	var c := _clips(true)
+	var v := c.foot_speed("c", 0.375)              # halfway between frame 1 (0.5) and 2 (0.6)
+	return "" if absf(v - 0.55) < EPS else "got %f" % v

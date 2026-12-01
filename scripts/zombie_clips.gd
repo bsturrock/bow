@@ -3,7 +3,8 @@ extends RefCounted
 ## Mixamo zombie clips baked onto the box rig (tools/bake_zombie_clips.gd writes
 ## assets/anims/zombie_clips.json): per frame a local rotation for every part and the hip pivot's
 ## position (rig units at scale 1). Loops cover [0, length); one-shots run 0..length (a window cut
-## out of the source clip) with `hit` the moment the blow lands.
+## out of the source clip) with `hit` the moment the blow lands. Walk frames also carry the planted
+## sole's backward speed (`foot_speed`): advancing a walk by distance / foot speed keeps that foot still.
 
 const PATH := "res://assets/anims/zombie_clips.json"
 const LEGS := ["legUL", "legLL", "legUR", "legLR"]
@@ -11,7 +12,7 @@ const LEGS := ["legUL", "legLL", "legUR", "legLR"]
 var fps := 30.0
 var parts := PackedStringArray()
 var clips := {}                 # name -> { loop, length, speed, hit, n, data: PackedFloat32Array, mean: Array }
-var _width := 0                 # floats per frame: 4 per part + hip xyz
+var _width := 0                 # floats per frame: 4 per part + hip xyz + foot speed
 var _legs := PackedInt32Array()
 
 
@@ -27,7 +28,7 @@ static func from_data(data: Dictionary) -> ZombieClips:
 	var c := ZombieClips.new()
 	c.fps = float(data.get("fps", 30.0))
 	c.parts = PackedStringArray(data.parts)
-	c._width = c.parts.size() * 4 + 3
+	c._width = int(data.get("width", c.parts.size() * 4 + 4))
 	for l in LEGS:
 		var i := c.parts.find(l)
 		if i >= 0:
@@ -74,27 +75,20 @@ func info(name: String) -> Dictionary:
 ## hip: Vector3 }. `stride` > 1 swings the legs wider about their average pose, so a clip covers
 ## more ground per cycle without playing faster.
 func sample(name: String, t: float, stride := 1.0) -> Dictionary:
-	var c: Dictionary = clips[name]
-	var n: int = c.n
-	var len_: float = c.length
-	var i0: int
-	var i1: int
-	var k: float
-	if c.loop:
-		var f := fposmod(t, len_) / len_ * n
-		i0 = mini(int(f), n - 1)
-		i1 = (i0 + 1) % n
-		k = f - i0
-	else:
-		var f := clampf(t, 0.0, len_) / len_ * (n - 1)
-		i0 = mini(int(f), n - 1)
-		i1 = mini(i0 + 1, n - 1)
-		k = f - i0
-	var d: PackedFloat32Array = c.data
-	var a := i0 * _width
-	var b := i1 * _width
 	var q: Array[Quaternion] = []
 	q.resize(parts.size())
+	var hip := sample_into(name, t, stride, q)
+	return { "q": q, "hip": hip }
+
+
+## `sample` writing the rotations into `q` (sized to `parts`); returns the hip position.
+func sample_into(name: String, t: float, stride: float, q: Array[Quaternion]) -> Vector3:
+	var c: Dictionary = clips[name]
+	var f := _frames(c, t)
+	var k: float = f.z
+	var d: PackedFloat32Array = c.data
+	var a := int(f.x) * _width
+	var b := int(f.y) * _width
 	for p in parts.size():
 		var o := p * 4
 		var qa := Quaternion(d[a + o], d[a + o + 1], d[a + o + 2], d[a + o + 3])
@@ -109,7 +103,28 @@ func sample(name: String, t: float, stride := 1.0) -> Dictionary:
 				off = -off
 			var ang := off.get_angle()
 			if ang > 1e-5:
-				q[p] = m * Quaternion(off.get_axis(), ang * stride)
+				q[p] = m * Quaternion(off.get_axis().normalized(), ang * stride)
 	var h := parts.size() * 4
-	var hip := Vector3(d[a + h], d[a + h + 1], d[a + h + 2]).lerp(Vector3(d[b + h], d[b + h + 1], d[b + h + 2]), k)
-	return { "q": q, "hip": hip }
+	return Vector3(d[a + h], d[a + h + 1], d[a + h + 2]).lerp(Vector3(d[b + h], d[b + h + 1], d[b + h + 2]), k)
+
+
+## The planted sole's backward speed at clip time t (m/s at scale 1, rate 1); 0 for attacks.
+func foot_speed(name: String, t: float) -> float:
+	var c: Dictionary = clips[name]
+	var f := _frames(c, t)
+	var d: PackedFloat32Array = c.data
+	var o := parts.size() * 4 + 3
+	return lerpf(d[int(f.x) * _width + o], d[int(f.y) * _width + o], f.z)
+
+
+## Frames around clip time t: (i0, i1, blend).
+func _frames(c: Dictionary, t: float) -> Vector3:
+	var n: int = c.n
+	var len_: float = c.length
+	if c.loop:
+		var f := fposmod(t, len_) / len_ * n
+		var i0 := mini(int(f), n - 1)
+		return Vector3(i0, (i0 + 1) % n, f - i0)
+	var g := clampf(t, 0.0, len_) / len_ * (n - 1)
+	var j0 := mini(int(g), n - 1)
+	return Vector3(j0, mini(j0 + 1, n - 1), g - j0)
