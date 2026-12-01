@@ -214,22 +214,22 @@ func kill(z: Zombie, part: String, point: Vector3, dir: Vector3, power: float, o
 ## centre, 35% at the edge); survivors are thrown back and can lose legs (crawlers) and arms; bodies on
 ## the ground are flung. Returns the kills.
 func blast(at: Vector3, dmg: float, host: Object, zombies: Array, corpses: Corpses, surface := "earth") -> int:
-	_sound("blast", at)
 	_shake(0.55)
-	var inside := false
+	var host_zombie := host is Zombie and is_instance_valid(host) and (host as Zombie).alive
+	var inside := host_zombie or (host is Ragdoll and is_instance_valid(host) and (host as Ragdoll).sinking <= 0.0)
+	# one sound for the whole blast: a body bursting, or a charge going off in the ground or a wall
+	_sound("blast" if inside else "blast_ground", at)
 	var host_rd: Ragdoll = null
 	var kills := 0
 	_hush = true
-	if host is Zombie and is_instance_valid(host) and (host as Zombie).alive:
+	if host_zombie:
 		var z: Zombie = host
-		inside = true
 		var torso := z.mesh_of("torso")
 		var dir := _away(at, torso.global_position if torso else z.pos)
 		kill(z, "torso", at, dir, 0.3, { "points": POINTS.kill, "no_pin": true, "lodge": true, "quiet": true })
 		kills += 1
 		host_rd = z.corpse
-	elif host is Ragdoll and is_instance_valid(host) and (host as Ragdoll).sinking <= 0.0:
-		inside = true
+	elif inside:
 		host_rd = host
 	var shredded: Array = []
 	if host_rd:

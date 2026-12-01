@@ -210,6 +210,8 @@ func test_lodged_in_the_world() -> String:
 		return "zombie 1.6 m away survived"
 	if _popups(cb).has("BURST") or not (sc.arrows as Arrows).stuck.is_empty():
 		return "popups %s stuck %d" % [_popups(cb), (sc.arrows as Arrows).stuck.size()]
+	if _sounds(cb).count("blast_ground") != 1 or _sounds(cb).has("blast"):
+		return "sounds %s" % [_sounds(cb)]
 	if (sc.fx as Fx).n < 20:
 		return "no chips (%d)" % (sc.fx as Fx).n
 	# stone: it lodges instead of glancing off
