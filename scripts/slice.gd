@@ -1,0 +1,214 @@
+class_name Slice
+extends Node3D
+## The Hallowmere slice exported from the web game, rendered like it: environment, moon, merged
+## meshes with BhMat materials, sprites, lamps, roofs that lift and walls that slice down indoors,
+## breathing emissives. Also owns the static collision (WorldGrid).
+
+const DIR := "res://assets/slice/"
+
+var meta: Dictionary
+var textures: Array = []
+var grid: WorldGrid
+var mats := {}                 # "mat|vc|uv|recv" -> ShaderMaterial
+var roofs := {}                # id -> { kind, h, rects, nodes, mats, opacity, cut_mats }
+var anim_mats: Array = []      # [ShaderMaterial, kind]
+var moon: DirectionalLight3D
+var t := 0.0
+
+
+func _ready() -> void:
+	meta = JSON.parse_string(FileAccess.get_file_as_string(DIR + "meta.json"))
+	for url in meta.textures:
+		var raw := Marshalls.base64_to_raw(String(url).split(",")[1])
+		var img := Image.new()
+		img.load_png_from_buffer(raw)
+		img.generate_mipmaps()
+		textures.append(ImageTexture.create_from_image(img))
+	grid = WorldGrid.new(meta.colliders)
+	_build_environment()
+	_build_meshes()
+	_build_sprites()
+	_build_lights()
+
+
+static func lin(hex: String) -> Vector3:
+	var c := Color.html(hex).srgb_to_linear()
+	return Vector3(c.r, c.g, c.b)
+
+
+func _build_environment() -> void:
+	var g: Dictionary = meta.globals
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color.html(g.background)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	RenderingServer.global_shader_parameter_set("bh_fog_color", lin(g.fog.color))
+	RenderingServer.global_shader_parameter_set("bh_fog_density", float(g.fog.density))
+	RenderingServer.global_shader_parameter_set("bh_hemi_sky", lin(g.hemi.sky) * float(g.hemi.intensity))
+	RenderingServer.global_shader_parameter_set("bh_hemi_ground", lin(g.hemi.ground) * float(g.hemi.intensity))
+	RenderingServer.global_shader_parameter_set("bh_fade_mode", 0)
+	moon = DirectionalLight3D.new()
+	moon.light_color = Color.html(g.moon.color)
+	moon.light_energy = g.moon.intensity
+	moon.light_specular = 0.0
+	moon.shadow_enabled = true
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	moon.directional_shadow_max_distance = 80.0
+	moon.shadow_bias = 0.03
+	moon.shadow_normal_bias = 0.6
+	moon.shadow_blur = 1.0
+	add_child(moon)
+
+
+func material(mi: int, vc: bool, uv: bool, recv: bool) -> ShaderMaterial:
+	var key := "%d|%s|%s|%s" % [mi, vc, uv, recv]
+	if not mats.has(key):
+		var info: Dictionary = meta.materials[mi]
+		var m := BhMat.make(info, vc, uv, recv, textures)
+		mats[key] = m
+		if info.anim != "":
+			anim_mats.append([m, info.anim])
+		if info.cut != "":
+			_roof(info.cut).cut_mats.append(m)
+	return mats[key]
+
+
+func _roof(id: String) -> Dictionary:
+	if not roofs.has(id):
+		var r: Dictionary = meta.roofs[id]
+		roofs[id] = { "kind": r.kind, "h": float(r.get("h", 0.0)), "rects": r.rects, "nodes": [], "mats": [], "opacity": 1.0, "cut_mats": [] }
+	return roofs[id]
+
+
+static func load_glb(path: String) -> Node3D:
+	var doc := GLTFDocument.new()
+	var st := GLTFState.new()
+	var err := doc.append_from_file(ProjectSettings.globalize_path(path), st)
+	assert(err == OK, "could not read " + path)
+	return doc.generate_scene(st)
+
+
+func _build_meshes() -> void:
+	var root := load_glb(DIR + "slice.glb")
+	add_child(root)
+	var by_name := {}
+	for g in meta.groups:
+		by_name[g.name] = g
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var g: Dictionary = by_name.get(String(mi.name), {})
+		if g.is_empty():
+			push_warning("unmatched mesh " + mi.name)
+			continue
+		var m := material(int(g.mat), g.vc, g.uv, g.recv)
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if g.cast else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if g.roof != "":
+			var r := _roof(g.roof)
+			r.nodes.append(mi)
+			if not r.mats.has(m):
+				r.mats.append(m)
+
+
+func _build_sprites() -> void:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1, 1)
+	for s in meta.sprites:
+		if float(s.opacity) <= 0.0:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = quad
+		mi.material_override = BhMat.sprite(s, textures)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.extra_cull_margin = maxf(s.scale[0], s.scale[1])
+		mi.position = Vector3(s.pos[0], s.pos[1], s.pos[2])
+		add_child(mi)
+
+
+func _build_lights() -> void:
+	for l in meta.lights:
+		var o := OmniLight3D.new()
+		o.position = Vector3(l.pos[0], l.pos[1], l.pos[2])
+		o.light_color = Color.html(l.color)
+		o.light_energy = l.intensity
+		o.light_specular = 0.0
+		o.omni_range = l.distance if float(l.distance) > 0.0 else 200.0
+		o.omni_attenuation = l.decay
+		o.shadow_enabled = false
+		add_child(o)
+
+
+## Give an imported model (the hunter, an arrow) the slice's materials: surfaces named BH<n>.
+func dress(model: Node) -> void:
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var src: Material = mi.mesh.surface_get_material(0)
+		var nm := src.resource_name if src else ""
+		if not nm.begins_with("BH"):
+			continue
+		var idx := int(nm.substr(2))
+		var vc: bool = (mi.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR) != 0
+		var info: Dictionary = meta.materials[idx]
+		mi.material_override = material(idx, vc, int(info.map) >= 0, true)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+# ------------------------------------------------------------------ per frame
+func update(dt: float, hunter_pos: Vector3) -> void:
+	t += dt
+	_update_roofs(dt, hunter_pos)
+	for a in anim_mats:
+		var k := 0.0
+		match a[1]:
+			"lake": k = 0.45 + sin(t * 0.7) * 0.08
+			"ship": k = 0.6 + sin(t * 1.3) * 0.25
+			"coals": k = 1.2 + sin(t * 3.1) * 0.3 + randf() * 0.2
+		a[0].set_shader_parameter("emissive_intensity", k)
+
+
+func _update_roofs(dt: float, hp: Vector3) -> void:
+	for id in roofs:
+		var r: Dictionary = roofs[id]
+		var inside := false
+		for rc in r.rects:
+			# zones are grid cells (lower edge included, like the web's floor()); building rooms are open rects
+			var lo: bool = r.kind == "zone"
+			if (hp.x >= rc[0] if lo else hp.x > rc[0]) and hp.x < rc[1] and (hp.z >= rc[2] if lo else hp.z > rc[2]) and hp.z < rc[3]:
+				inside = true
+				break
+		var target := 0.0 if inside else 1.0
+		if r.opacity != target:
+			r.opacity += (target - r.opacity) * (1.0 - exp(-dt * 10.0))
+			if absf(target - r.opacity) < 0.01:
+				r.opacity = target
+		for m in r.mats:
+			m.set_shader_parameter("opacity", r.opacity)
+		for n in r.nodes:
+			n.visible = r.opacity > 0.01
+		if r.kind == "zone":
+			var cut: float = r.h + 1.0 if r.opacity >= 1.0 else float(meta.globals.cut) + (r.h + 0.6 - float(meta.globals.cut)) * r.opacity
+			for m in r.cut_mats:
+				m.set_shader_parameter("cut_h", cut)
+
+
+## Camera-dependent shader globals: which camera renders (shadow pass test), the hunter's and the
+## aim point's place on screen (for the optional cut-out), fog offset for an orthographic camera,
+## and the moon's shadow box following the view.
+func set_view_globals(cam: Camera3D, focus: Vector3, aim: Vector3, center: Vector3) -> void:
+	var h := get_viewport().get_visible_rect().size.y
+	var inv := cam.global_transform.affine_inverse()
+	RenderingServer.global_shader_parameter_set("bh_cam_pos", cam.global_position)
+	RenderingServer.global_shader_parameter_set("bh_player_screen", cam.unproject_position(focus))
+	RenderingServer.global_shader_parameter_set("bh_player_depth", -(inv * focus).z)
+	RenderingServer.global_shader_parameter_set("bh_fade_radius", h * 0.24)
+	RenderingServer.global_shader_parameter_set("bh_aim_screen", cam.unproject_position(aim))
+	RenderingServer.global_shader_parameter_set("bh_aim_depth", -(inv * aim).z)
+	RenderingServer.global_shader_parameter_set("bh_aim_radius", h * 0.15)
+	var fog_offset := 0.0
+	if cam.projection == Camera3D.PROJECTION_ORTHOGONAL:
+		fog_offset = (cam.global_position - center).length() - Vector3(0, 27, 18).length()
+	RenderingServer.global_shader_parameter_set("bh_fog_offset", fog_offset)
+	moon.global_transform = Transform3D(Basis.IDENTITY, center + Vector3(-18, 42, 14)).looking_at(center, Vector3.UP)

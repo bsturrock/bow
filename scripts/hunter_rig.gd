@@ -1,4 +1,4 @@
-class_name Hunter
+class_name HunterRig
 extends Node3D
 ## The hunter: the web game's box rig (exported with its pivots) walking with the same
 ## stride-matched gait (entities.js Actor.gait). Upper body keeps the exported idle pose.
