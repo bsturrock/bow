@@ -41,6 +41,7 @@ var last_hurt := 99.0
 var fire_buffer := 0.0
 var trigger := false               # LMB held (the pose keeps the bow up)
 var ammo := 30
+var infinite_ammo := false      # debug: shots don't use arrows up
 var aim_point := Vector3.ZERO
 var events: Array = []             # this frame: "creak", "aim_lock", "pant", "nock", "twang", "dryfire", "swing"
 # weapons: slot 1 the bow, slot 2 the machete (in hand from the start until pickups exist)
@@ -198,7 +199,8 @@ func _fire() -> Dictionary:
 		"pierce": int(bow.pierce),
 		"explosive": bool(bow.get("explosive", false)),
 	}
-	ammo -= 1
+	if not infinite_ammo:
+		ammo -= 1
 	cool = float(bow.cooldown)
 	cool_max = cool
 	since_shot = 0.0

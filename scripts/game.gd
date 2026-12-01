@@ -139,6 +139,12 @@ func _unhandled_input(e: InputEvent) -> void:
 				# debug toggle until the perks stage hooks it to the real perk
 				player.bow.explosive = not player.bow.explosive
 				hud.popup("EXPLOSIVE ARROWS " + ("ON" if player.bow.explosive else "OFF"), false, Hud.GOLD)
+			KEY_I:
+				# debug: unlimited arrows (the quiver tops up and shots don't use it)
+				player.infinite_ammo = not player.infinite_ammo
+				if player.infinite_ammo:
+					player.ammo = int(player.bow.quiver)
+				hud.popup("UNLIMITED ARROWS " + ("ON" if player.infinite_ammo else "OFF"), false, Hud.GOLD)
 			KEY_R:
 				if not player.alive:
 					get_tree().reload_current_scene()

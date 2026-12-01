@@ -136,3 +136,12 @@ func test_regen_after_4s() -> String:
 		return "regen before 4 s: %f" % pl.hp
 	_run(pl, 1.1, {})
 	return "" if absf(pl.hp - 75.0) < 0.2 else "hp %f after 5 s" % pl.hp
+
+
+func test_unlimited_arrows() -> String:
+	var pl := Player.new()
+	pl.infinite_ammo = true
+	var shots := _run(pl, 2.0, { "fire_down": true })
+	if shots.size() != 3:
+		return "%d shots" % shots.size()
+	return "" if pl.ammo == int(pl.bow.quiver) else "ammo %d" % pl.ammo

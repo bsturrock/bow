@@ -106,7 +106,7 @@ func _init() -> void:
 	add_child(canvas)
 
 	hint = Label.new()
-	hint.text = "WASD move · SHIFT sprint · LMB shoot / swing · RMB aim · 1 / 2 / Q / wheel switch · walk over arrows to pick them up"
+	hint.text = "WASD move · SHIFT sprint · LMB shoot / swing · RMB aim · 1 / 2 / Q / wheel switch · walk over arrows to pick them up · X explosive · I unlimited arrows"
 	hint.add_theme_font_override("font", font)
 	hint.add_theme_font_size_override("font_size", 11)
 	hint.add_theme_color_override("font_color", Color(INK, 0.45))
