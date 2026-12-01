@@ -7,8 +7,8 @@ extends Node3D
 
 const DIR := "res://assets/audio/sfx/"
 const CUES := {
-	"shoot": { "files": ["arrow/shoot/bow_shoot_04"], "db": -2.0 },
-	"flight": { "files": ["arrow/fly/arrow_flyby_03"], "db": -8.0 },
+	"shoot": { "files": ["arrow/shoot/bow_shoot_04"], "db": -12.0 },
+	"flight": { "files": ["arrow/fly/arrow_flyby_03"], "db": -20.0 },
 	"hit_flesh": { "files": ["arrow/impact_zombie/hit_zombie_01"], "db": 0.0 },
 	"hit_wood": { "files": ["arrow/impact_wood/hit_wood_01"], "db": -2.0 },
 	"hit_stone": { "files": ["arrow/impact_stone/hit_stone_01"], "db": -3.0 },
