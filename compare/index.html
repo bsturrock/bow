@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Look Test</title><style>
+:root{color-scheme:dark} body{margin:0;padding:16px;background:#111514;color:#e8e2d2;font:14px/1.4 system-ui,sans-serif}
+h1{font-size:18px;margin:0 0 4px} p{margin:0 0 16px;color:#a9a497} h2{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#c9b98f;margin:18px 0 6px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px} figure{margin:0} img{width:100%;display:block;border:1px solid #2a302e;cursor:zoom-in}
+figcaption{font-size:12px;color:#a9a497;padding:4px 0} @media(max-width:900px){.row{grid-template-columns:1fr}}
+img.big{position:fixed;inset:0;margin:auto;width:auto;max-width:98vw;max-height:98vh;z-index:9;cursor:zoom-out;box-shadow:0 0 0 100vmax rgba(0,0,0,.85)}
+</style></head><body><h1>Godot look test: Hallowmere slice</h1>
+<p>Same viewpoints, same hunter pose. Left: the web game. Middle: Godot with today's camera. Right: Godot isometric. Click an image to enlarge. Dark wedges at some edges are just outside the exported slice.</p>
+<section><h2>square</h2><div class="row">
+<figure><img src="web/square.png"><figcaption>Web (Three.js)</figcaption></figure>
+<figure><img src="godot/square.png"><figcaption>Godot · today's camera</figcaption></figure>
+<figure><img src="godot/square_iso.png"><figcaption>Godot · isometric</figcaption></figure></div></section><section><h2>oak</h2><div class="row">
+<figure><img src="web/oak.png"><figcaption>Web (Three.js)</figcaption></figure>
+<figure><img src="godot/oak.png"><figcaption>Godot · today's camera</figcaption></figure>
+<figure><img src="godot/oak_iso.png"><figcaption>Godot · isometric</figcaption></figure></div></section><section><h2>door</h2><div class="row">
+<figure><img src="web/door.png"><figcaption>Web (Three.js)</figcaption></figure>
+<figure><img src="godot/door.png"><figcaption>Godot · today's camera</figcaption></figure>
+<figure><img src="godot/door_iso.png"><figcaption>Godot · isometric</figcaption></figure></div></section><section><h2>nave</h2><div class="row">
+<figure><img src="web/nave.png"><figcaption>Web (Three.js)</figcaption></figure>
+<figure><img src="godot/nave.png"><figcaption>Godot · today's camera</figcaption></figure>
+<figure><img src="godot/nave_iso.png"><figcaption>Godot · isometric</figcaption></figure></div></section><section><h2>graveyard</h2><div class="row">
+<figure><img src="web/graveyard.png"><figcaption>Web (Three.js)</figcaption></figure>
+<figure><img src="godot/graveyard.png"><figcaption>Godot · today's camera</figcaption></figure>
+<figure><img src="godot/graveyard_iso.png"><figcaption>Godot · isometric</figcaption></figure></div></section><section><h2>shore</h2><div class="row">
+<figure><img src="web/shore.png"><figcaption>Web (Three.js)</figcaption></figure>
+<figure><img src="godot/shore.png"><figcaption>Godot · today's camera</figcaption></figure>
+<figure><img src="godot/shore_iso.png"><figcaption>Godot · isometric</figcaption></figure></div></section><script>document.addEventListener('click',e=>{if(e.target.tagName==='IMG')e.target.classList.toggle('big')})</script></body></html>
