@@ -20,18 +20,33 @@ The **combat stage is complete** (spec `docs/superpowers/specs/2026-12-01-combat
 Sound effects (ElevenLabs-generated, `assets/audio/sfx`, cues in `scripts/sfx.gd`) were done by a
 second Claude session in parallel.
 
-The map is still the **Hallowmere slice**, the village-to-church part of the web map (box x −24..32,
-z −60..36), exported from the web game into `assets/slice/`. The full map hasn't been ported.
+**The map stage is under way** (plan `docs/superpowers/plans/2026-12-01-map-1-hallowmere-greybox.md`).
+Hallowmere's main loop is now the default map, as a greybox: eight areas in a ring, three walk-through
+buildings and eight paid gates (E buys one). Steps 1 to 4 are done:
+- step 1: the layout data;
+- step 2: the world data;
+- step 3: gates;
+- step 4: the meshes and the switch.
+
+Step 5 is the playtest pass. The old village-to-church section (`assets/slice/`, exported from the
+web game) is still there behind `--map slice`, and the demos and `--horde-perf` use it.
 
 ## Run it
 
 - **Godot 4.7** (4.7.1 on the Mac, 4.7.2 on the PC; Forward+, Jolt physics). On a fresh checkout, import once:
   `godot --headless --path . --import`
-- **Play:** `godot --path .` (the main scene is `game.tscn`).
+- **Play:** `godot --path .` (the main scene is `game.tscn`). Add `-- --map slice` for the old section.
+  - On the PC, Godot isn't on PATH: it's `C:\Users\brand\Desktop\Godot_v4.7.2-stable_win64.exe`, with
+    `..._console.exe` for headless runs.
 - **Tests:** `godot --headless --fixed-fps 60 --path . -s res://tests/run.gd [-- name_filter]`.
-  All 137 should pass. `--fixed-fps 60` is required because the physics tests await frames.
+  All 156 should pass. `--fixed-fps 60` is required because the physics tests await frames.
+  - A test that hits a script error fails, even when it's typed `-> String`. A crash used to return
+    "" and read as a pass.
 - **Windowed demos** (each writes screenshots to `<dir>`):
   `godot --path . --resolution 1280x800 -- --shots|--combat|--waves|--gore|--blast|--walls|--debug <dir>`
+  - These are staged in the old section.
+  - `-- --tour <dir>` runs on Hallowmere. It shoots the start with the gates shut, buys the barricade
+    as a player would, then opens every gate and shoots each area.
 - **Perf:** `godot --disable-vsync --path . -- --horde-perf [zombies] [bodies]` (default 30 / 20). It
   prints the average and worst frame, the CPU split per frame (process, physics, render, other: they
   sum to the frame), physics per tick, GPU time, the game's own sections and any frame over 18 ms.
@@ -43,6 +58,7 @@ z −60..36), exported from the web game into `assets/slice/`. The full map hasn
 - Left mouse shoots or swings; right mouse aims.
 - 1 / 2 / Q / mouse wheel switch weapons.
 - N calls the next wave early.
+- E buys the gate in reach (its name and cost show at the bottom of the screen).
 - Backtick (`) opens the debug panel. X toggles explosive arrows, I toggles unlimited arrows.
 - R restarts after death.
 
@@ -66,6 +82,10 @@ crawler; skip wave, kill all; a 10-body ragdoll test; a live perf readout.
 | `scripts/gore.gd`, `fx.gd` | Blood, decals, gibs; dust, smoke, embers, flashes, fireballs |
 | `scripts/hud.gd`, `debug_panel.gd`, `iso_camera.gd`, `sfx.gd` | HUD, debug panel, camera, sound |
 | `scripts/frame_timer.gd` | Per-frame process and physics time, from the engine's frame signals |
+| `scripts/maps/map_layout.gd` | Loads a map's layout (`assets/maps/hallowmere.json`, shared with `tools/map_sketch`) |
+| `scripts/maps/map_builder.gd` | Layout → world data (colliders, occluders, roofs, trees, spawns, lights), gates, mesh pieces |
+| `scripts/maps/map_meshes.gd`, `grey.gd` | The greybox meshes and materials |
+| `scripts/maps/gates.gd` | Paid gates: walk grid, physics, nav, labels, opening |
 
 ## Asset pipeline
 
