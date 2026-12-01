@@ -18,7 +18,8 @@ func make(parts_in: Array, scale: float, vel: Vector3, kind := "zombie") -> Ragd
 	add_child(rd)
 	rd.build(parts_in, scale, vel, world.material if world else null)
 	list.append(rd)
-	var standing: Array = list.filter(func(r: Ragdoll) -> bool: return is_instance_valid(r) and r.sinking <= 0.0)
+	# untyped: a body freed this frame is still in the list, and a typed parameter errors on it
+	var standing: Array = list.filter(func(r: Variant) -> bool: return is_instance_valid(r) and (r as Ragdoll).sinking <= 0.0)
 	if standing.size() > MAX:
 		(standing[0] as Ragdoll).start_sink()
 	return rd
@@ -35,8 +36,11 @@ func ray(p0: Vector3, p1: Vector3, ignore: Array = []) -> Dictionary:
 	var best := {}
 	var mid := (p0 + p1) * 0.5
 	var reach := p0.distance_to(p1) * 0.5 + 2.5
-	for rd: Ragdoll in list:
-		if not is_instance_valid(rd) or ignore.has(rd) or rd.sinking > 0.0:
+	for item: Variant in list:
+		if not is_instance_valid(item):
+			continue  # freed this frame (sunk): checked before the typed assignment, which errors on it
+		var rd := item as Ragdoll
+		if ignore.has(rd) or rd.sinking > 0.0:
 			continue
 		var m := rd.main()
 		if not m.is_empty() and m.body and (m.body as Node3D).global_position.distance_to(mid) > reach:

@@ -390,8 +390,9 @@ func _build_debug() -> void:
 	debug.heading("RAGDOLLS")
 	debug.action("Ragdoll test (10)", _dbg_ragdolls)
 	debug.action("Sink all bodies", func() -> void:
-		for rd: Ragdoll in corpses.list:
-			if is_instance_valid(rd) and rd.sinking <= 0.0:
+		for item: Variant in corpses.list:
+			var rd: Ragdoll = item as Ragdoll if is_instance_valid(item) else null
+			if rd and rd.sinking <= 0.0:
 				rd.start_sink())
 	debug.heading("PERF", "ms per frame")
 	debug.readout()
@@ -452,8 +453,9 @@ func _dbg_crawler() -> void:
 
 func _dbg_kill_all() -> int:
 	var n := 0
-	for z: Zombie in zombies.duplicate():
-		if is_instance_valid(z) and z.alive:
+	for item: Variant in zombies.duplicate():
+		var z: Zombie = item as Zombie if is_instance_valid(item) else null
+		if z and z.alive:
 			var away := Vector3(z.pos.x - player.pos.x, 0, z.pos.z - player.pos.z).normalized()
 			combat.kill(z, "torso", _part_pos(z, "torso"), away, 0.4, { "quiet": true, "points": 0 })
 			n += 1
@@ -694,9 +696,10 @@ func _soak(secs: float, spot: String) -> void:
 		t += 1.0 / 60.0
 		if horde.state == "break":
 			horde.call_next()
-		for z: Zombie in zombies.duplicate():
-			if not is_instance_valid(z) or not z.alive:
+		for item: Variant in zombies.duplicate():
+			if not is_instance_valid(item) or not (item as Zombie).alive:
 				continue
+			var z := item as Zombie
 			var zid := z.get_instance_id()
 			if not info.has(zid):
 				info[zid] = { "z": z, "from": z.pos, "area": builder.layout.area_at(z.pos.x, z.pos.z) if builder else "",

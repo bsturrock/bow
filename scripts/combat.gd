@@ -236,8 +236,11 @@ func blast(at: Vector3, dmg: float, host: Object, zombies: Array, corpses: Corps
 		shred(host_rd, at, 1.0, true)
 		shredded.append(host_rd)
 	var base := 170.0 + 2.0 * dmg
-	for z: Zombie in zombies:
-		if not is_instance_valid(z) or not z.alive or z.rise > 0.0 or z == host:
+	for item: Variant in zombies:
+		if not is_instance_valid(item):
+			continue
+		var z := item as Zombie
+		if not z.alive or z.rise > 0.0 or z == host:
 			continue
 		var d := Vector2(z.pos.x - at.x, z.pos.z - at.z).length()
 		if d > BLAST_R + z.radius or (grid and grid.wall_between(at.x, at.z, z.pos.x, z.pos.z)):
@@ -269,8 +272,11 @@ func blast(at: Vector3, dmg: float, host: Object, zombies: Array, corpses: Corps
 		z.vel += dir * (4.0 + 8.0 * k)
 		z.stagger = maxf(z.stagger, 0.5 + k)
 	if corpses:
-		for rd: Ragdoll in corpses.list:
-			if not is_instance_valid(rd) or rd.sinking > 0.0 or shredded.has(rd):
+		for item: Variant in corpses.list:
+			if not is_instance_valid(item):
+				continue
+			var rd := item as Ragdoll
+			if rd.sinking > 0.0 or shredded.has(rd):
 				continue
 			var m := rd.main()
 			if m.is_empty() or m.destroyed or m.body == null:
