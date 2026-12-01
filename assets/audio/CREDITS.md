@@ -1,0 +1,19 @@
+# Audio credits
+
+All files under `assets/audio/sfx/` were generated with ElevenLabs Sound Effects
+(`eleven_text_to_sound_v3`) on the project owner's paid Creator plan, 2026-12-01.
+ElevenLabs grants paid-plan users commercial-use rights to generated output, so no
+attribution is required in the shipped game. Check ElevenLabs' current terms before release.
+
+| Folder | Prompt (short) | Used in game |
+|---|---|---|
+| `arrow/shoot` | recurve bow shot, string twang + launch whoosh | `bow_shoot_04` |
+| `arrow/fly` | arrow fly-by, whistling whoosh | `arrow_flyby_03` |
+| `arrow/impact_zombie` | arrow into rotting flesh, wet thunk | `hit_zombie_01` |
+| `arrow/impact_wood` | arrow into tree trunk, thunk + wobble | `hit_wood_01` (also pitched down for earth) |
+| `arrow/impact_stone` | arrow glancing off stone, clack + clatter | `hit_stone_01` |
+| `arrow/impact_metal` | arrowhead off metal armour, ping + clang | `hit_metal_01` |
+| `footsteps/grass`, `footsteps/dirt`, `footsteps/stone` | single boot footstep per surface | all takes except `step_dirt_04_long5s` |
+| `zombie` | groans, moans, snarls, hurt grunts | not yet |
+
+Takes named `_long5s` came back 5 s long instead of short. They are kept only for reference.

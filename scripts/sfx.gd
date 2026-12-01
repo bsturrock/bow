@@ -1,0 +1,129 @@
+class_name Sfx
+extends Node3D
+## Game sound effects (ElevenLabs-generated, assets/audio/sfx). One pool of 3D players; each cue picks
+## a random take (never the same take twice in a row) with a little pitch jitter. The iso camera sits
+## 60 m out, so distance falloff is done by hand from the hunter rather than from the listener.
+## Game calls shoot() on release, arrow_events() with Arrows.update()'s events, footsteps() per frame.
+
+const DIR := "res://assets/audio/sfx/"
+const CUES := {
+	"shoot": { "files": ["arrow/shoot/bow_shoot_04"], "db": -2.0 },
+	"flight": { "files": ["arrow/fly/arrow_flyby_03"], "db": -8.0 },
+	"hit_flesh": { "files": ["arrow/impact_zombie/hit_zombie_01"], "db": 0.0 },
+	"hit_wood": { "files": ["arrow/impact_wood/hit_wood_01"], "db": -2.0 },
+	"hit_stone": { "files": ["arrow/impact_stone/hit_stone_01"], "db": -3.0 },
+	"hit_metal": { "files": ["arrow/impact_metal/hit_metal_01"], "db": -4.0 },
+	# no ground-impact take yet: the wood thunk, pitched down and softer
+	"hit_earth": { "files": ["arrow/impact_wood/hit_wood_01"], "db": -8.0, "pitch": 0.72 },
+	# the slice's floor is "earth" or "stone"; earth mixes the grass and dirt takes
+	"step_earth": { "files": ["footsteps/grass/step_grass_01", "footsteps/grass/step_grass_02",
+		"footsteps/grass/step_grass_03", "footsteps/grass/step_grass_04", "footsteps/dirt/step_dirt_01",
+		"footsteps/dirt/step_dirt_02", "footsteps/dirt/step_dirt_03"], "db": -10.0 },
+	"step_stone": { "files": ["footsteps/stone/step_stone_01", "footsteps/stone/step_stone_02",
+		"footsteps/stone/step_stone_03", "footsteps/stone/step_stone_04"], "db": -11.0 },
+}
+const POOL := 24
+const STRIDE_WALK := 1.35      # metres between steps
+const STRIDE_SPRINT := 1.9
+const FALLOFF_DB := 0.6        # quieter per metre from the hunter
+const FALLOFF_MAX := 24.0
+
+var streams := {}              # cue -> [AudioStream]
+var last_take := {}            # cue -> index played last
+var players: Array[AudioStreamPlayer3D] = []
+var next := 0
+var focus := Vector3.ZERO      # the hunter: cues fade with distance from here
+var played: Array = []         # cue names, newest last (tests read it; capped)
+var step_dist := 0.0
+var step_from := Vector3.INF
+
+
+func _init() -> void:
+	for cue: String in CUES:
+		var list: Array = []
+		for f: String in CUES[cue].files:
+			var s: AudioStream = load(DIR + f + ".mp3")
+			if s:
+				list.append(s)
+		streams[cue] = list
+	for i in POOL:
+		players.append(_player())
+
+
+func _player() -> AudioStreamPlayer3D:
+	var p := AudioStreamPlayer3D.new()
+	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+	p.panning_strength = 0.6
+	add_child(p)
+	return p
+
+
+## Plays a cue at a point. Returns the player (or null when the cue has no takes).
+func play(cue: String, at: Vector3, db := 0.0, parent: Node3D = null) -> AudioStreamPlayer3D:
+	var list: Array = streams.get(cue, [])
+	played.append(cue)
+	if played.size() > 64:
+		played.remove_at(0)
+	if list.is_empty():
+		return null
+	var i := randi() % list.size()
+	if list.size() > 1 and i == last_take.get(cue, -1):
+		i = (i + 1) % list.size()
+	last_take[cue] = i
+	var c: Dictionary = CUES[cue]
+	var p: AudioStreamPlayer3D
+	if parent:
+		# rides along with something that moves (an arrow in flight) and goes when it does
+		p = AudioStreamPlayer3D.new()
+		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+		p.panning_strength = 0.6
+		parent.add_child(p)
+		p.finished.connect(p.queue_free)
+	else:
+		p = players[next]
+		next = (next + 1) % players.size()
+		p.global_position = at
+	p.stream = list[i]
+	p.pitch_scale = float(c.get("pitch", 1.0)) * randf_range(0.93, 1.07)
+	p.volume_db = float(c.get("db", 0.0)) + db - minf(FALLOFF_MAX, focus.distance_to(at) * FALLOFF_DB)
+	p.play()
+	return p
+
+
+## Bow release: the string, then the arrow's whoosh riding the arrow (Arrows.fire's returned entry).
+func shoot(origin: Vector3, arrow: Dictionary = {}) -> void:
+	play("shoot", origin)
+	var node: Node3D = arrow.get("node")
+	if node and is_instance_valid(node):
+		play("flight", origin, 0.0, node)
+	else:
+		play("flight", origin)
+
+
+## Arrows.update() events -> impact cues, keyed on surface (flesh, wood, stone, metal, earth).
+func arrow_events(events: Array) -> void:
+	for e: Dictionary in events:
+		var cue := "hit_" + String(e.get("surface", "earth"))
+		if not streams.has(cue):
+			cue = "hit_earth"
+		play(cue, e.get("point", focus))
+
+
+## A step every stride of ground covered, on the floor under the hunter. Call once a frame.
+func footsteps(pos: Vector3, sprinting: bool, alive: bool, floor_surface: Callable) -> void:
+	focus = pos
+	var flat := Vector3(pos.x, 0, pos.z)
+	if step_from == Vector3.INF or not alive:
+		step_from = flat
+		return
+	var d := flat.distance_to(step_from)
+	step_from = flat
+	if d > 2.0:  # teleport / respawn, not a step
+		return
+	step_dist += d
+	var stride := STRIDE_SPRINT if sprinting else STRIDE_WALK
+	if step_dist >= stride:
+		step_dist = fmod(step_dist, stride)
+		var surf: String = floor_surface.call(pos) if floor_surface.is_valid() else "earth"
+		var cue := "step_" + surf if streams.has("step_" + surf) else "step_earth"
+		play(cue, pos, 2.0 if sprinting else 0.0)

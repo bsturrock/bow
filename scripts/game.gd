@@ -14,6 +14,7 @@ var slice: Slice
 var player: Player
 var rig: HunterRig
 var arrows: Arrows
+var sfx: Sfx
 var cam: IsoCamera
 var hud: Hud
 var aim_point := Vector3.ZERO
@@ -52,6 +53,8 @@ func _ready() -> void:
 	arrows.on_flesh = combat.arrow_hit
 	combat.grid = slice.grid
 	add_child(arrows)
+	sfx = Sfx.new()
+	add_child(sfx)
 	physics = PhysicsWorld.new()
 	add_child(physics)
 	physics.build(slice.meta.colliders, slice.meta.roofs)
@@ -185,11 +188,12 @@ func _process(delta: float) -> void:
 	elif not shot.is_empty():
 		var origin := rig.bow_tip()
 		var dir := Player.aim_dir(origin, aim_point, player.facing, shot.speed, shot.range, shot.spread)
-		arrows.fire(origin, dir, shot)
+		sfx.shoot(origin, arrows.fire(origin, dir, shot))
 		rig.release()
 	_update_zombies(dt)
 	rig.pose(dt, player)
-	arrows.update(dt, slice.grid)
+	sfx.arrow_events(arrows.update(dt, slice.grid))
+	sfx.footsteps(player.pos, player.sprinting, player.alive, slice.floor_surface)
 	arrows.update_pickup(dt, player)
 	_drain_combat()
 	cam.follow(dt, player.pos, aim_point, player.aim_ease)
