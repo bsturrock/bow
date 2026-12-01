@@ -75,6 +75,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if scripted:
+		return  # demos run on their own; keys typed elsewhere while the window has focus don't count
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_LEFT:
 			fire_pressed = true

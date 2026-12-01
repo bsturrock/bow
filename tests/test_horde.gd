@@ -29,7 +29,7 @@ func _horde(spawns: Array, cols := []) -> Horde:
 	g.bounds = Rect2(-60, -60, 120, 120)
 	var h := Horde.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(h)
-	h.setup(g, spawns, looks, defs, clips)
+	h.setup(g, spawns, looks.map(func(l: Node3D) -> Node3D: return l.duplicate()), defs, clips)
 	return h
 
 

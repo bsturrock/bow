@@ -18,7 +18,8 @@ var zombies: Array = []         # Zombie, alive and dead (bodies stay until they
 var spawns: Array[Vector2] = []
 var grid: WorldGrid
 var nav: Nav
-var looks: Array = []
+var looks: Array = []          # zombie look templates (hidden children of `templates`, duplicated per zombie)
+var templates: Node3D
 var defs: Array = []
 var clips: ZombieClips
 var round := 0
@@ -70,12 +71,19 @@ static func pick_variant(r: int) -> String:
 	return "walker"
 
 
-## spawn_points: [[x, z, zone]...] (meta.spawns) or Vector2s.
+## spawn_points: [[x, z, zone]...] (meta.spawns) or Vector2s. Takes ownership of `looks_` (detached
+## nodes from Zombie.load_looks): they're kept hidden under this node so they're freed with it.
 func setup(grid_: WorldGrid, spawn_points: Array, looks_: Array, defs_: Array, clips_: ZombieClips) -> Horde:
 	grid = grid_
 	nav = Nav.new(grid, grid.bounds)
 	for s in spawn_points:
 		spawns.append(s if s is Vector2 else Vector2(float(s[0]), float(s[1])))
+	templates = Node3D.new()
+	templates.name = "templates"
+	templates.visible = false
+	add_child(templates)
+	for l: Node3D in looks_:
+		templates.add_child(l)
 	looks = looks_
 	defs = defs_
 	clips = clips_
