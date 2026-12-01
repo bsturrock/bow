@@ -100,6 +100,8 @@ func resolve(p: Vector3, r: float) -> Vector3:
 
 
 func is_clear(x: float, z: float, r: float) -> bool:
+	if x < bounds.position.x + 1.0 or x > bounds.end.x - 1.0 or z < bounds.position.y + 1.0 or z > bounds.end.y - 1.0:
+		return false
 	for c in query(x, z, r + 1.5):
 		if c.type == "box":
 			var dx := x - clampf(x, c.x0, c.x1)
@@ -113,6 +115,43 @@ func is_clear(x: float, z: float, r: float) -> bool:
 			if dx * dx + dz * dz < mn * mn:
 				return false
 	return true
+
+
+## Heading (x, z) that clears what's ahead: the wanted one if open, else the nearest of a fan of
+## turns either side (web world.steer). `look` = how far ahead to probe.
+const STEER_ANGLES := [0.0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2.0, -2.0, 2.6, -2.6]
+
+func steer(pos: Vector3, dx: float, dz: float, r: float, look: float) -> Vector2:
+	for a: float in STEER_ANGLES:
+		var ca := cos(a)
+		var sa := sin(a)
+		var rx := dx * ca - dz * sa
+		var rz := dx * sa + dz * ca
+		if is_clear(pos.x + rx * look, pos.z + rz * look, r) and is_clear(pos.x + rx * look * 0.5, pos.z + rz * look * 0.5, r):
+			return Vector2(rx, rz)
+	return Vector2(dx, dz)
+
+
+## A wall between two ground points: any building wall or window sill, or masonry 2 m and up
+## (church walls, pillars — not graves). Furniture and trees don't count.
+func wall_between(x0: float, z0: float, x1: float, z1: float, y := 0.5) -> bool:
+	var a := Vector3(x0, y, z0)
+	var b := Vector3(x1, y, z1)
+	var d := Vector2(x1 - x0, z1 - z0)
+	var L := d.length()
+	if L < 0.05:
+		return false
+	d /= L
+	for i in 8:
+		var hit := ray_segment(a, b)
+		if hit.is_empty():
+			return false
+		var c: Dictionary = hit.collider
+		if c.kind == "building" or (c.kind == "stone" and float(c.h) >= 2.0):
+			return true
+		var pt: Vector3 = hit.point
+		a = Vector3(pt.x + d.x * 0.01, y, pt.z + d.y * 0.01)   # step past furniture
+	return false
 
 
 ## First collider a segment touches: { t (0..1), point, normal, collider } or {}.

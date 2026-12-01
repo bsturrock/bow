@@ -59,9 +59,9 @@ and sinks.
 
 ### Task 3: Nav and steering
 
-- [ ] Tests: flow field routes around a wall through its gap; `dir_to` never cuts a corner; unreachable cells return false; `steer` turns away from a post; `wall_between` true through a building wall, false through a prop.
-- [ ] Port `nav.js` (cell 1 m, clearR 0.3, edges by `ray_segment` at y 0.3, BFS on the hunter's cell, 8-way descent with no corner cutting, `dist_at`) and `world.steer` / `wallBetween` (building **and stone** walls block).
-- [ ] Commit.
+- [x] Tests: flow field routes around a wall through its gap; `dir_to` never cuts a corner; unreachable cells return false; `steer` turns away from a post; `wall_between` true through a building wall, false through a prop.
+- [x] Port `nav.js` (cell 1 m, clearR 0.3, edges by `ray_segment` at y 0.3, BFS on the hunter's cell, 8-way descent with no corner cutting, `dist_at`) and `world.steer` / `wallBetween` (building walls/sills and stone 2 m and up block; graves don't).
+- [x] Commit.
 
 ### Task 4: Zombie
 
