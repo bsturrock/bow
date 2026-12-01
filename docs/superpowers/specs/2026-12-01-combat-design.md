@@ -15,7 +15,7 @@ can copy constants rather than re-tune them.
 - **No see-through cut-out** around the hunter.
 - **Walls lower instead** (Zomboid style) when a building hides the hunter, and **interiors the hunter
   cannot see into are black**.
-- Sound: **the web game's own sounds**, rendered to WAV from the browser and played in Godot.
+- Sound: **real recordings, visceral** (user feedback); the web synth only as a stopgap.
 - The look stays as the look test made it (shared `BhMat` shaders).
 
 ## Scope
@@ -92,11 +92,23 @@ A zombie that loses a leg (upper or lower) drops and crawls:
   in and out over 0.25 s. Implemented in the shared shader (up to 16 nearby room rects as uniforms),
   so zombies hidden in dark rooms vanish with them.
 
-### Sound
-A web-side script renders each sound the combat stage uses (bow draw/release, arrow hits on wood,
-stone and flesh, machete, zombie groans/attacks/deaths, gore, explosions, footsteps, UI) with an
-`OfflineAudioContext`, several variations each, to `assets/sfx/<name>_<n>.wav`. Godot plays a
-random variation through a small pool of `AudioStreamPlayer3D`s with today's volumes.
+### Sound (user feedback: more visceral, less arcade)
+Real recordings, licensed for a commercial release (CC0 first; CC-BY only with an entry in
+`assets/sfx/CREDITS.md`; never NC). Each file is named before download for the user to approve.
+- **No points sound** at all.
+- **Bow:** draw creak, release thrum, string slap.
+- **Arrow in flight:** a short whoosh that follows the arrow, pitched by speed.
+- **Impacts by surface:** flesh = wet thud / slosh with gore on heavy hits; wood = thunk;
+  stone and metal = clink / chip; earth = dull thud. Every collider and floor carries a surface tag
+  (exported: building walls wood, church/crypt/masonry stone, gates by style, iron fittings metal,
+  ground by zone floor).
+- **Pickup:** an arrow pulled free and slid into the quiver (soft wood/leather), not a chime.
+- **Gore:** limb tear, the explosive burst, blood splatter, bodies hitting the ground.
+- **Machete:** swing whoosh, chop into flesh, hit on wood/stone.
+- **Zombies:** groans, attack lunges, deaths; footsteps on earth and stone for the hunter.
+Several variations per sound, random pitch ±6%, played positionally through a pool of
+`AudioStreamPlayer3D`s. Whatever the combat stage needs and isn't sourced yet falls back to the web
+game's synth rendered to WAV (`OfflineAudioContext`), so nothing is silent while sourcing goes on.
 
 ### HUD and debug
 HUD: health and stamina bars, ammo, wave number and "N LEFT" / "NEXT WAVE IN" (with "N TO CALL IT"),
