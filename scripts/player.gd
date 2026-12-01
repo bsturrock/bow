@@ -42,6 +42,7 @@ var fire_buffer := 0.0
 var trigger := false               # LMB held (the pose keeps the bow up)
 var ammo := 30
 var infinite_ammo := false      # debug: shots don't use arrows up
+var god := false                # debug: blows don't land
 var aim_point := Vector3.ZERO
 var events: Array = []             # this frame: "creak", "aim_lock", "pant", "nock", "twang", "dryfire", "swing"
 # weapons: slot 1 the bow, slot 2 the machete (in hand from the start until pickups exist)
@@ -242,7 +243,7 @@ func reload() -> float:
 
 ## Takes a blow from `from` (knocked back 5 m/s away from it). Returns true if it killed him.
 func hurt(dmg: float, from := Vector3.INF) -> bool:
-	if not alive:
+	if not alive or god:
 		return false
 	hp -= dmg
 	last_hurt = 0.0

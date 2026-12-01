@@ -26,6 +26,7 @@ var corpses: Corpses            # where the dead go (null: next to the horde, un
 var round := 0
 var state := "break"            # "break" | "active"
 var timer := FIRST_DELAY        # break countdown
+var hold := false               # debug: no new spawns, the break clock stops
 var to_spawn := 0
 var spawn_t := 0.0
 var nav_t := 0.0
@@ -176,6 +177,8 @@ func update(dt: float, ctx: Dictionary) -> void:
 
 
 func _update_waves(dt: float, pl: Player) -> void:
+	if hold:
+		return
 	if state == "break":
 		timer -= dt
 		if timer <= 0.0:

@@ -37,6 +37,10 @@ var fire_pressed := false
 var script_input := {}          # scripted demo overrides (shots mode)
 var scripted := false
 var script_target := Vector3.ZERO  # scripted demo: the world point the cursor sits on
+var debug: DebugPanel
+var perf := {}                  # section -> ms this frame, smoothed (the debug readout)
+var _frame_ms: Array = []       # the last second of frame times
+var _perf_t := 0.0
 
 
 func _ready() -> void:
@@ -94,6 +98,7 @@ func _ready() -> void:
 	aim_point = START + Vector3(0, AIM_HEIGHT, -4)
 	hud = Hud.new()
 	add_child(hud)
+	_build_debug()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	var args := OS.get_cmdline_user_args()
 	var i := args.find("--shots")
@@ -114,8 +119,15 @@ func _ready() -> void:
 	i = args.find("--walls")
 	if i >= 0:
 		_walls_demo(args[i + 1] if i + 1 < args.size() else "res://compare/walls")
-	if args.has("--horde-perf"):
-		_horde_perf()
+	i = args.find("--debug")
+	if i >= 0:
+		_debug_demo(args[i + 1] if i + 1 < args.size() else "res://compare/debug")
+	i = args.find("--horde-perf")
+	if i >= 0:
+		# optional counts: --horde-perf [zombies] [bodies]
+		var nz := int(args[i + 1]) if i + 1 < args.size() and args[i + 1].is_valid_int() else 30
+		var nb := int(args[i + 2]) if i + 2 < args.size() and args[i + 2].is_valid_int() else 20
+		_horde_perf(nz, nb)
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -129,6 +141,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			player.select((player.slot + 1) % player.slots.size())
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
+			KEY_QUOTELEFT:
+				_show_debug(not debug.visible)
+			KEY_ESCAPE:
+				if debug.visible:
+					_show_debug(false)
 			KEY_1:
 				player.select(0)
 			KEY_2:
@@ -140,14 +157,9 @@ func _unhandled_input(e: InputEvent) -> void:
 					horde.call_next()
 			KEY_X:
 				# debug toggle until the perks stage hooks it to the real perk
-				player.bow.explosive = not player.bow.explosive
-				hud.popup("EXPLOSIVE ARROWS " + ("ON" if player.bow.explosive else "OFF"), false, Hud.GOLD)
+				_set_explosive(not player.bow.explosive)
 			KEY_I:
-				# debug: unlimited arrows (the quiver tops up and shots don't use it)
-				player.infinite_ammo = not player.infinite_ammo
-				if player.infinite_ammo:
-					player.ammo = int(player.bow.quiver)
-				hud.popup("UNLIMITED ARROWS " + ("ON" if player.infinite_ammo else "OFF"), false, Hud.GOLD)
+				_set_unlimited(not player.infinite_ammo)
 			KEY_R:
 				if not player.alive:
 					get_tree().reload_current_scene()
@@ -183,6 +195,7 @@ func _input_state() -> Dictionary:
 		d.fire_pressed = fire_pressed or bool(d.get("fire_pressed", false))
 		script_input.erase("fire_pressed")
 		return d
+	var on_panel := debug.has_point(get_viewport().get_mouse_position())  # a click there is the panel's
 	var k := Vector2(
 		float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
 		float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
@@ -199,9 +212,9 @@ func _input_state() -> Dictionary:
 	return {
 		"move": move,
 		"sprint": Input.is_key_pressed(KEY_SHIFT),
-		"fire_down": Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT),
+		"fire_down": Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not on_panel,
 		"fire_pressed": fire_pressed,
-		"aim_down": Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT),
+		"aim_down": Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not on_panel,
 		"aim_point": aim_point,
 	}
 
@@ -221,6 +234,7 @@ func _process(delta: float) -> void:
 		# a point up off the ground is aimed at directly; a ground point at the aim plane above it
 		mouse = cam.unproject_position(script_target) if script_target.y > 0.01 else _over(script_target)
 	aim_point = _aim(mouse)
+	var t0 := Time.get_ticks_usec()
 	var input := _input_state()
 	fire_pressed = false
 	var shot := player.update(dt, input, slice.grid)
@@ -236,21 +250,28 @@ func _process(delta: float) -> void:
 		var dir := Player.aim_dir(origin, aim_point, player.facing, shot.speed, shot.range, shot.spread)
 		sfx.shoot(origin, arrows.fire(origin, dir, shot))
 		rig.release()
+	var t1 := _lap("hunter", t0)
 	_update_zombies(dt)
+	t1 = _lap("zombies", t1)
 	rig.pose(dt, player)
 	sfx.arrow_events(arrows.update(dt, slice.grid))
 	sfx.footsteps(player.pos, player.sprinting, player.alive, slice.floor_surface)
 	arrows.update_pickup(dt, player)
 	bombs.update(dt)
 	_drain_combat()
+	t1 = _lap("arrows", t1)
 	gore.update(dt)
 	fx.update(dt)
+	t1 = _lap("gore+fx", t1)
 	cam.follow(dt, player.pos, aim_point, player.aim_ease)
 	slice.update(dt, player.pos)
 	slice.set_view_globals(cam, player.pos + Vector3(0, 1.1, 0), aim_point, cam.target)
+	t1 = _lap("walls", t1)
 	hud.points = combat.points
 	hud.wave = horde.round
-	if horde.state == "break" and horde.timer > 1e6:
+	if horde.hold:
+		hud.wave_sub = "WAVES HELD"
+	elif horde.state == "break" and horde.timer > 1e6:
 		hud.wave_sub = ""  # scripted demos hold the waves off
 	elif horde.state == "break":
 		hud.wave_sub = "%s IN %d · N TO CALL IT" % ["NEXT WAVE" if horde.round > 0 else "FIRST WAVE", ceili(horde.timer)]
@@ -260,6 +281,154 @@ func _process(delta: float) -> void:
 	hud.slot = player.slot
 	hud.melee_hot = player.alive and player.weapon != "bow" and not Melee.targets(player.pos, player.facing, zombies, null, player.melee).is_empty()
 	hud.update(dt, player, cam, aim_point, mouse)
+	_lap("hud", t1)
+	_perf_frame(delta)
+
+
+# ------------------------------------------------------------------ debug panel
+func _build_debug() -> void:
+	debug = DebugPanel.new()
+	add_child(debug)
+	debug.heading("CHEATS", "toggle")
+	debug.toggle("God mode", func() -> bool: return player.god, func(on: bool) -> void: player.god = on)
+	debug.toggle("Unlimited arrows", func() -> bool: return player.infinite_ammo, _set_unlimited)
+	debug.toggle("Explosive arrows", func() -> bool: return bool(player.bow.get("explosive", false)), _set_explosive)
+	debug.toggle("Hold waves", func() -> bool: return horde.hold, func(on: bool) -> void: horde.hold = on)
+	debug.heading("SPAWN", "in front of him")
+	for v: String in Zombie.VARIANTS:
+		debug.action(v.capitalize(), _dbg_spawn.bind(v))
+	debug.action("Crawler", _dbg_crawler)
+	debug.heading("WAVES")
+	debug.action("Skip wave", _dbg_skip_wave)
+	debug.action("Kill all", _dbg_kill_all)
+	debug.heading("RAGDOLLS")
+	debug.action("Ragdoll test (10)", _dbg_ragdolls)
+	debug.action("Sink all bodies", func() -> void:
+		for rd: Ragdoll in corpses.list:
+			if is_instance_valid(rd) and rd.sinking <= 0.0:
+				rd.start_sink())
+	debug.heading("PERF", "ms per frame")
+	debug.readout()
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+
+
+func _show_debug(on: bool) -> void:
+	if on:
+		debug.open()
+		_perf_t = 0.0
+	else:
+		debug.close()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if on else Input.MOUSE_MODE_HIDDEN
+
+
+func _set_explosive(on: bool) -> void:
+	# debug toggle until the perks stage hooks it to the real perk
+	player.bow.explosive = on
+	hud.popup("EXPLOSIVE ARROWS " + ("ON" if on else "OFF"), false, Hud.GOLD)
+	debug.refresh()
+
+
+func _set_unlimited(on: bool) -> void:
+	# the quiver tops up and shots don't use it
+	player.infinite_ammo = on
+	if on:
+		player.ammo = int(player.bow.quiver)
+	hud.popup("UNLIMITED ARROWS " + ("ON" if on else "OFF"), false, Hud.GOLD)
+	debug.refresh()
+
+
+## A clear spot about `dist` m out toward where he's aiming (nothing solid within 0.7 m).
+func _spot_ahead(dist := 7.0, turn := 0.0) -> Vector3:
+	var fwd := Vector3(aim_point.x - player.pos.x, 0, aim_point.z - player.pos.z)
+	fwd = fwd.normalized() if fwd.length() > 0.1 else Vector3(0, 0, -1)
+	for k in 24:
+		var a := turn + (0.35 * ceili(k / 2.0) * (1.0 if k % 2 == 0 else -1.0))
+		var d := dist + float(k % 3) - 1.0
+		var p := player.pos + fwd.rotated(Vector3.UP, a) * d
+		var blocked := slice.grid.query(p.x, p.z, 0.7).any(func(c: Dictionary) -> bool:
+			return not c.noPhysics and c.h > 0.3)
+		if not blocked and slice.grid.bounds.has_point(Vector2(p.x, p.z)):
+			return p
+	return player.pos + fwd * dist
+
+
+func _dbg_spawn(variant: String) -> Zombie:
+	return spawn_zombie(variant, _spot_ahead(), Horde.wave_hp(maxi(1, horde.round)), false)
+
+
+func _dbg_crawler() -> void:
+	var z := _dbg_spawn("walker")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_instance_valid(z) and z.alive:
+		combat.sever_live(z, "legUL" if randf() < 0.5 else "legUR", Vector3(0, 0, 1), 0.0)
+
+
+func _dbg_kill_all() -> int:
+	var n := 0
+	for z: Zombie in zombies.duplicate():
+		if is_instance_valid(z) and z.alive:
+			var away := Vector3(z.pos.x - player.pos.x, 0, z.pos.z - player.pos.z).normalized()
+			combat.kill(z, "torso", _part_pos(z, "torso"), away, 0.4, { "quiet": true, "points": 0 })
+			n += 1
+	return n
+
+
+func _dbg_skip_wave() -> void:
+	if not player.alive:
+		return
+	_dbg_kill_all()
+	horde.to_spawn = 0
+	horde.start_wave(horde.round + 1)
+
+
+func _dbg_ragdolls() -> void:
+	var c := _spot_ahead(6.0)
+	for k in 10:
+		var a := TAU * k / 10.0 + 0.1
+		var zd := spawn_zombie("walker", c + Vector3(sin(a), 0, cos(a)) * (1.0 + float(k % 3)), 90.0, false)
+		combat.kill(zd, "torso", _part_pos(zd, "torso"), Vector3(sin(a), 0, cos(a)), 0.6, { "quiet": true, "points": 0 })
+
+
+## Time since `from` (µs ticks) into perf[name] (smoothed); returns now.
+func _lap(name: String, from: int) -> int:
+	var now := Time.get_ticks_usec()
+	var ms := (now - from) / 1000.0
+	perf[name] = lerpf(float(perf.get(name, ms)), ms, 0.1)
+	return now
+
+
+func _perf_frame(delta: float) -> void:
+	_frame_ms.append(delta * 1000.0)
+	if _frame_ms.size() > 60:
+		_frame_ms.pop_front()
+	if not debug.visible:
+		return
+	_perf_t -= delta
+	if _perf_t > 0.0:
+		return
+	_perf_t = 0.25
+	var worst := 0.0
+	var sum := 0.0
+	for f: float in _frame_ms:
+		worst = maxf(worst, f)
+		sum += f
+	var avg := sum / maxf(1.0, _frame_ms.size())
+	var vp := get_viewport().get_viewport_rid()
+	var lines := PackedStringArray()
+	lines.append("%d fps · frame %.1f avg %.1f worst" % [Engine.get_frames_per_second(), avg, worst])
+	var parts := PackedStringArray()
+	for k: String in ["hunter", "zombies", "arrows", "gore+fx", "walls", "hud"]:
+		parts.append("%s %.2f" % [k, float(perf.get(k, 0.0))])
+	lines.append(" · ".join(parts.slice(0, 3)))
+	lines.append(" · ".join(parts.slice(3)))
+	lines.append("physics %.2f · render cpu %.2f gpu %.2f" % [Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+		RenderingServer.viewport_get_measured_render_time_cpu(vp), RenderingServer.viewport_get_measured_render_time_gpu(vp)])
+	lines.append("draw calls %d · objects %d · tris %dk" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0)])
+	lines.append("zombies %d · bodies %d · particles %d" % [horde.alive_count(), corpses.list.size(), fx.n + gore.p_n])
+	debug.perf_label.text = "\n".join(lines)
 
 
 ## Where the cursor aims: the zombie part under it, else a torso within 38 px (aim assist), else the
@@ -303,6 +472,33 @@ func _drain_combat() -> void:
 
 
 # ------------------------------------------------------------------ scripted demo
+## The debug panel open over a spawned crowd and a ragdoll test.
+func _debug_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.pos = Vector3(4, 0, 20)
+	cam.snap(player.pos)
+	script_target = Vector3(4, 0, 13)
+	await _secs(0.5)
+	_show_debug(true)
+	player.god = true
+	horde.hold = true
+	_set_unlimited(true)
+	_dbg_ragdolls()
+	for v: String in ["walker", "jogger", "brute", "hulk"]:
+		_dbg_spawn(v)
+	_dbg_crawler()
+	await _secs(2.5)
+	await _shot(out, "1_panel")
+	var n := _dbg_kill_all()
+	print("killed %d" % n)
+	await _secs(1.0)
+	await _shot(out, "2_killed")
+	get_tree().quit()
+
+
 ## Walls lowering and dark rooms (step 5): the hunter stood at spots around the Drowned Lantern,
 ## the cottages and the church, and under a tree, one shot each.
 func _walls_demo(dir: String) -> void:
@@ -768,7 +964,7 @@ func _gore_demo(dir: String) -> void:
 	get_tree().quit()
 
 
-func _horde_perf() -> void:
+func _horde_perf(n_zombies := 30, n_bodies := 20) -> void:
 	scripted = true
 	horde.timer = INF
 	player.pos = Vector3(4, 0, 20)
@@ -777,13 +973,13 @@ func _horde_perf() -> void:
 	cam.snap(player.pos)
 	script_target = Vector3(4, 0, 14)
 	# 20 bodies on the ground first (spec: 60 fps with 30 zombies and 20 ragdolls)
-	for k in 20:
-		var a := TAU * k / 20.0 + 0.1
+	for k in n_bodies:
+		var a := TAU * k / float(n_bodies) + 0.1
 		var zd := spawn_zombie("walker", player.pos + Vector3(sin(a), 0, cos(a)) * (3.0 + float(k % 4)), 90.0, false)
 		combat.kill(zd, "torso", _part_pos(zd, "torso"), Vector3(sin(a), 0, cos(a)), 0.6)
 	await _secs(0.3)
-	for k in 30:
-		var a := TAU * k / 30.0
+	for k in n_zombies:
+		var a := TAU * k / float(n_zombies)
 		var r := 6.0 + 8.0 * float(k % 3) / 2.0
 		spawn_zombie(["walker", "walker", "jogger", "runner", "brute"][k % 5], player.pos + Vector3(sin(a), 0, cos(a)) * r, 90.0, false)
 	await _secs(1.0)
@@ -791,13 +987,39 @@ func _horde_perf() -> void:
 	var worst := 0.0
 	var t0 := Time.get_ticks_usec()
 	var last := t0
+	var vp := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	# CPU work per frame (vsync hides the headroom): scripts, physics, the renderer's CPU side
+	var sums := { "process": 0.0, "physics": 0.0, "render": 0.0, "gpu": 0.0 }
+	var peaks := { "process": 0.0, "physics": 0.0, "render": 0.0 }
+	var spikes: Array = []
 	while Time.get_ticks_usec() - t0 < 6000000:
 		await get_tree().process_frame
 		var now := Time.get_ticks_usec()
-		worst = maxf(worst, (now - last) / 1000.0)
+		var ft := (now - last) / 1000.0
+		worst = maxf(worst, ft)
 		last = now
 		frames += 1
+		var w := { "process": Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+			"physics": Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+			"render": RenderingServer.viewport_get_measured_render_time_cpu(vp),
+			"gpu": RenderingServer.viewport_get_measured_render_time_gpu(vp) }
+		for k: String in w:
+			sums[k] += float(w[k])
+			if peaks.has(k):
+				peaks[k] = maxf(peaks[k], float(w[k]))
+		if ft > 18.0:
+			spikes.append("%.1f ms (process %.1f physics %.1f render %.1f; %s)" % [ft, w.process, w.physics, w.render,
+				", ".join(perf.keys().map(func(k: String) -> String: return "%s %.1f" % [k, perf[k]]))])
 	var avg := (Time.get_ticks_usec() - t0) / 1000.0 / frames
 	print("horde perf: %d zombies, %d ragdolls, %d frames, avg %.2f ms (%.0f fps), worst %.2f ms" % [horde.alive_count(),
 		corpses.list.size(), frames, avg, 1000.0 / avg, worst])
+	print("  cpu per frame avg: process %.2f physics %.2f render %.2f (gpu %.2f) · peaks process %.2f physics %.2f render %.2f" % [
+		sums.process / frames, sums.physics / frames, sums.render / frames, sums.gpu / frames, peaks.process, peaks.physics,
+		peaks.render])
+	print("  sections: %s" % ", ".join(perf.keys().map(func(k: String) -> String: return "%s %.2f" % [k, perf[k]])))
+	print("  draw calls %d objects %d" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)])
+	for sp: String in spikes.slice(0, 6):
+		print("  spike " + sp)
 	get_tree().quit()
