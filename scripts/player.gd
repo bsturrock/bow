@@ -74,7 +74,7 @@ func select(i: int) -> void:
 
 
 ## input: move (Vector2, world x/z, length <= 1), sprint, fire_down, fire_pressed, aim_down, aim_point.
-## Returns a shot { speed, power, dmg, range, pierce } when the bow fires this frame, else {}.
+## Returns a shot { speed, power, dmg, range, pierce, explosive } when the bow fires this frame, else {}.
 func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 	events.clear()
 	var mv: Vector2 = input.get("move", Vector2.ZERO)
@@ -196,6 +196,7 @@ func _fire() -> Dictionary:
 		"dmg": float(bow.dmg),
 		"range": shot_range,
 		"pierce": int(bow.pierce),
+		"explosive": bool(bow.get("explosive", false)),
 	}
 	ammo -= 1
 	cool = float(bow.cooldown)

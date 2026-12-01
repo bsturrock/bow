@@ -21,6 +21,8 @@ var hud: Hud
 var aim_point := Vector3.ZERO
 var combat := Combat.new()
 var gore: Gore
+var fx: Fx
+var bombs: Bombs
 var physics: PhysicsWorld
 var corpses: Corpses
 var horde: Horde
@@ -61,6 +63,9 @@ func _ready() -> void:
 	gore = Gore.new()
 	add_child(gore)
 	combat.gore = gore
+	fx = Fx.new()
+	add_child(fx)
+	combat.fx = fx
 	physics = PhysicsWorld.new()
 	add_child(physics)
 	physics.build(slice.meta.colliders, slice.meta.roofs)
@@ -72,6 +77,14 @@ func _ready() -> void:
 	horde.corpses = corpses
 	add_child(horde)
 	horde.setup(slice.grid, slice.meta.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
+	bombs = Bombs.new()
+	bombs.combat = combat
+	bombs.arrows = arrows
+	bombs.fx = fx
+	bombs.zombies = horde.zombies
+	bombs.corpses = corpses
+	add_child(bombs)
+	arrows.on_land = bombs.arm
 	player = Player.new()
 	player.pos = START
 	cam = IsoCamera.new()
@@ -95,6 +108,9 @@ func _ready() -> void:
 	i = args.find("--gore")
 	if i >= 0:
 		_gore_demo(args[i + 1] if i + 1 < args.size() else "res://compare/gore")
+	i = args.find("--blast")
+	if i >= 0:
+		_blast_demo(args[i + 1] if i + 1 < args.size() else "res://compare/blast")
 	if args.has("--horde-perf"):
 		_horde_perf()
 
@@ -119,6 +135,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_N:
 				if player.alive:
 					horde.call_next()
+			KEY_X:
+				# debug toggle until the perks stage hooks it to the real perk
+				player.bow.explosive = not player.bow.explosive
+				hud.popup("EXPLOSIVE ARROWS " + ("ON" if player.bow.explosive else "OFF"), false, Hud.GOLD)
 			KEY_R:
 				if not player.alive:
 					get_tree().reload_current_scene()
@@ -212,8 +232,10 @@ func _process(delta: float) -> void:
 	sfx.arrow_events(arrows.update(dt, slice.grid))
 	sfx.footsteps(player.pos, player.sprinting, player.alive, slice.floor_surface)
 	arrows.update_pickup(dt, player)
+	bombs.update(dt)
 	_drain_combat()
 	gore.update(dt)
+	fx.update(dt)
 	cam.follow(dt, player.pos, aim_point, player.aim_ease)
 	slice.update(dt, player.pos)
 	slice.set_view_globals(cam, player.pos + Vector3(0, 1.1, 0), aim_point, cam.target)
@@ -493,7 +515,7 @@ func _shot_at(out: String, name: String, at: Vector3) -> void:
 
 ## A straight shot from the hunter's bow at `part` of `z` with the given power and damage (dice loaded);
 ## `outward` m out from the body's middle (an arm's outer edge, clear of the torso).
-func _demo_fire(z: Zombie, part: String, power: float, dmg: float, dice: float, outward := 0.0) -> void:
+func _demo_fire(z: Zombie, part: String, power: float, dmg: float, dice: float, outward := 0.0, explosive := false) -> void:
 	combat.roll = func() -> float: return dice
 	var aim := func() -> Vector3:
 		var p := _part_pos(z, part)
@@ -509,9 +531,92 @@ func _demo_fire(z: Zombie, part: String, power: float, dmg: float, dice: float, 
 	shot.power = power
 	shot.dmg = dmg
 	shot.range = 40.0
+	shot.explosive = explosive
 	var origin := rig.bow_tip()
 	sfx.shoot(origin, arrows.fire(origin, (at - origin).normalized(), shot))
 	rig.release()
+
+
+## Waits until an explosive arrow has lodged (or `limit` s pass).
+func _until_armed(limit := 2.0) -> void:
+	var end := Time.get_ticks_msec() + int(limit * 1000.0)
+	while bombs.list.is_empty() and Time.get_ticks_msec() < end:
+		await get_tree().process_frame
+
+
+## `-- --blast <dir>`: the explosive arrow. One lodged in a walker (the glow, the burst from the inside,
+## what's left), then one in the ground among four (chips, the kills, a survivor down to a crawler).
+func _blast_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.max_hp = 1e9
+	player.hp = 1e9
+	player.pos = Vector3(4, 0, 18)
+	cam.snap(player.pos)
+	# 1. in a body
+	var s1 := _open_spot(Vector3(0, 0, -1), 7.0, [])
+	var z := spawn_zombie("walker", s1, 90.0, false)
+	z.speed = 0.0
+	await _secs(0.6)
+	await _demo_fire(z, "torso", 0.6, 10.0, 0.3, 0.0, true)
+	await _until_armed()
+	var at := s1 + Vector3(0, 1.1, 0)
+	await _secs(0.35)
+	await _shot_at(out, "b1_fuse", at)
+	while not bombs.list.is_empty():
+		await get_tree().process_frame
+	await _secs(0.05)
+	await _shot_at(out, "b2_burst", at)
+	await _secs(1.4)
+	await _shot_at(out, "b3_after", at)
+	var far := 0.0
+	for c in corpses.list:
+		for pp in (c as Ragdoll).parts:
+			if pp.body:
+				far = maxf(far, Vector2((pp.body as Node3D).global_position.x - s1.x, (pp.body as Node3D).global_position.z - s1.z).length())
+	print("inside: furthest piece %.1f m" % far)
+	print("inside: alive ", is_instance_valid(z) and z.alive, " kills ", combat.stats.kills, " limbs ", combat.stats.limbs)
+	# 2. in the ground among four: three die, the tough one at the edge loses its legs
+	var away := -cam.global_transform.basis.z  # up the screen: nothing between it and the camera
+	away.y = 0.0
+	var s2 := _open_spot(away.normalized(), 7.0, [s1])
+	var group: Array = []
+	for k in 3:
+		var a := TAU * k / 3.0
+		var zz := spawn_zombie("walker", s2 + Vector3(sin(a), 0, cos(a)) * 1.1, 90.0, false)
+		zz.speed = 0.0
+		group.append(zz)
+	var tough := spawn_zombie("brute", s2 + Vector3(0, 0, 1.6), 4000.0, false)
+	tough.speed = 0.0
+	await _secs(0.6)
+	combat.roll = func() -> float: return 0.4
+	script_target = s2
+	await _secs(0.5)
+	var shot := Bow.create()
+	shot.power = 0.6
+	shot.dmg = 45.0
+	shot.range = 40.0
+	shot.explosive = true
+	var origin := rig.bow_tip()
+	sfx.shoot(origin, arrows.fire(origin, (s2 + Vector3(0, 0.05, 0) - origin).normalized(), shot))
+	rig.release()
+	await _until_armed()
+	await _secs(0.3)
+	await _shot_at(out, "b4_ground_fuse", s2)
+	while not bombs.list.is_empty():
+		await get_tree().process_frame
+	await _secs(0.05)
+	await _shot_at(out, "b5_ground_burst", s2)
+	await _secs(1.5)
+	await _shot_at(out, "b6_ground_after", s2 + Vector3(0, 0, 1))
+	tough.speed = 1.0
+	await _secs(2.0)
+	await _shot_at(out, "b7_crawler", tough.pos)
+	print("ground: group dead ", group.filter(func(g) -> bool: return not is_instance_valid(g) or not (g as Zombie).alive).size(),
+		"/3, tough alive ", tough.alive, " crawler ", tough.crawler, " kills ", combat.stats.kills, " fx ", fx.n)
+	get_tree().quit()
 
 
 ## The first wall (not rock or stone) 4–8 m out from `from` in one of 16 directions: [wall point, dir].

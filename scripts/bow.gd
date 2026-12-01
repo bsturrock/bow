@@ -20,4 +20,5 @@ static func create() -> Dictionary:
 		"pickup": 1.7,      # walk-over pickup radius, m
 		"shots": 1,         # arrows per release
 		"pierce": 0,        # extra bodies an arrow passes through
+		"explosive": false, # arrows lodge and burst after a short fuse (debug toggle until the perks stage)
 	}

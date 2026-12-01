@@ -49,6 +49,9 @@ var floor_surface: Callable = func(_p: Vector3) -> String: return "earth"
 var flesh_ray: Callable
 ## func(arrow, hit, dir) -> "stick" | "pierce" | "pass" | "pinned" (Combat.arrow_hit)
 var on_flesh: Callable
+## func(rec: Dictionary, a: Dictionary, surface: String): an arrow just stuck (rec is its stuck record,
+## a its flight record) — explosive arrows arm here.
+var on_land: Callable
 
 
 func _init() -> void:
@@ -119,6 +122,7 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 		"node": _new_arrow_node(), "trail": trail, "pos": origin, "vel": dir.normalized() * float(shot.speed),
 		"power": float(shot.power), "dmg": float(shot.get("dmg", 0.0)), "range": float(shot.get("range", INF)),
 		"pierce": int(shot.get("pierce", 0)), "ignore": [], "age": 0.0, "travel": 0.0, "bounces": 0, "recoverable": recoverable,
+		"explosive": bool(shot.get("explosive", false)),
 	}
 	_orient(a)
 	flying.append(a)
@@ -198,13 +202,16 @@ func update(dt: float, grid: WorldGrid) -> Array:
 				a.vel = v * (0.9 if res == "pierce" else 0.55)
 				_orient(a)
 				continue
+			var rec: Dictionary
 			if res == "pinned":
-				var rec := _stick_to(a, a.pin_point, dir, 0.28)
+				rec = _stick_to(a, a.pin_point, dir, 0.28)
 				rec.pin = a.pin
 			else:
-				_stick_to(a, best.point, dir, 0.1 + 0.42 * float(a.power), hit.mesh)
+				rec = _stick_to(a, best.point, dir, 0.1 + 0.42 * float(a.power), hit.mesh)
 			_kill(i, false)
-		elif best.kind == "rock" or best.kind == "stone":
+			if on_land.is_valid():
+				on_land.call(rec, a, "flesh")
+		elif (best.kind == "rock" or best.kind == "stone") and not a.explosive:
 			a.bounces += 1
 			var n: Vector3 = best.normal
 			v = (v - 2.0 * v.dot(n) * n) * 0.3
@@ -219,10 +226,14 @@ func update(dt: float, grid: WorldGrid) -> Array:
 		else:
 			var ground: bool = best.kind == "ground"
 			var depth: float = 0.22 + 0.25 * a.power if ground else 0.16 + 0.22 * a.power
-			_stick_to(a, best.point, dir, depth)
+			if not ground and (best.kind == "rock" or best.kind == "stone"):
+				depth = 0.06  # an explosive head lodges in a crack, it doesn't sink in
+			var rec := _stick_to(a, best.point, dir, depth)
 			var surf: String = floor_surface.call(best.point) if ground else grid.surface(best.collider)
 			events.append({ "kind": "stick", "surface": surf, "point": best.point, "on": "ground" if ground else "world" })
 			_kill(i, false)
+			if on_land.is_valid():
+				on_land.call(rec, a, surf)
 
 	for i in range(wobbles.size() - 1, -1, -1):
 		var w: Dictionary = wobbles[i]
@@ -267,6 +278,17 @@ func _stick_to(a: Dictionary, point: Vector3, dir: Vector3, depth: float, part: 
 			stuck[j].node.queue_free()
 		stuck.remove_at(j)
 	return rec
+
+
+## Take a stuck arrow out of play for good (an explosive one going off).
+func consume(node: Node3D) -> void:
+	for i in range(stuck.size() - 1, -1, -1):
+		if stuck[i].node == node:
+			_unpin(stuck[i])
+			stuck.remove_at(i)
+	if is_instance_valid(node):
+		_forget_wobble(node)
+		node.queue_free()
 
 
 static func _unpin(rec: Dictionary) -> void:

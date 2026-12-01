@@ -1,12 +1,13 @@
 class_name PhysicsWorld
 extends Node3D
 ## The static world ragdolls land in (spec "Physics — Godot's Jolt"): every slice collider as a solid at
-## its full height, a slab over every roofed room at wall height so nothing ends up on or through a
-## roof, and the ground plane. One static body holds all the shapes.
+## its full height, a slab over every roofed room at wall height (overhanging the walls) so nothing
+## ends up on or through a roof, and the ground plane. One static body holds all the shapes.
 
 const LAYER_WORLD := 1
 const LAYER_BODY := 2
-const ROOF_T := 0.5             # roof slab thickness
+const ROOF_T := 0.8             # roof slab thickness
+const EAVE := 0.4               # slabs reach this far past the room so they lie over the wall tops (no seam)
 const FRICTION := 0.6           # web physics.js contact material
 const BOUNCE := 0.06
 
@@ -46,7 +47,9 @@ func build(colliders: Array, roofs: Dictionary = {}) -> PhysicsWorld:
 		for rect: Array in r.rects:
 			var h := float(r.h) if r.has("h") else _wall_height(colliders, rect)
 			if h > 0.0:
-				_box(Vector3(rect[0], h, rect[2]), Vector3(rect[1], h + ROOF_T, rect[3]))
+				# over the walls, not between them: a body jammed into the corner where a slab edge met a
+				# wall top could squeeze through the seam and out
+				_box(Vector3(rect[0] - EAVE, h, rect[2] - EAVE), Vector3(rect[1] + EAVE, h + ROOF_T, rect[3] + EAVE))
 	return self
 
 

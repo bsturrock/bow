@@ -9,12 +9,15 @@ extends RefCounted
 const POINTS := { "hit": 10, "kill": 60, "head": 100 }
 const DMG_MULT := { "head": 2.6, "vital": 1.0, "limb": 0.55 }
 const PIN_REACH := 3.6          # a wall or tree this far behind a strong kill shot takes the body
+const BLAST_R := 2.5            # explosive arrow (spec: smaller than the web's 4.2)
 
 var points := 0
 var stats := { "kills": 0, "heads": 0, "limbs": 0, "pinned": 0, "earned": 0 }
 var events: Array = []
 var grid: WorldGrid             # for pins (null: nothing to pin to)
 var gore: Gore                  # blood (null: none)
+var fx: Fx                      # smoke, chips and flashes (null: none)
+var _hush := false              # a blast makes one sound, not a splatter per cut
 var roll: Callable = randf      # the dice (tests load them)
 
 
@@ -45,6 +48,8 @@ func _slowmo(t: float) -> void:
 
 
 func _sound(cue: String, at: Vector3) -> void:
+	if _hush:
+		return
 	events.append({ "kind": "sound", "cue": cue, "at": at })
 
 
@@ -59,9 +64,11 @@ static func _def(target: Object, part: String) -> Dictionary:
 ## An arrow (Arrows flight record: power, dmg, pierce) went into `hit` ({ target: Zombie | Ragdoll, part,
 ## mesh, point, normal }) travelling along `dir`. Returns "stick" (it stays in the body), "pierce" (straight
 ## through a living one), "pass" (through what's left of a burst head) or "pinned" (it carried the body to
-## a wall: `a.pin` = { ragdoll, id }, `a.pin_point` = where it went into the wall).
+## a wall: `a.pin` = { ragdoll, id }, `a.pin_point` = where it went into the wall). An explosive arrow
+## always lodges ("stick"): it never pierces, passes or pins, and leaves the head for the blast.
 func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 	var power: float = a.power
+	var lodge: bool = a.get("explosive", false)
 	var part: String = hit.part
 	var point: Vector3 = hit.point
 	var normal: Vector3 = hit.get("normal", -dir)
@@ -72,11 +79,11 @@ func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 	if hit.target is Zombie and (hit.target as Zombie).alive:
 		var z: Zombie = hit.target
 		z.hp -= float(a.dmg) * mult(part)
-		var pierce := int(a.get("pierce", 0)) > 0
+		var pierce := int(a.get("pierce", 0)) > 0 and not lodge
 		if pierce:
 			a.pierce -= 1
 		if z.hp <= 0.0:
-			var res := kill(z, part, point, dir, power, { "arrow": a, "no_pin": pierce, "normal": normal })
+			var res := kill(z, part, point, dir, power, { "arrow": a, "no_pin": pierce or lodge, "normal": normal, "lodge": lodge })
 			return "pierce" if pierce else res
 		add_points(POINTS.hit)
 		z.hurt(dir, power)
@@ -99,7 +106,7 @@ func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 	var b: RigidBody3D = p.body
 	var j := (3.0 + 9.0 * power) * minf(3.0, b.mass)
 	rd.impulse(part, Vector3(dir.x * j, dir.y * j + j * 0.25, dir.z * j), point)
-	if p.def.get("head", false) and power > 0.55:
+	if p.def.get("head", false) and power > 0.55 and not lodge:
 		explode_part(rd, part, dir)
 		return "pass"
 	if p.def.get("limb", false) and p.joint != null and power > 0.6 and roll.call() < 0.5:
@@ -137,16 +144,19 @@ func melee_strike(pl: Player, zombies: Array, grid_: WorldGrid) -> int:
 	return hits.size()
 
 
-## o: { points?, arrow? (its flight record: pins go in it), no_pin? }. Returns "stick", "pass" (the
-## head burst, the arrow flies on) or "pinned".
+## o: { points?, arrow? (its flight record: pins go in it), no_pin?, lodge? (an explosive arrow: the head
+## stays for the blast), quiet? (no popup) }. Returns "stick", "pass" (the head burst, the arrow flies on)
+## or "pinned".
 func kill(z: Zombie, part: String, point: Vector3, dir: Vector3, power: float, o := {}) -> String:
 	stats.kills += 1
 	var def := _def(z, part)
 	var head: bool = def.get("head", part == "head")
 	add_points(int(o.points) if o.has("points") else (POINTS.head if head else POINTS.kill))
 	var rd := z.die(dir, power)
+	var quiet: bool = o.get("quiet", false)
 	if rd == null:
-		popup("HEADSHOT" if head else "KILL", head)
+		if not quiet:
+			popup("HEADSHOT" if head else "KILL", head)
 		return "stick"
 	# whole-body shove and launch (a fast arrow hits hard), and a kick where it went in
 	rd.add_velocity(Vector3(dir.x * (1.5 + 5.5 * power), 0.8 + 2.6 * power, dir.z * (1.5 + 5.5 * power)))
@@ -158,7 +168,7 @@ func kill(z: Zombie, part: String, point: Vector3, dir: Vector3, power: float, o
 		gore.gibs(point, dir, roundi(2.0 + 5.0 * power), 4.0 + 8.0 * power, rd.kind)
 	var result := "stick"
 	var popped := false
-	if head and power > 0.5:
+	if head and power > 0.5 and not o.get("lodge", false):
 		explode_part(rd, part, dir)
 		stats.heads += 1
 		popup("HEADSHOT")
@@ -191,11 +201,139 @@ func kill(z: Zombie, part: String, point: Vector3, dir: Vector3, power: float, o
 			result = "pinned"
 	if result == "stick" and not rd.part(part).is_empty():
 		_wound(rd.part(part).mesh, point, o.get("normal", -dir), rd.kind)
-	if not popped and result == "stick":
+	if not popped and result == "stick" and not quiet:
 		popup("KILL", false)
 	if power > 0.9 and roll.call() < 0.18:
 		_slowmo(0.3)
 	return result
+
+
+## An explosive arrow goes off at `at` (spec "Explosive arrow"). `host` is the body it was lodged in
+## (a Zombie, a Ragdoll, or null in the world): that body bursts from the inside. Everything else within
+## BLAST_R that no wall shields takes damage falling off with distance (the web's 170 + 2·dmg at the
+## centre, 35% at the edge); survivors are thrown back and can lose legs (crawlers) and arms; bodies on
+## the ground are flung. Returns the kills.
+func blast(at: Vector3, dmg: float, host: Object, zombies: Array, corpses: Corpses, surface := "earth") -> int:
+	_sound("blast", at)
+	_shake(0.55)
+	var inside := false
+	var host_rd: Ragdoll = null
+	var kills := 0
+	_hush = true
+	if host is Zombie and is_instance_valid(host) and (host as Zombie).alive:
+		var z: Zombie = host
+		inside = true
+		var torso := z.mesh_of("torso")
+		var dir := _away(at, torso.global_position if torso else z.pos)
+		kill(z, "torso", at, dir, 0.3, { "points": POINTS.kill, "no_pin": true, "lodge": true, "quiet": true })
+		kills += 1
+		host_rd = z.corpse
+	elif host is Ragdoll and is_instance_valid(host) and (host as Ragdoll).sinking <= 0.0:
+		inside = true
+		host_rd = host
+	var shredded: Array = []
+	if host_rd:
+		shred(host_rd, at, 1.0, true)
+		shredded.append(host_rd)
+	var base := 170.0 + 2.0 * dmg
+	for z: Zombie in zombies:
+		if not is_instance_valid(z) or not z.alive or z.rise > 0.0 or z == host:
+			continue
+		var d := Vector2(z.pos.x - at.x, z.pos.z - at.z).length()
+		if d > BLAST_R + z.radius or (grid and grid.wall_between(at.x, at.z, z.pos.x, z.pos.z)):
+			continue
+		var k := maxf(0.0, 1.0 - d / BLAST_R)
+		var dir := _away(at, z.pos)
+		z.hp -= base * (0.35 + 0.65 * k)
+		if z.hp <= 0.0:
+			var torso := z.mesh_of("torso")
+			kill(z, "torso", torso.global_position if torso else z.pos, dir, 0.3,
+				{ "points": POINTS.kill, "no_pin": true, "quiet": true })
+			kills += 1
+			if z.corpse:
+				# thrown a few metres, not across the map
+				z.corpse.add_velocity(Vector3(dir.x * 1.5 * k, 1.5 + 2.5 * k, dir.z * 1.5 * k))
+				shred(z.corpse, at, 0.4 + 0.6 * k, false)
+				shredded.append(z.corpse)
+			continue
+		add_points(POINTS.hit)
+		# limbs in the blast can go: each leg half the time (a crawler), each arm a third. Before the
+		# shove, so a lost limb doesn't inherit it on top of its own fling.
+		for limb in ["legUL", "legUR", "armUL", "armUR"]:
+			if z.off.has(limb) or z.mesh_of(limb) == null:
+				continue
+			if z.mesh_of(limb).global_position.distance_to(at) > BLAST_R:
+				continue
+			if roll.call() < (0.5 if limb.begins_with("leg") else 0.35):
+				sever_live(z, limb, dir, 0.0)
+		z.vel += dir * (4.0 + 8.0 * k)
+		z.stagger = maxf(z.stagger, 0.5 + k)
+	if corpses:
+		for rd: Ragdoll in corpses.list:
+			if not is_instance_valid(rd) or rd.sinking > 0.0 or shredded.has(rd):
+				continue
+			var m := rd.main()
+			if m.is_empty() or m.destroyed or m.body == null:
+				continue
+			var bp := (m.body as Node3D).global_position
+			var d := Vector2(bp.x - at.x, bp.z - at.z).length()
+			if d > BLAST_R or (grid and grid.wall_between(at.x, at.z, bp.x, bp.z)):
+				continue
+			var k := 1.0 - d / BLAST_R
+			var dir := _away(at, bp)
+			rd.wake()
+			rd.add_velocity(Vector3(dir.x * 6.0 * k, 2.0 + 4.0 * k, dir.z * 6.0 * k))
+	_hush = false
+	if gore:
+		if inside:
+			gore.burst(at, Vector3.UP, 220, 12.0, "zombie")
+			gore.burst(at, Vector3.UP, 70, 5.0, "zombie")
+			gore.gibs(at, Vector3.UP, 26, 10.0, "zombie")
+			for i in 10:
+				var a := randf() * TAU
+				var r := randf_range(0.4, 2.3)
+				gore.decal(at.x + sin(a) * r, at.z + cos(a) * r, randf_range(0.2, 0.55), a, randf_range(1.6, 3.2), "zombie")
+		else:
+			gore.decal(at.x, at.z, randf_range(0.7, 0.95), NAN, 1.0, "dirt")
+	if fx:
+		fx.blast(at, inside, surface)
+	if inside:
+		popup("BURST")
+	if kills >= 3:
+		popup("%d× BURST" % kills)
+	return kills
+
+
+## Blown apart from `at`: the head bursts and the limbs come off (most of them from the inside, fewer
+## the further out, `k`), and every piece is thrown away from the blast.
+func shred(rd: Ragdoll, at: Vector3, k: float, inside: bool) -> void:
+	for p: Dictionary in rd.parts:
+		if p.destroyed or p.body == null:
+			continue
+		var b: RigidBody3D = p.body
+		var dir := _away(at, b.global_position)
+		if p.joint != null:
+			if p.def.get("head", false):
+				if roll.call() < (0.7 if inside else 0.3 * k):
+					explode_part(rd, p.name, dir)
+					continue
+			elif p.def.get("limb", false) and roll.call() < (0.85 if inside else 0.5 * k):
+				sever_part(rd, p.name, dir, 0.9, "")
+		b.sleeping = false
+		# pieces land a few metres out (any faster and they're off the screen)
+		var sp := (3.0 + 3.0 * randf()) * k if inside else 0.0
+		b.linear_velocity += Vector3(dir.x * sp, (3.0 + 2.5 * randf()) * k if inside else 0.0, dir.z * sp)
+		b.angular_velocity += Gore.rand_dir() * (8.0 if inside else 5.0) * k
+		Ragdoll._cap(b)
+
+
+## Flat direction from `from` to `to` (a random one if they're on top of each other).
+static func _away(from: Vector3, to: Vector3) -> Vector3:
+	var d := Vector3(to.x - from.x, 0.0, to.z - from.z)
+	if d.length() < 1e-3:
+		var a := randf() * TAU
+		return Vector3(sin(a), 0.0, cos(a))
+	return d.normalized()
 
 
 ## Where an arrow going in at `point` along `dir` comes out the back of the part: that face goes
