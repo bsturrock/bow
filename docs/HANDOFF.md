@@ -148,6 +148,10 @@ Settled with the user (2026-12-01, on the PC):
   are the starting point, but nothing is set in stone. Quests come back later, and the story is to
   end in the crypt tomb and the UFO in the lake.
 
+**Draft design:** `docs/superpowers/specs/2026-12-01-hallowmere-map-design.md`, waiting for the
+user's review. It proposes 8 areas in a ring around a drowned bog, with walk-through buildings and
+8 paid gates. It ends with open questions for the user.
+
 Still open:
 - **Scale.** At full map size, check the flow-field nav bounds, the dark-map texture (0.25 m texels
   over the map box), the occlusion cost and the draw calls (about 1,000 for the slice alone, see
