@@ -1,0 +1,9 @@
+{
+  "name": "bowhunter-web-export",
+  "private": true,
+  "type": "module",
+  "description": "Drives the web game's slice exporter (src/exportslice.js) to refresh assets/slice",
+  "dependencies": {
+    "puppeteer-core": "^23.11.1"
+  }
+}

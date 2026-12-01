@@ -1,0 +1,145 @@
+# Handoff: 2026-12-01
+
+The Godot 4.7 port of Bowhunter (a low-poly bowhunter zombie survival game) is aimed at Steam. This
+note is for picking the work up on another machine. The web game (Three.js, repo `bowhunter`)
+stays frozen as the visual and behavioural reference. New gameplay work goes here.
+
+## Where things stand
+
+The **combat stage is complete** (spec `docs/superpowers/specs/2026-12-01-combat-design.md`):
+
+| Step | What | Commit |
+|---|---|---|
+| 1 | Hunter, aim, iso camera, HUD, arrows into the world | 63af05b … 990363c |
+| 2 | Zombies (Mixamo-baked walks/attacks), nav flow field, waves, arrow and machete combat, death | 93c3dbc, be6a793 |
+| 3 | Jolt ragdolls that stay inside walls, pins, head bursts, gore, live arm/leg loss, crawlers | 5441ec7 |
+| 4 | Explosive arrow: lodges, 0.6 s fuse, bursts from inside, 2.5 m blast, detonation flash | 5f90250, 93835f8 |
+| 5 | Walls in front of the hunter drop to 1 m; rooms he can't see into go black; trees in front thin out | b12ad5d, fb0363a |
+| 6 | Debug panel on the backtick key, perf pass | 198d6d1 |
+
+Sound effects (ElevenLabs-generated, `assets/audio/sfx`, cues in `scripts/sfx.gd`) were done by a
+second Claude session in parallel.
+
+The map is still the **Hallowmere slice**, the village-to-church part of the web map (box x −24..32,
+z −60..36), exported from the web game into `assets/slice/`. The full map hasn't been ported.
+
+## Run it
+
+- **Godot 4.7.1** (Forward+, Jolt physics). On a fresh checkout, import once:
+  `godot --headless --path . --import`
+- **Play:** `godot --path .` (the main scene is `game.tscn`).
+- **Tests:** `godot --headless --fixed-fps 60 --path . -s res://tests/run.gd [-- name_filter]`.
+  All 133 should pass. `--fixed-fps 60` is required because the physics tests await frames.
+- **Windowed demos** (each writes screenshots to `<dir>`):
+  `godot --path . --resolution 1280x800 -- --shots|--combat|--waves|--gore|--blast|--walls|--debug <dir>`
+- **Perf:** `godot --path . -- --horde-perf [zombies] [bodies]` (default 30 / 20). It prints the
+  average and worst frame, the CPU split (scripts, physics, render) and any frame over 18 ms.
+
+**Keys:**
+- WASD move, Shift sprint.
+- Left mouse shoots or swings; right mouse aims.
+- 1 / 2 / Q / mouse wheel switch weapons.
+- N calls the next wave early.
+- Backtick (`) opens the debug panel. X toggles explosive arrows, I toggles unlimited arrows.
+- R restarts after death.
+
+**Debug panel:** god mode, unlimited arrows, explosive arrows, hold waves; spawn any variant or a
+crawler; skip wave, kill all; a 10-body ragdoll test; a live perf readout.
+
+## Code map
+
+| File | Role |
+|---|---|
+| `scripts/game.gd` | Main loop, input, demos, debug panel wiring |
+| `scripts/slice.gd` | Loads the exported slice (meshes, lights, sprites, colliders), roofs, applies Occlusion |
+| `scripts/bh_mat.gd` | Shaders that reproduce the web look (Lambert, flat, fog, hemi fill); wall cut, dark map, tree fade |
+| `scripts/occlusion.gd` | Which buildings lower, which rooms are dark, which trees fade (pure logic) |
+| `scripts/world_grid.gd` | Static colliders, circle resolution, ray tests |
+| `scripts/player.gd`, `hunter_rig.gd`, `bow.gd`, `melee.gd` | The hunter |
+| `scripts/arrows.gd`, `bombs.gd` | Arrows in flight and stuck; explosive fuses |
+| `scripts/zombie.gd`, `zombie_clips.gd`, `horde.gd`, `nav.gd` | Zombies, their animation, waves, flow-field nav |
+| `scripts/combat.gd` | Hits, kills, severing, blasts, points, popups |
+| `scripts/ragdoll.gd`, `corpses.gd`, `physics_world.gd` | Jolt ragdolls and the static physics world |
+| `scripts/gore.gd`, `fx.gd` | Blood, decals, gibs; dust, smoke, embers, flashes, fireballs |
+| `scripts/hud.gd`, `debug_panel.gd`, `iso_camera.gd`, `sfx.gd` | HUD, debug panel, camera, sound |
+
+## Asset pipeline
+
+- **Slice export:**
+  - The exporter is `src/exportslice.js` in the web repo (branch `feedback-1`, latest c38cfcf).
+  - It's driven by `tools/web_export/godotref.mjs`:
+    1. Serve the web repo with `npx vite --port 5317`.
+    2. In `tools/web_export`, run `npm install`, then `node godotref.mjs`.
+  - That refreshes `assets/slice/` (slice.glb, hunter.glb, zombies.glb, meta.json) and the reference shots in `compare/web/`.
+  - Chrome path and URL can be set with the `CHROME` and `WEB_URL` environment variables.
+  - **The web repo has no git remote**, so it only exists on the Mac. Copy it over or give it a remote before re-exporting elsewhere.
+- **Zombie animation:**
+  - Raw Mixamo FBX files sit in `assets/src/mixamo/`. That folder is gitignored; **never commit or redistribute the raw FBX**.
+  - `tools/bake_zombie_clips.gd` bakes them into `assets/anims/zombie_clips.json`, which is committed. Re-baking needs the FBX files.
+- **Sounds:** ElevenLabs takes in `assets/audio/sfx/`, credits in `CREDITS.md`.
+
+## Working agreements (from the user)
+
+**Git**
+- Commit each step, and push to `origin` (`github.com/bsturrock/bow`, branch `master`) when work lands.
+- Stage files by explicit path, never `git add -A`. Untracked audio got swept into a commit once.
+- Commit messages end with the co-author line used throughout the history.
+
+**Look and camera**
+- Keep today's look (BhMat). Godot's fancier lighting may come later as an opt-in.
+- Isometric camera only: orthographic, yaw 45°, pitch 30°.
+- No see-through cut-out around the hunter. Walls only drop when they're in front of him.
+
+**Gameplay**
+- The quiver holds 30 arrows.
+
+**Sound**
+- Sounds should be visceral. No points sound.
+- Name each new sound file for the user to approve before it's downloaded or generated.
+
+## Open items
+
+- **Flicker inside buildings:** the user saw some while step 5 was being built. Hysteresis and a back-face fix went in (b12ad5d, fb0363a), but the user hasn't confirmed it's gone.
+- **Exit leak warning:** "ObjectDB instances leaked at exit" shows up now and then on quit. It was there before step 6 and doesn't affect play.
+- **GPU time unmeasured:** macOS Metal forces vsync and reports 0 GPU time.
+  - On the PC, run `godot --disable-vsync --path . -- --horde-perf 60 36` and open the debug panel to read GPU ms.
+  - CPU at 60 zombies + 36 bodies is about 4 ms a frame.
+- **Zombie vocals:** generated but parked (not wired in).
+
+## Next steps (the user's order, 2026-12-01)
+
+Quests are skipped for now. Do the **map**, then **weather and day/night**. Each gets the usual flow:
+brainstorm, spec in `docs/superpowers/specs`, plan in `docs/superpowers/plans`, build, commit per step.
+
+### 1. Map: Hallowmere in full, reworked
+
+The user's playtest feedback:
+- Hallowmere becomes **one big loop once its doors/gates are open**. Side paths and dead ends are fine.
+- The **church and crypt are roomier**. They felt cramped because of room shapes, not because of 1 m corridors.
+
+To settle with the user before designing (brainstorming had just started):
+- **Where the map is authored.**
+  - Option a: edit the web map (`src/maps/hallowmere*.js`, `src/maps/hm-kit.js`) and export the whole map through `exportslice.js`.
+  - Option b: author it natively in Godot, porting the kit's generators, and leave the web game frozen.
+  - New gameplay is supposed to go into Godot, but the whole low-poly building kit lives in JS today.
+- **Gates.** Whether paid gates (spending points to open paths) stay as they are.
+- **Quest landmarks.** Which ones stay in the layout even with quests skipped: the bell tower, mill, crypt, the Reliquary, the shrines. Quests come back later, and the story is to end in the crypt tomb and the UFO in the lake.
+- **Scale.** At full map size, check the flow-field nav bounds, the dark-map texture (0.25 m texels over the map box), the occlusion cost and the draw calls.
+
+### 2. Weather and day/night (one atmosphere project)
+
+Earlier direction from the user (web roadmap):
+- **Weather** rolls each round, with chained chances: clear, overcast, fog, rain, storm. Each has gameplay effects.
+- **Day/night:** rounds 1–3 are day, 4–6 night, changing only between rounds. The first night should make the player think "oh no, it's dark".
+- **Belt torch,** craftable:
+  - Find two or more parts (for example a broken lantern, oil, rope) in each map's starting area.
+  - The craft is obvious and simple; the torch hangs on the belt.
+  - One interaction at any fire lights it for good.
+  - It matters most in unlit places (caves, old buildings).
+- **Levers already in place:**
+  - BhMat globals (`bh_fog_*`, `bh_hemi_*`), the moon in `slice.gd`, the lantern OmniLights.
+  - The dark map. Night darkness and unseen rooms must read as different things.
+
+### Not in scope right now
+
+- Quests, story and buffs: the web game has them; they get ported later.
