@@ -1,0 +1,149 @@
+extends SceneTree
+## Bakes the Mixamo zombie clips (assets/src/mixamo — licensed source files, kept out of git) onto the
+## box zombie rig and writes assets/anims/zombie_clips.json for ZombieClips.
+##   godot --headless --path . -s res://tools/bake_zombie_clips.gd
+## Walk loops are made in place (forward travel removed, its rate kept as `speed`); attacks are cut to
+## the window around the blow, with `hit` the moment the striking hand reaches furthest forward.
+
+const SRC := "res://assets/src/mixamo/"
+const OUT := "res://assets/anims/zombie_clips.json"
+const META := "res://assets/slice/meta.json"
+const FPS := 30.0
+const LIFT := 0.02          # the box rig's soles sit this far above the ground at rest
+const CLIPS := [
+	{ "name": "walk_a", "file": "Zombie Walk.fbx", "loop": true },
+	{ "name": "walk_b", "file": "Walking.fbx", "loop": true },
+	{ "name": "walk_c", "file": "Walking (1).fbx", "loop": true },
+	{ "name": "attack_a", "file": "Zombie Attack.fbx", "loop": false, "window": [0.15, 1.65] },
+	{ "name": "attack_b", "file": "Zombie Punching.fbx", "loop": false, "window": [0.25, 2.3] },
+]
+# box part -> [bone, child bone]; the child sets the bone's rest direction
+const MAP := {
+	"head": ["Head", "HeadTop_End"],
+	"armUL": ["LeftArm", "LeftForeArm"], "armLL": ["LeftForeArm", "LeftHand"],
+	"armUR": ["RightArm", "RightForeArm"], "armLR": ["RightForeArm", "RightHand"],
+	"legUL": ["LeftUpLeg", "LeftLeg"], "legLL": ["LeftLeg", "LeftFoot"],
+	"legUR": ["RightUpLeg", "RightLeg"], "legLR": ["RightLeg", "RightFoot"],
+}
+
+var defs := {}              # part name -> meta def
+var order := PackedStringArray()
+
+
+func _initialize() -> void:
+	process_frame.connect(_run, CONNECT_ONE_SHOT)
+
+
+func _run() -> void:
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(META))
+	for d: Dictionary in meta.zombie.parts:
+		defs[d.name] = d
+		order.append(d.name)
+	var out := { "fps": FPS, "parts": Array(order), "clips": {} }
+	for c: Dictionary in CLIPS:
+		var baked := _bake(c)
+		if baked.is_empty():
+			quit(1)
+			return
+		out.clips[c.name] = baked
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT.get_base_dir()))
+	var f := FileAccess.open(OUT, FileAccess.WRITE)
+	f.store_string(JSON.stringify(out, "", false))
+	f.close()
+	print("wrote ", OUT)
+	quit(0)
+
+
+func _bake(c: Dictionary) -> Dictionary:
+	var doc := FBXDocument.new()
+	var st := FBXState.new()
+	var path := ProjectSettings.globalize_path(SRC + String(c.file))
+	if doc.append_from_file(path, st) != OK:
+		push_error("can't read " + path)
+		return {}
+	var root: Node3D = doc.generate_scene(st)
+	get_root().add_child(root)
+	var sk: Skeleton3D = root.find_children("*", "Skeleton3D", true, false)[0]
+	var ap: AnimationPlayer = root.find_children("*", "AnimationPlayer", true, false)[0]
+	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	ap.play("mixamo_com")
+	var anim := ap.get_animation("mixamo_com")
+	var xf := sk.global_transform
+	var bone := func(n: String) -> int: return sk.find_bone("mixamorig_" + n)
+	var rest_pos := func(n: String) -> Vector3: return xf * sk.get_bone_global_rest(bone.call(n)).origin
+	var rest_basis := func(n: String) -> Basis: return xf.basis * sk.get_bone_global_rest(bone.call(n)).basis
+	var pos := func(n: String) -> Vector3: return xf * sk.get_bone_global_pose(bone.call(n)).origin
+	var basis := func(n: String) -> Basis: return xf.basis * sk.get_bone_global_pose(bone.call(n)).basis
+
+	# source leg (hip socket to sole) against the box rig's 0.93 m
+	var src_leg: float = (rest_pos.call("LeftUpLeg") - rest_pos.call("LeftLeg")).length() \
+		+ (rest_pos.call("LeftLeg") - rest_pos.call("LeftFoot")).length() + (rest_pos.call("LeftFoot") as Vector3).y
+	var thigh := -float(defs.legLL.joint[1])
+	var shin := -(float(defs.legLL.offset[1]) - float(defs.legLL.size[1]) * 0.5)
+	var scale := (thigh + shin) / src_leg
+	var fixes := {}
+	for p: String in MAP:
+		var dir := Vector3.UP if p == "head" else Vector3.DOWN
+		fixes[p] = Retarget.fix(dir, rest_pos.call(MAP[p][1]) - rest_pos.call(MAP[p][0]))
+	var sockets := {}
+	for p in ["legUL", "legUR"]:
+		var j: Array = defs[p].joint
+		sockets[p] = Vector3(j[0], j[1], j[2])
+
+	var loop: bool = c.loop
+	var t0 := 0.0
+	var t1 := anim.length
+	if not loop:
+		t0 = float(c.window[0])
+		t1 = float(c.window[1])
+	var n := int(round((t1 - t0) * FPS))
+	if not loop:
+		n += 1
+	var times: Array[float] = []
+	for i in n:
+		times.append(t0 + (t1 - t0) * i / (n if loop else n - 1))
+	ap.seek(t0, true)
+	var hips0: Vector3 = pos.call("Hips")
+	ap.seek(t1, true)
+	var hips1: Vector3 = pos.call("Hips")
+
+	var frames: Array = []
+	var reach := -INF
+	var hit := -1.0
+	var hip_y := Vector2(INF, -INF)
+	for t in times:
+		ap.seek(t, true)
+		var hips: Vector3 = pos.call("Hips")
+		var torso := Retarget.torso(hips, pos.call("Neck"), pos.call("LeftArm") - pos.call("RightArm"),
+			pos.call("LeftUpLeg") - pos.call("RightUpLeg"))
+		var world := { "torso": torso }
+		for p: String in MAP:
+			world[p] = Retarget.follow(basis.call(MAP[p][0]), rest_basis.call(MAP[p][0]), fixes[p])
+		var y := Retarget.hip_height(torso, [
+			[sockets.legUL, world.legUL, world.legLL], [sockets.legUR, world.legUR, world.legLR]], thigh, shin, LIFT)
+		hip_y = Vector2(minf(hip_y.x, y), maxf(hip_y.y, y))
+		# hips sway about the line of travel (loops) or move from where the window starts (attacks)
+		var k := (t - t0) / (t1 - t0)
+		var base := hips0.lerp(hips1, k) if loop else hips0
+		var off := (hips - base) * scale
+		for p in order:
+			var parent: String = defs[p].parent
+			var q := Retarget.local(world[parent] if parent != "" else Basis(), world[p])
+			frames.append_array([_r(q.x), _r(q.y), _r(q.z), _r(q.w)])
+		frames.append_array([_r(off.x), _r(y), _r(off.z)])
+		if not loop:
+			var front := maxf((pos.call("LeftHand") as Vector3).z, (pos.call("RightHand") as Vector3).z) - hips0.z
+			if front > reach:
+				reach = front
+				hit = t - t0
+	var speed := 0.0
+	if loop:
+		speed = Vector2(hips1.x - hips0.x, hips1.z - hips0.z).length() * scale / (t1 - t0)
+	print("%-9s %-20s frames %3d  len %.2f s  speed %.2f m/s  hit %.2f  hip y %.2f..%.2f  scale %.3f" % [
+		c.name, c.file, n, t1 - t0, speed, hit, hip_y.x, hip_y.y, scale])
+	root.queue_free()
+	return { "loop": loop, "length": _r(t1 - t0), "speed": _r(speed), "hit": _r(hit), "frames": frames }
+
+
+func _r(v: float) -> float:
+	return snappedf(v, 0.0001)

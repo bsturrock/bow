@@ -43,18 +43,18 @@ and sinks.
 
 ### Task 1: Export zombies, spawns; clean slice
 
-- [ ] `exportslice.js`: build 8 zombies with `new Zombie(game, 0, 0, false, 'walker')`, reset scale to 1 and pose to rest, name root `Z<k>`, pivots/meshes `P_`/`M_`, export as one `zombies.glb` (materials as `BH<n>`). `meta.zombie = { parts: ZOMBIE.parts (name, parent, joint, size, offset, mass, cone, twist, head, vital, limb, arm, leg), leg: 0.93, radius: 0.36 }`. `meta.spawns = [[x, z], …]` for every unlocked zone's spawn inside BOX. `meta.box` already there.
-- [ ] `godotref.mjs`: stop spawning the three frozen zombies (their meshes went into slice.glb).
-- [ ] Godot `Slice`: `grid.bounds` = meta.box. Re-export, check `zombies.glb` loads with 8 roots and 10 pivots each.
-- [ ] Commit web + Godot.
+- [x] `exportslice.js`: build 8 zombies with `new Zombie(game, 0, 0, false, 'walker')`, reset scale to 1 and pose to rest, name root `Z<k>`, pivots/meshes `P_`/`M_`, export as one `zombies.glb` (materials as `BH<n>`). `meta.zombie = { parts: ZOMBIE.parts (name, parent, joint, size, offset, mass, cone, twist, head, vital, limb, arm, leg), leg: 0.93, radius: 0.36 }`. `meta.spawns = [[x, z], …]` for every unlocked zone's spawn inside BOX. `meta.box` already there.
+- [x] `godotref.mjs`: stop spawning the three frozen zombies (their meshes went into slice.glb).
+- [x] Godot `Slice`: `grid.bounds` = meta.box. Re-export, check `zombies.glb` loads with 8 roots and 10 pivots each.
+- [x] Commit web + Godot.
 
 ### Task 2: Mixamo clips onto the box rig
 
-**Interfaces:** `Retarget.limb(parent_basis: Basis, a: Vector3, b: Vector3, c: Vector3, bend_forward: bool, prev_twist: float) -> Array` → `[upper_local: Quaternion, lower_local: Quaternion, twist: float]` (upper part points −Y at rest, elbow bends forward (−x), knee backward (+x)); `Retarget.torso(hips, neck, l_shoulder, r_shoulder) -> Basis`; `ZombieClips.load(path)`, `clips.sample(name: String, t: float, stride: float) -> Dictionary` (`{ parts: {name: Quaternion}, drop: float }`), `clips.info(name) -> { length, speed (m/s at leg 0.93), loop, hit (s, attacks) }`.
+**Interfaces:** `Retarget.fix(part_dir, bone_rest_dir) -> Basis`, `Retarget.follow(bone_pose, bone_rest, fix) -> Basis` (part follows its bone's rotation away from the T-pose rest), `Retarget.torso(hips, neck, shoulder_line, hip_line) -> Basis`, `Retarget.local(parent_world, world) -> Quaternion`, `Retarget.hip_height(torso_world, legs, thigh, shin, lift) -> float`; `ZombieClips.load_file(path)`, `clips.sample(name, t, stride) -> { q: Array[Quaternion] (parts order), hip: Vector3 }`, `clips.info(name) -> { length, speed (m/s at scale 1), loop, hit (s from window start, attacks) }`.
 
-- [ ] Tests: a synthetic straight-down limb gives identity; a limb pointing forward gives upper ≈ Rx(−π/2); an elbow bent 90° forward gives lower ≈ Rx(−π/2) with twist 0; knee bent backward gives lower ≈ Rx(+π/2); torso basis from a leaning skeleton.
-- [ ] Bake: for each FBX in `assets/src/mixamo`, sample the skeleton at 30 fps (bone global poses), hips xz removed (in place), hip height → `drop` scaled to leg 0.93, root speed from the hips' z drift, attacks' `hit` = frame of fastest hand. Names: `walk_a` (Zombie Walk), `walk_b` (Walking), `walk_c` (Walking (1)), `attack_a` (Zombie Attack), `attack_b` (Zombie Punching).
-- [ ] Visual: windowed `--clips <dir>` mode on `look.tscn` renders a zombie playing each clip at 6 phases; check the sheet.
+- [x] Tests: rest pose gives the fix; T-pose arm swung forward points +z palm down; torso upright = identity, lean = +x rotation, twist blends hips; local under parent; hip height from straight / bent legs; sampler interpolates, wraps, clamps, stride widens leg swing.
+- [x] Bake: for each FBX in `assets/src/mixamo`, sample the skeleton at 30 fps (bone global poses), hips xz removed (in place), hip height → `drop` scaled to leg 0.93, root speed from the hips' z drift, attacks' `hit` = frame of fastest hand. Names: `walk_a` (Zombie Walk), `walk_b` (Walking), `walk_c` (Walking (1)), `attack_a` (Zombie Attack), `attack_b` (Zombie Punching).
+- [x] Visual: `tools/clip_view.gd` (windowed) renders a zombie playing each clip at 6 phases; check the sheet.
 - [ ] Commit (`assets/anims/zombie_clips.json`, tools, scripts, tests; `.gitignore` gets `assets/src/`).
 
 ### Task 3: Nav and steering

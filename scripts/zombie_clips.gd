@@ -1,0 +1,115 @@
+class_name ZombieClips
+extends RefCounted
+## Mixamo zombie clips baked onto the box rig (tools/bake_zombie_clips.gd writes
+## assets/anims/zombie_clips.json): per frame a local rotation for every part and the hip pivot's
+## position (rig units at scale 1). Loops cover [0, length); one-shots run 0..length (a window cut
+## out of the source clip) with `hit` the moment the blow lands.
+
+const PATH := "res://assets/anims/zombie_clips.json"
+const LEGS := ["legUL", "legLL", "legUR", "legLR"]
+
+var fps := 30.0
+var parts := PackedStringArray()
+var clips := {}                 # name -> { loop, length, speed, hit, n, data: PackedFloat32Array, mean: Array }
+var _width := 0                 # floats per frame: 4 per part + hip xyz
+var _legs := PackedInt32Array()
+
+
+static func load_file(path := PATH) -> ZombieClips:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not data is Dictionary:
+		push_error("ZombieClips: can't read " + path)
+		return ZombieClips.new()
+	return from_data(data)
+
+
+static func from_data(data: Dictionary) -> ZombieClips:
+	var c := ZombieClips.new()
+	c.fps = float(data.get("fps", 30.0))
+	c.parts = PackedStringArray(data.parts)
+	c._width = c.parts.size() * 4 + 3
+	for l in LEGS:
+		var i := c.parts.find(l)
+		if i >= 0:
+			c._legs.append(i)
+	for name: String in data.clips:
+		var src: Dictionary = data.clips[name]
+		var flat := PackedFloat32Array(src.frames)
+		var n := flat.size() / c._width
+		# each part's average rotation: the centre that `stride` swings the legs about
+		var mean: Array = []
+		for p in c.parts.size():
+			var acc := Vector4.ZERO
+			var first := Vector4.ZERO
+			for f in n:
+				var o := f * c._width + p * 4
+				var q := Vector4(flat[o], flat[o + 1], flat[o + 2], flat[o + 3])
+				if f == 0:
+					first = q
+				acc += q if q.dot(first) >= 0.0 else -q
+			acc = acc.normalized()
+			mean.append(Quaternion(acc.x, acc.y, acc.z, acc.w))
+		c.clips[name] = {
+			"loop": bool(src.loop), "length": float(src.length), "speed": float(src.get("speed", 0.0)),
+			"hit": float(src.get("hit", -1.0)), "n": n, "data": flat, "mean": mean,
+		}
+	return c
+
+
+func has(name: String) -> bool:
+	return clips.has(name)
+
+
+func index(part: String) -> int:
+	return parts.find(part)
+
+
+## { length (s), speed (m/s at scale 1, rate 1), loop, hit (s from the start, -1 for loops) }
+func info(name: String) -> Dictionary:
+	var c: Dictionary = clips[name]
+	return { "length": c.length, "speed": c.speed, "loop": c.loop, "hit": c.hit }
+
+
+## Pose at clip time t (loops wrap, one-shots clamp): { q: Array[Quaternion] in `parts` order,
+## hip: Vector3 }. `stride` > 1 swings the legs wider about their average pose, so a clip covers
+## more ground per cycle without playing faster.
+func sample(name: String, t: float, stride := 1.0) -> Dictionary:
+	var c: Dictionary = clips[name]
+	var n: int = c.n
+	var len_: float = c.length
+	var i0: int
+	var i1: int
+	var k: float
+	if c.loop:
+		var f := fposmod(t, len_) / len_ * n
+		i0 = mini(int(f), n - 1)
+		i1 = (i0 + 1) % n
+		k = f - i0
+	else:
+		var f := clampf(t, 0.0, len_) / len_ * (n - 1)
+		i0 = mini(int(f), n - 1)
+		i1 = mini(i0 + 1, n - 1)
+		k = f - i0
+	var d: PackedFloat32Array = c.data
+	var a := i0 * _width
+	var b := i1 * _width
+	var q: Array[Quaternion] = []
+	q.resize(parts.size())
+	for p in parts.size():
+		var o := p * 4
+		var qa := Quaternion(d[a + o], d[a + o + 1], d[a + o + 2], d[a + o + 3])
+		var qb := Quaternion(d[b + o], d[b + o + 1], d[b + o + 2], d[b + o + 3])
+		q[p] = qa.slerp(qb, k)
+	if stride != 1.0:
+		var mean: Array = c.mean
+		for p in _legs:
+			var m: Quaternion = mean[p]
+			var off := m.inverse() * q[p]
+			if off.w < 0.0:
+				off = -off
+			var ang := off.get_angle()
+			if ang > 1e-5:
+				q[p] = m * Quaternion(off.get_axis(), ang * stride)
+	var h := parts.size() * 4
+	var hip := Vector3(d[a + h], d[a + h + 1], d[a + h + 2]).lerp(Vector3(d[b + h], d[b + h + 1], d[b + h + 2]), k)
+	return { "q": q, "hip": hip }
