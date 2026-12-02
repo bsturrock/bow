@@ -84,8 +84,11 @@ const CUES := {
 	"key_unlock": { "files": ["doors/key_unlock_01"], "db": 0.0 },
 	"door_open": { "files": ["doors/open_01"], "db": -1.0 },
 	# the workbench: a rank bought (the user's take, "Three heavy, percuss…" #3: four heavy strikes, 2 s;
-	# trimmed and peak-normalised by tools/sfx/tidy_takes.gd, RMS -27 dB like the doors)
-	"upgrade": { "files": ["workbench/upgrade_01"], "db": 0.0 },
+	# trimmed and peak-normalised by tools/sfx/tidy_takes.gd, RMS -27 dB like the doors), with the user's
+	# chime on the first strike ("stylized upgrade chi…" #4, 0.6 s). The chime is a note, so it keeps its
+	# pitch; 3 dB down, as it's denser than the strikes (RMS -21)
+	"upgrade": { "files": ["workbench/upgrade_01"], "db": 0.0, "with": "upgrade_chime" },
+	"upgrade_chime": { "files": ["workbench/upgrade_chime_01"], "db": -3.0, "jitter": 0.0 },
 }
 const MERGE_T := 0.06           # the same impact again this soon and this close is one sound (a volley's
 const MERGE_R := 3.0            # three arrows landing together would flam, like an echo)
@@ -102,6 +105,7 @@ const SPACES := {
 ## The four-layer explosion, for the debug panel's 4-layer blast.
 const LAYERED_BLASTS := { "blast": "blast_layers", "blast_ground": "blast_ground_layers" }
 const POOL := 24
+const PITCH_JITTER := 0.07      # each play a little higher or lower; a cue's "jitter" overrides (0: a note)
 const BLAST_BUS := "Blast"      # cues with "bus": "Blast" play through a high shelf
 const BLAST_SHELF_HZ := 4500.0  # some top end off the blasts (user: "take some high end off"); -9 dB from
 const BLAST_SHELF_DB := -4.0    # 2.5 kHz was too much: muffled, far away
@@ -238,7 +242,8 @@ func play(cue: String, at: Vector3, db := 0.0, parent: Node3D = null) -> AudioSt
 		bus = space.capitalize() if bus == "Master" else bus + space.capitalize()
 	p.bus = bus
 	p.stream = list[i]
-	p.pitch_scale = float(c.get("pitch", 1.0)) * randf_range(0.93, 1.07)
+	var jitter := float(c.get("jitter", PITCH_JITTER))
+	p.pitch_scale = float(c.get("pitch", 1.0)) * randf_range(1.0 - jitter, 1.0 + jitter)
 	p.volume_db = float(c.get("db", 0.0)) + db - minf(FALLOFF_MAX, focus.distance_to(at) * FALLOFF_DB * float(c.get("falloff", 1.0)))
 	p.play()
 	return p

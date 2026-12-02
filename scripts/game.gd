@@ -629,8 +629,9 @@ func _bench_upgrade(key: String) -> void:
 	_upgrade_strikes()
 
 
-## A rank bought: the upgrade's strikes. Ranks bought in a row start them over rather than pile them up
-## (they run 2 s); the pool player is only stopped while it's still playing them.
+## A rank bought: the upgrade's strikes and its chime. Ranks bought in a row start the strikes over rather
+## than pile them up (they run 2 s), and chime once each; the pool player is only stopped while it's still
+## playing the strikes.
 func _upgrade_strikes() -> void:
 	var p := _upgrade_sound
 	if p and is_instance_valid(p) and p.playing and p.stream in sfx.streams.get("upgrade", []):
