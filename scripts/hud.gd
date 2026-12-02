@@ -12,6 +12,10 @@ const SKY_DAY := Color("#5f8fbf")
 const SKY_DUSK := Color("#b8643c")
 const SKY_NIGHT := Color("#141b30")
 const MOON := Color("#e8ecf4")
+const BENCH_PIC := 116.0        # the workbench panel's picture of the weapon, px square
+const BENCH_ROW0 := 160.0       # its first stat row's text line, from the panel's top
+## a weapon's level as a colour (user): white at 1, green at 10, blue at 20, magenta at 30
+const LEVEL_COLORS := [[1, Color("#f1ead8")], [10, Color("#6fd36b")], [20, Color("#5aa8ff")], [30, Color("#e05ae0")]]
 const STARS := [Vector2(-0.62, -0.3), Vector2(-0.3, -0.72), Vector2(0.05, -0.42), Vector2(0.38, -0.78),
 	Vector2(0.66, -0.36), Vector2(-0.12, -0.16), Vector2(0.3, -0.14)]   # on the dome, x its radius
 const VIGNETTE := """
@@ -67,6 +71,9 @@ var prompt := ""                # E and what it does here (a gate and its cost)
 var dial := 0.0                 # where the sun/moon wheel should stand (Daylight.wheel), eased into _dial
 var sky_t := 1.0                # the light (Daylight.t): 1 day, 0 night
 var phase := ""                 # DAY, DUSK, NIGHT or DAWN, under the dial
+var bench := {}                 # the workbench's panel while it's open (Game._bench_panel), {} shut
+var _weapon_vp: SubViewport     # the panel's picture of the weapon (set_weapon_model)
+var _weapon_spin: Node3D
 var _dial := 0.0
 var prompt_ok := true           # the points cover it
 var subtitle := ""              # what's being said now (Dialogue.sub), bottom centre
@@ -164,6 +171,9 @@ func update(dt: float, player: Player, cam: Camera3D, aim_point: Vector3, mouse_
 		_sub_who = subtitle_who
 	_sub_a = move_toward(_sub_a, 1.0 if subtitle != "" else 0.0, dt * 6.0)
 	_dial += wrapf(dial - _dial, -PI, PI) * minf(1.0, dt * 2.5)
+	if _weapon_vp:
+		_weapon_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if not bench.is_empty() else SubViewport.UPDATE_DISABLED
+		_weapon_spin.rotate_y(dt * 0.9)
 	flash_mat.set_shader_parameter("amount", 1.0 if flash_t < 0.14 else clampf(1.0 - (flash_t - 0.14) / 0.25, 0.0, 1.0))
 	if not pl.alive:
 		dead_t = 0.0 if dead_t < 0.0 else dead_t + dt
@@ -199,6 +209,8 @@ func _text(pos: Vector2, text: String, size: int, color: Color, bold := false, a
 	if align == HORIZONTAL_ALIGNMENT_CENTER:
 		w = f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		pos.x -= w * 0.5
+	elif align == HORIZONTAL_ALIGNMENT_RIGHT:
+		pos.x -= f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	if outline > 0:
 		canvas.draw_string_outline(f, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, outline, Color(0, 0, 0, color.a))
 	else:
@@ -265,6 +277,8 @@ func _draw_hud() -> void:
 		c.draw_string(font_sub, sp + Vector2(0, 1), wave_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0, 0, 0, 0.8))
 		c.draw_string(font_sub, sp, wave_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(INK, 0.75))
 	_draw_dial(vs0)
+	if not bench.is_empty():
+		_draw_bench(vs0)
 	# weapon slots, bottom left
 	for i in slots.size():
 		var r := Rect2(16 + i * 92, vs0.y - 38 - 26, 86, 26)
@@ -296,7 +310,7 @@ func _draw_hud() -> void:
 	if dead_t >= 1.6:
 		_draw_dead(vs)
 		return
-	if pl.alive:
+	if pl.alive and bench.is_empty():   # at the workbench the mouse is a pointer
 		_draw_cross()
 
 
@@ -335,6 +349,140 @@ func _draw_dial(vs: Vector2) -> void:
 		var tp := Vector2(o.x - w * 0.5, o.y + 15.0)
 		c.draw_string(font_sub, tp + Vector2(0, 1), phase, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0, 0, 0, 0.8))
 		c.draw_string(font_sub, tp, phase, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(INK, 0.75))
+
+
+## The workbench's panel, right of centre: the weapon's picture, its name and level (coloured by the level:
+## LEVEL_COLORS), what the next upgrade costs against his points, and each stat with its key, its ranks as
+## pips and what the next rank does. The mouse picks a row (bench_row_at); hovering one lights it.
+func _draw_bench(vs: Vector2) -> void:
+	var c := canvas
+	var box := _bench_box(vs)
+	var o := box.position
+	var w := box.size.x
+	var rows: Array = bench.get("rows", [])
+	var bow: bool = bench.weapon == "bow"
+	var hover := bench_row_at(mouse)
+	c.draw_rect(box, Color(0.06, 0.05, 0.04, 0.88))
+	c.draw_rect(box, Color(GOLD, 0.5), false, 1.0)
+	# the picture: the weapon turning, in a frame
+	var pic := Rect2(o + Vector2(14, 14), Vector2(BENCH_PIC, BENCH_PIC))
+	c.draw_rect(pic, Color(0, 0, 0, 0.35))
+	c.draw_rect(pic, Color(INK, 0.15), false, 1.0)
+	if bow and _weapon_vp:
+		c.draw_texture_rect(_weapon_vp.get_texture(), pic, false)
+	# its name and level, coloured by the level
+	var lv := int(bench.get("level", 0))
+	var col := level_color(lv)
+	var tx := pic.end.x + 16.0
+	c.draw_string(font_sub, Vector2(o.x + w - 16 - font_sub.get_string_size("WORKBENCH", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x, o.y + 26),
+		"WORKBENCH", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(GOLD, 0.8))
+	_text(Vector2(tx, o.y + 50), String(bench.get("name", "")).to_upper(), 24, col, true)
+	if not bow:
+		_text(Vector2(tx, o.y + 84), "Can't be upgraded yet.", 15, Color(INK, 0.8))
+		return
+	_text(Vector2(tx, o.y + 80), "LEVEL %d" % lv, 17, col, true)
+	_text(Vector2(tx + font_bold.get_string_size("LEVEL %d" % lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 8, o.y + 80),
+		"/ %d" % int(bench.max), 13, Color(INK, 0.45))
+	var cost := int(bench.cost)
+	var can := cost > 0 and int(bench.points) >= cost
+	var price := "MAXED OUT" if cost == 0 else "NEXT UPGRADE   %d" % cost
+	_text(Vector2(tx, o.y + 114), price, 14, GOLD if can or cost == 0 else Color("#c96a4a"), true)
+	_text(Vector2(o.x + w - 16, o.y + 114), "POINTS   %d" % int(bench.points), 13, Color(INK, 0.7), false, HORIZONTAL_ALIGNMENT_RIGHT)
+	for i in rows.size():
+		var r: Dictionary = rows[i]
+		var y := o.y + BENCH_ROW0 + i * 34.0
+		var maxed := int(r.rank) >= Bow.MAX_RANK
+		if i == hover and not maxed:
+			c.draw_rect(_bench_row(box, i), Color(GOLD, 0.12))
+			c.draw_rect(_bench_row(box, i), Color(GOLD, 0.5), false, 1.0)
+		c.draw_rect(Rect2(o.x + 14, y - 15, 22, 20), Color(INK, 0.12 if maxed else 0.22))
+		_text(Vector2(o.x + 25, y), str(i + 1), 13, Color(INK, 0.5 if maxed else 1.0), true, HORIZONTAL_ALIGNMENT_CENTER)
+		_text(Vector2(o.x + 46, y), String(r.name).to_upper(), 14, Color(INK, 0.6 if maxed else 1.0), true)
+		for k in Bow.MAX_RANK:
+			c.draw_rect(Rect2(o.x + 166 + k * 13, y - 11, 9, 9), GOLD if k < int(r.rank) else Color(INK, 0.18))
+		_text(Vector2(o.x + 258, y), String(r.desc), 11, Color(INK, 0.45 if maxed else 0.75))
+
+
+## A weapon's level as a colour (user): white at level 1, green at 10, blue at 20, magenta at 30 (gold is
+## kept for the powers, later).
+static func level_color(lv: int) -> Color:
+	for i in range(LEVEL_COLORS.size() - 1):
+		var a: Array = LEVEL_COLORS[i]
+		var b: Array = LEVEL_COLORS[i + 1]
+		if lv <= int(b[0]):
+			return (a[1] as Color).lerp(b[1] as Color, clampf(float(lv - int(a[0])) / float(int(b[0]) - int(a[0])), 0.0, 1.0))
+	return LEVEL_COLORS.back()[1]
+
+
+## Where the workbench's panel sits: right of centre, its header and its rows.
+func _bench_box(vs: Vector2) -> Rect2:
+	var bow: bool = bench.get("weapon", "") == "bow"
+	var h := BENCH_ROW0 + ((bench.get("rows", []) as Array).size() * 34.0 - 10.0 if bow else -40.0)
+	var w := 490.0
+	return Rect2(vs.x - w - 24.0, vs.y * 0.5 - h * 0.5, w, h)
+
+
+## Row i's band in the panel (its text sits on y = BENCH_ROW0 + 34 i).
+static func _bench_row(box: Rect2, i: int) -> Rect2:
+	return Rect2(box.position.x + 8, box.position.y + BENCH_ROW0 + i * 34.0 - 22.0, box.size.x - 16, 30)
+
+
+## The stat row under a screen point while the workbench's panel is open, -1 if none.
+func bench_row_at(p: Vector2) -> int:
+	if bench.is_empty() or bench.get("weapon", "") != "bow":
+		return -1
+	var box := _bench_box(canvas.size)
+	for i in (bench.get("rows", []) as Array).size():
+		if _bench_row(box, i).has_point(p):
+			return i
+	return -1
+
+
+## The picture of the weapon for the workbench's panel: a copy of the bow (Game hands its node over)
+## turning in a little world of its own, lit by its own two lights with plain materials, so fog, night,
+## the dark map and the cone's dim never touch it. Rendered only while the panel is open.
+func set_weapon_model(src: Node3D) -> void:
+	if src == null:
+		return
+	_weapon_vp = SubViewport.new()
+	_weapon_vp.size = Vector2i(int(BENCH_PIC) * 2, int(BENCH_PIC) * 2)
+	_weapon_vp.transparent_bg = true
+	_weapon_vp.own_world_3d = true
+	_weapon_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_weapon_vp)
+	_weapon_spin = Node3D.new()
+	_weapon_vp.add_child(_weapon_spin)
+	var copy := src.duplicate() as Node3D
+	copy.transform = Transform3D.IDENTITY
+	_weapon_spin.add_child(copy)
+	var box := AABB()
+	var first := true
+	for mi: MeshInstance3D in copy.find_children("*", "MeshInstance3D", true, false):
+		var m := StandardMaterial3D.new()
+		var was := mi.material_override
+		if was is ShaderMaterial:
+			m.albedo_color = (was as ShaderMaterial).get_shader_parameter("albedo")
+		elif was is StandardMaterial3D:
+			m.albedo_color = (was as StandardMaterial3D).albedo_color
+		m.vertex_color_use_as_albedo = true
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if mi.mesh == null:
+			continue
+		var b := copy.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	copy.position = -box.get_center()
+	var cam := Camera3D.new()
+	cam.fov = 30.0
+	var reach := maxf(box.size.x, maxf(box.size.y, box.size.z))
+	cam.position = Vector3(0, 0, reach * 0.5 / tan(deg_to_rad(15.0)) * 1.15)
+	_weapon_vp.add_child(cam)
+	for l: Array in [[Vector3(-0.6, -0.8, 0.0), 1.3], [Vector3(0.8, 0.3, 0.0), 0.45]]:
+		var light := DirectionalLight3D.new()
+		light.rotation = l[0]
+		light.light_energy = l[1]
+		_weapon_vp.add_child(light)
 
 
 ## A disc of `r` at `p`, cut off at the horizon `h` (screen y): only what's above it shows.

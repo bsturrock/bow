@@ -4,33 +4,47 @@ extends RefCounted
 ## and perks. It is always rebuilt from scratch (base, then bench tiers, then perks) so everything
 ## stacks predictably, and rebuilt in place, so whoever holds the Dictionary sees the change.
 
-## The tool bench: each tier sets its stats outright, in order (web LINES).
-const LINES := {
-	"broadheads": { "name": "Broadheads", "stat": "Damage", "tiers": [
-		{ "cost": 750, "set": { "dmg": 60.0 } },
-		{ "cost": 1750, "set": { "dmg": 80.0 } },
-		{ "cost": 3500, "set": { "dmg": 110.0 } },
-		{ "cost": 6000, "set": { "dmg": 150.0 } },
+## The workbench in the smithy (user, 2026-12-02): each upgrade buys one rank of one stat, six ranks each,
+## so a bow is level 0 to 30 (MAX_LEVEL); each rank sets its stats outright. The price goes by the bow's
+## level, not the stat (COST_FIRST, then COST_STEP more each time), so every route to 30 costs the same
+## and the choice is the order. Steady growth: the perks (powers) are the big spikes (user).
+##   Damage: +15 a rank, 45 -> 135 (zombie health is +25 a wave to wave 10).
+##   Velocity: speed and impact together; impact passes limb-severing (0.8) at rank 5, pinning (0.85) at 6.
+##   Accuracy and shoot speed: each rank cuts by the same share (about 11% off the reload), so they ease
+##   toward a sensible floor (the old bench's last tiers) instead of running away.
+##   Quiver: +10 arrows a rank, 50 -> 110, and a wider pickup.
+const NAME := "Longbow"         # what the workbench calls it (user)
+const MAX_RANK := 6
+const MAX_LEVEL := 30
+const COST_FIRST := 500         # user: "500 to start", and more each time
+const COST_STEP := 250
+const STATS := {
+	"damage": { "name": "Damage", "ranks": [
+		{ "set": { "dmg": 60.0 } }, { "set": { "dmg": 75.0 } }, { "set": { "dmg": 90.0 } },
+		{ "set": { "dmg": 105.0 } }, { "set": { "dmg": 120.0 } }, { "set": { "dmg": 135.0 } },
 	] },
-	"drawweight": { "name": "Heavy Limbs", "stat": "Arrow velocity", "tiers": [
-		{ "cost": 1000, "set": { "speed": 72.0, "power": 0.66 }, "desc": "Faster arrows, harder hits" },
-		{ "cost": 2250, "set": { "speed": 88.0, "power": 0.8 }, "desc": "Faster still; arrows start taking limbs" },
-		{ "cost": 4500, "set": { "speed": 110.0, "power": 0.9 }, "desc": "Near-flat flight; arrows pin bodies" },
+	"velocity": { "name": "Velocity", "ranks": [
+		{ "set": { "speed": 66.0, "power": 0.61 } }, { "set": { "speed": 74.0, "power": 0.67 } },
+		{ "set": { "speed": 82.0, "power": 0.73 } }, { "set": { "speed": 90.0, "power": 0.79 } },
+		{ "set": { "speed": 100.0, "power": 0.85 }, "note": "takes limbs" },
+		{ "set": { "speed": 110.0, "power": 0.9 }, "note": "pins bodies" },
 	] },
-	"quickdraw": { "name": "Quick Draw", "stat": "Reload", "tiers": [
-		{ "cost": 1000, "set": { "cooldown": 0.72 } },
-		{ "cost": 2250, "set": { "cooldown": 0.58 } },
-		{ "cost": 4500, "set": { "cooldown": 0.44 } },
+	"accuracy": { "name": "Accuracy", "ranks": [
+		{ "set": { "hipSpread": 0.0615, "aimSpread": 0.0114, "aimTime": 0.89 } },
+		{ "set": { "hipSpread": 0.054, "aimSpread": 0.0092, "aimTime": 0.79 } },
+		{ "set": { "hipSpread": 0.0474, "aimSpread": 0.0075, "aimTime": 0.71 } },
+		{ "set": { "hipSpread": 0.0416, "aimSpread": 0.0061, "aimTime": 0.63 } },
+		{ "set": { "hipSpread": 0.0365, "aimSpread": 0.0049, "aimTime": 0.56 } },
+		{ "set": { "hipSpread": 0.032, "aimSpread": 0.004, "aimTime": 0.5 } },
 	] },
-	"steady": { "name": "Steady Hands", "stat": "Accuracy", "tiers": [
-		{ "cost": 1000, "set": { "hipSpread": 0.055, "aimSpread": 0.01, "aimTime": 0.8 }, "desc": "Tighter spread, aim settles in 0.8s" },
-		{ "cost": 2250, "set": { "hipSpread": 0.043, "aimSpread": 0.007, "aimTime": 0.65 }, "desc": "Tighter again, aim in 0.65s" },
-		{ "cost": 4500, "set": { "hipSpread": 0.032, "aimSpread": 0.004, "aimTime": 0.5 }, "desc": "Dead steady, aim in 0.5s" },
+	"quiver": { "name": "Quiver", "ranks": [
+		{ "set": { "quiver": 60, "pickup": 1.9 } }, { "set": { "quiver": 70, "pickup": 2.1 } },
+		{ "set": { "quiver": 80, "pickup": 2.35 } }, { "set": { "quiver": 90, "pickup": 2.6 } },
+		{ "set": { "quiver": 100, "pickup": 2.9 } }, { "set": { "quiver": 110, "pickup": 3.2 } },
 	] },
-	# the web's 20 -> 30 -> 45, from our 50 (the user's quiver): half as much again, then about that again
-	"quiver": { "name": "Deep Quiver", "stat": "Capacity", "tiers": [
-		{ "cost": 1000, "set": { "quiver": 75, "pickup": 2.4 } },
-		{ "cost": 2500, "set": { "quiver": 110, "pickup": 3.2 } },
+	"speed": { "name": "Shoot speed", "ranks": [
+		{ "set": { "cooldown": 0.8 } }, { "set": { "cooldown": 0.71 } }, { "set": { "cooldown": 0.63 } },
+		{ "set": { "cooldown": 0.56 } }, { "set": { "cooldown": 0.495 } }, { "set": { "cooldown": 0.44 } },
 	] },
 }
 
@@ -76,18 +90,18 @@ static func create() -> Dictionary:
 		"burn": false,      # hits set zombies alight
 		"chill": false,     # hits chill, three freeze
 		"perks": [],        # perk ids, in the order they were granted
-		"tiers": {},        # bench line -> tiers bought
+		"ranks": {},        # workbench stat -> ranks bought
 	}
 
 
-## Base, bench tiers, perks: in place, so the player's Dictionary is the rebuilt bow.
+## Base, workbench ranks, perks: in place, so the player's Dictionary is the rebuilt bow.
 static func rebuild(b: Dictionary) -> void:
 	var fresh := create()
-	fresh.tiers = b.get("tiers", {})
+	fresh.ranks = b.get("ranks", {})
 	fresh.perks = b.get("perks", [])
-	for key: String in fresh.tiers:
-		for i in int(fresh.tiers[key]):
-			_apply(fresh, LINES[key].tiers[i])
+	for key: String in fresh.ranks:
+		for i in int(fresh.ranks[key]):
+			_apply(fresh, STATS[key].ranks[i])
 	for id: String in fresh.perks:
 		_apply(fresh, PERKS[id])
 	b.merge(fresh, true)
@@ -105,45 +119,61 @@ static func _apply(b: Dictionary, mod: Dictionary) -> void:
 		b[k] = maxi(int(b[k]), int(lo[k]))
 
 
-static func tier_of(b: Dictionary, key: String) -> int:
-	return int(b.get("tiers", {}).get(key, 0))
+static func rank_of(b: Dictionary, key: String) -> int:
+	return int(b.get("ranks", {}).get(key, 0))
 
 
-## The next tier of a bench line, {} once it's maxed.
-static func next_tier(b: Dictionary, key: String) -> Dictionary:
-	var tiers: Array = LINES[key].tiers
-	var n := tier_of(b, key)
-	return tiers[n] if n < tiers.size() else {}
+## The bow's level: every rank it has, 0 to MAX_LEVEL.
+static func level(b: Dictionary) -> int:
+	var n := 0
+	for key: String in b.get("ranks", {}):
+		n += int(b.ranks[key])
+	return n
 
 
-## Buy the next tier of a line (no points here: the caller charges). Returns the tier, {} if maxed.
+## What the next upgrade costs, whichever stat it's on; 0 once the bow is maxed.
+static func cost(b: Dictionary) -> int:
+	return 0 if level(b) >= MAX_LEVEL else COST_FIRST + COST_STEP * level(b)
+
+
+## The next rank of a stat, {} once it's maxed.
+static func next_rank(b: Dictionary, key: String) -> Dictionary:
+	var ranks: Array = STATS[key].ranks
+	var n := rank_of(b, key)
+	return ranks[n] if n < ranks.size() else {}
+
+
+## Buy the next rank of a stat (no points here: the caller charges). Returns the rank, {} if maxed.
 static func buy(b: Dictionary, key: String) -> Dictionary:
-	var t := next_tier(b, key)
-	if t.is_empty():
+	var r := next_rank(b, key)
+	if r.is_empty():
 		return {}
-	if not b.has("tiers"):
-		b.tiers = {}
-	b.tiers[key] = tier_of(b, key) + 1
+	if not b.has("ranks"):
+		b.ranks = {}
+	b.ranks[key] = rank_of(b, key) + 1
 	rebuild(b)
-	return t
+	return r
 
 
-## What the next tier of a line does, worked out from the bow (web tierDesc).
-static func tier_desc(b: Dictionary, key: String) -> String:
-	var t := next_tier(b, key)
-	if t.is_empty():
-		return "Maxed out"
-	if t.has("desc"):
-		return t.desc
-	var s: Dictionary = t.set
+## What the next rank of a stat does, from the bow as it is: "60 -> 75", "Maxed".
+static func rank_desc(b: Dictionary, key: String) -> String:
+	var r := next_rank(b, key)
+	if r.is_empty():
+		return "Maxed"
+	var s: Dictionary = r.set
+	var d := ""
 	match key:
-		"broadheads":
-			return "Damage %d -> %d" % [roundi(float(b.dmg)), roundi(float(s.dmg))]
-		"quickdraw":
-			return "Nock time %ss -> %ss" % [str(snappedf(float(b.cooldown), 0.01)), str(s.cooldown)]
+		"damage":
+			d = "%d -> %d" % [roundi(float(b.dmg)), roundi(float(s.dmg))]
+		"velocity":
+			d = "%d -> %d m/s" % [roundi(float(b.speed)), roundi(float(s.speed))]   # impact rises with it (user: "implied")
+		"accuracy":
+			d = "aims in %.2f -> %.2f s" % [float(b.aimTime), float(s.aimTime)]
 		"quiver":
-			return "Carry %d arrows, wider pickup" % int(s.quiver)
-	return ""
+			d = "%d -> %d arrows" % [int(b.quiver), int(s.quiver)]
+		"speed":
+			d = "%.2f -> %.2f s a shot" % [float(b.cooldown), float(s.cooldown)]
+	return d + (", " + String(r.note) if r.has("note") else "")
 
 
 static func has_perk(b: Dictionary, id: String) -> bool:

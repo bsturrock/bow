@@ -200,3 +200,32 @@ func test_the_smithy_has_windows_out_back() -> String:
 	if not through:
 		return "can't see out of the north window"
 	return "" if not wall else "sees through the north wall between its windows"
+
+
+
+## The workbench is used from inside the smithy, right up to it; not through the wall from outside.
+func test_the_workbench_is_used_from_inside() -> String:
+	var wb := Workbench.new().setup(b.quest)
+	var r: Array = b.quest.smithy.bench
+	var mid := (float(r[0]) + float(r[2])) / 2.0
+	if not wb.near(Vector3(mid, 0, float(r[3]) + 0.6)):
+		return "not at the bench from in front of it"
+	if wb.near(Vector3(mid, 0, float(r[3]) + 2.5)):
+		return "at the bench from 2.5 m"
+	if wb.near(Vector3(mid, 0, float(b.quest.smithy.rect[1]) - 0.5)):
+		return "at the bench through the wall"
+	return ""
+
+
+## Buying a rank needs the points, costs the bow's price, and stops at six.
+func test_the_workbench_charges() -> String:
+	var bow := Bow.create()
+	if Workbench.upgrade(bow, "damage", 499).error != "NOT ENOUGH POINTS" or Bow.level(bow) != 0:
+		return "bought without the points"
+	var r := Workbench.upgrade(bow, "damage", 600)
+	if r.error != "" or int(r.spent) != 500 or Bow.rank_of(bow, "damage") != 1:
+		return "first upgrade: %s" % [r]
+	for i in 5:
+		Workbench.upgrade(bow, "damage", 99999)
+	r = Workbench.upgrade(bow, "damage", 99999)
+	return "" if r.error == "DAMAGE MAXED" and int(r.spent) == 0 else "a seventh rank: %s" % [r]

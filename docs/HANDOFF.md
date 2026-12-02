@@ -33,9 +33,23 @@ web game) is still there behind `--map slice`, and the demos and `--horde-perf` 
 The rough build-out (plan `2026-12-01-map-2-hallowmere-buildout.md`) has steps 1 to 3 in: building
 looks, ground palettes and paths, tree shapes, cover with shape. Polish passes come later.
 
-**Bow perks and the tool bench are in, on the debug panel only** (no Odditron or bench in the world
-yet). `scripts/bow.gd` holds the bench lines (Broadheads, Heavy Limbs, Quick Draw, Steady Hands, Deep
-Quiver) and the perks; the bow is rebuilt from scratch (base, tiers, perks) in place. `scripts/effects.gd`
+**The workbench** (user, 2026-12-02; `scripts/workbench.gd`, `Bow.STATS`): against the smithy's back
+wall (the anvil is scenery, to be dressed in a polish pass). Standing in the smithy, E at it opens a panel
+for the weapon in hand: its picture (a copy of the bow turning in a SubViewport of its own), its name
+("Longbow") and level, coloured by the level (white at 1, green at 10, blue at 20, magenta at 30; gold is
+kept for the powers), the next upgrade's price against his points, and five stats, each with six ranks:
+damage (+15 a rank, 45 to 135), velocity (speed and impact together, so harder shoves and staggers too;
+impact passes limb-severing at rank 5 and pinning at 6), accuracy and shoot speed (each rank cuts by the
+same share, easing to the old bench's last tiers), quiver (+10 arrows, 50 to 110, wider pickup). Each rank
+is a weapon level, 30 in all. The price goes by the level, not the stat: 500, then 250 more each time (the
+last 7,750; 123,750 for all 30), so every route costs the same and only the order is a choice. The mouse
+shows while it's open: click a stat (or 1-5) to buy, E or Esc closes, walking off closes it; the bow
+doesn't fire or turn meanwhile; the game doesn't pause (user). Steady growth on purpose: the perks
+(powers) are the big spikes, and zombie health grows 8% a wave past wave 10. Only the bow so far: the
+machete's upgrades come later. No sound on buying yet (it needs a name approved).
+
+**Bow perks are in, on the debug panel only** (no Odditron in the world yet). `scripts/bow.gd` holds the
+workbench's ranks and the perks; the bow is rebuilt from scratch (base, ranks, perks) in place. `scripts/effects.gd`
 ports the web's perk effects:
 - Statuses are dice rolls per hit, none rare (`Effects` IGNITE / FREEZE / SLOW / ARC / STUN_CHANCE): fire
   45%; RIME freezes 25%, else slows 50%; LIVEWIRE arcs 65%, and locks each one it touches up 40%.
@@ -50,8 +64,7 @@ ports the web's perk effects:
 - LIVEWIRE: arcs on through up to four more, never through walls, and locks them up.
 - EMBER: burns and spreads to whoever a burning zombie touches; the body keeps burning.
 - RIME: zombies wade at 45%, or freeze solid for a while; a chilled one shatters when it dies.
-EMBER and RIME replace each other. Deep Quiver goes 50, 75,
-110 (the web's 20, 30, 45 scaled from our 50). Perk sounds (ignite, freeze, shatter, zap: ElevenLabs,
+EMBER and RIME replace each other. Perk sounds (ignite, freeze, shatter, zap: ElevenLabs,
 `assets/audio/sfx/perks/`) play only when a status takes, at the zombie (user: "just on effect when they
 happen"): a perked arrow sounds like any other in flight and where it lands. A blast's fire or frost is
 heard once, if it took on anyone.
@@ -205,8 +218,8 @@ trims, caps, matches loudness and writes WAV (`-- <dir> -` prints the levels of 
 - R restarts after death.
 
 **Debug panel:** god mode, endless arrows, hold waves, music, the 4-layer blast, the time of day, line of
-sight and its fade; the six bow perks; the bench lines (a click buys
-the next tier free; the label shows the tier) and a plain-bow reset; spawn any variant or a crawler;
+sight and its fade; the six bow perks; the workbench's stats (a click buys the next rank free; the
+label shows the rank) and a plain-bow reset; spawn any variant or a crawler;
 skip wave, kill all, open all gates, +5000 points, a 10-body ragdoll test, sink all bodies; a live perf
 readout. It has to fit an 800 px window, so short labels go three to a row.
 

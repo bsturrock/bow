@@ -124,28 +124,50 @@ func _loose(rd: Ragdoll) -> int:
 	return n
 
 
-func test_bench_tiers_stack_and_max_out() -> String:
+func test_workbench_ranks_level_and_price() -> String:
 	var b := Bow.create()
-	if Bow.tier_desc(b, "broadheads") != "Damage 45 -> 60":
-		return "desc '%s'" % Bow.tier_desc(b, "broadheads")
-	Bow.buy(b, "broadheads")
-	Bow.buy(b, "broadheads")
-	if not is_equal_approx(float(b.dmg), 80.0) or Bow.tier_of(b, "broadheads") != 2:
-		return "dmg %.0f tier %d" % [float(b.dmg), Bow.tier_of(b, "broadheads")]
+	if Bow.level(b) != 0 or Bow.cost(b) != 500:
+		return "plain bow: level %d, first upgrade %d" % [Bow.level(b), Bow.cost(b)]
+	if Bow.rank_desc(b, "damage") != "45 -> 60":
+		return "desc '%s'" % Bow.rank_desc(b, "damage")
+	Bow.buy(b, "damage")
+	Bow.buy(b, "damage")
+	if not is_equal_approx(float(b.dmg), 75.0) or Bow.rank_of(b, "damage") != 2 or Bow.cost(b) != 1000:
+		return "dmg %.0f rank %d next %d" % [float(b.dmg), Bow.rank_of(b, "damage"), Bow.cost(b)]
 	Bow.buy(b, "quiver")
-	if int(b.quiver) != 75 or not is_equal_approx(float(b.pickup), 2.4):
+	if int(b.quiver) != 60 or not is_equal_approx(float(b.pickup), 1.9):
 		return "quiver %d pickup %.1f" % [int(b.quiver), float(b.pickup)]
-	for i in 3:
-		Bow.buy(b, "quickdraw")
-	if not is_equal_approx(float(b.cooldown), 0.44) or not Bow.buy(b, "quickdraw").is_empty():
-		return "quick draw past its last tier (cooldown %.2f)" % float(b.cooldown)
-	if Bow.tier_desc(b, "quickdraw") != "Maxed out":
-		return "maxed desc '%s'" % Bow.tier_desc(b, "quickdraw")
-	# perks rebuild on top of the tiers, never instead of them
+	for i in Bow.MAX_RANK:
+		Bow.buy(b, "speed")
+	if not is_equal_approx(float(b.cooldown), 0.44) or not Bow.buy(b, "speed").is_empty():
+		return "shoot speed past its last rank (cooldown %.2f)" % float(b.cooldown)
+	if Bow.rank_desc(b, "speed") != "Maxed":
+		return "maxed desc '%s'" % Bow.rank_desc(b, "speed")
+	# velocity's last two ranks cross limb-severing and pinning
+	for i in Bow.MAX_RANK:
+		Bow.buy(b, "velocity")
+	if not (float(b.power) > 0.85 and float(Bow.STATS.velocity.ranks[3].set.power) < 0.8):
+		return "velocity's impact: %.2f, rank 4 %.2f" % [float(b.power), float(Bow.STATS.velocity.ranks[3].set.power)]
+	# perks rebuild on top of the ranks, never instead of them
 	Bow.grant_perk(b, "lance")
-	if not is_equal_approx(float(b.dmg), 80.0) or int(b.quiver) != 75 or int(b.pierce) != 3:
+	if not is_equal_approx(float(b.dmg), 75.0) or int(b.quiver) != 60 or int(b.pierce) != 3:
 		return "after a perk: dmg %.0f quiver %d pierce %d" % [float(b.dmg), int(b.quiver), int(b.pierce)]
 	return ""
+
+
+## Thirty upgrades, six a stat, take the bow to its last level; the price rises 250 each time.
+func test_workbench_maxes_at_level_30() -> String:
+	var b := Bow.create()
+	var spent := 0
+	for key: String in Bow.STATS:
+		for i in Bow.MAX_RANK + 1:
+			var c := Bow.cost(b)
+			if not Bow.buy(b, key).is_empty():
+				spent += c
+	if Bow.level(b) != Bow.MAX_LEVEL or Bow.cost(b) != 0:
+		return "level %d, next %d" % [Bow.level(b), Bow.cost(b)]
+	var want := 30 * Bow.COST_FIRST + Bow.COST_STEP * (29 * 30 / 2)
+	return "" if spent == want else "spent %d, want %d" % [spent, want]
 
 
 func test_perks_replace_their_element_and_drop_cleanly() -> String:

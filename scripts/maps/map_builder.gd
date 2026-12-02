@@ -782,7 +782,7 @@ func _smithy(g: String, d: Dictionary) -> void:
 	obox(id, Vector3(ax + 0.52, 0.8, fz), Vector3(0.32, 0.12, 0.15), Vector3.ZERO, iron)
 	obox(id, Vector3(ax - 0.1, 0.9, fz + 0.04), Vector3(0.42, 0.04, 0.04), Vector3(0, 0.5, 0), "#6b5236")
 	obox(id, Vector3(ax + 0.08, 0.92, fz - 0.06), Vector3(0.09, 0.08, 0.17), Vector3(0, 0.5, 0), "#2e2f33")
-	# a quench barrel by the forge, a bench of tools against the north wall
+	# a quench barrel by the forge, and the workbench (Workbench: where the bow's upgraded) against the north wall
 	circle(hx + 0.6, r[3] - 0.9, 0.45, 0.85, "prop", { "surface": "wood" })
 	round_piece("barrel", id, hx + 0.6, r[3] - 0.9, 0.42, 0.85, "#4a3826")
 	var bench := [r[0] + w * 0.35, r[1] + 0.2, r[0] + w * 0.7, r[1] + 0.95]
@@ -794,7 +794,7 @@ func _smithy(g: String, d: Dictionary) -> void:
 	_smithy_sign(id, side, at, wh)
 	_late_lights.append({ "type": "point", "pos": [ax, wh - 0.6, fz], "color": "ffcf9a", "intensity": 4.0, "distance": 11.0,
 		"decay": 1.3, "area": id })
-	quest.smithy = { "door": SMITHY_DOOR, "rect": r, "anvil": Vector2(ax, fz) }
+	quest.smithy = { "door": SMITHY_DOOR, "rect": r, "anvil": Vector2(ax, fz), "bench": bench }   # the workbench: Workbench
 
 
 ## The smithy's sign (user: an overhang sign "that makes it clear it's a smithy"): an iron bracket out from

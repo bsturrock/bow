@@ -68,6 +68,7 @@ var map_name := ""              # "hallowmere" (built in Godot) or "slice" (the 
 var builder: MapBuilder
 var gates: Gates
 var quests: Quests              # the smithy quest: its locked doors, the cart with the key
+var workbench: Workbench        # in the smithy: where the bow's upgraded
 var reached := { "S": true }    # areas the hunter has opened up
 
 
@@ -141,6 +142,7 @@ func _ready() -> void:
 		gates.after_open = _gate_opened
 		quests = Quests.new().setup(builder.quest, gates, dialogue, sfx)
 		add_child(quests)
+		workbench = Workbench.new().setup(builder.quest)
 	horde.setup(slice.grid, slice.world.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
 	if gates:
 		gates.nav = horde.nav
@@ -175,6 +177,7 @@ func _ready() -> void:
 	aim_point = start + Vector3(0, AIM_HEIGHT, -4)
 	hud = Hud.new()
 	add_child(hud)
+	hud.set_weapon_model(rig.bow)   # the workbench's picture of it
 	frame_timer = FrameTimer.new()
 	add_child(frame_timer)
 	_build_debug()
@@ -262,6 +265,9 @@ func _press_e() -> void:
 	if not q.is_empty():
 		(q.use as Callable).call()
 		return
+	if workbench and workbench.near(player.pos):
+		workbench.open = true
+		return
 	var g := gates.near(player.pos)
 	if g.is_empty() or String(g.get("lock", "")) != "":
 		return
@@ -302,12 +308,27 @@ func _unhandled_input(e: InputEvent) -> void:
 	if scripted:
 		return  # demos run on their own; keys typed elsewhere while the window has focus don't count
 	if e is InputEventMouseButton and e.pressed:
+		if workbench and workbench.open:
+			# the workbench's panel: a click on a stat buys it (the bow doesn't fire)
+			var i := hud.bench_row_at(e.position) if e.button_index == MOUSE_BUTTON_LEFT else -1
+			if i >= 0:
+				_bench_upgrade(Workbench.ORDER[i])
+			return
 		if e.button_index == MOUSE_BUTTON_LEFT:
 			fire_pressed = true
 		elif e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and wheel_t <= 0.0:
 			wheel_t = 0.18
 			player.select((player.slot + 1) % player.slots.size())
 	elif e is InputEventKey and e.pressed and not e.echo:
+		if workbench and workbench.open:
+			# the workbench's panel: 1-5 buy, E or Esc close (the rest of the keys as ever)
+			var k: int = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5].find(e.keycode)
+			if k >= 0:
+				_bench_upgrade(Workbench.ORDER[k])
+				return
+			if e.keycode == KEY_ESCAPE or e.keycode == KEY_E:
+				workbench.open = false
+				return
 		match e.keycode:
 			KEY_QUOTELEFT:
 				_show_debug(not debug.visible)
@@ -364,7 +385,8 @@ func _input_state() -> Dictionary:
 		d.fire_pressed = fire_pressed or bool(d.get("fire_pressed", false))
 		script_input.erase("fire_pressed")
 		return d
-	var on_panel := debug.has_point(get_viewport().get_mouse_position())  # a click there is the panel's
+	# a click on the debug panel is the panel's; with the workbench open, the mouse is the bench's
+	var on_panel := debug.has_point(get_viewport().get_mouse_position()) or (workbench != null and workbench.open)
 	var k := Vector2(
 		float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
 		float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
@@ -402,7 +424,12 @@ func _process(delta: float) -> void:
 	if scripted:
 		# a point up off the ground is aimed at directly; a ground point at the aim plane above it
 		mouse = cam.unproject_position(script_target) if script_target.y > 0.01 else _over(script_target)
-	aim_point = _aim(mouse)
+	if not (workbench and workbench.open):
+		aim_point = _aim(mouse)   # at the bench he stays facing as he was while the mouse picks
+	var want_cursor := debug.visible or (workbench != null and workbench.open)
+	var mode := Input.MOUSE_MODE_VISIBLE if want_cursor else Input.MOUSE_MODE_HIDDEN
+	if Input.mouse_mode != mode and not scripted:
+		Input.mouse_mode = mode
 	var t0 := Time.get_ticks_usec()
 	var input := _input_state()
 	fire_pressed = false
@@ -475,8 +502,15 @@ func _process(delta: float) -> void:
 		var g := gates.near(player.pos) if player.alive and q.is_empty() else {}
 		if String(g.get("lock", "")) != "":
 			g = {}
+		var at_bench := workbench != null and player.alive and workbench.near(player.pos)
+		if workbench and workbench.open and not at_bench:
+			workbench.open = false   # walked off (or fell)
+		hud.bench = _bench_panel() if workbench and workbench.open else {}
 		if not q.is_empty():
 			hud.prompt = "E   %s" % q.prompt
+			hud.prompt_ok = true
+		elif at_bench:
+			hud.prompt = "CLICK OR 1 - 5   UPGRADE      E   CLOSE" if workbench.open else "E   WORKBENCH"
 			hud.prompt_ok = true
 		else:
 			hud.prompt = "" if g.is_empty() else "E   %s   %d" % [String(g.name).to_upper(), int(g.cost)]
@@ -507,8 +541,8 @@ func _build_debug() -> void:
 	debug.heading("BOW PERKS", "ember / rime: one", 3)
 	for id: String in Bow.PERKS:
 		debug.toggle(String(Bow.PERKS[id].name).capitalize(), func() -> bool: return Bow.has_perk(player.bow, id), _set_perk.bind(id))
-	debug.heading("BENCH", "free here")
-	for key: String in Bow.LINES:
+	debug.heading("WORKBENCH", "free here")
+	for key: String in Workbench.ORDER:
 		debug.live_action(_bench_label.bind(key), _bench_buy.bind(key))
 	debug.live_action(func() -> String: return "Reset bow", _bench_reset)
 	debug.heading("SPAWN", "in front of him", 3)
@@ -562,26 +596,49 @@ func _set_perk(on: bool, id: String) -> void:
 
 
 func _bench_label(key: String) -> String:
-	var line: Dictionary = Bow.LINES[key]
-	return "%s %d/%d" % [line.name, Bow.tier_of(player.bow, key), (line.tiers as Array).size()]
+	return "%s %d/%d" % [Bow.STATS[key].name, Bow.rank_of(player.bow, key), Bow.MAX_RANK]
 
 
-## Debug: the next tier of a bench line, free. A bigger quiver comes filled (web BenchUI.buy).
+## Debug: the next rank of a stat, free. A bigger quiver comes filled (web BenchUI.buy).
 func _bench_buy(key: String) -> void:
-	var line: Dictionary = Bow.LINES[key]
-	var desc := Bow.tier_desc(player.bow, key)
+	var desc := Bow.rank_desc(player.bow, key)
 	var before := int(player.bow.quiver)
 	if Bow.buy(player.bow, key).is_empty():
-		hud.popup(String(line.name).to_upper() + " MAXED", false, Hud.GOLD)
+		hud.popup(String(Bow.STATS[key].name).to_upper() + " MAXED", false, Hud.GOLD)
 		return
 	player.ammo += maxi(0, int(player.bow.quiver) - before)
-	hud.popup("%s %d · %s" % [String(line.name).to_upper(), Bow.tier_of(player.bow, key), desc.to_upper()], false, Hud.GOLD)
+	hud.popup("%s %d · %s" % [String(Bow.STATS[key].name).to_upper(), Bow.rank_of(player.bow, key), desc.to_upper()], false, Hud.GOLD)
 	debug.refresh()
 
 
-## Debug: back to the plain bow (no tiers, no perks).
+## The workbench: a rank of `key` on the weapon in hand, for points. A bigger quiver comes filled.
+func _bench_upgrade(key: String) -> void:
+	if player.weapon != "bow":
+		return   # only the bow upgrades so far (the panel says so)
+	var desc := Bow.rank_desc(player.bow, key)
+	var before := int(player.bow.quiver)
+	var r := Workbench.upgrade(player.bow, key, combat.points)
+	if r.error != "":
+		hud.popup(String(r.error), false, Color("#c96a4a"))
+		return
+	combat.points -= int(r.spent)
+	player.ammo += maxi(0, int(player.bow.quiver) - before)
+	hud.popup("%s %d · %s" % [String(Bow.STATS[key].name).to_upper(), Bow.rank_of(player.bow, key), desc.to_upper()], false, Hud.GOLD)
+
+
+## What the workbench's panel shows: the weapon, its level, the next price, each stat's rank and next step.
+func _bench_panel() -> Dictionary:
+	var rows: Array = []
+	for key: String in Workbench.ORDER:
+		rows.append({ "name": Bow.STATS[key].name, "rank": Bow.rank_of(player.bow, key), "desc": Bow.rank_desc(player.bow, key) })
+	var name_ := Bow.NAME if player.weapon == "bow" else String(Melee.WEAPONS.get(player.weapon, {}).get("name", player.weapon))
+	return { "weapon": player.weapon, "name": name_, "level": Bow.level(player.bow), "max": Bow.MAX_LEVEL, "cost": Bow.cost(player.bow),
+		"points": combat.points, "rows": rows }
+
+
+## Debug: back to the plain bow (no ranks, no perks).
 func _bench_reset() -> void:
-	player.bow.tiers = {}
+	player.bow.ranks = {}
 	player.bow.perks = []
 	Bow.rebuild(player.bow)
 	player.ammo = mini(player.ammo, int(player.bow.quiver))
@@ -973,6 +1030,21 @@ func _smithy_demo(dir: String) -> void:
 	go.call(Vector3(at.x - 3.0, 0, at.y + 1.5), Vector3(-3, 0, -1))
 	await _secs(1.5)
 	await _shot(out, "s_inside_day")
+	# the workbench: up to it, its panel, two upgrades bought
+	var bench: Array = builder.quest.smithy.bench
+	go.call(Vector3((float(bench[0]) + float(bench[2])) / 2.0, 0, float(bench[3]) + 0.6), Vector3(0, 0, -3))
+	combat.points = 3000
+	await _secs(0.8)
+	await _shot(out, "s_bench_prompt")
+	_press_e()
+	_bench_upgrade("damage")
+	_bench_upgrade("quiver")
+	for i in 4:
+		Bow.buy(player.bow, "velocity")   # free, to show a long line (its rank 5 note)
+	await _secs(0.5)
+	await _shot(out, "s_bench_panel")
+	print("bench: level %d, points %d, dmg %.0f quiver %d" % [Bow.level(player.bow), combat.points, float(player.bow.dmg), int(player.bow.quiver)])
+	workbench.open = false
 	daylight.set_time(0.0)
 	await _secs(1.0)
 	await _shot(out, "s_inside_night")
