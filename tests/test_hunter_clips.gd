@@ -1,7 +1,7 @@
 extends RefCounted
-## The hunter's legs on the user's Mixamo clips (HunterRig with `clips`): the planted foot stays put as he
-## walks or sprints any way at full speed, the soles keep to the ground, a footfall each step, and standing
-## still he stands straight.
+## The hunter's whole body on the user's Mixamo Pro Longbow Pack (HunterRig with `clips`, HunterAnim): the
+## planted foot stays put as he walks, aims or runs any way, the soles keep to the ground, a footfall each step;
+## standing still, the idle (no steps); the draw over the upper body as he reloads; the machete still procedural.
 
 var meta: Dictionary
 
@@ -10,8 +10,8 @@ func setup() -> void:
 	meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/slice/meta.json"))
 
 
-## A bare rig: a pivot per part, nested as the meta says, under a node turned to `facing`.
-func _rig(facing: float) -> HunterRig:
+## A bare rig: a pivot per part, nested as the meta says.
+func _rig() -> HunterRig:
 	var rig := HunterRig.new()
 	for r: Dictionary in meta.rig:
 		var n := Node3D.new()
@@ -23,40 +23,31 @@ func _rig(facing: float) -> HunterRig:
 	for r: Dictionary in meta.rig:
 		(rig.P[r.parent] as Node3D if r.parent != "" else rig).add_child(rig.P[r.name])
 	rig.leg = float(meta.hunterLeg)
+	rig._rig = meta.rig
 	rig.clips = ZombieClips.load_file("res://assets/anims/hunter_clips.json")
-	rig.use_clips = true
 	(Engine.get_main_loop() as SceneTree).root.add_child(rig)
-	rig.rotation.y = facing
 	return rig
 
 
 ## The soles (left, right) in the world: each lower leg's pivot, down the shin.
-func _soles(rig: HunterRig, shin: float) -> Array:
+func _soles(rig: HunterRig) -> Array:
+	var shin := float(meta.hunterLeg) - 0.42
 	return [(rig.P.legLL as Node3D).global_transform * Vector3(0, -shin, 0), (rig.P.legLR as Node3D).global_transform * Vector3(0, -shin, 0)]
 
 
 func test_the_planted_foot_stays_put() -> String:
-	return _walk(true)
-
-
-## The old procedural gait, for comparison (prints only).
-func test_procedural_gait_for_comparison() -> String:
-	_walk(false)
-	return ""
-
-
-func _walk(clipped: bool) -> String:
-	print("  %s:" % ("clips" if clipped else "procedural"))
-	var shin := float(meta.hunterLeg) - 0.42
 	var dt := 1.0 / 60.0
 	var out := ""
-	# walking every way round (forward, left, back, right, a diagonal), and sprinting forward
-	for c: Array in [[Vector2(0, 1), 3.2, false], [Vector2(1, 0), 3.2, false], [Vector2(0, -1), 3.2, false],
-			[Vector2(-1, 0), 3.2, false], [Vector2(0.7, 0.7), 3.2, false], [Vector2(0, 1), 5.6, true]]:
-		var rig := _rig(0.0)
-		rig.use_clips = clipped
+	# [way, speed, sprinting, aiming]: walking (a jog at 3.2) every way round and a diagonal, aiming, sprinting
+	for c: Array in [[Vector2(0, 1), 3.2, false, false], [Vector2(1, 0), 3.2, false, false], [Vector2(0, -1), 3.2, false, false],
+			[Vector2(-1, 0), 3.2, false, false], [Vector2(0.7, 0.7), 3.2, false, false], [Vector2(0, 1), 1.6, false, true],
+			[Vector2(1, 0), 1.6, false, true], [Vector2(0, -1), 1.6, false, true], [Vector2(0, 1), 5.6, true, false],
+			[Vector2(-1, 0), 5.6, true, false]]:
+		var rig := _rig()
 		var pl := Player.new()
 		pl.sprinting = c[2]
+		pl.aim_hold = 1.0 if c[3] else 0.0
+		pl.since_shot = 99.0
 		var v: Vector2 = (c[0] as Vector2).normalized() * float(c[1])
 		var slides: Array[float] = []
 		var low := INF
@@ -68,7 +59,7 @@ func _walk(clipped: bool) -> String:
 			pl.pos += Vector3(pl.step.x, 0, pl.step.y)
 			rig.pose(dt, pl)
 			steps += rig.stepped
-			var s := _soles(rig, shin)
+			var s := _soles(rig)
 			var planted := 0 if (s[0] as Vector3).y < (s[1] as Vector3).y else 1
 			if i > 60:
 				var y: float = (s[planted] as Vector3).y
@@ -82,31 +73,72 @@ func _walk(clipped: bool) -> String:
 		# the middle of it: the frame the weight changes feet the landing foot is still moving, a spike either way
 		slides.sort()
 		var slide := slides[slides.size() / 2]
-		print("  %s %.1f m/s: slide %.2f (median), sole %.2f..%.2f, steps %d" % [c[0], float(c[1]), slide, low, high, steps])
-		if out == "" and slide > float(c[1]) * 0.15:
+		print("  %s %.1f m/s%s%s: slide %.2f (median), sole %.2f..%.2f, steps %d" % [c[0], float(c[1]), " sprint" if c[2] else "",
+			" aim" if c[3] else "", slide, low, high, steps])
+		if out == "" and slide > float(c[1]) * 0.25:   # runs have a flight phase: the lower foot is in the air a moment
 			out = "%s at %.1f m/s: the planted sole slides %.2f m/s" % [c[0], float(c[1]), slide]
-		if out == "" and (low < -0.08 or high > 0.2):
+		if out == "" and (low < -0.06 or high > 0.12):
 			out = "%s: the planted sole between %.2f and %.2f m off the ground" % [c[0], low, high]
 		if out == "" and steps < 4:
-			out = "%s: %d footfalls in 4 s" % [c[0], steps]
+			out = "%s: %d footfalls in 3 s" % [c[0], steps]
 	return out
 
 
-func test_standing_still_he_stands_straight() -> String:
-	var rig := _rig(0.0)
+func test_standing_still_he_idles() -> String:
+	var rig := _rig()
 	var pl := Player.new()
+	pl.since_shot = 99.0
 	for i in 60:
 		pl.step = Vector2(0, 3.2 / 60.0)
 		rig.pose(1.0 / 60.0, pl)
 	pl.step = Vector2.ZERO
 	var steps := 0
-	for i in 90:
+	for i in 120:
 		rig.pose(1.0 / 60.0, pl)
 		steps += rig.stepped
 	var out := ""
-	if rig.clip_w > 0.05 or absf((rig.P.torso as Node3D).position.y - float(meta.rig[0].rest[1])) > 0.03:
-		out = "after stopping: clip weight %.2f, hips at %.2f" % [rig.clip_w, (rig.P.torso as Node3D).position.y]
+	var s := _soles(rig)
+	if rig.anim.move_w > 0.05 or minf((s[0] as Vector3).y, (s[1] as Vector3).y) > 0.1:
+		out = "after stopping: moving %.2f, soles %.2f / %.2f" % [rig.anim.move_w, (s[0] as Vector3).y, (s[1] as Vector3).y]
 	if out == "" and steps > 0:
 		out = "%d footfalls standing still" % steps
+	rig.queue_free()
+	return out
+
+
+## Reloading, the draw plays over the upper body: the drawing hand goes up behind him to the quiver.
+func test_the_draw_reaches_back_to_the_quiver() -> String:
+	var rig := _rig()
+	var pl := Player.new()
+	pl.since_shot = 99.0
+	pl.aim_hold = 1.0
+	for i in 30:
+		rig.pose(1.0 / 60.0, pl)
+	var hand := func() -> Vector3: return (rig.P.armLR as Node3D).global_transform * Vector3(0, -0.32, 0)
+	var shoulder := func() -> Vector3: return (rig.P.armUR as Node3D).global_transform.origin
+	var top := -INF
+	var back := INF
+	pl.cool_max = 1.0
+	for i in 60:
+		pl.cool = 1.0 - i / 60.0
+		pl.since_shot = 0.4 + i / 60.0
+		rig.pose(1.0 / 60.0, pl)
+		var h: Vector3 = hand.call()
+		top = maxf(top, h.y - (shoulder.call() as Vector3).y)
+		back = minf(back, h.z)
+	rig.queue_free()
+	if top < 0.05 or back > -0.05:
+		return "the drawing hand never reached up behind him (highest %.2f over the shoulder, furthest back z %.2f)" % [top, back]
+	return ""
+
+
+## The machete is still the procedural body, and switching to it crossfades.
+func test_the_machete_stays_procedural() -> String:
+	var rig := _rig()
+	var pl := Player.new()
+	rig.pose(1.0 / 60.0, pl)
+	pl.select(1)
+	rig.pose(1.0 / 60.0, pl)
+	var out := "" if rig._fade > 0.0 and not rig._was_anim else "switching to the machete: fade %.2f, clips %s" % [rig._fade, rig._was_anim]
 	rig.queue_free()
 	return out

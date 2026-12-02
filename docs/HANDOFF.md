@@ -339,15 +339,21 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
 **Gameplay**
 - The quiver holds 50 arrows (30 until 2026-12-02: it ran out too fast once kills took 4+ arrows).
 - Walking is 3.2 m/s, up from the web's 2.5: the user found it plodding. Keep foot sliding to a
-  minimum (the procedural gait is stride-matched). The user's Mixamo longbow clips (2026-12-02;
-  `tools/bake_hunter_clips.gd` bakes `assets/src/mixamo/hunter/*.fbx`, gitignored, into
-  `assets/anims/hunter_clips.json`) can drive his legs instead (debug "Mixamo walk"), but it's off: the pack
-  walks side-on (hips turned ~70 degrees, the run 20) in a deep crouch, and under his forward-facing torso at
-  3.2 m/s (a jog for clips made at 1.1-1.4) the user found it awful. The bake turns each clip to face ahead and
-  records the way it then goes (`dir`: "aim walk right" walks forward, "forward" steps left...); HunterRig picks
-  by that. Stride widening 1.8 bent knees backwards; it's 1.15 now. Better: forward-facing locomotion clips
-  (Walking, Running, strafes, Walking Backward). Standing Draw Arrow (it draws from the back quiver) is baked,
-  not yet used for the reload.
+  minimum. With the bow in hand his whole body plays the user's Mixamo Pro Longbow Pack (2026-12-02;
+  `tools/bake_hunter_clips.gd` bakes `assets/src/mixamo/hunter/pack/*.fbx`, gitignored, into
+  `assets/anims/hunter_clips.json`; `scripts/hunter_anim.gd` plays it): side-on as made, the body facing the
+  mouse, so the way he moves against it picks forward / back / left / right (each loop turned the last few
+  degrees to go his way, the nearer of two having it). Walk crossfades to run by speed (1.8-2.8 m/s: his 3.2
+  is a jog for these clips), the aim walks while he aims (or just shot, or the trigger's down); standing, the
+  idle or the aim hold (overdraw). Over the upper body, the draw as he reloads (it reaches back to the quiver
+  on his back) and the recoil after a shot. The loops share a phase moved on by the planted sole's sweep on
+  the posed legs; the hips sit so the lower sole is on the ground; strides widen at most 1.12x (more bent knees
+  backwards). The bow rides the left hand's own baked orientation ("handL"), set so at full draw it stands
+  upright with its string toward him (on the forearm alone it lay flat, then had its string outside his arm:
+  user). The machete is still the procedural body (crossfading 0.25 s on a switch), as is dying. Debug
+  "Mixamo anims" turns it off. `-- --anim <dir>` shoots each state close up. The pack also has turns, dodges,
+  deaths, hit reactions and equip / disarm, not used yet. First try, legs only under the forward torso:
+  "awful" (the pack walks side-on).
 
 **Quests** (user, 2026-12-02, on the smithy)
 - No hand-holding: an E prompt shows only right up against the thing (about 1 m).

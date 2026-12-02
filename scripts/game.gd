@@ -92,7 +92,7 @@ func _ready() -> void:
 	add_child(rig)
 	rig.setup(model, slice.meta.rig, float(slice.meta.hunterLeg), slice.meta.bow)
 	if ResourceLoader.exists(HUNTER_CLIPS) or FileAccess.file_exists(HUNTER_CLIPS):
-		rig.clips = ZombieClips.load_file(HUNTER_CLIPS)   # the user's Mixamo walks (tools/bake_hunter_clips.gd)
+		rig.clips = ZombieClips.load_file(HUNTER_CLIPS)   # the user's Mixamo longbow pack (tools/bake_hunter_clips.gd)
 	arrows = Arrows.new()
 	var nk := rig.nocked as MeshInstance3D
 	if nk:
@@ -239,6 +239,9 @@ func _ready() -> void:
 	i = args.find("--smithy")
 	if i >= 0:
 		_smithy_demo(args[i + 1] if i + 1 < args.size() else "res://compare/smithy")
+	i = args.find("--anim")
+	if i >= 0:
+		_anim_demo(args[i + 1] if i + 1 < args.size() else "res://compare/anim")
 	i = args.find("--shrine")
 	if i >= 0:
 		_shrine_demo(args[i + 1] if i + 1 < args.size() else "res://compare/shrine")
@@ -698,8 +701,8 @@ func _build_debug() -> void:
 	# line of sight on or off, and zombies fading in and out or popping (the user wants to try both)
 	debug.toggle("Sight", func() -> bool: return sight.on, func(on: bool) -> void: sight.on = on)
 	debug.toggle("Sight fade", func() -> bool: return sight.fade, func(on: bool) -> void: sight.fade = on)
-	# the user's Mixamo walks for his legs, or the old procedural gait (to compare)
-	debug.toggle("Mixamo walk", func() -> bool: return rig.use_clips and rig.clips != null, func(on: bool) -> void: rig.use_clips = on)
+	# the user's Mixamo Pro Longbow Pack over his whole body, or the old procedural body (to compare)
+	debug.toggle("Mixamo anims", func() -> bool: return rig.use_clips and rig.clips != null, func(on: bool) -> void: rig.use_clips = on)
 	# until the Odditron and the tool bench are in the world, the bow is built here
 	debug.heading("BOW PERKS", "ember / rime: one", 3)
 	for id: String in Bow.PERKS:
@@ -1402,6 +1405,65 @@ func _shrine_demo(dir: String) -> void:
 	await _shot(out, "sh_wrath_landed")
 	print("wrath: %d thrown, %d up again, cooldown %.1f s" % [ring.size(), ring.filter(func(z: Zombie) -> bool:
 		return is_instance_valid(z) and z.alive and z.air == null).size(), _wrath_t])
+	get_tree().quit()
+
+
+## `-- --anim <dir>`: the hunter's Mixamo body (HunterAnim) in the camp, each state shot whole and close up:
+## standing, aiming, jogging every way round (facing up the screen), aim-walking, sprinting, a shot and the
+## reload after it.
+func _anim_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.god = true
+	player.infinite_ammo = true
+	var home := player.pos
+	var ahead := Vector3(-1, 0, -1).normalized()   # up the screen
+	var shot_close := func(name: String) -> void:
+		if DisplayServer.get_name() == "headless":
+			return
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		var c := cam.unproject_position(player.pos + Vector3(0, 1.0, 0))
+		var r := Rect2i(int(c.x) - 100, int(c.y) - 70, 200, 140)
+		r.position = r.position.clamp(Vector2i.ZERO, img.get_size() - r.size)
+		var crop := img.get_region(r)
+		crop.resize(800, 560, Image.INTERPOLATE_NEAREST)
+		crop.save_png("%s/%s.png" % [out, name])
+	var hold := func(move: Vector3, aim: bool, sprint: bool, secs: float) -> void:
+		player.pos = home
+		cam.snap(player.pos)
+		script_input = { "move": Vector2(move.x, move.z), "aim_down": aim, "sprint": sprint }
+		var t := 0.0
+		while t < secs:
+			script_target = player.pos + ahead * 6.0 + Vector3(0, AIM_HEIGHT, 0)
+			cam.snap(player.pos)
+			await get_tree().process_frame
+			t += get_process_delta_time()
+	await _frames(30)
+	await hold.call(Vector3.ZERO, false, false, 1.5)
+	await shot_close.call("an_idle")
+	await hold.call(Vector3.ZERO, true, false, 1.2)
+	await shot_close.call("an_aim")
+	var side := ahead.cross(Vector3.UP).normalized()   # his right
+	for m: Array in [["jog_fwd", ahead, false, false], ["jog_left", -side, false, false], ["jog_right", side, false, false],
+			["jog_back", -ahead, false, false], ["aim_fwd", ahead, true, false], ["aim_left", -side, true, false],
+			["sprint", ahead, false, true]]:
+		await hold.call(m[1], m[2], m[3], 0.9)
+		await shot_close.call("an_%s_a" % m[0])
+		await hold.call(m[1], m[2], m[3], 0.0)
+		await _secs(0.17)
+		await shot_close.call("an_%s_b" % m[0])
+	# a shot, the recoil and the reload after it
+	script_input = { "move": Vector2.ZERO, "aim_down": true }
+	player.pos = home
+	await _secs(1.0)
+	script_input.fire_pressed = true
+	for k in [0.1, 0.3, 0.5, 0.7, 0.9]:
+		await _secs(0.2)
+		await shot_close.call("an_reload_%d" % int(k * 10))
+	print("anim demo: %d shots in %s" % [17 + 5, out])
 	get_tree().quit()
 
 

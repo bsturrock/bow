@@ -1,31 +1,38 @@
 extends SceneTree
-## Bakes the user's Mixamo hunter clips (assets/src/mixamo/hunter: licensed source files, kept out of git)
-## onto the hunter's box rig and writes assets/anims/hunter_clips.json, read with ZombieClips like the
-## zombies' (tools/bake_zombie_clips.gd, whose maths this follows).
+## Bakes the user's Mixamo Pro Longbow Pack (assets/src/mixamo/hunter/pack: licensed source files, kept out of
+## git) onto the hunter's box rig, every part, and writes assets/anims/hunter_clips.json, read with ZombieClips
+## like the zombies' (tools/bake_zombie_clips.gd, whose maths this follows).
 ##   godot --headless --path . -s res://tools/bake_hunter_clips.gd
-## Loops are made in place (the walk's forward travel removed; the rest came in place). Each frame also stores
-## how fast the planted sole sweeps under the body (any direction: the strafes sweep sideways), so playback
-## can advance by distance travelled and keep that foot still, and which foot is planted (0 left, 1 right),
-## for the footsteps. Every loop starts as the left foot comes down.
-## The longbow pack walks side-on, an archer at the line (the hips turned about 70 degrees, the run 20): each
-## clip is turned back so its hips face ahead (+z), the way the hunter's torso does (side-on legs under it
-## came out of his body at odd angles: user, "this looks awful"). Its way of travel turns with it, so each
-## clip stores `dir`, the way it goes now (rad from ahead, + his left): the aim walk "right" walks forward. The draw is a one-shot over the whole
-## clip (not used yet: its hand goes to a quiver at the hip; the hunter's is on his back).
+## The pack is full-body and side-on (an archer at the line: the hips turned 60-85 degrees, the bow arm
+## pointing ahead, +z): HunterRig plays it whole with the body facing the mouse, so nothing is turned here.
+## Loops are made in place (their travel removed). Each loop frame stores how fast the planted sole sweeps
+## under the body and which foot is planted (0 left, 1 right); every loop starts as the left foot comes down,
+## so loops blended together step together. `dir`: the way a loop travels (rad from ahead, + his left).
+## Besides the rig's parts, "handL": the left hand's own orientation (in the rig's frame), the bow's mount (the
+## forearm alone left it lying flat or with its string outside his arm: user).
 
-const SRC := "res://assets/src/mixamo/hunter/"
+const SRC := "res://assets/src/mixamo/hunter/pack/"
 const OUT := "res://assets/anims/hunter_clips.json"
 const META := "res://assets/slice/meta.json"
 const FPS := 30.0
 const LIFT := 0.04          # the hunter's soles sit this far above the ground at rest (torso 0.92, legs 0.88)
 const CLIPS := [
-	{ "name": "walk", "file": "Standing Walk Forward.fbx", "loop": true },
-	{ "name": "run", "file": "Standing Run Forward.fbx", "loop": true },
-	{ "name": "aim_f", "file": "Standing Aim Walk Forward.fbx", "loop": true },
-	{ "name": "aim_b", "file": "Standing Aim Walk Back.fbx", "loop": true },
-	{ "name": "aim_l", "file": "Standing Aim Walk Left.fbx", "loop": true },
-	{ "name": "aim_r", "file": "Standing Aim Walk Right.fbx", "loop": true },
-	{ "name": "draw", "file": "Standing Draw Arrow.fbx", "loop": false },
+	{ "name": "idle", "file": "standing idle 01.fbx", "loop": true, "still": true },
+	{ "name": "aim", "file": "standing aim overdraw.fbx", "loop": true, "still": true },
+	{ "name": "recoil", "file": "standing aim recoil.fbx", "loop": false },
+	{ "name": "draw", "file": "standing draw arrow.fbx", "loop": false },
+	{ "name": "walk_f", "file": "standing walk forward.fbx", "loop": true },
+	{ "name": "walk_b", "file": "standing walk back.fbx", "loop": true },
+	{ "name": "walk_l", "file": "standing walk left.fbx", "loop": true },
+	{ "name": "walk_r", "file": "standing walk right.fbx", "loop": true },
+	{ "name": "aim_f", "file": "standing aim walk forward.fbx", "loop": true },
+	{ "name": "aim_b", "file": "standing aim walk back.fbx", "loop": true },
+	{ "name": "aim_l", "file": "standing aim walk left.fbx", "loop": true },
+	{ "name": "aim_r", "file": "standing aim walk right.fbx", "loop": true },
+	{ "name": "run_f", "file": "standing run forward.fbx", "loop": true },
+	{ "name": "run_b", "file": "standing run back.fbx", "loop": true },
+	{ "name": "run_l", "file": "standing run left.fbx", "loop": true },
+	{ "name": "run_r", "file": "standing run right.fbx", "loop": true },
 ]
 const MAP := {
 	"head": ["Head", "HeadTop_End"],
@@ -54,6 +61,8 @@ func _run() -> void:
 		order.append(r.name)
 	thigh = -float(rests.legLL.y)
 	shin = float(meta.hunterLeg) - thigh
+	order.append("handL")
+	parents["handL"] = ""   # stored as it is in the rig's frame, not under the forearm
 	var out := { "fps": FPS, "parts": Array(order), "width": order.size() * 4 + 5, "clips": {} }
 	for c: Dictionary in CLIPS:
 		var baked := _bake(c)
@@ -98,13 +107,6 @@ func _bake(c: Dictionary) -> Dictionary:
 		var dir := Vector3.UP if p == "head" else Vector3.DOWN
 		fixes[p] = Retarget.fix(dir, rest_pos.call(MAP[p][1]) - rest_pos.call(MAP[p][0]))
 	var sockets := { "legUL": rests.legUL, "legUR": rests.legUR }
-	# how far it stands turned: the hip line's mean heading over the clip; every frame is turned back by it
-	var turn := 0.0
-	for i in 12:
-		ap.seek(anim.length * i / 12.0, true)
-		var hl: Vector3 = pos.call("LeftUpLeg") - pos.call("RightUpLeg")
-		turn += atan2(-hl.z, hl.x) / 12.0
-	var back := Basis(Vector3.UP, -turn)
 
 	var loop: bool = c.loop
 	var t0 := 0.0
@@ -123,21 +125,20 @@ func _bake(c: Dictionary) -> Dictionary:
 	var frames: Array = []
 	var soles: Array = []           # per frame [left, right] in root space
 	var hip_y := Vector2(INF, -INF)
-	var hand := []                  # the draw: the right hand's path, in the hips' frame
 	for t in times:
 		ap.seek(t, true)
 		var hips: Vector3 = pos.call("Hips")
-		var torso := back * Retarget.torso(hips, pos.call("Neck"), pos.call("LeftArm") - pos.call("RightArm"),
+		var torso := Retarget.torso(hips, pos.call("Neck"), pos.call("LeftArm") - pos.call("RightArm"),
 			pos.call("LeftUpLeg") - pos.call("RightUpLeg"))
-		var world := { "torso": torso }
+		var world := { "torso": torso, "handL": (basis.call("LeftHand") as Basis).orthonormalized() }
 		for p: String in MAP:
-			world[p] = back * Retarget.follow(basis.call(MAP[p][0]), rest_basis.call(MAP[p][0]), fixes[p])
+			world[p] = Retarget.follow(basis.call(MAP[p][0]), rest_basis.call(MAP[p][0]), fixes[p])
 		var y := Retarget.hip_height(torso, [
 			[sockets.legUL, world.legUL, world.legLL], [sockets.legUR, world.legUR, world.legLR]], thigh, shin, LIFT)
 		hip_y = Vector2(minf(hip_y.x, y), maxf(hip_y.y, y))
 		var k := (t - t0) / (t1 - t0)
 		var base := hips0.lerp(hips1, k) if loop else hips0
-		var off := back * ((hips - base) * scale)
+		var off := (hips - base) * scale
 		for p in order:
 			var parent: String = parents[p]
 			var q := Retarget.local(world[parent] if parent != "" else Basis(), world[p])
@@ -146,12 +147,10 @@ func _bake(c: Dictionary) -> Dictionary:
 		soles.append([hip + torso * sockets.legUL + world.legUL * Vector3(0, -thigh, 0) + world.legLL * Vector3(0, -shin, 0),
 			hip + torso * sockets.legUR + world.legUR * Vector3(0, -thigh, 0) + world.legLR * Vector3(0, -shin, 0)])
 		frames.append_array([_r(off.x), _r(y), _r(off.z), 0.0, 0.0])
-		if not loop:
-			hand.append(((pos.call("RightHand") as Vector3) - hips) * scale)
 	var w := order.size() * 4 + 5
 	var speed := 0.0
 	var sweep := Vector2.ZERO
-	if loop:
+	if loop and not c.get("still", false):
 		# the planted (lower) sole's speed under the body, frame to frame, smoothed; and which foot it is
 		var dt := (t1 - t0) / n
 		var raw: Array[float] = []
@@ -163,7 +162,7 @@ func _bake(c: Dictionary) -> Dictionary:
 			var v3: Vector3 = ((s1[lo] as Vector3) - (s0[lo] as Vector3)) / (2.0 * dt)
 			var v := Vector2(v3.x, v3.z)
 			sweep += v / n
-			raw.append(clampf(v.length(), 0.2, 6.0))
+			raw.append(clampf(v.length(), 0.2, 8.0))
 			frames[i * w + w - 1] = float(lo)
 		for i in n:
 			var acc := 0.0
@@ -172,7 +171,7 @@ func _bake(c: Dictionary) -> Dictionary:
 			var v := acc / 5.0
 			frames[i * w + w - 2] = _r(v)
 			speed += v / n
-		# start every loop as the left foot comes down, so two blended (walking diagonally) step together
+		# start the loop as the left foot comes down
 		var start := 0
 		for i in n:
 			if int(frames[i * w + w - 1]) == 0 and int(frames[((i - 1 + n) % n) * w + w - 1]) == 1:
@@ -180,11 +179,8 @@ func _bake(c: Dictionary) -> Dictionary:
 				break
 		frames = frames.slice(start * w) + frames.slice(0, start * w)
 	var dir := atan2(-sweep.x, -sweep.y) if sweep.length() > 0.05 else 0.0
-	print("%-6s %-30s frames %3d  len %.2f s  turned %4.0f deg  foot speed %.2f m/s  goes %4.0f deg  hip y %.2f..%.2f" % [
-		c.name, c.file, n, t1 - t0, rad_to_deg(turn), speed, rad_to_deg(dir), hip_y.x, hip_y.y])
-	if not loop:
-		for i in range(0, hand.size(), 3):
-			print("   draw t %.2f  right hand %s" % [times[i], (hand[i] as Vector3).snapped(Vector3(0.01, 0.01, 0.01))])
+	print("%-7s %-32s frames %3d  len %.2f s  foot speed %.2f m/s  goes %4.0f deg  hip y %.2f..%.2f" % [
+		c.name, c.file, n, t1 - t0, speed, rad_to_deg(dir), hip_y.x, hip_y.y])
 	root.queue_free()
 	return { "loop": loop, "length": _r(t1 - t0), "speed": _r(speed), "hit": -1.0, "dir": _r(dir), "frames": frames }
 

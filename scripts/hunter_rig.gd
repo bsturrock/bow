@@ -5,17 +5,12 @@ extends Node3D
 ## bow arms from hip to cheek, the reload reach to the quiver, the drawn string and nocked arrow;
 ## with the machete out the bow is slung on the back and the right arm cuts guard -> wind-up -> cut
 ## -> recover (entities.js meleePose). Dead, he topples over about his feet (ragdoll comes later).
-## With `clips` (the user's Mixamo clips, baked by tools/bake_hunter_clips.gd) his legs and hips walk them
-## instead: walking, the four directional walks blended by which way he goes against where he faces;
-## sprinting, the run, hips turned toward travel; each advanced by the ground covered, so the planted foot
-## stays put. The arms stay procedural (they're fitted to the bow, the string and the arrow).
+## With `clips` (the user's Mixamo Pro Longbow Pack, baked by tools/bake_hunter_clips.gd) and the bow in hand,
+## his whole body plays them instead (HunterAnim: side-on, facing the mouse, walk / run / aim walk by the way he
+## goes, the idle or the aim hold standing, the draw and the recoil over the upper body); the string and the
+## nocked arrow stay as they were. The machete is still procedural; switching crossfades between the two.
 
-const CLIP_RATE := 1.3          # a clip plays up to this much faster than it was made before its stride widens
-const CLIP_STRIDE := 1.15       # and its stride widens up to this much (1.8 bent knees backwards; the clips walk 1.1-1.4 m/s)
-const SOLE_LIFT := 0.04         # his soles stand this far up at rest (hips 0.92 over 0.88 of leg)
-## the walks round him, each going its own way (`dir`: the pack walks side-on; baked turned to face ahead, its
-## "aim walk right" goes forward, "forward" steps left, "left" goes back, "back" steps right)
-const WALKS := ["aim_r", "aim_f", "aim_l", "aim_b"]
+const FADE_T := 0.25            # s to crossfade between the clips and the procedural body
 
 var P := {}            # part name -> pivot Node3D
 var rest := {}         # part name -> rest position
@@ -39,15 +34,14 @@ var dead_t := -1.0
 var down_k := 0.0               # knocked down (Second Rising): 0 standing, 1 on the ground
 var fall_axis := Vector3.RIGHT
 var string_mesh := ImmediateMesh.new()
-var clips: ZombieClips          # the hunter's Mixamo clips (null: the procedural gait)
-var use_clips := false          # the clips' legs (debug "Mixamo walk"): off, the procedural gait. The longbow pack walks
-                                # side-on in a deep crouch, and at his 3.2 m/s (a jog for them) it looked wrong (user)
-var clip_phase := 0.0           # 0..1 round the cycle (every clip starts as the left foot comes down)
-var clip_w := 0.0               # how far the legs are into the clips (0 standing at rest)
-var _dir := 0.0                 # which way he last walked against where he faces (rad, 0 ahead, + his left)
-var _plant := -1                # the foot down last frame (footsteps)
-var _qa: Array[Quaternion] = []
-var _qb: Array[Quaternion] = []
+var clips: ZombieClips          # the user's Mixamo clips (null: all procedural)
+var use_clips := true           # debug "Mixamo anims": off, the procedural body
+var anim: HunterAnim            # plays them (made on first use)
+var _rig: Array = []            # meta.rig
+var _was_anim := false
+var _fade := 0.0                # s left crossfading from the other way of posing
+var _snap := {}                 # part -> its orientation as the crossfade began; "hip": the torso's place
+var _bow_rest := Transform3D()  # the bow on its forearm, as hung (the procedural body's)
 var bow_meta: Dictionary
 
 
@@ -55,6 +49,7 @@ func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = 
 	add_child(model)
 	leg = hunter_leg
 	bow_meta = bow_info
+	_rig = rig
 	for r in rig:
 		var n := model.find_child("P_" + r.name, true, false)
 		P[r.name] = n
@@ -62,6 +57,8 @@ func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = 
 		order[r.name] = r.order
 		eul[r.name] = Vector3(r.rot[0], r.rot[1], r.rot[2])
 	bow = model.find_child("bow", true, false)
+	if bow:
+		_bow_rest = bow.transform
 	nocked = model.find_child("nocked", true, false)
 	machete = model.find_child("machete", true, false)
 	slung = model.find_child("slung", true, false)
@@ -131,146 +128,6 @@ func gait(along: float, sp: float, dt: float, lean: float) -> float:
 	return drop
 
 
-## The legs and hips from the clips this frame: which clips (walking, the two directional walks either side of
-## the way he's going, weighted by angle; sprinting, the run, backwards when he backpedals), their stride (wider
-## when he's faster than they were made), the phase moved on by the ground covered, the footsteps (the planted
-## foot changing). Returns the hip pivot's place and each leg's orientation in the rig's frame (+z ahead),
-## eased toward standing straight as he stops.
-func _clip_gait(dt: float, pl: Player, dx: float, dz: float, sp: float) -> Dictionary:
-	if _qa.is_empty():
-		_qa.resize(clips.parts.size())
-		_qb.resize(clips.parts.size())
-	var names: Array = []
-	var w: Array = []
-	var yaws: Array = [0.0, 0.0]
-	var dist := 0.0
-	if pl.sprinting:
-		names = ["run", "run"]
-		w = [1.0, 0.0]
-		var rd := -float(clips.info("run").dir)   # turned to run straight ahead; the hips then turn to travel
-		yaws = [rd, rd]
-		var leg_dir := pl.facing + leg_yaw
-		dist = dx * sin(leg_dir) + dz * cos(leg_dir)
-	else:
-		var lv := Vector3(dx, 0, dz).rotated(Vector3.UP, -pl.facing)
-		if lv.length() > 1e-4:
-			_dir = atan2(lv.x, lv.z)
-		# the two walks either side of the way he's going (by the way each goes), each turned to go his way;
-		# the nearer has it, crossfading only round the half-way turn (half-and-half, two gaits walk muddily)
-		var best := 0
-		var best_gap := TAU
-		for i in WALKS.size():
-			var gap := fposmod(_dir - float(clips.info(WALKS[i]).dir), TAU)
-			if gap < best_gap:
-				best_gap = gap
-				best = i
-		var a0 := String(WALKS[best])
-		var a1 := String(WALKS[(best + 1) % WALKS.size()])
-		var d0 := float(clips.info(a0).dir)
-		var d1 := float(clips.info(a1).dir)
-		# WALKS run anticlockwise (by `dir`), so the next one round is where the gap closes
-		var span := fposmod(d1 - d0, TAU)
-		if span < 1e-3:
-			span = PI / 2.0
-		var k := clampf(best_gap / span, 0.0, 1.0)
-		names = [a0, a1]
-		var kk := smoothstep(0.38, 0.62, k)
-		w = [1.0 - kk, kk]
-		yaws = [wrapf(_dir - d0, -PI, PI), wrapf(_dir - d1, -PI, PI)]
-		dist = lv.length()
-	# stride from the clips' average pace. The phase moves on by however fast the planted sole sweeps under him just here, measured on
-	# the legs as posed (a step ahead in the cycle), so it stays put through the whole step
-	var cs := 0.0
-	var cl := 0.0
-	for i in 2:
-		var inf := clips.info(String(names[i]))
-		cs += float(w[i]) * float(inf.speed)   # turned, all go his way: their paces add
-		cl += float(w[i]) * float(inf.length)
-	var stride := clampf(sp / maxf(0.1, cs * CLIP_RATE), 1.0, CLIP_STRIDE)
-	var per_cycle := maxf(0.05, stride * cs * cl)
-	if absf(dist) > 1e-5:
-		var a := _clip_pose(names, w, yaws, stride, clip_phase)
-		var b := _clip_pose(names, w, yaws, stride, clip_phase + 0.01)
-		var lo: int = a.low
-		var sa: Vector3 = (a.soles as Array)[lo]
-		var sb: Vector3 = (b.soles as Array)[lo]
-		var sweep := Vector2(sb.x - sa.x, sb.z - sa.z).length() / 0.01
-		var most := 2.5 * absf(dist) / per_cycle
-		clip_phase = fposmod(clip_phase + clampf(dist / maxf(sweep, per_cycle * 0.4), -most, most), 1.0)
-	var p := _clip_pose(names, w, yaws, stride, clip_phase)
-	var yaw := Quaternion(Vector3.UP, leg_yaw)
-	var out := {}
-	clip_w += (clampf((sp - 0.15) / 0.6, 0.0, 1.0) - clip_w) * (1.0 - exp(-dt * 8.0))
-	for part: String in ["legUL", "legLL", "legUR", "legLR", "torso"]:
-		out[part] = Quaternion.IDENTITY.slerp(yaw * (p[part] as Quaternion), clip_w)
-	var hip: Vector3 = p.hip
-	out.hip = (rest["torso"] as Vector3).lerp(yaw * Vector3(hip.x, 0, hip.z) + Vector3(0, hip.y, 0), clip_w)
-	# footsteps: the planted foot changing
-	stepped = 0
-	var plant: int = p.low
-	if plant != _plant and _plant >= 0 and sp > 0.3:
-		stepped = 1
-	_plant = plant
-	# the arms swing with the legs (pose reads `phase` and `sw`, as from gait)
-	phase = clip_phase * TAU
-	sw += ((minf(0.62, 0.12 + sp * 0.17) if sp > 0.15 else 0.0) - sw) * (1.0 - exp(-dt * 9.0))
-	return out
-
-
-## The two clips' poses at `ph` blended (`w[1]` toward the second), each turned by its `yaws` about the
-## vertical, the legs swung out by `stride`: the torso and each leg's orientation in the rig's frame, the hips as high as stands the lower sole on the ground (the
-## clip's own height was for its own stride), both soles (from the rig's origin) and which is lower.
-func _clip_pose(names: Array, w: Array, yaws: Array, stride: float, ph: float) -> Dictionary:
-	var qs: Array = [_qa, _qb]
-	var hips: Array = []
-	var ya := Quaternion(Vector3.UP, float(yaws[0]))
-	var yb := Quaternion(Vector3.UP, float(yaws[1]))
-	for i in 2:
-		var nm := String(names[i])
-		var h := clips.sample_into(nm, fposmod(ph, 1.0) * float(clips.info(nm).length), stride, qs[i])
-		hips.append((ya if i == 0 else yb) * h)
-	var k2: float = w[1]
-	var ti := clips.index("torso")
-	var out := { "torso": (ya * _qa[ti]).slerp(yb * _qb[ti], k2) }
-	for pair: Array in [["legUL", "legUL"], ["legLL", "legUL"], ["legUR", "legUR"], ["legLR", "legUR"]]:
-		out[pair[0]] = (ya * _clip_world(_qa, pair[0], pair[1])).slerp(yb * _clip_world(_qb, pair[0], pair[1]), k2)
-	var thigh := -float((rest["legLL"] as Vector3).y)
-	var t: Quaternion = out.torso
-	var soles: Array = []
-	for side: Array in [["legUL", "legLL"], ["legUR", "legLR"]]:
-		soles.append(t * (rest[side[0]] as Vector3) + (out[side[0]] as Quaternion) * Vector3(0, -thigh, 0)
-			+ (out[side[1]] as Quaternion) * Vector3(0, -(leg - thigh), 0))
-	var low := 0 if (soles[0] as Vector3).y < (soles[1] as Vector3).y else 1
-	var sway: Vector3 = (hips[0] as Vector3).lerp(hips[1], k2)
-	var hip := Vector3(sway.x, SOLE_LIFT - (soles[low] as Vector3).y, sway.z)
-	out.hip = hip
-	out.soles = [(soles[0] as Vector3) + hip, (soles[1] as Vector3) + hip]
-	out.low = low
-	return out
-
-
-## A leg part's orientation in the rig's frame from a clip's local rotations (`up` its upper leg).
-func _clip_world(q: Array[Quaternion], part: String, up: String) -> Quaternion:
-	var t: Quaternion = q[clips.index("torso")]
-	return t * q[clips.index(up)] * q[clips.index(part)] if part != up else t * q[clips.index(part)]
-
-
-## Put the legs where the clips have them: each part's orientation under its parent (the torso as pose()
-## turned it to aim), the hip sockets carried with the clip's own hips.
-func _clip_legs(cl: Dictionary) -> void:
-	var tq: Quaternion = (P["torso"] as Node3D).quaternion
-	var inv := tq.inverse()
-	var ct: Quaternion = cl.torso
-	for side: Array in [["legUL", "legLL"], ["legUR", "legLR"]]:
-		var up: Node3D = P[side[0]]
-		var lo: Node3D = P[side[1]]
-		var wu: Quaternion = cl[side[0]]
-		var wl: Quaternion = cl[side[1]]
-		up.position = inv * (ct * (rest[side[0]] as Vector3))
-		up.quaternion = inv * wu
-		lo.quaternion = wu.inverse() * wl
-
-
 func _show(melee: bool) -> void:
 	if bow:
 		bow.visible = not melee
@@ -283,6 +140,59 @@ func _show(melee: bool) -> void:
 func pose(dt: float, pl: Player) -> void:
 	position = pl.pos
 	_topple(dt, pl)
+	var clipped := clips != null and use_clips and pl.weapon == "bow"
+	if clipped and anim == null:
+		anim = HunterAnim.new().setup(clips, _rig, leg)
+	if clipped != _was_anim:
+		# from one way of posing to the other: start from where every part is
+		_was_anim = clipped
+		_fade = FADE_T
+		_snap = { "hip": (P["torso"] as Node3D).position }
+		for part: String in P:
+			_snap[part] = (P[part] as Node3D).quaternion
+	if clipped:
+		_pose_anim(dt, pl)
+	else:
+		_pose_procedural(dt, pl)
+	if _fade > 0.0:
+		_fade = maxf(0.0, _fade - dt)
+		var k := 1.0 - _fade / FADE_T
+		k = k * k * (3.0 - 2.0 * k)
+		for part: String in P:
+			var n: Node3D = P[part]
+			n.quaternion = (_snap[part] as Quaternion).slerp(n.quaternion, k)
+		var t: Node3D = P["torso"]
+		t.position = (_snap.hip as Vector3).lerp(t.position, k)
+
+
+## The whole body from the clips (HunterAnim), the string and the nocked arrow as ever.
+func _pose_anim(dt: float, pl: Player) -> void:
+	var aiming := pl.alive and (pl.aim_hold > 0.1 or ((pl.since_shot < 1.4 or pl.trigger) and not (pl.sprinting and pl.since_shot > 0.4)))
+	var p := anim.update(dt, pl.facing, pl.step, pl.sprinting, aiming, pl.reload() if pl.cool > 0.0 else -1.0, pl.since_shot)
+	stepped = anim.stepped
+	var torso: Node3D = P["torso"]
+	torso.position = p.hip
+	torso.quaternion = p.torso
+	for part: String in P:
+		if part == "torso":
+			continue
+		var n: Node3D = P[part]
+		n.quaternion = (p[anim.parents[part]] as Quaternion).inverse() * (p[part] as Quaternion)
+		n.position = rest[part]
+	_show(false)
+	if bow and p.has("handL"):
+		# the bow in the left hand as the clips hold it (their wrist turns it; the forearm alone didn't)
+		bow.transform = _bow_rest
+		bow.global_basis = global_basis * Basis((p.handL as Quaternion) * anim.bow_in_hand)
+	var ready := pl.cool <= 0.0 and pl.ammo > 0
+	draw_vis += ((0.5 + 0.5 * pl.aim_ease if ready else 0.0) - draw_vis) * (1.0 - exp(-dt * (10.0 if ready else 30.0)))
+	_set_draw(draw_vis, ready, dt)
+
+
+## The procedural body (the web game's): gait, hips toward travel, the arms for the bow or the machete.
+func _pose_procedural(dt: float, pl: Player) -> void:
+	if bow:
+		bow.transform = _bow_rest
 	var dx := pl.step.x
 	var dz := pl.step.y
 	var dist := sqrt(dx * dx + dz * dz)
@@ -301,22 +211,14 @@ func pose(dt: float, pl: Player) -> void:
 			yaw = y1 if ok1 else y2
 	elif sp < 0.1:
 		yaw = 0.0
-	var clipped := clips != null and use_clips
-	if clipped and not pl.sprinting:
-		yaw = 0.0   # the walks go every way themselves
 	leg_yaw = lerp_angle(leg_yaw, yaw, 1.0 - exp(-dt * 10.0))
 	var leg_dir := pl.facing + leg_yaw
 	var along := dx * sin(leg_dir) + dz * cos(leg_dir)
 	var e := pl.aim_ease
 	var pitch := 0.22 if pl.sprinting else 0.04 * sw + 0.08 * e  # aimed: lean into the shot
 	var torso: Node3D = P["torso"]
-	var cl := {}
-	if clipped:
-		cl = _clip_gait(dt, pl, dx, dz, sp)
-		torso.position = (cl.hip as Vector3) - Vector3(0, 0.05 * e, 0)
-	else:
-		var drop := gait(along, sp, dt, pitch)
-		torso.position.y = rest["torso"].y - drop - 0.05 * e
+	var drop := gait(along, sp, dt, pitch)
+	torso.position = Vector3(0, rest["torso"].y - drop - 0.05 * e, 0)
 
 	var aiming := pl.aim_hold > 0.1 or ((pl.since_shot < 1.4 or pl.trigger) and not (pl.sprinting and pl.since_shot > 0.4))
 	aim_blend += ((1.0 if aiming else 0.0) - aim_blend) * (1.0 - exp(-dt * 12.0))
@@ -326,17 +228,14 @@ func pose(dt: float, pl: Player) -> void:
 	var mp := _melee_pose(pl, arm_swing) if melee else PackedFloat32Array()
 	var torso_yaw: float = mp[3] if melee else -0.25 * b - 0.2 * e
 	set_rot("torso", pitch, torso_yaw, euler_of("torso").z)
-	if not cl.is_empty():
-		_clip_legs(cl)
-	else:
-		# turn the hips (leg joints + swing plane) toward travel so strafing legs don't cross
-		var hy := leg_yaw - torso_yaw
-		for n in ["legUL", "legUR"]:
-			var r: Vector3 = rest[n]
-			var pv: Node3D = P[n]
-			pv.position = Vector3(r.x * cos(hy), r.y, -r.x * sin(hy))
-			var eu := euler_of(n)
-			set_rot(n, eu.x, hy, eu.z)
+	# turn the hips (leg joints + swing plane) toward travel so strafing legs don't cross
+	var hy := leg_yaw - torso_yaw
+	for n in ["legUL", "legUR"]:
+		var r: Vector3 = rest[n]
+		var pv: Node3D = P[n]
+		pv.position = Vector3(r.x * cos(hy), r.y, -r.x * sin(hy))
+		var eu := euler_of(n)
+		set_rot(n, eu.x, hy, eu.z)
 
 	if not pl.alive:
 		return
