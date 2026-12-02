@@ -54,7 +54,7 @@ EMBER and RIME replace each other. Deep Quiver goes 30, 45,
 happen"): a perked arrow sounds like any other in flight and where it lands. A blast's fire or frost is
 heard once, if it took on anyone.
 Flight sounds stop when the arrow lands. Same-cue impacts within 60 ms and 3 m are one sound (a
-volley would flam). Blasts play through the "Blast" bus, high-shelved -9 dB above 2.5 kHz.
+volley would flam). Blasts play through the "Blast" bus, high-shelved -4 dB above 4.5 kHz (-9 from 2.5 kHz sounded muffled and far off), and fall off with distance at half the rate.
 
 **Footsteps and rooms:** each step plays the floor under the foot (`Slice.floor_surface`): an outdoor
 area's `step` in the map file (dry grass at the camp and the shore, lush grass in the graveyard and the

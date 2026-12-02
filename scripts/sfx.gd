@@ -29,12 +29,16 @@ const CUES := {
 	"head_burst": { "files": ["gore/head_burst_01", "gore/head_burst_02"], "db": 0.0 },
 	# explosive arrows: the fuse once it lodges; a body bursting from inside, or a charge in the ground/wall
 	"fuse": { "files": ["explosive/fuse_01", "explosive/fuse_02"], "db": 6.0 },
-	"blast": { "files": ["explosive/blast_flesh_01", "explosive/blast_flesh_02"], "db": -4.0, "bus": "Blast", "with": "explosion" },
-	# the firecracker layer under every blast: down and a little lower in pitch, so it cracks less and
-	# pops less (user, 2026-12-01: "too poppy")
+	# blasts carry: half the usual fall-off with distance, and the body up for weight (user: muffled, "like
+	# it's far away", after the shelf and the softer crack)
+	"blast": { "files": ["explosive/blast_flesh_01", "explosive/blast_flesh_02"], "db": -1.0, "bus": "Blast", "with": "explosion",
+		"falloff": 0.5 },
+	# the firecracker layer under every blast: down and a touch lower in pitch, so it pops less (user: "too
+	# poppy"), but not so low it goes dull (0.88 was)
 	"explosion": { "files": ["explosive/cracker_01", "explosive/cracker_02", "explosive/cracker_03", "explosive/cracker_04"], "db": -3.0, "bus": "Blast",
-		"pitch": 0.88 },
-	"blast_ground": { "files": ["explosive/blast_ground_01", "explosive/blast_ground_02"], "db": 0.0, "bus": "Blast", "with": "explosion" },
+		"pitch": 0.94, "falloff": 0.5 },
+	"blast_ground": { "files": ["explosive/blast_ground_01", "explosive/blast_ground_02"], "db": 3.0, "bus": "Blast", "with": "explosion",
+		"falloff": 0.5 },
 	# bow perks (Effects; ElevenLabs takes tidied by tools/sfx/tidy_takes.gd): catching fire, freezing
 	# solid, a frozen body breaking, lightning. Levels against hit_flesh (RMS about -22 dB): fire is dense
 	# (-18), the zap -23, the shatter -30, the frost sparse crackles (-36) with full peaks, so no boost
@@ -67,8 +71,8 @@ const SPACES := {
 }
 const POOL := 24
 const BLAST_BUS := "Blast"      # cues with "bus": "Blast" play through a high shelf
-const BLAST_SHELF_HZ := 2500.0
-const BLAST_SHELF_DB := -9.0
+const BLAST_SHELF_HZ := 4500.0  # some top end off the blasts (user: "take some high end off"); -9 dB from
+const BLAST_SHELF_DB := -4.0    # 2.5 kHz was too much: muffled, far away
 const FALLOFF_DB := 0.35       # quieter per metre from the hunter (0.6 buried the fight under his own
 const FALLOFF_MAX := 14.0      # footsteps: a hit 12 m out came out 7 dB down)
 
@@ -182,7 +186,7 @@ func play(cue: String, at: Vector3, db := 0.0, parent: Node3D = null) -> AudioSt
 	p.bus = bus
 	p.stream = list[i]
 	p.pitch_scale = float(c.get("pitch", 1.0)) * randf_range(0.93, 1.07)
-	p.volume_db = float(c.get("db", 0.0)) + db - minf(FALLOFF_MAX, focus.distance_to(at) * FALLOFF_DB)
+	p.volume_db = float(c.get("db", 0.0)) + db - minf(FALLOFF_MAX, focus.distance_to(at) * FALLOFF_DB * float(c.get("falloff", 1.0)))
 	p.play()
 	return p
 
