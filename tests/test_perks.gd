@@ -128,18 +128,18 @@ func test_workbench_ranks_level_and_price() -> String:
 	var b := Bow.create()
 	if Bow.level(b) != 0 or Bow.cost(b) != 500:
 		return "plain bow: level %d, first upgrade %d" % [Bow.level(b), Bow.cost(b)]
-	if Bow.rank_desc(b, "damage") != "45 -> 60":
+	if Bow.rank_desc(b, "damage") != "45 -> 65":
 		return "desc '%s'" % Bow.rank_desc(b, "damage")
 	Bow.buy(b, "damage")
 	Bow.buy(b, "damage")
-	if not is_equal_approx(float(b.dmg), 80.0) or Bow.rank_of(b, "damage") != 2 or Bow.cost(b) != 1000:
+	if not is_equal_approx(float(b.dmg), 90.0) or Bow.rank_of(b, "damage") != 2 or Bow.cost(b) != 1000:
 		return "dmg %.0f rank %d next %d" % [float(b.dmg), Bow.rank_of(b, "damage"), Bow.cost(b)]
 	Bow.buy(b, "quiver")
 	if int(b.quiver) != 60 or not is_equal_approx(float(b.pickup), 1.9):
 		return "quiver %d pickup %.1f" % [int(b.quiver), float(b.pickup)]
 	for i in Bow.MAX_RANK:
 		Bow.buy(b, "speed")
-	if not is_equal_approx(float(b.cooldown), 0.44) or not Bow.buy(b, "speed").is_empty():
+	if not is_equal_approx(float(b.cooldown), 0.42) or not Bow.buy(b, "speed").is_empty():
 		return "shoot speed past its last rank (cooldown %.2f)" % float(b.cooldown)
 	if Bow.rank_desc(b, "speed") != "Maxed":
 		return "maxed desc '%s'" % Bow.rank_desc(b, "speed")
@@ -150,7 +150,7 @@ func test_workbench_ranks_level_and_price() -> String:
 		return "velocity's impact: %.2f, rank 4 %.2f" % [float(b.power), float(Bow.STATS.velocity.ranks[3].set.power)]
 	# perks rebuild on top of the ranks, never instead of them
 	Bow.grant_perk(b, "lance")
-	if not is_equal_approx(float(b.dmg), 80.0) or int(b.quiver) != 60 or int(b.pierce) != 3:
+	if not is_equal_approx(float(b.dmg), 90.0) or int(b.quiver) != 60 or int(b.pierce) != 3:
 		return "after a perk: dmg %.0f quiver %d pierce %d" % [float(b.dmg), int(b.quiver), int(b.pierce)]
 	return ""
 

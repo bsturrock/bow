@@ -57,9 +57,9 @@ func test_wave_numbers() -> String:
 		counts.append(Horde.wave_count(r))
 	if counts != [6, 9, 13, 17, 22, 27, 33]:
 		return "counts %s" % [counts]
-	if Horde.wave_hp(1) != 90.0 or Horde.wave_hp(2) != 115.0 or Horde.wave_hp(10) != 315.0:
+	if Horde.wave_hp(1) != 80.0 or Horde.wave_hp(2) != 91.0 or Horde.wave_hp(10) != 179.0:
 		return "hp %s %s %s" % [Horde.wave_hp(1), Horde.wave_hp(2), Horde.wave_hp(10)]
-	if absf(Horde.wave_hp(12) - 315.0 * 1.08 * 1.08) > 1e-3:
+	if absf(Horde.wave_hp(12) - 179.0 * 1.1 * 1.1) > 1e-3:
 		return "hp 12 %s" % Horde.wave_hp(12)
 	if Horde.max_alive(1) != 8 or Horde.max_alive(9) != 24 or Horde.max_alive(30) != 24:
 		return "max alive"
@@ -70,10 +70,30 @@ func test_walkers_only_at_first() -> String:
 	for i in 60:
 		if Horde.pick_variant(1) != "walker" or Horde.pick_variant(2) != "walker":
 			return "not a walker in round 1-2"
+	# no sprinters or brutes before wave 8, nor hulks before 13 (user: they came too soon); all of them by 14
+	for r in range(1, 8):
+		for i in 200:
+			var v := Horde.pick_variant(r)
+			if v in ["runner", "brute", "hulk"]:
+				return "a %s in wave %d" % [v, r]
 	var seen := {}
 	for i in 600:
-		seen[Horde.pick_variant(12)] = true
-	return "" if seen.size() == 5 else "round 12 mix %s" % [seen.keys()]
+		seen[Horde.pick_variant(14)] = true
+	return "" if seen.size() == 5 else "round 14 mix %s" % [seen.keys()]
+
+
+## Up to wave 10 a zombie never takes four torso shots once the bow has a damage rank, and two ranks kill
+## in two (user: "up to wave 10 we shouldn't need to like 4 shot zombies, especially with damage upgrades").
+func test_shots_to_kill_up_to_wave_10() -> String:
+	for ranks in [1, 2]:
+		var b := Bow.create()
+		for i in ranks:
+			Bow.buy(b, "damage")
+		for r in range(1, 11):
+			var shots := ceili(Horde.wave_hp(r) / (float(b.dmg) * Combat.mult("torso")))
+			if shots > 4 - ranks:
+				return "%d damage rank(s), wave %d: %d torso shots" % [ranks, r, shots]
+	return ""
 
 
 func test_spawns_in_range_and_reachable() -> String:

@@ -37,8 +37,11 @@ static func wave_count(r: int) -> int:
 	return roundi(6.0 + 3.0 * (r - 1) + 0.25 * (r - 1) * (r - 1))  # 6, 9, 13, 17, 22, 27, 33...
 
 
+## A wave's zombie health (x a type's `hp`): 80, +11 a wave to 179 at wave 10, then x1.1 a wave (wave 20: 464).
+## It was 90 +25 a wave (315 at wave 10, x1.08 after): the user found it climbed too fast, four shots and
+## more by wave 10 even with damage upgrades (Bow: two damage ranks now two-shot wave 10 to the torso).
 static func wave_hp(r: int) -> float:
-	return 90.0 + 25.0 * (r - 1) if r <= 10 else 315.0 * pow(1.08, r - 10)
+	return 80.0 + 11.0 * (r - 1) if r <= 10 else 179.0 * pow(1.1, r - 10)
 
 
 static func max_alive(r: int) -> int:
@@ -49,14 +52,16 @@ static func spawn_gap(r: int) -> float:
 	return maxf(0.5, 2.0 - 0.12 * r)
 
 
-## Slow walkers only at first; faster, tougher and bigger types blend in as rounds climb.
+## Slow walkers only at first; faster, tougher and bigger types blend in as rounds climb, slower than they
+## did (user, 2026-12-02: "sprinters etc scale too quick"): joggers from wave 4, sprinters (runners) and
+## brutes from 8 (about 1 in 8 and 1 in 10 at wave 10, where they were 1 in 4 and 1 in 8), hulks from 13.
 static func wave_mix(r: int) -> Dictionary:
 	return {
-		"walker": maxf(0.25, 1.0 - 0.08 * (r - 1)),
-		"jogger": minf(0.6, 0.15 * (r - 2)) if r >= 3 else 0.0,
-		"runner": minf(0.45, 0.08 * (r - 4)) if r >= 5 else 0.0,
-		"brute": minf(0.25, 0.05 * (r - 5)) if r >= 6 else 0.0,
-		"hulk": minf(0.12, 0.03 * (r - 9)) if r >= 10 else 0.0,
+		"walker": maxf(0.3, 1.0 - 0.06 * (r - 1)),
+		"jogger": minf(0.5, 0.1 * (r - 3)) if r >= 4 else 0.0,
+		"runner": minf(0.35, 0.05 * (r - 7)) if r >= 8 else 0.0,
+		"brute": minf(0.2, 0.04 * (r - 7)) if r >= 8 else 0.0,
+		"hulk": minf(0.1, 0.02 * (r - 12)) if r >= 13 else 0.0,
 	}
 
 

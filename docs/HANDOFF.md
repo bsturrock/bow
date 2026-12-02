@@ -42,8 +42,9 @@ wall (the anvil is scenery, to be dressed in a polish pass). Standing in the smi
 for the weapon in hand: its picture (a copy of the bow turning in a SubViewport of its own), its name
 ("Longbow") and level, coloured by the level (white at 1, green at 10, blue at 20, magenta at 30; gold is
 kept for the powers), the next upgrade's price against his points, and five stats, each with six ranks:
-damage (about x1.35 a rank, 45 to 270: +15 a rank to 135 was too flat, a maxed
-bow didn't one-shot a wave 3 zombie), velocity (speed and impact together, so harder shoves and staggers too;
+damage (45 to 65, 90, 120, 160, 210, 280, front-loaded since 2026-12-02: the user needed four shots and
+more by wave 10 with upgrades; two ranks now two-shot wave 10 to the torso, see `Horde.wave_hp` and
+`wave_mix`, which climb slower too, sprinters and brutes from wave 8), velocity (speed and impact together, so harder shoves and staggers too;
 impact passes limb-severing at rank 5 and pinning at 6), accuracy and shoot speed (each rank cuts by the
 same share, easing to the old bench's last tiers), quiver (+10 arrows, 50 to 110, wider pickup). Each rank
 is a weapon level, 30 in all. The price goes by the level, not the stat: 500, then 250 more each time (the

@@ -8,13 +8,15 @@ extends RefCounted
 ## so a bow is level 0 to 30 (MAX_LEVEL); each rank sets its stats outright. The price goes by the bow's
 ## level, not the stat (COST_FIRST, then COST_STEP more each time), so every route to 30 costs the same
 ## and the choice is the order. Steady growth: the perks (powers) are the big spikes (user).
-##   Damage: about x1.35 a rank, 45 -> 270 (x6), as zombie health compounds (x7.5 by wave 20). +15 a rank
-##   (45 -> 135) was too flat: a maxed bow didn't kill a wave 3 zombie (140) with a body shot (user).
-##   Maxed, it kills in one hit to the torso or a limb at wave 3; at wave 20 in about three to the torso,
-##   like the plain bow at wave 3.
+##   Damage: 45 -> 65, 90, 120, 160, 210, 280 (x6.2), front-loaded (user, 2026-12-02: "bow upgrades are too
+##   weak", "up to wave 10 we shouldn't need to like 4 shot zombies, especially with damage upgrades"; it was
+##   x1.35 a rank from 60). Against Horde.wave_hp: two ranks kill a wave 10 zombie (179) in two torso shots,
+##   one rank in three, none in four; maxed, two to the torso at wave 20, one to a limb at wave 3. +15 a rank
+##   (45 -> 135) was too flat once (user).
 ##   Velocity: speed and impact together; impact passes limb-severing (0.8) at rank 5, pinning (0.85) at 6.
-##   Accuracy and shoot speed: each rank cuts by the same share (about 11% off the reload), so they ease
-##   toward a sensible floor (the old bench's last tiers) instead of running away.
+##   Accuracy and shoot speed: each rank cuts by about the same share (about 13% off the reload, 17% off
+##   the spread), easing toward a floor instead of running away; stronger since 2026-12-02 (user: too weak;
+##   and with aiming no longer settling the shot, the spread is all there is).
 ##   Quiver: +10 arrows a rank, 50 -> 110, and a wider pickup.
 const NAME := "Longbow"         # what the workbench calls it (user)
 const MAX_RANK := 6
@@ -23,8 +25,8 @@ const COST_FIRST := 500         # user: "500 to start", and more each time
 const COST_STEP := 250
 const STATS := {
 	"damage": { "name": "Damage", "ranks": [
-		{ "set": { "dmg": 60.0 } }, { "set": { "dmg": 80.0 } }, { "set": { "dmg": 110.0 } },
-		{ "set": { "dmg": 150.0 } }, { "set": { "dmg": 200.0 } }, { "set": { "dmg": 270.0 } },
+		{ "set": { "dmg": 65.0 } }, { "set": { "dmg": 90.0 } }, { "set": { "dmg": 120.0 } },
+		{ "set": { "dmg": 160.0 } }, { "set": { "dmg": 210.0 } }, { "set": { "dmg": 280.0 } },
 	] },
 	"velocity": { "name": "Velocity", "ranks": [
 		{ "set": { "speed": 66.0, "power": 0.61 } }, { "set": { "speed": 74.0, "power": 0.67 } },
@@ -33,12 +35,12 @@ const STATS := {
 		{ "set": { "speed": 110.0, "power": 0.9 }, "note": "pins bodies" },
 	] },
 	"accuracy": { "name": "Accuracy", "ranks": [
-		{ "set": { "hipSpread": 0.0615, "aimSpread": 0.0114, "aimTime": 0.89 } },
-		{ "set": { "hipSpread": 0.054, "aimSpread": 0.0092, "aimTime": 0.79 } },
-		{ "set": { "hipSpread": 0.0474, "aimSpread": 0.0075, "aimTime": 0.71 } },
-		{ "set": { "hipSpread": 0.0416, "aimSpread": 0.0061, "aimTime": 0.63 } },
-		{ "set": { "hipSpread": 0.0365, "aimSpread": 0.0049, "aimTime": 0.56 } },
-		{ "set": { "hipSpread": 0.032, "aimSpread": 0.004, "aimTime": 0.5 } },
+		{ "set": { "hipSpread": 0.058, "aimSpread": 0.0114, "aimTime": 0.89 } },
+		{ "set": { "hipSpread": 0.048, "aimSpread": 0.0092, "aimTime": 0.79 } },
+		{ "set": { "hipSpread": 0.04, "aimSpread": 0.0075, "aimTime": 0.71 } },
+		{ "set": { "hipSpread": 0.033, "aimSpread": 0.0061, "aimTime": 0.63 } },
+		{ "set": { "hipSpread": 0.027, "aimSpread": 0.0049, "aimTime": 0.56 } },
+		{ "set": { "hipSpread": 0.022, "aimSpread": 0.004, "aimTime": 0.5 } },
 	] },
 	"quiver": { "name": "Quiver", "ranks": [
 		{ "set": { "quiver": 60, "pickup": 1.9 } }, { "set": { "quiver": 70, "pickup": 2.1 } },
@@ -46,8 +48,8 @@ const STATS := {
 		{ "set": { "quiver": 100, "pickup": 2.9 } }, { "set": { "quiver": 110, "pickup": 3.2 } },
 	] },
 	"speed": { "name": "Shoot speed", "ranks": [
-		{ "set": { "cooldown": 0.8 } }, { "set": { "cooldown": 0.71 } }, { "set": { "cooldown": 0.63 } },
-		{ "set": { "cooldown": 0.56 } }, { "set": { "cooldown": 0.495 } }, { "set": { "cooldown": 0.44 } },
+		{ "set": { "cooldown": 0.78 } }, { "set": { "cooldown": 0.68 } }, { "set": { "cooldown": 0.6 } },
+		{ "set": { "cooldown": 0.53 } }, { "set": { "cooldown": 0.47 } }, { "set": { "cooldown": 0.42 } },
 	] },
 }
 
