@@ -252,6 +252,13 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
   minimum (the gait is stride-matched). The procedural walk looks jerky: the user has Mixamo clips
   to replace it, baked like the zombies'.
 
+**Quests** (user, 2026-12-02, on the smithy)
+- No hand-holding: an E prompt shows only right up against the thing (about 1 m).
+- A voice line waits for the sound effect it follows to finish, and a second at least.
+- Each quest line is said once: tried again, a thing only makes its sound.
+- Make the scene tell its story (the smith dressed as a smith, his tools by him; a sign that reads as a
+  smithy at a glance).
+
 **Sound**
 - Sounds should be visceral. No points sound.
 - Name each new sound file for the user to approve before it's downloaded or generated.
