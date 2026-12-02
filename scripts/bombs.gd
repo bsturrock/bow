@@ -67,8 +67,10 @@ func update(dt: float) -> void:
 	for i in range(list.size() - 1, -1, -1):
 		var b: Dictionary = list[i]
 		b.t += dt
-		var node: Node3D = b.node
-		var here := is_instance_valid(node) and node.is_inside_tree()
+		# untyped first: the zombie it's in may have been freed (recycled, sunk), and a freed node assigned to
+		# a typed variable is a script error, which stalled every bomb after it
+		var here := is_instance_valid(b.node) and (b.node as Node3D).is_inside_tree()
+		var node: Node3D = b.node if here else null
 		var k := minf(1.0, b.t / FUSE)
 		if here:
 			b.last = node.global_position
@@ -87,10 +89,11 @@ func update(dt: float) -> void:
 		var host: Object = Arrows.host_of(node) if here else null
 		var at: Vector3 = b.last
 		at.y = maxf(at.y, 0.1)
-		if arrows:
-			arrows.consume(node)
-		elif here:
-			node.queue_free()
+		if here:
+			if arrows:
+				arrows.consume(node)
+			else:
+				node.queue_free()
 		if combat:
 			combat.blast(at, float(b.dmg), host, zombies, corpses, "flesh" if host else str(b.surface), b.perks)
 

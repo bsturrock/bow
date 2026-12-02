@@ -271,6 +271,11 @@ func update(dt: float, grid: WorldGrid) -> Array:
 
 	for i in range(wobbles.size() - 1, -1, -1):
 		var w: Dictionary = wobbles[i]
+		if not is_instance_valid(w.node):
+			# gone with the zombie it was in (recycled, sunk): a freed node in the typed variable below is a
+			# script error, which cut this off before it returned the frame's hits (and their sounds)
+			wobbles.remove_at(i)
+			continue
 		w.t += dt
 		var k := maxf(0.0, 1.0 - w.t / 0.45)
 		var node: Node3D = w.node
