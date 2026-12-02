@@ -1,5 +1,5 @@
 extends RefCounted
-## Sfx: every cue has its takes, arrow events map to the right impact, footsteps keep a stride.
+## Sfx: every cue has its takes, arrow events map to the right impact, footsteps land with the feet.
 
 
 func _sfx() -> Sfx:
@@ -42,24 +42,42 @@ func test_shoot_plays_string_and_flight_on_the_arrow() -> String:
 	return "" if arrow.get_child_count() == 1 else "flight not riding the arrow"
 
 
-func test_footsteps_every_stride_on_the_floor_surface() -> String:
+func test_a_step_on_the_floor_under_it() -> String:
 	var s := _sfx()
 	var floor := func(p: Vector3) -> String: return "stone" if p.x > 5.0 else "earth"
-	var p := Vector3.ZERO
-	for i in 100:  # 10 m walked in 0.1 m frames
-		p.x += 0.1
-		s.footsteps(p, false, true, floor)
-	var earth := s.played.count("step_earth")
-	var stone := s.played.count("step_stone")
-	var want := int(10.0 / Sfx.STRIDE_WALK)
-	if earth + stone < want - 1 or earth + stone > want:
-		return "%d steps over 10 m, want about %d" % [earth + stone, want]
-	if earth == 0 or stone == 0:
-		return "surfaces not followed: earth %d stone %d" % [earth, stone]
-	s.played.clear()
-	s.footsteps(p + Vector3(30, 0, 0), false, true, floor)  # teleport
-	s.footsteps(p + Vector3(30, 0, 0), false, false, floor)  # dead
-	return "" if s.played.is_empty() else "stepped on teleport/death"
+	s.step(Vector3(1, 0, 0), false, floor)
+	s.step(Vector3(6, 0, 0), true, floor)
+	s.step(Vector3(6, 0, 0), false, func(_p: Vector3) -> String: return "jelly")
+	return "" if s.played == ["step_earth", "step_stone", "step_earth"] else "played %s" % [s.played]
+
+
+## The hunter's legs: a footfall each time a foot comes down, walking or backpedalling, none standing.
+func test_footfalls_follow_the_legs() -> String:
+	var rig := HunterRig.new()
+	for n: String in ["legUL", "legLL", "legUR", "legLR"]:
+		rig.P[n] = Node3D.new()
+		rig.order[n] = "XYZ"
+		rig.eul[n] = Vector3.ZERO
+	var dt := 1.0 / 60.0
+	var count := func(v: float, secs: float) -> int:
+		var n := 0
+		for i in roundi(secs / dt):
+			rig.gait(v * dt, absf(v), dt, 0.0)
+			n += rig.stepped
+		return n
+	count.call(3.2, 2.0)   # settle into the stride
+	var fwd: int = count.call(3.2, 10.0)
+	var want := 32.0 * rig.duty / (rig.leg * sin(rig.sw))   # two footfalls a cycle
+	var back: int = count.call(-3.2, 10.0)
+	count.call(0.0, 1.0)
+	var still: int = count.call(0.0, 2.0)
+	for n: String in rig.P:
+		(rig.P[n] as Node).free()
+	if absf(fwd - want) > 2.0:
+		return "%d footfalls over 32 m, the legs make %.1f" % [fwd, want]
+	if absf(back - want) > 3.0:
+		return "%d backpedalling, want %.1f" % [back, want]
+	return "" if still == 0 else "%d footfalls standing still" % still
 
 
 func test_never_same_take_twice_in_a_row() -> String:

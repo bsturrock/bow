@@ -15,6 +15,7 @@ var phase := 0.0
 var sw := 0.0
 var duty := 0.62
 var last_drop := 0.0
+var stepped := 0       # feet that came down in the last gait() (Game plays a footstep for each)
 var leg_yaw := 0.0
 var aim_blend := 0.0
 var draw_vis := 0.5
@@ -77,7 +78,15 @@ func gait(along: float, sp: float, dt: float, lean: float) -> float:
 	var A := leg * sin(sw)
 	var d := clampf(0.62 - (sp - 2.8) * 0.07, 0.38, 0.62)
 	duty += (d - duty) * (1.0 - exp(-dt * 4.0))
+	var was := phase
 	phase += (along * TAU * duty) / (2.0 * maxf(A, 0.05))
+	# a foot comes down as its leg goes from swing into stance: at the wrap walking forward, at `duty`
+	# backpedalling, so the footstep sound lands with the foot either way
+	stepped = 0
+	if sp > 0.3:
+		for off: float in [0.0, 0.5]:
+			if fposmod(was / TAU + off, 1.0) >= duty and fposmod(phase / TAU + off, 1.0) < duty:
+				stepped += 1
 	var hip := 0.0
 	for side in [["legUL", "legLL", 0.0], ["legUR", "legLR", 0.5]]:
 		var t := fposmod(phase / TAU + side[2], 1.0)

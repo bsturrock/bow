@@ -3,50 +3,52 @@ extends Node3D
 ## Game sound effects (ElevenLabs-generated, assets/audio/sfx). One pool of 3D players; each cue picks
 ## a random take (never the same take twice in a row) with a little pitch jitter. The iso camera sits
 ## 60 m out, so distance falloff is done by hand from the hunter rather than from the listener.
-## Game calls shoot() on release, arrow_events() with Arrows.update()'s events, footsteps() per frame.
+## Game calls shoot() on release, arrow_events() with Arrows.update()'s events, listen() per frame and
+## step() as each of the hunter's feet comes down (HunterRig.stepped).
 
 const DIR := "res://assets/audio/sfx/"
 const CUES := {
 	"shoot": { "files": ["arrow/shoot/bow_shoot_05", "arrow/shoot/bow_shoot_06", "arrow/shoot/bow_shoot_07",
 		"arrow/shoot/bow_shoot_08"], "db": -12.0 },
 	"flight": { "files": ["arrow/fly/arrow_whoosh_01", "arrow/fly/arrow_whoosh_02", "arrow/fly/arrow_whoosh_03", "arrow/fly/arrow_whoosh_04"], "db": -20.0 },
-	"hit_flesh": { "files": ["arrow/impact_zombie/hit_zombie_01"], "db": 0.0 },
-	"hit_wood": { "files": ["arrow/impact_wood/hit_wood_01"], "db": -2.0 },
-	"hit_stone": { "files": ["arrow/impact_stone/hit_stone_01"], "db": -3.0 },
-	"hit_metal": { "files": ["arrow/impact_metal/hit_metal_01"], "db": -4.0 },
+	"hit_flesh": { "files": ["arrow/impact_zombie/hit_zombie_01"], "db": 2.0 },
+	"hit_wood": { "files": ["arrow/impact_wood/hit_wood_01"], "db": 0.0 },
+	"hit_stone": { "files": ["arrow/impact_stone/hit_stone_01"], "db": -1.0 },
+	"hit_metal": { "files": ["arrow/impact_metal/hit_metal_01"], "db": -2.0 },
 	# no ground-impact take yet: the wood thunk, pitched down and softer
-	"hit_earth": { "files": ["arrow/impact_wood/hit_wood_01"], "db": -8.0, "pitch": 0.72 },
+	"hit_earth": { "files": ["arrow/impact_wood/hit_wood_01"], "db": -6.0, "pitch": 0.72 },
 	"machete_swing": { "files": ["melee/machete_swing_02"], "db": -6.0 },
-	"machete_hit": { "files": ["melee/machete_hit_01", "melee/machete_hit_02"], "db": -4.0 },
+	"machete_hit": { "files": ["melee/machete_hit_01", "melee/machete_hit_02"], "db": -2.0 },
 	# limbs off, decapitations: the generic wet splatter; heads bursting get their own
-	"splatter": { "files": ["gore/splatter_01", "gore/splatter_02"], "db": -4.0 },
-	"head_burst": { "files": ["gore/head_burst_01", "gore/head_burst_02"], "db": -2.0 },
+	"splatter": { "files": ["gore/splatter_01", "gore/splatter_02"], "db": -2.0 },
+	"head_burst": { "files": ["gore/head_burst_01", "gore/head_burst_02"], "db": 0.0 },
 	# explosive arrows: the fuse once it lodges; a body bursting from inside, or a charge in the ground/wall
-	"fuse": { "files": ["explosive/fuse_01", "explosive/fuse_02"], "db": 4.0 },
-	"blast": { "files": ["explosive/blast_flesh_01", "explosive/blast_flesh_02"], "db": -6.0, "with": "explosion" },
-	"explosion": { "files": ["explosive/cracker_01", "explosive/cracker_02", "explosive/cracker_03", "explosive/cracker_04"], "db": 0.0 },
-	"blast_ground": { "files": ["explosive/blast_ground_01", "explosive/blast_ground_02"], "db": -2.0, "with": "explosion" },
+	"fuse": { "files": ["explosive/fuse_01", "explosive/fuse_02"], "db": 6.0 },
+	"blast": { "files": ["explosive/blast_flesh_01", "explosive/blast_flesh_02"], "db": -4.0, "with": "explosion" },
+	# the firecracker layer under every blast: down and a little lower in pitch, so it cracks less and
+	# pops less (user, 2026-12-01: "too poppy")
+	"explosion": { "files": ["explosive/cracker_01", "explosive/cracker_02", "explosive/cracker_03", "explosive/cracker_04"], "db": -3.0,
+		"pitch": 0.88 },
+	"blast_ground": { "files": ["explosive/blast_ground_01", "explosive/blast_ground_02"], "db": 0.0, "with": "explosion" },
 	# bow perks (Effects; ElevenLabs takes tidied by tools/sfx/tidy_takes.gd): catching fire, freezing
 	# solid, a frozen body breaking, lightning. Levels against hit_flesh (RMS about -22 dB): fire is dense
 	# (-18), the zap -23, the shatter -30, the frost sparse crackles (-36) with full peaks, so no boost
-	"ignite": { "files": ["perks/ignite_01", "perks/ignite_02", "perks/ignite_03", "perks/ignite_04"], "db": -6.0 },
-	"freeze": { "files": ["perks/freeze_01", "perks/freeze_02", "perks/freeze_03", "perks/freeze_04"], "db": 0.0 },
-	"shatter": { "files": ["perks/shatter_01", "perks/shatter_02", "perks/shatter_03", "perks/shatter_04"], "db": 0.0 },
-	"zap": { "files": ["perks/zap_01", "perks/zap_02", "perks/zap_03", "perks/zap_04"], "db": -3.0 },
+	"ignite": { "files": ["perks/ignite_01", "perks/ignite_02", "perks/ignite_03", "perks/ignite_04"], "db": -2.0 },
+	"freeze": { "files": ["perks/freeze_01", "perks/freeze_02", "perks/freeze_03", "perks/freeze_04"], "db": 4.0 },
+	"shatter": { "files": ["perks/shatter_01", "perks/shatter_02", "perks/shatter_03", "perks/shatter_04"], "db": 3.0 },
+	"zap": { "files": ["perks/zap_01", "perks/zap_02", "perks/zap_03", "perks/zap_04"], "db": 5.0 },
 	# the slice's floor is "earth" or "stone"; earth mixes the grass and dirt takes
 	"step_earth": { "files": ["footsteps/grass/step_grass_01", "footsteps/grass/step_grass_02",
 		"footsteps/grass/step_grass_03", "footsteps/grass/step_grass_04", "footsteps/dirt/step_dirt_01",
-		"footsteps/dirt/step_dirt_02", "footsteps/dirt/step_dirt_03"], "db": -10.0 },
+		"footsteps/dirt/step_dirt_02", "footsteps/dirt/step_dirt_03"], "db": -15.0 },
 	"step_stone": { "files": ["footsteps/stone/step_stone_01", "footsteps/stone/step_stone_02",
-		"footsteps/stone/step_stone_03", "footsteps/stone/step_stone_04"], "db": -11.0 },
+		"footsteps/stone/step_stone_03", "footsteps/stone/step_stone_04"], "db": -16.0 },
 }
 ## A perked arrow's impact: the element's cue under the hit, and how much quieter than on its own.
-const LAYERS := { "burn": ["ignite", -3.0], "chill": ["freeze", -4.0], "shock": ["zap", -3.0] }
+const LAYERS := { "burn": ["ignite", 0.0], "chill": ["freeze", 0.0], "shock": ["zap", 0.0] }
 const POOL := 24
-const STRIDE_WALK := 1.35      # metres between steps
-const STRIDE_SPRINT := 1.9
-const FALLOFF_DB := 0.6        # quieter per metre from the hunter
-const FALLOFF_MAX := 24.0
+const FALLOFF_DB := 0.35       # quieter per metre from the hunter (0.6 buried the fight under his own
+const FALLOFF_MAX := 14.0      # footsteps: a hit 12 m out came out 7 dB down)
 
 var streams := {}              # cue -> [AudioStream]
 var last_take := {}            # cue -> index played last
@@ -54,11 +56,14 @@ var players: Array[AudioStreamPlayer3D] = []
 var next := 0
 var focus := Vector3.ZERO      # the hunter: cues fade with distance from here
 var played: Array = []         # cue names, newest last (tests read it; capped)
-var step_dist := 0.0
-var step_from := Vector3.INF
 
 
 func _init() -> void:
+	if AudioServer.get_bus_effect_count(0) == 0:
+		# the master catches the loud moments (a blast among hits) instead of clipping
+		var lim := AudioEffectHardLimiter.new()
+		lim.ceiling_db = -0.5
+		AudioServer.add_bus_effect(0, lim)
 	for cue: String in CUES:
 		var list: Array = []
 		for f: String in CUES[cue].files:
@@ -139,21 +144,13 @@ func arrow_events(events: Array) -> void:
 			play(String(LAYERS[l][0]), at, float(LAYERS[l][1]))
 
 
-## A step every stride of ground covered, on the floor under the hunter. Call once a frame.
-func footsteps(pos: Vector3, sprinting: bool, alive: bool, floor_surface: Callable) -> void:
+## Where the hunter is: cues fade with distance from here. Call once a frame.
+func listen(pos: Vector3) -> void:
 	focus = pos
-	var flat := Vector3(pos.x, 0, pos.z)
-	if step_from == Vector3.INF or not alive:
-		step_from = flat
-		return
-	var d := flat.distance_to(step_from)
-	step_from = flat
-	if d > 2.0:  # teleport / respawn, not a step
-		return
-	step_dist += d
-	var stride := STRIDE_SPRINT if sprinting else STRIDE_WALK
-	if step_dist >= stride:
-		step_dist = fmod(step_dist, stride)
-		var surf: String = floor_surface.call(pos) if floor_surface.is_valid() else "earth"
-		var cue := "step_" + surf if streams.has("step_" + surf) else "step_earth"
-		play(cue, pos, 2.0 if sprinting else 0.0)
+
+
+## One footfall at `pos`, on the floor under it (a little harder sprinting).
+func step(pos: Vector3, sprinting: bool, floor_surface: Callable) -> void:
+	var surf: String = floor_surface.call(pos) if floor_surface.is_valid() else "earth"
+	var cue := "step_" + surf if streams.has("step_" + surf) else "step_earth"
+	play(cue, pos, 2.0 if sprinting else 0.0)

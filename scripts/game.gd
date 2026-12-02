@@ -11,6 +11,7 @@ extends Node3D
 const START := Vector3(4, 0, 18)   # in the exported slice
 const HALLOWMERE := "res://assets/maps/hallowmere.json"
 ## The demos and the perf run are staged in the exported slice; they use it unless --map says otherwise.
+const MAX_SHAKE := 0.8          # camera offset is shake² × 0.6 m: 0.38 m at most (1.2 was a 0.86 m jolt)
 const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--perks", "--walls", "--debug", "--horde-perf"]
 const AIM_HEIGHT := 1.15
 
@@ -215,7 +216,7 @@ func _gate_opened(g: Dictionary) -> void:
 			if rec.recoverable:
 				player.ammo = mini(player.ammo + 1, int(player.bow.quiver))
 	fx.burst(mid, 70, { "colors": "dirt", "speed": 6.0, "up": 3.0, "size": [0.1, 0.3], "life": [0.6, 1.4], "grav": 8.0, "drag": 2.0, "spread": 1.4 })
-	cam.shake = minf(1.2, cam.shake + 0.5)
+	cam.shake = minf(MAX_SHAKE, cam.shake + 0.5)
 	var fresh := ""
 	for k: String in g.between:
 		if not reached.has(k):
@@ -272,7 +273,7 @@ func hurt_player(dmg: float, src: Zombie) -> void:
 	var died := player.hurt(dmg, src.pos)
 	var away := Vector3(player.pos.x - src.pos.x, 0, player.pos.z - src.pos.z).normalized()
 	gore.burst(player.pos + Vector3(0, 1.3, 0), away, 22, 4.0, "player")
-	cam.shake = minf(1.2, cam.shake + 0.45)
+	cam.shake = minf(MAX_SHAKE, cam.shake + 0.45)
 	hud.flash()
 	if died:
 		gore.burst(player.pos + Vector3(0, 1.2, 0), away, 90, 7.0, "player")
@@ -339,7 +340,7 @@ func _process(delta: float) -> void:
 	_swinging = player.swing_t >= 0.0
 	if shot.has("strike"):
 		if combat.melee_strike(player, zombies, slice.grid) > 0:
-			cam.shake = minf(1.2, cam.shake + 0.28)
+			cam.shake = minf(MAX_SHAKE, cam.shake + 0.28)
 	elif not shot.is_empty():
 		var origin := rig.bow_tip()
 		var dir := Player.aim_dir(origin, aim_point, player.facing, shot.speed, shot.range, shot.spread)
@@ -350,7 +351,10 @@ func _process(delta: float) -> void:
 	t1 = _lap("zombies", t1)
 	rig.pose(dt, player)
 	sfx.arrow_events(arrows.update(dt, slice.grid))
-	sfx.footsteps(player.pos, player.sprinting, player.alive, slice.floor_surface)
+	sfx.listen(player.pos)
+	if player.alive:
+		for _k in rig.stepped:   # each foot as it comes down (the gait's own stride, not a fixed distance)
+			sfx.step(player.pos, player.sprinting, slice.floor_surface)
 	arrows.update_pickup(dt, player)
 	bombs.update(dt)
 	effects.update(dt)
@@ -609,7 +613,7 @@ func _drain_combat() -> void:
 			else:
 				hud.popup(e.text, false, Hud.GOLD)
 		elif e.kind == "shake":
-			cam.shake = minf(1.2, cam.shake + float(e.amount))
+			cam.shake = minf(MAX_SHAKE, cam.shake + float(e.amount))
 		elif e.kind == "slowmo":
 			slow_t = maxf(slow_t, float(e.t))
 		elif e.kind == "sound":

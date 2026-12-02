@@ -245,7 +245,8 @@ func kill(z: Zombie, part: String, point: Vector3, dir: Vector3, power: float, o
 ## centre, 35% at the edge); survivors are thrown back and can lose legs (crawlers) and arms; bodies on
 ## the ground are flung. `perks` are the arrow's others (burn, chill, shock: Effects). Returns the kills.
 func blast(at: Vector3, dmg: float, host: Object, zombies: Array, corpses: Corpses, surface := "earth", perks := {}) -> int:
-	_shake(0.55)
+	# one shake for the blast, and a light one: the heads it bursts add none (user: "very jarring")
+	_shake(0.35)
 	var host_zombie := host is Zombie and is_instance_valid(host) and (host as Zombie).alive
 	var inside := host_zombie or (host is Ragdoll and is_instance_valid(host) and (host as Ragdoll).sinking <= 0.0)
 	# one sound for the whole blast: a body bursting, or a charge going off in the ground or a wall
@@ -409,7 +410,8 @@ func explode_part(rd: Ragdoll, part: String, dir: Vector3) -> void:
 			var lp := pm.to_local(joint)
 			gore.spurt(pm, lp, lp, 4.5, 110.0, 1.3, rd.kind)
 	rd.destroy_part(part)
-	_shake(0.5)
+	if not _hush:
+		_shake(0.5)
 
 
 ## Cut a ragdoll part loose and fling it. `kind`: what the stumps spray ("" the body's own; "ice" when
