@@ -133,13 +133,17 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 
 
 ## A release: one arrow, or a fan of `shot.shots` 10° either side of `dir` (SPLINTERSHOT). A fan costs
-## one arrow, so only the middle one can be picked up again (web Player.shoot). Returns the middle one.
-func volley(origin: Vector3, dir: Vector3, shot: Dictionary) -> Dictionary:
+## one arrow, so only the middle one can be picked up again (web Player.shoot). `aim`, if given, has the
+## last word on each arrow: func(dir, middle: bool) -> Vector3 (Game: who it's going for, the spread).
+## Returns the middle one.
+func volley(origin: Vector3, dir: Vector3, shot: Dictionary, aim := Callable()) -> Dictionary:
 	var n := maxi(1, int(shot.get("shots", 1)))
 	var mid := (n - 1) >> 1
 	var out := {}
 	for k in n:
 		var d := dir.rotated(Vector3.UP, (float(k) / (n - 1) - 0.5) * 0.34) if n > 1 else dir
+		if aim.is_valid():
+			d = aim.call(d, k == mid)
 		var a := fire(origin, d, shot, k == mid)
 		if k == mid:
 			out = a
@@ -170,7 +174,8 @@ func _orient(a: Dictionary) -> void:
 
 ## Advance arrows in flight. Returns what landed this frame:
 ## [{ kind: "stick" | "bounce" | "pierce" | "pass" | "pinned", surface: "wood" | "stone" | "metal" | "earth" |
-##    "flesh", point: Vector3, on: "world" | "ground" | "flesh", target?, part?, power }]
+##    "flesh", point: Vector3, on: "world" | "ground" | "flesh", target?, part?, power, layers?, node? (the
+##    arrow, where it came to rest or passed through) }]
 func update(dt: float, grid: WorldGrid) -> Array:
 	var events: Array = []
 	for i in range(flying.size() - 1, -1, -1):
@@ -221,7 +226,7 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			var hit: Dictionary = best.hit
 			var res: String = on_flesh.call(a, hit, dir) if on_flesh.is_valid() else "stick"
 			events.append({ "kind": res, "surface": "flesh", "point": best.point, "on": "flesh", "target": hit.target,
-				"part": hit.part, "power": a.power, "layers": _layers(a) if hit.target is Zombie else [] })
+				"part": hit.part, "power": a.power, "layers": _layers(a) if hit.target is Zombie else [], "node": a.node })
 			if res == "pierce" or res == "pass":
 				# straight through: on to whatever is behind, minus this body
 				a.ignore.append(hit.target)
@@ -258,7 +263,7 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			var rec := _stick_to(a, best.point, dir, depth)
 			var surf: String = floor_surface.call(best.point) if ground else grid.surface(best.collider)
 			events.append({ "kind": "stick", "surface": surf, "point": best.point, "on": "ground" if ground else "world",
-				"layers": _layers(a) })
+				"layers": _layers(a), "node": a.node })
 			_kill(i, false)
 			if on_land.is_valid():
 				on_land.call(rec, a, surf)

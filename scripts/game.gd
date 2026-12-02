@@ -14,6 +14,7 @@ const HALLOWMERE := "res://assets/maps/hallowmere.json"
 const MAX_SHAKE := 0.8          # camera offset is shake² × 0.6 m: 0.38 m at most (1.2 was a 0.86 m jolt)
 const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--perks", "--walls", "--debug", "--horde-perf"]
 const AIM_HEIGHT := 1.15
+const LINE_TOL := 0.6           # an arrow whose line passes this close to a torso goes for it (_aim_arrow)
 
 var slice: Slice
 var player: Player
@@ -43,6 +44,7 @@ var script_input := {}          # scripted demo overrides (shots mode)
 var scripted := false
 var script_target := Vector3.ZERO  # scripted demo: the world point the cursor sits on
 var debug: DebugPanel
+var aim_on_zombie := false      # the cursor is on a zombie or close enough for the aim assist (_aim)
 var perf := {}                  # section -> ms this frame, smoothed (the debug readout)
 var frame_timer: FrameTimer     # physics / process ms per frame (the engine's own monitors are per-second peaks)
 var _frame_ms: Array = []       # the last second of frame times
@@ -120,9 +122,7 @@ func _ready() -> void:
 	effects.arrows = arrows
 	add_child(effects)
 	combat.effects = effects
-	arrows.on_land = func(rec: Dictionary, a: Dictionary, surface: String) -> void:
-		bombs.arm(rec, a, surface)
-		effects.on_land(rec, a, surface)
+	arrows.on_land = bombs.arm
 	player = Player.new()
 	effects.bow = player.bow
 	effects.bow_tip = func() -> Vector3:
@@ -343,8 +343,8 @@ func _process(delta: float) -> void:
 			cam.shake = minf(MAX_SHAKE, cam.shake + 0.28)
 	elif not shot.is_empty():
 		var origin := rig.bow_tip()
-		var dir := Player.aim_dir(origin, aim_point, player.facing, shot.speed, shot.range, shot.spread)
-		sfx.shoot(origin, arrows.volley(origin, dir, shot))
+		var dir := Player.lead(origin, aim_point, player.facing, shot.speed, shot.range)
+		sfx.shoot(origin, arrows.volley(origin, dir, shot, _aim_arrow.bind(origin, shot)))
 		rig.release()
 	var t1 := _lap("hunter", t0)
 	_update_zombies(dt)
@@ -584,13 +584,27 @@ func _perf_frame(delta: float) -> void:
 ## Where the cursor aims: the zombie part under it, else a torso within 38 px (aim assist), else the
 ## aim plane.
 func _aim(mouse: Vector2) -> Vector3:
+	aim_on_zombie = true
 	var hit := Combat.under_cursor(mouse, zombies, cam, corpses)
 	if not hit.is_empty():
 		return hit.point
 	var z := Combat.assist(mouse, zombies, cam)
 	if z:
 		return z.meshes[z.parts.find("torso")].global_transform.origin
+	aim_on_zombie = false
 	return cam.cursor_on_plane(mouse, AIM_HEIGHT)
+
+
+## Where one arrow of a release goes (Arrows.volley): at the zombie its line passes close by (LINE_TOL),
+## unless it's the middle one and the cursor picked a zombie itself; then thrown off by the spread. So
+## aiming past a zombie, or a SPLINTERSHOT side arrow brushing one, takes it like aiming at it would.
+func _aim_arrow(d: Vector3, middle: bool, origin: Vector3, shot: Dictionary) -> Vector3:
+	if not (middle and aim_on_zombie):
+		var z := Combat.on_line(zombies, origin, d, float(shot.range), LINE_TOL, slice.grid)
+		var torso := z.mesh_of("torso") if z else null
+		if torso:
+			d = Player.lead(origin, torso.global_position, player.facing, float(shot.speed), float(shot.range))
+	return Player.scatter(d, float(shot.spread))
 
 
 func _update_zombies(dt: float) -> void:
@@ -617,7 +631,7 @@ func _drain_combat() -> void:
 		elif e.kind == "slowmo":
 			slow_t = maxf(slow_t, float(e.t))
 		elif e.kind == "sound":
-			sfx.play(e.cue, e.at)
+			sfx.play(e.cue, e.at, float(e.get("db", 0.0)))
 	combat.events.clear()
 
 
@@ -1089,7 +1103,7 @@ func _demo_fire(z: Zombie, part: String, power: float, dmg: float, dice: float, 
 
 ## `-- --perks <dir>`: the bow perks. EMBER into one of a pair (it burns, it spreads), RIME three times
 ## into one (frozen solid) and once more to kill it (it shatters), LIVEWIRE into the first of a line
-## (the arcs, then the ones it locked up), and SPLINTERSHOT's fan with EMBER into the ground.
+## (the arcs, then the ones it locked up), and SPLINTERSHOT's fan with EMBER into the ground (no fire left).
 func _perks_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
@@ -1156,7 +1170,7 @@ func _perks_demo(dir: String) -> void:
 	rig.release()
 	await _secs(0.5)
 	await _shot_at(out, "p6_splinter_fire", s4)
-	print("splinter: patches ", effects.patches.size(), " fx ", fx.n, " kills ", combat.stats.kills)
+	print("splinter: fx ", fx.n, " kills ", combat.stats.kills)
 	get_tree().quit()
 
 

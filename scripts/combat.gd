@@ -48,10 +48,10 @@ func _slowmo(t: float) -> void:
 	events.append({ "kind": "slowmo", "t": t })
 
 
-func _sound(cue: String, at: Vector3) -> void:
+func _sound(cue: String, at: Vector3, db := 0.0) -> void:
 	if _hush:
 		return
-	events.append({ "kind": "sound", "cue": cue, "at": at })
+	events.append({ "kind": "sound", "cue": cue, "at": at, "db": db })
 
 
 static func _def(target: Object, part: String) -> Dictionary:
@@ -500,6 +500,34 @@ static func ray_flesh(zombies: Array, corpses: Corpses, p0: Vector3, p1: Vector3
 	if b.is_empty() or (not a.is_empty() and float(a.t) <= float(b.t)):
 		return a
 	return b
+
+
+## The first living zombie a shot along `dir` from `origin` passes within `tol` m of (its torso, on the
+## ground plane), out to `reach` m and with no wall between: aiming past one is aiming at it.
+static func on_line(zombies: Array, origin: Vector3, dir: Vector3, reach: float, tol: float, grid: WorldGrid = null) -> Zombie:
+	var d := Vector2(dir.x, dir.z)
+	if d.length() < 1e-4:
+		return null
+	d = d.normalized()
+	var o := Vector2(origin.x, origin.z)
+	var best: Zombie = null
+	var bt := reach
+	for item: Variant in zombies:
+		if not is_instance_valid(item):
+			continue
+		var z := item as Zombie
+		if not z.alive or z.rise > 0.0:
+			continue
+		var torso := z.mesh_of("torso")
+		var c := Vector2(torso.global_position.x, torso.global_position.z) if torso else Vector2(z.pos.x, z.pos.z)
+		var t := (c - o).dot(d)
+		if t < 0.5 or t > bt or (o + d * t).distance_to(c) > tol:
+			continue
+		if grid and grid.wall_between(o.x, o.y, c.x, c.y):
+			continue
+		bt = t
+		best = z
+	return best
 
 
 ## Aim assist: the living zombie whose torso sits within `px` screen pixels of the cursor (closest).

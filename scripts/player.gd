@@ -222,6 +222,11 @@ func _fire() -> Dictionary:
 ## Launch direction from the bow tip toward the aim point, lifted for drop so slow arrows still land
 ## on the cursor (out to the shot's range), then scattered inside the spread cone.
 static func aim_dir(origin: Vector3, target: Vector3, facing_: float, speed: float, range_: float, spread_: float) -> Vector3:
+	return scatter(lead(origin, target, facing_, speed, range_), spread_)
+
+
+## The launch direction that lands on `target` (lifted for drop out to the shot's range).
+static func lead(origin: Vector3, target: Vector3, facing_: float, speed: float, range_: float) -> Vector3:
 	var to := target - origin
 	var flat := Vector2(to.x, to.z).length()
 	var dir: Vector3
@@ -232,7 +237,11 @@ static func aim_dir(origin: Vector3, target: Vector3, facing_: float, speed: flo
 		var t := minf(l, range_) / speed
 		dir = to / (l / speed)
 		dir.y += 0.5 * GRAVITY * t
-	dir = dir.normalized()
+	return dir.normalized()
+
+
+## A direction thrown off by up to `spread_` (rad) inside the cone, centre-weighted.
+static func scatter(dir: Vector3, spread_: float) -> Vector3:
 	if spread_ > 0.0:
 		var side := dir.cross(Vector3.UP).normalized()
 		dir = dir.rotated(Vector3.UP, _tri() * spread_)

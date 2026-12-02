@@ -10,13 +10,17 @@ const DIR := "res://assets/audio/sfx/"
 const CUES := {
 	"shoot": { "files": ["arrow/shoot/bow_shoot_05", "arrow/shoot/bow_shoot_06", "arrow/shoot/bow_shoot_07",
 		"arrow/shoot/bow_shoot_08"], "db": -12.0 },
-	"flight": { "files": ["arrow/fly/arrow_whoosh_01", "arrow/fly/arrow_whoosh_02", "arrow/fly/arrow_whoosh_03", "arrow/fly/arrow_whoosh_04"], "db": -20.0 },
+	# the arrow_whoosh MP3s started 0.12-0.28 s in and ran on after the arrow had landed (heard as a late
+	# landing): trimmed to start on release (WAV), and cut off when the arrow lands (arrow_events)
+	"flight": { "files": ["arrow/fly/flight_01", "arrow/fly/flight_02", "arrow/fly/flight_03", "arrow/fly/flight_04"], "db": -22.0 },
 	"hit_flesh": { "files": ["arrow/impact_zombie/hit_zombie_01"], "db": 2.0 },
-	"hit_wood": { "files": ["arrow/impact_wood/hit_wood_01"], "db": 0.0 },
+	# hit_wood_01/02/04 cut at 0.4 s: hit_wood_01 struck again 0.45 s in (heard as an echo)
+	"hit_wood": { "files": ["arrow/impact_wood/wood_01", "arrow/impact_wood/wood_02", "arrow/impact_wood/wood_03"], "db": -4.0 },
 	"hit_stone": { "files": ["arrow/impact_stone/hit_stone_01"], "db": -1.0 },
 	"hit_metal": { "files": ["arrow/impact_metal/hit_metal_01"], "db": -2.0 },
-	# no ground-impact take yet: the wood thunk, pitched down and softer
-	"hit_earth": { "files": ["arrow/impact_wood/hit_wood_01"], "db": -6.0, "pitch": 0.72 },
+	# an arrow into packed dirt (it was the wood thunk pitched down, echo and all)
+	"hit_earth": { "files": ["arrow/impact_earth/hit_earth_01", "arrow/impact_earth/hit_earth_02",
+		"arrow/impact_earth/hit_earth_03", "arrow/impact_earth/hit_earth_04"], "db": -4.0 },
 	"machete_swing": { "files": ["melee/machete_swing_02"], "db": -6.0 },
 	"machete_hit": { "files": ["melee/machete_hit_01", "melee/machete_hit_02"], "db": -2.0 },
 	# limbs off, decapitations: the generic wet splatter; heads bursting get their own
@@ -24,12 +28,12 @@ const CUES := {
 	"head_burst": { "files": ["gore/head_burst_01", "gore/head_burst_02"], "db": 0.0 },
 	# explosive arrows: the fuse once it lodges; a body bursting from inside, or a charge in the ground/wall
 	"fuse": { "files": ["explosive/fuse_01", "explosive/fuse_02"], "db": 6.0 },
-	"blast": { "files": ["explosive/blast_flesh_01", "explosive/blast_flesh_02"], "db": -4.0, "with": "explosion" },
+	"blast": { "files": ["explosive/blast_flesh_01", "explosive/blast_flesh_02"], "db": -4.0, "bus": "Blast", "with": "explosion" },
 	# the firecracker layer under every blast: down and a little lower in pitch, so it cracks less and
 	# pops less (user, 2026-12-01: "too poppy")
-	"explosion": { "files": ["explosive/cracker_01", "explosive/cracker_02", "explosive/cracker_03", "explosive/cracker_04"], "db": -3.0,
+	"explosion": { "files": ["explosive/cracker_01", "explosive/cracker_02", "explosive/cracker_03", "explosive/cracker_04"], "db": -3.0, "bus": "Blast",
 		"pitch": 0.88 },
-	"blast_ground": { "files": ["explosive/blast_ground_01", "explosive/blast_ground_02"], "db": 0.0, "with": "explosion" },
+	"blast_ground": { "files": ["explosive/blast_ground_01", "explosive/blast_ground_02"], "db": 0.0, "bus": "Blast", "with": "explosion" },
 	# bow perks (Effects; ElevenLabs takes tidied by tools/sfx/tidy_takes.gd): catching fire, freezing
 	# solid, a frozen body breaking, lightning. Levels against hit_flesh (RMS about -22 dB): fire is dense
 	# (-18), the zap -23, the shatter -30, the frost sparse crackles (-36) with full peaks, so no boost
@@ -37,6 +41,9 @@ const CUES := {
 	"freeze": { "files": ["perks/freeze_01", "perks/freeze_02", "perks/freeze_03", "perks/freeze_04"], "db": 4.0 },
 	"shatter": { "files": ["perks/shatter_01", "perks/shatter_02", "perks/shatter_03", "perks/shatter_04"], "db": 3.0 },
 	"zap": { "files": ["perks/zap_01", "perks/zap_02", "perks/zap_03", "perks/zap_04"], "db": 5.0 },
+	# riding a perked arrow in flight, under its whoosh (LIVEWIRE has none yet: the user is finding samples)
+	"fire_flight": { "files": ["perks/fire_flight_01", "perks/fire_flight_02", "perks/fire_flight_03", "perks/fire_flight_04"], "db": -14.0 },
+	"frost_flight": { "files": ["perks/frost_flight_01", "perks/frost_flight_02", "perks/frost_flight_03", "perks/frost_flight_04"], "db": -11.0 },
 	# the slice's floor is "earth" or "stone"; earth mixes the grass and dirt takes
 	"step_earth": { "files": ["footsteps/grass/step_grass_01", "footsteps/grass/step_grass_02",
 		"footsteps/grass/step_grass_03", "footsteps/grass/step_grass_04", "footsteps/dirt/step_dirt_01",
@@ -44,9 +51,17 @@ const CUES := {
 	"step_stone": { "files": ["footsteps/stone/step_stone_01", "footsteps/stone/step_stone_02",
 		"footsteps/stone/step_stone_03", "footsteps/stone/step_stone_04"], "db": -16.0 },
 }
-## A perked arrow's impact: the element's cue under the hit, and how much quieter than on its own.
-const LAYERS := { "burn": ["ignite", 0.0], "chill": ["freeze", 0.0], "shock": ["zap", 0.0] }
+## A perked arrow's impact: the element's cue under the hit, and how much quieter than on its own (a
+## status that takes on a zombie plays it again at full: Effects).
+const LAYERS := { "burn": ["ignite", -6.0], "chill": ["freeze", -6.0], "shock": ["zap", -6.0] }
+## ...and what rides it in flight.
+const FLIGHT_LAYERS := { "burn": "fire_flight", "chill": "frost_flight" }
+const MERGE_T := 0.06           # the same impact again this soon and this close is one sound (a volley's
+const MERGE_R := 3.0            # three arrows landing together would flam, like an echo)
 const POOL := 24
+const BLAST_BUS := "Blast"      # cues with "bus": "Blast" play through a high shelf
+const BLAST_SHELF_HZ := 2500.0
+const BLAST_SHELF_DB := -9.0
 const FALLOFF_DB := 0.35       # quieter per metre from the hunter (0.6 buried the fight under his own
 const FALLOFF_MAX := 14.0      # footsteps: a hit 12 m out came out 7 dB down)
 
@@ -56,6 +71,7 @@ var players: Array[AudioStreamPlayer3D] = []
 var next := 0
 var focus := Vector3.ZERO      # the hunter: cues fade with distance from here
 var played: Array = []         # cue names, newest last (tests read it; capped)
+var _last_hit := {}            # impact cue -> [msec, where]
 
 
 func _init() -> void:
@@ -64,6 +80,16 @@ func _init() -> void:
 		var lim := AudioEffectHardLimiter.new()
 		lim.ceiling_db = -0.5
 		AudioServer.add_bus_effect(0, lim)
+	if AudioServer.get_bus_index(BLAST_BUS) < 0:
+		# blasts lose some top end (user: too poppy, "take some high end off the explosions")
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, BLAST_BUS)
+		AudioServer.set_bus_send(i, "Master")
+		var shelf := AudioEffectHighShelfFilter.new()
+		shelf.cutoff_hz = BLAST_SHELF_HZ
+		shelf.gain = db_to_linear(BLAST_SHELF_DB)
+		AudioServer.add_bus_effect(i, shelf)
 	for cue: String in CUES:
 		var list: Array = []
 		for f: String in CUES[cue].files:
@@ -114,6 +140,7 @@ func play(cue: String, at: Vector3, db := 0.0, parent: Node3D = null) -> AudioSt
 		p = players[next]
 		next = (next + 1) % players.size()
 		p.global_position = at
+	p.bus = String(c.get("bus", "Master"))
 	p.stream = list[i]
 	p.pitch_scale = float(c.get("pitch", 1.0)) * randf_range(0.93, 1.07)
 	p.volume_db = float(c.get("db", 0.0)) + db - minf(FALLOFF_MAX, focus.distance_to(at) * FALLOFF_DB)
@@ -121,27 +148,48 @@ func play(cue: String, at: Vector3, db := 0.0, parent: Node3D = null) -> AudioSt
 	return p
 
 
-## Bow release: the string, then the arrow's whoosh riding the arrow (Arrows.fire's returned entry).
+## Bow release: the string, then the arrow's whoosh riding the arrow (Arrows.fire's returned entry),
+## with its element's in-flight sound over it.
 func shoot(origin: Vector3, arrow: Dictionary = {}) -> void:
 	play("shoot", origin)
 	var node: Node3D = arrow.get("node")
-	if node and is_instance_valid(node):
-		play("flight", origin, 0.0, node)
-	else:
-		play("flight", origin)
+	var ride: Node3D = node if node and is_instance_valid(node) else null
+	play("flight", origin, 0.0, ride)
+	for k: String in FLIGHT_LAYERS:
+		if arrow.get(k, false) and not arrow.get("explosive", false):
+			play(String(FLIGHT_LAYERS[k]), origin, 0.0, ride)
 
 
 ## Arrows.update() events -> impact cues, keyed on surface (flesh, wood, stone, metal, earth), with a
 ## perked arrow's element over the hit where it takes (`layers`: burn, chill, shock).
+## An arrow that stops (`node` in the event) takes its flight sounds down with it.
 func arrow_events(events: Array) -> void:
+	var now := Time.get_ticks_msec()
 	for e: Dictionary in events:
+		var node: Variant = e.get("node")
+		if node is Node and is_instance_valid(node) and e.get("kind", "") in ["stick", "pinned"]:
+			_hush_riders(node)
 		var cue := "hit_" + String(e.get("surface", "earth"))
 		if not streams.has(cue):
 			cue = "hit_earth"
 		var at: Vector3 = e.get("point", focus)
+		var last: Array = _last_hit.get(cue, [-100000, Vector3.INF])
+		if now - int(last[0]) < MERGE_T * 1000.0 and at.distance_to(last[1]) < MERGE_R:
+			continue
+		_last_hit[cue] = [now, at]
 		play(cue, at)
 		for l: String in e.get("layers", []):
 			play(String(LAYERS[l][0]), at, float(LAYERS[l][1]))
+
+
+## Fade out and drop the sounds riding a node (an arrow's whoosh once it has landed).
+func _hush_riders(node: Node) -> void:
+	for c in node.get_children():
+		if c is AudioStreamPlayer3D:
+			var p := c as AudioStreamPlayer3D
+			var tw := p.create_tween()
+			tw.tween_property(p, "volume_db", p.volume_db - 30.0, 0.06)
+			tw.tween_callback(p.queue_free)
 
 
 ## Where the hunter is: cues fade with distance from here. Call once a frame.

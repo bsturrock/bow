@@ -20,13 +20,13 @@ func test_every_cue_loads() -> String:
 func test_arrow_events_pick_impact_by_surface() -> String:
 	var s := _sfx()
 	s.arrow_events([
-		{ "kind": "stick", "surface": "flesh", "point": Vector3.ZERO },
-		{ "kind": "pass", "surface": "flesh", "point": Vector3.ZERO },
-		{ "kind": "stick", "surface": "wood", "point": Vector3.ZERO },
-		{ "kind": "bounce", "surface": "stone", "point": Vector3.ZERO },
-		{ "kind": "stick", "surface": "metal", "point": Vector3.ZERO },
-		{ "kind": "stick", "surface": "earth", "point": Vector3.ZERO },
-		{ "kind": "stick", "surface": "jelly", "point": Vector3.ZERO },
+		{ "kind": "stick", "surface": "flesh", "point": Vector3(0, 0, 0) },
+		{ "kind": "pass", "surface": "flesh", "point": Vector3(10, 0, 0) },
+		{ "kind": "stick", "surface": "wood", "point": Vector3(20, 0, 0) },
+		{ "kind": "bounce", "surface": "stone", "point": Vector3(30, 0, 0) },
+		{ "kind": "stick", "surface": "metal", "point": Vector3(40, 0, 0) },
+		{ "kind": "stick", "surface": "earth", "point": Vector3(50, 0, 0) },
+		{ "kind": "stick", "surface": "jelly", "point": Vector3(60, 0, 0) },
 	])
 	var want := ["hit_flesh", "hit_flesh", "hit_wood", "hit_stone", "hit_metal", "hit_earth", "hit_earth"]
 	return "" if s.played == want else "played %s" % [s.played]
@@ -101,7 +101,35 @@ func test_perked_impacts_lay_the_element_over_the_hit() -> String:
 	var s := _sfx()
 	s.arrow_events([
 		{ "kind": "stick", "surface": "flesh", "point": Vector3.ZERO, "layers": ["burn"] },
-		{ "kind": "stick", "surface": "earth", "point": Vector3.ZERO, "layers": ["chill", "shock"] },
+		{ "kind": "stick", "surface": "earth", "point": Vector3(10, 0, 0), "layers": ["chill", "shock"] },
 	])
 	var want := ["hit_flesh", "ignite", "hit_earth", "freeze", "zap"]
 	return "" if s.played == want else "played %s" % [s.played]
+
+
+
+## A volley's arrows landing together are one impact, not a flam that sounds like an echo; the same
+## impact elsewhere still plays.
+func test_impacts_landing_together_are_one_sound() -> String:
+	var s := _sfx()
+	s.arrow_events([
+		{ "kind": "stick", "surface": "earth", "point": Vector3(0, 0, 0) },
+		{ "kind": "stick", "surface": "earth", "point": Vector3(1.2, 0, 0) },
+		{ "kind": "stick", "surface": "earth", "point": Vector3(-1.1, 0, 0.4) },
+		{ "kind": "stick", "surface": "earth", "point": Vector3(12, 0, 0) },
+	])
+	return "" if s.played == ["hit_earth", "hit_earth"] else "played %s" % [s.played]
+
+
+## A landed arrow's whoosh fades out with it (the trimmed takes still ran on after a short flight).
+func test_a_landed_arrows_flight_sound_goes() -> String:
+	var s := _sfx()
+	var arrow := Node3D.new()
+	s.add_child(arrow)
+	s.shoot(Vector3.ZERO, { "node": arrow, "burn": true })
+	if s.played != ["shoot", "flight", "fire_flight"] or arrow.get_child_count() != 2:
+		return "riding: %s, %d" % [s.played, arrow.get_child_count()]
+	s.arrow_events([{ "kind": "stick", "surface": "earth", "point": Vector3.ZERO, "node": arrow }])
+	for i in 12:
+		await (Engine.get_main_loop() as SceneTree).process_frame
+	return "" if arrow.get_child_count() == 0 else "%d still riding the landed arrow" % arrow.get_child_count()

@@ -17,10 +17,9 @@ const PAL := {
 	"stone": ["#6f6a62", "#58544d", "#857f75", "#4a4741"],
 	"spark": ["#fff1b0", "#ffd34d", "#ffffff"],
 	"ember": ["#ff5a1e", "#c8320f", "#ff8a3a"],
-	# bow perks (Effects): RIME's ice, LIVEWIRE's sparks, frost mist
+	# bow perks (Effects): RIME's ice, LIVEWIRE's sparks
 	"ice": ["#c8f7ff", "#8fe3ff", "#effdff", "#6fcfff"],
 	"zap": ["#ffffff", "#b8dcff", "#6fb0ff"],
-	"mist": ["#9fdcf0", "#c4ecf7"],
 }
 
 var pos := PackedVector3Array()

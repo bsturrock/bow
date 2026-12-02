@@ -31,8 +31,9 @@ func _tree() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
 
 
-## { combat, corpses, grid, arrows, bombs, fx, effects, zombies } around `cols`.
-func _scene(cols: Array = []) -> Dictionary:
+## { combat, corpses, grid, arrows, bombs, fx, effects, zombies } around `cols`; the status dice always
+## show `dice` (0: every roll takes).
+func _scene(cols: Array = [], dice := 0.0) -> Dictionary:
 	var root := _tree().root
 	var w := PhysicsWorld.new()
 	root.add_child(w)
@@ -69,11 +70,10 @@ func _scene(cols: Array = []) -> Dictionary:
 	ef.grid = grid
 	ef.zombies = zs
 	ef.arrows = ar
+	ef.roll = func() -> float: return dice
 	root.add_child(ef)
 	cb.effects = ef
-	ar.on_land = func(rec: Dictionary, a: Dictionary, s: String) -> void:
-		bm.arm(rec, a, s)
-		ef.on_land(rec, a, s)
+	ar.on_land = bm.arm
 	return { "combat": cb, "corpses": c, "grid": grid, "arrows": ar, "bombs": bm, "fx": fx, "effects": ef, "zombies": zs }
 
 
@@ -225,16 +225,15 @@ func test_rime_slows_freezes_thaws_and_shatters() -> String:
 	var warm := _zombie(sc, Vector3(-4, 0, 0), 5000.0, target)
 	var z := _zombie(sc, Vector3.ZERO, 5000.0, target)
 	var free_k := _walked(sc, warm, target, 1.0)
-	ef.chill_hit(z, 1)
+	ef.chill(z)
 	if z.chill <= 0.0 or z.crust.size() != 7:
 		return "chill %.1f crust %d" % [z.chill, z.crust.size()]
 	var cold_k := _walked(sc, z, target, 1.0)
 	if cold_k > free_k * 0.6:
 		return "chilled walks %.2f of its pace, warm %.2f" % [cold_k, free_k]
-	ef.chill_hit(z, 1)
-	ef.chill_hit(z, 1)
+	ef.freeze(z)
 	if z.frozen <= 0.0 or z.crust.size() < 17:
-		return "three hits: frozen %.1f crust %d" % [z.frozen, z.crust.size()]
+		return "frozen %.1f crust %d" % [z.frozen, z.crust.size()]
 	var p0 := z.pos
 	_walked(sc, z, target, 1.0)
 	if z.pos.distance_to(p0) > 0.001:
@@ -244,7 +243,7 @@ func test_rime_slows_freezes_thaws_and_shatters() -> String:
 		return "thaw: frozen %.1f chill %.1f crust %d" % [z.frozen, z.chill, z.crust.size()]
 	# frozen solid when it dies: it breaks apart
 	var ice := _zombie(sc, Vector3(4, 0, 0), 90.0)
-	ef.chill_hit(ice, 3)
+	ef.freeze(ice)
 	cb.events.clear()
 	cb.hurt(ice, 1000.0, Vector3(1, 0, 0))
 	if ice.alive or ice.corpse == null or not _popups(cb).has("SHATTERED") or _loose(ice.corpse) < 5:
@@ -291,64 +290,122 @@ func test_powder_keg_takes_the_other_perks_along() -> String:
 		return "the blast didn't set it alight"
 	if out.shock <= 0.0 or out.hp >= out.max_hp:
 		return "no lightning out of the blast"
-	if ef.patches.size() != 1 or ef.patches[0].kind != "fire":
-		return "patches %s" % [ef.patches]
 	var cold := _zombie(sc, Vector3(-11.5, 0, 0), 5000.0)
 	cb.blast(Vector3(-10, 0.1, 0), 45.0, null, sc.zombies, sc.corpses, "earth", { "chill": true })
 	return "" if cold.frozen > 0.0 else "a chill blast didn't freeze it"
 
 
-func test_arrows_in_the_ground_leave_fire_and_frost() -> String:
+## A miss just lands, with its element's sound (the hit's layer) and nothing left behind; a hit in a body
+## takes.
+func test_a_miss_leaves_nothing_behind() -> String:
 	var sc := _scene()
 	var ar: Arrows = sc.arrows
-	var ef: Effects = sc.effects
 	var z := _zombie(sc, Vector3.ZERO, 5000.0)
 	var from := Vector3(2.4, 3.0, 0)
-	ar.fire(from, (Vector3(1.2, 0, 0) - from).normalized(), { "speed": 50.0, "power": 0.5, "dmg": 45.0, "range": 40.0, "burn": true })
-	_run(sc, 0.3)
-	if ef.patches.size() != 1 or ef.patches[0].kind != "fire":
-		return "patches %s" % [ef.patches]
-	if z.burn <= 0.0:
-		return "standing in it, it didn't catch"
-	# an explosive one leaves it to the blast
-	ar.fire(Vector3(-8, 3, 0), Vector3(0, -1, 0), { "speed": 50.0, "power": 0.5, "dmg": 45.0, "range": 40.0, "chill": true,
-		"explosive": true })
-	_run(sc, 0.1)
-	if ef.patches.size() != 1:
-		return "the bomb left frost before it went off"
-	# and one into a body (well clear of the fire): the status, no patch
+	ar.fire(from, (Vector3(1.2, 0, 0) - from).normalized(), { "speed": 50.0, "power": 0.5, "dmg": 45.0, "range": 40.0,
+		"burn": true, "shock": true })
+	var ev: Array = []
+	for i in roundi(1.0 / DT):
+		ev.append_array(ar.update(DT, sc.grid))
+		(sc.effects as Effects).update(DT)
+	if ev.is_empty() or ev[0].on != "ground" or ev[0].layers != ["burn", "shock"]:
+		return "landing %s" % [ev]
+	if z.burn > 0.0 or z.shock > 0.0 or z.hp < z.max_hp:
+		return "a miss 1.2 m away: burn %.1f shock %.1f hurt %.0f" % [z.burn, z.shock, z.max_hp - z.hp]
 	var z2 := _zombie(sc, Vector3(-4, 0, 8), 5000.0)
 	var torso := z2.mesh_of("torso").global_position
 	ar.fire(torso + Vector3(0, 0, -4), Vector3(0, 0, 1), { "speed": 50.0, "power": 0.3, "dmg": 10.0, "range": 40.0, "chill": true })
 	_run(sc, 0.2)
-	if z2.chill <= 0.0 or z2.crust.size() != 7:
-		return "the chill arrow: chill %.1f crust %d" % [z2.chill, z2.crust.size()]
-	return "" if ef.patches.size() == 1 else "a hit in a body left a patch"
+	return "" if z2.chill > 0.0 and z2.crust.size() >= 7 else "the chill arrow: chill %.1f crust %d" % [z2.chill, z2.crust.size()]
 
 
-func test_a_perked_hit_is_heard_once() -> String:
-	var sc := _scene()
-	var cb: Combat = sc.combat
-	var ar: Arrows = sc.arrows
+## Aiming past a zombie, or a side arrow brushing one: the arrow goes for it (Combat.on_line), the first
+## along the line, not past the shot's reach, not one off to the side or behind a wall.
+func test_an_arrow_goes_for_the_zombie_it_passes() -> String:
+	var wall := [{ "type": "box", "min": [-3.0, -9.3], "max": [3.0, -9.0], "h": 3.0, "kind": "building" }]
+	var sc := _scene(wall)
+	var o := Vector3(0, 1.3, 0)
+	var dir := Vector3(0, 0, -1)
+	var near := _zombie(sc, Vector3(0.4, 0, -5), 500.0)
+	var far := _zombie(sc, Vector3(-0.3, 0, -7), 500.0)
+	_zombie(sc, Vector3(1.4, 0, -3), 500.0)   # off to the side
+	var walled := _zombie(sc, Vector3(0, 0, -11), 500.0)
+	if Combat.on_line(sc.zombies, o, dir, 20.0, 0.6, sc.grid) != near:
+		return "not the first along the line"
+	near.alive = false
+	if Combat.on_line(sc.zombies, o, dir, 20.0, 0.6, sc.grid) != far:
+		return "skipped the next one"
+	if Combat.on_line(sc.zombies, o, dir, 6.0, 0.6, sc.grid) != null:
+		return "past the shot's reach"
+	far.alive = false
+	var z: Zombie = Combat.on_line(sc.zombies, o, dir, 20.0, 0.6, sc.grid)
+	return "" if z == null else "%s through the wall" % ("the walled one" if z == walled else "one")
+
+
+## Each status is a roll per hit: none of them every time. RIME slows more often than it freezes.
+func test_statuses_are_rolls() -> String:
+	var sc := _scene([], 0.9)
+	var ef: Effects = sc.effects
 	var z := _zombie(sc, Vector3.ZERO, 5000.0)
-	var torso := z.mesh_of("torso").global_position
-	ar.fire(torso + Vector3(0, 0, -4), Vector3(0, 0, 1), { "speed": 50.0, "power": 0.3, "dmg": 10.0, "range": 40.0,
-		"burn": true, "shock": true })
-	var ev: Array = []
-	for i in 12:
-		ev.append_array(ar.update(DT, sc.grid))
-	if ev.is_empty() or ev[0].get("layers", []) != ["burn", "shock"]:
-		return "the hit's layers: %s" % [ev[0].get("layers") if not ev.is_empty() else "no hit"]
-	# the arrow's hit carries the fire and the zap: Effects adds neither on top
-	var snd: Array = cb.events.filter(func(e: Dictionary) -> bool: return e.kind == "sound").map(func(e: Dictionary) -> String: return e.cue)
-	if snd.has("ignite") or snd.has("zap"):
-		return "heard twice: %s" % [snd]
-	if z.burn <= 0.0 or z.shock <= 0.0:
-		return "burn %.1f shock %.1f" % [z.burn, z.shock]
-	# an explosive one's go off with its blast, not where it lodges
-	ar.fire(Vector3(6, 3, 0), Vector3(0, -1, 0), { "speed": 50.0, "power": 0.5, "dmg": 45.0, "range": 40.0, "burn": true,
-		"explosive": true })
-	ev.clear()
-	for i in 12:
-		ev.append_array(ar.update(DT, sc.grid))
-	return "" if not ev.is_empty() and ev[0].get("layers", []).is_empty() else "explosive layers %s" % [ev]
+	ef.pre_hit({ "burn": true, "chill": true, "dmg": 45.0 }, z)
+	ef.post_hit({ "shock": true, "dmg": 45.0 }, z, z.pos + Vector3(0, 1, 0))
+	if z.burn > 0.0 or z.chill > 0.0 or z.frozen > 0.0 or z.shock > 0.0:
+		return "a 0.9 roll: burn %.1f chill %.1f frozen %.1f shock %.1f" % [z.burn, z.chill, z.frozen, z.shock]
+	var want := { 0.05: "frozen", Effects.FREEZE_CHANCE + 0.05: "slowed", Effects.FREEZE_CHANCE + Effects.SLOW_CHANCE + 0.05: "nothing" }
+	var x := 0.0
+	for r: float in want:
+		x += 3.0
+		var w := _zombie(sc, Vector3(x, 0, 0), 5000.0)
+		ef.roll = func() -> float: return r
+		ef.rime(w)
+		var got := "frozen" if w.frozen > 0.0 else ("slowed" if w.chill > 0.0 else "nothing")
+		if got != want[r]:
+			return "RIME rolling %.2f: %s, want %s" % [r, got, want[r]]
+	if Effects.SLOW_CHANCE <= Effects.FREEZE_CHANCE or Effects.ARC_CHANCE <= Effects.STUN_CHANCE:
+		return "freezing likelier than slowing, or locking up likelier than arcing"
+	# a roll between the two: it arcs on, but nobody is locked up
+	var hit := _zombie(sc, Vector3(0, 0, -6), 5000.0)
+	var next := _zombie(sc, Vector3(2, 0, -6), 5000.0)
+	ef.roll = func() -> float: return (Effects.STUN_CHANCE + Effects.ARC_CHANCE) / 2.0
+	ef.post_hit({ "shock": true, "dmg": 45.0 }, hit, hit.pos + Vector3(0, 1, 0))
+	if hit.shock > 0.0 or next.shock > 0.0 or next.hp >= next.max_hp:
+		return "between the rolls: hit locked %s, next locked %s, next hurt %s" % [hit.shock > 0.0, next.shock > 0.0,
+			next.hp < next.max_hp]
+	var f := _zombie(sc, Vector3(-3, 0, 0), 5000.0)
+	ef.roll = func() -> float: return Effects.IGNITE_CHANCE + 0.01
+	ef.pre_hit({ "burn": true, "dmg": 45.0 }, f)
+	if f.burn > 0.0:
+		return "caught fire over its chance"
+	ef.roll = func() -> float: return Effects.IGNITE_CHANCE - 0.01
+	ef.pre_hit({ "burn": true, "dmg": 45.0 }, f)
+	return "" if f.burn > 0.0 else "didn't catch under its chance"
+
+
+## A perked hit carries a touch of its element (Sfx); a status that takes is heard again at the zombie,
+## one that doesn't isn't. An explosive arrow's elements go off with its blast, not where it lodges.
+func test_a_status_is_heard_when_it_takes() -> String:
+	for dice: float in [1.0, 0.0]:
+		var sc := _scene([], dice)
+		var cb: Combat = sc.combat
+		var ar: Arrows = sc.arrows
+		var z := _zombie(sc, Vector3.ZERO, 5000.0)
+		var torso := z.mesh_of("torso").global_position
+		ar.fire(torso + Vector3(0, 0, -4), Vector3(0, 0, 1), { "speed": 50.0, "power": 0.3, "dmg": 10.0, "range": 40.0,
+			"burn": true, "shock": true })
+		var ev: Array = []
+		for i in 12:
+			ev.append_array(ar.update(DT, sc.grid))
+		if ev.is_empty() or ev[0].get("layers", []) != ["burn", "shock"]:
+			return "the hit's layers: %s" % [ev[0].get("layers") if not ev.is_empty() else "no hit"]
+		var snd: Array = cb.events.filter(func(e: Dictionary) -> bool: return e.kind == "sound").map(func(e: Dictionary) -> String: return e.cue)
+		var took := dice < 0.5
+		if snd.has("ignite") != took or snd.has("zap") != took or (z.burn > 0.0) != took or (z.shock > 0.0) != took:
+			return "dice %.0f: sounds %s burn %.1f shock %.1f" % [dice, snd, z.burn, z.shock]
+		ar.fire(Vector3(6, 3, 0), Vector3(0, -1, 0), { "speed": 50.0, "power": 0.5, "dmg": 45.0, "range": 40.0, "burn": true,
+			"explosive": true })
+		ev.clear()
+		for i in 12:
+			ev.append_array(ar.update(DT, sc.grid))
+		if ev.is_empty() or not ev[0].get("layers", []).is_empty():
+			return "explosive layers %s" % [ev]
+	return ""

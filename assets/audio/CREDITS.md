@@ -18,6 +18,9 @@ attribution is required in the shipped game. Check ElevenLabs' current terms bef
 | `gore` | wet blood splatter; head exploding (silence trimmed) | all |
 | `explosive` | burning fuse fizz; body bursting from inside (wet thump, no boom); small charge in the ground (dirt/stone chips); big firecracker bang + crackle layered on every blast (replaced a grenade boom, too artillery) — trimmed, ground takes peak-normalised | all |
 | `zombie` | groans, moans, snarls, hurt grunts | not yet |
+| `arrow/impact_earth` | arrow thudding into packed dirt, short dull thump, dry, close field recording (via the ElevenLabs plugin) | all four, trimmed to 0.45 s (WAV) |
+| `arrow/fly/flight_*`, `arrow/impact_wood/wood_*` | the arrow_whoosh and hit_wood takes above | WAV cuts by `tools/sfx/tidy_takes.gd`: the whoosh starting on release (it began 0.12-0.28 s in), wood 01/02/04 stopped at 0.4 s (01 struck again at 0.45 s) |
+| `perks/fire_flight`, `perks/frost_flight` | burning arrow whooshing past, fluttering fire roar; fast cold whoosh with brittle crackling ice hiss (close field recordings) | all, 1 s, riding a perked arrow |
 | `perks` | petrol-soaked cloth igniting, deep low whump then rough crackling burn, close field recording; ice freezing fast, crackling frost; block of ice shattering; high-voltage electrical arc flashover, harsh snapping crackle and sizzling hum, close field recording (the first fire and zap, a quick whoosh and a short arc zap, were too cartoony) (`eleven_text_to_sound_v3` through the ElevenLabs Claude Code plugin, 4 takes each, flow "Bowhunter perk sounds") | all, as WAV: silence trimmed, capped at 1.0 to 1.8 s with a fade, takes of a cue matched in loudness (`tools/sfx/tidy_takes.gd`) |
 
 Takes named `_long5s` came back 5 s long instead of short. They are kept only for reference.

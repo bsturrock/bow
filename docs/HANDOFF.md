@@ -37,16 +37,23 @@ looks, ground palettes and paths, tree shapes, cover with shape. Polish passes c
 yet). `scripts/bow.gd` holds the bench lines (Broadheads, Heavy Limbs, Quick Draw, Steady Hands, Deep
 Quiver) and the perks; the bow is rebuilt from scratch (base, tiers, perks) in place. `scripts/effects.gd`
 ports the web's perk effects:
-- SPLINTERSHOT: a fan of three, costing one arrow; only the middle one can be picked up.
+- Statuses are dice rolls per hit, none rare (`Effects` IGNITE / FREEZE / SLOW / ARC / STUN_CHANCE): fire
+  45%; RIME freezes 25%, else slows 50%; LIVEWIRE arcs 65%, and locks each one it touches up 40%.
+- A miss just lands: no fire or frost left on the ground (the web game's patches are gone).
+- SPLINTERSHOT: a fan of three, costing one arrow; only the middle one can be picked up. An arrow
+  whose line passes within 0.6 m of a zombie (`Combat.on_line`) goes for it, so aiming past one, or a
+  side arrow brushing one, hits like aiming at it.
 - LANCE: through three bodies.
 - POWDER KEG: the explosive arrow. Its blast carries the arrow's other perks.
 - LIVEWIRE: arcs on through up to four more, never through walls, and locks them up.
 - EMBER: burns and spreads to whoever a burning zombie touches; the body keeps burning.
-- RIME: zombies wade at 45%; three hits freeze one solid; a chilled one shatters when it dies.
-EMBER and RIME replace each other. Arrows in the ground leave fire or frost. Deep Quiver goes 30, 45,
+- RIME: zombies wade at 45%, or freeze solid for a while; a chilled one shatters when it dies.
+EMBER and RIME replace each other. Deep Quiver goes 30, 45,
 65 (the web's 20, 30, 45 scaled from our 30). Perk sounds (ignite, freeze, shatter, zap: ElevenLabs,
-`assets/audio/sfx/perks/`) also play over a perked arrow's hit, so the arrow's impact carries its element;
-Effects stays quiet where that layer already covers it.
+`assets/audio/sfx/perks/`): a perked arrow carries its element in flight (fire, frost; LIVEWIRE's is
+waiting on samples from the user) and softly on landing; a status that takes is heard at the zombie.
+Flight sounds stop when the arrow lands. Same-cue impacts within 60 ms and 3 m are one sound (a
+volley would flam). Blasts play through the "Blast" bus, high-shelved -9 dB above 2.5 kHz.
 
 **Making sounds:** the ElevenLabs Claude Code plugin is installed and signed in (MCP `creative_*` tools,
 node type `sfx`, model `eleven_text_to_sound_v3`). Download the takes, then

@@ -1,12 +1,14 @@
 class_name Effects
 extends Node3D
-## What a perked arrow does beyond damage (web perks.js Effects). Statuses on zombies: EMBER sets them
-## alight (it ticks, and spreads to whoever they touch), RIME chills them (they wade at 45%; three hits
-## freeze them solid for a while), LIVEWIRE locks them up and arcs on to the next ones. Fire and frost
-## left on the ground where an arrow sticks, lightning drawn as flickering strands, bodies that keep
-## burning or shatter when they drop, element sparks off arrows in flight and motes off a perked bow.
-## Combat calls pre_hit / post_hit / on_kill and blast_perks; Game calls on_land when an arrow sticks
-## and update() each frame. Damage goes through Combat.hurt, so kills pay and count like any other.
+## What a perked arrow does beyond damage (web perks.js Effects). Statuses on zombies, each a roll per hit
+## (the web game's were every hit): EMBER sets them alight (it ticks, and spreads to whoever they touch),
+## RIME slows them (they wade at 45%) or, less often, freezes them solid for a while, LIVEWIRE locks them
+## up and arcs on to the next ones. Lightning drawn as
+## flickering strands, bodies that keep burning or shatter when they drop, element sparks off arrows in
+## flight and motes off a perked bow. A miss does nothing but land (the web game left fire and frost on
+## the ground; the user didn't want area effects from a missed arrow).
+## Combat calls pre_hit / post_hit / on_kill and blast_hit / after_blast; Game calls update() each frame.
+## Damage goes through Combat.hurt, so kills pay and count like any other.
 
 const POINTS_KILL := 60
 const BURN_T := 4.0             # seconds a zombie burns (topped up by every new flame)
@@ -15,9 +17,14 @@ const SPREAD_EVERY := 0.5       # a burning one may light whoever it touches thi
 const CHILL_T := 3.5
 const CHILL_SLOW := 0.45        # chilled zombies wade (Zombie reads this)
 const FREEZE_T := 2.6
-const FREEZE_AT := 3            # chill stacks that freeze one solid
 const STUN_T := 0.9             # lightning locks one up this long
-const PATCH_MAX := 14
+# each status is a roll per hit, not every hit, but none of them rare (user, 2026-12-01): RIME slows more
+# often than it freezes; LIVEWIRE arcs more often than it locks one up
+const IGNITE_CHANCE := 0.45
+const FREEZE_CHANCE := 0.25     # RIME rolls once: frozen solid under this,
+const SLOW_CHANCE := 0.5        # slowed for the next this much, nothing past that
+const ARC_CHANCE := 0.65        # LIVEWIRE arcs on from the hit...
+const STUN_CHANCE := 0.4        # ...and each one it touches is locked up on its own roll
 const PYRE_T := 4.0
 const BOLT_SEG := 9             # points along each strand
 const BOLT_MAX := 1200          # segments drawn at once
@@ -36,7 +43,6 @@ var zombies: Array = []         # the horde's list
 var arrows: Arrows              # arrows in flight get element sparks (null: none)
 var bow: Dictionary = {}        # the hunter's bow, for the motes
 var bow_tip: Callable           # -> Vector3 where the motes start (invalid: no motes)
-var patches: Array = []         # { x, z, r, t, max, kind ("fire" | "frost"), dmg, tick, acc }
 var pyres: Array = []           # { rd, t }
 var bolts: Array = []           # { a, b, strands: [PackedVector3Array], t, jit, life }
 var bolt_mm: MultiMesh
@@ -44,6 +50,7 @@ var _crust_mesh: BoxMesh
 var _crust_mat: Material
 var _shell_mat: Material
 var _mote_t := 0.0
+var roll: Callable = randf      # the dice (tests load them)
 
 
 func _init() -> void:
@@ -72,39 +79,36 @@ func _init() -> void:
 
 
 # ------------------------------------------------------------------ arrow hooks
-## Before damage: statuses go on first, so a killing blow burns or shatters the body. Catching fire is
-## heard in the arrow's hit (Sfx lays the element over it); freezing solid is its own moment.
+## Before damage: statuses go on first, so a killing blow burns or shatters the body. Each is a roll;
+## one that takes is heard at the zombie (the arrow's hit carries a softer touch of its element anyway).
 func pre_hit(a: Dictionary, z: Zombie) -> void:
 	if not z.alive:
 		return
-	if a.get("burn", false):
-		ignite(z, float(a.dmg), true)
+	if a.get("burn", false) and roll.call() < IGNITE_CHANCE:
+		ignite(z, float(a.dmg))
 	if a.get("chill", false):
-		chill_hit(z, 1)
+		rime(z)
 
 
-## After damage: lightning jumps on from the hit.
+## After damage: lightning may lock the one hit up, and may jump on from it (two rolls); either is heard.
 func post_hit(a: Dictionary, z: Zombie, point: Vector3) -> void:
 	if not a.get("shock", false):
 		return
-	if z.alive:
+	var locked: bool = z.alive and roll.call() < STUN_CHANCE
+	if locked:
 		stun(z, STUN_T)
-	chain(point, z, a, float(a.dmg), 4, 6.0, false)   # the hit's own zap covers it
+	var arced: bool = roll.call() < ARC_CHANCE and chain(point, z, a, float(a.dmg), 4, 6.0, false) > 0
+	if (locked or arced) and combat:
+		combat._sound("zap", point)
 
 
-## An arrow stuck (Arrows.on_land): in the world it leaves fire or frost, or a spark arcs off it.
-## Explosive ones are Bombs' (their perks go off with the blast). The arrow's hit carries the sound.
-func on_land(rec: Dictionary, a: Dictionary, surface: String) -> void:
-	if a.get("explosive", false) or surface == "flesh":
-		return
-	var p: Vector3 = rec.at
-	var dmg := float(a.get("dmg", 45.0))
-	if a.get("burn", false):
-		patch(p.x, p.z, 1.3, 4.0, "fire", dmg, true)
-	if a.get("chill", false):
-		patch(p.x, p.z, 1.5, 4.0, "frost", dmg)
-	if a.get("shock", false):
-		chain(p, null, a, dmg, 1, 3.5, false)
+## RIME's roll for one zombie: frozen solid, slowed, or nothing.
+func rime(z: Zombie, quiet := false) -> void:
+	var r: float = roll.call()
+	if r < FREEZE_CHANCE:
+		freeze(z, quiet)
+	elif r < FREEZE_CHANCE + SLOW_CHANCE:
+		chill(z, quiet)
 
 
 ## A zombie died (any cause): a burning one keeps burning on the ground, a chilled one shatters.
@@ -123,20 +127,19 @@ func on_kill(z: Zombie, rd: Ragdoll, dir: Vector3) -> void:
 ## An explosive arrow's other perks, for each zombie the blast reaches (before its damage). Quietly:
 ## after_blast makes one sound for the lot.
 func blast_hit(z: Zombie, perks: Dictionary, dmg: float) -> void:
-	if perks.get("burn", false):
+	if perks.get("burn", false) and roll.call() < IGNITE_CHANCE:
 		ignite(z, dmg, true)
 	if perks.get("chill", false):
-		chill_hit(z, FREEZE_AT, true)
+		rime(z, true)
 
 
-## ...and once it's gone off: lightning out of it, fire or frost where it was.
+## ...and once it's gone off: lightning out of it, and one sound for the fire or frost it spread.
 func after_blast(at: Vector3, perks: Dictionary, dmg: float, reach: float) -> void:
-	if perks.get("shock", false):
+	if perks.get("shock", false) and roll.call() < ARC_CHANCE:
 		chain(at, null, perks, dmg, 5, reach + 3.0)
-	if perks.get("burn", false):
-		patch(at.x, at.z, 2.6, 5.0, "fire", dmg)
+	if perks.get("burn", false) and combat:
+		combat._sound("ignite", at)
 	if perks.get("chill", false):
-		patch(at.x, at.z, 3.0, 5.0, "frost", dmg)
 		if combat:
 			combat._sound("freeze", at)
 		if fx:
@@ -155,23 +158,32 @@ func ignite(z: Zombie, dmg: float, quiet := false) -> void:
 		# fire thaws
 		z.chill = 0.0
 		z.frozen = 0.0
-		z.chill_stacks = 0
 		uncrust(z)
 
 
-func chill_hit(z: Zombie, n: int, quiet := false) -> void:
+## Slowed: it wades (Zombie reads `chill`), frost on it; a softer crackle as it takes.
+func chill(z: Zombie, quiet := false) -> void:
 	if not z.alive:
 		return
 	z.burn = 0.0
-	z.chill = CHILL_T
-	z.chill_stacks += n
-	if z.chill_stacks >= FREEZE_AT and z.frozen <= 0.0:
-		z.frozen = FREEZE_T
-		z.chill_stacks = 0
+	if z.chill <= 0.0 and z.frozen <= 0.0 and combat and not quiet:
+		combat._sound("freeze", z.pos, -6.0)
+	z.chill = maxf(z.chill, CHILL_T)
+	crust(z, 7)
+
+
+## Frozen solid: a statue in an ice shell until it thaws, then still slowed for a moment.
+func freeze(z: Zombie, quiet := false) -> void:
+	if not z.alive:
+		return
+	z.burn = 0.0
+	z.chill = maxf(z.chill, CHILL_T)
+	if z.frozen <= 0.0:
 		if combat and not quiet:
 			combat._sound("freeze", z.pos)
 		encase(z)
-	crust(z, 18 if z.frozen > 0.0 else 7)
+	z.frozen = FREEZE_T
+	crust(z, 18)
 
 
 func stun(z: Zombie, t: float) -> void:
@@ -276,11 +288,12 @@ func chain(from: Vector3, first: Zombie, perks: Dictionary, dmg: float, hops: in
 		bolt(last, to)
 		if fx:
 			fx.burst(to, 14, { "speed": 4.0, "up": 1.0, "colors": "zap", "size": [0.03, 0.07], "life": [0.15, 0.35], "drag": 4.0 })
-		if perks.get("burn", false):
+		if perks.get("burn", false) and roll.call() < IGNITE_CHANCE:
 			ignite(best, dmg)
 		if perks.get("chill", false):
-			chill_hit(best, 1)
-		stun(best, STUN_T)
+			rime(best)
+		if roll.call() < STUN_CHANCE:
+			stun(best, STUN_T)
 		var dir := Vector3(to.x - last.x, 0.0, to.z - last.z)
 		dir = dir.normalized() if dir.length() > 1e-4 else Vector3.FORWARD
 		if combat:
@@ -361,23 +374,6 @@ func _draw_bolts() -> void:
 	bolt_mm.visible_instance_count = n
 
 
-# ------------------------------------------------------------------ on the ground
-## Fire or frost on the ground for `t` s; overlapping ones of a kind merge (a fan of arrows would
-## otherwise stack dozens).
-func patch(x: float, z: float, r: float, t: float, kind: String, dmg: float, quiet := false) -> void:
-	for p: Dictionary in patches:
-		if p.kind == kind and Vector2(p.x - x, p.z - z).length() < maxf(p.r, r) * 0.75:
-			p.r = minf(4.0, maxf(p.r, r))
-			p.t = maxf(p.t, t)
-			p.dmg = maxf(p.dmg, dmg)
-			return
-	if patches.size() >= PATCH_MAX:
-		patches.remove_at(0)
-	patches.append({ "x": x, "z": z, "r": r, "t": t, "max": t, "kind": kind, "dmg": dmg, "tick": 0.0, "acc": 0.0 })
-	if kind == "fire" and combat and not quiet:
-		combat._sound("ignite", Vector3(x, 0, z))
-
-
 # ------------------------------------------------------------------ per frame
 func update(dt: float) -> void:
 	for item: Variant in zombies:
@@ -387,7 +383,6 @@ func update(dt: float) -> void:
 		if z.alive:
 			_statuses(z, dt)
 	_update_pyres(dt)
-	_update_patches(dt)
 	for i in range(bolts.size() - 1, -1, -1):
 		var bl: Dictionary = bolts[i]
 		bl.t += dt
@@ -456,7 +451,6 @@ func _statuses(z: Zombie, dt: float) -> void:
 				Vector3(0, randf_range(-0.3, 0.1), 0), randf_range(0.05, 0.1), randf_range(0.4, 0.9), cols[randi() % cols.size()], 0.0, 1.0)
 		if z.chill <= 0.0 and z.frozen <= 0.0:
 			z.chill = 0.0
-			z.chill_stacks = 0
 			uncrust(z)
 	if z.shock > 0.0:
 		# locked up: twitching (Zombie) and spitting sparks
@@ -496,48 +490,6 @@ func _update_pyres(dt: float) -> void:
 				randf_range(0.25, 0.5), cols[randi() % cols.size()], -1.0, 2.0)
 
 
-func _update_patches(dt: float) -> void:
-	for i in range(patches.size() - 1, -1, -1):
-		var p: Dictionary = patches[i]
-		p.t -= dt
-		if p.t <= 0.0:
-			patches.remove_at(i)
-			continue
-		if fx:
-			# so many per second, so the look doesn't hang on the frame rate
-			var fire: bool = p.kind == "fire"
-			p.acc += dt * p.r * p.r * (55.0 if fire else 28.0) * minf(1.0, float(p.t) / 1.2)
-			var cols := fx.palette("fire" if fire else "ice")
-			var mist := fx.palette("mist")
-			while p.acc >= 1.0:
-				p.acc -= 1.0
-				var a := randf() * TAU
-				var r := sqrt(randf()) * float(p.r)
-				var at := Vector3(p.x + cos(a) * r, 0.05, p.z + sin(a) * r)
-				if fire:
-					fx.spawn(at, Vector3(randf_range(-0.2, 0.2), randf_range(0.8, 2.2), randf_range(-0.2, 0.2)), randf_range(0.1, 0.22),
-						randf_range(0.25, 0.6), cols[randi() % cols.size()], -1.0, 2.0)
-				else:
-					var c: Color = cols[randi() % cols.size()] if randf() < 0.6 else mist[randi() % mist.size()]
-					fx.spawn(at + Vector3(0, 0.01, 0), Vector3(randf_range(-0.2, 0.2), randf_range(0.05, 0.3), randf_range(-0.2, 0.2)),
-						randf_range(0.07, 0.15), randf_range(0.5, 1.0), c, 0.0, 1.5)
-		p.tick -= dt
-		if p.tick > 0.0:
-			continue
-		p.tick = 0.4
-		for item: Variant in zombies:
-			if not is_instance_valid(item):
-				continue
-			var z := item as Zombie
-			if not z.alive or Vector2(z.pos.x - p.x, z.pos.z - p.z).length() > p.r + z.radius:
-				continue
-			if p.kind == "fire":
-				ignite(z, float(p.dmg) * 0.6)
-			else:
-				z.chill = maxf(z.chill, 1.5)
-				crust(z, 5)
-
-
 ## Element sparks streaming off perked arrows in flight.
 func _trails(dt: float) -> void:
 	if arrows == null or fx == null:
@@ -571,7 +523,6 @@ func _motes(dt: float) -> void:
 
 
 func clear() -> void:
-	patches.clear()
 	pyres.clear()
 	bolts.clear()
 	bolt_mm.visible_instance_count = 0

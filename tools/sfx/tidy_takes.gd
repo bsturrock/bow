@@ -8,7 +8,7 @@ extends SceneTree
 ##
 ##   godot --headless --path . -s res://tools/sfx/tidy_takes.gd -- <in dir> <out dir> <cue>=<max s> ...
 ## Takes in <in dir> are named <cue>_<n>.mp3; they come out as <out dir>/<cue>_0<n>.wav. With <out dir>
-## "-" it only prints each MP3's length, peak and RMS (to compare with the sounds already in the game).
+## "-" it only prints each take's length, peak, RMS and onset (to compare with the sounds in the game).
 
 const LEAD := 0.02       # the take starts where it first reaches this fraction of its peak (-34 dB)
 const TAIL := 0.003      # and ends where it last reaches this one (-50 dB), if that's before its cap
@@ -28,10 +28,10 @@ func _initialize() -> void:
 	files.sort()
 	if dst == "-":
 		for f: String in files:
-			if f.ends_with(".mp3"):
+			if f.ends_with(".mp3") or f.ends_with(".wav"):
 				var x := _decode(src.path_join(f))
-				print("%s: %.2f s, peak %.1f dBFS, RMS %.1f dBFS" % [f, x.size() / AudioServer.get_mix_rate(),
-					linear_to_db(_peak(x)), linear_to_db(_rms(x))])
+				print("%s: %.2f s, peak %.1f dBFS, RMS %.1f dBFS, onset %.0f ms" % [f, x.size() / AudioServer.get_mix_rate(),
+					linear_to_db(_peak(x)), linear_to_db(_rms(x)), _onset(x) * 1000.0])
 		quit(0)
 		return
 	DirAccess.make_dir_recursive_absolute(dst)
@@ -69,9 +69,18 @@ func _initialize() -> void:
 	quit(0)
 
 
+## Seconds before the take first reaches LEAD of its peak (how late it sounds after it's played).
+func _onset(x: PackedFloat32Array) -> float:
+	var p := _peak(x)
+	for i in x.size():
+		if absf(x[i]) >= p * LEAD:
+			return i / AudioServer.get_mix_rate()
+	return 0.0
+
+
 ## The take, mono, at the mix rate.
 func _decode(path: String) -> PackedFloat32Array:
-	var stream := AudioStreamMP3.load_from_file(path)
+	var stream: AudioStream = AudioStreamMP3.load_from_file(path) if path.ends_with(".mp3") else AudioStreamWAV.load_from_file(path)
 	var pb := stream.instantiate_playback()
 	pb.start(0.0)
 	var rate := AudioServer.get_mix_rate()
