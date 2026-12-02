@@ -91,7 +91,8 @@ the light changes (the fight doesn't), and only between waves: dusk falls over t
 dawn after wave 8, and a wave called early hurries what's left (3 s). Each hour (`Daylight.LOOKS`: day,
 dusk, night) is set against today's look (the web's moonlit one): day about 1.65x brighter, so day under
 rain (Weather dims 40%) comes out about today's ("rain is sort of the current darkness"); dusk warm; night
-much darker, with the lanterns, fires and room lights up 1.3x ("light sources actually being helpful"),
+much darker (halved once more on the user's first look: sky 0.05, moon 0.13 against today's 0.45 and 0.90), with the
+lanterns, fires and room lights up 1.5x ("light sources actually being helpful"),
 and turned down to 0.35 by day. Weather dims whichever hour it is; lightning lights the scene as today's
 look does, so a strike at night shows everything. The HUD's dial, top right (user: "a rotating sun/moon"):
 the sun crosses its sky over the day's waves and the moon over the night's, moving as each wave's zombies

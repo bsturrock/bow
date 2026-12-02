@@ -23,8 +23,9 @@ const LOOKS := {
 		"fog": "6b7773", "density": 0.009, "lamps": 0.35 },
 	"dusk": { "sky": ["9a88a8", 0.31], "ground": ["2c2220", 0.015], "sun": ["ff9a5c", 0.54],
 		"fog": "2e2630", "density": 0.012, "lamps": 1.0 },
-	"night": { "sky": ["7088c0", 0.1], "ground": ["0e1218", 0.004], "sun": ["a9b9ff", 0.27],
-		"fog": "06090b", "density": 0.013, "lamps": 1.3 },
+	# user: "night needs to be darker", "a tad": about 20% down from sky 0.1, ground 0.004, moon 0.27, fog 06090b
+	"night": { "sky": ["7088c0", 0.08], "ground": ["0e1218", 0.003], "sun": ["a9b9ff", 0.21],
+		"fog": "05080a", "density": 0.013, "lamps": 1.4 },
 }
 
 var t := 1.0                    # 1 day, 0.5 dusk or dawn, 0 night
