@@ -241,7 +241,7 @@ func setup(slice_: Slice) -> void:
 		var r: Dictionary = slice.world.roofs[id]
 		for rc: Array in r.rects:
 			var box := GPUParticlesCollisionBox3D.new()
-			var top := float(r.h) + 2.5   # walls, and the roof over them
+			var top := float(r.get("h", 3.0)) + 2.5   # walls, and the roof over them (the old slice's roofs carry no height)
 			box.size = Vector3(float(rc[1]) - float(rc[0]) + 0.6, top, float(rc[3]) - float(rc[2]) + 0.6)
 			box.position = Vector3((float(rc[0]) + float(rc[1])) / 2.0, top / 2.0, (float(rc[2]) + float(rc[3])) / 2.0)
 			add_child(box)
