@@ -183,7 +183,11 @@ quest lines" if the user wants to swap one.
 (-53.6, 31.5), its back to the river, its face east to the camera, about 20 m off the path (two apple trees
 skipped for its clearing). E there only clicks. The monk's journal on a lectern beside it plays the user's line
 ("The Lord will not bestow His gifts..."), subtitled; a second journal (the user's second take, about Brother Edmund and how the groundskeeper
-took the heart out) is on a desk in the chapel's vestry. The heart, the power cell, pulses (a new colour
+took the heart out) is on a desk in the chapel's vestry. The Ranger has his say four times, once each (the
+user's takes, 2026-12-02; `Shrine.LINES`, each after the sound it follows and a second): as the heart goes in
+("Stone and metal should not move of their own accord..."), when the bells' energy wakes it ("Such power from
+the ringing of bells?..."), coming within 4 m of it awake ("I should destroy this thing...") and after his
+first gift ("A gift or a curse?..."). The heart, the power cell, pulses (a new colour
 each time) on a bench against the back wall of the groundskeeper's shed in the graveyard's north-east corner
 (it was on the west wall, where the door frame hid it); vines choke its door (a locked gate, `VINES_DOOR` 102,
 style "vines"): three machete blows clear them (`Shrine.strike`) and the door stays shut till E opens it (it
@@ -356,12 +360,15 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
   `assets/anims/hunter_clips.json`; `scripts/hunter_anim.gd` plays it): side-on as made, the body facing
   `Player.facing`, so the way he moves against it picks forward / back / left / right (each loop turned the
   last few degrees to go his way, the nearer of two having it). Not aiming he faces the way he walks, so
-  that's the walk ahead: the user's plain upright walk (`upright walk forward.fbx`, "upright": the pack's was
-  "too crouched") for legs and body under the pack's walk's arms and bow, kept as they hang from the
-  shoulders; 1.5 m/s as made, so at 3.2 its thighs swing up to 1.4x wider and it steps quicker. The pack's
-  runs are the sprint (3.6-4.6 m/s); aiming, the aim walks, their legs going over to the runs' between 1.5 and
-  2.3 m/s (he aims at 2.7). An upright idle, jog or run from the user would drop in the same way. Standing,
-  the pack's idle or the aim hold (overdraw). Over the upper body, the draw as he reloads (it reaches back to the quiver
+  that's mostly the loop ahead, and those are the user's plain upright clips (`HunterAnim.UPRIGHT`: the
+  pack's were "too crouched"; `upright walk / jog / run forward.fbx`, `upright idle.fbx`) for legs and body
+  under the pack's arms and bow (`ARMS_FROM`): walk to 1.6 m/s, jog by 2.4 (his 3.2; it's 1.85 as made, so
+  its thighs swing up to 1.4x wider and it steps a little quicker), run for the sprint (3.6-4.6). The pack's
+  arms are kept as they hang from the shoulders, swung in to 0.35 of their reach out to his side (side-on
+  they reached toward the target: on a body facing ahead, a gunslinger's), and the bow stood 0.75 of the way
+  up (tucked in, it slanted across his legs). To the sides, the pack's walks and runs. Aiming, the aim walks,
+  their legs going over to the runs' between 1.5 and 2.3 m/s (he aims at 2.7). Standing, the upright idle
+  (the pack's idle's arms) or the aim hold (overdraw). Over the upper body, the draw as he reloads (it reaches back to the quiver
   on his back) and the recoil after a shot. The loops share a phase moved on by the planted sole's sweep on
   the posed legs; the hips sit so the lower sole is on the ground; strides widen the thighs alone
   (`ZombieClips.widen_only`: widening the knees too bent them backwards). The bow rides the left hand's own baked orientation ("handL"), set so at full draw it stands

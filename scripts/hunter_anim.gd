@@ -4,12 +4,13 @@ extends RefCounted
 ## made: side-on, the bow arm pointing ahead, the body facing the mouse (user: "full body animation but
 ## facing direction dictated by the mouse, which decides if it's forward walk or sideways/backwards").
 ##
-## Locomotion: three sets of four directional loops (walk, aim walk, run), the two either side of the way he
-## goes (against where he faces) blended, each turned the last few degrees to go his way. Not aiming he faces
-## the way he walks (Player.deliberate), so that's the walk ahead: the user's plain upright walk ("upright":
-## the pack's was "too crouched") under the pack's walk's arms and bow. The runs are the sprint; aiming, the
-## aim walks, their legs going over to the runs' as he goes faster (right-click barely slows him now).
-## Standing, the idle or the aim hold. All loops share one phase (each starts as the left foot comes down),
+## Locomotion: four sets of four directional loops (walk, jog, run, aim walk), the two either side of the way
+## he goes (against where he faces) blended, each turned the last few degrees to go his way. Not aiming he
+## faces the way he walks (Player.deliberate), so that's mostly the loop ahead, and those are the user's plain
+## upright clips (UPRIGHT; the pack's were "too crouched") for legs and body under the pack's arms and bow
+## (ARMS_FROM): walk, jog (his 3.2) and run (the sprint), by speed. Aiming, the aim walks, their legs going over
+## to the runs' as he goes faster (right-click barely slows him now). Standing, the upright idle (the pack's
+## idle's arms) or the aim hold. All loops share one phase (each starts as the left foot comes down),
 ## moved on by however fast the planted sole sweeps under him on the legs as posed, so it stays put; strides
 ## widen a little when he's faster than the clips. The hips sit so the lower sole is on the ground.
 ## Over that, the upper body (torso, head, arms): the draw as he reloads, the recoil just after a shot.
@@ -17,12 +18,21 @@ extends RefCounted
 
 const SETS := {
 	"walk": ["walk_f", "walk_l", "walk_b", "walk_r"],   # anticlockwise, by the way each goes
-	"aim": ["aim_f", "aim_l", "aim_b", "aim_r"],
+	"jog": ["run_f", "run_l", "run_b", "run_r"],         # the pack has no jog: its runs to the sides
 	"run": ["run_f", "run_l", "run_b", "run_r"],
+	"aim": ["aim_f", "aim_l", "aim_b", "aim_r"],
 }
+## The user's upright clips, where they're baked: each set's loop ahead, and the idle
+const UPRIGHT := { "walk": "upright", "jog": "upright_jog", "run": "upright_run", "idle": "upright_idle" }
+## whose arms and bow they wear, hanging from the shoulders as they did there
+const ARMS_FROM := { "upright": "walk_f", "upright_jog": "run_f", "upright_run": "run_f", "upright_idle": "idle" }
 const UPPER := ["torso", "head", "armUL", "armLL", "armUR", "armLR", "handL"]
 const ARMS := ["armUL", "armLL", "armUR", "armLR", "handL"]
-const UPRIGHT := "upright"      # the walk ahead's legs and body (the pack's walk_f gives its arms)
+const ARM_IN := 0.35            # how much of the pack's arms' reach out to his side they keep on the upright
+                                # body (side-on, the bow arm reached to his left, toward the target: on a body
+                                # facing ahead they stuck out like a gunslinger's)
+const BOW_UPRIGHT := 0.75       # and how far the bow in that hand is stood up from where the arm leaves it
+                                # (tucked in, it slanted across his legs)
 ## How the bow sits in the left hand: at full draw (the aim hold) upright, its string toward him (+y back
 ## along the arrow), its belly to his left
 const BOW_AT_FULL_DRAW := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))
@@ -30,7 +40,9 @@ const LEGS := ["legUL", "legLL", "legUR", "legLR"]
 const RATE := 1.35              # a loop plays up to this much faster than made before its stride widens
 const STRIDE := 1.4             # and its stride widens up to this much, the thighs only (the knees too bent
                                 # them backwards)
-const RUN_FROM := 3.6           # m/s: walk becomes run between these (his 3.2 walks; a sprint runs)
+const JOG_FROM := 1.6           # m/s: walk becomes jog between these (his 3.2 jogs)
+const JOG_AT := 2.4
+const RUN_FROM := 3.6           # and jog run (a sprint runs)
 const RUN_AT := 4.6
 const AIM_RUN_FROM := 1.5       # aiming, the legs go from the aim walks' to the runs' between these
 const AIM_RUN_AT := 2.3
@@ -44,9 +56,11 @@ var leg := 0.88
 var phase := 0.0                # 0..1 round every loop together
 var move_w := 0.0               # 0 standing .. 1 on the move
 var aim_w := 0.0                # 0 bow down .. 1 aiming
-var run_w := 0.0                # 0 walking .. 1 running
+var jog_w := 0.0                # 0 walking .. 1 jogging
+var run_w := 0.0                # 0 walking or jogging .. 1 running
 var aim_run := 0.0              # aiming: 0 the aim walks' legs .. 1 the runs'
 var sets := SETS.duplicate(true)
+var idle := "idle"
 var dir := 0.0                  # the way he last moved against where he faces (rad, 0 ahead, + his left)
 var stepped := 0                # feet down this frame (footsteps)
 var _idle_t := 0.0
@@ -65,8 +79,12 @@ func setup(clips_: ZombieClips, rig: Array, hunter_leg: float) -> HunterAnim:
 		parents[r.name] = String(r.parent)
 	_q.resize(clips.parts.size())
 	clips.widen_only(["legUL", "legUR"])
-	if clips.has(UPRIGHT):
-		sets.walk = [UPRIGHT, "walk_l", "walk_b", "walk_r"]
+	for s: String in UPRIGHT:
+		if clips.has(UPRIGHT[s]):
+			if s == "idle":
+				idle = UPRIGHT[s]
+			else:
+				(sets[s] as Array)[0] = UPRIGHT[s]
 	if clips.index("handL") >= 0:
 		var h: Quaternion = sample("aim", 0.0).handL
 		bow_in_hand = h.inverse() * BOW_AT_FULL_DRAW.get_rotation_quaternion()
@@ -84,13 +102,35 @@ func sample(name: String, t: float, stride := 1.0, yaw := 0.0) -> Dictionary:
 		var par: String = parents.get(p, "")
 		out[p] = (out[par] as Quaternion) * _q[i] if par != "" else y * _q[i]
 	out.hip = y * hip
-	if name == UPRIGHT and clips.has("walk_f"):
-		# the pack's walk's arms and bow over the upright body, hanging from the shoulders as they did there
-		var arms := sample("walk_f", t / float(clips.info(UPRIGHT).length) * float(clips.info("walk_f").length), 1.0, yaw)
+	if ARMS_FROM.has(name) and clips.has(ARMS_FROM[name]):
+		# the pack's arms and bow over the upright body, hanging from the shoulders as they did there
+		var src: String = ARMS_FROM[name]
+		var arms := sample(src, t / float(clips.info(name).length) * float(clips.info(src).length), 1.0, yaw)
 		var turn := (out.torso as Quaternion) * (arms.torso as Quaternion).inverse()
 		for p: String in ARMS:
 			out[p] = turn * (arms[p] as Quaternion)
+		_tuck(out, ["armUL", "armLL", "handL"])
+		_tuck(out, ["armUR", "armLR"])
+		if out.has("handL"):
+			var z := ((out.handL as Quaternion) * bow_in_hand) * Vector3.BACK   # the bow's length
+			var up := (out.torso as Quaternion) * Vector3.UP
+			up = up if z.dot(up) >= 0.0 else -up
+			out.handL = Quaternion(z.normalized(), z.lerp(up, BOW_UPRIGHT).normalized()) * (out.handL as Quaternion)
 	return out
+
+
+## An arm (`chain`, shoulder first) swung in toward his side, ARM_IN of its reach out kept: whole, about the
+## shoulder, so the elbow and the bow in the hand stay as they were.
+func _tuck(pose: Dictionary, chain: Array) -> void:
+	var tq: Quaternion = pose.torso
+	var d: Vector3 = tq.inverse() * ((pose[chain[0]] as Quaternion) * Vector3.DOWN)   # the upper arm, chest-wise
+	var out := signf((rest[chain[0]] as Vector3).x)                                   # its side: + the left
+	if d.x * out <= 0.0:
+		return
+	var nd := Vector3(d.x * ARM_IN, d.y, d.z).normalized()
+	var r := tq * Quaternion(d.normalized(), nd) * tq.inverse()
+	for p: String in chain:
+		pose[p] = r * (pose[p] as Quaternion)
 
 
 static func blend(a: Dictionary, b: Dictionary, k: float, parts: Array = []) -> Dictionary:
@@ -205,11 +245,13 @@ func update(dt: float, facing: float, step: Vector2, sprinting: bool, aiming: bo
 		dir = atan2(lv.x, lv.z)
 	var ease := func(cur: float, to: float, rate: float) -> float: return cur + (to - cur) * (1.0 - exp(-dt * rate))
 	aim_w = ease.call(aim_w, 1.0 if aiming and not sprinting else 0.0, 10.0)
+	jog_w = ease.call(jog_w, smoothstep(JOG_FROM, JOG_AT, sp), 6.0)
 	run_w = ease.call(run_w, 1.0 if sprinting else smoothstep(RUN_FROM, RUN_AT, sp), 6.0)
 	aim_run = ease.call(aim_run, smoothstep(AIM_RUN_FROM, AIM_RUN_AT, sp), 6.0)
 	move_w = ease.call(move_w, clampf((sp - 0.1) / 0.5, 0.0, 1.0), 9.0)
-	var ws := { "walk": (1.0 - aim_w) * (1.0 - run_w), "run": (1.0 - aim_w) * run_w, "aim": aim_w }
-	var lws := { "walk": ws.walk, "run": ws.run + aim_w * aim_run, "aim": aim_w * (1.0 - aim_run) }
+	var free := 1.0 - aim_w
+	var ws := { "walk": free * (1.0 - jog_w) * (1.0 - run_w), "jog": free * jog_w * (1.0 - run_w), "run": free * run_w, "aim": aim_w }
+	var lws := { "walk": ws.walk, "jog": ws.jog, "run": ws.run + aim_w * aim_run, "aim": aim_w * (1.0 - aim_run) }
 	# the pace: stride, then the phase moved on by the planted sole's sweep on the legs as posed just here
 	var m := _pace(lws)
 	var stride := clampf(sp / maxf(0.1, m.x * RATE), 1.0, STRIDE)
@@ -225,7 +267,7 @@ func update(dt: float, facing: float, step: Vector2, sprinting: bool, aiming: bo
 	# standing: the idle, or the aim hold, each on its own clock
 	_idle_t += dt
 	_aim_t += dt
-	var still := blend(sample("idle", _idle_t), sample("aim", _aim_t), aim_w)
+	var still := blend(sample(idle, _idle_t), sample("aim", _aim_t), aim_w)
 	var pose := blend(still, moving, move_w)
 	# over the upper body: the draw as he nocks the next arrow, the recoil just after a shot
 	if reload >= 0.0:
