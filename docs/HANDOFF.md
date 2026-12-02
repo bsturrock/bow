@@ -44,7 +44,9 @@ ports the web's perk effects:
   whose line passes within 0.6 m of a zombie (`Combat.on_line`) goes for it, so aiming past one, or a
   side arrow brushing one, hits like aiming at it.
 - LANCE: through three bodies.
-- POWDER KEG: the explosive arrow. Its blast carries the arrow's other perks.
+- POWDER KEG: the explosive arrow, on 45% of shots (`Effects.EXPLODE_CHANCE`, rolled as it's loosed; the rest
+  are ordinary arrows). The one it lodges in takes 1.5x the centre damage (`Combat.HOST_MULT`), not a
+  certain kill: it bursts only if that kills it. Its blast carries the arrow's other perks.
 - LIVEWIRE: arcs on through up to four more, never through walls, and locks them up.
 - EMBER: burns and spreads to whoever a burning zombie touches; the body keeps burning.
 - RIME: zombies wade at 45%, or freeze solid for a while; a chilled one shatters when it dies.

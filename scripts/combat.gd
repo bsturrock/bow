@@ -10,6 +10,8 @@ const POINTS := { "hit": 10, "kill": 60, "head": 100 }
 const DMG_MULT := { "head": 2.6, "vital": 1.0, "limb": 0.55 }
 const PIN_REACH := 3.6          # a wall or tree this far behind a strong kill shot takes the body
 const BLAST_R := 2.5            # explosive arrow (spec: smaller than the web's 4.2)
+const HOST_MULT := 1.5          # the one it's lodged in takes the blast's centre damage this many times over,
+                                # not a certain kill (user: "shouldn't one shot always, especially higher rounds")
 
 var points := 0
 var stats := { "kills": 0, "heads": 0, "limbs": 0, "pinned": 0, "earned": 0 }
@@ -240,7 +242,9 @@ func kill(z: Zombie, part: String, point: Vector3, dir: Vector3, power: float, o
 
 
 ## An explosive arrow goes off at `at` (spec "Explosive arrow"). `host` is the body it was lodged in
-## (a Zombie, a Ragdoll, or null in the world): that body bursts from the inside. Everything else within
+## (a Zombie, a Ragdoll, or null in the world): a living one takes HOST_MULT times the centre damage and
+## bursts from the inside if that kills it (else it's maimed and thrown); a body on the ground bursts.
+## Everything else within
 ## BLAST_R that no wall shields takes damage falling off with distance (the web's 170 + 2·dmg at the
 ## centre, 35% at the edge); survivors are thrown back and can lose legs (crawlers) and arms; bodies on
 ## the ground are flung. `perks` are the arrow's others (burn, chill, shock: Effects). Returns the kills.
@@ -253,21 +257,29 @@ func blast(at: Vector3, dmg: float, host: Object, zombies: Array, corpses: Corps
 	_sound("blast" if inside else "blast_ground", at)
 	var host_rd: Ragdoll = null
 	var kills := 0
+	var base := 170.0 + 2.0 * dmg
 	_hush = true
 	if host_zombie:
+		# the one it's lodged in takes the worst of it: it bursts if that kills it, else it's maimed and thrown
 		var z: Zombie = host
 		var torso := z.mesh_of("torso")
 		var dir := _away(at, torso.global_position if torso else z.pos)
-		kill(z, "torso", at, dir, 0.3, { "points": POINTS.kill, "no_pin": true, "lodge": true, "quiet": true })
-		kills += 1
-		host_rd = z.corpse
+		if effects and not perks.is_empty():
+			effects.blast_hit(z, perks, dmg)
+		z.hp -= base * HOST_MULT
+		if z.hp <= 0.0:
+			kill(z, "torso", at, dir, 0.3, { "points": POINTS.kill, "no_pin": true, "lodge": true, "quiet": true })
+			kills += 1
+			host_rd = z.corpse
+		else:
+			add_points(POINTS.hit)
+			_maim(z, at, dir, 1.0)
 	elif inside:
 		host_rd = host
 	var shredded: Array = []
 	if host_rd:
 		shred(host_rd, at, 1.0, true)
 		shredded.append(host_rd)
-	var base := 170.0 + 2.0 * dmg
 	for item: Variant in zombies:
 		if not is_instance_valid(item):
 			continue
@@ -294,17 +306,7 @@ func blast(at: Vector3, dmg: float, host: Object, zombies: Array, corpses: Corps
 				shredded.append(z.corpse)
 			continue
 		add_points(POINTS.hit)
-		# limbs in the blast can go: each leg half the time (a crawler), each arm a third. Before the
-		# shove, so a lost limb doesn't inherit it on top of its own fling.
-		for limb in ["legUL", "legUR", "armUL", "armUR"]:
-			if z.off.has(limb) or z.mesh_of(limb) == null:
-				continue
-			if z.mesh_of(limb).global_position.distance_to(at) > BLAST_R:
-				continue
-			if roll.call() < (0.5 if limb.begins_with("leg") else 0.35):
-				sever_live(z, limb, dir, 0.0)
-		z.vel += dir * (4.0 + 8.0 * k)
-		z.stagger = maxf(z.stagger, 0.5 + k)
+		_maim(z, at, dir, k)
 	if corpses:
 		for item: Variant in corpses.list:
 			if not is_instance_valid(item):
@@ -325,7 +327,11 @@ func blast(at: Vector3, dmg: float, host: Object, zombies: Array, corpses: Corps
 			rd.add_velocity(Vector3(dir.x * 6.0 * k, 2.0 + 4.0 * k, dir.z * 6.0 * k))
 	_hush = false
 	if gore:
-		if inside:
+		if inside and host_rd == null:
+			# it lived through it: a gout from the wound, not the whole body
+			gore.burst(at, Vector3.UP, 90, 8.0, "zombie")
+			gore.gibs(at, Vector3.UP, 6, 6.0, "zombie")
+		elif inside:
 			gore.burst(at, Vector3.UP, 220, 12.0, "zombie")
 			gore.burst(at, Vector3.UP, 70, 5.0, "zombie")
 			gore.gibs(at, Vector3.UP, 26, 10.0, "zombie")
@@ -337,13 +343,28 @@ func blast(at: Vector3, dmg: float, host: Object, zombies: Array, corpses: Corps
 			gore.decal(at.x, at.z, randf_range(0.7, 0.95), NAN, 1.0, "dirt")
 	if fx:
 		fx.blast(at, inside, surface)
-	if inside:
+	if host_rd:
 		popup("BURST")
 	if effects and not perks.is_empty():
 		effects.after_blast(at, perks, dmg, BLAST_R)
 	if kills >= 3:
 		popup("%d× BURST" % kills)
 	return kills
+
+
+## A blast survivor `k` of the way in (1 at the centre): limbs can go (each leg half the time, a crawler;
+## each arm a third), before the shove, so a lost limb doesn't inherit it on top of its own fling; then
+## thrown back and staggered.
+func _maim(z: Zombie, at: Vector3, dir: Vector3, k: float) -> void:
+	for limb in ["legUL", "legUR", "armUL", "armUR"]:
+		if z.off.has(limb) or z.mesh_of(limb) == null:
+			continue
+		if z.mesh_of(limb).global_position.distance_to(at) > BLAST_R:
+			continue
+		if roll.call() < (0.5 if limb.begins_with("leg") else 0.35):
+			sever_live(z, limb, dir, 0.0)
+	z.vel += dir * (4.0 + 8.0 * k)
+	z.stagger = maxf(z.stagger, 0.5 + k)
 
 
 ## Blown apart from `at`: the head bursts and the limbs come off (most of them from the inside, fewer

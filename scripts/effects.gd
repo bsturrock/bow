@@ -25,6 +25,7 @@ const FREEZE_CHANCE := 0.25     # RIME rolls once: frozen solid under this,
 const SLOW_CHANCE := 0.5        # slowed for the next this much, nothing past that
 const ARC_CHANCE := 0.65        # LIVEWIRE arcs on from the hit...
 const STUN_CHANCE := 0.4        # ...and each one it touches is locked up on its own roll
+const EXPLODE_CHANCE := 0.45    # a POWDER KEG arrow is explosive this often (rolled as it's loosed: Player)
 const PYRE_T := 4.0
 const BOLT_SEG := 9             # points along each strand
 const BOLT_MAX := 1200          # segments drawn at once

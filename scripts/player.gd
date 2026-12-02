@@ -200,7 +200,8 @@ func _fire() -> Dictionary:
 		"range": shot_range,
 		"pierce": int(bow.pierce),
 		"shots": int(bow.get("shots", 1)),   # a fan of them (SPLINTERSHOT), for one arrow
-		"explosive": bool(bow.get("explosive", false)),
+		# POWDER KEG goes off on a roll, not every arrow (user: "too strong"); the rest fly as ordinary arrows
+		"explosive": bool(bow.get("explosive", false)) and randf() < Effects.EXPLODE_CHANCE,
 		"burn": bool(bow.get("burn", false)),
 		"chill": bool(bow.get("chill", false)),
 		"shock": bool(bow.get("shock", false)),

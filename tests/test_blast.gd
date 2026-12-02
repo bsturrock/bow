@@ -293,3 +293,23 @@ func test_300_blasts_keep_bodies_in_their_rooms() -> String:
 			if b.x < r.position.x or b.x > r.end.x or b.z < r.position.y or b.z > r.end.y or b.y < -0.05 or b.y > 2.6:
 				return "%s got out of its room to %s (room %s)" % [p.name, b, r]
 	return ""
+
+
+## The one it's lodged in takes HOST_MULT times the centre damage, not a certain kill: a tough one lives,
+## maimed and thrown, and doesn't burst.
+func test_a_tough_host_lives_through_it() -> String:
+	var sc := _scene([], 0.99)
+	var cb: Combat = sc.combat
+	var z := _zombie(sc, Vector3.ZERO, 5000.0)
+	var torso := z.mesh_of("torso").global_position
+	cb.blast(torso, 45.0, z, sc.zombies, sc.corpses, "flesh")
+	var took := z.max_hp - z.hp
+	if not z.alive or absf(took - (170.0 + 90.0) * Combat.HOST_MULT) > 0.5:
+		return "alive %s, took %.0f" % [z.alive, took]
+	if _popups(cb).has("BURST") or z.stagger <= 0.0:
+		return "popups %s stagger %.1f" % [_popups(cb), z.stagger]
+	# and a weak one still bursts
+	var weak := _zombie(sc, Vector3(6, 0, 0), 90.0)
+	cb.events.clear()
+	cb.blast(weak.mesh_of("torso").global_position, 45.0, weak, sc.zombies, sc.corpses, "flesh")
+	return "" if not weak.alive and _popups(cb).has("BURST") else "the weak one: alive %s popups %s" % [weak.alive, _popups(cb)]

@@ -413,3 +413,17 @@ func test_a_status_is_heard_when_it_takes() -> String:
 		if ev.is_empty() or lodged.has("ignite"):
 			return "an explosive arrow lodging: %s, heard %s" % [ev, lodged]
 	return ""
+
+
+## POWDER KEG: an arrow is explosive on a roll as it's loosed (about EXPLODE_CHANCE of them), not every one.
+func test_powder_keg_goes_off_on_a_roll() -> String:
+	seed(11)
+	var pl := Player.new()
+	Bow.grant_perk(pl.bow, "powder")
+	pl.infinite_ammo = true
+	var n := 0
+	for i in 400:
+		if pl._fire().get("explosive", false):
+			n += 1
+	var k := n / 400.0
+	return "" if absf(k - Effects.EXPLODE_CHANCE) < 0.08 else "%.0f%% explosive, want about %.0f%%" % [k * 100.0, Effects.EXPLODE_CHANCE * 100.0]
