@@ -68,8 +68,12 @@ blasts go through the high shelf first ("BlastHall", "BlastRoom").
 
 **Weather (rain, ambience only so far):** `scripts/weather.gd`: clear, drizzle, rain or storm, rolled at
 each wave (45 / 22 / 20 / 13%) or set from the debug panel's WEATHER row, easing in over 6 s. Rain streaks
-(GPU particles round the view, stopped by a collision box over every roof, thinned to a fifth while he's
-indoors), the scene dims and the fog thickens with it. Sound in layers (user): a rain bed per state
+(GPU particles round the view, thinned to a fifth while he's indoors) land on what's under them (a
+heightmap of the scene round the view, plus a box over every roof) with a splash by what they hit (a
+particle shader reading a 1 m map baked at setup): full on stone, boards and anything standing on the
+ground, one small faint speck in ten on grass, dirt and mud, a ripple on water, nothing on or in a building
+(its outline grown 0.8 m: the roof box's edge over a near wall shows on screen over the room). The scene
+dims (to about 40% in a storm) and the fog thickens; lightning lights it by how close it struck. Sound in layers (user): a rain bed per state
 crossfading with the rain, a wind bed on its own level (none in drizzle, 0.3 in rain, full in a storm)
 that gusts and slants the rain with it, and lightning strikes, each a flash and its thunder: close (bright,
 the crack at once), near (0.4-1 s after), distant (a flicker, 1.5-3 s after). A storm strikes every 7-18 s,
@@ -80,6 +84,11 @@ effects, come later.
 **Zombie voices:** `scripts/voices.gd`: each zombie in earshot (26 m) groans every 6-16 s, and snarls
 when it starts a swing or is within 2.2 m (every 2.5-4.5 s at most). Voices start at least 0.5 s apart and
 no more than four in 2.5 s, so a horde never groans in chorus.
+
+**Dialogue:** `scripts/dialogue.gd`: spoken lines (the user's, in the Ranger's voice) with subtitles timed
+from a transcript, on a "Voice" bus, one at a time; the HUD draws the subtitle bottom centre. A map's
+"<map>_intro" line plays 1 s in, and the first wave waits for it (Game._intro); the debug panel's VOICE row
+plays any line, and the round-start sting (the user's, at every wave's start).
 
 **Music:** `scripts/music.gd` plays the tracks in `assets/audio/music` one after the other, round again,
 crossfading 4 s, on the "Music" bus at -30 dB with its top end down: ambience behind the effects (user).

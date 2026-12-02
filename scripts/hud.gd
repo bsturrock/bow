@@ -58,6 +58,11 @@ var dead_t := -1.0              # seconds since the hunter died (-1 alive)
 var dead_stats := ""
 var prompt := ""                # E and what it does here (a gate and its cost)
 var prompt_ok := true           # the points cover it
+var subtitle := ""              # what's being said now (Dialogue.sub), bottom centre
+var subtitle_who := ""
+var _sub_text := ""             # the last said, kept while it fades
+var _sub_who := ""
+var _sub_a := 0.0
 
 
 func _init() -> void:
@@ -143,6 +148,10 @@ func update(dt: float, player: Player, cam: Camera3D, aim_point: Vector3, mouse_
 	mouse = mouse_pos
 	lock_t += dt
 	flash_t += dt
+	if subtitle != "":
+		_sub_text = subtitle
+		_sub_who = subtitle_who
+	_sub_a = move_toward(_sub_a, 1.0 if subtitle != "" else 0.0, dt * 6.0)
 	flash_mat.set_shader_parameter("amount", 1.0 if flash_t < 0.14 else clampf(1.0 - (flash_t - 0.14) / 0.25, 0.0, 1.0))
 	if not pl.alive:
 		dead_t = 0.0 if dead_t < 0.0 else dead_t + dt
@@ -251,6 +260,16 @@ func _draw_hud() -> void:
 		c.draw_rect(r, GOLD if on else Color(INK, 0.18), false, 1.0)
 		_text(r.position + Vector2(7, 14), str(i + 1), 10, Color(INK, 0.7))
 		_text(r.position + Vector2(22, 17), str(slots[i]), 11, INK if on else Color(INK, 0.55))
+	# subtitles: who's speaking in gold over what they say, bottom centre on a dim band (clear of the
+	# gate prompt under it)
+	if _sub_a > 0.01 and _sub_text != "":
+		var sy := vs0.y - 108.0
+		var tw := font.get_string_size(_sub_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		c.draw_rect(Rect2(vs0.x * 0.5 - tw * 0.5 - 16.0, sy - 36.0, tw + 32.0, 48.0), Color(0, 0, 0, 0.5 * _sub_a))
+		var wn := _sub_who.to_upper()
+		var ww := font_sub.get_string_size(wn, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		c.draw_string(font_sub, Vector2(vs0.x * 0.5 - ww * 0.5, sy - 19.0), wn, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(GOLD, 0.9 * _sub_a))
+		_text(Vector2(vs0.x * 0.5, sy + 2.0), _sub_text, 18, Color(INK, _sub_a), false, HORIZONTAL_ALIGNMENT_CENTER, 3)
 	# popups
 	var vs := c.size
 	for i in pops.size():

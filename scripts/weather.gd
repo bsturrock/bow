@@ -35,17 +35,25 @@ const HIT_ABOVE := 0.15         # a drop lands this far above what it meets, so 
 const HEIGHT_CELL := 2.0        # m: the heightmap the rain lands on moves (and redraws) in steps this big
 # splashes by what they land on (user: "reduce the splash a lot on grass and dirt", "no splashes indoors"):
 # a full splash on stone, boards and anything standing on the ground; on grass, dirt and mud a rare, small,
-# faint one; inside a building none. The splash shader reads a map of the floor (bake_splash_map).
+# faint one; inside a building none, roof or floor; on water a ripple (user). The splash shader reads a map
+# of what's where (bake_splash_map).
 const HARD_FLOORS := ["stone", "tile", "wood"]
 const SPLASH_CELL := 1.0        # m, the splash map's cells
 const SOFT_KEEP := 0.1          # the share of specks kept on soft ground
+const ROOM_MARGIN := 0.8        # m past a building's outline that's still indoors: its rain box reaches 0.3 m
+                                # past the walls and 2.5 m over the roof, and a splash up there over the near
+                                # wall shows on screen over the room (the camera looks down at 30°)
+const WATER_Y := -0.08          # the water's surface (MapMeshes lays it there)
 const SPLASH_SHADER := """
 shader_type particles;
-// Rain splashes (Weather): specks thrown up where a drop lands, by what it landed on. splash_map over the
-// map: r = a hard floor, g = inside a building.
+// Rain splashes (Weather): where a drop lands, by what it landed on. splash_map over the map: r = a hard
+// floor, g = a building (none, roof or floor), b = water (a ripple, not specks).
+// CUSTOM: x = kind (0 a speck, 1 a ripple), y = age (s), z = alpha, w = life (s); the draw passes read it.
 uniform sampler2D splash_map : hint_default_black, filter_nearest, repeat_disable;
 uniform vec4 map_rect;          // x0, z0, 1 / width, 1 / depth (m)
 uniform float soft_keep = 0.1;
+uniform float ripple_keep = 0.1;    // a drop throws three: one ripple in three drops (more was a carpet of rings)
+uniform float water_y = -0.08;
 uniform float above = 0.6;      // landed this high over the floor: on something standing there (a rock, a
                                 // crate, a wall top), a full splash whatever the floor
 
@@ -62,40 +70,92 @@ void start() {
 		uint seed = NUMBER * 1103515245u + RANDOM_SEED * 2654435761u + 7u;
 		vec3 p = TRANSFORM[3].xyz;
 		vec2 uv = (p.xz - map_rect.xy) * map_rect.zw;
-		vec2 m = vec2(0.0);
+		vec3 m = vec3(0.0);
 		if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) {
-			m = texture(splash_map, uv).rg;
+			m = texture(splash_map, uv).rgb;
 		}
+		bool low = p.y < above;
 		float keep = 1.0;
 		float size = 1.0;
+		CUSTOM = vec4(0.0, 0.0, 1.0, 0.3);
 		if (m.g > 0.5) {
 			keep = 0.0;
-		} else if (p.y < above && m.r < 0.5) {
+		} else if (low && m.b > 0.5) {
+			keep = ripple_keep;
+			CUSTOM = vec4(1.0, 0.0, 1.0, mix(0.55, 0.85, rand(seed)));
+		} else if (low && m.r < 0.5) {
 			keep = soft_keep;
 			size = 0.55;
+			CUSTOM.z = 0.6;
 		}
 		if (rand(seed) >= keep) {
 			ACTIVE = false;
 		}
-		float a = rand(seed) * 6.2831853;
-		float c = mix(0.5736, 1.0, rand(seed));   // within 55 degrees of straight up
-		float sn = sqrt(1.0 - c * c);
-		VELOCITY = vec3(cos(a) * sn, c, sin(a) * sn) * mix(1.2, 2.4, rand(seed)) * mix(0.6, 1.0, size);
-		float sc = mix(0.6, 1.2, rand(seed)) * size;
-		TRANSFORM[0] = vec4(sc, 0.0, 0.0, 0.0);
-		TRANSFORM[1] = vec4(0.0, sc, 0.0, 0.0);
-		TRANSFORM[2] = vec4(0.0, 0.0, sc, 0.0);
-		COLOR = vec4(1.0, 1.0, 1.0, size < 1.0 ? 0.6 : 1.0);
-		CUSTOM = vec4(0.0);
+		if (CUSTOM.x > 0.5) {
+			TRANSFORM = mat4(vec4(0.08, 0.0, 0.0, 0.0), vec4(0.0, 1.0, 0.0, 0.0), vec4(0.0, 0.0, 0.08, 0.0),
+				vec4(p.x, water_y + 0.02, p.z, 1.0));
+			VELOCITY = vec3(0.0);
+		} else {
+			float a = rand(seed) * 6.2831853;
+			float c = mix(0.5736, 1.0, rand(seed));   // within 55 degrees of straight up
+			float sn = sqrt(1.0 - c * c);
+			VELOCITY = vec3(cos(a) * sn, c, sin(a) * sn) * mix(1.2, 2.4, rand(seed)) * mix(0.6, 1.0, size);
+			float sc = mix(0.6, 1.2, rand(seed)) * size;
+			TRANSFORM[0] = vec4(sc, 0.0, 0.0, 0.0);
+			TRANSFORM[1] = vec4(0.0, sc, 0.0, 0.0);
+			TRANSFORM[2] = vec4(0.0, 0.0, sc, 0.0);
+		}
 	}
 }
 
 void process() {
-	CUSTOM.y += DELTA / LIFETIME;
-	if (CUSTOM.y > 1.0) {
+	CUSTOM.y += DELTA;
+	if (CUSTOM.y > CUSTOM.w) {
 		ACTIVE = false;
 	}
-	VELOCITY.y -= 9.8 * DELTA;
+	if (CUSTOM.x > 0.5) {   // a ripple spreads, quick at first
+		float sc = mix(0.06, 0.55, sqrt(clamp(CUSTOM.y / CUSTOM.w, 0.0, 1.0)));
+		TRANSFORM[0] = vec4(sc, 0.0, 0.0, 0.0);
+		TRANSFORM[2] = vec4(0.0, 0.0, sc, 0.0);
+		VELOCITY = vec3(0.0);
+	} else {
+		VELOCITY.y -= 9.8 * DELTA;
+	}
+}
+"""
+# the splash's two looks, each drawing its own kind (and folding the other away)
+const SPECK_SHADER := """
+shader_type spatial;
+render_mode unshaded, shadows_disabled;
+uniform vec4 tint : source_color = vec4(0.88, 0.92, 1.0, 0.75);
+varying float fade;
+void vertex() {
+	fade = INSTANCE_CUSTOM.z;
+	if (INSTANCE_CUSTOM.x > 0.5) {
+		VERTEX = vec3(0.0);
+	}
+}
+void fragment() {
+	ALBEDO = tint.rgb;
+	ALPHA = tint.a * fade;
+}
+"""
+const RIPPLE_SHADER := """
+shader_type spatial;
+render_mode unshaded, shadows_disabled, cull_disabled;
+uniform vec4 tint : source_color = vec4(0.42, 0.6, 0.62, 0.2);   // the water a shade lighter, faint (user: subtle)
+varying float age;
+void vertex() {
+	age = clamp(INSTANCE_CUSTOM.y / max(INSTANCE_CUSTOM.w, 0.01), 0.0, 1.0);
+	if (INSTANCE_CUSTOM.x < 0.5) {
+		VERTEX = vec3(0.0);
+	}
+}
+void fragment() {
+	float r = length(UV - vec2(0.5)) * 2.0;
+	float ring = smoothstep(0.62, 0.8, r) * (1.0 - smoothstep(0.86, 1.0, r));
+	ALBEDO = tint.rgb;
+	ALPHA = tint.a * ring * (1.0 - age);
 }
 """
 const INDOOR_RAIN := 0.2        # inside, the rain shown thins to this (the streaks over a room are mostly
@@ -168,24 +228,51 @@ func setup(slice_: Slice) -> void:
 			add_child(box)
 	var b: Dictionary = slice.world.box
 	var rect := Rect2(float(b.x0), float(b.z0), float(b.x1) - float(b.x0), float(b.z1) - float(b.z0))
-	var img := bake_splash_map(slice.floor_surface, slice.space_at, rect, SPLASH_CELL)
+	var img := bake_splash_map(slice.floor_surface, rooms_of(slice.world), waters_of(slice.world), rect, SPLASH_CELL)
 	splash_mat.set_shader_parameter("splash_map", ImageTexture.create_from_image(img))
 	splash_mat.set_shader_parameter("map_rect", Vector4(rect.position.x, rect.position.y,
 		1.0 / (img.get_width() * SPLASH_CELL), 1.0 / (img.get_height() * SPLASH_CELL)))
 
 
+static func _shader_mat(code: String) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = code
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	return m
+
+
+## Every building's outline (its roof's rects), grown by ROOM_MARGIN: indoors, for the splashes.
+static func rooms_of(world: Dictionary) -> Array:
+	var out: Array = []
+	for id: String in world.roofs:
+		for rc: Array in world.roofs[id].rects:
+			out.append(Rect2(float(rc[0]), float(rc[2]), float(rc[1]) - float(rc[0]), float(rc[3]) - float(rc[2])).grow(ROOM_MARGIN))
+	return out
+
+
+## The water (the map's water boxes: lake, river, bog, the mill race), for the ripples.
+static func waters_of(world: Dictionary) -> Array:
+	var out: Array = []
+	for c: Dictionary in world.colliders:
+		if c.get("kind", "") == "water" and c.get("type", "") == "box":
+			out.append(Rect2(float(c.min[0]), float(c.min[1]), float(c.max[0]) - float(c.min[0]), float(c.max[1]) - float(c.min[1])))
+	return out
+
+
 ## What the splashes land on, a cell to a pixel over `rect` (x, z): red where the floor is hard
-## (HARD_FLOORS), green inside a building. Built once, at setup.
-static func bake_splash_map(floor_at: Callable, space_at_: Callable, rect: Rect2, cell: float) -> Image:
+## (HARD_FLOORS), green indoors (`rooms`), blue on water (`waters`). Built once, at setup.
+static func bake_splash_map(floor_at: Callable, rooms: Array, waters: Array, rect: Rect2, cell: float) -> Image:
 	var w := maxi(1, ceili(rect.size.x / cell))
 	var d := maxi(1, ceili(rect.size.y / cell))
-	var img := Image.create(w, d, false, Image.FORMAT_RG8)
+	var img := Image.create(w, d, false, Image.FORMAT_RGB8)
 	for j in d:
 		for i in w:
-			var at := Vector3(rect.position.x + (i + 0.5) * cell, 0.0, rect.position.y + (j + 0.5) * cell)
-			var hard := 1.0 if HARD_FLOORS.has(String(floor_at.call(at))) else 0.0
-			var inside := 1.0 if String(space_at_.call(at)) != "" else 0.0
-			img.set_pixel(i, j, Color(hard, inside, 0.0))
+			var at := Vector2(rect.position.x + (i + 0.5) * cell, rect.position.y + (j + 0.5) * cell)
+			var hard := 1.0 if HARD_FLOORS.has(String(floor_at.call(Vector3(at.x, 0.0, at.y)))) else 0.0
+			var inside := 1.0 if rooms.any(func(r: Rect2) -> bool: return r.has_point(at)) else 0.0
+			var wet := 1.0 if waters.any(func(r: Rect2) -> bool: return r.has_point(at)) else 0.0
+			img.set_pixel(i, j, Color(hard, inside, wet))
 	return img
 
 
@@ -252,7 +339,7 @@ func _build_drops() -> void:
 	# where a drop lands: a couple of specks thrown up, gone in a blink
 	var splash := GPUParticles3D.new()
 	splash.amount = DROPS * SPLASHES
-	splash.lifetime = 0.3
+	splash.lifetime = 0.85   # the longest: a ripple (the shader ends each by its own life)
 	splash.local_coords = false
 	splash.visibility_aabb = drops.visibility_aabb
 	splash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -264,16 +351,17 @@ func _build_drops() -> void:
 	splash_mat = ShaderMaterial.new()
 	splash_mat.shader = sh
 	splash_mat.set_shader_parameter("soft_keep", SOFT_KEEP)
+	splash_mat.set_shader_parameter("water_y", WATER_Y)
 	splash.process_material = splash_mat
 	var speck := BoxMesh.new()
 	speck.size = Vector3(0.05, 0.05, 0.05)
-	var smat := StandardMaterial3D.new()
-	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	smat.albedo_color = Color(0.88, 0.92, 1.0, 0.75)
-	smat.vertex_color_use_as_albedo = true   # the shader fades the small ones
-	speck.material = smat
+	speck.material = _shader_mat(SPECK_SHADER)
+	var ring := PlaneMesh.new()
+	ring.size = Vector2(1.0, 1.0)
+	ring.material = _shader_mat(RIPPLE_SHADER)
+	splash.draw_passes = 2
 	splash.draw_pass_1 = speck
+	splash.draw_pass_2 = ring
 	add_child(splash)
 	drops.sub_emitter = drops.get_path_to(splash)
 	# what the drops land on: everything seen from above round the view (grass, paths, rocks, walls, crates,

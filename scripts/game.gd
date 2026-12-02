@@ -10,6 +10,9 @@ extends Node3D
 
 const START := Vector3(4, 0, 18)   # in the exported slice
 const HALLOWMERE := "res://assets/maps/hallowmere.json"
+const ROUND_START := "res://assets/audio/sfx/round/round_start.wav"   # the user's, at each wave's start
+const ROUND_START_DB := -3.0
+const INTRO_AT := 1.0           # s in, the map's opening line
 ## The demos and the perf run are staged in the exported slice; they use it unless --map says otherwise.
 const MAX_SHAKE := 0.8          # camera offset is shake² × 0.6 m: 0.38 m at most (1.2 was a 0.86 m jolt)
 const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--perks", "--walls", "--debug", "--horde-perf"]
@@ -24,6 +27,8 @@ var sfx: Sfx
 var music: Music                # quiet background tracks, crossfading round
 var weather: Weather            # rain, rolled each wave (ambience for now)
 var voices: Voices              # the zombies' groans and snarls
+var dialogue: Dialogue          # spoken lines and their subtitles (the Ranger's)
+var round_sting: AudioStreamPlayer   # the sound a wave starts with (the user's)
 var cam: IsoCamera
 var hud: Hud
 var aim_point := Vector3.ZERO
@@ -89,6 +94,13 @@ func _ready() -> void:
 	add_child(music)
 	voices = Voices.new()
 	voices.sfx = sfx
+	dialogue = Dialogue.new()
+	add_child(dialogue)
+	round_sting = AudioStreamPlayer.new()
+	if ResourceLoader.exists(ROUND_START):
+		round_sting.stream = load(ROUND_START)
+	round_sting.volume_db = ROUND_START_DB
+	add_child(round_sting)
 	weather = Weather.new()
 	add_child(weather)
 	weather.setup(slice)
@@ -192,6 +204,20 @@ func _ready() -> void:
 	if i >= 0:
 		var secs := float(args[i + 1]) if i + 1 < args.size() and args[i + 1].is_valid_float() else 90.0
 		_soak(secs, args[i + 2] if i + 2 < args.size() else "S", i + 3 < args.size() and args[i + 3] == "shoot")
+	if not scripted:
+		_intro()
+
+
+## The map's opening line, if it has one (Dialogue.LINES "<map>_intro"): a beat after he arrives the Ranger
+## takes in the place, and the first wave holds until he's done.
+func _intro() -> void:
+	var id := map_name + "_intro"
+	if not Dialogue.LINES.has(id):
+		return
+	horde.timer = maxf(horde.timer, INTRO_AT + dialogue.length(id))
+	await get_tree().create_timer(INTRO_AT).timeout
+	if not scripted:
+		dialogue.play(id)
 
 
 ## `--map slice|hallowmere`; without it Hallowmere, except for the demos staged in the slice.
@@ -364,6 +390,9 @@ func _process(delta: float) -> void:
 	var t1 := _lap("hunter", t0)
 	_update_zombies(dt)
 	voices.update(dt, zombies)
+	dialogue.update(dt)
+	hud.subtitle = dialogue.sub
+	hud.subtitle_who = dialogue.who
 	t1 = _lap("zombies", t1)
 	rig.pose(dt, player)
 	sfx.arrow_events(arrows.update(dt, slice.grid))
@@ -432,6 +461,11 @@ func _build_debug() -> void:
 	debug.heading("WEATHER", "rolls each wave", 4)
 	for s: String in Weather.ORDER:
 		debug.action(s.capitalize(), weather.set_state.bind(s))
+	debug.heading("VOICE", "with subtitles", 2)
+	for id: String in Dialogue.LINES:
+		var what := id.get_slice("_", id.get_slice_count("_") - 1)
+		debug.action("%s %s" % [Dialogue.LINES[id].who, what], dialogue.play.bind(id))
+	debug.action("Round start", func() -> void: round_sting.play())
 	debug.heading("WORLD", "waves · bodies · map", 3)
 	debug.action("Skip wave", _dbg_skip_wave)
 	debug.action("Kill all", _dbg_kill_all)
@@ -635,6 +669,8 @@ func _update_zombies(dt: float) -> void:
 		if e.kind == "wave_start":
 			hud.popup("WAVE %d" % e.round)
 			weather.roll()
+			if round_sting.stream:
+				round_sting.play()
 		elif e.kind == "wave_end":
 			hud.popup("WAVE CLEARED", false, Hud.GOLD)
 	horde.events.clear()
@@ -744,6 +780,16 @@ func _weather_demo(dir: String) -> void:
 		script_target = player.pos + Vector3(-2, 0, -3)
 		await _secs(1.5)
 		await _shot(out, "w_storm_inn")
+		# the chapel (no splashes inside) and the jetty (ripples on the lake)
+		for v: Array in [["w_storm_chapel", Vector3(28, 0, -40)], ["w_storm_lake", Vector3(-6, 0, -49)]]:
+			player.pos = v[1]
+			cam.snap(player.pos)
+			script_target = player.pos + Vector3(-2, 0, -3)
+			await _secs(1.5)
+			await _shot(out, String(v[0]))
+	dialogue.play("hallowmere_intro")
+	await _secs(7.5)
+	await _shot(out, "w_subtitle")
 	print("weather: ", weather.state, " rain ", weather.level.rain, " mud ", slice.raining, " events ", weather.events.size())
 	get_tree().quit()
 

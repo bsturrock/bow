@@ -166,15 +166,19 @@ func test_the_wind_gusts_on_its_own() -> String:
 	return err
 
 
-## The splash map (user: much less splash on grass and dirt, none indoors): hard floors red, buildings green,
-## grass and dirt neither, each pixel where its ground is.
+## The splash map (user: much less splash on grass and dirt, none indoors, ripples on water): hard floors
+## red, every building (cottages and sheds too, and a margin past the walls) green, water blue; each pixel
+## where its ground is.
 func test_the_splash_map_knows_the_floor() -> String:
 	var b := MapBuilder.build(MapLayout.load_file("res://assets/maps/hallowmere.json"))
 	var sl := Slice.new()
 	sl.use_map(b)
 	sl.raining = true
+	var world := b.world()
+	var rooms := Weather.rooms_of(world)
+	var waters := Weather.waters_of(world)
 	var rect := Rect2(-64.0, -64.0, 128.0, 128.0)
-	var img := Weather.bake_splash_map(sl.floor_surface, sl.space_at, rect, Weather.SPLASH_CELL)
+	var img := Weather.bake_splash_map(sl.floor_surface, rooms, waters, rect, Weather.SPLASH_CELL)
 	var seen := {}
 	var err := ""
 	for j in range(0, img.get_height(), 3):
@@ -182,14 +186,22 @@ func test_the_splash_map_knows_the_floor() -> String:
 			var at := Vector3(-63.5 + i, 0.0, -63.5 + j)
 			var f := sl.floor_surface(at)
 			var c := img.get_pixel(i, j)
-			var want_hard := f in Weather.HARD_FLOORS
-			var want_in := sl.space_at(at) != ""
+			var want_in := rooms.any(func(r: Rect2) -> bool: return r.has_point(Vector2(at.x, at.z)))
+			var want_wet := waters.any(func(r: Rect2) -> bool: return r.has_point(Vector2(at.x, at.z)))
 			seen[f] = true
-			if err == "" and ((c.r > 0.5) != want_hard or (c.g > 0.5) != want_in):
-				err = "at %s (%s, inside %s): %s" % [at, f, want_in, c]
+			if want_wet:
+				seen["water"] = true
+			if err == "" and ((c.r > 0.5) != (f in Weather.HARD_FLOORS) or (c.g > 0.5) != want_in or (c.b > 0.5) != want_wet):
+				err = "at %s (%s, inside %s, water %s): %s" % [at, f, want_in, want_wet, c]
 	if err == "":
-		for f: String in ["dry_grass", "lush_grass", "mud", "stone", "tile", "wood"]:
+		for f: String in ["dry_grass", "lush_grass", "mud", "stone", "tile", "wood", "water"]:
 			if not seen.has(f):
 				err = "never sampled %s" % f
+	# a cottage (no room of its own for sound) and the chapel's near-wall margin are indoors
+	var px := func(x: float, z: float) -> Color: return img.get_pixel(int(x + 64.0), int(z + 64.0))
+	if err == "" and (px.call(-17.0, 12.0) as Color).g < 0.5:
+		err = "a cottage isn't indoors"
+	if err == "" and (px.call(44.5, -40.0) as Color).g < 0.5:
+		err = "just past the chapel's wall isn't indoors"
 	sl.free()
 	return err

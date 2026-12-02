@@ -42,3 +42,12 @@ user's tracks (2026-12-01). Played by `scripts/music.gd` one after the other, cr
 - `thunder_close_*`, `thunder_near_*`, `thunder_distant_*`: the user's takes, four a kind (a violent
   close-range strike, a single powerful nearby one, a single distant one), trimmed to WAV and levelled
   within each kind. The first round (three generated thunder takes, a drizzle and a storm loop) is gone.
+
+## Voice and round start
+
+- `assets/audio/voice/ranger/hallowmere_intro.wav`: the user's ElevenLabs line in the Ranger's voice ("Not a
+  soul on the road. No smoke from the chimneys. Even the bloody birds have gone quiet. What in God's name has
+  happened here?"), lead-in trimmed, levelled to -20 dB RMS. Subtitle times from an ElevenLabs Scribe
+  transcript of it. Played by `scripts/dialogue.gd`.
+- `assets/audio/sfx/round/round_start.wav`: the user's ("a short, ominous" sting), trimmed and levelled; at
+  each wave's start.
