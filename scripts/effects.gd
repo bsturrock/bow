@@ -51,6 +51,7 @@ var _crust_mat: Material
 var _shell_mat: Material
 var _mote_t := 0.0
 var roll: Callable = randf      # the dice (tests load them)
+var _blast_took := {}           # which elements took on someone in the blast going off (after_blast)
 
 
 func _init() -> void:
@@ -129,21 +130,25 @@ func on_kill(z: Zombie, rd: Ragdoll, dir: Vector3) -> void:
 func blast_hit(z: Zombie, perks: Dictionary, dmg: float) -> void:
 	if perks.get("burn", false) and roll.call() < IGNITE_CHANCE:
 		ignite(z, dmg, true)
+		_blast_took.burn = true
 	if perks.get("chill", false):
 		rime(z, true)
+		if z.chill > 0.0:
+			_blast_took.chill = true
 
 
-## ...and once it's gone off: lightning out of it, and one sound for the fire or frost it spread.
+## ...and once it's gone off: lightning out of it, and one sound for the fire or frost it set on anyone.
 func after_blast(at: Vector3, perks: Dictionary, dmg: float, reach: float) -> void:
 	if perks.get("shock", false) and roll.call() < ARC_CHANCE:
 		chain(at, null, perks, dmg, 5, reach + 3.0)
-	if perks.get("burn", false) and combat:
+	if _blast_took.get("burn", false) and combat:
 		combat._sound("ignite", at)
 	if perks.get("chill", false):
-		if combat:
+		if _blast_took.get("chill", false) and combat:
 			combat._sound("freeze", at)
 		if fx:
 			fx.burst(at, 60, { "speed": 8.0, "up": 1.0, "colors": "ice", "size": [0.05, 0.14], "life": [0.4, 1.0], "drag": 2.5 })
+	_blast_took.clear()
 
 
 # ------------------------------------------------------------------ statuses

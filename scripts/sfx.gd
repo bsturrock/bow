@@ -41,12 +41,8 @@ const CUES := {
 	"ignite": { "files": ["perks/ignite_01", "perks/ignite_02", "perks/ignite_03", "perks/ignite_04"], "db": -2.0 },
 	"freeze": { "files": ["perks/freeze_01", "perks/freeze_02", "perks/freeze_03", "perks/freeze_04"], "db": 4.0 },
 	"shatter": { "files": ["perks/shatter_01", "perks/shatter_02", "perks/shatter_03", "perks/shatter_04"], "db": 3.0 },
-	# LIVEWIRE, where it lands and locks one up: a short circuit (01, 02), a stun gun (03, 04), a spark gap (05, 06)
-	"zap": { "files": ["perks/zap_01", "perks/zap_02", "perks/zap_03", "perks/zap_04", "perks/zap_05", "perks/zap_06"],
-		"db": 3.0 },
-	# made to ride a perked arrow in flight, under its whoosh; off for now (FLIGHT_LAYERS)
-	"fire_flight": { "files": ["perks/fire_flight_01", "perks/fire_flight_02", "perks/fire_flight_03", "perks/fire_flight_04"], "db": -14.0 },
-	"frost_flight": { "files": ["perks/frost_flight_01", "perks/frost_flight_02", "perks/frost_flight_03", "perks/frost_flight_04"], "db": -11.0 },
+	# LIVEWIRE arcing or locking one up: the first round's short arc zaps (the user's pick of three rounds)
+	"zap": { "files": ["perks/zap_01", "perks/zap_02", "perks/zap_03", "perks/zap_04"], "db": 1.0 },
 	# the slice's floor is "earth" or "stone"; earth mixes the grass and dirt takes
 	"step_earth": { "files": ["footsteps/grass/step_grass_01", "footsteps/grass/step_grass_02",
 		"footsteps/grass/step_grass_03", "footsteps/grass/step_grass_04", "footsteps/dirt/step_dirt_01",
@@ -54,12 +50,6 @@ const CUES := {
 	"step_stone": { "files": ["footsteps/stone/step_stone_01", "footsteps/stone/step_stone_02",
 		"footsteps/stone/step_stone_03", "footsteps/stone/step_stone_04"], "db": -16.0 },
 }
-## A perked arrow's impact: the element's cue under the hit, and how much quieter than on its own (a
-## status that takes on a zombie plays it again at full: Effects).
-const LAYERS := { "burn": ["ignite", -6.0], "chill": ["freeze", -6.0], "shock": ["zap", -6.0] }
-## ...and what rides it in flight: nothing for now (user, 2026-12-01: "remove any elemental sound on
-## arrow flight for now"); fire_flight and frost_flight stay loaded for when it comes back.
-const FLIGHT_LAYERS := {}
 const MERGE_T := 0.06           # the same impact again this soon and this close is one sound (a volley's
 const MERGE_R := 3.0            # three arrows landing together would flam, like an echo)
 const POOL := 24
@@ -152,21 +142,17 @@ func play(cue: String, at: Vector3, db := 0.0, parent: Node3D = null) -> AudioSt
 	return p
 
 
-## Bow release: the string, then the arrow's whoosh riding the arrow (Arrows.fire's returned entry),
-## with its element's in-flight sound over it.
+## Bow release: the string, then the arrow's whoosh riding the arrow (Arrows.fire's returned entry). A
+## perked arrow sounds like any other: its element is heard only when a status takes (Effects; user,
+## 2026-12-01: no element sounds in flight or on landing, "just on effect when they happen").
 func shoot(origin: Vector3, arrow: Dictionary = {}) -> void:
 	play("shoot", origin)
 	var node: Node3D = arrow.get("node")
-	var ride: Node3D = node if node and is_instance_valid(node) else null
-	play("flight", origin, 0.0, ride)
-	for k: String in FLIGHT_LAYERS:
-		if arrow.get(k, false) and not arrow.get("explosive", false):
-			play(String(FLIGHT_LAYERS[k]), origin, 0.0, ride)
+	play("flight", origin, 0.0, node if node and is_instance_valid(node) else null)
 
 
-## Arrows.update() events -> impact cues, keyed on surface (flesh, wood, stone, metal, earth), with a
-## perked arrow's element over the hit where it takes (`layers`: burn, chill, shock).
-## An arrow that stops (`node` in the event) takes its flight sounds down with it.
+## Arrows.update() events -> impact cues, keyed on surface (flesh, wood, stone, metal, earth). An arrow
+## that stops (`node` in the event) takes its flight sound down with it.
 func arrow_events(events: Array) -> void:
 	var now := Time.get_ticks_msec()
 	for e: Dictionary in events:
@@ -182,8 +168,6 @@ func arrow_events(events: Array) -> void:
 			continue
 		_last_hit[cue] = [now, at]
 		play(cue, at)
-		for l: String in e.get("layers", []):
-			play(String(LAYERS[l][0]), at, float(LAYERS[l][1]))
 
 
 ## Fade out and drop the sounds riding a node (an arrow's whoosh once it has landed).

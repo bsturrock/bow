@@ -97,16 +97,6 @@ func test_layered_cue_plays_its_partner() -> String:
 	return "" if s.played == ["blast", "explosion"] else "played %s" % [s.played]
 
 
-func test_perked_impacts_lay_the_element_over_the_hit() -> String:
-	var s := _sfx()
-	s.arrow_events([
-		{ "kind": "stick", "surface": "flesh", "point": Vector3.ZERO, "layers": ["burn"] },
-		{ "kind": "stick", "surface": "earth", "point": Vector3(10, 0, 0), "layers": ["chill", "shock"] },
-	])
-	var want := ["hit_flesh", "ignite", "hit_earth", "freeze", "zap"]
-	return "" if s.played == want else "played %s" % [s.played]
-
-
 
 ## A volley's arrows landing together are one impact, not a flam that sounds like an echo; the same
 ## impact elsewhere still plays.

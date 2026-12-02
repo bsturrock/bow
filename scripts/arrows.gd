@@ -175,7 +175,7 @@ func _orient(a: Dictionary) -> void:
 
 ## Advance arrows in flight. Returns what landed this frame:
 ## [{ kind: "stick" | "bounce" | "pierce" | "pass" | "pinned", surface: "wood" | "stone" | "metal" | "earth" |
-##    "flesh", point: Vector3, on: "world" | "ground" | "flesh", target?, part?, power, layers?, node? (the
+##    "flesh", point: Vector3, on: "world" | "ground" | "flesh", target?, part?, power, node? (the
 ##    arrow, where it came to rest or passed through) }]
 func update(dt: float, grid: WorldGrid) -> Array:
 	var events: Array = []
@@ -227,7 +227,7 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			var hit: Dictionary = best.hit
 			var res: String = on_flesh.call(a, hit, dir) if on_flesh.is_valid() else "stick"
 			events.append({ "kind": res, "surface": "flesh", "point": best.point, "on": "flesh", "target": hit.target,
-				"part": hit.part, "power": a.power, "layers": _layers(a) if hit.target is Zombie else [], "node": a.node })
+				"part": hit.part, "power": a.power, "node": a.node })
 			if res == "pierce" or res == "pass":
 				# straight through: on to whatever is behind, minus this body
 				a.ignore.append(hit.target)
@@ -264,7 +264,7 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			var rec := _stick_to(a, best.point, dir, depth)
 			var surf: String = floor_surface.call(best.point) if ground else grid.surface(best.collider)
 			events.append({ "kind": "stick", "surface": surf, "point": best.point, "on": "ground" if ground else "world",
-				"layers": _layers(a), "node": a.node })
+				"node": a.node })
 			_kill(i, false)
 			if on_land.is_valid():
 				on_land.call(rec, a, surf)
@@ -278,14 +278,6 @@ func update(dt: float, grid: WorldGrid) -> Array:
 		if k <= 0.0:
 			wobbles.remove_at(i)
 	return events
-
-
-## The elements a perked arrow sets off where it lands, for Sfx to lay over the hit. An explosive one's
-## go off with its blast instead.
-static func _layers(a: Dictionary) -> Array:
-	if a.get("explosive", false):
-		return []
-	return ["burn", "chill", "shock"].filter(func(k: String) -> bool: return a.get(k, false))
 
 
 func _kill(i: int, remove_mesh: bool) -> void:

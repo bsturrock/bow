@@ -295,8 +295,7 @@ func test_powder_keg_takes_the_other_perks_along() -> String:
 	return "" if cold.frozen > 0.0 else "a chill blast didn't freeze it"
 
 
-## A miss just lands, with its element's sound (the hit's layer) and nothing left behind; a hit in a body
-## takes.
+## A miss just lands: no element sound, nothing left behind; a hit in a body takes.
 func test_a_miss_leaves_nothing_behind() -> String:
 	var sc := _scene()
 	var ar: Arrows = sc.arrows
@@ -308,8 +307,10 @@ func test_a_miss_leaves_nothing_behind() -> String:
 	for i in roundi(1.0 / DT):
 		ev.append_array(ar.update(DT, sc.grid))
 		(sc.effects as Effects).update(DT)
-	if ev.is_empty() or ev[0].on != "ground" or ev[0].layers != ["burn", "shock"]:
-		return "landing %s" % [ev]
+	var heard: Array = (sc.combat as Combat).events.filter(func(e: Dictionary) -> bool: return e.kind == "sound").map(
+		func(e: Dictionary) -> String: return e.cue)
+	if ev.is_empty() or ev[0].on != "ground" or heard.has("ignite") or heard.has("zap"):
+		return "landing %s, heard %s" % [ev, heard]
 	if z.burn > 0.0 or z.shock > 0.0 or z.hp < z.max_hp:
 		return "a miss 1.2 m away: burn %.1f shock %.1f hurt %.0f" % [z.burn, z.shock, z.max_hp - z.hp]
 	var z2 := _zombie(sc, Vector3(-4, 0, 8), 5000.0)
@@ -381,8 +382,8 @@ func test_statuses_are_rolls() -> String:
 	return "" if f.burn > 0.0 else "didn't catch under its chance"
 
 
-## A perked hit carries a touch of its element (Sfx); a status that takes is heard again at the zombie,
-## one that doesn't isn't. An explosive arrow's elements go off with its blast, not where it lodges.
+## A perked arrow's element is heard only when a status takes (at the zombie), not on every hit. An
+## explosive arrow's elements go off with its blast, not where it lodges.
 func test_a_status_is_heard_when_it_takes() -> String:
 	for dice: float in [1.0, 0.0]:
 		var sc := _scene([], dice)
@@ -395,17 +396,20 @@ func test_a_status_is_heard_when_it_takes() -> String:
 		var ev: Array = []
 		for i in 12:
 			ev.append_array(ar.update(DT, sc.grid))
-		if ev.is_empty() or ev[0].get("layers", []) != ["burn", "shock"]:
-			return "the hit's layers: %s" % [ev[0].get("layers") if not ev.is_empty() else "no hit"]
+		if ev.is_empty():
+			return "no hit"
 		var snd: Array = cb.events.filter(func(e: Dictionary) -> bool: return e.kind == "sound").map(func(e: Dictionary) -> String: return e.cue)
 		var took := dice < 0.5
 		if snd.has("ignite") != took or snd.has("zap") != took or (z.burn > 0.0) != took or (z.shock > 0.0) != took:
 			return "dice %.0f: sounds %s burn %.1f shock %.1f" % [dice, snd, z.burn, z.shock]
+		cb.events.clear()
 		ar.fire(Vector3(6, 3, 0), Vector3(0, -1, 0), { "speed": 50.0, "power": 0.5, "dmg": 45.0, "range": 40.0, "burn": true,
 			"explosive": true })
 		ev.clear()
 		for i in 12:
 			ev.append_array(ar.update(DT, sc.grid))
-		if ev.is_empty() or not ev[0].get("layers", []).is_empty():
-			return "explosive layers %s" % [ev]
+		var lodged: Array = cb.events.filter(func(e: Dictionary) -> bool: return e.kind == "sound").map(
+			func(e: Dictionary) -> String: return e.cue)
+		if ev.is_empty() or lodged.has("ignite"):
+			return "an explosive arrow lodging: %s, heard %s" % [ev, lodged]
 	return ""
