@@ -7,10 +7,11 @@ extends Node
 ## in that order, each answers from the shrine; a wrong one answers discordant and starts it over. The third
 ## sends its energy arcing to the shrine, which wakes. Then E there, for points (each gift dearer: Buffs.price):
 ## he's held, two cards cycle and settle on two buffs he doesn't hold; he picks one, and the light takes him.
-## The two monks' journals (by the shrine, in the vestry) play their lines.
+## The two monks' journals (by the shrine, in the vestry) play their lines; the Ranger has his say (LINES) as
+## the heart goes in, when the bells' energy wakes it, coming up to it awake, and after the first gift.
 ##
 ## Game asks near() what E does where he stands ({ prompt, use, cost? }), calls strike() on machete blows,
-## and reads `events` ({ kind }: "click", "cell", "powered", "answer", "wrong", "arc", "awake", "use", "chosen",
+## calls notice() each frame with where he is, and reads `events` ({ kind }: "click", "cell", "powered", "answer", "wrong", "arc", "awake", "use", "chosen",
 ## "done", "vines_cut", "vines") each frame, then clears them. `look` (null in tests) does the showing.
 
 const REACH := 1.0              # m: right up to a thing (user: no hand-holding)
@@ -22,6 +23,9 @@ const ARC_T := 3.4              # s: the third bell's energy in flight to the sh
 const SETTLE := [1.6, 2.3]      # s into a use: the cards land, one after the other
 const ENGULF_T := 1.2           # s of light round him once he's chosen
 const BELL_CUES := { "sun": "bell_sun", "water": "bell_water", "earth": "bell_earth" }
+const SAY_GAP := 1.0            # s: the least a line waits after the sound it follows starts (as Quests)
+const NOTICE := 4.0             # m from the awake shrine he has his say about it, the first time
+const LINES := { "powered": "shrine_heart", "awake": "shrine_bells", "near": "shrine_awake", "gift": "shrine_first_buff" }
 
 var data := {}                  # MapBuilder.quest's shrine, shed, bells, journals
 var gates: Gates
@@ -46,6 +50,8 @@ var _bell_t := {}               # symbol -> s until it rings again
 var _tick := [0.0, 0.0]
 var _then: Array = []           # [s, Callable]
 var roll: Callable = randf      # the dice (tests load them)
+var said := {}                  # line id -> true: each said once
+var _to_say := 0                # lines waiting for their sound to end
 
 
 ## `quest` as MapBuilder.quest has it; Gates already set up. `seed_`: the order (random when < 0).
@@ -189,7 +195,7 @@ func place_cell() -> void:
 	has_cell = false
 	state = "powered"
 	got = 0
-	_sound("shrine_power", _dial())
+	_say(LINES.powered, _sound("shrine_power", _dial()))
 	if look:
 		look.power_on(order)
 	events.append({ "kind": "powered" })
@@ -240,7 +246,7 @@ func wake() -> void:
 	got = order.size()
 	has_cell = false
 	cell_taken = true
-	_sound("shrine_wake", _dial())
+	_say(LINES.awake, _sound("shrine_wake", _dial()))
 	if look:
 		look.wake(order)
 	events.append({ "kind": "awake" })
@@ -274,7 +280,9 @@ func choose(i: int) -> void:
 	if not choosing() or i < 0 or i >= offer.size():
 		return
 	picked = offer[i]
-	_sound("buff_engulf", _dial())
+	var engulf := _sound("buff_engulf", _dial())
+	if bought == 1:
+		_say(LINES.gift, maxf(engulf, ENGULF_T))
 	if look:
 		look.engulf()
 	events.append({ "kind": "chosen", "id": picked })
@@ -328,13 +336,35 @@ func _using(dt: float) -> void:
 				_sound("glyph_tick", _dial())
 
 
+## He's at `pos`: coming up to the shrine awake the first time (and nothing else being said), he has his say.
+func notice(pos: Vector3) -> void:
+	if state != "awake" or said.has(LINES.near) or _to_say > 0 or use_t >= 0.0 or (dialogue and dialogue.line != ""):
+		return
+	var sh: Dictionary = data.get("shrine", {})
+	if not sh.is_empty() and Quests._to_rect(sh.rect, pos) < NOTICE:
+		_say(LINES.near, 0.0, 0.0)
+
+
+## Say line `id` once a sound `after` s long is over, and `gap` at least from now; never twice.
+func _say(id: String, after: float, gap := SAY_GAP) -> void:
+	if said.has(id):
+		return
+	said[id] = true
+	events.append({ "kind": "say", "line": id })
+	_to_say += 1
+	_after(maxf(gap, after), func() -> void:
+		_to_say -= 1
+		if dialogue:
+			dialogue.play(id))
+
+
 func _dial() -> Vector3:
 	return data.get("shrine", {}).get("dial", Vector3.ZERO)
 
 
-func _sound(cue: String, at: Vector3) -> void:
-	if sfx:
-		sfx.play(cue, at)
+func _sound(cue: String, at: Vector3) -> float:
+	var p: AudioStreamPlayer3D = sfx.play(cue, at) if sfx else null
+	return p.stream.get_length() if p and p.stream else 0.0
 
 
 func _after(t: float, f: Callable) -> void:

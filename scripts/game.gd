@@ -662,6 +662,8 @@ func _process(delta: float) -> void:
 ## What the shrine did this frame: hold him while he stands before it, his gift, the vines' leaves, the news.
 func _shrine_events() -> void:
 	shrine.look.hunter = player.pos
+	if player.alive:
+		shrine.notice(player.pos)
 	for e: Dictionary in shrine.events:
 		match String(e.kind):
 			"use":

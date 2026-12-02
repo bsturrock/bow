@@ -49,6 +49,25 @@ const LINES := {
 		[15.74, "I've had the groundskeeper remove the heart."],
 		[19.3, "I don't know what to do."],
 	] },
+	# the shrine's quest (Shrine.LINES; the user's, 2026-12-02): the heart back in, the bells' energy come, up
+	# to it awake for the first time, the first gift
+	"shrine_heart": { "file": "ranger/shrine_heart", "who": "Ranger", "end": 7.76, "subs": [
+		[0.26, "Stone and metal should not move of their own accord."],
+		[4.64, "I fear the brothers mistook something else for God."],
+	] },
+	"shrine_bells": { "file": "ranger/shrine_bells", "who": "Ranger", "end": 7.92, "subs": [
+		[0.18, "Such power from the ringing of bells?"],
+		[3.3, "This is no earthly thing."],
+		[5.74, "What in God's name have I summoned?"],
+	] },
+	"shrine_awake": { "file": "ranger/shrine_awake", "who": "Ranger", "end": 4.44, "subs": [
+		[0.2, "I should destroy this thing."],
+		[2.6, "Why can I not bring myself to?"],
+	] },
+	"shrine_first_buff": { "file": "ranger/shrine_first_buff", "who": "Ranger", "end": 5.5, "subs": [
+		[0.0, "A gift or a curse?"],
+		[3.48, "What price shall I pay for this?"],
+	] },
 }
 
 var player: AudioStreamPlayer

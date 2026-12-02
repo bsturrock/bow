@@ -331,3 +331,52 @@ func test_held_in_place() -> String:
 	if pl.pos.length() > 0.001 or pl.facing != f:
 		return "moved %s or turned" % pl.pos
 	return ""
+
+
+## The Ranger has his say, once each: as the heart goes in, when the bells' energy wakes it, coming up to it
+## awake (not from across the orchard), and after his first gift (not the second).
+func test_his_say() -> String:
+	var gates := _gates()
+	var s := _shrine(gates)
+	var said := func() -> Array:
+		var out: Array = []
+		for e: Dictionary in s.events:
+			if e.kind == "say":
+				out.append(String(e.line))
+		s.events.clear()
+		return out
+	var err := ""
+	s.has_cell = true
+	s.place_cell()
+	var got: Array = said.call()
+	if got != [Shrine.LINES.powered]:
+		err = "the heart in: %s" % [got]
+	s.place_cell()
+	s.wake()
+	got = said.call()
+	if err == "" and got != [Shrine.LINES.awake]:
+		err = "woken: %s" % [got]
+	_run(s, 2.0)   # the line's said (no sound here: SAY_GAP)
+	var sh: Array = b.quest.shrine.rect
+	s.notice(Vector3(float(sh[0]) - 20.0, 0, float(sh[1])))
+	got = said.call()
+	if err == "" and not got.is_empty():
+		err = "from across the orchard: %s" % [got]
+	s.notice(_front())
+	s.notice(_front())
+	got = said.call()
+	if err == "" and got != [Shrine.LINES.near]:
+		err = "coming up to it: %s" % [got]
+	_run(s, 1.0)
+	for k in 2:
+		(s.near(_front(), []).use as Callable).call()
+		_run(s, 2.5)
+		s.choose(0)
+		_run(s, 1.5)
+		got = said.call()
+		var want: Array = [Shrine.LINES.gift] if k == 0 else []
+		if err == "" and got != want:
+			err = "gift %d: %s" % [k + 1, got]
+	s.free()
+	gates.free()
+	return err
