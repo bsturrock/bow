@@ -51,17 +51,17 @@ func test_aim_settles_in_aim_time() -> String:
 	_run(pl, 0.55, { "aim_down": true })
 	if pl.aim < 1.0:
 		return "aim %f after 1.05 s" % pl.aim
-	# aiming settles the bow's look, not the shot (user: no accuracy bonus): the hip's spread, full range
-	if absf(pl.spread - 0.07) > 1e-4 or absf(pl.shot_range - 20.0) > 1e-4 or absf(pl.draw_k - 1.0) > 1e-4:
+	# settled into an aim the spread's a little tighter than from the hip (user), the range full either way
+	if absf(pl.spread - 0.07 * Player.AIM_SPREAD) > 1e-4 or absf(pl.shot_range - 20.0) > 1e-4 or absf(pl.draw_k - 1.0) > 1e-4:
 		return "aimed spread %f range %f draw %f" % [pl.spread, pl.shot_range, pl.draw_k]
 	return ""
 
 
-## A shot from the hip is the same as an aimed one: the hip's spread, the bow's full range and speed.
+## A shot from the hip spreads wider than an aimed one (user), with the bow's full range and speed all the same.
 func test_hip_values() -> String:
 	var pl := Player.new()
 	_run(pl, 0.1, {})
-	if absf(pl.spread - 0.07) > 1e-4 or absf(pl.shot_range - 20.0) > 1e-4 or absf(pl.draw_k - 1.0) > 1e-4:
+	if absf(pl.spread - 0.07 * Player.HIP_SPREAD) > 1e-4 or absf(pl.shot_range - 20.0) > 1e-4 or absf(pl.draw_k - 1.0) > 1e-4:
 		return "hip spread %f range %f draw %f" % [pl.spread, pl.shot_range, pl.draw_k]
 	return ""
 
@@ -69,7 +69,7 @@ func test_hip_values() -> String:
 func test_aiming_slows_walk() -> String:
 	var pl := Player.new()
 	_run(pl, 1.5, { "move": Vector2(1, 0), "aim_down": true })
-	return "" if absf(pl.vel.x - Player.WALK * 0.85) < 0.05 else "aimed walk %f" % pl.vel.x
+	return "" if absf(pl.vel.x - Player.WALK * 0.7) < 0.05 else "aimed walk %f" % pl.vel.x
 
 
 func test_fire_cooldown_and_ammo() -> String:

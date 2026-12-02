@@ -8,6 +8,11 @@ extends RefCounted
 const WALK := 3.2               # was 2.5 (web); the user found it plodding. The gait is stride-matched: no sliding
 const SPRINT := 5.6
 const FACE_SHOT := 1.2          # s after a shot he keeps facing where he shot, bow up
+## The spread, x the bow's hipSpread: from the hip, and settled into an aim (over aimTime). Aiming tightens it
+## a little, not the 5x it once did (user, 2026-12-02: "reintroduce some more spread when hipfiring ...
+## aiming does reduce spread a bit but not nearly as much before")
+const HIP_SPREAD := 1.5
+const AIM_SPREAD := 0.85
 const RADIUS := 0.4
 const STAMINA_DRAIN := 1.0 / 2.2   # a full bar lasts 2.2 s of sprinting
 const STAMINA_REGEN := 1.0 / 3.5   # 3.5 s to refill from empty
@@ -147,10 +152,11 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 		speed *= 0.7  # planted for the swing
 	_move_toward(mv, speed, 4.5 if sprinting else 7.0, dt, grid)
 
-	# shot quality: the same aimed or not (user, 2026-12-02: right-click is the default way to aim now, it
-	# "shouldn't get an accuracy bonus"): the hip's spread, the bow's full range and speed; moving shakes it
+	# shot quality: the bow's full range and speed aimed or not (right-click is the default way to aim now);
+	# the spread wider from the hip, a little tighter settled into an aim (HIP_SPREAD, AIM_SPREAD); moving
+	# shakes it
 	var moving := minf(1.0, step.length() / dt / WALK) if dt > 0.0 else 0.0
-	spread = float(bow.hipSpread) * (1.0 + 0.6 * moving) * (1.6 if sprinting else 1.0)
+	spread = float(bow.hipSpread) * lerpf(HIP_SPREAD, AIM_SPREAD, aim_ease) * (1.0 + 0.6 * moving) * (1.6 if sprinting else 1.0)
 	shot_range = float(bow.aimRange)
 	draw_k = 1.0
 

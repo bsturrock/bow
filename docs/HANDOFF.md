@@ -277,9 +277,10 @@ trims, caps, matches loudness and writes WAV (`-- <dir> -` prints the levels of 
 - WASD move, Shift sprint.
 - Left mouse shoots or swings; right mouse aims. Since 2026-12-02 (user) aiming is only which way he faces:
   with the bow he faces the way he walks (WASD) unless he aims, shoots or just shot (`Player.deliberate`,
-  `FACE_SHOT` 1.2 s); aiming slows him to 0.85 (was 0.5), the view no longer zooms or leans, and no shot is
-  better for it: every shot has the hip's spread (moving and sprinting still widen it) and the bow's full
-  range and speed (hip shots were 11 m at 0.72 speed). The reticle stays the hip brackets; the Accuracy
+  `FACE_SHOT` 1.2 s); aiming slows him to 0.7 (0.5 once, then 0.85: user), the view no longer zooms or leans, and
+  every shot has the bow's full range and speed (hip shots were 11 m at 0.72 speed). The spread is 1.5x the
+  bow's `hipSpread` from the hip and 0.85x settled into an aim (`Player.HIP_SPREAD`, `AIM_SPREAD`; user: "aiming
+  does reduce spread a bit but not nearly as much before", it was 5x); moving and sprinting still widen it. The reticle stays the hip brackets; the Accuracy
   upgrade reads as spread. The blade still faces the mouse.
 - 1 / 2 / Q / mouse wheel switch weapons.
 - N calls the next wave early.
