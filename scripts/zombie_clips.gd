@@ -52,7 +52,7 @@ static func from_data(data: Dictionary) -> ZombieClips:
 			mean.append(Quaternion(acc.x, acc.y, acc.z, acc.w))
 		c.clips[name] = {
 			"loop": bool(src.loop), "length": float(src.length), "speed": float(src.get("speed", 0.0)),
-			"hit": float(src.get("hit", -1.0)), "n": n, "data": flat, "mean": mean,
+			"hit": float(src.get("hit", -1.0)), "dir": float(src.get("dir", 0.0)), "n": n, "data": flat, "mean": mean,
 		}
 	return c
 
@@ -65,10 +65,11 @@ func index(part: String) -> int:
 	return parts.find(part)
 
 
-## { length (s), speed (m/s at scale 1, rate 1), loop, hit (s from the start, -1 for loops) }
+## { length (s), speed (m/s at scale 1, rate 1), loop, hit (s from the start, -1 for loops), dir (the way a
+## walk goes, rad from ahead, + left; the hunter's) }
 func info(name: String) -> Dictionary:
 	var c: Dictionary = clips[name]
-	return { "length": c.length, "speed": c.speed, "loop": c.loop, "hit": c.hit }
+	return { "length": c.length, "speed": c.speed, "loop": c.loop, "hit": c.hit, "dir": c.dir }
 
 
 ## Pose at clip time t (loops wrap, one-shots clamp): { q: Array[Quaternion] in `parts` order,

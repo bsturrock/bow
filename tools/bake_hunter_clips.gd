@@ -6,7 +6,11 @@ extends SceneTree
 ## Loops are made in place (the walk's forward travel removed; the rest came in place). Each frame also stores
 ## how fast the planted sole sweeps under the body (any direction: the strafes sweep sideways), so playback
 ## can advance by distance travelled and keep that foot still, and which foot is planted (0 left, 1 right),
-## for the footsteps. Every loop starts as the left foot comes down. The draw is a one-shot over the whole
+## for the footsteps. Every loop starts as the left foot comes down.
+## The longbow pack walks side-on, an archer at the line (the hips turned about 70 degrees, the run 20): each
+## clip is turned back so its hips face ahead (+z), the way the hunter's torso does (side-on legs under it
+## came out of his body at odd angles: user, "this looks awful"). Its way of travel turns with it, so each
+## clip stores `dir`, the way it goes now (rad from ahead, + his left): the aim walk "right" walks forward. The draw is a one-shot over the whole
 ## clip (not used yet: its hand goes to a quiver at the hip; the hunter's is on his back).
 
 const SRC := "res://assets/src/mixamo/hunter/"
@@ -94,6 +98,13 @@ func _bake(c: Dictionary) -> Dictionary:
 		var dir := Vector3.UP if p == "head" else Vector3.DOWN
 		fixes[p] = Retarget.fix(dir, rest_pos.call(MAP[p][1]) - rest_pos.call(MAP[p][0]))
 	var sockets := { "legUL": rests.legUL, "legUR": rests.legUR }
+	# how far it stands turned: the hip line's mean heading over the clip; every frame is turned back by it
+	var turn := 0.0
+	for i in 12:
+		ap.seek(anim.length * i / 12.0, true)
+		var hl: Vector3 = pos.call("LeftUpLeg") - pos.call("RightUpLeg")
+		turn += atan2(-hl.z, hl.x) / 12.0
+	var back := Basis(Vector3.UP, -turn)
 
 	var loop: bool = c.loop
 	var t0 := 0.0
@@ -116,17 +127,17 @@ func _bake(c: Dictionary) -> Dictionary:
 	for t in times:
 		ap.seek(t, true)
 		var hips: Vector3 = pos.call("Hips")
-		var torso := Retarget.torso(hips, pos.call("Neck"), pos.call("LeftArm") - pos.call("RightArm"),
+		var torso := back * Retarget.torso(hips, pos.call("Neck"), pos.call("LeftArm") - pos.call("RightArm"),
 			pos.call("LeftUpLeg") - pos.call("RightUpLeg"))
 		var world := { "torso": torso }
 		for p: String in MAP:
-			world[p] = Retarget.follow(basis.call(MAP[p][0]), rest_basis.call(MAP[p][0]), fixes[p])
+			world[p] = back * Retarget.follow(basis.call(MAP[p][0]), rest_basis.call(MAP[p][0]), fixes[p])
 		var y := Retarget.hip_height(torso, [
 			[sockets.legUL, world.legUL, world.legLL], [sockets.legUR, world.legUR, world.legLR]], thigh, shin, LIFT)
 		hip_y = Vector2(minf(hip_y.x, y), maxf(hip_y.y, y))
 		var k := (t - t0) / (t1 - t0)
 		var base := hips0.lerp(hips1, k) if loop else hips0
-		var off := (hips - base) * scale
+		var off := back * ((hips - base) * scale)
 		for p in order:
 			var parent: String = parents[p]
 			var q := Retarget.local(world[parent] if parent != "" else Basis(), world[p])
@@ -168,14 +179,14 @@ func _bake(c: Dictionary) -> Dictionary:
 				start = i
 				break
 		frames = frames.slice(start * w) + frames.slice(0, start * w)
-	print("%-6s %-30s frames %3d  len %.2f s  foot speed %.2f m/s  sole sweeps %s (body travels %s)  hip y %.2f..%.2f" % [
-		c.name, c.file, n, t1 - t0, speed, sweep.snapped(Vector2(0.01, 0.01)), (-sweep).normalized().snapped(Vector2(0.01, 0.01)),
-		hip_y.x, hip_y.y])
+	var dir := atan2(-sweep.x, -sweep.y) if sweep.length() > 0.05 else 0.0
+	print("%-6s %-30s frames %3d  len %.2f s  turned %4.0f deg  foot speed %.2f m/s  goes %4.0f deg  hip y %.2f..%.2f" % [
+		c.name, c.file, n, t1 - t0, rad_to_deg(turn), speed, rad_to_deg(dir), hip_y.x, hip_y.y])
 	if not loop:
 		for i in range(0, hand.size(), 3):
 			print("   draw t %.2f  right hand %s" % [times[i], (hand[i] as Vector3).snapped(Vector3(0.01, 0.01, 0.01))])
 	root.queue_free()
-	return { "loop": loop, "length": _r(t1 - t0), "speed": _r(speed), "hit": -1.0, "frames": frames }
+	return { "loop": loop, "length": _r(t1 - t0), "speed": _r(speed), "hit": -1.0, "dir": _r(dir), "frames": frames }
 
 
 func _r(v: float) -> float:

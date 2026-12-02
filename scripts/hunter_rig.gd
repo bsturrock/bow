@@ -11,10 +11,11 @@ extends Node3D
 ## stays put. The arms stay procedural (they're fitted to the bow, the string and the arrow).
 
 const CLIP_RATE := 1.3          # a clip plays up to this much faster than it was made before its stride widens
-const CLIP_STRIDE := 1.8        # and its stride widens up to this much (he walks 3.2 m/s; the clips 1.1 to 1.4)
+const CLIP_STRIDE := 1.15       # and its stride widens up to this much (1.8 bent knees backwards; the clips walk 1.1-1.4 m/s)
 const SOLE_LIFT := 0.04         # his soles stand this far up at rest (hips 0.92 over 0.88 of leg)
-const SWEEP := { "walk": Vector2(0, -1), "run": Vector2(0, -1), "aim_f": Vector2(0, -1), "aim_l": Vector2(-1, 0),
-	"aim_b": Vector2(0, 1), "aim_r": Vector2(1, 0) }   # which way each clip's planted sole sweeps under him
+## the walks round him, each going its own way (`dir`: the pack walks side-on; baked turned to face ahead, its
+## "aim walk right" goes forward, "forward" steps left, "left" goes back, "back" steps right)
+const WALKS := ["aim_r", "aim_f", "aim_l", "aim_b"]
 
 var P := {}            # part name -> pivot Node3D
 var rest := {}         # part name -> rest position
@@ -39,7 +40,8 @@ var down_k := 0.0               # knocked down (Second Rising): 0 standing, 1 on
 var fall_axis := Vector3.RIGHT
 var string_mesh := ImmediateMesh.new()
 var clips: ZombieClips          # the hunter's Mixamo clips (null: the procedural gait)
-var use_clips := true           # debug: the procedural gait instead
+var use_clips := false          # the clips' legs (debug "Mixamo walk"): off, the procedural gait. The longbow pack walks
+                                # side-on in a deep crouch, and at his 3.2 m/s (a jog for them) it looked wrong (user)
 var clip_phase := 0.0           # 0..1 round the cycle (every clip starts as the left foot comes down)
 var clip_w := 0.0               # how far the legs are into the clips (0 standing at rest)
 var _dir := 0.0                 # which way he last walked against where he faces (rad, 0 ahead, + his left)
@@ -145,35 +147,47 @@ func _clip_gait(dt: float, pl: Player, dx: float, dz: float, sp: float) -> Dicti
 	if pl.sprinting:
 		names = ["run", "run"]
 		w = [1.0, 0.0]
+		var rd := -float(clips.info("run").dir)   # turned to run straight ahead; the hips then turn to travel
+		yaws = [rd, rd]
 		var leg_dir := pl.facing + leg_yaw
 		dist = dx * sin(leg_dir) + dz * cos(leg_dir)
 	else:
 		var lv := Vector3(dx, 0, dz).rotated(Vector3.UP, -pl.facing)
 		if lv.length() > 1e-4:
 			_dir = atan2(lv.x, lv.z)
-		# the nearer of the two walks either side of the way he's going, turned to face it (a half-and-half blend
-		# of two gaits walks a diagonal muddily); crossfading only round the half-way turn
-		var s := fposmod(_dir / (PI / 2.0), 4.0)
-		var i0 := int(s) % 4
-		var k := s - floorf(s)
-		var by := ["aim_f" if pl.aim_hold > 0.3 else "walk", "aim_l", "aim_b", "aim_r"]
-		names = [by[i0], by[(i0 + 1) % 4]]
+		# the two walks either side of the way he's going (by the way each goes), each turned to go his way;
+		# the nearer has it, crossfading only round the half-way turn (half-and-half, two gaits walk muddily)
+		var best := 0
+		var best_gap := TAU
+		for i in WALKS.size():
+			var gap := fposmod(_dir - float(clips.info(WALKS[i]).dir), TAU)
+			if gap < best_gap:
+				best_gap = gap
+				best = i
+		var a0 := String(WALKS[best])
+		var a1 := String(WALKS[(best + 1) % WALKS.size()])
+		var d0 := float(clips.info(a0).dir)
+		var d1 := float(clips.info(a1).dir)
+		# WALKS run anticlockwise (by `dir`), so the next one round is where the gap closes
+		var span := fposmod(d1 - d0, TAU)
+		if span < 1e-3:
+			span = PI / 2.0
+		var k := clampf(best_gap / span, 0.0, 1.0)
+		names = [a0, a1]
 		var kk := smoothstep(0.38, 0.62, k)
 		w = [1.0 - kk, kk]
-		yaws = [k * PI / 2.0, (k - 1.0) * PI / 2.0]
+		yaws = [wrapf(_dir - d0, -PI, PI), wrapf(_dir - d1, -PI, PI)]
 		dist = lv.length()
-	# stride from the clips' average pace (two blended walking a diagonal sweep at right angles: their paces add
-	# as vectors). The phase moves on by however fast the planted sole sweeps under him just here, measured on
+	# stride from the clips' average pace. The phase moves on by however fast the planted sole sweeps under him just here, measured on
 	# the legs as posed (a step ahead in the cycle), so it stays put through the whole step
-	var cs := Vector2.ZERO
+	var cs := 0.0
 	var cl := 0.0
 	for i in 2:
-		var nm := String(names[i])
-		var inf := clips.info(nm)
-		cs += (SWEEP[nm] as Vector2).rotated(-float(yaws[i])) * float(w[i]) * float(inf.speed)
+		var inf := clips.info(String(names[i]))
+		cs += float(w[i]) * float(inf.speed)   # turned, all go his way: their paces add
 		cl += float(w[i]) * float(inf.length)
-	var stride := clampf(sp / maxf(0.1, cs.length() * CLIP_RATE), 1.0, CLIP_STRIDE)
-	var per_cycle := maxf(0.05, stride * cs.length() * cl)
+	var stride := clampf(sp / maxf(0.1, cs * CLIP_RATE), 1.0, CLIP_STRIDE)
+	var per_cycle := maxf(0.05, stride * cs * cl)
 	if absf(dist) > 1e-5:
 		var a := _clip_pose(names, w, yaws, stride, clip_phase)
 		var b := _clip_pose(names, w, yaws, stride, clip_phase + 0.01)

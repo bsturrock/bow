@@ -339,16 +339,15 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
 **Gameplay**
 - The quiver holds 50 arrows (30 until 2026-12-02: it ran out too fast once kills took 4+ arrows).
 - Walking is 3.2 m/s, up from the web's 2.5: the user found it plodding. Keep foot sliding to a
-  minimum. His legs now walk the user's Mixamo clips (2026-12-02; `tools/bake_hunter_clips.gd` bakes
-  `assets/src/mixamo/hunter/*.fbx`, gitignored like the zombies', into `assets/anims/hunter_clips.json`):
-  Standing Walk Forward, Run Forward, and Aim Walk Forward / Back / Left / Right. Walking, the nearest
-  directional walk turned toward the way he goes (crossfading round the half-way turn); sprinting, the run
-  with the hips turned toward travel. Each clip's stride widens up to 1.8x (`HunterRig.CLIP_STRIDE`: the clips
-  walk 1.1-1.4 m/s) and the cycle advances by how fast the planted sole sweeps on the posed legs, measured
-  each frame, so it stays put (median slide 5-12% of his speed; `test_hunter_clips` prints the old gait's for
-  comparison); the hips are set from the posed legs so the lower sole is always on the ground. The arms stay
-  procedural (fitted to the bow, string and arrow). The debug panel's "Mixamo walk" turns it off for the old
-  gait. Standing Draw Arrow is baked but unused: its hand goes to a hip quiver, the hunter's is on his back.
+  minimum (the procedural gait is stride-matched). The user's Mixamo longbow clips (2026-12-02;
+  `tools/bake_hunter_clips.gd` bakes `assets/src/mixamo/hunter/*.fbx`, gitignored, into
+  `assets/anims/hunter_clips.json`) can drive his legs instead (debug "Mixamo walk"), but it's off: the pack
+  walks side-on (hips turned ~70 degrees, the run 20) in a deep crouch, and under his forward-facing torso at
+  3.2 m/s (a jog for clips made at 1.1-1.4) the user found it awful. The bake turns each clip to face ahead and
+  records the way it then goes (`dir`: "aim walk right" walks forward, "forward" steps left...); HunterRig picks
+  by that. Stride widening 1.8 bent knees backwards; it's 1.15 now. Better: forward-facing locomotion clips
+  (Walking, Running, strafes, Walking Backward). Standing Draw Arrow (it draws from the back quiver) is baked,
+  not yet used for the reload.
 
 **Quests** (user, 2026-12-02, on the smithy)
 - No hand-holding: an E prompt shows only right up against the thing (about 1 m).

@@ -24,6 +24,7 @@ func _rig(facing: float) -> HunterRig:
 		(rig.P[r.parent] as Node3D if r.parent != "" else rig).add_child(rig.P[r.name])
 	rig.leg = float(meta.hunterLeg)
 	rig.clips = ZombieClips.load_file("res://assets/anims/hunter_clips.json")
+	rig.use_clips = true
 	(Engine.get_main_loop() as SceneTree).root.add_child(rig)
 	rig.rotation.y = facing
 	return rig
