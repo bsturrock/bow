@@ -27,6 +27,12 @@ const TOP := 7.0                # m above the ground it starts: low enough to re
 const SPLASHES := 3             # specks thrown up where each drop lands (on the ground or a roof): big and
                                 # bright enough to read on grass and dirt, not only on dark ground (user)
 const FLASH_GAIN := 5.0         # how bright the lightning lights the scene at its brightest
+const RAIN_LAYER := 1 << 19     # the rain's own render layer: the heightmap it lands on doesn't see it
+const SIM_FPS := 120            # the rain's steps a second: at the default 30 a drop moved 0.5 m a step and sank
+                                # under the ground before it splashed (its specks hidden under the ground;
+                                # only off the map's edge, with no ground drawn, did they show: user)
+const HIT_ABOVE := 0.15         # a drop lands this far above what it meets, so its splash starts above it
+const HEIGHT_CELL := 2.0        # m: the heightmap the rain lands on moves (and redraws) in steps this big
 const INDOOR_RAIN := 0.2        # inside, the rain shown thins to this (the streaks over a room are mostly
                                 # outside it, between it and the camera)
 const DIR := "res://assets/audio/weather/"
@@ -68,6 +74,7 @@ var _next_strike := 0.0
 var _rolls: Array = []          # thunder still to come: { t, strike }
 var _flickers: Array = []       # second pulses of a flash still to come: { t, flash }
 var ground: GPUParticlesCollisionBox3D   # under the rain, following the view: where drops land
+var heights: GPUParticlesCollisionHeightField3D   # what's under the rain, seen from above
 var _base := {}                 # the scene's own fog density, hemi colours, moon energy
 var _indoors := 0.0
 
@@ -129,7 +136,10 @@ func _build_drops() -> void:
 	drops.local_coords = false
 	drops.visibility_aabb = AABB(Vector3(-SPAN - 4, -TOP - 4, -SPAN - 4), Vector3(2 * SPAN + 8, TOP + 8, 2 * SPAN + 8))
 	drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	drops.collision_base_size = 0.02
+	drops.collision_base_size = HIT_ABOVE
+	drops.fixed_fps = SIM_FPS
+	drops.interpolate = true
+	drops.layers = RAIN_LAYER
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	pm.emission_box_extents = Vector3(SPAN, 0.5, SPAN)
@@ -159,11 +169,14 @@ func _build_drops() -> void:
 	splash.local_coords = false
 	splash.visibility_aabb = drops.visibility_aabb
 	splash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	splash.fixed_fps = SIM_FPS
+	splash.interpolate = true
+	splash.layers = RAIN_LAYER
 	var sm := ParticleProcessMaterial.new()
 	sm.direction = Vector3(0, 1, 0)
 	sm.spread = 55.0
-	sm.initial_velocity_min = 1.0
-	sm.initial_velocity_max = 2.2
+	sm.initial_velocity_min = 1.2
+	sm.initial_velocity_max = 2.4
 	sm.gravity = Vector3(0, -9.8, 0)
 	sm.scale_min = 0.6
 	sm.scale_max = 1.2
@@ -178,7 +191,17 @@ func _build_drops() -> void:
 	splash.draw_pass_1 = speck
 	add_child(splash)
 	drops.sub_emitter = drops.get_path_to(splash)
-	# the ground the drops land on, under the view
+	# what the drops land on: everything seen from above round the view (grass, paths, rocks, walls, crates,
+	# tree tops), a heightmap that follows the camera; and the bare ground under it, in case
+	heights = GPUParticlesCollisionHeightField3D.new()
+	heights.size = Vector3(2.0 * SPAN + 8.0, 30.0, 2.0 * SPAN + 8.0)
+	heights.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_512
+	heights.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
+	# not follow_camera: the camera sits 52 m back from what it looks at, so that would map ground off screen;
+	# update() keeps it on the view, snapped so it only redraws when the view crosses a cell
+	heights.heightfield_mask = 0xFFFFF & ~RAIN_LAYER   # what it sees: all but the rain (cull_mask is which
+	                                                    # particles it stops, and that must include the rain)
+	add_child(heights)
 	ground = GPUParticlesCollisionBox3D.new()
 	ground.size = Vector3(2.0 * SPAN + 8.0, 2.0, 2.0 * SPAN + 8.0)
 	add_child(ground)
@@ -236,6 +259,7 @@ func update(dt: float, focus: Vector3, view: Vector3) -> void:
 	drops.emitting = float(level.rain) > 0.001
 	drops.global_position = Vector3(view.x, TOP, view.z)
 	ground.global_position = Vector3(view.x, -1.0, view.z)
+	heights.global_position = Vector3(snappedf(view.x, HEIGHT_CELL), 8.0, snappedf(view.z, HEIGHT_CELL))
 	var pm := drops.process_material as ParticleProcessMaterial
 	# the wind breathes: a new aim every so often, eased toward; it slants the rain and drives the wind bed
 	_gust_t -= dt
