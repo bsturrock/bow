@@ -178,7 +178,7 @@ func test_splinter_fans_three_for_one_arrow() -> String:
 	if back.size() != 1 or back[0] != mid:
 		return "%d can be picked up" % back.size()
 	var spread := (ar.flying[0].vel as Vector3).angle_to(ar.flying[2].vel as Vector3)
-	if absf(spread - 0.34) > 0.02:
+	if absf(spread - Arrows.FAN) > 0.02:
 		return "fan %.2f rad wide" % spread
 	ar.clear()
 	return ""

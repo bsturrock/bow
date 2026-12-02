@@ -4,9 +4,10 @@ extends SceneTree
 ## peak-normalised to -1 dBFS like the rest of assets/audio/sfx, and saved as WAV.
 ##
 ## Then a take much denser than its cue's others (RMS over the median + MATCH_DB) is turned down to
-## that, so the takes of one cue play at about the same loudness.
+## that, so the takes of one cue play at about the same loudness; or, with `@<dB>` after the cap, every
+## take is set to that RMS (turned down only: the peaks are already at -1 dBFS).
 ##
-##   godot --headless --path . -s res://tools/sfx/tidy_takes.gd -- <in dir> <out dir> <cue>=<max s> ...
+##   godot --headless --path . -s res://tools/sfx/tidy_takes.gd -- <in dir> <out dir> <cue>=<max s>[@<RMS dB>] ...
 ## Takes in <in dir> are named <cue>_<n>.mp3; they come out as <out dir>/<cue>_0<n>.wav. With <out dir>
 ## "-" it only prints each take's length, peak, RMS and onset (to compare with the sounds in the game).
 
@@ -36,9 +37,13 @@ func _initialize() -> void:
 		return
 	DirAccess.make_dir_recursive_absolute(dst)
 	var caps := {}
+	var levels_at := {}   # cue -> RMS dB every take is set to
 	for a: String in args.slice(2):
 		var kv := a.split("=")
-		caps[kv[0]] = float(kv[1])
+		var cap_db := kv[1].split("@")
+		caps[kv[0]] = float(cap_db[0])
+		if cap_db.size() > 1:
+			levels_at[kv[0]] = float(cap_db[1])
 	var takes := {}   # cue -> [[path, out]]
 	for f: String in files:
 		if not f.ends_with(".mp3"):
@@ -57,7 +62,7 @@ func _initialize() -> void:
 		sorted.sort()
 		var median: float = (sorted[(sorted.size() - 1) / 2] + sorted[sorted.size() / 2]) / 2.0
 		for i in cut.size():
-			var over: float = levels[i] - (median + MATCH_DB)
+			var over: float = levels[i] - (float(levels_at[cue]) if levels_at.has(cue) else median + MATCH_DB)
 			var x: PackedFloat32Array = cut[i]
 			if over > 0.0:
 				var g := db_to_linear(-over)

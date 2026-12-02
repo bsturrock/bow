@@ -50,8 +50,8 @@ ports the web's perk effects:
 - RIME: zombies wade at 45%, or freeze solid for a while; a chilled one shatters when it dies.
 EMBER and RIME replace each other. Deep Quiver goes 30, 45,
 65 (the web's 20, 30, 45 scaled from our 30). Perk sounds (ignite, freeze, shatter, zap: ElevenLabs,
-`assets/audio/sfx/perks/`): a perked arrow carries its element in flight (fire, frost; LIVEWIRE's is
-waiting on samples from the user) and softly on landing; a status that takes is heard at the zombie.
+`assets/audio/sfx/perks/`): a perked arrow's element is heard softly where it lands, and again at the
+zombie when a status takes. Element sounds in flight are off for now (`Sfx.FLIGHT_LAYERS`).
 Flight sounds stop when the arrow lands. Same-cue impacts within 60 ms and 3 m are one sound (a
 volley would flam). Blasts play through the "Blast" bus, high-shelved -9 dB above 2.5 kHz.
 

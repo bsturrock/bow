@@ -41,8 +41,10 @@ const CUES := {
 	"ignite": { "files": ["perks/ignite_01", "perks/ignite_02", "perks/ignite_03", "perks/ignite_04"], "db": -2.0 },
 	"freeze": { "files": ["perks/freeze_01", "perks/freeze_02", "perks/freeze_03", "perks/freeze_04"], "db": 4.0 },
 	"shatter": { "files": ["perks/shatter_01", "perks/shatter_02", "perks/shatter_03", "perks/shatter_04"], "db": 3.0 },
-	"zap": { "files": ["perks/zap_01", "perks/zap_02", "perks/zap_03", "perks/zap_04"], "db": 5.0 },
-	# riding a perked arrow in flight, under its whoosh (LIVEWIRE has none yet: the user is finding samples)
+	# LIVEWIRE, where it lands and locks one up: a short circuit (01, 02), a stun gun (03, 04), a spark gap (05, 06)
+	"zap": { "files": ["perks/zap_01", "perks/zap_02", "perks/zap_03", "perks/zap_04", "perks/zap_05", "perks/zap_06"],
+		"db": 3.0 },
+	# made to ride a perked arrow in flight, under its whoosh; off for now (FLIGHT_LAYERS)
 	"fire_flight": { "files": ["perks/fire_flight_01", "perks/fire_flight_02", "perks/fire_flight_03", "perks/fire_flight_04"], "db": -14.0 },
 	"frost_flight": { "files": ["perks/frost_flight_01", "perks/frost_flight_02", "perks/frost_flight_03", "perks/frost_flight_04"], "db": -11.0 },
 	# the slice's floor is "earth" or "stone"; earth mixes the grass and dirt takes
@@ -55,8 +57,9 @@ const CUES := {
 ## A perked arrow's impact: the element's cue under the hit, and how much quieter than on its own (a
 ## status that takes on a zombie plays it again at full: Effects).
 const LAYERS := { "burn": ["ignite", -6.0], "chill": ["freeze", -6.0], "shock": ["zap", -6.0] }
-## ...and what rides it in flight.
-const FLIGHT_LAYERS := { "burn": "fire_flight", "chill": "frost_flight" }
+## ...and what rides it in flight: nothing for now (user, 2026-12-01: "remove any elemental sound on
+## arrow flight for now"); fire_flight and frost_flight stay loaded for when it comes back.
+const FLIGHT_LAYERS := {}
 const MERGE_T := 0.06           # the same impact again this soon and this close is one sound (a volley's
 const MERGE_R := 3.0            # three arrows landing together would flam, like an echo)
 const POOL := 24

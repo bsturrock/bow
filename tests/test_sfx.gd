@@ -121,13 +121,14 @@ func test_impacts_landing_together_are_one_sound() -> String:
 	return "" if s.played == ["hit_earth", "hit_earth"] else "played %s" % [s.played]
 
 
-## A landed arrow's whoosh fades out with it (the trimmed takes still ran on after a short flight).
+## A landed arrow's whoosh fades out with it (the trimmed takes still ran on after a short flight). A
+## perked arrow sounds like any other in flight for now: its element is heard where it lands.
 func test_a_landed_arrows_flight_sound_goes() -> String:
 	var s := _sfx()
 	var arrow := Node3D.new()
 	s.add_child(arrow)
 	s.shoot(Vector3.ZERO, { "node": arrow, "burn": true })
-	if s.played != ["shoot", "flight", "fire_flight"] or arrow.get_child_count() != 2:
+	if s.played != ["shoot", "flight"] or arrow.get_child_count() != 1:
 		return "riding: %s, %d" % [s.played, arrow.get_child_count()]
 	s.arrow_events([{ "kind": "stick", "surface": "earth", "point": Vector3.ZERO, "node": arrow }])
 	for i in 12:

@@ -9,6 +9,7 @@ extends Node3D
 ## dead, and goes when the body sinks; pulling a pinning arrow out of the wall drops the body.
 
 const GRAVITY := 4.5            # light: flat-ish trajectory
+const FAN := 0.21               # SPLINTERSHOT's fan, rad edge to edge: 6° either side (the web's 10° was too wide)
 const MAX_STUCK := 240
 const PICKUP_HEIGHT := 2.6      # arrows stuck higher than this (up a trunk) are out of reach
 const GLINT_SIZE := 0.34        # web points of size 1.2 at fov 32 ≈ a 0.34 m quad
@@ -132,7 +133,7 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 	return a
 
 
-## A release: one arrow, or a fan of `shot.shots` 10° either side of `dir` (SPLINTERSHOT). A fan costs
+## A release: one arrow, or a fan of `shot.shots` FAN wide about `dir` (SPLINTERSHOT). A fan costs
 ## one arrow, so only the middle one can be picked up again (web Player.shoot). `aim`, if given, has the
 ## last word on each arrow: func(dir, middle: bool) -> Vector3 (Game: who it's going for, the spread).
 ## Returns the middle one.
@@ -141,7 +142,7 @@ func volley(origin: Vector3, dir: Vector3, shot: Dictionary, aim := Callable()) 
 	var mid := (n - 1) >> 1
 	var out := {}
 	for k in n:
-		var d := dir.rotated(Vector3.UP, (float(k) / (n - 1) - 0.5) * 0.34) if n > 1 else dir
+		var d := dir.rotated(Vector3.UP, (float(k) / (n - 1) - 0.5) * FAN) if n > 1 else dir
 		if aim.is_valid():
 			d = aim.call(d, k == mid)
 		var a := fire(origin, d, shot, k == mid)
