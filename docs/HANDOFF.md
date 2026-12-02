@@ -68,10 +68,14 @@ blasts go through the high shelf first ("BlastHall", "BlastRoom").
 
 **Weather (rain, ambience only so far):** `scripts/weather.gd`: clear, drizzle, rain or storm, rolled at
 each wave (45 / 22 / 20 / 13%) or set from the debug panel's WEATHER row, easing in over 6 s. Rain streaks
-(GPU particles round the view, stopped by a collision box over every roof), the scene dims and the fog
-thickens with it, a loop per state crossfades with the rain (on the "Rain" bus, quieter and low-passed
-indoors), and a storm slants the rain and flashes lightning with thunder 0.3-2.2 s after. Any rain makes
-the paths mud. Wet footsteps for other floors, and gameplay effects, come later.
+(GPU particles round the view, stopped by a collision box over every roof, thinned to a fifth while he's
+indoors), the scene dims and the fog thickens with it. Sound in layers (user): a rain bed per state
+crossfading with the rain, a wind bed on its own level (none in drizzle, 0.3 in rain, full in a storm)
+that gusts and slants the rain with it, and lightning strikes, each a flash and its thunder: close (bright,
+the crack at once), near (0.4-1 s after), distant (a flicker, 1.5-3 s after). A storm strikes every 7-18 s,
+any kind; plain rain rolls far off every 30-70 s. All on the "Rain" bus, quieter and low-passed indoors
+(the user likes that). Any rain makes the paths mud. Wet footsteps for other floors, and gameplay
+effects, come later.
 
 **Music:** `scripts/music.gd` plays the tracks in `assets/audio/music` one after the other, round again,
 crossfading 4 s, on the "Music" bus at -30 dB with its top end down: ambience behind the effects (user).

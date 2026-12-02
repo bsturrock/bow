@@ -1,6 +1,7 @@
 extends RefCounted
-## Weather (ambience): states ease in, rain falls and stops, a storm flashes and thunders after, the
-## rolls follow their chances, the loops crossfade with the rain, and indoors it's quieter and muffled.
+## Weather (ambience): states ease in, rain falls and stops, lightning strikes come as a flash and its
+## thunder (later the further off), the wind gusts on its own level, the rolls follow their chances, the
+## rain beds crossfade with the rain, and indoors it's quieter and muffled.
 
 const DT := 1.0 / 60.0
 
@@ -18,7 +19,12 @@ func _run(w: Weather, secs: float, focus := Vector3.ZERO) -> void:
 
 func test_sounds_load() -> String:
 	var w := _weather()
-	var err := "" if w.loops.size() == 3 and w.thunder.size() == 3 else "%d loops, %d thunder takes" % [w.loops.size(), w.thunder.size()]
+	var err := ""
+	if w.beds.size() != 3 or w.wind_bed == null:
+		err = "%d rain beds, wind %s" % [w.beds.size(), w.wind_bed != null]
+	for kind: String in Weather.STRIKES:
+		if err == "" and (w.thunder.get(kind, []) as Array).size() != 4:
+			err = "%d %s thunder takes" % [(w.thunder.get(kind, []) as Array).size(), kind]
 	w.queue_free()
 	return err
 
@@ -58,9 +64,11 @@ func test_a_storm_flashes_then_thunders() -> String:
 		err = "events %s" % [kinds]
 	w.set_state("rain")
 	w.events.clear()
-	_run(w, 30.0)
-	if err == "" and w.events.any(func(e: Dictionary) -> bool: return e.kind == "flash"):
-		err = "lightning in plain rain"
+	_run(w, 120.0)
+	if err == "" and w.events.any(func(e: Dictionary) -> bool: return e.strike != "distant"):
+		err = "close lightning in plain rain: %s" % [w.events]
+	if err == "" and not w.events.any(func(e: Dictionary) -> bool: return e.kind == "thunder"):
+		err = "no far roll in two minutes of rain"
 	w.queue_free()
 	return err
 
@@ -108,5 +116,51 @@ func test_indoors_the_rain_is_muffled() -> String:
 	_run(w, 1.0, Vector3(5, 0, 0))
 	if err == "" and (lp.cutoff_hz < 19999.0 or AudioServer.get_bus_volume_db(bus) < -0.01):
 		err = "outside again: cutoff %.0f volume %.1f" % [lp.cutoff_hz, AudioServer.get_bus_volume_db(bus)]
+	w.queue_free()
+	return err
+
+
+
+## A strike is its flash at once and its thunder after: a close crack with it, a distant roll seconds
+## later; the closer, the brighter.
+func test_thunder_follows_its_flash() -> String:
+	var w := _weather()
+	var err := ""
+	var last := 2.0
+	for kind: String in ["close", "near", "distant"]:
+		w.events.clear()
+		w._flash = 0.0
+		w.strike(kind)
+		var flash := w._flash
+		if flash > last:
+			err = "%s flashes brighter than a closer one" % kind
+		last = flash
+		var t := 0.0
+		while not w.events.any(func(e: Dictionary) -> bool: return e.kind == "thunder") and t < 5.0:
+			w.update(DT, Vector3.ZERO, Vector3.ZERO)
+			t += DT
+		var d: Array = Weather.STRIKES[kind].delay
+		if err == "" and (t < float(d[0]) - DT or t > float(d[1]) + 2.0 * DT):
+			err = "%s thunder after %.2f s, want %.2f-%.2f" % [kind, t, d[0], d[1]]
+	w.queue_free()
+	return err
+
+
+## The wind is its own layer: none in a drizzle, full in a storm, breathing between gusts.
+func test_the_wind_gusts_on_its_own() -> String:
+	var w := _weather()
+	w.set_state("drizzle")
+	_run(w, Weather.EASE + 1.0)
+	var err := "" if float(w.level.wind) == 0.0 else "wind %.2f in a drizzle" % float(w.level.wind)
+	w.set_state("storm")
+	var seen := { "lo": 9.0, "hi": 0.0 }
+	for i in roundi((Weather.EASE + 20.0) / DT):
+		w.update(DT, Vector3.ZERO, Vector3.ZERO)
+		seen.lo = minf(seen.lo, w.gust)
+		seen.hi = maxf(seen.hi, w.gust)
+	if err == "" and not is_equal_approx(float(w.level.wind), 1.0):
+		err = "wind %.2f in a storm" % float(w.level.wind)
+	if err == "" and (seen.hi - seen.lo < 0.1 or seen.lo < Weather.GUSTS.x - 0.01 or seen.hi > Weather.GUSTS.y + 0.01):
+		err = "gusts %.2f-%.2f" % [seen.lo, seen.hi]
 	w.queue_free()
 	return err

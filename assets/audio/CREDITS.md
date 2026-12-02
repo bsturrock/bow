@@ -33,7 +33,11 @@ user's tracks (2026-12-01). Played by `scripts/music.gd` one after the other, cr
 
 ## Weather
 
-`assets/audio/weather/`: `drizzle`, `rain` and `storm` are seamless 20 s loops (`eleven_text_to_sound_v3`
-with loop on, through the ElevenLabs plugin): light drizzle on grass and leaves; steady rain on grass,
-leaves and dirt; a heavy rainstorm with gusting wind. Kept as the stereo MP3s they came as. `thunder_01`-`03`:
-a thunder crack and a long rolling rumble, trimmed to WAV.
+`assets/audio/weather/`, layered by `scripts/weather.gd`:
+- Rain beds: `drizzle` and `heavy_rain` are the user's ElevenLabs takes ("little rain drizzle", "intense
+  continuous heavy rain"); `rain` is a seamless 20 s loop made through the plugin (steady rain on grass,
+  leaves and dirt). Kept as the stereo MP3s they came as; each crossfades into itself at its end.
+- `wind`: the user's ("strong sustained outdoor wind"), its own gusting layer.
+- `thunder_close_*`, `thunder_near_*`, `thunder_distant_*`: the user's takes, four a kind (a violent
+  close-range strike, a single powerful nearby one, a single distant one), trimmed to WAV and levelled
+  within each kind. The first round (three generated thunder takes, a drizzle and a storm loop) is gone.

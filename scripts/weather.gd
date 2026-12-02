@@ -2,15 +2,18 @@ class_name Weather
 extends Node3D
 ## Rain, as ambience for now (no gameplay effects yet): clear, drizzle, rain or storm, rolled at each
 ## wave (Game) or set from the debug panel, easing in over EASE s. Streaks fall round the view and stop at
-## roofs; the scene dims and the fog thickens a little; a loop plays, muffled indoors; a storm adds wind
-## (slanting the rain), lightning and thunder a moment after it. Any rain makes the paths mud
-## (Slice.raining).
+## roofs; the scene dims and the fog thickens a little. Sound in layers (user: "dynamically adding wind,
+## syncing lightning with thunder gives more flexibility"): a rain bed (a looping background layer) per
+## state crossfading with the rain, a wind bed on its own level that gusts (and slants the rain with it),
+## and lightning as strikes, each a flash and its thunder: close is a bright flash and a crack at once,
+## near a lesser flash and a boom a moment after, distant a flicker and a long roll later. All of it
+## quieter and muffled indoors (the "Rain" bus). Any rain makes the paths mud (Slice.raining).
 
 const STATES := {
 	"clear": { "rain": 0.0, "dim": 0.0, "fog": 1.0, "wind": 0.0 },
 	"drizzle": { "rain": 0.2, "dim": 0.1, "fog": 1.15, "wind": 0.0 },
-	"rain": { "rain": 0.6, "dim": 0.22, "fog": 1.35, "wind": 0.08 },
-	"storm": { "rain": 1.0, "dim": 0.38, "fog": 1.6, "wind": 0.3 },
+	"rain": { "rain": 0.6, "dim": 0.22, "fog": 1.35, "wind": 0.3 },
+	"storm": { "rain": 1.0, "dim": 0.38, "fog": 1.6, "wind": 1.0 },
 }
 const ORDER := ["clear", "drizzle", "rain", "storm"]
 const ROLL := { "clear": 0.45, "drizzle": 0.22, "rain": 0.2, "storm": 0.13 }   # chances at each wave
@@ -22,16 +25,24 @@ const TOP := 10.0               # m above the ground it starts (higher, and more
                                 # rain falling outside it: the camera looks down at 30°)
 const INDOOR_RAIN := 0.2        # inside, the rain shown thins to this (the streaks over a room are mostly
                                 # outside it, between it and the camera)
-const LOOPS := { "drizzle": "drizzle", "rain": "rain", "storm": "storm" }
 const DIR := "res://assets/audio/weather/"
 const BUS := "Rain"
-# the takes came in at -55 (drizzle), -49.5 (rain), -21 (storm) dB RMS: these bring them to about -42,
-# -36 and -30, under the footsteps and the fight
-const LOOP_DB := { "drizzle": 13.0, "rain": 13.5, "storm": -9.0 }
+# the rain under each state, and its gain: the takes come in at -44 (the user's drizzle), -49.5 (steady
+# rain) and -25 (the user's heavy rain) dB RMS; these bring them to about -42, -36 and -30
+const BEDS := { "drizzle": ["drizzle", 2.0], "rain": ["rain", 13.5], "storm": ["heavy_rain", -5.0] }
+const WIND := ["wind", -11.0]   # the user's wind (-21 dB RMS) at full gust: about -32
+const SLANT := 0.35             # how far a full gust slants the rain
+const GUSTS := Vector2(0.55, 1.0)         # the wind breathes between these, a new aim every 1.5-4 s
+# lightning: a strike is a flash and its thunder (the user's takes, four a kind, each at -26 dB RMS)
+const STRIKES := {
+	"close": { "db": 4.0, "delay": [0.0, 0.15], "flash": 1.0 },
+	"near": { "db": -1.0, "delay": [0.4, 1.0], "flash": 0.6 },
+	"distant": { "db": -8.0, "delay": [1.5, 3.0], "flash": 0.22 },
+}
+const STORM_STRIKES := { "close": 0.25, "near": 0.4, "distant": 0.35 }
+const STRIKE_EVERY := { "storm": Vector2(7.0, 18.0), "rain": Vector2(30.0, 70.0) }   # rain: a far roll now and then
 const INDOOR_DB := -9.0         # inside, the rain is through the roof: quieter...
 const INDOOR_HZ := 900.0        # ...and muffled
-const THUNDER_DB := -3.0        # the takes are about -21 dB RMS
-const FLASH_EVERY := Vector2(7.0, 18.0)   # seconds between a storm's lightning
 
 var state := "clear"
 var level := { "rain": 0.0, "dim": 0.0, "fog": 1.0, "wind": 0.0 }
@@ -39,13 +50,17 @@ var slice: Slice
 var space_at: Callable          # func(pos) -> "" outdoors (Slice.space_at): the loop is muffled indoors
 var rng := RandomNumberGenerator.new()
 var drops: GPUParticles3D
-var loops := {}                 # state -> AudioStreamPlayer
-var thunder: Array = []         # AudioStream takes
-var thunder_player: AudioStreamPlayer
-var events: Array = []          # { kind: "flash" | "thunder" } (tests read them)
+var beds := {}                  # state -> Bed (its rain)
+var wind_bed: Bed
+var thunder := {}               # strike kind -> [AudioStream]
+var thunder_players: Array[AudioStreamPlayer] = []
+var events: Array = []          # { kind: "flash" | "thunder", strike } (tests read them)
+var gust := 1.0                 # the wind's breath now (GUSTS)
+var _gust_aim := 1.0
+var _gust_t := 0.0
 var _flash := 0.0               # 0..1, the lightning's light, decaying
-var _next_flash := 0.0
-var _thunder_in := -1.0
+var _next_strike := 0.0
+var _rolls: Array = []          # thunder still to come: { t, strike }
 var _base := {}                 # the scene's own fog density, hemi colours, moon energy
 var _indoors := 0.0
 
@@ -78,8 +93,8 @@ func set_state(s: String) -> void:
 	if not STATES.has(s):
 		return
 	state = s
-	if s == "storm" and _next_flash <= 0.0:
-		_next_flash = rng.randf_range(2.0, 6.0)
+	if STRIKE_EVERY.has(s) and _next_strike <= 0.0:
+		_next_strike = rng.randf_range(2.0, 6.0) if s == "storm" else rng.randf_range(10.0, 30.0)
 
 
 ## A new wave: the weather rolls (ROLL).
@@ -140,31 +155,25 @@ func _build_audio() -> void:
 		var lp := AudioEffectLowPassFilter.new()
 		lp.cutoff_hz = 20000.0
 		AudioServer.add_bus_effect(i, lp)
-	for s: String in LOOPS:
-		var path := _audio(String(LOOPS[s]))
-		if path == "":
-			continue
-		var st: AudioStream = load(path)
-		if st is AudioStreamWAV:
-			var w := st as AudioStreamWAV
-			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			w.loop_begin = 0
-			w.loop_end = w.data.size() / (2 * (2 if w.stereo else 1))
-		elif st is AudioStreamMP3:
-			(st as AudioStreamMP3).loop = true
-		var p := AudioStreamPlayer.new()
-		p.stream = st
-		p.bus = BUS
-		p.volume_db = -80.0
-		add_child(p)
-		loops[s] = p
-	for n in range(1, 10):
-		var path := _audio("thunder_%02d" % n)
+	for s: String in BEDS:
+		var path := _audio(String(BEDS[s][0]))
 		if path != "":
-			thunder.append(load(path))
-	thunder_player = AudioStreamPlayer.new()
-	thunder_player.bus = BUS
-	add_child(thunder_player)
+			beds[s] = Bed.new(self, load(path), BUS)
+	var wp := _audio(String(WIND[0]))
+	if wp != "":
+		wind_bed = Bed.new(self, load(wp), BUS)
+	for kind: String in STRIKES:
+		var takes: Array = []
+		for n in range(1, 10):
+			var path := _audio("thunder_%s_%02d" % [kind, n])
+			if path != "":
+				takes.append(load(path))
+		thunder[kind] = takes
+	for k in 3:
+		var p := AudioStreamPlayer.new()
+		p.bus = BUS
+		add_child(p)
+		thunder_players.append(p)
 
 
 static func _audio(base: String) -> String:
@@ -189,34 +198,56 @@ func update(dt: float, focus: Vector3, view: Vector3) -> void:
 	drops.emitting = float(level.rain) > 0.001
 	drops.global_position = Vector3(view.x, TOP, view.z)
 	var pm := drops.process_material as ParticleProcessMaterial
-	pm.direction = Vector3(float(level.wind), -1.0, float(level.wind) * 0.4).normalized()
-	# lightning: a storm flashes now and then, and the thunder follows (later the further off it is)
-	if state == "storm":
-		_next_flash -= dt
-		if _next_flash <= 0.0:
-			_next_flash = rng.randf_range(FLASH_EVERY.x, FLASH_EVERY.y)
-			_flash = 1.0
-			_thunder_in = rng.randf_range(0.3, 2.2)
-			events.append({ "kind": "flash" })
-	if _thunder_in >= 0.0:
-		_thunder_in -= dt
-		if _thunder_in < 0.0:
-			_play_thunder()
+	# the wind breathes: a new aim every so often, eased toward; it slants the rain and drives the wind bed
+	_gust_t -= dt
+	if _gust_t <= 0.0:
+		_gust_t = rng.randf_range(1.5, 4.0)
+		_gust_aim = rng.randf_range(GUSTS.x, GUSTS.y)
+	gust = move_toward(gust, _gust_aim, dt * 0.4)
+	var blow := float(level.wind) * gust
+	pm.direction = Vector3(blow * SLANT, -1.0, blow * SLANT * 0.4).normalized()
+	# lightning: a strike now and then (a storm's often and any kind, plain rain's rarely and far off),
+	# its flash at once and its thunder after it, later the further off
+	if STRIKE_EVERY.has(state):
+		_next_strike -= dt
+		if _next_strike <= 0.0:
+			var every: Vector2 = STRIKE_EVERY[state]
+			_next_strike = rng.randf_range(every.x, every.y)
+			strike(_pick_strike() if state == "storm" else "distant")
+	for i in range(_rolls.size() - 1, -1, -1):
+		_rolls[i].t -= dt
+		if _rolls[i].t <= 0.0:
+			_play_thunder(String(_rolls[i].strike))
+			_rolls.remove_at(i)
 	_flash = maxf(0.0, _flash - dt * 3.5)
 	_apply_light()
-	# the loops: each state's own, crossfading with the levels; indoors, quieter and muffled
+	# the beds: each state's rain crossfading with the levels, the wind on its own; indoors, quieter and
+	# muffled
 	var bus := AudioServer.get_bus_index(BUS)
 	(AudioServer.get_bus_effect(bus, 0) as AudioEffectLowPassFilter).cutoff_hz = lerpf(20000.0, INDOOR_HZ, _indoors)
 	AudioServer.set_bus_volume_db(bus, INDOOR_DB * _indoors)
-	for s: String in loops:
-		var p: AudioStreamPlayer = loops[s]
+	for s: String in beds:
 		var w := _weight(s)
-		if w > 0.001:
-			if not p.playing:
-				p.play(rng.randf() * maxf(0.1, p.stream.get_length() - 1.0))
-			p.volume_db = float(LOOP_DB[s]) + linear_to_db(w)
-		elif p.playing:
-			p.stop()
+		(beds[s] as Bed).update(dt, float(BEDS[s][1]) + linear_to_db(maxf(w, 1e-4)), w > 0.001, rng)
+	if wind_bed:
+		wind_bed.update(dt, float(WIND[1]) + linear_to_db(maxf(blow, 1e-4)), blow > 0.01, rng)
+
+
+## A lightning strike of `kind` (STRIKES): its flash now, its thunder after its delay.
+func strike(kind: String) -> void:
+	var st: Dictionary = STRIKES[kind]
+	_flash = maxf(_flash, float(st.flash))
+	_rolls.append({ "t": rng.randf_range(float(st.delay[0]), float(st.delay[1])), "strike": kind })
+	events.append({ "kind": "flash", "strike": kind })
+
+
+func _pick_strike() -> String:
+	var r := rng.randf()
+	for k: String in STORM_STRIKES:
+		r -= float(STORM_STRIKES[k])
+		if r < 0.0:
+			return k
+	return "distant"
 
 
 ## How much of state `s`'s loop is in the mix: the rain level between its neighbours.
@@ -244,11 +275,68 @@ func _apply_light() -> void:
 		slice.moon.light_energy = float(_base.moon) * ((1.0 - dim) + flash * 3.0)
 
 
-func _play_thunder() -> void:
-	events.append({ "kind": "thunder" })
-	if thunder.is_empty():
+func _play_thunder(kind: String) -> void:
+	events.append({ "kind": "thunder", "strike": kind })
+	var takes: Array = thunder.get(kind, [])
+	if takes.is_empty():
 		return
-	thunder_player.stream = thunder[rng.randi() % thunder.size()]
-	thunder_player.volume_db = THUNDER_DB + rng.randf_range(-4.0, 0.0)
-	thunder_player.pitch_scale = rng.randf_range(0.9, 1.05)
-	thunder_player.play()
+	var p: AudioStreamPlayer = thunder_players[0]
+	for q: AudioStreamPlayer in thunder_players:
+		if not q.playing:
+			p = q
+			break
+	p.stream = takes[rng.randi() % takes.size()]
+	p.volume_db = float(STRIKES[kind].db) + rng.randf_range(-3.0, 0.0)
+	p.pitch_scale = rng.randf_range(0.92, 1.05)
+	p.play()
+
+
+## One sound looping under the weather: two players taking turns, each crossfading into the next pass
+## at the end (the takes needn't be made to loop), its gain set every frame.
+class Bed:
+	var players: Array[AudioStreamPlayer] = []
+	var length := 1.0
+	var xfade := 1.0
+	var env: Array[float] = [0.0, 0.0]
+	var up := 0
+	var fading := false
+
+	func _init(parent: Node, stream: AudioStream, bus: String) -> void:
+		if stream is AudioStreamMP3:
+			(stream as AudioStreamMP3).loop = false
+		length = maxf(0.5, stream.get_length())
+		xfade = minf(1.2, length * 0.3)
+		for k in 2:
+			var p := AudioStreamPlayer.new()
+			p.stream = stream
+			p.bus = bus
+			p.volume_db = -80.0
+			parent.add_child(p)
+			players.append(p)
+
+	func update(dt: float, gain_db: float, on: bool, rng: RandomNumberGenerator) -> void:
+		if not on:
+			for p: AudioStreamPlayer in players:
+				if p.playing:
+					p.stop()
+			env[0] = 0.0
+			env[1] = 0.0
+			fading = false
+			return
+		var cur: AudioStreamPlayer = players[up]
+		if not cur.playing and not fading:
+			cur.play(rng.randf() * maxf(0.0, length - xfade - 0.1))   # somewhere in, not always the start
+			env[up] = 1.0
+		elif not fading and length - cur.get_playback_position() < xfade:
+			fading = true
+			up = 1 - up
+			players[up].play(0.0)
+			env[up] = 0.0
+		if fading:
+			env[up] = minf(1.0, env[up] + dt / xfade)
+			env[1 - up] = maxf(0.0, env[1 - up] - dt / xfade)
+			if env[1 - up] <= 0.0:
+				players[1 - up].stop()
+				fading = false
+		for k in 2:
+			players[k].volume_db = gain_db + linear_to_db(maxf(sin(env[k] * PI / 2.0), 1e-4))
