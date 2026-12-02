@@ -1,7 +1,7 @@
 class_name ZombieClips
 extends RefCounted
-## Mixamo zombie clips baked onto the box rig (tools/bake_zombie_clips.gd writes
-## assets/anims/zombie_clips.json): per frame a local rotation for every part and the hip pivot's
+## Mixamo clips baked onto a box rig: the zombies' (tools/bake_zombie_clips.gd writes
+## assets/anims/zombie_clips.json) and the hunter's (tools/bake_hunter_clips.gd, hunter_clips.json): per frame a local rotation for every part and the hip pivot's
 ## position (rig units at scale 1). Loops cover [0, length); one-shots run 0..length (a window cut
 ## out of the source clip) with `hit` the moment the blow lands. Walk frames also carry the planted
 ## sole's backward speed (`foot_speed`): advancing a walk by distance / foot speed keeps that foot still.
@@ -115,6 +115,16 @@ func foot_speed(name: String, t: float) -> float:
 	var d: PackedFloat32Array = c.data
 	var o := parts.size() * 4 + 3
 	return lerpf(d[int(f.x) * _width + o], d[int(f.y) * _width + o], f.z)
+
+
+## Which foot is planted at clip time t (0 left, 1 right), in clips that carry it (the hunter's: their frames
+## are one float wider); -1 otherwise.
+func planted(name: String, t: float) -> int:
+	if _width < parts.size() * 4 + 5:
+		return -1
+	var c: Dictionary = clips[name]
+	var f := _frames(c, t)
+	return int((c.data as PackedFloat32Array)[int(f.x) * _width + parts.size() * 4 + 4])
 
 
 ## Frames around clip time t: (i0, i1, blend).

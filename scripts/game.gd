@@ -10,6 +10,7 @@ extends Node3D
 
 const START := Vector3(4, 0, 18)   # in the exported slice
 const HALLOWMERE := "res://assets/maps/hallowmere.json"
+const HUNTER_CLIPS := "res://assets/anims/hunter_clips.json"
 const ROUND_START := "res://assets/audio/sfx/round/round_start.wav"   # the user's, at each wave's start
 const ROUND_START_DB := -3.0
 const INTRO_AT := 1.0           # s in, the map's opening line
@@ -90,6 +91,8 @@ func _ready() -> void:
 	rig = HunterRig.new()
 	add_child(rig)
 	rig.setup(model, slice.meta.rig, float(slice.meta.hunterLeg), slice.meta.bow)
+	if ResourceLoader.exists(HUNTER_CLIPS) or FileAccess.file_exists(HUNTER_CLIPS):
+		rig.clips = ZombieClips.load_file(HUNTER_CLIPS)   # the user's Mixamo walks (tools/bake_hunter_clips.gd)
 	arrows = Arrows.new()
 	var nk := rig.nocked as MeshInstance3D
 	if nk:
@@ -695,6 +698,8 @@ func _build_debug() -> void:
 	# line of sight on or off, and zombies fading in and out or popping (the user wants to try both)
 	debug.toggle("Sight", func() -> bool: return sight.on, func(on: bool) -> void: sight.on = on)
 	debug.toggle("Sight fade", func() -> bool: return sight.fade, func(on: bool) -> void: sight.fade = on)
+	# the user's Mixamo walks for his legs, or the old procedural gait (to compare)
+	debug.toggle("Mixamo walk", func() -> bool: return rig.use_clips and rig.clips != null, func(on: bool) -> void: rig.use_clips = on)
 	# until the Odditron and the tool bench are in the world, the bow is built here
 	debug.heading("BOW PERKS", "ember / rime: one", 3)
 	for id: String in Bow.PERKS:
