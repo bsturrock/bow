@@ -42,14 +42,16 @@ const CUES := {
 	"boom_powder": { "files": ["explosive/boom/boom_powder_01"], "db": -8.2, "bus": "Blast", "falloff": 0.5 },
 	# blasts carry: half the usual fall-off with distance, and the body up for weight (user: muffled, "like
 	# it's far away", after the shelf and the softer crack)
-	"blast": { "files": ["explosive/blast_flesh_01", "explosive/blast_flesh_02"], "db": -1.0, "bus": "Blast", "with": "explosion",
+	"blast": { "files": ["explosive/blast_flesh_01", "explosive/blast_flesh_02"], "db": -1.0, "bus": "Blast", "with": ["explosion", "explosion_sub"],
 		"falloff": 0.5 },
 	# the firecracker layer under every blast: down and a touch lower in pitch, so it pops less (user: "too
 	# poppy"), but not so low it goes dull (0.88 was)
 	"explosion": { "files": ["explosive/cracker_01", "explosive/cracker_02", "explosive/cracker_03", "explosive/cracker_04"], "db": -3.0, "bus": "Blast",
 		"pitch": 0.94, "falloff": 0.5 },
-	"blast_ground": { "files": ["explosive/blast_ground_01", "explosive/blast_ground_02"], "db": 3.0, "bus": "Blast", "with": "explosion",
+	"blast_ground": { "files": ["explosive/blast_ground_01", "explosive/blast_ground_02"], "db": 3.0, "bus": "Blast", "with": ["explosion", "explosion_sub"],
 		"falloff": 0.5 },
+	# the rumble under every blast: the user's grenade take through a 200 Hz low-pass (SUB_BUS), its bang gone
+	"explosion_sub": { "files": ["explosive/boom/boom_grenade_01"], "db": 2.0, "bus": "BlastSub", "falloff": 0.5 },
 	# bow perks (Effects; ElevenLabs takes tidied by tools/sfx/tidy_takes.gd): catching fire, freezing
 	# solid, a frozen body breaking, lightning. Levels against hit_flesh (RMS about -22 dB): fire is dense
 	# (-18), the zap -23, the shatter -30, the frost sparse crackles (-36) with full peaks, so no boost
@@ -86,6 +88,10 @@ const POOL := 24
 const BLAST_BUS := "Blast"      # cues with "bus": "Blast" play through a high shelf
 const BLAST_SHELF_HZ := 4500.0  # some top end off the blasts (user: "take some high end off"); -9 dB from
 const BLAST_SHELF_DB := -4.0    # 2.5 kHz was too much: muffled, far away
+const BLAST_LOW_HZ := 180.0     # and the bottom up (user: "needs way more low end")
+const BLAST_LOW_DB := 6.0
+const SUB_BUS := "BlastSub"     # a low-passed boom under every blast (explosion_sub)
+const SUB_HZ := 200.0
 const FALLOFF_DB := 0.35       # quieter per metre from the hunter (0.6 buried the fight under his own
 const FALLOFF_MAX := 14.0      # footsteps: a hit 12 m out came out 7 dB down)
 
@@ -106,22 +112,8 @@ func _init() -> void:
 		var lim := AudioEffectHardLimiter.new()
 		lim.ceiling_db = -0.5
 		AudioServer.add_bus_effect(0, lim)
-	if AudioServer.get_bus_index(BLAST_BUS) < 0:
-		# blasts lose some top end (user: too poppy, "take some high end off the explosions")
-		AudioServer.add_bus()
-		var i := AudioServer.bus_count - 1
-		AudioServer.set_bus_name(i, BLAST_BUS)
-		AudioServer.set_bus_send(i, "Master")
-		AudioServer.add_bus_effect(i, _shelf())
 	for space: String in SPACES:
-		var bus := space.capitalize()
-		if AudioServer.get_bus_index(bus) >= 0:
-			continue
 		var r: Dictionary = SPACES[space]
-		AudioServer.add_bus()
-		var i := AudioServer.bus_count - 1
-		AudioServer.set_bus_name(i, bus)
-		AudioServer.set_bus_send(i, "Master")
 		var rv := AudioEffectReverb.new()
 		rv.room_size = r.room_size
 		rv.damping = r.damping
@@ -130,12 +122,12 @@ func _init() -> void:
 		rv.predelay_msec = r.predelay
 		rv.predelay_feedback = r.feedback
 		rv.hipass = r.hipass
-		AudioServer.add_bus_effect(i, rv)
-		AudioServer.add_bus()
-		i = AudioServer.bus_count - 1
-		AudioServer.set_bus_name(i, BLAST_BUS + bus)
-		AudioServer.set_bus_send(i, bus)
-		AudioServer.add_bus_effect(i, _shelf())
+		_bus(space.capitalize(), "Master", [rv])
+	# blasts: their own filtering, then (indoors) the room they're in
+	for base: String in [BLAST_BUS, SUB_BUS]:
+		_bus(base, "Master", _blast_fx(base))
+		for space: String in SPACES:
+			_bus(base + space.capitalize(), space.capitalize(), _blast_fx(base))
 	for cue: String in CUES:
 		var list: Array = []
 		for f: String in CUES[cue].files:
@@ -151,11 +143,33 @@ func _init() -> void:
 		players.append(_player())
 
 
-static func _shelf() -> AudioEffectHighShelfFilter:
-	var shelf := AudioEffectHighShelfFilter.new()
-	shelf.cutoff_hz = BLAST_SHELF_HZ
-	shelf.gain = db_to_linear(BLAST_SHELF_DB)
-	return shelf
+## A bus sending to `send` through `effects`, unless it's there already (every Sfx shares them).
+static func _bus(name_: String, send: String, effects: Array) -> void:
+	if AudioServer.get_bus_index(name_) >= 0:
+		return
+	AudioServer.add_bus()
+	var i := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(i, name_)
+	AudioServer.set_bus_send(i, send)
+	for e: AudioEffect in effects:
+		AudioServer.add_bus_effect(i, e)
+
+
+## The blast bus: some top end off (user: "take some high end off"), the bottom up (user: "needs way more
+## low end"). The sub bus: only the rumble of what goes through it.
+static func _blast_fx(base: String) -> Array:
+	if base == SUB_BUS:
+		var lp := AudioEffectLowPassFilter.new()
+		lp.cutoff_hz = SUB_HZ
+		lp.db = AudioEffectFilter.FILTER_24DB
+		return [lp]
+	var hi := AudioEffectHighShelfFilter.new()
+	hi.cutoff_hz = BLAST_SHELF_HZ
+	hi.gain = db_to_linear(BLAST_SHELF_DB)
+	var lo := AudioEffectLowShelfFilter.new()
+	lo.cutoff_hz = BLAST_LOW_HZ
+	lo.gain = db_to_linear(BLAST_LOW_DB)
+	return [hi, lo]
 
 
 func _player() -> AudioStreamPlayer3D:
