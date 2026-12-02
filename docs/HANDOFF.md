@@ -116,10 +116,12 @@ flagstones, roof) but standing in the village area, with a lamp inside. Its doub
 bottleneck) are in the east wall, which the camera sees; they're a gate of their own (`SMITHY_DOOR` 101, a
 `lock`, no cost or label, can't be bought). E at them: a rattle (`door_locked`) and "Locked. Bloody
 typical. Must be a key about somewhere." The smith's cart lies on its back in the square's north-west (a
-new turned-box piece, `obox`, for it and his skeleton pinned under it): E there, the key's clink
+new turned-box piece, `obox`, for it and his skeleton pinned under it, dressed as the smith (user): a torn
+leather apron, linen rags, a boot out past the cart, his hammer just past his reach, tongs): E there, the key's clink
 (`key_pickup`) and "What's this, then? An old iron key. About time." Back at the doors, E: the lock turns
 and they creak open (`door_unlock`, the door drops like the paid ones) and "There we are. Let's see what the
-old smith left behind." Inside: the forge and its hood, the anvil on a stump, a quench barrel, a bench of
+old smith left behind." Each line waits for its sound effect to finish, and a second at least (user):
+about 3.5 s after the rattle, 1 s after the key, 6 s after the unlock. Inside: the forge and its hood, the anvil on a stump, a quench barrel, a bench of
 tools. The anvil is scenery for now; its upgrade menu (the bench lines, for points) is next. The rest of the
 square (the other shops) can be reworked, and the user may want the area and the interiors bigger after
 seeing this first pass. The other takes of the three sounds are on the ElevenLabs flow "Bowhunter smithy

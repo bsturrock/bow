@@ -839,6 +839,27 @@ func _cart(g: String, d: Dictionary) -> void:
 	lie.call(Vector3(0.28, 0.05, 1.12), Vector3(0.44, 0.07, 0.07), 0.75)    # an arm, reaching out
 	lie.call(Vector3(-0.06, 0.05, 1.42), Vector3(0.4, 0.06, 0.06), 1.05)
 	lie.call(Vector3(-0.22, 0.03, 1.62), Vector3(0.16, 0.04, 0.14), 1.05)   # its hand
+	# dressed as the smith (user): a leather apron in tatters over the ribs, a rag of a linen sleeve, a boot
+	# out past the cart's end; his hammer just past his reach, tongs among the spilled iron
+	var wear := func(local: Vector3, size: Vector3, turn: float, col: String, roll := 0.0) -> void:
+		obox(g, Vector3(c.x, 0, c.y) + flat * local, size, Vector3(roll, yaw + turn, 0), col)
+	var leather := "#4a2e1c"
+	var linen := "#9c917a"
+	var iron := "#3a3b40"
+	wear.call(Vector3(0.24, 0.135, 0.76), Vector3(0.32, 0.02, 0.24), spine + 0.12, leather)        # the apron, torn:
+	wear.call(Vector3(-0.08, 0.13, 0.72), Vector3(0.38, 0.02, 0.4), spine - 0.08, leather)         # the bib gone, ribs through
+	wear.call(Vector3(0.06, 0.07, 1.0), Vector3(0.24, 0.02, 0.18), 0.6, leather, 0.45)             # a flap hanging loose
+	wear.call(Vector3(0.48, 0.13, 0.92), Vector3(0.36, 0.02, 0.04), spine + 1.3, leather)         # its neck strap
+	wear.call(Vector3(0.3, 0.085, 1.1), Vector3(0.2, 0.09, 0.12), 0.75, linen)                    # a sleeve in rags
+	wear.call(Vector3(0.5, 0.012, 1.34), Vector3(0.2, 0.012, 0.12), 1.4, linen)                   # a scrap of it
+	wear.call(Vector3(-1.38, 0.09, 0.5), Vector3(0.3, 0.18, 0.13), 0.1, "#2a2018")                # a boot
+	wear.call(Vector3(-1.26, 0.05, 0.36), Vector3(0.14, 0.1, 0.12), 0.1, "#2a2018")
+	var hd := Vector3(0.6, 0, -0.8)                                                                # the hammer: its head
+	var hh := Vector3(-0.75, 0.06, 1.95)                                                           # past his fingers
+	wear.call(hh + hd * 0.3 + Vector3(0, -0.025, 0), Vector3(0.52, 0.05, 0.05), 0.927, "#6b5236")
+	wear.call(hh, Vector3(0.12, 0.11, 0.27), 0.927, iron)
+	wear.call(Vector3(1.35, 0.02, 1.35), Vector3(0.6, 0.03, 0.035), 0.42, iron)                    # tongs
+	wear.call(Vector3(1.37, 0.05, 1.33), Vector3(0.6, 0.03, 0.035), 0.68, iron)
 	# spilled from it: a crate, iron bars
 	var cp := flat * Vector3(1.75, 0, 0.75)
 	var cr := [c.x + cp.x - 0.32, c.y + cp.z - 0.32, c.x + cp.x + 0.32, c.y + cp.z + 0.32]
