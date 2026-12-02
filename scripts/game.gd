@@ -404,7 +404,7 @@ func _build_debug() -> void:
 	debug.toggle("Hold waves", func() -> bool: return horde.hold, func(on: bool) -> void: horde.hold = on)
 	debug.toggle("Music", func() -> bool: return music.on, music.set_on)
 	debug.toggle("Rain (mud)", func() -> bool: return slice.raining, func(on: bool) -> void: slice.raining = on)
-	debug.toggle("Old blast", func() -> bool: return sfx.old_blasts, func(on: bool) -> void: sfx.old_blasts = on)
+	debug.toggle("4-layer blast", func() -> bool: return sfx.layered_blasts, func(on: bool) -> void: sfx.layered_blasts = on)
 	# until the Odditron and the tool bench are in the world, the bow is built here
 	debug.heading("BOW PERKS", "ember / rime: one", 3)
 	for id: String in Bow.PERKS:

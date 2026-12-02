@@ -29,27 +29,26 @@ const CUES := {
 	"head_burst": { "files": ["gore/head_burst_01", "gore/head_burst_02"], "db": 0.0 },
 	# explosive arrows: the fuse once it lodges; a body bursting from inside, or a charge in the ground/wall
 	"fuse": { "files": ["explosive/fuse_01", "explosive/fuse_02"], "db": 6.0 },
-	# the explosion (the user's four layers, 2026-12-01), all at once: in a body a wet burst, a firecracker
-	# crack, a grenade boom and a gunpowder blast; in the ground or a wall the three dry ones. Each layer
-	# put back to the level it came in at (tidied to -1 dB peaks), the lot 4 dB down so four together
-	# don't slam the limiter. Blasts carry: half the usual fall-off with distance.
-	"blast": { "files": ["explosive/boom/boom_wet_01"], "db": -4.1, "bus": "Blast", "falloff": 0.5,
+	# a backup explosion (the user's four layers, tried and reverted 2026-12-01; LAYERED_BLASTS, the debug
+	# panel's 4-layer blast), all at once: in a body a wet burst, a firecracker crack, a grenade boom and a
+	# gunpowder blast; in the ground or a wall the three dry ones. Each layer put back to the level it came
+	# in at, the lot 4 dB down so four together don't slam the limiter.
+	"blast_layers": { "files": ["explosive/boom/boom_wet_01"], "db": -4.1, "bus": "Blast", "falloff": 0.5,
 		"with": ["boom_fire", "boom_grenade", "boom_powder"] },
-	"blast_ground": { "files": ["explosive/boom/boom_grenade_01"], "db": -4.3, "bus": "Blast", "falloff": 0.5,
+	"blast_ground_layers": { "files": ["explosive/boom/boom_grenade_01"], "db": -4.3, "bus": "Blast", "falloff": 0.5,
 		"with": ["boom_fire", "boom_powder"] },
 	"boom_fire": { "files": ["explosive/boom/boom_fire_01"], "db": -4.4, "bus": "Blast", "falloff": 0.5 },
 	"boom_grenade": { "files": ["explosive/boom/boom_grenade_01"], "db": -4.3, "bus": "Blast", "falloff": 0.5 },
 	"boom_powder": { "files": ["explosive/boom/boom_powder_01"], "db": -8.2, "bus": "Blast", "falloff": 0.5 },
-	# the explosion before, kept as a backup (OLD_BLASTS; the debug panel's Old explosion)
 	# blasts carry: half the usual fall-off with distance, and the body up for weight (user: muffled, "like
 	# it's far away", after the shelf and the softer crack)
-	"blast_old": { "files": ["explosive/blast_flesh_01", "explosive/blast_flesh_02"], "db": -1.0, "bus": "Blast", "with": "explosion_old",
+	"blast": { "files": ["explosive/blast_flesh_01", "explosive/blast_flesh_02"], "db": -1.0, "bus": "Blast", "with": "explosion",
 		"falloff": 0.5 },
 	# the firecracker layer under every blast: down and a touch lower in pitch, so it pops less (user: "too
 	# poppy"), but not so low it goes dull (0.88 was)
-	"explosion_old": { "files": ["explosive/cracker_01", "explosive/cracker_02", "explosive/cracker_03", "explosive/cracker_04"], "db": -3.0, "bus": "Blast",
+	"explosion": { "files": ["explosive/cracker_01", "explosive/cracker_02", "explosive/cracker_03", "explosive/cracker_04"], "db": -3.0, "bus": "Blast",
 		"pitch": 0.94, "falloff": 0.5 },
-	"blast_ground_old": { "files": ["explosive/blast_ground_01", "explosive/blast_ground_02"], "db": 3.0, "bus": "Blast", "with": "explosion_old",
+	"blast_ground": { "files": ["explosive/blast_ground_01", "explosive/blast_ground_02"], "db": 3.0, "bus": "Blast", "with": "explosion",
 		"falloff": 0.5 },
 	# bow perks (Effects; ElevenLabs takes tidied by tools/sfx/tidy_takes.gd): catching fire, freezing
 	# solid, a frozen body breaking, lightning. Levels against hit_flesh (RMS about -22 dB): fire is dense
@@ -81,8 +80,8 @@ const SPACES := {
 	"hall": { "room_size": 0.75, "damping": 0.35, "wet": 0.28, "predelay": 40.0, "feedback": 0.2, "hipass": 0.1 },
 	"room": { "room_size": 0.4, "damping": 0.7, "wet": 0.18, "predelay": 15.0, "feedback": 0.1, "hipass": 0.15 },
 }
-## The explosion before the user's four layers, for the debug panel's Old explosion.
-const OLD_BLASTS := { "blast": "blast_old", "blast_ground": "blast_ground_old" }
+## The four-layer explosion, for the debug panel's 4-layer blast.
+const LAYERED_BLASTS := { "blast": "blast_layers", "blast_ground": "blast_ground_layers" }
 const POOL := 24
 const BLAST_BUS := "Blast"      # cues with "bus": "Blast" play through a high shelf
 const BLAST_SHELF_HZ := 4500.0  # some top end off the blasts (user: "take some high end off"); -9 dB from
@@ -97,7 +96,7 @@ var next := 0
 var focus := Vector3.ZERO      # the hunter: cues fade with distance from here
 var played: Array = []         # cue names, newest last (tests read it; capped)
 var _last_hit := {}            # impact cue -> [msec, where]
-var old_blasts := false        # play the old explosion (OLD_BLASTS) instead
+var layered_blasts := false    # play the four-layer explosion (LAYERED_BLASTS) instead
 var space_at: Callable          # func(pos) -> "hall" | "room" | "" (Slice.space_at); invalid: all outdoors
 
 
@@ -169,8 +168,8 @@ func _player() -> AudioStreamPlayer3D:
 
 ## Plays a cue at a point. Returns the player (or null when the cue has no takes).
 func play(cue: String, at: Vector3, db := 0.0, parent: Node3D = null) -> AudioStreamPlayer3D:
-	if old_blasts and OLD_BLASTS.has(cue):
-		cue = OLD_BLASTS[cue]
+	if layered_blasts and LAYERED_BLASTS.has(cue):
+		cue = LAYERED_BLASTS[cue]
 	var list: Array = streams.get(cue, [])
 	played.append(cue)
 	if played.size() > 64:
