@@ -4,10 +4,11 @@ extends Node
 ## locked: trying them rattles the latch and the Ranger says so. The key is with the smith, pinned under
 ## his cart, overturned in the square: searching it, the key clinks and he says what he's found. Back at
 ## the doors with it, the lock turns, they open, and he goes in. Each line waits for its sound effect to
-## finish, and at least SAY_GAP (user: the line after the sound, "at least a second"). Game asks near()
+## finish, and at least SAY_GAP (user: the line after the sound, "at least a second"), and each is said
+## once: the doors tried again only rattle (user: lines "only the first time"). Game asks near()
 ## what E does where the hunter stands, and calls its `use`.
 
-const CART_REACH := 1.6         # m from the cart's box
+const CART_REACH := 1.0         # m from the cart's box: right up to it, like the doors (Gates.REACH)
 const RATTLE_EVERY := 1.2       # s: E mashed at a locked door rattles it this often at most
 const SAY_GAP := 1.0            # s: the least a line waits after its sound effect starts
 const LINES := { "locked": "smithy_locked", "key": "smithy_key", "opened": "smithy_open" }
@@ -21,6 +22,7 @@ var has_key := false
 var opened := false
 var events: Array = []          # { kind: "locked" | "key" | "opened" }
 var _rattle_t := 0.0
+var said := {}                  # lines already said (or waiting to be): each only once
 var say_id := ""                # the line waiting for its sound effect to end
 var _say_t := 0.0
 
@@ -80,9 +82,7 @@ func use_door() -> void:
 	if _rattle_t > 0.0:
 		return
 	_rattle_t = RATTLE_EVERY
-	var t := _sound("door_locked", at)
-	if say_id != LINES.locked and (not dialogue or dialogue.line != LINES.locked):   # not again over itself if E is mashed
-		_then_say(t, LINES.locked)
+	_then_say(_sound("door_locked", at), LINES.locked)
 	events.append({ "kind": "locked" })
 
 
@@ -97,8 +97,11 @@ func _sound(cue: String, at: Vector3) -> float:
 	return p.stream.get_length() if p and p.stream else 0.0
 
 
-## Say line `id` once a sound `after` s long is over, and SAY_GAP at least from now.
+## Say line `id` once a sound `after` s long is over, and SAY_GAP at least from now; never twice.
 func _then_say(after: float, id: String) -> void:
+	if said.has(id):
+		return
+	said[id] = true
 	say_id = id
 	_say_t = maxf(SAY_GAP, after)
 

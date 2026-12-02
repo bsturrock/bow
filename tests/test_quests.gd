@@ -108,6 +108,39 @@ func test_the_key_opens_the_smithy() -> String:
 	return err
 
 
+## Prompts only right up against the thing (user: no hand-holding): none from 2 m off the cart or the doors.
+func test_prompts_only_up_close() -> String:
+	var gates := _gates()
+	var q := Quests.new().setup(b.quest, gates, null, null)
+	var cr: Array = b.quest.cart.rect
+	var c: Vector2 = b.quest.cart.at
+	var door := _at_door()
+	var err := ""
+	if not q.near(Vector3(c.x, 0, float(cr[3]) + 2.0)).is_empty():
+		err = "the cart prompts from 2 m"
+	elif q.near(Vector3(c.x, 0, float(cr[3]) + 0.6)).is_empty():
+		err = "no prompt at the cart"
+	elif not q.near(door + Vector3(1.2, 0, 0)).is_empty():
+		err = "the doors prompt from 2 m"
+	q.free()
+	gates.free()
+	return err
+
+
+## The locked line is said the first time the doors are tried; after that they only rattle.
+func test_the_locked_line_only_once() -> String:
+	var gates := _gates()
+	var q := Quests.new().setup(b.quest, gates, null, null)
+	q.use_door()
+	var first := q.say_id
+	q._process(Quests.RATTLE_EVERY + Quests.SAY_GAP + 0.1)
+	q.use_door()
+	var err := "" if first == "smithy_locked" and q.say_id == "" and q.events.size() == 2 else 		"first %s, then %s, %d rattles" % [first, q.say_id, q.events.size()]
+	q.free()
+	gates.free()
+	return err
+
+
 ## Mashing E at the locked doors rattles them now and then, not every press.
 func test_a_mashed_door_rattles_now_and_then() -> String:
 	var gates := _gates()

@@ -6,7 +6,8 @@ extends Node3D
 ## live by themselves, since zombies only rise where nav reaches the hunter. A gate with a `lock` (the
 ## smithy's door) has no cost and no label and can't be bought: Quests opens it.
 
-const REACH := 2.4              # m from the gate's collider to the hunter
+const REACH := 1.2              # m from the gate's collider to the hunter: right up to it (user: prompts
+                                # "really close to the object / door", no hand-holding; it was 2.4)
 const OPEN_T := 0.8             # seconds the block takes to drop away
 
 signal opened(gate: Dictionary)
