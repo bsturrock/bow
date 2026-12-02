@@ -24,7 +24,10 @@ func _wall(x0: float, z0: float, x1: float, z1: float) -> Dictionary:
 	return { "type": "box", "min": [x0, z0], "max": [x1, z1], "h": 2.5, "kind": "building" }
 
 
-func _run(o: Occlusion, at: Vector3, secs := 0.4) -> void:
+## `secs` < 0: long enough for a room to fog over or clear (Occlusion.DARK_T) and the walls to drop.
+func _run(o: Occlusion, at: Vector3, secs := -1.0) -> void:
+	if secs < 0.0:
+		secs = maxf(0.4, Occlusion.DARK_T + 0.15)
 	for i in int(secs * 60.0):
 		o.update(1.0 / 60.0, at, TO_CAM)
 

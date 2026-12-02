@@ -128,6 +128,11 @@ From outside, a room he doesn't know stays dark and hides its zombies, so the sm
 before it's unlocked, nor the chapel before its gate is bought. Without a cone (debug "Sight" off) all of it
 is off and buildings open as before. Cost: about 0.1-0.3 ms a frame (60 zombies). Not yet: darkness (night,
 unlit rooms) hiding zombies; that comes with the torch.
+- A room he can't see into is under a dark fog, not black (user, 2026-12-02: "less of a harsh black and
+  more of a stylized dark fog"): a slate fog drifting in world space over a dim, colourless memory of
+  what's there (BhMat, `bh_room_fog`: colour and how much shows, a project shader global). Sweeping the
+  cone used to blink a room seen through a window lit and black (user's recording): a lit room now stays
+  seen until the cone is 15° past it (`Occlusion.ROOM_KEEP`), waits 0.6 s, and fogs over in 0.45 s.
 
 **Zombie voices:** `scripts/voices.gd`: each zombie in earshot (26 m) groans every 6-16 s, and snarls
 when it starts a swing or is within 2.2 m (every 2.5-4.5 s at most). Voices start at least 0.5 s apart and
@@ -279,6 +284,8 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
   the ones behind him stay up. Each wall drops or stays whole, never a cut sliding along it as he
   moves: MapBuilder tags every wall piece with its line, BhMat `bh_front` tests it. Door frames
   stay up so doors can be found. Put front doors on walls the camera sees (south or east).
+  A lowered wall leaves its pieces' own ends out (`ends_hidden`, CUSTOM0.w): seen down through its open
+  top, the flush ends either side of each window z-fought, specks blinking along its foot (user, 2026-12-02).
 - No faces flush with each other in different colours: they flicker. `test_no_flush_faces_in_different_colours`
   checks the map's pieces and the gate blocks.
 

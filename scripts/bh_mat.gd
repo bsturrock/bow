@@ -27,6 +27,7 @@ global uniform vec4 bh_dark_box;
 global uniform vec4 bh_hunter;
 global uniform vec2 bh_face;     // where the hunter faces (x, z), for his cone of vision (Sight)
 global uniform vec4 bh_cone;     // cos of the cone's half angle, the sense ring's radius, the dim outside, on
+global uniform vec4 bh_room_fog; // a hidden room's fog: its colour (linear), and how much of what's there still shows
 
 // Whether a cut piece stands between the hunter and the camera, which sits south-east of him (+x, +z).
 // MapMeshes puts each piece's line in CUSTOM0: 1 a wall on x = y, 2 a wall on z = y, 3 a post at
@@ -51,6 +52,24 @@ vec4 bh_dark_at(vec3 p) {
 
 float bh_dark(vec4 dk, float y) {
 	return y < dk.g * 20.0 ? dk.r : 0.0;
+}
+
+float bh_hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float bh_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(bh_hash(i), bh_hash(i + vec2(1.0, 0.0)), f.x), mix(bh_hash(i + vec2(0.0, 1.0)), bh_hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// How thick a hidden room's fog is at p (0..1): two layers drifting different ways, in world space so it
+// stays put as the camera moves; height shifts it, so walls get patches rather than streaks.
+float bh_fog_drift(vec3 p, float t) {
+	vec2 q = p.xz + vec2(0.7, -0.5) * p.y;
+	return 0.6 * bh_noise(q * 0.45 + vec2(0.05, 0.03) * t) + 0.4 * bh_noise(q * 1.1 - vec2(0.04, -0.06) * t);
 }
 """
 
@@ -93,6 +112,13 @@ void fragment() {
 	// walls behind him stay up, so the room still reads
 	float ch = bh_front(cut_line) ? cut_h : 1000.0;
 	if (!shadow_pass && world_p.y > ch) discard;
+	// a building wall's own ends never show (MapBuilder._wall: posts and trims cover them, or they meet the
+	// next piece flush inside it); down through a lowered wall's open top those flush ends z-fought, specks
+	// blinking along its foot as the camera moved (user, 2026-12-02). So once it's lowered they're left out
+	if (!shadow_pass && ch < 999.0 && cut_line.w > 0.5 && cut_line.x > 0.5 && cut_line.x < 2.5) {
+		vec3 fn = cross(dFdx(world_p), dFdy(world_p));
+		if (abs(cut_line.x < 1.5 ? fn.z : fn.x) > 0.9 * length(fn)) discard;
+	}
 #endif
 #ifdef CUT_CAP
 	// single-sided walls draw both sides only so a sliced wall shows its inside (and the end of a
@@ -164,12 +190,17 @@ void fragment() {
 #endif
 	}
 #endif
-	// a room the hunter can't see into: black
+	// a room the hunter can't see into: under a dark fog that drifts, what's there only a dim, colourless
+	// memory (user, 2026-12-02: "less of a harsh black and more of a stylized dark fog")
 	float dark = bh_dark(dk, world_p.y);
 	if (dark > 0.0) {
-		ALBEDO *= 1.0 - dark;
+		vec3 fog = bh_room_fog.rgb * mix(0.45, 1.55, bh_fog_drift(world_p, TIME));
+		const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+		ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, LUMA)) * bh_room_fog.a, dark);
 #ifdef LIT
-		EMISSION = mix(EMISSION, vec3(0.00654, 0.00604, 0.00544), dark);
+		EMISSION = mix(EMISSION, vec3(dot(EMISSION, LUMA)) * bh_room_fog.a + fog, dark);
+#else
+		ALBEDO += fog * dark;
 #endif
 #ifdef FOG_ON
 		FOG.a *= 1.0 - dark;
@@ -317,7 +348,7 @@ void fragment() {
 	ALBEDO = color * t.rgb;
 	ALPHA = opacity * t.a;
 	vec3 wp = MODEL_MATRIX[3].xyz;
-	ALBEDO *= 1.0 - bh_dark(bh_dark_at(wp), wp.y);
+	ALBEDO *= 1.0 - bh_dark(bh_dark_at(wp), wp.y) * (1.0 - bh_room_fog.a);
 	if (use_fog) {
 		float fd = max(-VERTEX.z - bh_fog_offset, 0.0);
 		FOG = vec4(bh_fog_color, 1.0 - exp(-bh_fog_density * bh_fog_density * fd * fd));

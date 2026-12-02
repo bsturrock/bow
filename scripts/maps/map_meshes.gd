@@ -156,8 +156,10 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 ## small one a post; anything bigger (a cottage) drops whole.
 static func cut_line(p: Dictionary) -> Color:
 	if p.has("line"):
+		# w: 1 for a building wall's body, whose ends the shader leaves out (MapBuilder._wall)
 		var l: Array = p.line
-		return Color(float(l[0]), float(l[1]) if l.size() > 1 else 0.0, float(l[2]) if l.size() > 2 else 0.0, 0.0)
+		return Color(float(l[0]), float(l[1]) if l.size() > 1 else 0.0, float(l[2]) if l.size() > 2 else 0.0,
+			1.0 if p.get("ends_hidden", false) else 0.0)
 	if p.has("at"):
 		return Color(3.0, float(p.at[0]), float(p.at[1]), 0.0)
 	var r: Array = p.rect

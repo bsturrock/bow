@@ -398,6 +398,10 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) ->
 	# which line the wall stands on, so it drops or stays whole (BhMat bh_front)
 	var ln := { "line": [1.0, e] if vertical else [2.0, e] }
 	var walled := kind == "outer" or kind == "wall"
+	# a building wall's own ends never show: corner posts, door posts and window trims cover them, or they
+	# meet the next piece flush inside it. Down through a lowered wall's open top those flush ends z-fought
+	# (specks blinking along its foot as the camera moved: user, 2026-12-02), so the shader leaves them out
+	var ln_body := { "line": ln.line, "ends_hidden": true } if walled else ln
 	var t := { "outer": WALL_T, "wall": WALL_T, "screen": 0.25, "rail": 0.1 }[kind] as float
 	var h := { "outer": wh, "wall": wh, "screen": 1.3, "rail": 1.0 }[kind] as float
 	var color: String = { "screen": "#6b4e34", "rail": "#9aa3ad" }.get(kind, look.get("wall", "#8a8478"))
@@ -423,14 +427,14 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) ->
 					box(r, coll_h, "building")
 				"screen":
 					box(r, coll_h, "prop", { "surface": "wood" })
-		piece("wall" if kind != "rail" else "rail", key, r, y1 - y0, color, y0, ln)
+		piece("wall" if kind != "rail" else "rail", key, r, y1 - y0, color, y0, ln_body)
 		if walled and seam != "":
 			var y := 0.5
 			while y < y1 - 0.1:
 				if y > y0 + 0.08:
 					for side: float in [-1.0, 1.0]:
 						var off := side * (t / 2.0 + 0.008)
-						piece("wall", key, band.call(s0, s1, off - 0.01, off + 0.01), 0.06, seam, y - 0.03, ln)
+						piece("wall", key, band.call(s0, s1, off - 0.01, off + 0.01), 0.06, seam, y - 0.03, ln_body)
 				y += 0.5
 	var cur := lo - t / 2.0       # reach past the wall's own ends so corners close
 	for op: Dictionary in opens:
