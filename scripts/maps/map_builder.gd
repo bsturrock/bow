@@ -226,8 +226,9 @@ func _paths() -> void:
 		var area := layout.area_at(mid.x, mid.y)
 		if area == "" or layout.areas[area].kind != "outdoor":
 			continue
+		# neighbours overlap at the joins (which is where the gates are): a step apart, or they z-fight
 		pieces.append({ "kind": "path", "group": area, "a": [a.x, a.y], "b": [b.x, b.y], "w": 2.2,
-			"color": cols[i % cols.size()], "h": 0.0, "y0": 0.0 })
+			"color": cols[i % cols.size()], "h": 0.0, "y0": 0.012 + 0.006 * (i % 2) })
 
 
 # ------------------------------------------------------------------ borders between areas
@@ -321,7 +322,8 @@ func _building(key: String) -> void:
 			"gable": look.get("wall", "#8a8478") })
 	var trim: String = look.get("trim", "#4a3a2a")
 	for corner: Vector2 in [Vector2(foot[0], foot[2]), Vector2(foot[1], foot[2]), Vector2(foot[0], foot[3]), Vector2(foot[1], foot[3])]:
-		piece("post", key, [corner.x - 0.2, corner.y - 0.2, corner.x + 0.2, corner.y + 0.2], wh + 0.05, trim)
+		piece("post", key, [corner.x - 0.2, corner.y - 0.2, corner.x + 0.2, corner.y + 0.2], wh + 0.05, trim, 0.0,
+			{ "line": [3.0, corner.x, corner.y] })
 	if b.has("tower"):
 		_tower(key, o, b.tower, wh, look, rf)
 	for wall: Dictionary in b.walls:
@@ -370,6 +372,8 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float) -> void:
 	var lo := minf(a.y, c.y) if vertical else minf(a.x, c.x)
 	var hi := maxf(a.y, c.y) if vertical else maxf(a.x, c.x)
 	var e := a.x if vertical else a.y
+	# which line the wall stands on, so it drops or stays whole (BhMat bh_front)
+	var ln := { "line": [1.0, e] if vertical else [2.0, e] }
 	var walled := kind == "outer" or kind == "wall"
 	var t := { "outer": WALL_T, "wall": WALL_T, "screen": 0.25, "rail": 0.1 }[kind] as float
 	var h := { "outer": wh, "wall": wh, "screen": 1.3, "rail": 1.0 }[kind] as float
@@ -396,14 +400,14 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float) -> void:
 					box(r, coll_h, "building")
 				"screen":
 					box(r, coll_h, "prop", { "surface": "wood" })
-		piece("wall" if kind != "rail" else "rail", key, r, y1 - y0, color, y0)
+		piece("wall" if kind != "rail" else "rail", key, r, y1 - y0, color, y0, ln)
 		if walled and seam != "":
 			var y := 0.5
 			while y < y1 - 0.1:
 				if y > y0 + 0.08:
 					for side: float in [-1.0, 1.0]:
 						var off := side * (t / 2.0 + 0.008)
-						piece("wall", key, band.call(s0, s1, off - 0.01, off + 0.01), 0.06, seam, y - 0.03)
+						piece("wall", key, band.call(s0, s1, off - 0.01, off + 0.01), 0.06, seam, y - 0.03, ln)
 				y += 0.5
 	var cur := lo - t / 2.0       # reach past the wall's own ends so corners close
 	for op: Dictionary in opens:
@@ -416,7 +420,7 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float) -> void:
 		else:
 			solid.call(op.a, op.b, 0.0, op.sill, op.sill)  # walkers stop at the sill; eyes and arrows pass above
 			solid.call(op.a, op.b, op.head, h, 0.0)
-			_window(key, band, op, t, trim)
+			_window(key, band, op, t, trim, ln)
 		cur = op.b
 	solid.call(cur, hi + t / 2.0, 0.0, h, h)
 
@@ -433,20 +437,21 @@ func _is_water_gap(key: String, vertical: bool, e: float, g0: float, g1: float) 
 
 
 ## A window's frame, sill, mullions and dark pane (pieces; the walls round it are already in).
-func _window(key: String, band: Callable, op: Dictionary, t: float, trim: String) -> void:
+func _window(key: String, band: Callable, op: Dictionary, t: float, trim: String, ln: Dictionary) -> void:
 	var a: float = op.a
 	var b: float = op.b
 	var sill: float = op.sill
 	var head: float = op.head
 	var ft := t / 2.0 + 0.04
-	piece("trim", key, band.call(a, b, -0.015, 0.015), head - sill, "#1a2228", sill)
-	piece("trim", key, band.call(a - 0.08, b + 0.08, -ft - 0.05, ft + 0.05), 0.08, trim, sill - 0.05)
-	piece("trim", key, band.call(a - 0.07, a, -ft, ft), head - sill, trim, sill)
-	piece("trim", key, band.call(b, b + 0.07, -ft, ft), head - sill, trim, sill)
-	piece("trim", key, band.call(a - 0.07, b + 0.07, -ft, ft), 0.07, trim, head)
+	piece("trim", key, band.call(a, b, -0.015, 0.015), head - sill, "#1a2228", sill, ln)
+	piece("trim", key, band.call(a - 0.08, b + 0.08, -ft - 0.05, ft + 0.05), 0.08, trim, sill - 0.05, ln)
+	# the sides reach 5 mm into the opening, over the wall's ends (flush, their faces would flicker)
+	piece("trim", key, band.call(a - 0.07, a + 0.005, -ft, ft), head - sill, trim, sill, ln)
+	piece("trim", key, band.call(b - 0.005, b + 0.07, -ft, ft), head - sill, trim, sill, ln)
+	piece("trim", key, band.call(a - 0.07, b + 0.07, -ft, ft), 0.07, trim, head, ln)
 	var mid := (a + b) / 2.0
-	piece("trim", key, band.call(mid - 0.025, mid + 0.025, -0.03, 0.03), head - sill, trim, sill)
-	piece("trim", key, band.call(a, b, -0.03, 0.03), 0.05, trim, (sill + head) / 2.0 - 0.025)
+	piece("trim", key, band.call(mid - 0.025, mid + 0.025, -0.03, 0.03), head - sill, trim, sill, ln)
+	piece("trim", key, band.call(a, b, -0.03, 0.03), 0.05, trim, (sill + head) / 2.0 - 0.025, ln)
 
 
 ## Planks (inn, mill) or flagstones (the chapel) over a room's floor.
@@ -483,9 +488,10 @@ func _tower(key: String, o: Vector2, tw: Dictionary, wh: float, look: Dictionary
 	var col: String = look.get("wall", "#8a8478")
 	for s: Array in [[x0 - t / 2, z0 - t / 2, x1 + t / 2, z0 + t / 2], [x0 - t / 2, z1 - t / 2, x1 + t / 2, z1 + t / 2],
 			[x0 - t / 2, z0, x0 + t / 2, z1], [x1 - t / 2, z0, x1 + t / 2, z1]]:
-		piece("wall", key, s, th - wh, col, wh)
+		piece("wall", key, s, th - wh, col, wh, { "line": [0.0] })   # the tower drops whole
 	for corner: Vector2 in [Vector2(x0, z0), Vector2(x1, z0), Vector2(x0, z1), Vector2(x1, z1)]:
-		piece("post", key, [corner.x - 0.22, corner.y - 0.22, corner.x + 0.22, corner.y + 0.22], th + 0.1 - wh, look.get("trim", "#4a4844"), wh)
+		piece("post", key, [corner.x - 0.22, corner.y - 0.22, corner.x + 0.22, corner.y + 0.22], th + 0.1 - wh, look.get("trim", "#4a4844"), wh,
+			{ "line": [0.0] })
 	piece("roof", key, [x0 - 0.3, z0 - 0.3, x1 + 0.3, z1 + 0.3], float(tw.spire), String(rf.get("color", "#3a3c40")), th, { "spire": true })
 
 
@@ -497,7 +503,8 @@ func _door_frame(key: String, vertical: bool, e: float, g0: float, g1: float, h:
 		return
 	var t := 0.2
 	var post := 0.22
-	var along := [[g0 - post, g0], [g1, g1 + post], [g0 - post, g1 + post]]
+	# a centimetre proud of the wall's ends, which would otherwise lie flush with the posts' faces and flicker
+	var along := [[g0 - post, g0 + 0.01], [g1 - 0.01, g1 + post], [g0 - post, g1 + post]]
 	for k in 3:
 		var s0: float = along[k][0]
 		var s1: float = along[k][1]

@@ -39,7 +39,16 @@ func _block(g: Dictionary) -> Node3D:
 	var hi := Vector3(float(c.max[0]), float(c.h), float(c.max[1]))
 	var color: String = { "door": "#5a3d24", "bramble": "#2f4a24", "carts and hay": "#8a6a3a" }.get(g.style, "#6a5a44")
 	var door: bool = g.building != ""
-	var top := hi.y if not door else minf(hi.y, 2.6)
+	# a door fills its frame up to the lintel (MapBuilder._door_frame): any higher and its faces lie
+	# flush with the lintel's and flicker
+	var top := hi.y if not door else minf(hi.y, 2.4) - 0.22
+	if door:   # and a little behind the frame's faces, for the same reason
+		if g.axis == "x":
+			lo.z += 0.03
+			hi.z -= 0.03
+		else:
+			lo.x += 0.03
+			hi.x -= 0.03
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(hi.x - lo.x, top, hi.z - lo.z)

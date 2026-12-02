@@ -41,6 +41,8 @@ func _bucket(key: String, mat: Material, occ := "") -> SurfaceTool:
 	if not _buckets.has(key):
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		if occ != "":
+			st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)   # each piece's wall line (cut_line)
 		_buckets[key] = { "st": st, "mat": mat, "occ": occ }
 	return _buckets[key].st
 
@@ -117,7 +119,7 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		return
 	if kind == "path":
 		var st := _bucket("flat|" + String(p.group), Grey.mat("#ffffff", "", true))
-		_strip(st, Vector2(float(p.a[0]), float(p.a[1])), Vector2(float(p.b[0]), float(p.b[1])), float(p.w), 0.012, col)
+		_strip(st, Vector2(float(p.a[0]), float(p.a[1])), Vector2(float(p.b[0]), float(p.b[1])), float(p.w), maxf(y0, 0.012), col)
 		return
 	# everything else stands up: cut with its building if it's in one
 	var cx: float
@@ -133,10 +135,33 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 	var st := _bucket(key, Grey.mat("#ffffff", "cut" if occ != "" else "", true), occ)
 	if occ != "" and y0 < 0.01:   # what stands on the ground: the tower's upper walls don't widen the lowering
 		occ_tops[occ] = maxf(float(occ_tops.get(occ, 0.0)), y0 + h)
+	if occ != "":
+		st.set_custom(0, cut_line(p))
 	if p.has("rect"):
 		_box(st, p.rect, y0, y0 + h, col)
 	else:
 		_cylinder(st, cx, cz, float(p.r), y0, y0 + h, col)
+
+
+## Which line a cut piece stands on, for the shader's in-front test (BhMat bh_front): the one
+## MapBuilder tagged it with, or one read off its shape: a thin box is a wall along its long side, a
+## small one a post; anything bigger (a cottage) drops whole.
+static func cut_line(p: Dictionary) -> Color:
+	if p.has("line"):
+		var l: Array = p.line
+		return Color(float(l[0]), float(l[1]) if l.size() > 1 else 0.0, float(l[2]) if l.size() > 2 else 0.0, 0.0)
+	if p.has("at"):
+		return Color(3.0, float(p.at[0]), float(p.at[1]), 0.0)
+	var r: Array = p.rect
+	var w := float(r[2]) - float(r[0])
+	var d := float(r[3]) - float(r[1])
+	if w <= 0.6 and d <= 0.6:
+		return Color(3.0, (float(r[0]) + float(r[2])) / 2.0, (float(r[1]) + float(r[3])) / 2.0, 0.0)
+	if w <= 0.6:
+		return Color(1.0, (float(r[0]) + float(r[2])) / 2.0, 0.0, 0.0)
+	if d <= 0.6:
+		return Color(2.0, (float(r[1]) + float(r[3])) / 2.0, 0.0, 0.0)
+	return Color(0.0, 0.0, 0.0, 0.0)
 
 
 func _reeds(b: MapBuilder, p: Dictionary) -> void:

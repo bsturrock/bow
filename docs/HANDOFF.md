@@ -114,9 +114,13 @@ crawler; skip wave, kill all; a 10-body ragdoll test; a live perf readout.
 - Keep today's look (BhMat). Godot's fancier lighting may come later as an opt-in.
 - Isometric camera only: orthographic, yaw 45°, pitch 30°.
 - No see-through cut-out around the hunter.
-- A building drops all or nothing (user, 2026-12-01): every wall goes down to ankle height (0.35 m,
-  black) once it hides him, he's inside, or he's close behind it. Door frames stay up so doors
-  can be found. Put front doors on walls the camera sees (south or east).
+- A building drops once it hides him, he's inside, or he's close behind it (user, 2026-12-01): the
+  walls between him and the camera (south or east of him) go down to ankle height (0.35 m, black),
+  the ones behind him stay up. Each wall drops or stays whole, never a cut sliding along it as he
+  moves: MapBuilder tags every wall piece with its line, BhMat `bh_front` tests it. Door frames
+  stay up so doors can be found. Put front doors on walls the camera sees (south or east).
+- No faces flush with each other in different colours: they flicker. `test_no_flush_faces_in_different_colours`
+  checks the map's pieces and the gate blocks.
 
 **Gameplay**
 - The quiver holds 30 arrows.

@@ -143,3 +143,97 @@ func test_meshes_build_with_roofs_and_cutaways() -> String:
 		err = "%d meshes" % m.root.get_child_count()
 	m.root.free()
 	return err
+
+
+func test_walls_drop_or_stay_whole() -> String:
+	# every piece of a building's walls carries the line it stands on, so the shader drops the ones in
+	# front of the hunter and keeps the ones behind, each whole (BhMat bh_front)
+	for p: Dictionary in b.pieces:
+		if p.group in ["C", "I", "M"] and p.kind in ["wall", "rail", "trim", "post"] and not p.has("line"):
+			return "%s %s at %s has no line" % [p.group, p.kind, p.rect]
+	# a window's trims stand on its wall's line
+	var trims := b.pieces.filter(func(p: Dictionary) -> bool: return p.kind == "trim")
+	if trims.is_empty() or not trims.all(func(p: Dictionary) -> bool: return int(p.line[0]) in [1, 2]):
+		return "window trims off their walls"
+	# untagged pieces: read off their shape
+	var cases := [
+		[{ "rect": [0.0, 5.0, 8.0, 5.3] }, Color(2, 5.15, 0, 0)],
+		[{ "rect": [3.0, 0.0, 3.3, 8.0] }, Color(1, 3.15, 0, 0)],
+		[{ "rect": [1.0, 1.0, 1.4, 1.4] }, Color(3, 1.2, 1.2, 0)],
+		[{ "at": [2.0, 7.0] }, Color(3, 2, 7, 0)],
+		[{ "rect": [0.0, 0.0, 4.0, 4.0] }, Color(0, 0, 0, 0)],
+	]
+	for c: Array in cases:
+		var got := MapMeshes.cut_line(c[0])
+		if not got.is_equal_approx(c[1]):
+			return "%s -> %s, want %s" % [c[0], got, c[1]]
+	return ""
+
+
+## Whether a box sits flush over a face's point (u, v on plane `key`), hiding it from the camera.
+static func _covered(boxes: Array, key: String, u: float, v: float) -> bool:
+	var at := float(key.substr(1)) / 1000.0 + 0.005
+	var p := { "x": Vector3(at, v, u), "z": Vector3(u, v, at), "y": Vector3(u, at, v) }[key[0]] as Vector3
+	for x: Array in boxes:
+		if p.x > x[0] and p.x < x[2] and p.z > x[1] and p.z < x[3] and p.y > x[4] and p.y < x[5]:
+			return true
+	return false
+
+
+## Faces that lie flush with each other in different colours z-fight: they flicker as the camera moves.
+## Only faces the camera can see count (up, +x, +z: it looks from the south-east, above).
+func test_no_flush_faces_in_different_colours() -> String:
+	var boxes: Array = []   # [x0, z0, x1, z1, y0, y1, color, what]
+	for p: Dictionary in b.pieces:
+		if not p.has("rect") or p.kind in ["ground", "roof", "water"]:
+			continue
+		var r: Array = p.rect
+		var y0 := float(p.y0)
+		var y1 := y0 + float(p.h)
+		if p.kind in ["floor", "floorseam"]:
+			y0 = { "floor": 0.02, "floorseam": 0.03 }[p.kind]
+			y1 = y0
+		boxes.append([float(r[0]), float(r[1]), float(r[2]), float(r[3]), y0, y1, String(p.color), "%s %s" % [p.group, p.kind]])
+	# the shut gates' blocks, as Gates builds them
+	var gates := Gates.new()
+	var grid := WorldGrid.new(b.colliders.duplicate())
+	gates.setup(b.gates, grid, false)
+	for g: Dictionary in gates.list:
+		var mi: MeshInstance3D = g.node.get_child(0)
+		var s: Vector3 = (mi.mesh as BoxMesh).size
+		var c := mi.position
+		boxes.append([c.x - s.x / 2, c.z - s.z / 2, c.x + s.x / 2, c.z + s.z / 2, c.y - s.y / 2, c.y + s.y / 2, "gate%d" % g.id, String(g.name)])
+	gates.free()
+	var faces := {}   # plane -> [[a0, b0, a1, b1, color, what]]
+	var add := func(key: String, f: Array) -> void:
+		if f[2] - f[0] > 0.001 and f[3] - f[1] > 0.001:
+			if not faces.has(key):
+				faces[key] = []
+			faces[key].append(f)
+	for x: Array in boxes:
+		add.call("y%d" % roundi(x[5] * 1000.0), [x[0], x[1], x[2], x[3], x[6], x[7]])
+		if x[5] > x[4]:
+			add.call("x%d" % roundi(x[2] * 1000.0), [x[1], x[4], x[3], x[5], x[6], x[7]])
+			add.call("z%d" % roundi(x[3] * 1000.0), [x[0], x[4], x[2], x[5], x[6], x[7]])
+	for key: String in faces:
+		var fs: Array = faces[key]
+		for i in fs.size():
+			for j in range(i + 1, fs.size()):
+				var f: Array = fs[i]
+				var e: Array = fs[j]
+				if f[4] == e[4]:
+					continue
+				var w := minf(f[2], e[2]) - maxf(f[0], e[0])
+				var d := minf(f[3], e[3]) - maxf(f[1], e[1])
+				if w > 0.02 and d > 0.02 and not _covered(boxes, key, (maxf(f[0], e[0]) + minf(f[2], e[2])) / 2.0,
+						(maxf(f[1], e[1]) + minf(f[3], e[3])) / 2.0):
+					return "%s %s and %s %s flush on %s (%.2f x %.2f m): %s / %s" % [f[5], f[4], e[5], e[4], key, w, d,
+						f.slice(0, 4), e.slice(0, 4)]
+	# paths: neighbours overlap at the joins, so they sit a step apart
+	var paths := b.pieces.filter(func(p: Dictionary) -> bool: return p.kind == "path")
+	for i in range(paths.size() - 1):
+		var pa: Dictionary = paths[i]
+		var pb: Dictionary = paths[i + 1]
+		if Vector2(pa.b[0], pa.b[1]).is_equal_approx(Vector2(pb.a[0], pb.a[1])) and is_equal_approx(float(pa.y0), float(pb.y0)):
+			return "path joins at %s flush" % [pa.b]
+	return ""

@@ -453,7 +453,7 @@
     {"kind": "deadtree", "area": ",", "at": [8, 4]},
     {"kind": "drowned_roof", "area": ",", "poly": [[-10, -4], [-4, -8], [2, -4]]},
     {"kind": "crate", "area": "L", "at": [-10, -47]},
-    {"kind": "crate", "area": "L", "at": [-10.9, -46.2]},
+    {"kind": "crate", "area": "L", "at": [-11.0, -46.9]},
     {"kind": "crate", "area": "L", "at": [-23, -46]},
     {"kind": "crate", "area": "L", "at": [-22.2, -46.8]}
   ],

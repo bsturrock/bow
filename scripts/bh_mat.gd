@@ -24,11 +24,18 @@ global uniform vec3 bh_hemi_sky;
 global uniform vec3 bh_hemi_ground;
 global uniform sampler2D bh_dark_map;
 global uniform vec4 bh_dark_box;
-global uniform vec4 bh_cut_plane;
+global uniform vec4 bh_hunter;
 
-// How far a point is in front of the hunter, toward the camera, on the ground (m; < 0 behind him).
-float bh_ahead(vec3 p) {
-	return dot(p.xz, bh_cut_plane.xy) + bh_cut_plane.z;
+// Whether a cut piece stands between the hunter and the camera, which sits south-east of him (+x, +z).
+// MapMeshes puts each piece's line in CUSTOM0: 1 a wall on x = y, 2 a wall on z = y, 3 a post at
+// (y, z) (in front only if both its walls are), 0 or none: always. A whole wall goes one way, so
+// nothing slides along it as he moves; one he stands in the doorway of still counts as in front.
+bool bh_front(vec4 l) {
+	const float GRACE = 0.4;
+	if (l.x > 0.5 && l.x < 1.5) return l.y > bh_hunter.x - GRACE;
+	if (l.x > 1.5 && l.x < 2.5) return l.y > bh_hunter.y - GRACE;
+	if (l.x > 2.5) return l.y > bh_hunter.x - GRACE && l.z > bh_hunter.y - GRACE;
+	return true;
 }
 
 // The dark map (Occlusion.paint): R how black a room is, G its top / 20 m, B a tree's fade.
@@ -54,12 +61,16 @@ uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
 #ifdef CUT
 // per mesh, so each building lowers on its own (Occlusion.cut_for)
 instance uniform float cut_h = 1000.0;
+varying flat vec4 cut_line;
 #endif
 
 varying vec3 world_p;
 
 void vertex() {
 	world_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+#ifdef CUT
+	cut_line = CUSTOM0;
+#endif
 }
 
 void fragment() {
@@ -68,15 +79,17 @@ void fragment() {
 	float depth = -VERTEX.z;
 	vec4 dk = shadow_pass ? vec4(0.0) : bh_dark_at(world_p);
 #ifdef CUT
-	// a lowered building drops whole: every wall down to cut_h, all or nothing (a cut that followed a
-	// line through the hunter slid along the walls as he moved, which the user found distracting)
-	if (!shadow_pass && world_p.y > cut_h) discard;
+	// a lowered building drops the walls in front of the hunter to cut_h, each wall whole (a cut along
+	// a line through him slid along the walls as he moved, which the user found distracting); the
+	// walls behind him stay up, so the room still reads
+	float ch = bh_front(cut_line) ? cut_h : 1000.0;
+	if (!shadow_pass && world_p.y > ch) discard;
 #endif
 #ifdef CUT_CAP
 	// single-sided walls draw both sides only so a sliced wall shows its inside (and the end of a
 	// wall cut part-way along); anywhere else a back face would fight with the faces flush in front of
 	// it (and shadows stay one-sided as before)
-	if (!FRONT_FACING && (shadow_pass || world_p.y < cut_h - 0.6)) discard;
+	if (!FRONT_FACING && (shadow_pass || world_p.y < ch - 0.6)) discard;
 #endif
 #ifdef TREE
 	// a canopy between the hunter and the camera dithers out to 30%
