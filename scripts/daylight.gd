@@ -80,7 +80,7 @@ func night() -> bool:
 ## What the HUD's dial says under it: DAY, DUSK, NIGHT or DAWN.
 func phase() -> String:
 	if t == target:
-		return "NIGHT" if t < 0.5 else "DAY"
+		return "NIGHT" if t <= 0.0 else "DAY" if t >= 1.0 else "DUSK"   # held at dusk from the debug panel
 	return "DUSK" if target < t else "DAWN"
 
 

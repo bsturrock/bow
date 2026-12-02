@@ -461,6 +461,9 @@ func _build_debug() -> void:
 	debug.toggle("Hold waves", func() -> bool: return horde.hold, func(on: bool) -> void: horde.hold = on)
 	debug.toggle("Music", func() -> bool: return music.on, music.set_on)
 	debug.toggle("4-layer blast", func() -> bool: return sfx.layered_blasts, func(on: bool) -> void: sfx.layered_blasts = on)
+	# the hour, round day, dusk, night (in the toggles' spare slot: a section of its own didn't fit)
+	debug.live_action(func() -> String: return "Time: " + daylight.phase().capitalize(), func() -> void:
+		daylight.set_time(0.5 if daylight.t > 0.75 else 0.0 if daylight.t > 0.25 else 1.0))
 	# until the Odditron and the tool bench are in the world, the bow is built here
 	debug.heading("BOW PERKS", "ember / rime: one", 3)
 	for id: String in Bow.PERKS:
@@ -476,14 +479,11 @@ func _build_debug() -> void:
 	debug.heading("WEATHER", "moves each wave", 4)
 	for s: String in Weather.ORDER:
 		debug.action(s.capitalize(), weather.choose.bind(s))
-	debug.heading("TIME", "turns between waves", 3)
-	for h: Array in [["Day", 1.0], ["Dusk", 0.5], ["Night", 0.0]]:
-		debug.action(String(h[0]), daylight.set_time.bind(float(h[1])))
-	debug.heading("VOICE", "with subtitles", 2)
+	# one row: each line by its last word (intro, locked, key, open), and the round-start sting
+	debug.heading("VOICE", "with subtitles", Dialogue.LINES.size() + 1)
 	for id: String in Dialogue.LINES:
-		var what := id.get_slice("_", id.get_slice_count("_") - 1)
-		debug.action("%s %s" % [Dialogue.LINES[id].who, what], dialogue.play.bind(id))
-	debug.action("Round start", func() -> void: round_sting.play())
+		debug.action(id.get_slice("_", id.get_slice_count("_") - 1).capitalize(), dialogue.play.bind(id))
+	debug.action("Sting", func() -> void: round_sting.play())
 	debug.heading("WORLD", "waves · bodies · map", 3)
 	debug.action("Skip wave", _dbg_skip_wave)
 	debug.action("Kill all", _dbg_kill_all)
