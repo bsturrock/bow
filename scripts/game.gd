@@ -70,6 +70,7 @@ var builder: MapBuilder
 var gates: Gates
 var quests: Quests              # the smithy quest: its locked doors, the cart with the key
 var workbench: Workbench        # in the smithy: where the bow's upgraded
+var fletcher: Fletcher          # at the camp: arrows made, for points
 var shrine: Shrine              # the orchard's shrine and its quest: the hunter's buffs
 var _kills := 0                 # kills counted so far (Blood Tithe heals on new ones)
 var _wrath_t := 0.0             # Heaven's Wrath: s until it can strike again
@@ -154,6 +155,7 @@ func _ready() -> void:
 		quests = Quests.new().setup(builder.quest, gates, dialogue, sfx)
 		add_child(quests)
 		workbench = Workbench.new().setup(builder.quest)
+		fletcher = Fletcher.new().setup(builder.quest)
 		shrine = Shrine.new().setup(builder.quest, gates, dialogue, sfx)
 		add_child(shrine)
 	horde.setup(slice.grid, slice.world.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
@@ -298,6 +300,15 @@ func _press_e() -> void:
 		return
 	if workbench and workbench.near(player.pos):
 		workbench.open = true
+		return
+	if fletcher and fletcher.near(player.pos):
+		var made := Fletcher.craft(player, combat.points)
+		if String(made.error) != "":
+			hud.popup(String(made.error), false, Color("#c96a4a"))
+			return
+		combat.points -= int(made.spent)
+		sfx.play("upgrade", player.pos)
+		hud.popup("+%d ARROWS" % int(made.made), false, Color("#ffd36b"))
 		return
 	var g := gates.near(player.pos)
 	if g.is_empty() or String(g.get("lock", "")) != "":
@@ -633,6 +644,10 @@ func _process(delta: float) -> void:
 		elif at_bench:
 			hud.prompt = "CLICK OR 1 - 5   UPGRADE      E   CLOSE" if workbench.open else "E   WORKBENCH"
 			hud.prompt_ok = true
+		elif fletcher and player.alive and fletcher.near(player.pos):
+			var full := player.ammo >= int(player.bow.quiver)
+			hud.prompt = "QUIVER FULL" if full else "E   CRAFT ARROWS   %d" % Fletcher.COST
+			hud.prompt_ok = not full and combat.points >= Fletcher.COST
 		elif not sq.is_empty():
 			hud.prompt = "E   %s" % sq.prompt + ("   %d" % int(sq.cost) if sq.has("cost") else "")
 			hud.prompt_ok = not sq.has("cost") or combat.points >= int(sq.cost)

@@ -639,6 +639,8 @@ func _dressing() -> void:
 				_bell(g, d)
 			"desk":
 				_desk(g, d)
+			"fletcher":
+				_fletcher(g, d)
 			"gibbet":
 				var p := Vector2(float(d.at[0]), float(d.at[1]))
 				circle(p.x + 2.8, p.y, 0.24, 5.6, "tree")
@@ -1125,6 +1127,33 @@ func _keeper_shed(g: String, d: Dictionary) -> void:
 	for k in 2:
 		round_piece("sack", id, r[0] + 0.5 + k * 0.55, r[3] - 0.6, 0.26, 0.55 - k * 0.1, "#8a7a5a")
 	quest.shed = { "rect": r, "door": VINES_DOOR, "vines": gr, "bench": bench, "cell": Vector3(bench[0] + 1.6, 0.85, bench[1] + 0.4) }
+
+
+## The fletcher's table at the camp (user, 2026-12-02: "a craft arrows option at camp"; Fletcher): shafts
+## laid out on it, fletched and headed, feathers, a glue pot, a knife; a bundle of raw shafts leant on it, a
+## stool.
+func _fletcher(g: String, d: Dictionary) -> void:
+	var r := _floats(d.rect)
+	box(r, 0.8, "prop", { "surface": "wood" })
+	piece("bench", g, r, 0.75, "#6b5236")
+	var top := 0.75
+	var x0: float = r[0]
+	var z0: float = r[1]
+	for k in 5:   # arrows laid side by side across the table, fletched at one end, headed at the other
+		var z := z0 + 0.18 + k * 0.1
+		obox(g, Vector3(x0 + 0.95, top + 0.012, z), Vector3(0.82, 0.016, 0.016), Vector3(0, 0.04 * (k - 2), 0), "#a07a4a")
+		obox(g, Vector3(x0 + 0.62, top + 0.02, z), Vector3(0.14, 0.03, 0.006), Vector3(0.785, 0, 0), "#c8402e" if k % 2 == 0 else "#e8e0d0")
+		obox(g, Vector3(x0 + 1.37, top + 0.014, z), Vector3(0.06, 0.02, 0.03), Vector3.ZERO, "#3a3b40")
+	round_piece("pot", g, x0 + 1.7, z0 + 0.3, 0.07, 0.1, "#4a3a2a")   # glue
+	pieces[-1].y0 = top
+	obox(g, Vector3(x0 + 1.65, top + 0.01, z0 + 0.6), Vector3(0.22, 0.015, 0.04), Vector3(0, 0.5, 0), "#8a8c92")   # a knife
+	for k in 4:   # loose feathers
+		obox(g, Vector3(x0 + 0.25 + k * 0.07, top + 0.005, z0 + 0.62 - k * 0.04), Vector3(0.1, 0.006, 0.025), Vector3(0, 0.6 * k, 0),
+			"#e8e0d0" if k % 2 == 0 else "#8a6a4a")
+	for k in 5:   # raw shafts leant against its end
+		obox(g, Vector3(r[2] + 0.08 + k * 0.025, 0.55, z0 + 0.25 + k * 0.06), Vector3(0.018, 1.1, 0.018), Vector3(0.05 * (k - 2), 0, -0.25), "#9a7448")
+	round_piece("stool", g, (r[0] + r[2]) / 2.0, r[3] + 0.55, 0.2, 0.42, "#6b5236")
+	quest.fletcher = { "rect": r, "at": Vector2((r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0) }
 
 
 ## A monk's writing desk against a wall (the chapel's vestry): his journal open on it (`line`: what E there

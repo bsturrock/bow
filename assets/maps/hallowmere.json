@@ -417,6 +417,7 @@
   "dressing": [
     {"kind": "campfire", "area": "S", "at": [2, 48], "r": 0.7},
     {"kind": "leanto", "area": "S", "rect": [8, 44, 13, 47]},
+    {"kind": "fletcher", "area": "S", "rect": [4.4, 44.4, 6.4, 45.2]},
     {"kind": "ruin", "area": "S", "name": "watch post", "rect": [-13, 45, -7, 51], "door": "s"},
     {"kind": "cottage", "area": "V", "rect": [-20, 9, -14, 14.5]},
     {"kind": "cottage", "area": "V", "rect": [-20, 16, -14, 21.5]},
