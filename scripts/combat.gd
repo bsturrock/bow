@@ -111,7 +111,7 @@ func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 
 func _arrow_zombie(a: Dictionary, z: Zombie, part: String, point: Vector3, normal: Vector3, dir: Vector3, power: float,
 		lodge: bool, kind: String) -> String:
-	z.hp -= float(a.dmg) * mult(part)
+	z.hp -= float(a.dmg) * (float(a.get("head", DMG_MULT.head)) if part == "head" else mult(part))
 	var pierce := int(a.get("pierce", 0)) > 0 and not lodge
 	if pierce:
 		a.pierce -= 1

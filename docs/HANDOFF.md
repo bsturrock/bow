@@ -42,12 +42,14 @@ wall (the anvil is scenery, to be dressed in a polish pass). Standing in the smi
 for the weapon in hand: its picture (a copy of the bow turning in a SubViewport of its own), its name
 ("Longbow") and level, coloured by the level (white at 1, green at 10, blue at 20, magenta at 30; gold is
 kept for the powers), the next upgrade's price against his points, and five stats, each with six ranks:
-damage (45 to 65, 90, 120, 160, 210, 280, front-loaded since 2026-12-02: the user needed four shots and
-more by wave 10 with upgrades; and waves 1-10 are "basically easy mode" (user: farming and opening up the map; `Horde.EASY`):
+each line its own way to kill faster (user, 2026-12-02: "if you aren't building damage all the way up
+you are wasting your time"): damage (45 to 70, 100, 140, 190, 260, 350, about +40% a rank; the user needed
+four shots and more by wave 10 with upgrades; and waves 1-10 are "basically easy mode" (user: farming and opening up the map; `Horde.EASY`):
 health 60 to 114, walkers and a few joggers, 7 to 16 up at once; sprinters and brutes from 11, hulks 15,
-health x1.13 a wave after), velocity (speed and impact together, so harder shoves and staggers too;
-impact passes limb-severing at rank 5 and pinning at 6), accuracy and shoot speed (each rank cuts by the
-same share, easing to the old bench's last tiers), quiver (+10 arrows, 50 to 110, wider pickup). Each rank
+health x1.13 a wave after), velocity (speed and impact together, so harder shoves and staggers too; arrows
+pierce one more body at ranks 2, 4 and 6; impact passes limb-severing at rank 5 and pinning at 6), accuracy
+(the spread, and headshots x2.6 to x4.6, the bow's `head`), shoot speed (0.9 s to 0.32), quiver (50 to 175
+arrows, wider pickup). Each rank
 is a weapon level, 30 in all. The price goes by the level, not the stat: 500, then 250 more each time (the
 last 7,750; 123,750 for all 30), so every route costs the same and only the order is a choice. The mouse
 shows while it's open: click a stat (or 1-5) to buy, E or Esc closes, walking off closes it; the bow

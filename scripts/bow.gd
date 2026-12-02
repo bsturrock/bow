@@ -8,16 +8,18 @@ extends RefCounted
 ## so a bow is level 0 to 30 (MAX_LEVEL); each rank sets its stats outright. The price goes by the bow's
 ## level, not the stat (COST_FIRST, then COST_STEP more each time), so every route to 30 costs the same
 ## and the choice is the order. Steady growth: the perks (powers) are the big spikes (user).
-##   Damage: 45 -> 65, 90, 120, 160, 210, 280 (x6.2), front-loaded (user, 2026-12-02: "bow upgrades are too
-##   weak", "up to wave 10 we shouldn't need to like 4 shot zombies, especially with damage upgrades"; it was
-##   x1.35 a rank from 60). Against Horde.wave_hp (easy to wave 10: 60 to 114): one rank kills in two torso
-##   shots to wave 10, three ranks in one; maxed, two to the torso at wave 20, one to a limb at wave 3. +15 a
-##   rank (45 -> 135) was too flat once (user).
-##   Velocity: speed and impact together; impact passes limb-severing (0.8) at rank 5, pinning (0.85) at 6.
-##   Accuracy and shoot speed: each rank cuts by about the same share (about 13% off the reload, 17% off
-##   the spread), easing toward a floor instead of running away; stronger since 2026-12-02 (user: too weak;
-##   and with aiming no longer settling the shot, the spread is all there is).
-##   Quiver: +10 arrows a rank, 50 -> 110, and a wider pickup.
+## Every line is meant to matter (user, 2026-12-02: "if you aren't building damage all the way up you are
+## wasting your time and even then it doesn't help that much"): each rank a step you feel, each line its own
+## way of killing faster.
+##   Damage: 45 -> 70, 100, 140, 190, 260, 350 (x7.8), about +40% a rank. Against Horde.wave_hp (easy to wave
+##   10: 60 to 114): one rank kills in two torso shots to wave 10, two in one to wave 7, three in one to 10;
+##   maxed, one to the torso at wave 15 and two at wave 20.
+##   Velocity: speed and impact together, and arrows punch through bodies: one more at ranks 2, 4 and 6 (a
+##   line of them, one arrow); impact passes limb-severing (0.8) at rank 5, pinning (0.85) at 6.
+##   Accuracy: the spread (17% off a rank, all there is now aiming doesn't settle it) and headshots hit
+##   harder, x2.6 -> x4.6 (a maxed damage bow's headshot one-shots to wave 30).
+##   Shoot speed: 0.9 s a shot -> 0.32 (x2.8 the shots).
+##   Quiver: 50 -> 175 arrows and a wider pickup.
 const NAME := "Longbow"         # what the workbench calls it (user)
 const MAX_RANK := 6
 const MAX_LEVEL := 30
@@ -25,31 +27,31 @@ const COST_FIRST := 500         # user: "500 to start", and more each time
 const COST_STEP := 250
 const STATS := {
 	"damage": { "name": "Damage", "ranks": [
-		{ "set": { "dmg": 65.0 } }, { "set": { "dmg": 90.0 } }, { "set": { "dmg": 120.0 } },
-		{ "set": { "dmg": 160.0 } }, { "set": { "dmg": 210.0 } }, { "set": { "dmg": 280.0 } },
+		{ "set": { "dmg": 70.0 } }, { "set": { "dmg": 100.0 } }, { "set": { "dmg": 140.0 } },
+		{ "set": { "dmg": 190.0 } }, { "set": { "dmg": 260.0 } }, { "set": { "dmg": 350.0 } },
 	] },
 	"velocity": { "name": "Velocity", "ranks": [
-		{ "set": { "speed": 66.0, "power": 0.61 } }, { "set": { "speed": 74.0, "power": 0.67 } },
-		{ "set": { "speed": 82.0, "power": 0.73 } }, { "set": { "speed": 90.0, "power": 0.79 } },
-		{ "set": { "speed": 100.0, "power": 0.85 }, "note": "takes limbs" },
-		{ "set": { "speed": 110.0, "power": 0.9 }, "note": "pins bodies" },
+		{ "set": { "speed": 66.0, "power": 0.61 } }, { "set": { "speed": 74.0, "power": 0.67, "pierce": 1 } },
+		{ "set": { "speed": 82.0, "power": 0.73, "pierce": 1 } }, { "set": { "speed": 90.0, "power": 0.79, "pierce": 2 } },
+		{ "set": { "speed": 100.0, "power": 0.85, "pierce": 2 }, "note": "takes limbs" },
+		{ "set": { "speed": 110.0, "power": 0.9, "pierce": 3 }, "note": "pins bodies" },
 	] },
 	"accuracy": { "name": "Accuracy", "ranks": [
-		{ "set": { "hipSpread": 0.058, "aimSpread": 0.0114, "aimTime": 0.89 } },
-		{ "set": { "hipSpread": 0.048, "aimSpread": 0.0092, "aimTime": 0.79 } },
-		{ "set": { "hipSpread": 0.04, "aimSpread": 0.0075, "aimTime": 0.71 } },
-		{ "set": { "hipSpread": 0.033, "aimSpread": 0.0061, "aimTime": 0.63 } },
-		{ "set": { "hipSpread": 0.027, "aimSpread": 0.0049, "aimTime": 0.56 } },
-		{ "set": { "hipSpread": 0.022, "aimSpread": 0.004, "aimTime": 0.5 } },
+		{ "set": { "hipSpread": 0.058, "head": 2.9, "aimTime": 0.89 } },
+		{ "set": { "hipSpread": 0.048, "head": 3.2, "aimTime": 0.79 } },
+		{ "set": { "hipSpread": 0.04, "head": 3.5, "aimTime": 0.71 } },
+		{ "set": { "hipSpread": 0.033, "head": 3.8, "aimTime": 0.63 } },
+		{ "set": { "hipSpread": 0.027, "head": 4.2, "aimTime": 0.56 } },
+		{ "set": { "hipSpread": 0.022, "head": 4.6, "aimTime": 0.5 } },
 	] },
 	"quiver": { "name": "Quiver", "ranks": [
-		{ "set": { "quiver": 60, "pickup": 1.9 } }, { "set": { "quiver": 70, "pickup": 2.1 } },
-		{ "set": { "quiver": 80, "pickup": 2.35 } }, { "set": { "quiver": 90, "pickup": 2.6 } },
-		{ "set": { "quiver": 100, "pickup": 2.9 } }, { "set": { "quiver": 110, "pickup": 3.2 } },
+		{ "set": { "quiver": 65, "pickup": 1.9 } }, { "set": { "quiver": 80, "pickup": 2.1 } },
+		{ "set": { "quiver": 100, "pickup": 2.35 } }, { "set": { "quiver": 120, "pickup": 2.6 } },
+		{ "set": { "quiver": 145, "pickup": 2.9 } }, { "set": { "quiver": 175, "pickup": 3.2 } },
 	] },
 	"speed": { "name": "Shoot speed", "ranks": [
-		{ "set": { "cooldown": 0.78 } }, { "set": { "cooldown": 0.68 } }, { "set": { "cooldown": 0.6 } },
-		{ "set": { "cooldown": 0.53 } }, { "set": { "cooldown": 0.47 } }, { "set": { "cooldown": 0.42 } },
+		{ "set": { "cooldown": 0.75 } }, { "set": { "cooldown": 0.63 } }, { "set": { "cooldown": 0.53 } },
+		{ "set": { "cooldown": 0.45 } }, { "set": { "cooldown": 0.38 } }, { "set": { "cooldown": 0.32 } },
 	] },
 }
 
@@ -74,13 +76,13 @@ const PERKS := {
 
 static func create() -> Dictionary:
 	return {
-		"dmg": 45.0,        # damage per body hit (head x2.6, limbs x0.55)
+		"dmg": 45.0,        # damage per body hit (limbs x0.55)
+		"head": 2.6,        # a headshot's damage, x dmg (Accuracy raises it)
 		"speed": 58.0,      # arrow launch speed, m/s
 		"power": 0.55,      # impact 0-1: knockback and gore (head pops >0.5, limb sever >0.8, pinning >0.85)
 		"cooldown": 0.9,    # seconds between shots
 		"aimTime": 1.0,     # seconds to settle into a full aim
 		"hipSpread": 0.07,  # max cone half-angle (rad) from the hip
-		"aimSpread": 0.014, # ...and fully aimed
 		"hipRange": 11.0,   # m before an arrow runs out of steam and dives
 		"aimRange": 20.0,
 		"hipDraw": 0.72,    # fraction of launch speed from a hip shot
@@ -172,8 +174,13 @@ static func rank_desc(b: Dictionary, key: String) -> String:
 			d = "%d -> %d" % [roundi(float(b.dmg)), roundi(float(s.dmg))]
 		"velocity":
 			d = "%d -> %d m/s" % [roundi(float(b.speed)), roundi(float(s.speed))]   # impact rises with it (user: "implied")
+			var k := rank_of(b, key)
+			var was := 0 if k == 0 else int(STATS[key].ranks[k - 1].set.get("pierce", 0))
+			if int(s.get("pierce", 0)) > was:
+				d += ", pierces %d more" % (int(s.get("pierce", 0)) - was)
 		"accuracy":
-			d = "spread %.1f -> %.1f deg" % [rad_to_deg(float(b.hipSpread)), rad_to_deg(float(s.hipSpread))]
+			d = "spread %.1f -> %.1f deg, headshots x%.1f -> x%.1f" % [rad_to_deg(float(b.hipSpread)),
+				rad_to_deg(float(s.hipSpread)), float(b.head), float(s.head)]
 		"quiver":
 			d = "%d -> %d arrows" % [int(b.quiver), int(s.quiver)]
 		"speed":

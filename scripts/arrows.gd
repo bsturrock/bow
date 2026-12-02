@@ -123,7 +123,8 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 	add_child(trail)
 	var a := {
 		"node": _new_arrow_node(), "trail": trail, "pos": origin, "vel": dir.normalized() * float(shot.speed),
-		"power": float(shot.power), "dmg": float(shot.get("dmg", 0.0)), "range": float(shot.get("range", INF)),
+		"power": float(shot.power), "dmg": float(shot.get("dmg", 0.0)), "head": float(shot.get("head", Combat.DMG_MULT.head)),
+		"range": float(shot.get("range", INF)),
 		"pierce": int(shot.get("pierce", 0)), "ignore": [], "age": 0.0, "travel": 0.0, "bounces": 0, "recoverable": recoverable,
 		"v0": float(shot.speed), "since": 0.0,
 		"explosive": bool(shot.get("explosive", false)),

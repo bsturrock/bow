@@ -227,6 +227,7 @@ func _fire() -> Dictionary:
 		"speed": float(bow.speed) * draw_k,
 		"power": float(bow.power),
 		"dmg": float(bow.dmg),
+		"head": float(bow.head),
 		"range": shot_range,
 		"pierce": int(bow.pierce),
 		"shots": int(bow.get("shots", 1)),   # a fan of them (SPLINTERSHOT), for one arrow
