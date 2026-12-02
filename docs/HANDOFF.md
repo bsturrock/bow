@@ -114,15 +114,16 @@ anvil, where the bow gets upgraded, is in the smithy, which stands closed in the
 (where the open shed was): stone, 12 x 8.5 m inside, built like a map building (walls, frames, windows,
 flagstones, roof) but standing in the village area, with a lamp inside. Its double doors (2.6 m, no
 bottleneck) are in the east wall, which the camera sees; they're a gate of their own (`SMITHY_DOOR` 101, a
-`lock`, no cost or label, can't be bought). E at them: a rattle (`door_locked`) and "Locked. Bloody
+`lock`, no cost or label, can't be bought). E at them: the door tried (`door_try_locked`) and "Locked. Bloody
 typical. Must be a key about somewhere." The smith's cart lies on its back in the square's north-west (a
 new turned-box piece, `obox`, for it and his skeleton pinned under it, dressed as the smith (user): a torn
 leather apron, linen rags, a boot out past the cart, his hammer just past his reach, tongs): E there, the key's clink
-(`key_pickup`) and "What's this, then? An old iron key. About time." Back at the doors, E: the lock turns
-and they creak open (`door_unlock`, the door drops like the paid ones) and "There we are. Let's see what the
-old smith left behind." Each line waits for its sound effect to finish, and a second at least (user):
-about 3.5 s after the rattle, 1 s after the key, 6 s after the unlock; and only the first time (tried
-again, the doors just rattle). E prompts only right up against a thing (1 m; paid gates 1.2 m, was 2.4:
+(`key_pickup`) and "What's this, then? An old iron key. About time." Back at the doors, E: the key turns
+(`key_unlock`), and when it's done the doors creak open (`door_open`; the door drops like the paid ones)
+and "There we are. Let's see what the old smith left behind." The four door and key sounds are the
+user's, kept apart for reuse on other doors. Each line waits for its sound effect to finish, and a second
+at least (user): 1 s after the door's tried, 1.1 s after the key, 1.8 s after the doors open; and only the
+first time (tried again, the doors just make their sound). E prompts only right up against a thing (1 m; paid gates 1.2 m, was 2.4:
 user, no hand-holding). Over the doors hangs the smithy's sign: a board on an iron bracket, an anvil with
 a hammer and tongs crossed over it (it drops with the wall). Inside: the forge and its hood, the anvil on a stump, a quench barrel, a bench of
 tools. The anvil is scenery for now; its upgrade menu (the bench lines, for points) is next. The rest of the

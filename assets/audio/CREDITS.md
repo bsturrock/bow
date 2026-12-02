@@ -58,9 +58,9 @@ user's tracks (2026-12-01). Played by `scripts/music.gd` one after the other, cr
 
 ## Smithy quest
 
-ElevenLabs (`eleven_text_to_sound_v3`), names approved by the user; one take of four kept each, by level (the
-others are on the flow "Bowhunter smithy quest lines"), trimmed and peak-normalised by tools/sfx/tidy_takes.gd:
-- `sfx/doors/locked_01.wav`: a heavy wooden door's iron latch rattled hard, locked (cut to 3.5 s).
-- `sfx/pickups/key_01.wav`: an old iron key pulled from under wooden debris, a scrape and a metallic clink.
-- `sfx/doors/unlock_01.wav`: an iron key turning in a rusty lock, the bolt clunking back, the door creaking
-  open (cut to 6 s).
+The user's ElevenLabs takes (2026-12-02, replacing the first generated ones), trimmed and peak-normalised by
+tools/sfx/tidy_takes.gd; kept apart so other doors can use them:
+- `sfx/doors/try_locked_01.wav`: someone trying a locked door ("Someone attempting t…" take 3).
+- `sfx/pickups/key_01.wav`: a key picked up ("A short, satisfying…" take 4).
+- `sfx/doors/key_unlock_01.wav`: an antique iron key turned in its lock ("An antique iron key…" take 4).
+- `sfx/doors/open_01.wav`: an old wooden door creaking open ("An old wooden cottag…" take 3).

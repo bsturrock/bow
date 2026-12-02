@@ -158,7 +158,7 @@ func test_its_lines_and_sounds_load() -> String:
 	for id: String in Quests.LINES.values():
 		if not Dialogue.LINES.has(id) or not ResourceLoader.exists(Dialogue.DIR + String(Dialogue.LINES[id].file) + ".wav"):
 			return "line %s" % id
-	for cue: String in ["door_locked", "key_pickup", "door_unlock"]:
+	for cue: String in ["door_try_locked", "key_pickup", "key_unlock", "door_open"]:
 		if not Sfx.CUES.has(cue):
 			return "cue %s" % cue
 		for f: String in Sfx.CUES[cue].files:

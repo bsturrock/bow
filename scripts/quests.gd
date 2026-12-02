@@ -3,7 +3,7 @@ extends Node
 ## The village's first quest (user, 2026-12-02): unlocking the smithy, where the anvil is. Its doors are
 ## locked: trying them rattles the latch and the Ranger says so. The key is with the smith, pinned under
 ## his cart, overturned in the square: searching it, the key clinks and he says what he's found. Back at
-## the doors with it, the lock turns, they open, and he goes in. Each line waits for its sound effect to
+## the doors with it, the key turns, and as it finishes the doors creak open. Each line waits for its sound effect to
 ## finish, and at least SAY_GAP (user: the line after the sound, "at least a second"), and each is said
 ## once: the doors tried again only rattle (user: lines "only the first time"). Game asks near()
 ## what E does where the hunter stands, and calls its `use`.
@@ -25,6 +25,7 @@ var _rattle_t := 0.0
 var said := {}                  # lines already said (or waiting to be): each only once
 var say_id := ""                # the line waiting for its sound effect to end
 var _say_t := 0.0
+var _then: Array = []           # [s to go, Callable]: what happens when a sound before it ends
 
 
 ## `quest` as MapBuilder.quest has it; Gates already set up with the builder's gates.
@@ -42,6 +43,12 @@ func setup(quest: Dictionary, gates_: Gates, dialogue_: Dialogue, sfx_: Sfx) -> 
 
 func _process(dt: float) -> void:
 	_rattle_t = maxf(0.0, _rattle_t - dt)
+	for i in range(_then.size() - 1, -1, -1):
+		_then[i][0] -= dt
+		if _then[i][0] <= 0.0:
+			var f: Callable = _then[i][1]
+			_then.remove_at(i)
+			f.call()
 	if say_id != "":
 		_say_t -= dt
 		if _say_t <= 0.0:
@@ -54,7 +61,7 @@ func _process(dt: float) -> void:
 func near(pos: Vector3) -> Dictionary:
 	if not cart.is_empty() and not has_key and _to_rect(cart.rect, pos) < CART_REACH:
 		return { "prompt": "SEARCH THE CART", "use": search_cart }
-	if not door.is_empty() and not door.open and is_same(gates.near(pos), door):
+	if not door.is_empty() and not opened and is_same(gates.near(pos), door):
 		return { "prompt": "UNLOCK THE SMITHY" if has_key else "TRY THE SMITHY DOOR", "use": use_door }
 	return {}
 
@@ -68,21 +75,23 @@ func search_cart() -> void:
 	events.append({ "kind": "key" })
 
 
-## The smithy's doors: locked (a rattle and a line), or with the key, the lock turns and they open.
+## The smithy's doors: locked (tried, and a line), or with the key: it turns in the lock, and when it's
+## done the doors creak open, and then the line.
 func use_door() -> void:
-	if door.is_empty() or door.open:
+	if door.is_empty() or door.open or opened:
 		return
 	var at := _door_at()
 	if has_key:
 		opened = true
-		gates.open(door)
-		_then_say(_sound("door_unlock", at), LINES.opened)
+		_when(_sound("key_unlock", at), func() -> void:
+			gates.open(door)
+			_then_say(_sound("door_open", at), LINES.opened))
 		events.append({ "kind": "opened" })
 		return
 	if _rattle_t > 0.0:
 		return
 	_rattle_t = RATTLE_EVERY
-	_then_say(_sound("door_locked", at), LINES.locked)
+	_then_say(_sound("door_try_locked", at), LINES.locked)
 	events.append({ "kind": "locked" })
 
 
@@ -95,6 +104,14 @@ func _door_at() -> Vector3:
 func _sound(cue: String, at: Vector3) -> float:
 	var p: AudioStreamPlayer3D = sfx.play(cue, at) if sfx else null
 	return p.stream.get_length() if p and p.stream else 0.0
+
+
+## Do `f` once a sound `after` s long is over (now, if there's none).
+func _when(after: float, f: Callable) -> void:
+	if after <= 0.0:
+		f.call()
+	else:
+		_then.append([after, f])
 
 
 ## Say line `id` once a sound `after` s long is over, and SAY_GAP at least from now; never twice.

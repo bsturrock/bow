@@ -871,8 +871,10 @@ func _smithy_demo(dir: String) -> void:
 	go.call(Vector3(at.x + 1.2, 0, at.y), Vector3(-3, 0, 0))
 	await _secs(0.5)
 	quests.near(player.pos).use.call()
+	while not quests.door.open:   # the key turns first
+		await get_tree().process_frame
 	print("the opened line in %.2f s" % quests._say_t)
-	await _secs(1.5)
+	await _secs(1.0)
 	await _shot(out, "s_unlocked")
 	go.call(Vector3(at.x - 3.0, 0, at.y + 1.5), Vector3(-3, 0, -1))
 	await _secs(1.5)
