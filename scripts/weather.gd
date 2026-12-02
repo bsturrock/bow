@@ -163,9 +163,11 @@ const INDOOR_RAIN := 0.2        # inside, the rain shown thins to this (the stre
 const DIR := "res://assets/audio/weather/"
 const BUS := "Rain"
 # the rain under each state, and its gain: the takes come in at -44 (the user's drizzle), -49.5 (steady
-# rain) and -25 (the user's heavy rain) dB RMS; these bring them to about -42, -36 and -30
-const BEDS := { "drizzle": ["drizzle", 2.0], "rain": ["rain", 13.5], "storm": ["heavy_rain", -5.0] }
-const WIND := ["wind", -11.0]   # the user's wind (-21 dB RMS) at full gust: about -32
+# rain) and -25 (the user's heavy rain) dB RMS; these bring them to about -48, -42 and -36. 6 dB down
+# after a playtest: arrows into zombies were lost under the rain (user: "effect > ambiance", "just lower
+# the rain across the board"); the wind with it, the thunder as it was
+const BEDS := { "drizzle": ["drizzle", -4.0], "rain": ["rain", 7.5], "storm": ["heavy_rain", -11.0] }
+const WIND := ["wind", -17.0]   # the user's wind (-21 dB RMS) at full gust: about -38
 const SLANT := 0.35             # how far a full gust slants the rain
 const GUSTS := Vector2(0.55, 1.0)         # the wind breathes between these, a new aim every 1.5-4 s
 # lightning: a strike is a flash and its thunder (the user's takes, four a kind, each at -26 dB RMS)
