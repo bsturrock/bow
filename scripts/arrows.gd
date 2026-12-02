@@ -37,7 +37,7 @@ var arrow_mat: Material
 var trail_mesh: ArrayMesh
 var trail_mat: Material
 var _trail_mats := {}           # perk colour -> trail material
-var flying: Array = []          # { node, trail, pos, vel, power, dmg, range, pierce, ignore, age, travel, bounces, recoverable }
+var flying: Array = []          # { node, trail, pos, vel, v0, power, dmg, range, pierce, ignore, age, travel, since, bounces, recoverable }
 var stuck: Array = []           # { node, at, recoverable, live, riding? (in a body part), pin? { ragdoll, id } }
 var collecting: Array = []      # { node, t, from }
 var wobbles: Array = []         # { node, q, t }
@@ -125,6 +125,7 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 		"node": _new_arrow_node(), "trail": trail, "pos": origin, "vel": dir.normalized() * float(shot.speed),
 		"power": float(shot.power), "dmg": float(shot.get("dmg", 0.0)), "range": float(shot.get("range", INF)),
 		"pierce": int(shot.get("pierce", 0)), "ignore": [], "age": 0.0, "travel": 0.0, "bounces": 0, "recoverable": recoverable,
+		"v0": float(shot.speed), "since": 0.0,
 		"explosive": bool(shot.get("explosive", false)),
 		"burn": bool(shot.get("burn", false)), "chill": bool(shot.get("chill", false)), "shock": bool(shot.get("shock", false)),
 	}
@@ -161,6 +162,15 @@ func _trail_for(color: String) -> Material:
 	return _trail_mats[color]
 
 
+## How long an arrow's streak is: up to 1.5 + 4 power² m at its launch speed, shrinking with the square of
+## what speed it has left, and never longer than it has flown since launch or its last bounce (user: arrows
+## off stone "become very long and look unrealistic": the streak used to keep its full length, flipped the
+## new way, behind an arrow going a third as fast).
+static func trail_len(a: Dictionary) -> float:
+	var k := minf(1.0, (a.vel as Vector3).length() / maxf(1.0, float(a.v0)))
+	return (1.5 + 4.0 * a.power * a.power) * k * k
+
+
 func _orient(a: Dictionary) -> void:
 	var dir: Vector3 = a.vel.normalized()
 	var q := Quaternion(Vector3.BACK, dir)
@@ -170,7 +180,7 @@ func _orient(a: Dictionary) -> void:
 	var trail: Node3D = a.trail
 	trail.position = a.pos - dir * 0.85
 	trail.quaternion = q
-	trail.scale = Vector3(1, 1, maxf(0.01, minf(a.travel, 1.5 + 4.0 * a.power * a.power)))
+	trail.scale = Vector3(1, 1, maxf(0.01, minf(a.since, trail_len(a))))
 
 
 ## Advance arrows in flight. Returns what landed this frame:
@@ -220,6 +230,7 @@ func update(dt: float, grid: WorldGrid) -> Array:
 		if best.is_empty():
 			a.pos = nxt
 			a.travel += len
+			a.since += len
 			_orient(a)
 			continue
 
@@ -251,6 +262,7 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			v.y += 2.0
 			a.vel = v
 			a.pos = best.point + n * 0.05
+			a.since = 0.0   # its streak starts again the new way
 			events.append({ "kind": "bounce", "surface": "stone", "point": best.point, "on": "world" })
 			if a.bounces > 2:
 				_kill(i, true)

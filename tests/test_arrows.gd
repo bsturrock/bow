@@ -90,6 +90,22 @@ func test_stone_bounces() -> String:
 		res = "events %s" % [ev]
 	elif a.flying.size() != 1 or a.flying[0].vel.z >= 0.0:
 		res = "not bouncing back"
+	elif (a.flying[0].trail as Node3D).scale.z > 0.4:
+		res = "a %.2f m streak behind a bounced arrow" % (a.flying[0].trail as Node3D).scale.z
+	_done(a)
+	return res
+
+
+## In full flight the streak behind an arrow is its full length; it shrinks as the arrow slows.
+func test_streak_follows_speed() -> String:
+	var a := _arrows()
+	a.fire(Vector3(0, 1.2, 0), Vector3(0, 0, 1), { "speed": 40.0, "power": 0.5, "range": 20.0 })
+	_fly(a, null, 0.15)
+	var full := (a.flying[0].trail as Node3D).scale.z
+	var res := "" if full > 2.0 else "a %.2f m streak in full flight" % full
+	_fly(a, null, 1.2)   # past its range: bleeding speed
+	if res == "" and not a.flying.is_empty() and (a.flying[0].trail as Node3D).scale.z > full * 0.6:
+		res = "streak %.2f m on a slowing arrow (%.1f m/s)" % [(a.flying[0].trail as Node3D).scale.z, a.flying[0].vel.length()]
 	_done(a)
 	return res
 
