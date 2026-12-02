@@ -1,7 +1,7 @@
 class_name Workbench
 extends RefCounted
-## The workbench against the smithy's back wall (user, 2026-12-02; the anvil is scenery): standing in the
-## smithy, E at it opens its panel for the weapon in hand; 1-5 buy a rank of one of its stats (Bow.STATS,
+## The workbench: the forge against the smithy's back wall (user, 2026-12-02, pointing it out in a
+## screenshot; the anvil and the bench of tools are scenery): standing in the smithy, E at it opens its panel for the weapon in hand; 1-5 buy a rank of one of its stats (Bow.STATS,
 ## in ORDER) at the bow's price (Bow.cost); E or Esc closes it, and it closes if he walks off. The game
 ## doesn't pause (user): mid-wave, shopping is a risk. Only the bow so far; the machete's come later.
 

@@ -28,7 +28,7 @@ var gates: Array = []           # the layout's gate + { collider, rect }
 var pieces: Array = []          # { kind, group, rect | at + r, y0, h, color }
 var homes := {}                 # area -> Vector2: a clear spot inside it
 var carve: Array = []           # rects cut out of the water (the jetty)
-var quest := {}                 # where the first quest's things are: { smithy: { door, rect, anvil }, cart: { at, rect } }
+var quest := {}                 # where the first quest's things are: { smithy: { door, rect, anvil, bench, bench_out, bench_front }, cart: { at, rect } }
 var _late_lights: Array = []    # lights inside dressing (the smithy's), added after the lantern posts
 var _late_gates: Array = []     # doors in the dressing (the smithy's), after the layout's gates
 var rng := RandomNumberGenerator.new()
@@ -714,8 +714,8 @@ func _shed(id: String, g: String, d: Dictionary) -> void:
 ## the village, its walls, door frame, windows, flagstones and roof made as a MapLayout building's are,
 ## wide double doors (`door_w`, 2.6 m: no cramped bottleneck) in the `door` side, which the camera should
 ## see (east or south). The door is a gate of its own, locked and costing nothing (Quests opens it with the
-## key). Inside: the forge and its hood on the far wall, the anvil on a stump in the middle, a quench
-## barrel and a bench of tools; a lamp so it isn't black at night.
+## key). Inside: the forge and its hood on the far wall (the workbench), the anvil on a stump in the
+## middle, a quench barrel and a bench of tools; a lamp so it isn't black at night.
 func _smithy(g: String, d: Dictionary) -> void:
 	var id := "smithy"
 	var r := _floats(d.rect)   # x0, z0, x1, z1
@@ -782,7 +782,7 @@ func _smithy(g: String, d: Dictionary) -> void:
 	obox(id, Vector3(ax + 0.52, 0.8, fz), Vector3(0.32, 0.12, 0.15), Vector3.ZERO, iron)
 	obox(id, Vector3(ax - 0.1, 0.9, fz + 0.04), Vector3(0.42, 0.04, 0.04), Vector3(0, 0.5, 0), "#6b5236")
 	obox(id, Vector3(ax + 0.08, 0.92, fz - 0.06), Vector3(0.09, 0.08, 0.17), Vector3(0, 0.5, 0), "#2e2f33")
-	# a quench barrel by the forge, and the workbench (Workbench: where the bow's upgraded) against the north wall
+	# a quench barrel by the forge, and a bench of tools against the north wall (scenery)
 	circle(hx + 0.6, r[3] - 0.9, 0.45, 0.85, "prop", { "surface": "wood" })
 	round_piece("barrel", id, hx + 0.6, r[3] - 0.9, 0.42, 0.85, "#4a3826")
 	var bench := [r[0] + w * 0.35, r[1] + 0.2, r[0] + w * 0.7, r[1] + 0.95]
@@ -794,7 +794,13 @@ func _smithy(g: String, d: Dictionary) -> void:
 	_smithy_sign(id, side, at, wh)
 	_late_lights.append({ "type": "point", "pos": [ax, wh - 0.6, fz], "color": "ffcf9a", "intensity": 4.0, "distance": 11.0,
 		"decay": 1.3, "area": id })
-	quest.smithy = { "door": SMITHY_DOOR, "rect": r, "anvil": Vector2(ax, fz), "bench": bench }   # the workbench: Workbench
+	# the workbench (Workbench: where the bow's upgraded) is the forge (user, 2026-12-02, a screenshot of it:
+	# "was thinking this would be the workbench"); `bench_out` points from it into the room, `bench_front`
+	# is where he stands to use it
+	var out := Vector2(1, 0) if side == "e" else Vector2(-1, 0)
+	var front: Vector2 = Vector2((hearth[0] + hearth[2]) / 2.0, fz) + out * ((hearth[2] - hearth[0]) / 2.0 + 0.6)
+	quest.smithy = { "door": SMITHY_DOOR, "rect": r, "anvil": Vector2(ax, fz), "bench": hearth, "bench_out": out,
+		"bench_front": front }
 
 
 ## The smithy's sign (user: an overhang sign "that makes it clear it's a smithy"): an iron bracket out from

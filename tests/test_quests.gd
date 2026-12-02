@@ -206,15 +206,30 @@ func test_the_smithy_has_windows_out_back() -> String:
 ## The workbench is used from inside the smithy, right up to it; not through the wall from outside.
 func test_the_workbench_is_used_from_inside() -> String:
 	var wb := Workbench.new().setup(b.quest)
-	var r: Array = b.quest.smithy.bench
-	var mid := (float(r[0]) + float(r[2])) / 2.0
-	if not wb.near(Vector3(mid, 0, float(r[3]) + 0.6)):
+	var front: Vector2 = b.quest.smithy.bench_front
+	var out: Vector2 = b.quest.smithy.bench_out
+	var at := func(p: Vector2) -> Vector3: return Vector3(p.x, 0, p.y)
+	if not wb.near(at.call(front)):
 		return "not at the bench from in front of it"
-	if wb.near(Vector3(mid, 0, float(r[3]) + 2.5)):
+	if wb.near(at.call(front + out * 1.9)):
 		return "at the bench from 2.5 m"
-	if wb.near(Vector3(mid, 0, float(b.quest.smithy.rect[1]) - 0.5)):
+	# out the back, 0.5 m past the wall the forge stands against
+	var r: Array = b.quest.smithy.rect
+	var behind := Vector2(float(r[0]) - 0.5 if out.x > 0.0 else float(r[2]) + 0.5, front.y)
+	if wb.near(at.call(behind)):
 		return "at the bench through the wall"
 	return ""
+
+
+## The workbench is the forge (user, 2026-12-02): the thing across from the door with the coals on it.
+func test_the_workbench_is_the_forge() -> String:
+	var r: Array = b.quest.smithy.rect
+	var bench: Array = b.quest.smithy.bench
+	var front: Vector2 = b.quest.smithy.bench_front
+	# against the back wall (the door is east), and he stands on the room side of it
+	if absf(float(bench[0]) - float(r[0])) > 0.3:
+		return "the bench isn't against the back wall: %s in %s" % [bench, r]
+	return "" if front.x > float(bench[2]) else "he'd stand behind it: %s" % front
 
 
 ## Buying a rank needs the points, costs the bow's price, and stops at six.

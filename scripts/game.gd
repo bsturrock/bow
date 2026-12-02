@@ -1044,8 +1044,9 @@ func _smithy_demo(dir: String) -> void:
 	await _secs(1.5)
 	await _shot(out, "s_inside_day")
 	# the workbench: up to it, its panel, two upgrades bought
-	var bench: Array = builder.quest.smithy.bench
-	go.call(Vector3((float(bench[0]) + float(bench[2])) / 2.0, 0, float(bench[3]) + 0.6), Vector3(0, 0, -3))
+	var front: Vector2 = builder.quest.smithy.bench_front
+	var facing: Vector2 = builder.quest.smithy.bench_out
+	go.call(Vector3(front.x, 0, front.y), Vector3(-facing.x, 0, -facing.y) * 3.0)
 	combat.points = 3000
 	await _secs(0.8)
 	await _shot(out, "s_bench_prompt")
