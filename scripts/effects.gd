@@ -72,12 +72,13 @@ func _init() -> void:
 
 
 # ------------------------------------------------------------------ arrow hooks
-## Before damage: statuses go on first, so a killing blow burns or shatters the body.
+## Before damage: statuses go on first, so a killing blow burns or shatters the body. Catching fire is
+## heard in the arrow's hit (Sfx lays the element over it); freezing solid is its own moment.
 func pre_hit(a: Dictionary, z: Zombie) -> void:
 	if not z.alive:
 		return
 	if a.get("burn", false):
-		ignite(z, float(a.dmg))
+		ignite(z, float(a.dmg), true)
 	if a.get("chill", false):
 		chill_hit(z, 1)
 
@@ -88,22 +89,22 @@ func post_hit(a: Dictionary, z: Zombie, point: Vector3) -> void:
 		return
 	if z.alive:
 		stun(z, STUN_T)
-	chain(point, z, a, float(a.dmg), 4, 6.0)
+	chain(point, z, a, float(a.dmg), 4, 6.0, false)   # the hit's own zap covers it
 
 
 ## An arrow stuck (Arrows.on_land): in the world it leaves fire or frost, or a spark arcs off it.
-## Explosive ones are Bombs' (their perks go off with the blast).
+## Explosive ones are Bombs' (their perks go off with the blast). The arrow's hit carries the sound.
 func on_land(rec: Dictionary, a: Dictionary, surface: String) -> void:
 	if a.get("explosive", false) or surface == "flesh":
 		return
 	var p: Vector3 = rec.at
 	var dmg := float(a.get("dmg", 45.0))
 	if a.get("burn", false):
-		patch(p.x, p.z, 1.3, 4.0, "fire", dmg)
+		patch(p.x, p.z, 1.3, 4.0, "fire", dmg, true)
 	if a.get("chill", false):
 		patch(p.x, p.z, 1.5, 4.0, "frost", dmg)
 	if a.get("shock", false):
-		chain(p, null, a, dmg, 1, 3.5)
+		chain(p, null, a, dmg, 1, 3.5, false)
 
 
 ## A zombie died (any cause): a burning one keeps burning on the ground, a chilled one shatters.
@@ -119,12 +120,13 @@ func on_kill(z: Zombie, rd: Ragdoll, dir: Vector3) -> void:
 	z.shock = 0.0
 
 
-## An explosive arrow's other perks, for each zombie the blast reaches (before its damage).
+## An explosive arrow's other perks, for each zombie the blast reaches (before its damage). Quietly:
+## after_blast makes one sound for the lot.
 func blast_hit(z: Zombie, perks: Dictionary, dmg: float) -> void:
 	if perks.get("burn", false):
-		ignite(z, dmg)
+		ignite(z, dmg, true)
 	if perks.get("chill", false):
-		chill_hit(z, FREEZE_AT)
+		chill_hit(z, FREEZE_AT, true)
 
 
 ## ...and once it's gone off: lightning out of it, fire or frost where it was.
@@ -135,15 +137,17 @@ func after_blast(at: Vector3, perks: Dictionary, dmg: float, reach: float) -> vo
 		patch(at.x, at.z, 2.6, 5.0, "fire", dmg)
 	if perks.get("chill", false):
 		patch(at.x, at.z, 3.0, 5.0, "frost", dmg)
+		if combat:
+			combat._sound("freeze", at)
 		if fx:
 			fx.burst(at, 60, { "speed": 8.0, "up": 1.0, "colors": "ice", "size": [0.05, 0.14], "life": [0.4, 1.0], "drag": 2.5 })
 
 
 # ------------------------------------------------------------------ statuses
-func ignite(z: Zombie, dmg: float) -> void:
+func ignite(z: Zombie, dmg: float, quiet := false) -> void:
 	if not z.alive:
 		return
-	if z.burn <= 0.0 and combat:
+	if z.burn <= 0.0 and combat and not quiet:
 		combat._sound("ignite", z.pos)
 	z.burn = BURN_T
 	z.burn_dps = maxf(z.burn_dps, 10.0 + 0.28 * dmg)
@@ -155,7 +159,7 @@ func ignite(z: Zombie, dmg: float) -> void:
 		uncrust(z)
 
 
-func chill_hit(z: Zombie, n: int) -> void:
+func chill_hit(z: Zombie, n: int, quiet := false) -> void:
 	if not z.alive:
 		return
 	z.burn = 0.0
@@ -164,7 +168,7 @@ func chill_hit(z: Zombie, n: int) -> void:
 	if z.chill_stacks >= FREEZE_AT and z.frozen <= 0.0:
 		z.frozen = FREEZE_T
 		z.chill_stacks = 0
-		if combat:
+		if combat and not quiet:
 			combat._sound("freeze", z.pos)
 		encase(z)
 	crust(z, 18 if z.frozen > 0.0 else 7)
@@ -247,7 +251,7 @@ func shatter(rd: Ragdoll, dir: Vector3, frozen: bool) -> void:
 # ------------------------------------------------------------------ lightning
 ## Arc from `from` through up to `hops` zombies, each within `reach` of the last and in sight of it.
 ## `first` (the one the arrow hit) is skipped. Returns how many it reached.
-func chain(from: Vector3, first: Zombie, perks: Dictionary, dmg: float, hops: int, reach: float) -> int:
+func chain(from: Vector3, first: Zombie, perks: Dictionary, dmg: float, hops: int, reach: float, sound := true) -> int:
 	var hit: Array = [first] if first else []
 	var last := from
 	var n := 0
@@ -284,7 +288,7 @@ func chain(from: Vector3, first: Zombie, perks: Dictionary, dmg: float, hops: in
 		last = to
 		n += 1
 	if n > 0 or first:
-		if combat:
+		if combat and sound:
 			combat._sound("zap", from)
 		if fx:
 			fx.flash(from, Color("#7fb8ff"), 9.0, 0.2)
@@ -360,7 +364,7 @@ func _draw_bolts() -> void:
 # ------------------------------------------------------------------ on the ground
 ## Fire or frost on the ground for `t` s; overlapping ones of a kind merge (a fan of arrows would
 ## otherwise stack dozens).
-func patch(x: float, z: float, r: float, t: float, kind: String, dmg: float) -> void:
+func patch(x: float, z: float, r: float, t: float, kind: String, dmg: float, quiet := false) -> void:
 	for p: Dictionary in patches:
 		if p.kind == kind and Vector2(p.x - x, p.z - z).length() < maxf(p.r, r) * 0.75:
 			p.r = minf(4.0, maxf(p.r, r))
@@ -370,7 +374,7 @@ func patch(x: float, z: float, r: float, t: float, kind: String, dmg: float) -> 
 	if patches.size() >= PATCH_MAX:
 		patches.remove_at(0)
 	patches.append({ "x": x, "z": z, "r": r, "t": t, "max": t, "kind": kind, "dmg": dmg, "tick": 0.0, "acc": 0.0 })
-	if kind == "fire" and combat:
+	if kind == "fire" and combat and not quiet:
 		combat._sound("ignite", Vector3(x, 0, z))
 
 

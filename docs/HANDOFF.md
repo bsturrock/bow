@@ -44,8 +44,15 @@ ports the web's perk effects:
 - EMBER: burns and spreads to whoever a burning zombie touches; the body keeps burning.
 - RIME: zombies wade at 45%; three hits freeze one solid; a chilled one shatters when it dies.
 EMBER and RIME replace each other. Arrows in the ground leave fire or frost. Deep Quiver goes 30, 45,
-65 (the web's 20, 30, 45 scaled from our 30). The perk sounds (ignite, freeze, shatter, zap) are cues
-with no files yet: names to approve before generating them.
+65 (the web's 20, 30, 45 scaled from our 30). Perk sounds (ignite, freeze, shatter, zap: ElevenLabs,
+`assets/audio/sfx/perks/`) also play over a perked arrow's hit, so the arrow's impact carries its element;
+Effects stays quiet where that layer already covers it.
+
+**Making sounds:** the ElevenLabs Claude Code plugin is installed and signed in (MCP `creative_*` tools,
+node type `sfx`, model `eleven_text_to_sound_v3`). Download the takes, then
+`godot --headless --path . -s res://tools/sfx/tidy_takes.gd -- <mp3 dir> <wav dir> <cue>=<max s> ...`
+trims, caps, matches loudness and writes WAV (`-- <dir> -` prints the levels of existing MP3s).
+`tools/sfx/elevenlabs_sfx.py` does the same over the REST API with `ELEVENLABS_API_KEY`.
 
 ## Run it
 

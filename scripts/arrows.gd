@@ -221,7 +221,7 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			var hit: Dictionary = best.hit
 			var res: String = on_flesh.call(a, hit, dir) if on_flesh.is_valid() else "stick"
 			events.append({ "kind": res, "surface": "flesh", "point": best.point, "on": "flesh", "target": hit.target,
-				"part": hit.part, "power": a.power })
+				"part": hit.part, "power": a.power, "layers": _layers(a) if hit.target is Zombie else [] })
 			if res == "pierce" or res == "pass":
 				# straight through: on to whatever is behind, minus this body
 				a.ignore.append(hit.target)
@@ -257,7 +257,8 @@ func update(dt: float, grid: WorldGrid) -> Array:
 				depth = 0.06  # an explosive head lodges in a crack, it doesn't sink in
 			var rec := _stick_to(a, best.point, dir, depth)
 			var surf: String = floor_surface.call(best.point) if ground else grid.surface(best.collider)
-			events.append({ "kind": "stick", "surface": surf, "point": best.point, "on": "ground" if ground else "world" })
+			events.append({ "kind": "stick", "surface": surf, "point": best.point, "on": "ground" if ground else "world",
+				"layers": _layers(a) })
 			_kill(i, false)
 			if on_land.is_valid():
 				on_land.call(rec, a, surf)
@@ -271,6 +272,14 @@ func update(dt: float, grid: WorldGrid) -> Array:
 		if k <= 0.0:
 			wobbles.remove_at(i)
 	return events
+
+
+## The elements a perked arrow sets off where it lands, for Sfx to lay over the hit. An explosive one's
+## go off with its blast instead.
+static func _layers(a: Dictionary) -> Array:
+	if a.get("explosive", false):
+		return []
+	return ["burn", "chill", "shock"].filter(func(k: String) -> bool: return a.get(k, false))
 
 
 func _kill(i: int, remove_mesh: bool) -> void:

@@ -324,3 +324,31 @@ func test_arrows_in_the_ground_leave_fire_and_frost() -> String:
 	if z2.chill <= 0.0 or z2.crust.size() != 7:
 		return "the chill arrow: chill %.1f crust %d" % [z2.chill, z2.crust.size()]
 	return "" if ef.patches.size() == 1 else "a hit in a body left a patch"
+
+
+func test_a_perked_hit_is_heard_once() -> String:
+	var sc := _scene()
+	var cb: Combat = sc.combat
+	var ar: Arrows = sc.arrows
+	var z := _zombie(sc, Vector3.ZERO, 5000.0)
+	var torso := z.mesh_of("torso").global_position
+	ar.fire(torso + Vector3(0, 0, -4), Vector3(0, 0, 1), { "speed": 50.0, "power": 0.3, "dmg": 10.0, "range": 40.0,
+		"burn": true, "shock": true })
+	var ev: Array = []
+	for i in 12:
+		ev.append_array(ar.update(DT, sc.grid))
+	if ev.is_empty() or ev[0].get("layers", []) != ["burn", "shock"]:
+		return "the hit's layers: %s" % [ev[0].get("layers") if not ev.is_empty() else "no hit"]
+	# the arrow's hit carries the fire and the zap: Effects adds neither on top
+	var snd: Array = cb.events.filter(func(e: Dictionary) -> bool: return e.kind == "sound").map(func(e: Dictionary) -> String: return e.cue)
+	if snd.has("ignite") or snd.has("zap"):
+		return "heard twice: %s" % [snd]
+	if z.burn <= 0.0 or z.shock <= 0.0:
+		return "burn %.1f shock %.1f" % [z.burn, z.shock]
+	# an explosive one's go off with its blast, not where it lodges
+	ar.fire(Vector3(6, 3, 0), Vector3(0, -1, 0), { "speed": 50.0, "power": 0.5, "dmg": 45.0, "range": 40.0, "burn": true,
+		"explosive": true })
+	ev.clear()
+	for i in 12:
+		ev.append_array(ar.update(DT, sc.grid))
+	return "" if not ev.is_empty() and ev[0].get("layers", []).is_empty() else "explosive layers %s" % [ev]

@@ -18,5 +18,6 @@ attribution is required in the shipped game. Check ElevenLabs' current terms bef
 | `gore` | wet blood splatter; head exploding (silence trimmed) | all |
 | `explosive` | burning fuse fizz; body bursting from inside (wet thump, no boom); small charge in the ground (dirt/stone chips); big firecracker bang + crackle layered on every blast (replaced a grenade boom, too artillery) — trimmed, ground takes peak-normalised | all |
 | `zombie` | groans, moans, snarls, hurt grunts | not yet |
+| `perks` | fire igniting with a quick whoosh; ice freezing fast, crackling frost; block of ice shattering; short electric arc zap (`eleven_text_to_sound_v3` through the ElevenLabs Claude Code plugin, 4 takes each, flow "Bowhunter perk sounds") | all, as WAV: silence trimmed, capped at 1.0 to 1.8 s with a fade, takes of a cue matched in loudness (`tools/sfx/tidy_takes.gd`) |
 
 Takes named `_long5s` came back 5 s long instead of short. They are kept only for reference.
