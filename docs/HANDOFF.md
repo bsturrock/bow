@@ -66,8 +66,13 @@ weather exists), wood on the jetty and in the inn and mill, tile in the chapel. 
 (`Slice.space_at`): the chapel through the "Hall" reverb bus, the wood-floored buildings through "Room";
 blasts go through the high shelf first ("BlastHall", "BlastRoom").
 
-**Weather (rain, ambience only so far):** `scripts/weather.gd`: clear, drizzle, rain or storm, rolled at
-each wave (45 / 22 / 20 / 13%) or set from the debug panel's WEATHER row, easing in over 6 s. Rain streaks
+**Weather (rain, ambience only so far):** `scripts/weather.gd`: clear, drizzle, rain or storm, easing in
+over 6 s. The user's rules (2026-12-02): the first wave is clear; each wave the weather moves one step at
+most along clear <=> drizzle <=> rain <=> storm; it most likely holds (clear 75%, the rest 60%) until it
+has held 3 waves, then more likely changes (clear holds 40%, the rest 30%); a rainy spell leans wetter
+for its first 3 waves and drier after; after 6 wet waves in a row it only steps back toward clear
+(`Weather.next_state`, tuned in a simulation: clear about 38% of waves, drizzle 41, rain 18, storm 4).
+The debug panel's WEATHER row picks one and starts the count over. Rain streaks
 (GPU particles round the view, thinned to a fifth while he's indoors) land on what's under them (a
 heightmap of the scene round the view, plus a box over every roof) with a splash by what they hit (a
 particle shader reading a 1 m map baked at setup): full on stone, boards and anything standing on the

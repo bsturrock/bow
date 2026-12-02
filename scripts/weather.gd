@@ -1,13 +1,14 @@
 class_name Weather
 extends Node3D
-## Rain, as ambience for now (no gameplay effects yet): clear, drizzle, rain or storm, rolled at each
-## wave (Game) or set from the debug panel, easing in over EASE s. Streaks fall round the view and stop at
-## roofs; the scene dims and the fog thickens a little. Sound in layers (user: "dynamically adding wind,
-## syncing lightning with thunder gives more flexibility"): a rain bed (a looping background layer) per
-## state crossfading with the rain, a wind bed on its own level that gusts (and slants the rain with it),
-## and lightning as strikes, each a flash and its thunder: close is a bright flash and a crack at once,
-## near a lesser flash and a boom a moment after, distant a flicker and a long roll later. All of it
-## quieter and muffled indoors (the "Rain" bus). Any rain makes the paths mud (Slice.raining).
+## Rain, as ambience for now (no gameplay effects yet): clear, drizzle, rain or storm, a step at a time
+## from wave to wave (Game, next_state) or set from the debug panel, easing in over EASE s. Streaks fall
+## round the view and stop at roofs; the scene dims and the fog thickens a little. Sound in layers (user:
+## "dynamically adding wind, syncing lightning with thunder gives more flexibility"): a rain bed (a
+## looping background layer) per state crossfading with the rain, a wind bed on its own level that gusts
+## (and slants the rain with it), and lightning as strikes, each a flash and its thunder: close is a
+## bright flash and a crack at once, near a lesser flash and a boom a moment after, distant a flicker and
+## a long roll later. All of it quieter and muffled indoors (the "Rain" bus). Any rain makes the paths
+## mud (Slice.raining).
 
 const STATES := {
 	"clear": { "rain": 0.0, "dim": 0.0, "fog": 1.0, "wind": 0.0 },
@@ -15,8 +16,20 @@ const STATES := {
 	"rain": { "rain": 0.6, "dim": 0.4, "fog": 1.35, "wind": 0.3 },
 	"storm": { "rain": 1.0, "dim": 0.58, "fog": 1.6, "wind": 1.0 },   # darker (user), so the flashes tell
 }
-const ORDER := ["clear", "drizzle", "rain", "storm"]
-const ROLL := { "clear": 0.45, "drizzle": 0.22, "rain": 0.2, "storm": 0.13 }   # chances at each wave
+const ORDER := ["clear", "drizzle", "rain", "storm"]   # the weather only moves a step along this a wave
+## The user's rules (2026-12-02): the first wave is clear; each wave the weather most likely holds, but once it
+## has held SETTLED waves it more likely changes; and it never rains for good. HOLD is the chance it holds into
+## the next wave, [before SETTLED, after]: clear holds a little longer, so sunny spells aren't just a gap
+## between rainy ones. Over a long game: clear about 38% of waves, drizzle 41, rain 18, storm 4 (a storm
+## comes in about a quarter of 15-wave games).
+const HOLD := { "clear": [0.75, 0.4], "drizzle": [0.6, 0.3], "rain": [0.6, 0.3], "storm": [0.6, 0.3] }
+const SETTLED := 3
+## A rainy spell builds, then clears: a change from drizzle or rain goes wetter WETTER[0] of the time for its
+## first TURN waves, WETTER[1] after. Once it has rained WET_MAX waves in a row it only clears, a step a
+## wave, so it rains 8 waves in a row at most (6, then rain and drizzle on the way down from a storm).
+const WETTER := [0.75, 0.1]
+const TURN := 3
+const WET_MAX := 6
 const EASE := 6.0               # seconds to move between states
 const DROPS := 5000             # streaks at full storm (amount_ratio scales them); 14000 was a curtain (user:
                                 # "very hard to see through")
@@ -183,7 +196,10 @@ const INDOOR_DB := -9.0         # inside, the rain is through the roof: quieter.
 const INDOOR_HZ := 900.0        # ...and muffled
 
 var state := "clear"
-var level := { "rain": 0.0, "dim": 0.0, "fog": 1.0, "wind": 0.0 }
+var held := 1                   # waves the weather has been `state`, this one included
+var wet := 0                    # waves in a row it has rained (drizzle, rain or storm), this one included
+var _rolled := false            # the first wave keeps the weather it starts with (clear)
+var level :={ "rain": 0.0, "dim": 0.0, "fog": 1.0, "wind": 0.0 }
 var slice: Slice
 var space_at: Callable          # func(pos) -> "" outdoors (Slice.space_at): the loop is muffled indoors
 var rng := RandomNumberGenerator.new()
@@ -287,16 +303,41 @@ func set_state(s: String) -> void:
 		_next_strike = rng.randf_range(2.0, 6.0) if s == "storm" else rng.randf_range(10.0, 30.0)
 
 
-## A new wave: the weather rolls (ROLL).
+## The debug panel's pick: the weather now, counted as its first wave.
+func choose(s: String) -> void:
+	if not STATES.has(s):
+		return
+	set_state(s)
+	held = 1
+	wet = 0 if s == "clear" else 1
+
+
+## A new wave: the weather moves on (next_state), except at the first, which keeps what it starts with.
 func roll() -> String:
-	var r := rng.randf()
-	for s: String in ORDER:
-		r -= float(ROLL[s])
-		if r < 0.0:
-			set_state(s)
-			return s
-	set_state("clear")
-	return "clear"
+	if not _rolled:
+		_rolled = true
+		return state
+	var s := next_state(state, held, wet, rng)
+	held = held + 1 if s == state else 1
+	wet = 0 if s == "clear" else wet + 1
+	set_state(s)
+	return s
+
+
+## The weather for the next wave, after `s` has held `held_` waves and it has rained `wet_` in a row: it
+## holds (HOLD) or moves a step along ORDER, toward rain at first, then back toward clear (WETTER), and
+## only toward clear once it has rained WET_MAX waves.
+static func next_state(s: String, held_: int, wet_: int, r: RandomNumberGenerator) -> String:
+	var i := ORDER.find(s)
+	if wet_ >= WET_MAX:
+		return ORDER[maxi(0, i - 1)]
+	if r.randf() < float(HOLD[s][1 if held_ >= SETTLED else 0]):
+		return s
+	if i == 0:
+		return ORDER[1]
+	if i == ORDER.size() - 1:
+		return ORDER[i - 1]
+	return ORDER[i + 1] if r.randf() < float(WETTER[1 if wet_ >= TURN else 0]) else ORDER[i - 1]
 
 
 func raining() -> bool:

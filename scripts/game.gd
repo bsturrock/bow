@@ -458,9 +458,9 @@ func _build_debug() -> void:
 	for v: String in Zombie.VARIANTS:
 		debug.action(v.capitalize(), _dbg_spawn.bind(v))
 	debug.action("Crawler", _dbg_crawler)
-	debug.heading("WEATHER", "rolls each wave", 4)
+	debug.heading("WEATHER", "moves each wave", 4)
 	for s: String in Weather.ORDER:
-		debug.action(s.capitalize(), weather.set_state.bind(s))
+		debug.action(s.capitalize(), weather.choose.bind(s))
 	debug.heading("VOICE", "with subtitles", 2)
 	for id: String in Dialogue.LINES:
 		var what := id.get_slice("_", id.get_slice_count("_") - 1)

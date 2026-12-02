@@ -1,6 +1,6 @@
 extends RefCounted
 ## Weather (ambience): states ease in, rain falls and stops, lightning strikes come as a flash and its
-## thunder (later the further off), the wind gusts on its own level, the rolls follow their chances, the
+## thunder (later the further off), the wind gusts on its own level, the weather moves a step a wave, the
 ## rain beds crossfade with the rain, and indoors it's quieter and muffled.
 
 const DT := 1.0 / 60.0
@@ -73,18 +73,72 @@ func test_a_storm_flashes_then_thunders() -> String:
 	return err
 
 
-func test_rolls_follow_their_chances() -> String:
+## The first wave is clear; after that the weather moves a step at most, never rains more than 8 waves in
+## a row, and over a long game comes up about as often as Weather.HOLD's note says.
+func test_weather_moves_a_step_at_a_time() -> String:
 	var w := _weather()
 	w.rng.seed = 9
+	var err := ""
+	if w.roll() != "clear":
+		err = "the first wave isn't clear"
 	var n := {}
-	for i in 3000:
+	var prev := "clear"
+	var wet := 0
+	var most := 0
+	var waves := 20000
+	for i in waves:
 		var s := w.roll()
+		if err == "" and absi(Weather.ORDER.find(s) - Weather.ORDER.find(prev)) > 1:
+			err = "%s straight to %s" % [prev, s]
+		wet = 0 if s == "clear" else wet + 1
+		most = maxi(most, wet)
 		n[s] = int(n.get(s, 0)) + 1
+		prev = s
 	w.queue_free()
-	for s: String in Weather.ROLL:
-		if absf(float(n.get(s, 0)) / 3000.0 - float(Weather.ROLL[s])) > 0.04:
-			return "%s came up %.0f%%, want %.0f%%" % [s, 100.0 * float(n.get(s, 0)) / 3000.0, 100.0 * float(Weather.ROLL[s])]
+	if err == "" and most > 8:
+		err = "rained %d waves in a row" % most
+	var want := { "clear": 0.38, "drizzle": 0.41, "rain": 0.18, "storm": 0.04 }
+	for s: String in want:
+		if err == "" and absf(float(n.get(s, 0)) / waves - float(want[s])) > 0.03:
+			err = "%s %.0f%% of waves, want about %.0f%%" % [s, 100.0 * float(n.get(s, 0)) / waves, 100.0 * float(want[s])]
+	return err
+
+
+## The weather most likely holds for its first SETTLED waves, more likely changes after.
+func test_weather_holds_then_changes() -> String:
+	var r := RandomNumberGenerator.new()
+	r.seed = 4
+	for s: String in Weather.ORDER:
+		for held: int in [1, Weather.SETTLED]:
+			var kept := 0
+			for i in 4000:
+				if Weather.next_state(s, held, 1 if s != "clear" else 0, r) == s:
+					kept += 1
+			var want := float(Weather.HOLD[s][1 if held >= Weather.SETTLED else 0])
+			if absf(kept / 4000.0 - want) > 0.03:
+				return "%s after %d waves held %.0f%%, want %.0f%%" % [s, held, kept / 40.0, 100.0 * want]
+			if (want > 0.5) != (held < Weather.SETTLED):
+				return "%s after %d waves: holding should be %s likely" % [s, held, "more" if held < Weather.SETTLED else "less"]
 	return ""
+
+
+## After WET_MAX waves of rain it only clears, a step a wave, and the debug panel's pick starts the count over.
+func test_long_rain_clears() -> String:
+	var r := RandomNumberGenerator.new()
+	for i in 200:
+		r.seed = i
+		for c: Array in [["storm", "rain"], ["rain", "drizzle"], ["drizzle", "clear"]]:
+			var got := Weather.next_state(c[0], 1, Weather.WET_MAX, r)
+			if got != c[1]:
+				return "%s after %d wet waves went to %s, want %s" % [c[0], Weather.WET_MAX, got, c[1]]
+	var w := _weather()
+	w.choose("storm")
+	var err := "" if w.held == 1 and w.wet == 1 and w.state == "storm" else "storm picked: held %d wet %d" % [w.held, w.wet]
+	w.choose("clear")
+	if err == "" and w.wet != 0:
+		err = "clear picked, still %d wet waves" % w.wet
+	w.queue_free()
+	return err
 
 
 func test_loops_crossfade_with_the_rain() -> String:
