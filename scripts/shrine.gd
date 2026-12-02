@@ -1,8 +1,8 @@
 class_name Shrine
 extends Node
 ## The shrine in the orchard and its quest (user, 2026-12-02; spec 2026-12-02-shrine-buffs-design). Dormant,
-## E at it only clicks. Its heart, the power cell, is in the groundskeeper's shed in the graveyard, behind
-## vines the machete cuts (`strike`). Put back, the candles light, the wheel turns and three symbols light in
+## E at it only clicks. Its heart, the power cell, is in the groundskeeper's shed in the graveyard, its door
+## choked with vines the machete cuts away (`strike`); then E opens the door (user: it drops like the others). Put back, the candles light, the wheel turns and three symbols light in
 ## a random order: the bells' (the sun the church's, the water the lake's, the earth the graveyard's). Rung
 ## in that order, each answers from the shrine; a wrong one answers discordant and starts it over. The third
 ## sends its energy arcing to the shrine, which wakes. Then E there, for points (each gift dearer: Buffs.price):
@@ -35,6 +35,7 @@ var got := 0                    # how many rung right so far
 var has_cell := false           # he's carrying it
 var cell_taken := false
 var cuts := 0
+var vines_cleared := false      # cut through: the shed's door shows, and E opens it
 var bought := 0                 # gifts given: the price climbs
 var use_t := -1.0               # s into a use, -1 none
 var offer: Array = []           # the buffs on the cards
@@ -92,6 +93,8 @@ func near(pos: Vector3, held: Array = []) -> Dictionary:
 	for j: Dictionary in data.get("journals", []):
 		if Quests._to_rect(j.rect, pos) < REACH:
 			return { "prompt": "READ THE JOURNAL", "use": read.bind(String(j.line)) }
+	if vines_cleared and not vines.open and is_same(gates.near(pos), vines):
+		return { "prompt": "OPEN THE DOOR", "use": open_shed }
 	var shed: Dictionary = data.get("shed", {})
 	if not shed.is_empty() and not cell_taken and _inside(shed.rect, pos):
 		var c: Vector3 = shed.cell
@@ -135,7 +138,7 @@ func click() -> void:
 
 ## A machete blow from `pos`, facing `facing` (rad): into the vines, if it reaches them. True if it did.
 func strike(pos: Vector3, facing: float) -> bool:
-	if vines.is_empty() or vines.open:
+	if vines.is_empty() or vines.open or vines_cleared:
 		return false
 	var r: Array = vines.rect
 	var mid := Vector2((float(r[0]) + float(r[2])) / 2.0, (float(r[1]) + float(r[3])) / 2.0)
@@ -145,13 +148,27 @@ func strike(pos: Vector3, facing: float) -> bool:
 	cuts += 1
 	var at := Vector3(mid.x, 1.2, mid.y)
 	if cuts >= CUTS:
+		# cut through: they fall away from the door, which stays shut
+		vines_cleared = true
 		_sound("vines_fall", at)
-		gates.open(vines)
+		var vn: Node = (vines.node as Node).get_node_or_null("Vines") if vines.has("node") else null
+		if vn:
+			(vn as Node3D).visible = false
 		events.append({ "kind": "vines", "at": at })
 	else:
 		_sound("vine_cut", at)
 		events.append({ "kind": "vines_cut", "at": at })
 	return true
+
+
+## The shed's door, clear of its vines: it creaks open and drops like the others.
+func open_shed() -> void:
+	if not vines_cleared or vines.open:
+		return
+	var r: Array = vines.rect
+	_sound("door_open", Vector3((float(r[0]) + float(r[2])) / 2.0, 1.2, (float(r[1]) + float(r[3])) / 2.0))
+	gates.open(vines)
+	events.append({ "kind": "shed_open" })
 
 
 func take_cell() -> void:

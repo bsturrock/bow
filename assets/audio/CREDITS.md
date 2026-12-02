@@ -57,7 +57,8 @@ user's tracks (2026-12-01). Played by `scripts/music.gd` one after the other, cr
   the intro's -22.3 dB RMS (tools/sfx/tidy_takes.gd). Subtitle times from ElevenLabs Scribe transcripts.
 - `assets/audio/voice/monk/journal_1.wav`, `journal_2.wav`: the user's two monk's journal lines (2026-12-02;
   "monk journal 1/2"): the shrine's ("The Lord will not bestow His gifts upon those who merely ask...") and
-  the one in the chapel's vestry ("Brother Edmund received the Lord's strength on Tuesday..."), lead-in
+  the one in the chapel's vestry ("Brother Edmund received the Lord's strength on Tuesday... I've had the groundskeeper remove the heart...";
+  the user's second take, "new monk journal 2", replaced the first), lead-in
   trimmed, levelled to -22.3 dB RMS. Subtitle times from ElevenLabs Scribe transcripts (flow "Bowhunter monk
   journal lines").
 
@@ -78,3 +79,18 @@ tools/sfx/tidy_takes.gd; kept apart so other doors can use them:
 - `sfx/workbench/upgrade_chime_01.wav`: the user's ElevenLabs take ("stylized upgrade chi…" take 4,
   2026-12-02): a chime on the first strike. Peak-normalised by tools/sfx/tidy_takes.gd (0.6 s, RMS -21 dB),
   played 3 dB down and at its own pitch.
+
+## The shrine and the buffs
+
+ElevenLabs sound effects (eleven_text_to_sound_v3, 2026-12-02; names approved by the user), four takes each on
+the flow "Bowhunter shrine sounds", one picked by level and onset (the others there to swap in), trimmed and
+levelled by tools/sfx/tidy_takes.gd:
+- `sfx/shrine/`: `click_01` (a faint latch in the stone), `power_on_01` (the heart going back in), `candle_01`-`03`,
+  `hum_loop_01` (the drone, its end crossfaded into its start to loop), `answer_01` / `wrong_01` (the shrine
+  answering a bell), `arc_01` (the third bell's energy), `wake_01`, `whirr_01` (at work), `glyph_tick_01`,
+  `glyph_settle_01` (the cards).
+- `sfx/bells/`: `church_01`, `lake_01`, `graveyard_01`.
+- `sfx/buffs/`: `engulf_01` (the gift's light), `second_rising_01` (the gravity wave: Second Rising and Heaven's
+  Wrath).
+- `sfx/shed/`: `vine_cut_01`-`03`, `vines_fall_01`, `cell_pulse_01`; `sfx/pickups/cell_01`.
+

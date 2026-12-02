@@ -26,15 +26,17 @@ The monk's journal by the shrine gives the three steps:
    user's line of it (a monk's voice, subtitled).
 2. **The groundskeeper's shed** *(mine: the graveyard's north-east corner, by the chapel: the monastery's
    grounds)*. Timber, closed, vines over it; its doorway is choked with them (a locked gate: it blocks
-   feet and eyes). Three machete blows cut through *(mine)*. Inside: tools, firewood, a bench, and the
+   feet and eyes). Three machete blows clear them off its door *(mine)*, which stays shut: then E opens it
+   and it drops like the others (user). Inside: tools, firewood, a bench, and the
    power cell, a metal capsule whose light pulses now and then in changing colours. E takes it (a HUD icon
    while carried).
    - **The second journal** (the user's line, 2026-12-02: "in the church somewhere"): on a writing desk in
      the chapel's vestry, why the monks took the heart out: "Brother Edmund received the Lord's strength on
      Tuesday. By Thursday, he could no longer feel pain. On Sunday, we found him tearing at his own flesh,
-     convinced that he could not die. We have since removed the heart. I don't know what to do."
+     convinced that he could not die. I've had the groundskeeper remove the heart. I don't know what to do."
 3. **Placing it** (E at the shrine with it): the candles light one after another, the wheel and gears
-   start turning, the three symbols light in a random order (left to right), a low hum starts. Powered,
+   start turning, the three symbols light in a random order (left to right) on three big bronze medallions
+   in an altarpiece over the altar (user: the first, small plates were hard to see), a low hum starts. Powered,
    still locked.
 4. **The bells.** Under each bell the monks carved its symbol:
    - **Sun:** the church bell, rung by its rope in the chapel tower; the sun is carved in the floor under it.
@@ -65,7 +67,7 @@ The game doesn't pause (like the workbench). With one buff left it offers one; w
 | **The Vigil** | Senses the dead within 8 m wherever he faces (the line of sight's 2 m ring, for zombies) |
 | **Second Rising** | A killing blow knocks him down instead: 2 s on the ground, untouchable; then a shockwave throws back and stuns the dead within 5 m and he stands with half his health. Used up (the shrine can give it again) |
 | **The Gleaning** | Spent arrows within 8 m fly back to the quiver |
-| **Heaven's Wrath** | Each blow he takes looses lightning round him: the dead within 5 m are thrown back and stunned (at most once a second) |
+| **Heaven's Wrath** | Struck, a gravity wave bursts out of him (user: "less electricity and more gravity/purple/shockwave"): a purple ring racing over the ground, the ground heaving as it passes, and the dead within 5.5 m thrown up and back, limp ragdolls till they land, then up again, dazed. Then 10 s before it can come again (its HUD glyph fills back up) |
 | **Quickened Blood** *(extra)* | Healing starts 1.5 s after a blow (4) at 12 health a second (5) |
 | **Blood Tithe** *(extra)* | Each kill gives back 5 health |
 
@@ -73,8 +75,8 @@ The HUD shows the held buffs as a row of glyphs under the stamina bar.
 
 ## Sounds
 
-New sounds need the user's approval of their names before they're generated. Until then each cue has a
-synthesised stand-in (`Tones`), used only while its file is missing. See the handoff for the list.
+ElevenLabs takes, names approved by the user (assets/audio/CREDITS.md). Each cue keeps a synthesised stand-in
+(`Tones`) that plays only if its file is missing.
 
 ## Debug panel
 

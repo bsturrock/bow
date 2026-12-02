@@ -69,7 +69,7 @@ func test_all_of_it_can_be_reached() -> String:
 	var nav := Nav.new(grid, grid.bounds)
 	var home: Vector2 = b.homes["S"]
 	nav.update(home.x, home.y)
-	var spots := { "shrine": _front() + Vector3(0.8, 0, 0), "cell": b.quest.shed.cell + Vector3(0.7, 0, 0) }
+	var spots := { "shrine": _front() + Vector3(0.8, 0, 0), "cell": b.quest.shed.cell + Vector3(0, 0, 1.0) }
 	for sym: String in b.quest.bells:
 		var u: Array = b.quest.bells[sym].use
 		var p := Vector2((float(u[0]) + float(u[2])) / 2.0, float(u[3]) + 0.7)
@@ -99,12 +99,13 @@ func test_the_vines_shut_the_shed() -> String:
 	var home: Vector2 = b.homes["G"]
 	nav.update(home.x, home.y)
 	var c: Vector3 = b.quest.shed.cell
-	if nav.dist_at(c.x + 0.7, c.z) < Nav.FAR:
+	if nav.dist_at(c.x, c.z + 1.0) < Nav.FAR:
 		return "walked into the shed through the vines"
 	return ""
 
 
-## Dormant it only clicks; three machete blows through the vines; the cell taken and put back powers it.
+## Dormant it only clicks; three machete blows clear the vines off the shed's door, E opens it; the cell taken
+## and put back powers it.
 func test_the_heart_goes_back() -> String:
 	var gates := _gates()
 	var s := _shrine(gates)
@@ -124,10 +125,19 @@ func test_the_heart_goes_back() -> String:
 	for k in 3:
 		if err == "" and not s.strike(at, PI):
 			err = "blow %d missed" % (k + 1)
-	if err == "" and not s.vines.open:
-		err = "three blows and the vines stand"
+	if err == "" and (not s.vines_cleared or s.vines.open):
+		err = "three blows: cleared %s, door open %s (it should stay shut)" % [s.vines_cleared, s.vines.open]
+	if err == "" and s.strike(at, PI):
+		err = "a blow landed on the bare door"
+	n = s.near(at)
+	if err == "" and n.get("prompt", "") != "OPEN THE DOOR":
+		err = "at the cleared door: %s" % [n]
+	if err == "":
+		(n.use as Callable).call()
+		if not s.vines.open:
+			err = "E didn't open the shed's door"
 	var c: Vector3 = b.quest.shed.cell
-	n = s.near(Vector3(c.x + 0.8, 0, c.z))
+	n = s.near(Vector3(c.x, 0, c.z + 0.85))
 	if err == "" and n.get("prompt", "") != "TAKE THE STRANGE OBJECT":
 		err = "by the cell: %s" % [n]
 	if err == "":

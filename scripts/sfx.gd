@@ -89,29 +89,31 @@ const CUES := {
 	# pitch; 3 dB down, as it's denser than the strikes (RMS -21)
 	"upgrade": { "files": ["workbench/upgrade_01"], "db": 0.0, "with": "upgrade_chime" },
 	"upgrade_chime": { "files": ["workbench/upgrade_chime_01"], "db": -3.0, "jitter": 0.0 },
-	# the shrine's quest and its gifts (Shrine; spec 2026-12-02-shrine-buffs-design). The files are names
-	# put to the user, not made yet: until they are, each plays its "synth" stand-in (Tones). "falloff" 0:
-	# heard across the map, from the shrine's way
-	"shrine_click": { "files": ["shrine/click_01"], "db": -10.0, "synth": "click" },
-	"shrine_power": { "files": ["shrine/power_on_01"], "db": -4.0, "synth": "power" },
-	"candle_light": { "files": ["shrine/candle_01"], "db": -14.0, "synth": "candle" },
-	"shrine_hum": { "files": ["shrine/hum_loop_01"], "db": -16.0, "synth": "hum", "jitter": 0.0 },
-	"bell_sun": { "files": ["bells/church_01"], "db": -2.0, "synth": "bell_low", "jitter": 0.0, "falloff": 0.4 },
-	"bell_water": { "files": ["bells/lake_01"], "db": -4.0, "synth": "bell_mid", "jitter": 0.0, "falloff": 0.5 },
-	"bell_earth": { "files": ["bells/graveyard_01"], "db": -4.0, "synth": "bell_high", "jitter": 0.0, "falloff": 0.5 },
-	"shrine_answer": { "files": ["shrine/answer_01"], "db": -6.0, "synth": "answer", "jitter": 0.0, "falloff": 0.0 },
-	"shrine_wrong": { "files": ["shrine/wrong_01"], "db": -6.0, "synth": "wrong", "jitter": 0.0, "falloff": 0.0 },
-	"shrine_arc": { "files": ["shrine/arc_01"], "db": -4.0, "synth": "arc" },
-	"shrine_wake": { "files": ["shrine/wake_01"], "db": -4.0, "synth": "wake", "jitter": 0.0, "falloff": 0.0 },
-	"shrine_whirr": { "files": ["shrine/whirr_01"], "db": -8.0, "synth": "whirr" },
-	"glyph_tick": { "files": ["shrine/glyph_tick_01"], "db": -20.0, "synth": "tick" },
-	"glyph_settle": { "files": ["shrine/glyph_settle_01"], "db": -12.0, "synth": "settle", "jitter": 0.0 },
-	"buff_engulf": { "files": ["buffs/engulf_01"], "db": -5.0, "synth": "engulf", "jitter": 0.0 },
-	"vine_cut": { "files": ["shed/vine_cut_01"], "db": -6.0, "synth": "vine_cut" },
-	"vines_fall": { "files": ["shed/vines_fall_01"], "db": -5.0, "synth": "vines_fall" },
-	"cell_take": { "files": ["pickups/cell_01"], "db": -8.0, "synth": "cell_take" },
-	"cell_pulse": { "files": ["shed/cell_pulse_01"], "db": -18.0, "synth": "cell_pulse" },
-	"second_rising": { "files": ["buffs/second_rising_01"], "db": -3.0, "synth": "shockwave" },
+	# the shrine's quest and its gifts (Shrine; spec 2026-12-02-shrine-buffs-design): ElevenLabs takes (names
+	# approved by the user, 2026-12-02; flow "Bowhunter shrine sounds", the other three takes of each there),
+	# trimmed and levelled by tools/sfx/tidy_takes.gd. "falloff" 0: heard across the map, from the shrine's
+	# way. "synth": the stand-in (Tones) if a file goes missing
+	"shrine_click": { "files": ["shrine/click_01"], "db": -6.0, "synth": "click" },
+	"shrine_power": { "files": ["shrine/power_on_01"], "db": -1.0, "synth": "power" },
+	"candle_light": { "files": ["shrine/candle_01", "shrine/candle_02", "shrine/candle_03"], "db": -8.0, "synth": "candle" },
+	"shrine_hum": { "files": ["shrine/hum_loop_01"], "db": -6.0, "synth": "hum", "jitter": 0.0 },
+	"bell_sun": { "files": ["bells/church_01"], "db": 0.0, "synth": "bell_low", "jitter": 0.0, "falloff": 0.4 },
+	"bell_water": { "files": ["bells/lake_01"], "db": 0.0, "synth": "bell_mid", "jitter": 0.0, "falloff": 0.5 },
+	"bell_earth": { "files": ["bells/graveyard_01"], "db": 0.0, "synth": "bell_high", "jitter": 0.0, "falloff": 0.5 },
+	"shrine_answer": { "files": ["shrine/answer_01"], "db": -2.0, "synth": "answer", "jitter": 0.0, "falloff": 0.0 },
+	"shrine_wrong": { "files": ["shrine/wrong_01"], "db": -2.0, "synth": "wrong", "jitter": 0.0, "falloff": 0.0 },
+	"shrine_arc": { "files": ["shrine/arc_01"], "db": 0.0, "synth": "arc" },
+	"shrine_wake": { "files": ["shrine/wake_01"], "db": 0.0, "synth": "wake", "jitter": 0.0, "falloff": 0.0 },
+	"shrine_whirr": { "files": ["shrine/whirr_01"], "db": -3.0, "synth": "whirr" },
+	"glyph_tick": { "files": ["shrine/glyph_tick_01"], "db": -10.0, "synth": "tick" },
+	"glyph_settle": { "files": ["shrine/glyph_settle_01"], "db": -4.0, "synth": "settle", "jitter": 0.0 },
+	"buff_engulf": { "files": ["buffs/engulf_01"], "db": 0.0, "synth": "engulf", "jitter": 0.0 },
+	"vine_cut": { "files": ["shed/vine_cut_01", "shed/vine_cut_02", "shed/vine_cut_03"], "db": -2.0, "synth": "vine_cut" },
+	"vines_fall": { "files": ["shed/vines_fall_01"], "db": -1.0, "synth": "vines_fall" },
+	"cell_take": { "files": ["pickups/cell_01"], "db": -3.0, "synth": "cell_take" },
+	"cell_pulse": { "files": ["shed/cell_pulse_01"], "db": -10.0, "synth": "cell_pulse" },
+	# the gravity shockwave: Second Rising getting up, and Heaven's Wrath
+	"second_rising": { "files": ["buffs/second_rising_01"], "db": 0.0, "synth": "shockwave", "falloff": 0.5 },
 }
 const MERGE_T := 0.06           # the same impact again this soon and this close is one sound (a volley's
 const MERGE_R := 3.0            # three arrows landing together would flam, like an echo)

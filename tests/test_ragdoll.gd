@@ -184,3 +184,44 @@ func test_oldest_corpse_sinks_past_the_cap() -> String:
 	if not sinking:
 		return "oldest didn't start sinking"
 	return "" if freed and n == Corpses.MAX else "freed %s, %d left" % [freed, n]
+
+
+## Thrown by a gravity wave (Zombie.launch): limp and airborne, away from the blast, untouched by arrows in
+## the air; once it lands it stands where it fell with every part back on, dazed; killed in the air its
+## ragdoll is its corpse.
+func test_a_thrown_zombie_lands_and_gets_up() -> String:
+	var wc := _world()
+	var c: Corpses = wc[1]
+	var z := _zombie(Vector3.ZERO, c)
+	var grid := WorldGrid.new([])
+	var ctx := { "player": Player.new(), "grid": grid, "others": [], "hurt_player": func(_d: float, _s: Zombie) -> void: pass }
+	(ctx.player as Player).pos = Vector3(-30, 0, 0)
+	var out := ""
+	if not z.launch(Vector3(9, 6, 0)):
+		out = "wouldn't launch"
+	if out == "" and (z.air == null or z.mesh_of("torso") != null or not z.ray(Vector3(0, 1, -2), Vector3(0, 1, 2)).is_empty()):
+		out = "not limp in the air (meshes still on it, or arrows hit it)"
+	if out == "" and z.launch(Vector3(9, 6, 0)):
+		out = "launched twice"
+	var top := 0.0
+	for k in 300:
+		await _tree().physics_frame
+		z.update(1.0 / 60.0, ctx)
+		if z.air:
+			top = maxf(top, (z.air.part("torso").body as Node3D).global_position.y)
+		elif k > 10:
+			break
+	if out == "" and (z.air != null or top < 2.0 or z.pos.x < 2.5):
+		out = "air %s, rose to %.1f m, landed at %s" % [z.air != null, top, z.pos]
+	if out == "" and (z.mesh_of("torso") == null or z.mesh_of("legLL") == null or z.stagger <= 0.0 or not z.alive):
+		out = "not back on its feet whole and dazed"
+	# killed in the air: its ragdoll is the corpse
+	var z2 := _zombie(Vector3(0, 0, 5), c)
+	z2.launch(Vector3(0, 6, 4))
+	var rd := z2.die(Vector3.ZERO, 0.0)
+	if out == "" and (rd == null or not c.list.has(rd) or rd.parts.size() != 10):
+		out = "died in the air: corpse %s" % rd
+	z.queue_free()
+	z2.queue_free()
+	_free(wc)
+	return out

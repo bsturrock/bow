@@ -969,16 +969,15 @@ func _shrine(g: String, d: Dictionary) -> void:
 	piece("altar", g, rr.call(-1.05, -1.15, 0.3, 1.15), 1.86, "#8a857a", 0.44)
 	piece("altar", g, rr.call(-1.08, -1.18, 0.33, 1.18), 0.12, dark, 0.44)
 	piece("altar", g, rr.call(-1.15, -1.28, 0.42, 1.28), 0.2, dark, 2.3)
-	# a finial on the capstone: a stone drum and a ring of bronze
-	round_piece("finial", g, c.x - 0.35, c.y, 0.22, 0.3, dark)
-	pieces[-1].y0 = 2.5
-	round_piece("finial", g, c.x - 0.35, c.y, 0.12, 0.22, "#6a5430")
-	pieces[-1].y0 = 2.8
-	# the three plates the symbols light on, over the wheel (left to right as he faces it)
+	# an altarpiece rising from the back of the capstone, three bronze medallions in its face the symbols light
+	# on (Shrine builds them; left to right as he faces it): big, so they read from the camera (user: the
+	# small plates over the wheel were hard to see)
+	piece("altar", g, rr.call(-1.05, -1.35, -0.75, 1.35), 1.5, stone, 2.52)
+	piece("altar", g, rr.call(-1.1, -1.45, -0.7, 1.45), 0.15, dark, 4.02)
+	obox(g, at.call(-0.9, 4.42, 0.0), Vector3(0.3, 0.42, 0.42), Vector3(0.785, 0, 0), dark)   # a stone point on top
 	var plates: Array = []
-	for v: float in [0.62, 0.0, -0.62]:
-		obox(g, at.call(0.312, 2.1, v), Vector3(0.03, 0.32, 0.36), Vector3.ZERO, "#2c2a26")
-		plates.append(at.call(0.327, 2.1, v))
+	for v: float in [0.86, 0.0, -0.86]:
+		plates.append(at.call(-0.74, 3.27, v))
 	# candles: on the capstone, both steps, the floor and the posts [u, y, v, r, h]; Shrine lights them
 	var candles: Array = []
 	var wax := ["#e6dcc2", "#d8cba8", "#efe6cf"]
@@ -1071,10 +1070,10 @@ func _keeper_shed(g: String, d: Dictionary) -> void:
 	_floor(id, r, look)
 	for k: String in walls:
 		_wall(id, o, walls[k], wh, look)
-	# the doorway's vines: a locked gate (no cost), cut open by the machete
+	# its door, choked with vines: a locked gate (no cost); the machete clears them, then E opens it
 	var at := Vector2(r[0] + w / 2.0, r[3])
 	var gr := [at.x - dw / 2.0, at.y - 0.2, at.x + dw / 2.0, at.y + 0.2]
-	_late_gates.append({ "id": VINES_DOOR, "between": [g, g], "name": "Vines", "style": "vines", "cost": 0, "lock": id,
+	_late_gates.append({ "id": VINES_DOOR, "between": [g, g], "name": "Shed door", "style": "vines", "cost": 0, "lock": id,
 		"at": at, "axis": "x", "width": dw, "building": id, "rect": gr,
 		"collider": { "type": "box", "min": [gr[0], gr[1]], "max": [gr[2], gr[3]], "h": wh, "kind": "building", "surface": "wood" } })
 	# vines over the south and east walls, hanging from the eaves, and over the doorway's lintel
@@ -1091,12 +1090,14 @@ func _keeper_shed(g: String, d: Dictionary) -> void:
 			_vine(id, p, rng.randf_range(0.6, 2.4) if absf(s - at.x) > dw / 2.0 or n.x > 0.5 else rng.randf_range(0.3, 0.55),
 				along, n, greens, f[5])
 			s += rng.randf_range(0.28, 0.5)
-	# inside: firewood along the back wall, ends out; tools on the east wall; a bench on the west
+	# inside: firewood stacked along the west wall, ends out; tools on the east wall; a bench against the back
+	# (north) wall with the cell on it, in plain view once the front walls drop (on the west wall the door
+	# frame, which stays up, hid it: user)
 	var timber := ["#6a4e32", "#5a4028", "#7a5a3a", "#4e3a26"]
 	for row in 4:
-		for k in 12:
-			var lx: float = r[0] + 0.9 + k * 0.19 + (0.09 if row % 2 == 1 else 0.0)
-			obox(id, Vector3(lx, 0.09 + row * 0.165, r[1] + 0.5), Vector3(0.16, 0.16, 0.58), Vector3(0, 0, 0.785),
+		for k in 11:
+			var lz: float = r[1] + 1.2 + k * 0.19 + (0.09 if row % 2 == 1 else 0.0)
+			obox(id, Vector3(r[0] + 0.5, 0.09 + row * 0.165, lz), Vector3(0.58, 0.16, 0.16), Vector3(0.785, 0, 0),
 				timber[(k + row) % timber.size()])
 	var ex: float = r[2] - WALL_T / 2.0 - 0.06
 	var iron := "#45464c"
@@ -1116,14 +1117,14 @@ func _keeper_shed(g: String, d: Dictionary) -> void:
 					obox(id, Vector3(ex - 0.33, 0.12, tz - 0.07 + k * 0.07), Vector3(0.02, 0.3, 0.02), lean, iron)
 			"scythe":
 				obox(id, Vector3(ex - 0.06, 1.55, tz - 0.3), Vector3(0.02, 0.06, 0.62), lean + Vector3(0.25, 0, 0), "#8a8c92")
-	var bench := [r[0] + 0.2, r[1] + 1.2, r[0] + 0.95, r[1] + 4.4]
+	var bench := [r[0] + 2.0, r[1] + 0.2, r[0] + 4.6, r[1] + 0.95]
 	box(bench, 0.85, "prop", { "surface": "wood" })
 	piece("bench", id, bench, 0.85, "#6b5236")
-	obox(id, Vector3(bench[0] + 0.4, 0.9, bench[1] + 0.6), Vector3(0.3, 0.1, 0.4), Vector3(0, 0.3, 0), "#7a6a52")   # a seed tray
-	obox(id, Vector3(bench[0] + 0.35, 0.97, bench[1] + 0.45), Vector3(0.16, 0.24, 0.16), Vector3(0, 0.3, 0), "#2e2f33")   # an old lantern
+	obox(id, Vector3(bench[0] + 0.45, 0.9, bench[1] + 0.4), Vector3(0.4, 0.1, 0.3), Vector3(0, 0.3, 0), "#7a6a52")   # a seed tray
+	obox(id, Vector3(bench[0] + 0.25, 0.97, bench[1] + 0.35), Vector3(0.16, 0.24, 0.16), Vector3(0, 0.3, 0), "#2e2f33")   # an old lantern
 	for k in 2:
 		round_piece("sack", id, r[0] + 0.5 + k * 0.55, r[3] - 0.6, 0.26, 0.55 - k * 0.1, "#8a7a5a")
-	quest.shed = { "rect": r, "door": VINES_DOOR, "vines": gr, "bench": bench, "cell": Vector3(r[0] + 0.55, 0.85, r[1] + 3.6) }
+	quest.shed = { "rect": r, "door": VINES_DOOR, "vines": gr, "bench": bench, "cell": Vector3(bench[0] + 1.6, 0.85, bench[1] + 0.4) }
 
 
 ## A monk's writing desk against a wall (the chapel's vestry): his journal open on it (`line`: what E there

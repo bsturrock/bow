@@ -28,6 +28,8 @@ global uniform vec4 bh_hunter;
 global uniform vec2 bh_face;     // where the hunter faces (x, z), for his cone of vision (Sight)
 global uniform vec4 bh_cone;     // cos of the cone's half angle, the sense ring's radius, the dim outside, on
 global uniform float bh_room_dim; // how bright a room he can't see into is drawn (Occlusion)
+global uniform vec4 bh_quake;    // a gravity wave through the ground (Heaven's Wrath): x, z of its centre, its
+                                 // radius now, how high it heaves (0: none)
 
 // Whether a cut piece stands between the hunter and the camera, which sits south-east of him (+x, +z).
 // MapMeshes puts each piece's line in CUSTOM0: 1 a wall on x = y, 2 a wall on z = y, 3 a post at
@@ -76,6 +78,14 @@ varying vec3 world_p;
 
 void vertex() {
 	world_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	// the ground (and what lies flat on it) heaves in a ring running out from a gravity wave, a trough behind
+	// it; standing things don't move
+	if (bh_quake.w > 0.001 && world_p.y < 0.08 && NORMAL.y > 0.9) {
+		float x = distance(world_p.xz, bh_quake.xy) - bh_quake.z;
+		float lift = bh_quake.w * (exp(-x * x / 2.2) - 0.5 * exp(-(x + 2.0) * (x + 2.0) / 1.5));
+		VERTEX.y += lift;
+		world_p.y += lift;
+	}
 #ifdef CUT
 	cut_line = CUSTOM0;
 #endif

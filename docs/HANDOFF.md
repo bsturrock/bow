@@ -175,12 +175,14 @@ quest lines" if the user wants to swap one.
 `MapBuilder._shrine` / `_keeper_shed` / `_bell` / `_desk`): a dormant open-air shrine in the orchard's south-west
 (-53.6, 31.5), its back to the river, its face east to the camera, about 20 m off the path (two apple trees
 skipped for its clearing). E there only clicks. The monk's journal on a lectern beside it plays the user's line
-("The Lord will not bestow His gifts..."), subtitled; a second journal (the user's, about Brother Edmund and why
-the heart was taken out) is on a desk in the chapel's vestry. The heart, the power cell, pulses (a new colour
-each time) on a bench in the groundskeeper's shed in the graveyard's north-east corner; vines choke its doorway
-(a locked gate, `VINES_DOOR` 102, style "vines"), three machete blows cut them (`Shrine.strike`). Put back:
-candles light one by one, the wheel's two rings and the gears turn, three symbols light in a random order (left
-to right), a hum. The bells, each with its symbol carved under it: the sun under the church's rope in the tower
+("The Lord will not bestow His gifts..."), subtitled; a second journal (the user's second take, about Brother Edmund and how the groundskeeper
+took the heart out) is on a desk in the chapel's vestry. The heart, the power cell, pulses (a new colour
+each time) on a bench against the back wall of the groundskeeper's shed in the graveyard's north-east corner
+(it was on the west wall, where the door frame hid it); vines choke its door (a locked gate, `VINES_DOOR` 102,
+style "vines"): three machete blows clear them (`Shrine.strike`) and the door stays shut till E opens it (it
+drops like the others; user). Put back: candles light one by one, the wheel's two rings and the gears turn,
+three symbols light in a random order (left to right) on big bronze medallions in an altarpiece over the altar
+(user: the first small plates were hard to see), a hum. The bells, each with its symbol carved under it: the sun under the church's rope in the tower
 (E pulls it; the bell is heard from the belfry), the water on the jetty's end, the earth before the charnel
 house. Rung in order, the shrine answers (heard across the map, from its way) and that symbol stays bright; a
 wrong one: a discord, and it starts over. The third sends a ball of energy arcing over the sky into the shrine
@@ -190,15 +192,17 @@ buffs he doesn't hold; click or 1/2 picks; a column of light and lightning takes
 mine, to be confirmed): Hallowed Flesh (health 200), Pilgrim's Stride (walk x1.15, sprint 6.4, stamina twice as
 long, refill x1.5), The Vigil (zombies sensed within 8 m, not 2), Second Rising (a killing blow knocks him down
 2 s, then the dead within 5 m are thrown back and he's up at half health; used up), The Gleaning (arrows fly back
-from 8 m), Heaven's Wrath (struck, lightning throws back and stuns the dead within 5 m, once a second at most),
+from 8 m), Heaven's Wrath (struck, a gravity wave: `GravityWave` runs a purple ring out over the ground and
+heaves the ground as it passes, BhMat's `bh_quake` lifting flat geometry in a ring; the dead within 5.5 m are
+thrown up and back as limp ragdolls, `Zombie.launch`, and stand up where they land, dazed; then 10 s before it
+can come again, its HUD glyph filling back up; user: "less electricity and more gravity/purple/shockwave"),
 and two extras: Quickened Blood (healing 1.5 s after a blow, 12/s) and Blood Tithe (5 health a kill). Held buffs
 show as glyphs right of the health bar; the cell, while carried, under the arrows.
-- **Sounds waiting on names** (the user approves before any are generated): `sfx/shrine/click_01`,
-  `power_on_01`, `candle_01`, `hum_loop_01`, `answer_01`, `wrong_01`, `arc_01`, `wake_01`, `whirr_01`,
-  `glyph_tick_01`, `glyph_settle_01`; `sfx/bells/church_01`, `lake_01`, `graveyard_01`; `sfx/buffs/engulf_01`,
-  `second_rising_01`; `sfx/shed/vine_cut_01`, `vines_fall_01`, `cell_pulse_01`; `sfx/pickups/cell_01`. Until a
-  cue's file exists it plays a synthesised stand-in (`Tones`, built on a worker thread at start, about 1 s).
-  Heaven's Wrath uses the perks' zap.
+- **Sounds:** ElevenLabs takes, names approved by the user (CREDITS.md; four takes of each on the flow "Bowhunter
+  shrine sounds", one picked by level and onset: the others can be swapped in). Each cue keeps a synthesised
+  stand-in (`Tones`) for a missing file. The gravity wave (Wrath and Second Rising) is `second_rising_01`.
+- A zombie thrown in the air is out of play till it lands: arrows pass it, the cursor and the machete skip it,
+  its statuses wait; killed in the air (a blast), its ragdoll becomes its corpse.
 - The debug panel has a BUFFS section (a toggle each) and, under WORLD, "Shrine cell", "Ring next" (powers it
   first if need be) and "Wake shrine". With them it outgrew an 800 px window, so it now scrolls (mouse wheel)
   when taller than the window, with a note under its bottom edge.
@@ -222,7 +226,8 @@ trims, caps, matches loudness and writes WAV (`-- <dir> -` prints the levels of 
   - On the PC, Godot isn't on PATH: it's `C:\Users\brand\Desktop\Godot_v4.7.2-stable_win64.exe`, with
     `..._console.exe` for headless runs.
 - **Tests:** `godot --headless --fixed-fps 60 --path . -s res://tests/run.gd [-- name_filter]`.
-  All 231 should pass. `--fixed-fps 60` is required because the physics tests await frames.
+  All 232 should pass. `test_corpse.test_strong_kill_shot_pins_the_body...` has failed once in a full run and
+    passed on its own and on a rerun (physics timing). `--fixed-fps 60` is required because the physics tests await frames.
   - A test that hits a script error fails, even when it's typed `-> String`. A crash used to return
     "" and read as a pass.
 - **Windowed demos** (each writes screenshots to `<dir>`):

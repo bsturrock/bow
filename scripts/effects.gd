@@ -387,7 +387,8 @@ func update(dt: float) -> void:
 			continue
 		var z := item as Zombie
 		if z.alive:
-			_statuses(z, dt)
+			if z.air == null:   # thrown limp (a gravity wave): its statuses wait till it's up
+				_statuses(z, dt)
 	_update_pyres(dt)
 	for i in range(bolts.size() - 1, -1, -1):
 		var bl: Dictionary = bolts[i]

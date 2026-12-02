@@ -43,7 +43,7 @@ static func in_reach(from: Vector3, facing: float, z_pos: Vector3, z_radius: flo
 static func targets(from: Vector3, facing: float, zombies: Array, grid: WorldGrid, w: Dictionary) -> Array:
 	var hits: Array = []
 	for z: Zombie in zombies:
-		if not z.alive or z.rise > 0.0 or not in_reach(from, facing, z.pos, z.radius, w):
+		if not z.alive or z.rise > 0.0 or z.air or not in_reach(from, facing, z.pos, z.radius, w):   # not one thrown in the air
 			continue
 		if grid and grid.wall_between(from.x, from.z, z.pos.x, z.pos.z):
 			continue

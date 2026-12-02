@@ -23,6 +23,8 @@ const PAL := {
 	# the shrine (Shrine): its cold light, and the vines the machete cuts
 	"holy": ["#ffffff", "#c8f8ff", "#6ae8ff", "#9fd8ff"],
 	"leaf": ["#2f5a24", "#3d6a2a", "#264a1e", "#4a7a30", "#5a4a2a"],
+	# a gravity wave (Heaven's Wrath, Second Rising)
+	"void": ["#e0c8ff", "#b07aff", "#7a3aff", "#4a1a90"],
 }
 
 var pos := PackedVector3Array()

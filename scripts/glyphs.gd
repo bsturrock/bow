@@ -60,13 +60,14 @@ static func lines(id: String) -> Array:
 				var a := TAU * k / 6.0 + PI / 6.0
 				out.append(PackedVector2Array([Vector2.from_angle(a) * 0.88, Vector2.from_angle(a) * 0.42]))
 			return out
-		"wrath":   # a bolt in a broken ring
-			var out: Array = [PackedVector2Array([Vector2(-0.12, 0.85), Vector2(0.28, 0.12), Vector2(-0.2, 0.02), Vector2(0.18, -0.85)])]
-			for k in 3:
-				var arc := PackedVector2Array()
-				for i in 4:
-					arc.append(Vector2.from_angle(TAU * k / 3.0 + 0.5 + 1.1 * i / 3.0) * 0.9)
-				out.append(arc)
+		"wrath":   # a point, and the world bending away from it in broken rings
+			var out: Array = [_ring(0.13, 8)]
+			for ring: Array in [[0.48, 3, 0.2], [0.86, 4, 0.75]]:
+				for k in int(ring[1]):
+					var arc := PackedVector2Array()
+					for i in 5:
+						arc.append(Vector2.from_angle(float(ring[2]) + TAU * k / float(ring[1]) + (TAU / float(ring[1]) - 0.55) * i / 4.0) * float(ring[0]))
+					out.append(arc)
 			return out
 		"quickened":   # a drop, a pulse through it
 			var drop := PackedVector2Array([Vector2(0, 0.9)])

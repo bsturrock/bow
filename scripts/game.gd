@@ -49,7 +49,7 @@ var zombies: Array:             # alive and dead, until the bodies sink (Horde o
 ## arrow never bends toward one he can't see.
 var seen_zombies: Array:
 	get:
-		return horde.zombies.filter(func(z: Zombie) -> bool: return not z.alive or z.seen > 0.5)
+		return horde.zombies.filter(func(z: Zombie) -> bool: return not z.alive or (z.seen > 0.5 and z.air == null))
 var slow_t := 0.0               # slow motion left (the hunter's death, a pin, a big shot)
 var time_scale := 1.0
 var _swinging := false
@@ -72,6 +72,7 @@ var workbench: Workbench        # in the smithy: where the bow's upgraded
 var shrine: Shrine              # the orchard's shrine and its quest: the hunter's buffs
 var _kills := 0                 # kills counted so far (Blood Tithe heals on new ones)
 var _wrath_t := 0.0             # Heaven's Wrath: s until it can strike again
+var gwave: GravityWave          # Heaven's Wrath's and Second Rising's wave: the ring, the heaving ground
 var _upgrade_sound: AudioStreamPlayer3D   # the last upgrade's strikes (cut short by the next one)
 var reached := { "S": true }    # areas the hunter has opened up
 
@@ -129,6 +130,8 @@ func _ready() -> void:
 	combat.gore = gore
 	fx = Fx.new()
 	add_child(fx)
+	gwave = GravityWave.new()
+	add_child(gwave)
 	combat.fx = fx
 	physics = PhysicsWorld.new()
 	add_child(physics)
@@ -314,12 +317,8 @@ func _gate_opened(g: Dictionary) -> void:
 			arrows.consume(rec.node)
 			if rec.recoverable:
 				player.ammo = mini(player.ammo + 1, int(player.bow.quiver))
-	if g.style == "vines":   # cut through: leaves everywhere, no thud
-		fx.burst(mid + Vector3(0, 0.6, 0), 120, { "colors": "leaf", "speed": 4.0, "up": 2.0, "size": [0.06, 0.16], "life": [0.8, 1.8],
-			"grav": 4.0, "drag": 2.5, "spread": 1.2 })
-	else:
-		fx.burst(mid, 70, { "colors": "dirt", "speed": 6.0, "up": 3.0, "size": [0.1, 0.3], "life": [0.6, 1.4], "grav": 8.0, "drag": 2.0, "spread": 1.4 })
-		cam.shake = minf(MAX_SHAKE, cam.shake + 0.5)
+	fx.burst(mid, 70, { "colors": "dirt", "speed": 6.0, "up": 3.0, "size": [0.1, 0.3], "life": [0.6, 1.4], "grav": 8.0, "drag": 2.0, "spread": 1.4 })
+	cam.shake = minf(MAX_SHAKE, cam.shake + 0.5)
 	if locked:
 		return
 	var fresh := ""
@@ -431,47 +430,52 @@ func hurt_player(dmg: float, src: Zombie) -> void:
 		player.locked = false
 
 
-## Heaven's Wrath: struck, lightning leaps from him to every one of the dead within reach, throwing them back
-## and locking them up.
+## Heaven's Wrath: struck, a gravity wave bursts out of him and throws the dead round him up into the air
+## and back (user: "less electricity and more gravity/purple/shockwave"); then it needs WRATH_EVERY to come back.
 func _wrath() -> void:
 	_wrath_t = Buffs.WRATH_EVERY
-	_throw_back(Buffs.WRATH_R, Buffs.WRATH_STUN, 1.3, true)
-	fx.burst(player.pos + Vector3(0, 1.1, 0), 50, { "speed": 7.0, "up": 2.0, "colors": "zap", "size": [0.04, 0.1], "life": [0.2, 0.5], "drag": 2.0 })
-	fx.flash(player.pos + Vector3(0, 1.0, 0), Color("#7fc4ff"), 5.0, 0.4, 8.0)
-	sfx.play("zap", player.pos, 4.0)
-	cam.shake = minf(MAX_SHAKE, cam.shake + 0.25)
+	_gravity_wave(Buffs.WRATH_R, 1.0)
 
 
-## Every living zombie within `r` of him: shoved away (`power`, as Zombie.hurt takes it), stunned `stun` s,
-## and a bolt to each when `bolts`.
-func _throw_back(r: float, stun: float, power: float, bolts: bool) -> void:
+## A gravity wave out from him reaching `r`: every living zombie in it thrown up and away, limp till it lands
+## (Zombie.launch; nearer, harder; the big ones less), or just shoved if it can't fly (frozen, rising); the
+## purple ring and the ground heaving (GravityWave), dust and dark sparks blown out, a flash, the boom.
+func _gravity_wave(r: float, power: float) -> void:
+	var c := player.pos
+	gwave.burst(c, r)
 	for item: Variant in zombies:
 		var z: Zombie = item as Zombie if is_instance_valid(item) else null
 		if z == null or not z.alive or z.rise > 0.0:
 			continue
-		var d := Vector3(z.pos.x - player.pos.x, 0, z.pos.z - player.pos.z)
+		var d := Vector3(z.pos.x - c.x, 0, z.pos.z - c.z)
 		if d.length() > r:
 			continue
 		var away := d.normalized() if d.length() > 0.05 else Vector3(sin(player.facing), 0, cos(player.facing))
-		z.hurt(away, power * (1.2 - 0.5 * d.length() / r))
-		effects.stun(z, stun)
-		if bolts:
-			var torso := z.mesh_of("torso")
-			effects.bolt(player.pos + Vector3(0, 1.1, 0), torso.global_position if torso else z.pos + Vector3(0, 1, 0), 0.28)
+		var k := 1.0 - 0.5 * d.length() / r
+		var heavy := pow(z.body_scale, 1.5)
+		var v := away * (7.0 + 5.0 * k) * power / heavy + Vector3.UP * (5.0 + 3.5 * k) * power / heavy
+		if not z.launch(v, randf_range(4.0, 9.0)):
+			z.hurt(away, 1.2)
+			effects.stun(z, Buffs.WRATH_STUN)
+	var dirt := fx.palette("dirt")
+	var dark := fx.palette("void")
+	for k in 56:
+		var a := TAU * k / 56.0 + randf() * 0.1
+		var dir := Vector3(cos(a), 0, sin(a))
+		fx.spawn(c + dir * 0.7 + Vector3(0, 0.1, 0), dir * randf_range(7.0, 11.0) + Vector3(0, randf_range(0.5, 2.5), 0),
+			randf_range(0.08, 0.2), randf_range(0.5, 1.0), dirt[k % dirt.size()], 6.0, 2.2)
+		fx.spawn(c + dir * 0.4 + Vector3(0, randf_range(0.3, 1.6), 0), dir * randf_range(4.0, 8.0) + Vector3(0, randf_range(-0.5, 1.5), 0),
+			randf_range(0.04, 0.1), randf_range(0.3, 0.7), dark[k % dark.size()], 0.0, 1.5)
+	fx.flash(c + Vector3(0, 1.0, 0), GravityWave.VOID, 7.0, 0.5, 11.0)
+	sfx.play("second_rising", c)
+	cam.shake = minf(MAX_SHAKE, cam.shake + 0.5)
 
 
-## Second Rising: up again, and the dead round him thrown back.
+## Second Rising: up again, a gravity wave throwing the dead round him into the air.
 func _risen() -> void:
-	_throw_back(Buffs.RISE_R, Buffs.WRATH_STUN, 1.6, false)
-	sfx.play("second_rising", player.pos)
+	_gravity_wave(Buffs.RISE_R, 1.2)
 	hud.popup("SECOND RISING", false, Color(String(Buffs.LIST.rising.color)))
-	cam.shake = minf(MAX_SHAKE, cam.shake + 0.6)
-	fx.flash(player.pos + Vector3(0, 1.0, 0), Color("#f2e6c0"), 8.0, 0.7, 10.0)
-	var cols := fx.palette("holy")
-	for k in 40:
-		var a := TAU * k / 40.0
-		fx.spawn(player.pos + Vector3(cos(a), 0.5, sin(a)) * 0.6, Vector3(cos(a) * 9.0, 0.6, sin(a) * 9.0), 0.12, 0.5,
-			cols[k % cols.size()], 0.0, 2.0)
+	fx.flash(player.pos + Vector3(0, 1.0, 0), Color("#f2e6c0"), 6.0, 0.7, 10.0)
 
 
 func _input_state() -> Dictionary:
@@ -588,6 +592,7 @@ func _process(delta: float) -> void:
 	hud.points = combat.points
 	hud.wave = horde.round
 	hud.buffs = player.buffs
+	hud.buff_cool = { "wrath": 1.0 - _wrath_t / Buffs.WRATH_EVERY }
 	hud.carrying = shrine != null and shrine.has_cell
 	hud.cards = shrine.cards() if shrine and shrine.use_t >= 0.0 else []
 	hud.cards_choosing = shrine != null and shrine.choosing()
@@ -653,6 +658,10 @@ func _shrine_events() -> void:
 				player.locked = false
 			"vines_cut":
 				fx.burst(e.at, 30, { "colors": "leaf", "speed": 3.0, "up": 1.5, "size": [0.05, 0.12], "life": [0.6, 1.4], "grav": 4.0, "drag": 2.5 })
+			"vines":   # cut through: they fall away from the door in a shower of leaves
+				fx.burst(e.at, 140, { "colors": "leaf", "speed": 4.0, "up": 2.0, "size": [0.06, 0.16], "life": [0.8, 1.8],
+					"grav": 4.0, "drag": 2.5, "spread": 1.2 })
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.15)
 			"cell":
 				hud.popup("A STRANGE OBJECT", false, Hud.HOLY)
 			"awake":
@@ -965,7 +974,7 @@ func _aim(mouse: Vector2) -> Vector3:
 		return hit.point
 	var z := Combat.assist(mouse, seen_zombies, cam)
 	if z:
-		return z.meshes[z.parts.find("torso")].global_transform.origin
+		return z.mesh_of("torso").global_transform.origin
 	aim_on_zombie = false
 	return cam.cursor_on_plane(mouse, AIM_HEIGHT)
 
@@ -1300,8 +1309,11 @@ func _shrine_demo(dir: String) -> void:
 		print("  blow %d: %s" % [k + 1, shrine.strike(player.pos, PI)])
 	await _secs(1.0)
 	await _shot(out, "sh_vines_cut")
+	use.call()   # the door, clear of them
+	await _secs(1.2)
+	await _shot(out, "sh_shed_open")
 	var c: Vector3 = q.shed.cell
-	go.call(Vector3(c.x + 0.9, 0, c.z), Vector3(-2, 0, 0))
+	go.call(Vector3(c.x + 0.3, 0, c.z + 0.9), Vector3(-0.5, 0, -2))
 	await _secs(2.0)
 	await _shot(out, "sh_shed_inside")
 	use.call()
@@ -1364,6 +1376,27 @@ func _shrine_demo(dir: String) -> void:
 	await _secs(1.5)
 	await _shot(out, "sh_after")
 	print("shrine: %s, buffs %s, points %d, locked %s" % [shrine.state, player.buffs, combat.points, player.locked])
+	# Heaven's Wrath: struck in a ring of them, the gravity wave throws them up and back
+	Buffs.grant(player, "wrath")
+	go.call(Vector3(-30, 0, 18), Vector3(0, 0, -3))
+	await _secs(0.5)
+	var ring: Array = []
+	for k in 7:
+		var a := TAU * k / 7.0
+		ring.append(spawn_zombie("walker", player.pos + Vector3(sin(a), 0, cos(a)) * 2.6, 90.0, false))
+	await _secs(1.0)
+	await _shot(out, "sh_wrath_before")
+	player.god = false
+	hurt_player(1.0, ring[0])
+	player.god = true
+	await _secs(0.22)
+	await _shot(out, "sh_wrath_wave")
+	await _secs(0.4)
+	await _shot(out, "sh_wrath_air")
+	await _secs(3.0)
+	await _shot(out, "sh_wrath_landed")
+	print("wrath: %d thrown, %d up again, cooldown %.1f s" % [ring.size(), ring.filter(func(z: Zombie) -> bool:
+		return is_instance_valid(z) and z.alive and z.air == null).size(), _wrath_t])
 	get_tree().quit()
 
 

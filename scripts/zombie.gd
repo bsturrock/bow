@@ -66,6 +66,9 @@ var t := 0.0
 var seed_ := 0.0
 var rise := 0.0
 var stagger := 0.0
+var air: Ragdoll                # thrown (a gravity wave): limp in the air till it lands, then up again (launch)
+var air_t := 0.0
+var _air_parts: Array = []      # [index, name, mesh, its parent, its local transform]: to put it back together
 var attack_t := 0.6
 var steer_dir := Vector2(0, 1)
 var steer_t := 0.0
@@ -233,6 +236,18 @@ func update(dt: float, ctx: Dictionary) -> void:
 	if rise > 0.0:
 		_update_rise(dt)
 		return
+	if air:
+		air_t += dt
+		var torso: Dictionary = air.by_name.get("torso", {}) if is_instance_valid(air) else {}
+		if torso.is_empty() or not is_instance_valid(torso.body):
+			_land(grid)
+			return
+		var b: RigidBody3D = torso.body
+		pos = Vector3(b.global_position.x, 0, b.global_position.z)   # where it is, for the horde and the voices
+		step = Vector2.ZERO
+		if (air_t > 0.8 and b.linear_velocity.length() < 1.0 and b.global_position.y < 0.7) or air_t > 3.5:
+			_land(grid)
+		return
 	if frozen > 0.0:
 		return  # frozen solid: a statue until it thaws (Effects counts it down)
 	var pl: Player = ctx.player
@@ -328,10 +343,76 @@ func hurt(dir: Vector3, power: float) -> void:
 		atk = -1.0
 
 
+## Thrown by a gravity wave (Heaven's Wrath, Second Rising): every part still on it goes limp as a ragdoll
+## flying off at `v`, tumbling; once it lands it stands up again where it fell (update), dazed. Not while
+## rising, frozen or already in the air. Not a corpse: arrows pass it in the air.
+func launch(v: Vector3, spin := 6.0) -> bool:
+	if not alive or air or rise > 0.0 or frozen > 0.0:
+		return false
+	pos.y = maxf(pos.y, 0.0)
+	_sync()
+	_air_parts = []
+	var parts_in: Array = []
+	for nm: String in _subtree("torso"):
+		var i: int = idx[nm]
+		var m := meshes[i]
+		if m == null or not is_instance_valid(m):
+			continue
+		_air_parts.append([i, nm, m, m.get_parent(), m.transform])
+		parts_in.append({ "name": nm, "def": defs_by[nm], "mesh": m, "joint": piv[i].global_position,
+			"parent": str(defs_by[nm].get("parent", "")) })
+		meshes[i] = null
+	if parts_in.is_empty():
+		return false
+	air = Ragdoll.new()
+	get_parent().add_child(air)
+	air.build(parts_in, body_scale, v)
+	var torso: Dictionary = air.by_name.get("torso", {})
+	if not torso.is_empty():
+		var side := Vector3(v.x, 0, v.z).cross(Vector3.UP).normalized()
+		(torso.body as RigidBody3D).angular_velocity = side * -spin
+	air_t = 0.0
+	atk = -1.0
+	stagger = 0.0
+	return true
+
+
+## Landed: its parts back on it where the ragdoll's torso lies, standing again, hunched and dazed a moment.
+func _land(grid: WorldGrid) -> void:
+	var at := pos
+	var torso: Dictionary = air.by_name.get("torso", {}) if air else {}
+	if not torso.is_empty() and is_instance_valid(torso.body):
+		at = (torso.body as Node3D).global_position
+	for a: Array in _air_parts:
+		var m: MeshInstance3D = a[2]
+		var par: Node = a[3]
+		if is_instance_valid(m) and is_instance_valid(par):
+			m.reparent(par, false)
+			m.transform = a[4]
+			meshes[int(a[0])] = m
+	_air_parts = []
+	if air and is_instance_valid(air):
+		air.queue_free()
+	air = null
+	pos = grid.resolve(Vector3(at.x, 0, at.z), radius) if grid else Vector3(at.x, 0, at.z)
+	vel = Vector3.ZERO
+	stagger = 1.3   # hunched, getting its feet
+	_sync()
+
+
 ## Down: every part still on it goes limp as one ragdoll carrying its momentum (Combat adds the shove).
+## Killed in the air, the ragdoll it's flying as is its corpse.
 func die(_dir: Vector3, _power: float) -> Ragdoll:
 	alive = false
 	atk = -1.0
+	if air:
+		corpse = air
+		air = null
+		_air_parts = []
+		if corpses and is_instance_valid(corpse):
+			corpse.on_pool = corpses.on_pool
+			corpses.list.append(corpse)
+		return corpse
 	pos.y = maxf(pos.y, 0.0)  # never make ragdoll bodies under the ground plane
 	_sync()
 	corpse = _ragdoll(_subtree("torso"), Vector3(vel.x, 0, vel.z))

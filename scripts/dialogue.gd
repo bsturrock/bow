@@ -41,13 +41,13 @@ const LINES := {
 		[10.26, "then His voice must be heard."],
 		[13.62, "Finally, the faithful must stand before Him in judgment."],
 	] },
-	"journal_church": { "file": "monk/journal_2", "who": "Monk's journal", "end": 20.74, "subs": [
-		[0.3, "Brother Edmund received the Lord's strength on Tuesday."],
-		[4.9, "By Thursday, he could no longer feel pain."],
-		[8.66, "On Sunday, we found him tearing at his own flesh,"],
-		[12.54, "convinced that he could not die."],
-		[16.34, "We have since removed the heart."],
-		[19.56, "I don't know what to do."],
+	"journal_church": { "file": "monk/journal_2", "who": "Monk's journal", "end": 20.52, "subs": [
+		[0.08, "Brother Edmund received the Lord's strength on Tuesday."],
+		[4.42, "By Thursday, he could no longer feel pain."],
+		[8.08, "On Sunday, we found him tearing at his own flesh,"],
+		[11.78, "convinced that he could not die."],
+		[15.74, "I've had the groundskeeper remove the heart."],
+		[19.3, "I don't know what to do."],
 	] },
 }
 

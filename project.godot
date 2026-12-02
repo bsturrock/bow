@@ -52,6 +52,10 @@ bh_room_dim={
 "type": "float",
 "value": 0.4
 }
+bh_quake={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 bh_player_screen={
 "type": "vec2",
 "value": Vector2(-9999, -9999)

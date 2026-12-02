@@ -39,7 +39,7 @@ func _block(g: Dictionary) -> Node3D:
 	var c: Dictionary = g.collider
 	var lo := Vector3(float(c.min[0]), 0, float(c.min[1]))
 	var hi := Vector3(float(c.max[0]), float(c.h), float(c.max[1]))
-	var color: String = { "door": "#5a3d24", "bramble": "#2f4a24", "carts and hay": "#8a6a3a", "vines": "#1e3418" }.get(g.style, "#6a5a44")
+	var color: String = { "door": "#5a3d24", "bramble": "#2f4a24", "carts and hay": "#8a6a3a", "vines": "#5a3d24" }.get(g.style, "#6a5a44")
 	var door: bool = g.building != ""
 	# a door fills its frame up to the lintel (MapBuilder._door_frame): any higher and its faces lie
 	# flush with the lintel's and flicker
@@ -76,7 +76,7 @@ func _block(g: Dictionary) -> Node3D:
 			part.position = b[0]
 			part.material_override = Grey.mat(String(b[2]))
 			root.add_child(part)
-	if g.style == "vines":
+	if g.style == "vines":   # a door under them (the machete clears them: Shrine; then E opens it)
 		_vines(root, mi.position, Vector3(hi.x - lo.x, top, hi.z - lo.z), g.axis == "x")
 	var label := Label3D.new()
 	label.text = "%s\n%d" % [String(g.name).to_upper(), int(g.cost)]
@@ -94,8 +94,8 @@ func _block(g: Dictionary) -> Node3D:
 	return root
 
 
-## A doorway choked with vines (the groundskeeper's shed): over the dark tangle, strands hanging across it and
-## leaves standing out from both faces. One mesh (its strands and leaves are boxes on a SurfaceTool).
+## A door choked with vines (the groundskeeper's shed): strands hanging across it and leaves standing out from
+## both faces. One mesh, the block's child "Vines" (Shrine hides it once they're cut through).
 func _vines(root: Node3D, c: Vector3, size: Vector3, along_x: bool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
@@ -131,6 +131,7 @@ func _vines(root: Node3D, c: Vector3, size: Vector3, along_x: bool) -> void:
 				y -= l
 	mm.root.free()
 	var vm := MeshInstance3D.new()
+	vm.name = "Vines"
 	vm.mesh = st.commit()
 	vm.material_override = Grey.mat("#ffffff", "", true)
 	root.add_child(vm)

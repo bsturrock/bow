@@ -85,6 +85,7 @@ var _sub_text := ""             # the last said, kept while it fades
 var _sub_who := ""
 var _sub_a := 0.0
 var buffs: Array = []           # the buffs he holds (Player.buffs), as glyphs right of the health bar
+var buff_cool := {}             # buff id -> 0..1 back (Heaven's Wrath's wait): its tile fills up as it comes
 var carrying := false           # he has the shrine's cell
 var cards: Array = []           # the shrine's cards while he's before it (Shrine.cards), [] none
 var cards_choosing := false     # they've landed: 1 / 2 or a click picks
@@ -422,8 +423,12 @@ func _draw_buffs() -> void:
 		var r := Rect2(252 + i * 27, 28, 23, 23)
 		c.draw_rect(r, Color(0, 0, 0, 0.5))
 		var col := Color(String(Buffs.LIST[id].color))
+		var back: float = clampf(float(buff_cool.get(id, 1.0)), 0.0, 1.0)
+		if back < 1.0:   # still coming back: dim, filling from the bottom
+			c.draw_rect(Rect2(r.position + Vector2(0, r.size.y * (1.0 - back)), Vector2(r.size.x, r.size.y * back)), Color(col, 0.22))
+			col = Color(col, 0.4)
 		c.draw_rect(r, Color(col, 0.55), false, 1.0)
-		Glyphs.draw(c, id, r.get_center(), 8.0, col, 1.4, 0.6)
+		Glyphs.draw(c, id, r.get_center(), 8.0, col, 1.4, 0.6 if back >= 1.0 else 0.0)
 	if carrying:
 		var p := Vector2(30, 146)
 		var k := 0.5 + 0.5 * sin(t * 3.0)

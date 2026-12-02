@@ -556,9 +556,10 @@ static func assist(mouse: Vector2, zombies: Array, cam: Camera3D, px := 38.0) ->
 	var best: Zombie = null
 	var best_d := px * px
 	for z: Zombie in zombies:
-		if not z.alive:
+		var torso := z.mesh_of("torso") if z.alive else null
+		if torso == null:   # dead, or thrown limp in the air
 			continue
-		var p := z.meshes[z.parts.find("torso")].global_transform.origin
+		var p := torso.global_transform.origin
 		if cam.is_position_behind(p):
 			continue
 		var d := cam.unproject_position(p).distance_squared_to(mouse)

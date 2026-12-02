@@ -10,10 +10,10 @@ extends RefCounted
 const LIST := {
 	"flesh": { "name": "Hallowed Flesh", "desc": "Health 100 to 200", "color": "#e0605a" },
 	"stride": { "name": "Pilgrim's Stride", "desc": "Faster on foot; sprint further, breath back sooner", "color": "#e0b84a" },
-	"vigil": { "name": "The Vigil", "desc": "Sense the dead within 8 m, even behind you", "color": "#a88aff" },
+	"vigil": { "name": "The Vigil", "desc": "Sense the dead within 8 m, even behind you", "color": "#9fd8e8" },
 	"rising": { "name": "Second Rising", "desc": "Struck down, rise again once, the dead thrown back", "color": "#f2e6c0" },
 	"gleaning": { "name": "The Gleaning", "desc": "Spent arrows within 8 m fly back to you", "color": "#6ad0c0" },
-	"wrath": { "name": "Heaven's Wrath", "desc": "Struck, lightning throws back and stuns the dead round you", "color": "#7fc4ff" },
+	"wrath": { "name": "Heaven's Wrath", "desc": "Struck, a gravity wave hurls the dead round you away (every 10 s)", "color": "#a070ff" },
 	"quickened": { "name": "Quickened Blood", "desc": "Wounds close sooner and faster", "color": "#ff7a9a" },
 	"tithe": { "name": "Blood Tithe", "desc": "Each kill gives back 5 health", "color": "#d4884a" },
 }
@@ -30,10 +30,10 @@ const GLEAN := 8.0              # m: The Gleaning's reach for spent arrows
 const HEAL_DELAY := 1.5         # s after a blow before healing starts (Player's 4 without Quickened Blood)
 const HEAL_RATE := 12.0         # health a second (5)
 const TITHE := 5.0              # health back a kill
-const WRATH_R := 5.0            # m: Heaven's Wrath's reach
-const WRATH_STUN := 1.6         # s
-const WRATH_EVERY := 1.0        # s at most between two
-const RISE_R := 5.0             # m: Second Rising's shockwave
+const WRATH_R := 5.5            # m: Heaven's Wrath's gravity wave reaches this far
+const WRATH_STUN := 1.6         # s: what it can't throw (frozen) it stuns
+const WRATH_EVERY := 10.0       # s before it can come again (user: "needs a cooldown"; the HUD glyph fills back up)
+const RISE_R := 6.0             # m: Second Rising's wave
 
 
 ## What the shrine's next gift costs after `bought` of them.

@@ -12,10 +12,11 @@ const DARK := "#2a241c"
 const GLOW := "#6ae8ff"         # the machine's cold light
 const CANDLE := "#ffb24a"
 const SPIN := { "dormant": 0.0, "powered": 0.22, "waking": 0.5, "awake": 0.35, "use": 5.0 }   # rad/s, the outer ring
-const SYM_LIT := 1.3            # a symbol's glow lit, answered, and flaring
-const SYM_ANSWERED := 3.0
-const SYM_FLARE := 7.0
-const HUM_DB := -14.0           # at the shrine; quieter with distance, gone by HUM_R
+const SYM_LIT := 2.2            # a symbol's glow lit, answered, and flaring
+const SYM_ANSWERED := 4.5
+const SYM_FLARE := 9.0
+const MEDALLION := 0.37         # m: the altarpiece's medallions the symbols light on
+const SYM_HALF := 0.27          # m: a symbol's half size on one
 const HUM_R := 22.0
 
 var q := {}                     # MapBuilder.quest
@@ -226,17 +227,26 @@ func _build_machine(order: Array) -> void:
 	_gear(st, 0.34, Vector3.BACK, brass.darkened(0.2), 12)
 	_mesh(st, Grey.mat("#ffffff", "", true), side)
 	gears.append([side, 0.5, Vector3.BACK])
-	# the three symbols on their plates, in the shrine's order, left to right as he faces it
+	# the altarpiece's three medallions, blank bronze until it has power, then each lit with its symbol, in the
+	# shrine's order, left to right as he faces it
 	var plates: Array = sh.plates
 	for i in plates.size():
 		var p: Vector3 = plates[i]
+		var disc := Node3D.new()
+		disc.position = p
+		add_child(disc)
 		st = _st()
-		for s: Dictionary in Glyphs.strokes(String(order[i]), Vector3.ZERO, Vector3.FORWARD, Vector3.UP, Vector3.RIGHT, 0.13, 0.03, 0.018):
+		_ring(st, Vector3(0.015, 0, 0), ax, 0.0, MEDALLION - 0.04, 0.03, Color("#2a2620"), 24)
+		_ring(st, Vector3(0.03, 0, 0), ax, MEDALLION - 0.05, MEDALLION, 0.05, brass.darkened(0.15), 24)
+		_mesh(st, Grey.mat("#ffffff", "", true), disc)
+		st = _st()
+		for s: Dictionary in Glyphs.strokes(String(order[i]), Vector3(0.035, 0, 0), Vector3.FORWARD, Vector3.UP, Vector3.RIGHT, SYM_HALF,
+				0.06, 0.03):
 			_ob(st, s.at, s.size, s.rot, "#3a5a60")
 		var node := Node3D.new()
 		node.position = p
 		add_child(node)
-		var mat := _glow_mat("#5a8a90", GLOW, 0.0)
+		var mat := _glow_mat("#6a9aa0", GLOW, 0.0)
 		_mesh(st, mat, node)
 		node.visible = false
 		symbols.append([node, mat, 0.0, 0.0])
@@ -293,20 +303,20 @@ func _build_flames() -> void:
 func _build_shed_cell() -> void:
 	var at: Vector3 = q.shed.cell
 	shed_cell = Node3D.new()
-	shed_cell.position = at + Vector3(0, 0.09, 0)
+	shed_cell.position = at + Vector3(0, 0.13, 0)
 	add_child(shed_cell)
 	var st := _st()
-	_tube(st, Vector3(0, 0, -0.15), Vector3(0, 0, 0.15), 0.085, Color.WHITE, 12)
+	_tube(st, Vector3(0, 0, -0.22), Vector3(0, 0, 0.22), 0.12, Color.WHITE, 12)
 	shed_mat = _glow_mat("#8a9aa0", GLOW, 0.0)
 	_mesh(st, shed_mat, shed_cell)
 	st = _st()
-	for z: float in [-0.15, -0.05, 0.05, 0.15]:
-		_ring(st, Vector3(0, 0, z), Vector3.BACK, 0.08, 0.1, 0.03, Color("#8a8c92"), 12)
-	for z: float in [-0.19, 0.19]:
-		_ring(st, Vector3(0, 0, z), Vector3.BACK, 0.0, 0.05, 0.05, Color("#5a5c62"), 8)
+	for z: float in [-0.22, -0.08, 0.08, 0.22]:
+		_ring(st, Vector3(0, 0, z), Vector3.BACK, 0.11, 0.14, 0.04, Color("#8a8c92"), 12)
+	for z: float in [-0.27, 0.27]:
+		_ring(st, Vector3(0, 0, z), Vector3.BACK, 0.0, 0.07, 0.07, Color("#5a5c62"), 8)
 	_mesh(st, Grey.mat("#ffffff", "", true), shed_cell)
-	shed_cell.rotation.y = 0.4
-	shed_light = _light(at + Vector3(0.3, 0.5, 0), Color(GLOW), 5.5)
+	shed_cell.rotation.y = PI / 2.0 + 0.25   # lying along the bench
+	shed_light = _light(at + Vector3(0, 0.6, 0.6), Color(GLOW), 6.0)
 	shed_light.visible = true
 
 
@@ -524,6 +534,11 @@ func _machine(dt: float) -> void:
 	# the hum: in with the power, fading with distance from him
 	if hum.stream == null and sfx and not (sfx.streams.get("shrine_hum", []) as Array).is_empty():
 		hum.stream = sfx.streams.shrine_hum[0]
+		var w := hum.stream as AudioStreamWAV
+		if w and w.loop_mode == AudioStreamWAV.LOOP_DISABLED:   # the take's crossfaded end to start, to loop
+			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			w.loop_begin = 0
+			w.loop_end = int(w.get_length() * w.mix_rate)
 	if hum.stream:
 		var d := hum.global_position.distance_to(hunter)
 		var vol := on * clampf(1.0 - (d - 2.0) / (HUM_R - 2.0), 0.0, 1.0)
@@ -531,7 +546,7 @@ func _machine(dt: float) -> void:
 			hum.play()
 		elif vol <= 0.01 and hum.playing:
 			hum.stop()
-		hum.volume_db = HUM_DB + float(Sfx.CUES.shrine_hum.db) + 16.0 + linear_to_db(maxf(vol, 0.001)) + (6.0 if using else 0.0)
+		hum.volume_db = float(Sfx.CUES.shrine_hum.db) + linear_to_db(maxf(vol, 0.001)) + (6.0 if using else 0.0)
 		hum.pitch_scale = 1.0 + (spin / float(SPIN.use)) * 0.6
 	# now and then a spark crawls over the face; at work, lightning plays over it
 	_bolt_t -= dt
@@ -570,8 +585,8 @@ func _shed(dt: float) -> void:
 	# each pulse swells and fades over its first 0.9 s, then it's dim till the next
 	var since := _pulse_gap - _pulse_t
 	var glow := sin(clampf(since / 0.9, 0.0, 1.0) * PI)
-	shed_mat.set_shader_parameter("emissive_intensity", 0.25 + 2.6 * glow)
-	shed_light.light_energy = 0.15 + 2.2 * glow
+	shed_mat.set_shader_parameter("emissive_intensity", 0.7 + 3.2 * glow)
+	shed_light.light_energy = 0.35 + 2.6 * glow
 
 
 func _bells(dt: float) -> void:
