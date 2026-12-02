@@ -24,7 +24,8 @@ const FALL := 15.0              # m/s
 const SPAN := 20.0              # half the square the rain falls over, round the view
 const TOP := 7.0                # m above the ground it starts: low enough to read as falling in the world, not
                                 # over it (the camera looks down at 30°, so a drop 10 m up shows 17 m off)
-const SPLASHES := 2             # specks thrown up where each drop lands (on the ground or a roof)
+const SPLASHES := 3             # specks thrown up where each drop lands (on the ground or a roof): big and
+                                # bright enough to read on grass and dirt, not only on dark ground (user)
 const FLASH_GAIN := 5.0         # how bright the lightning lights the scene at its brightest
 const INDOOR_RAIN := 0.2        # inside, the rain shown thins to this (the streaks over a room are mostly
                                 # outside it, between it and the camera)
@@ -154,25 +155,25 @@ func _build_drops() -> void:
 	# where a drop lands: a couple of specks thrown up, gone in a blink
 	var splash := GPUParticles3D.new()
 	splash.amount = DROPS * SPLASHES
-	splash.lifetime = 0.22
+	splash.lifetime = 0.3
 	splash.local_coords = false
 	splash.visibility_aabb = drops.visibility_aabb
 	splash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var sm := ParticleProcessMaterial.new()
 	sm.direction = Vector3(0, 1, 0)
 	sm.spread = 55.0
-	sm.initial_velocity_min = 0.6
-	sm.initial_velocity_max = 1.6
+	sm.initial_velocity_min = 1.0
+	sm.initial_velocity_max = 2.2
 	sm.gravity = Vector3(0, -9.8, 0)
 	sm.scale_min = 0.6
 	sm.scale_max = 1.2
 	splash.process_material = sm
 	var speck := BoxMesh.new()
-	speck.size = Vector3(0.03, 0.03, 0.03)
+	speck.size = Vector3(0.05, 0.05, 0.05)
 	var smat := StandardMaterial3D.new()
 	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	smat.albedo_color = Color(0.8, 0.85, 0.95, 0.45)
+	smat.albedo_color = Color(0.88, 0.92, 1.0, 0.75)
 	speck.material = smat
 	splash.draw_pass_1 = speck
 	add_child(splash)
