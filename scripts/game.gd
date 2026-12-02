@@ -69,6 +69,7 @@ var builder: MapBuilder
 var gates: Gates
 var quests: Quests              # the smithy quest: its locked doors, the cart with the key
 var workbench: Workbench        # in the smithy: where the bow's upgraded
+var _upgrade_sound: AudioStreamPlayer3D   # the last upgrade's strikes (cut short by the next one)
 var reached := { "S": true }    # areas the hunter has opened up
 
 
@@ -608,6 +609,7 @@ func _bench_buy(key: String) -> void:
 		return
 	player.ammo += maxi(0, int(player.bow.quiver) - before)
 	hud.popup("%s %d · %s" % [String(Bow.STATS[key].name).to_upper(), Bow.rank_of(player.bow, key), desc.to_upper()], false, Hud.GOLD)
+	_upgrade_strikes()
 	debug.refresh()
 
 
@@ -624,6 +626,16 @@ func _bench_upgrade(key: String) -> void:
 	combat.points -= int(r.spent)
 	player.ammo += maxi(0, int(player.bow.quiver) - before)
 	hud.popup("%s %d · %s" % [String(Bow.STATS[key].name).to_upper(), Bow.rank_of(player.bow, key), desc.to_upper()], false, Hud.GOLD)
+	_upgrade_strikes()
+
+
+## A rank bought: the upgrade's strikes. Ranks bought in a row start them over rather than pile them up
+## (they run 2 s); the pool player is only stopped while it's still playing them.
+func _upgrade_strikes() -> void:
+	var p := _upgrade_sound
+	if p and is_instance_valid(p) and p.playing and p.stream in sfx.streams.get("upgrade", []):
+		p.stop()
+	_upgrade_sound = sfx.play("upgrade", player.pos)
 
 
 ## What the workbench's panel shows: the weapon, its level, the next price, each stat's rank and next step.

@@ -83,6 +83,9 @@ const CUES := {
 	"key_pickup": { "files": ["pickups/key_01"], "db": -2.0 },
 	"key_unlock": { "files": ["doors/key_unlock_01"], "db": 0.0 },
 	"door_open": { "files": ["doors/open_01"], "db": -1.0 },
+	# the workbench: a rank bought (the user's take, "Three heavy, percuss…" #3: four heavy strikes, 2 s;
+	# trimmed and peak-normalised by tools/sfx/tidy_takes.gd, RMS -27 dB like the doors)
+	"upgrade": { "files": ["workbench/upgrade_01"], "db": 0.0 },
 }
 const MERGE_T := 0.06           # the same impact again this soon and this close is one sound (a volley's
 const MERGE_R := 3.0            # three arrows landing together would flam, like an echo)

@@ -64,3 +64,9 @@ tools/sfx/tidy_takes.gd; kept apart so other doors can use them:
 - `sfx/pickups/key_01.wav`: a key picked up ("A short, satisfying…" take 4).
 - `sfx/doors/key_unlock_01.wav`: an antique iron key turned in its lock ("An antique iron key…" take 4).
 - `sfx/doors/open_01.wav`: an old wooden door creaking open ("An old wooden cottag…" take 3).
+
+## Workbench
+
+- `sfx/workbench/upgrade_01.wav`: the user's ElevenLabs take ("Three heavy, percuss…" take 3, 2026-12-02): four
+  heavy strikes when a rank is bought at the workbench. Lead-in trimmed, peak-normalised by
+  tools/sfx/tidy_takes.gd (2.0 s, RMS -27 dB, about the doors' level).
