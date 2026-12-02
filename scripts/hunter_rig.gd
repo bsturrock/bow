@@ -167,7 +167,7 @@ func pose(dt: float, pl: Player) -> void:
 
 ## The whole body from the clips (HunterAnim), the string and the nocked arrow as ever.
 func _pose_anim(dt: float, pl: Player) -> void:
-	var aiming := pl.alive and (pl.aim_hold > 0.1 or ((pl.since_shot < 1.4 or pl.trigger) and not (pl.sprinting and pl.since_shot > 0.4)))
+	var aiming := pl.alive and (pl.aim_hold > 0.1 or ((pl.since_shot < Player.FACE_SHOT or pl.trigger) and not (pl.sprinting and pl.since_shot > 0.4)))
 	var p := anim.update(dt, pl.facing, pl.step, pl.sprinting, aiming, pl.reload() if pl.cool > 0.0 else -1.0, pl.since_shot)
 	stepped = anim.stepped
 	var torso: Node3D = P["torso"]

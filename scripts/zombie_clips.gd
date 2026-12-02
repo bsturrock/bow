@@ -57,6 +57,16 @@ static func from_data(data: Dictionary) -> ZombieClips:
 	return c
 
 
+## Stride widening swings only these parts (by default every leg part; the hunter's thighs alone: widening
+## his knees too bent them backwards).
+func widen_only(names: Array) -> void:
+	_legs.clear()
+	for l: String in names:
+		var i := parts.find(l)
+		if i >= 0:
+			_legs.append(i)
+
+
 func has(name: String) -> bool:
 	return clips.has(name)
 

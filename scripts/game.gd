@@ -567,7 +567,7 @@ func _process(delta: float) -> void:
 			cam.shake = minf(MAX_SHAKE, cam.shake + 0.15)
 	elif not shot.is_empty():
 		var origin := rig.bow_tip()
-		var dir := Player.lead(origin, aim_point, player.facing, shot.speed, shot.range)
+		var dir := Player.lead(origin, aim_point, player.aim_yaw(), shot.speed, shot.range)
 		sfx.shoot(origin, arrows.volley(origin, dir, shot, _aim_arrow.bind(origin, shot)))
 		rig.release()
 	var t1 := _lap("hunter", t0)
@@ -593,7 +593,7 @@ func _process(delta: float) -> void:
 	gore.update(dt)
 	fx.update(dt)
 	t1 = _lap("gore+fx", t1)
-	cam.follow(dt, player.pos, aim_point, player.aim_ease)
+	cam.follow(dt, player.pos, aim_point, 0.0)   # aiming doesn't zoom or lean the view any more (user)
 	_update_sight(dt)
 	slice.update(dt, player.pos)
 	daylight.update(dt)
@@ -1010,7 +1010,7 @@ func _aim_arrow(d: Vector3, middle: bool, origin: Vector3, shot: Dictionary) -> 
 		var z := Combat.on_line(seen_zombies, origin, d, float(shot.range), LINE_TOL, slice.grid)
 		var torso := z.mesh_of("torso") if z else null
 		if torso:
-			d = Player.lead(origin, torso.global_position, player.facing, float(shot.speed), float(shot.range))
+			d = Player.lead(origin, torso.global_position, player.aim_yaw(), float(shot.speed), float(shot.range))
 	return Player.scatter(d, float(shot.spread))
 
 

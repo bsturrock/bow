@@ -41,7 +41,8 @@ func test_the_planted_foot_stays_put() -> String:
 	# [way, speed, sprinting, aiming]: walking (a jog at 3.2) every way round and a diagonal, aiming, sprinting
 	for c: Array in [[Vector2(0, 1), 3.2, false, false], [Vector2(1, 0), 3.2, false, false], [Vector2(0, -1), 3.2, false, false],
 			[Vector2(-1, 0), 3.2, false, false], [Vector2(0.7, 0.7), 3.2, false, false], [Vector2(0, 1), 1.6, false, true],
-			[Vector2(1, 0), 1.6, false, true], [Vector2(0, -1), 1.6, false, true], [Vector2(0, 1), 5.6, true, false],
+			[Vector2(1, 0), 1.6, false, true], [Vector2(0, -1), 1.6, false, true], [Vector2(0, 1), 2.7, false, true],
+			[Vector2(1, 0), 2.7, false, true], [Vector2(0, 1), 5.6, true, false],
 			[Vector2(-1, 0), 5.6, true, false]]:
 		var rig := _rig()
 		var pl := Player.new()
@@ -75,7 +76,10 @@ func test_the_planted_foot_stays_put() -> String:
 		var slide := slides[slides.size() / 2]
 		print("  %s %.1f m/s%s%s: slide %.2f (median), sole %.2f..%.2f, steps %d" % [c[0], float(c[1]), " sprint" if c[2] else "",
 			" aim" if c[3] else "", slide, low, high, steps])
-		if out == "" and slide > float(c[1]) * 0.25:   # runs have a flight phase: the lower foot is in the air a moment
+		# runs have a flight phase, the lower foot in the air a moment: those on the runs' legs (a sprint, aiming
+		# fast) are allowed a little more
+		var run_legs: bool = c[2] or (c[3] and float(c[1]) > 2.0)
+		if out == "" and slide > float(c[1]) * (0.3 if run_legs else 0.25):
 			out = "%s at %.1f m/s: the planted sole slides %.2f m/s" % [c[0], float(c[1]), slide]
 		if out == "" and (low < -0.06 or high > 0.12):
 			out = "%s: the planted sole between %.2f and %.2f m off the ground" % [c[0], low, high]

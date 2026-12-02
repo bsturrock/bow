@@ -82,7 +82,7 @@ static func create() -> Dictionary:
 		"hipRange": 11.0,   # m before an arrow runs out of steam and dives
 		"aimRange": 20.0,
 		"hipDraw": 0.72,    # fraction of launch speed from a hip shot
-		"aimSlow": 0.5,     # move speed multiplier while aiming
+		"aimSlow": 0.85,    # move speed multiplier while aiming (0.5 before right-click aim was the default: user)
 		"quiver": 50,       # arrows carried (web 20; the user wants 50: 30 ran out too fast)
 		"pickup": 1.7,      # walk-over pickup radius, m
 		"shots": 1,         # arrows per release
@@ -171,7 +171,7 @@ static func rank_desc(b: Dictionary, key: String) -> String:
 		"velocity":
 			d = "%d -> %d m/s" % [roundi(float(b.speed)), roundi(float(s.speed))]   # impact rises with it (user: "implied")
 		"accuracy":
-			d = "aims in %.2f -> %.2f s" % [float(b.aimTime), float(s.aimTime)]
+			d = "spread %.1f -> %.1f deg" % [rad_to_deg(float(b.hipSpread)), rad_to_deg(float(s.hipSpread))]
 		"quiver":
 			d = "%d -> %d arrows" % [int(b.quiver), int(s.quiver)]
 		"speed":

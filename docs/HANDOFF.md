@@ -33,6 +33,10 @@ web game) is still there behind `--map slice`, and the demos and `--horde-perf` 
 The rough build-out (plan `2026-12-01-map-2-hallowmere-buildout.md`) has steps 1 to 3 in: building
 looks, ground palettes and paths, tree shapes, cover with shape. Polish passes come later.
 
+**The fletcher** (user, 2026-12-02: "a craft arrows option at camp that costs like 750"; `scripts/fletcher.gd`,
+`MapBuilder._fletcher`): a table by the camp's fire (shafts, fletching, a glue pot, a stool). E right at it
+fills the quiver for 750 points (not with it full, or short); for now it plays the workbench's upgrade sound.
+
 **The workbench** (user, 2026-12-02; `scripts/workbench.gd`, `Bow.STATS`): against the smithy's back
 wall (the anvil is scenery, to be dressed in a polish pass). Standing in the smithy, E at it opens a panel
 for the weapon in hand: its picture (a copy of the bow turning in a SubViewport of its own), its name
@@ -92,7 +96,10 @@ heightmap of the scene round the view, plus a box over every roof) with a splash
 particle shader reading a 1 m map baked at setup): full on stone, boards and anything standing on the
 ground, one small faint speck in ten on grass, dirt and mud, a ripple on water, nothing on or in a building
 (its outline grown 0.8 m: the roof box's edge over a near wall shows on screen over the room). The scene
-dims (to about 40% in a storm) and the fog thickens; lightning lights it by how close it struck. Sound in layers (user): a rain bed per state
+dims (to about 40% in a storm) and the fog thickens; lightning lights it by how close it struck. The rain
+itself is unlit, so it's coloured by the scene's light (`Weather._apply_light`): down to 22% bright at the
+darkest, its streaks 0.6 as opaque in a full storm (user, 2026-12-02: "heavy rain at night is pretty tough
+to see"; it was a bright curtain over the dark). Sound in layers (user): a rain bed per state
 crossfading with the rain, a wind bed on its own level (none in drizzle, 0.3 in rain, full in a storm)
 that gusts and slants the rain with it, and lightning strikes, each a flash and its thunder: close (bright,
 the crack at once), near (0.4-1 s after), distant (a flicker, 1.5-3 s after). A storm strikes every 7-18 s,
@@ -260,7 +267,12 @@ trims, caps, matches loudness and writes WAV (`-- <dir> -` prints the levels of 
 
 **Keys:**
 - WASD move, Shift sprint.
-- Left mouse shoots or swings; right mouse aims.
+- Left mouse shoots or swings; right mouse aims. Since 2026-12-02 (user) aiming is only which way he faces:
+  with the bow he faces the way he walks (WASD) unless he aims, shoots or just shot (`Player.deliberate`,
+  `FACE_SHOT` 1.2 s); aiming slows him to 0.85 (was 0.5), the view no longer zooms or leans, and no shot is
+  better for it: every shot has the hip's spread (moving and sprinting still widen it) and the bow's full
+  range and speed (hip shots were 11 m at 0.72 speed). The reticle stays the hip brackets; the Accuracy
+  upgrade reads as spread. The blade still faces the mouse.
 - 1 / 2 / Q / mouse wheel switch weapons.
 - N calls the next wave early.
 - E buys the gate in reach (its name and cost show at the bottom of the screen).
@@ -341,14 +353,18 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
 - Walking is 3.2 m/s, up from the web's 2.5: the user found it plodding. Keep foot sliding to a
   minimum. With the bow in hand his whole body plays the user's Mixamo Pro Longbow Pack (2026-12-02;
   `tools/bake_hunter_clips.gd` bakes `assets/src/mixamo/hunter/pack/*.fbx`, gitignored, into
-  `assets/anims/hunter_clips.json`; `scripts/hunter_anim.gd` plays it): side-on as made, the body facing the
-  mouse, so the way he moves against it picks forward / back / left / right (each loop turned the last few
-  degrees to go his way, the nearer of two having it). Walk crossfades to run by speed (1.8-2.8 m/s: his 3.2
-  is a jog for these clips), the aim walks while he aims (or just shot, or the trigger's down); standing, the
-  idle or the aim hold (overdraw). Over the upper body, the draw as he reloads (it reaches back to the quiver
+  `assets/anims/hunter_clips.json`; `scripts/hunter_anim.gd` plays it): side-on as made, the body facing
+  `Player.facing`, so the way he moves against it picks forward / back / left / right (each loop turned the
+  last few degrees to go his way, the nearer of two having it). Not aiming he faces the way he walks, so
+  that's the walk ahead: the user's plain upright walk (`upright walk forward.fbx`, "upright": the pack's was
+  "too crouched") for legs and body under the pack's walk's arms and bow, kept as they hang from the
+  shoulders; 1.5 m/s as made, so at 3.2 its thighs swing up to 1.4x wider and it steps quicker. The pack's
+  runs are the sprint (3.6-4.6 m/s); aiming, the aim walks, their legs going over to the runs' between 1.5 and
+  2.3 m/s (he aims at 2.7). An upright idle, jog or run from the user would drop in the same way. Standing,
+  the pack's idle or the aim hold (overdraw). Over the upper body, the draw as he reloads (it reaches back to the quiver
   on his back) and the recoil after a shot. The loops share a phase moved on by the planted sole's sweep on
-  the posed legs; the hips sit so the lower sole is on the ground; strides widen at most 1.12x (more bent knees
-  backwards). The bow rides the left hand's own baked orientation ("handL"), set so at full draw it stands
+  the posed legs; the hips sit so the lower sole is on the ground; strides widen the thighs alone
+  (`ZombieClips.widen_only`: widening the knees too bent them backwards). The bow rides the left hand's own baked orientation ("handL"), set so at full draw it stands
   upright with its string toward him (on the forearm alone it lay flat, then had its string outside his arm:
   user). The machete is still the procedural body (crossfading 0.25 s on a switch), as is dying. Debug
   "Mixamo anims" turns it off. `-- --anim <dir>` shoots each state close up. The pack also has turns, dodges,

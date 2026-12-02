@@ -199,15 +199,10 @@ func update(dt: float, player: Player, cam: Camera3D, aim_point: Vector3, mouse_
 	var d := maxf(2.5, Vector2(aim_point.x - pl.pos.x, aim_point.z - pl.pos.z).length())
 	var s0 := cam.unproject_position(aim_point)
 	var s1 := cam.unproject_position(aim_point + Vector3(d * tan(pl.spread), 0, 0))
-	var e := pl.aim_ease
-	var rt := minf(72.0, maxf(12.0 + 16.0 * (1.0 - e), s0.distance_to(s1)))
+	var rt := minf(72.0, maxf(28.0, s0.distance_to(s1)))   # aiming no longer tightens it (user): the hip's
 	cross_r = rt if cross_r < 0.0 else cross_r + (rt - cross_r) * 0.35
 	oor = pl.alive and d > pl.shot_range
-	var locked := pl.aim >= 1.0
-	if locked and not was_locked:
-		lock_t = 0.0
-	was_locked = locked
-	vignette_mat.set_shader_parameter("amount", 0.75 * e if pl.alive else 0.0)
+	vignette_mat.set_shader_parameter("amount", 0.0)
 	canvas.queue_redraw()
 
 
@@ -612,8 +607,8 @@ func _draw_cross() -> void:
 		c.draw_circle(mouse, 3.4, Color(0, 0, 0, 0.4))
 		c.draw_circle(mouse, 2.6, Color("#ff3b2a") if melee_hot else Color.WHITE)
 		return
-	var e := pl.aim_ease
-	var locked := pl.aim >= 1.0
+	var e := 0.0   # the hip brackets always: aiming no longer settles the shot (user)
+	var locked := false
 	var reloading := pl.cool > 0.0
 	var alpha := 0.7 if reloading else 1.0
 	var r := cross_r

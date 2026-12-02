@@ -7,6 +7,7 @@ extends RefCounted
 
 const WALK := 3.2               # was 2.5 (web); the user found it plodding. The gait is stride-matched: no sliding
 const SPRINT := 5.6
+const FACE_SHOT := 1.2          # s after a shot he keeps facing where he shot, bow up
 const RADIUS := 0.4
 const STAMINA_DRAIN := 1.0 / 2.2   # a full bar lasts 2.2 s of sprinting
 const STAMINA_REGEN := 1.0 / 3.5   # 3.5 s to refill from empty
@@ -47,7 +48,9 @@ var ammo := 30
 var infinite_ammo := false      # debug: shots don't use arrows up
 var god := false                # debug: blows don't land
 var aim_point := Vector3.ZERO
-var events: Array = []             # this frame: "creak", "aim_lock", "pant", "nock", "twang", "dryfire", "swing"
+var events: Array = []             # this frame: "creak", "pant", "nock", "twang", "dryfire", "swing"
+var deliberate := false            # facing the mouse: aiming, shooting or just shot (or the blade out); else
+                                   # he faces the way he walks (user: "rely on wasd for general movement")
 # weapons: slot 1 the bow, slot 2 the machete (in hand from the start until pickups exist)
 var slots := ["bow", "machete"]
 var slot := 0
@@ -121,8 +124,6 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 	aim = minf(1.0, aim + dt / float(bow.aimTime)) if aim_held else maxf(0.0, aim - dt * 4.0)
 	if aim_held and was == 0.0:
 		events.append("creak")
-	if aim >= 1.0 and was < 1.0:
-		events.append("aim_lock")
 	aim_ease = aim * aim * (3.0 - 2.0 * aim)
 	aim_hold += ((1.0 if aim_held else 0.0) - aim_hold) * (1.0 - exp(-dt * 10.0))
 
@@ -146,17 +147,23 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 		speed *= 0.7  # planted for the swing
 	_move_toward(mv, speed, 4.5 if sprinting else 7.0, dt, grid)
 
-	# shot quality: tighter, longer and harder the more settled the aim; moving shakes it
-	var e := aim_ease
+	# shot quality: the same aimed or not (user, 2026-12-02: right-click is the default way to aim now, it
+	# "shouldn't get an accuracy bonus"): the hip's spread, the bow's full range and speed; moving shakes it
 	var moving := minf(1.0, step.length() / dt / WALK) if dt > 0.0 else 0.0
-	spread = (float(bow.hipSpread) + (float(bow.aimSpread) - float(bow.hipSpread)) * e) * (1.0 + 0.6 * moving) * (1.6 if sprinting else 1.0)
-	shot_range = float(bow.hipRange) + (float(bow.aimRange) - float(bow.hipRange)) * e
-	draw_k = float(bow.hipDraw) + (1.0 - float(bow.hipDraw)) * e
+	spread = float(bow.hipSpread) * (1.0 + 0.6 * moving) * (1.6 if sprinting else 1.0)
+	shot_range = float(bow.aimRange)
+	draw_k = 1.0
 
+	# facing: the mouse only when he means it (aiming, shooting, just shot; the blade always), else the way
+	# he walks, so the legs walk ahead and the body turns only to aim
 	var ax := aim_point.x - pos.x
 	var az := aim_point.z - pos.z
-	if ax * ax + az * az > 0.05 and alive and not held:
-		facing = lerp_angle(facing, atan2(ax, az), 1.0 - exp(-dt * 16.0))
+	deliberate = is_melee or aim_held or trigger or fire_buffer > 0.0 or since_shot < FACE_SHOT
+	if alive and not held:
+		if deliberate and ax * ax + az * az > 0.05:
+			facing = lerp_angle(facing, atan2(ax, az), 1.0 - exp(-dt * 16.0))
+		elif not deliberate and mv.length() > 0.1:
+			facing = lerp_angle(facing, atan2(mv.x, mv.y), 1.0 - exp(-dt * 12.0))
 
 	if cool > 0.0:
 		cool -= dt
@@ -218,7 +225,7 @@ func _move_toward(mv: Vector2, speed: float, accel: float, dt: float, grid: Worl
 func _fire() -> Dictionary:
 	var shot := {
 		"speed": float(bow.speed) * draw_k,
-		"power": float(bow.power) * (0.8 + 0.2 * aim_ease),
+		"power": float(bow.power),
 		"dmg": float(bow.dmg),
 		"range": shot_range,
 		"pierce": int(bow.pierce),
@@ -241,6 +248,13 @@ func _fire() -> Dictionary:
 	aim = maxf(0.0, aim - 0.35)  # the release jolts the aim; it re-settles while nocking
 	events.append("twang")
 	return shot
+
+
+## The way to the cursor (rad), or where he faces with it on top of him: where a shot goes, whichever way
+## he's facing yet.
+func aim_yaw() -> float:
+	var a := Vector2(aim_point.x - pos.x, aim_point.z - pos.z)
+	return atan2(a.x, a.y) if a.length_squared() > 0.05 else facing
 
 
 ## Launch direction from the bow tip toward the aim point, lifted for drop so slow arrows still land

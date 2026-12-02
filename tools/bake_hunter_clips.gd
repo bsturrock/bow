@@ -22,6 +22,9 @@ const CLIPS := [
 	{ "name": "recoil", "file": "standing aim recoil.fbx", "loop": false },
 	{ "name": "draw", "file": "standing draw arrow.fbx", "loop": false },
 	{ "name": "walk_f", "file": "standing walk forward.fbx", "loop": true },
+	# a plain upright walk (not the pack's: user, "the main walk feels too crouched"), legs and body under
+	# the pack's walk's arms and bow
+	{ "name": "upright", "file": "upright walk forward.fbx", "loop": true },
 	{ "name": "walk_b", "file": "standing walk back.fbx", "loop": true },
 	{ "name": "walk_l", "file": "standing walk left.fbx", "loop": true },
 	{ "name": "walk_r", "file": "standing walk right.fbx", "loop": true },

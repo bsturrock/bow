@@ -51,15 +51,17 @@ func test_aim_settles_in_aim_time() -> String:
 	_run(pl, 0.55, { "aim_down": true })
 	if pl.aim < 1.0:
 		return "aim %f after 1.05 s" % pl.aim
-	if absf(pl.spread - 0.014) > 1e-4 or absf(pl.shot_range - 20.0) > 1e-4 or absf(pl.draw_k - 1.0) > 1e-4:
+	# aiming settles the bow's look, not the shot (user: no accuracy bonus): the hip's spread, full range
+	if absf(pl.spread - 0.07) > 1e-4 or absf(pl.shot_range - 20.0) > 1e-4 or absf(pl.draw_k - 1.0) > 1e-4:
 		return "aimed spread %f range %f draw %f" % [pl.spread, pl.shot_range, pl.draw_k]
 	return ""
 
 
+## A shot from the hip is the same as an aimed one: the hip's spread, the bow's full range and speed.
 func test_hip_values() -> String:
 	var pl := Player.new()
 	_run(pl, 0.1, {})
-	if absf(pl.spread - 0.07) > 1e-4 or absf(pl.shot_range - 11.0) > 1e-4 or absf(pl.draw_k - 0.72) > 1e-4:
+	if absf(pl.spread - 0.07) > 1e-4 or absf(pl.shot_range - 20.0) > 1e-4 or absf(pl.draw_k - 1.0) > 1e-4:
 		return "hip spread %f range %f draw %f" % [pl.spread, pl.shot_range, pl.draw_k]
 	return ""
 
@@ -67,7 +69,7 @@ func test_hip_values() -> String:
 func test_aiming_slows_walk() -> String:
 	var pl := Player.new()
 	_run(pl, 1.5, { "move": Vector2(1, 0), "aim_down": true })
-	return "" if absf(pl.vel.x - Player.WALK * 0.5) < 0.05 else "aimed walk %f" % pl.vel.x
+	return "" if absf(pl.vel.x - Player.WALK * 0.85) < 0.05 else "aimed walk %f" % pl.vel.x
 
 
 func test_fire_cooldown_and_ammo() -> String:
@@ -79,7 +81,7 @@ func test_fire_cooldown_and_ammo() -> String:
 	if pl.ammo != int(pl.bow.quiver) - 3:
 		return "ammo %d" % pl.ammo
 	var s: Dictionary = shots[0]
-	if absf(s.speed - 58.0 * 0.72) > 1e-3 or absf(s.power - 0.55 * 0.8) > 1e-3 or absf(s.range - 11.0) > 1e-3:
+	if absf(s.speed - 58.0) > 1e-3 or absf(s.power - 0.55) > 1e-3 or absf(s.range - 20.0) > 1e-3:
 		return "hip shot %s" % s
 	return ""
 
@@ -122,10 +124,17 @@ func test_aim_dir_close_uses_facing() -> String:
 	return "" if d.distance_to(Vector3(1, -0.02, 0).normalized()) < 1e-4 else "dir %s" % d
 
 
+## The bow: he turns to the mouse only when he means it (aiming, shooting); walking, he faces the way he goes.
 func test_faces_aim_point() -> String:
 	var pl := Player.new()
 	_run(pl, 0.5, { "aim_point": Vector3(-5, 1.15, 0) })
-	return "" if absf(wrapf(pl.facing + PI / 2.0, -PI, PI)) < 0.01 else "facing %f" % pl.facing
+	if absf(pl.facing) > 0.01:
+		return "turned to the mouse without aiming: facing %f" % pl.facing
+	_run(pl, 0.5, { "aim_point": Vector3(-5, 1.15, 0), "move": Vector2(1, 0) })
+	if absf(wrapf(pl.facing - PI / 2.0, -PI, PI)) > 0.05:
+		return "walking +x he faces %f" % pl.facing
+	_run(pl, 0.5, { "aim_point": Vector3(-5, 1.15, 0), "move": Vector2(1, 0), "aim_down": true })
+	return "" if absf(wrapf(pl.facing + PI / 2.0, -PI, PI)) < 0.01 else "aiming, facing %f" % pl.facing
 
 
 func test_regen_after_4s() -> String:
