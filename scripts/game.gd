@@ -23,6 +23,7 @@ var arrows: Arrows
 var sfx: Sfx
 var music: Music                # quiet background tracks, crossfading round
 var weather: Weather            # rain, rolled each wave (ambience for now)
+var voices: Voices              # the zombies' groans and snarls
 var cam: IsoCamera
 var hud: Hud
 var aim_point := Vector3.ZERO
@@ -86,6 +87,8 @@ func _ready() -> void:
 	add_child(sfx)
 	music = Music.new()
 	add_child(music)
+	voices = Voices.new()
+	voices.sfx = sfx
 	weather = Weather.new()
 	add_child(weather)
 	weather.setup(slice)
@@ -360,6 +363,7 @@ func _process(delta: float) -> void:
 		rig.release()
 	var t1 := _lap("hunter", t0)
 	_update_zombies(dt)
+	voices.update(dt, zombies)
 	t1 = _lap("zombies", t1)
 	rig.pose(dt, player)
 	sfx.arrow_events(arrows.update(dt, slice.grid))

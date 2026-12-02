@@ -64,6 +64,10 @@ const CUES := {
 	"shatter": { "files": ["perks/shatter_01", "perks/shatter_02", "perks/shatter_03", "perks/shatter_04"], "db": 3.0 },
 	# LIVEWIRE arcing or locking one up: the first round's short arc zaps (the user's pick of three rounds)
 	"zap": { "files": ["perks/zap_01", "perks/zap_02", "perks/zap_03", "perks/zap_04"], "db": 1.0 },
+	# the zombies' voices (Voices; the user's takes, trimmed and levelled): a groan now and then, an
+	# aggressive snarl when one swings or gets very close
+	"zombie_groan": { "files": ["zombie/voice/groan_01", "zombie/voice/groan_02", "zombie/voice/groan_03", "zombie/voice/groan_04"], "db": -6.0 },
+	"zombie_aggro": { "files": ["zombie/voice/aggro_01", "zombie/voice/aggro_02", "zombie/voice/aggro_03", "zombie/voice/aggro_04"], "db": -2.0 },
 	# footsteps, one cue per floor (Slice.floor_surface): the user's takes, three each, evened out and
 	# trimmed to land on the footfall (tools/sfx/tidy_takes.gd)
 	"step_dry_grass": { "files": ["footsteps/dry_grass/dry_grass_01", "footsteps/dry_grass/dry_grass_02", "footsteps/dry_grass/dry_grass_03"], "db": -17.0 },

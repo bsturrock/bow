@@ -77,6 +77,10 @@ any kind; plain rain rolls far off every 30-70 s. All on the "Rain" bus, quieter
 (the user likes that). Any rain makes the paths mud. Wet footsteps for other floors, and gameplay
 effects, come later.
 
+**Zombie voices:** `scripts/voices.gd`: each zombie in earshot (26 m) groans every 6-16 s, and snarls
+when it starts a swing or is within 2.2 m (every 2.5-4.5 s at most). Voices start at least 0.5 s apart and
+no more than four in 2.5 s, so a horde never groans in chorus.
+
 **Music:** `scripts/music.gd` plays the tracks in `assets/audio/music` one after the other, round again,
 crossfading 4 s, on the "Music" bus at -30 dB with its top end down: ambience behind the effects (user).
 The debug panel turns it off.
