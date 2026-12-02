@@ -132,3 +132,23 @@ func test_its_lines_and_sounds_load() -> String:
 			if not ResourceLoader.exists(Sfx.DIR + f + ".wav"):
 				return "%s has no %s" % [cue, f]
 	return ""
+
+
+## A line waits for its sound effect to finish, and at least SAY_GAP (no sounds here: just the gap).
+func test_lines_wait_for_their_sounds() -> String:
+	var gates := _gates()
+	var d := Dialogue.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(d)
+	var q := Quests.new().setup(b.quest, gates, d, null)
+	q.search_cart()
+	var err := "" if d.line == "" and q.say_id == "smithy_key" else "said at once: %s" % d.line
+	q._process(Quests.SAY_GAP - 0.05)
+	if err == "" and d.line != "":
+		err = "said %.2f s early" % 0.05
+	q._process(0.1)
+	if err == "" and d.line != "smithy_key":
+		err = "not said after the gap (%s)" % d.line
+	q.free()
+	d.free()
+	gates.free()
+	return err

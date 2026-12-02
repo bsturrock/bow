@@ -3,11 +3,13 @@ extends Node
 ## The village's first quest (user, 2026-12-02): unlocking the smithy, where the anvil is. Its doors are
 ## locked: trying them rattles the latch and the Ranger says so. The key is with the smith, pinned under
 ## his cart, overturned in the square: searching it, the key clinks and he says what he's found. Back at
-## the doors with it, the lock turns, they open, and he goes in. Game asks near() what E does where the
-## hunter stands, and calls its `use`.
+## the doors with it, the lock turns, they open, and he goes in. Each line waits for its sound effect to
+## finish, and at least SAY_GAP (user: the line after the sound, "at least a second"). Game asks near()
+## what E does where the hunter stands, and calls its `use`.
 
 const CART_REACH := 1.6         # m from the cart's box
 const RATTLE_EVERY := 1.2       # s: E mashed at a locked door rattles it this often at most
+const SAY_GAP := 1.0            # s: the least a line waits after its sound effect starts
 const LINES := { "locked": "smithy_locked", "key": "smithy_key", "opened": "smithy_open" }
 
 var gates: Gates
@@ -19,6 +21,8 @@ var has_key := false
 var opened := false
 var events: Array = []          # { kind: "locked" | "key" | "opened" }
 var _rattle_t := 0.0
+var say_id := ""                # the line waiting for its sound effect to end
+var _say_t := 0.0
 
 
 ## `quest` as MapBuilder.quest has it; Gates already set up with the builder's gates.
@@ -36,6 +40,12 @@ func setup(quest: Dictionary, gates_: Gates, dialogue_: Dialogue, sfx_: Sfx) -> 
 
 func _process(dt: float) -> void:
 	_rattle_t = maxf(0.0, _rattle_t - dt)
+	if say_id != "":
+		_say_t -= dt
+		if _say_t <= 0.0:
+			if dialogue:
+				dialogue.play(say_id)
+			say_id = ""
 
 
 ## What E does where the hunter stands: { prompt, use: Callable } or {} if nothing.
@@ -52,8 +62,7 @@ func search_cart() -> void:
 	if has_key:
 		return
 	has_key = true
-	_sound("key_pickup", Vector3(float(cart.at.x), 0.4, float(cart.at.y)))
-	_say(LINES.key)
+	_then_say(_sound("key_pickup", Vector3(float(cart.at.x), 0.4, float(cart.at.y))), LINES.key)
 	events.append({ "kind": "key" })
 
 
@@ -65,16 +74,15 @@ func use_door() -> void:
 	if has_key:
 		opened = true
 		gates.open(door)
-		_sound("door_unlock", at)
-		_say(LINES.opened)
+		_then_say(_sound("door_unlock", at), LINES.opened)
 		events.append({ "kind": "opened" })
 		return
 	if _rattle_t > 0.0:
 		return
 	_rattle_t = RATTLE_EVERY
-	_sound("door_locked", at)
-	if not dialogue or dialogue.line != LINES.locked:   # not again over itself if E is mashed
-		_say(LINES.locked)
+	var t := _sound("door_locked", at)
+	if say_id != LINES.locked and (not dialogue or dialogue.line != LINES.locked):   # not again over itself if E is mashed
+		_then_say(t, LINES.locked)
 	events.append({ "kind": "locked" })
 
 
@@ -83,14 +91,16 @@ func _door_at() -> Vector3:
 	return Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, 1.2, (float(c.min[1]) + float(c.max[1])) / 2.0)
 
 
-func _sound(cue: String, at: Vector3) -> void:
-	if sfx:
-		sfx.play(cue, at)
+## Play a cue; how long it lasts (s), 0 without one.
+func _sound(cue: String, at: Vector3) -> float:
+	var p: AudioStreamPlayer3D = sfx.play(cue, at) if sfx else null
+	return p.stream.get_length() if p and p.stream else 0.0
 
 
-func _say(id: String) -> void:
-	if dialogue:
-		dialogue.play(id)
+## Say line `id` once a sound `after` s long is over, and SAY_GAP at least from now.
+func _then_say(after: float, id: String) -> void:
+	say_id = id
+	_say_t = maxf(SAY_GAP, after)
 
 
 static func _to_rect(r: Array, pos: Vector3) -> float:
