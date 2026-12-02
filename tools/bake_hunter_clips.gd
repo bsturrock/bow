@@ -22,11 +22,9 @@ const CLIPS := [
 	{ "name": "recoil", "file": "standing aim recoil.fbx", "loop": false },
 	{ "name": "draw", "file": "standing draw arrow.fbx", "loop": false },
 	{ "name": "walk_f", "file": "standing walk forward.fbx", "loop": true },
-	# a plain upright walk (not the pack's: user, "the main walk feels too crouched"), legs and body under
-	# the pack's walk's arms and bow
-	{ "name": "upright", "file": "upright walk forward.fbx", "loop": true },
-	{ "name": "upright_jog", "file": "upright jog forward.fbx", "loop": true },   # the user's, for his 3.2
-	{ "name": "upright_run", "file": "upright run forward.fbx", "loop": true },   # the sprint ahead
+	# the user's plain upright clips (the pack's walk was "too crouched"), whole: HunterAnim.UPRIGHT
+	{ "name": "upright_jog", "file": "upright jog forward.fbx", "loop": true },   # slow, and walking
+	{ "name": "upright_run", "file": "upright run forward.fbx", "loop": true },   # his 3.2, and the sprint
 	{ "name": "upright_idle", "file": "upright idle.fbx", "loop": true, "still": true },
 	{ "name": "walk_b", "file": "standing walk back.fbx", "loop": true },
 	{ "name": "walk_l", "file": "standing walk left.fbx", "loop": true },

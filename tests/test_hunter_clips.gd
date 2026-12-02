@@ -148,8 +148,9 @@ func test_the_machete_stays_procedural() -> String:
 	return out
 
 
-## Standing idle, the bow is down at his side (user, 2026-12-02): upright along him with its string behind,
-## lying alongside him; no arrow on it, the string slack. Raised, the arrow's back on.
+## Standing idle, the bow is down at his side (user, 2026-12-02): gripped through his hanging fist, so running
+## ahead and back alongside him, its front end dipped and its belly facing down ("facing down in idle -
+## consider where the bow is being gripped"); no arrow on it, the string slack. Raised, the arrow's back on.
 func test_the_bow_down_lies_alongside_him_empty() -> String:
 	var rig := _rig()
 	var pl := Player.new()
@@ -159,7 +160,7 @@ func test_the_bow_down_lies_alongside_him_empty() -> String:
 	var tq: Quaternion = (rig.P.torso as Node3D).quaternion
 	var b := Basis(tq.inverse() * rig.anim.last_hand * rig.anim.bow_in_hand)
 	var out := ""
-	if b.z.y < 0.95 or b.y.z > -0.95:
+	if b.z.z < 0.8 or b.z.y > -0.2 or absf(b.z.x) > 0.3 or b.y.y < 0.8:
 		out = "down at his side the bow runs %s, its string to %s (his frame)" % [b.z, b.y]
 	if out == "" and rig.draw_vis > 0.02:
 		out = "the string drawn %.2f with the bow down" % rig.draw_vis

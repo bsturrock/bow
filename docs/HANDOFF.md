@@ -365,16 +365,17 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
   `Player.facing`, so the way he moves against it picks forward / back / left / right (each loop turned the
   last few degrees to go his way, the nearer of two having it). Not aiming he faces the way he walks, so
   that's mostly the loop ahead, and those are the user's plain upright clips (`HunterAnim.UPRIGHT`: the
-  pack's were "too crouched"; `upright walk / jog / run forward.fbx`, `upright idle.fbx`) for legs and body
-  under the pack's arms and bow (`ARMS_FROM`): walk to 1.6 m/s, jog by 2.4 (his 3.2; it's 1.85 as made, so
-  its thighs swing up to 1.4x wider and it steps a little quicker), run for the sprint (3.6-4.6). The pack's
-  arms are kept as they hang from the shoulders, swung in to 0.35 of their reach out to his side (side-on
-  they reached toward the target: on a body facing ahead, a gunslinger's), and the bow down at his side set as a
-  hand holds it there: upright along him (its top 0.1 rad ahead), its string behind, so it lies alongside him
-  (user: "more parallel with body"; the pack's arms had its belly out to his side, then across his legs).
-  With the bow down there's no arrow on it and the string is slack (user); raised, both come back. To the sides, the pack's walks and runs. Aiming, the aim walks,
+  pack's were "too crouched"; `upright jog / run forward.fbx`, `upright idle.fbx`), whole, arms and all: jog
+  (1.85 m/s as made) when slow, the Standard Run (2.78) from 2.4-3.0 m/s, so his 3.2 is a run near as made and
+  the sprint the run quicker. Strides widen the thighs at most 1.15x, then it steps quicker (1.4x had him
+  lunging, hips sunk: user). The first walk the user sent was a gunman's (chest 45 degrees round, arms up) and
+  is gone; borrowing the pack's arms onto these hung them stiff ("regular walk and run is not ideal"). The
+  bow is carried in the left fist as a hanging hand grips it (`_carry`): running ahead and back, front end
+  dipped 0.5 rad, string on top, belly down (user: "facing down in idle - consider where the bow is being
+  gripped"), swinging with 0.4 of the forearm's swing ahead and back. To the sides, the pack's walks and runs.
+  Aiming, the aim walks ("movement while aiming looks great"),
   their legs going over to the runs' between 1.5 and 2.3 m/s (he aims at 2.7). Standing, the upright idle
-  (the pack's idle's arms) or the aim hold (overdraw). Over the upper body, the draw as he reloads (it reaches back to the quiver
+  (its own arms, the bow carried) or the aim hold (overdraw); with the bow down, no arrow and the string slack. Over the upper body, the draw as he reloads (it reaches back to the quiver
   on his back) and the recoil after a shot. The loops share a phase moved on by the planted sole's sweep on
   the posed legs; the hips sit so the lower sole is on the ground; strides widen the thighs alone
   (`ZombieClips.widen_only`: widening the knees too bent them backwards). The bow rides the left hand's own baked orientation ("handL"), set so at full draw it stands

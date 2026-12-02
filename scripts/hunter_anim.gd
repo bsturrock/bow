@@ -7,8 +7,8 @@ extends RefCounted
 ## Locomotion: four sets of four directional loops (walk, jog, run, aim walk), the two either side of the way
 ## he goes (against where he faces) blended, each turned the last few degrees to go his way. Not aiming he
 ## faces the way he walks (Player.deliberate), so that's mostly the loop ahead, and those are the user's plain
-## upright clips (UPRIGHT; the pack's were "too crouched") for legs and body under the pack's arms and bow
-## (ARMS_FROM): walk, jog (his 3.2) and run (the sprint), by speed. Aiming, the aim walks, their legs going over
+## upright clips (UPRIGHT; the pack's were "too crouched"), whole, arms and all, the bow carried in the left
+## fist (_carry): walk, jog and run (his 3.2, and the sprint quicker), by speed. Aiming, the aim walks, their legs going over
 ## to the runs' as he goes faster (right-click barely slows him now). Standing, the upright idle (the pack's
 ## idle's arms) or the aim hold. All loops share one phase (each starts as the left foot comes down),
 ## moved on by however fast the planted sole sweeps under him on the legs as posed, so it stays put; strides
@@ -22,27 +22,27 @@ const SETS := {
 	"run": ["run_f", "run_l", "run_b", "run_r"],
 	"aim": ["aim_f", "aim_l", "aim_b", "aim_r"],
 }
-## The user's upright clips, where they're baked: each set's loop ahead, and the idle
-const UPRIGHT := { "walk": "upright", "jog": "upright_jog", "run": "upright_run", "idle": "upright_idle" }
-## whose arms and bow they wear, hanging from the shoulders as they did there
-const ARMS_FROM := { "upright": "walk_f", "upright_jog": "run_f", "upright_run": "run_f", "upright_idle": "idle" }
+## The user's upright clips, where they're baked: each set's loop ahead, and the idle. They swing their own
+## arms (the pack's, borrowed, hung stiff and tucked: user, "regular walk and run is not ideal")
+## (the first walk the user sent turned out a gunman's, its chest 45 degrees round and its arms up: the
+## jog, slowed, walks)
+const UPRIGHT := { "walk": "upright_jog", "jog": "upright_jog", "run": "upright_run", "idle": "upright_idle" }
 const UPPER := ["torso", "head", "armUL", "armLL", "armUR", "armLR", "handL"]
 const ARMS := ["armUL", "armLL", "armUR", "armLR", "handL"]
-const ARM_IN := 0.35            # how much of the pack's arms' reach out to his side they keep on the upright
-                                # body (side-on, the bow arm reached to his left, toward the target: on a body
-                                # facing ahead they stuck out like a gunslinger's)
-const BOW_LEAN := 0.1           # rad the bow down at his side leans its top ahead
+const BOW_CARRY := 0.5          # rad the bow carried at his side dips its front end (_carry)
+const BOW_SWING := 0.4          # and how much of the forearm's swing it follows
 ## How the bow sits in the left hand: at full draw (the aim hold) upright, its string toward him (+y back
 ## along the arrow), its belly to his left
 const BOW_AT_FULL_DRAW := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))
 const LEGS := ["legUL", "legLL", "legUR", "legLR"]
 const RATE := 1.35              # a loop plays up to this much faster than made before its stride widens
-const STRIDE := 1.4             # and its stride widens up to this much, the thighs only (the knees too bent
-                                # them backwards)
-const JOG_FROM := 1.6           # m/s: walk becomes jog between these (his 3.2 jogs)
-const JOG_AT := 2.4
-const RUN_FROM := 3.6           # and jog run (a sprint runs)
-const RUN_AT := 4.6
+const STRIDE := 1.15            # and its stride widens up to this much, the thighs only (the knees too bent
+                                # them backwards; 1.4 had him lunging, his hips sinking: user, "run animation
+                                # is not working well at all"), then it steps quicker
+const JOG_FROM := 1.4           # m/s: walk becomes jog between these (the jog's 1.85 as made)
+const JOG_AT := 2.0
+const RUN_FROM := 2.4           # and jog run: his 3.2 runs (the Standard Run's 2.78, near as made); the
+const RUN_AT := 3.0             # sprint is the run, quicker
 const AIM_RUN_FROM := 1.5       # aiming, the legs go from the aim walks' to the runs' between these
 const AIM_RUN_AT := 2.3
 const LIFT := 0.04              # his soles stand this far up (hips 0.92 over 0.88 of leg at rest)
@@ -101,38 +101,25 @@ func sample(name: String, t: float, stride := 1.0, yaw := 0.0) -> Dictionary:
 		var par: String = parents.get(p, "")
 		out[p] = (out[par] as Quaternion) * _q[i] if par != "" else y * _q[i]
 	out.hip = y * hip
-	if ARMS_FROM.has(name) and clips.has(ARMS_FROM[name]):
-		# the pack's arms and bow over the upright body, hanging from the shoulders as they did there
-		var src: String = ARMS_FROM[name]
-		var arms := sample(src, t / float(clips.info(name).length) * float(clips.info(src).length), 1.0, yaw)
-		var turn := (out.torso as Quaternion) * (arms.torso as Quaternion).inverse()
-		for p: String in ARMS:
-			out[p] = turn * (arms[p] as Quaternion)
-		_tuck(out, ["armUL", "armLL", "handL"])
-		_tuck(out, ["armUR", "armLR"])
-		if out.has("handL"):
-			# the bow down at his side as a hand holds it there: upright along him, its string to his back, so
-			# it lies alongside him (user: "more parallel with body"; the pack's arms had its belly out to his
-			# side, and tucked in it slanted across his legs)
-			var tq: Quaternion = out.torso
-			var length := tq * Vector3(0, cos(BOW_LEAN), sin(BOW_LEAN))    # the top a little ahead
-			var string := tq * Vector3(0, sin(BOW_LEAN), -cos(BOW_LEAN))   # the string's side: behind
-			out.handL = Basis(string.cross(length), string, length).get_rotation_quaternion() * bow_in_hand.inverse()
+	if UPRIGHT.values().has(name):
+		_carry(out)
 	return out
 
 
-## An arm (`chain`, shoulder first) swung in toward his side, ARM_IN of its reach out kept: whole, about the
-## shoulder, so the elbow and the bow in the hand stay as they were.
-func _tuck(pose: Dictionary, chain: Array) -> void:
-	var tq: Quaternion = pose.torso
-	var d: Vector3 = tq.inverse() * ((pose[chain[0]] as Quaternion) * Vector3.DOWN)   # the upper arm, chest-wise
-	var out := signf((rest[chain[0]] as Vector3).x)                                   # its side: + the left
-	if d.x * out <= 0.0:
+## The bow carried in his left hand as a hanging hand grips it: through the fist, so running ahead and back,
+## its front end dipped, its string on top and its belly facing down, alongside him (user: "facing down in
+## idle - consider where the bow is being gripped", "more parallel with body"), swinging with the forearm.
+func _carry(pose: Dictionary) -> void:
+	if not pose.has("handL"):
 		return
-	var nd := Vector3(d.x * ARM_IN, d.y, d.z).normalized()
-	var r := tq * Quaternion(d.normalized(), nd) * tq.inverse()
-	for p: String in chain:
-		pose[p] = r * (pose[p] as Quaternion)
+	var f: Vector3 = (pose.torso as Quaternion) * Vector3.BACK
+	var heading := Quaternion(Vector3.UP, atan2(f.x, f.z))   # his heading, not his lean
+	var length := heading * Vector3(0, -sin(BOW_CARRY), cos(BOW_CARRY))   # its top limb ahead, dipped
+	var string := heading * Vector3(0, cos(BOW_CARRY), sin(BOW_CARRY))    # the string's side: up
+	# the forearm's swing ahead and back only (across, it swung the bow over his legs)
+	var fore := heading.inverse() * ((pose.armLL as Quaternion) * Vector3.DOWN)
+	var swing := Quaternion(heading * Vector3.RIGHT, -BOW_SWING * atan2(fore.z, -fore.y))
+	pose.handL = swing * Basis(string.cross(length), string, length).get_rotation_quaternion() * bow_in_hand.inverse()
 
 
 static func blend(a: Dictionary, b: Dictionary, k: float, parts: Array = []) -> Dictionary:
