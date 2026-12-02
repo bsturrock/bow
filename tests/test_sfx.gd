@@ -93,13 +93,13 @@ func test_never_same_take_twice_in_a_row() -> String:
 	return ""
 
 
-## An explosion plays its firecracker layer and the low-passed boom alongside; the user's four-layer one is a backup behind
+## An explosion plays its firecracker layer and the low-passed boom alongside, in a body the wet splat too; the user's four-layer one is a backup behind
 ## layered_blasts (all four in a body, the three dry ones in the ground).
 func test_layered_cue_plays_its_partners() -> String:
 	var s := _sfx()
 	s.play("blast", Vector3.ZERO)
 	s.play("blast_ground", Vector3.ZERO)
-	if s.played != ["blast", "explosion", "explosion_sub", "blast_ground", "explosion", "explosion_sub"]:
+	if s.played != ["blast", "explosion", "explosion_sub", "blast_wet", "blast_ground", "explosion", "explosion_sub"]:
 		return "the explosion: %s" % [s.played]
 	s.played.clear()
 	s.layered_blasts = true

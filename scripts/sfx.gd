@@ -43,8 +43,11 @@ const CUES := {
 	# blasts carry: half the usual fall-off with distance, and the body up for weight (user: muffled, "like
 	# it's far away", after the shelf and the softer crack). The body and ground takes are cut to start on
 	# their main hit (blast_flesh_* built up for 0.15 s: the splat trailed the crack)
-	"blast": { "files": ["explosive/flesh_01", "explosive/flesh_02"], "db": -1.0, "bus": "Blast", "with": ["explosion", "explosion_sub"],
-		"falloff": 0.5 },
+	"blast": { "files": ["explosive/ground_01", "explosive/ground_02"], "db": 3.0, "bus": "Blast",
+		"with": ["explosion", "explosion_sub", "blast_wet"], "falloff": 0.5 },
+	# a body bursting is the same explosion with the wet splat on top (it was built on the splat, a low
+	# thump 5 dB over the debris: body blasts came out deeper than the rest, user)
+	"blast_wet": { "files": ["explosive/flesh_01", "explosive/flesh_02"], "db": -6.0, "bus": "Blast", "falloff": 0.5 },
 	# the firecracker layer under every blast: down and a touch lower in pitch, so it pops less (user: "too
 	# poppy"), but not so low it goes dull (0.88 was)
 	"explosion": { "files": ["explosive/cracker_01", "explosive/cracker_02", "explosive/cracker_03", "explosive/cracker_04"], "db": -3.0, "bus": "Blast",
