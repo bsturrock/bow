@@ -18,7 +18,10 @@ const EASE := 6.0               # seconds to move between states
 const DROPS := 14000            # streaks at full storm (amount_ratio scales them)
 const FALL := 18.0              # m/s
 const SPAN := 24.0              # half the square the rain falls over, round the view
-const TOP := 14.0               # m above the ground it starts
+const TOP := 10.0               # m above the ground it starts (higher, and more of what's seen over a room is
+                                # rain falling outside it: the camera looks down at 30°)
+const INDOOR_RAIN := 0.2        # inside, the rain shown thins to this (the streaks over a room are mostly
+                                # outside it, between it and the camera)
 const LOOPS := { "drizzle": "drizzle", "rain": "rain", "storm": "storm" }
 const DIR := "res://assets/audio/weather/"
 const BUS := "Rain"
@@ -179,8 +182,10 @@ func update(dt: float, focus: Vector3, view: Vector3) -> void:
 		level[k] = move_toward(float(level[k]), float(want[k]), dt / EASE * maxf(1.0, absf(float(want[k]) - float(STATES.clear[k]))))
 	if slice:
 		slice.raining = raining()
+	var inside := 1.0 if space_at.is_valid() and String(space_at.call(focus)) != "" else 0.0
+	_indoors = move_toward(_indoors, inside, dt * 2.0)
 	# the rain
-	drops.amount_ratio = float(level.rain)
+	drops.amount_ratio = float(level.rain) * lerpf(1.0, INDOOR_RAIN, _indoors)
 	drops.emitting = float(level.rain) > 0.001
 	drops.global_position = Vector3(view.x, TOP, view.z)
 	var pm := drops.process_material as ParticleProcessMaterial
@@ -200,8 +205,6 @@ func update(dt: float, focus: Vector3, view: Vector3) -> void:
 	_flash = maxf(0.0, _flash - dt * 3.5)
 	_apply_light()
 	# the loops: each state's own, crossfading with the levels; indoors, quieter and muffled
-	var inside := 1.0 if space_at.is_valid() and String(space_at.call(focus)) != "" else 0.0
-	_indoors = move_toward(_indoors, inside, dt * 2.0)
 	var bus := AudioServer.get_bus_index(BUS)
 	(AudioServer.get_bus_effect(bus, 0) as AudioEffectLowPassFilter).cutoff_hz = lerpf(20000.0, INDOOR_HZ, _indoors)
 	AudioServer.set_bus_volume_db(bus, INDOOR_DB * _indoors)

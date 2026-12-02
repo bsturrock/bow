@@ -103,6 +103,8 @@ func test_indoors_the_rain_is_muffled() -> String:
 	var err := ""
 	if absf(lp.cutoff_hz - Weather.INDOOR_HZ) > 1.0 or absf(AudioServer.get_bus_volume_db(bus) - Weather.INDOOR_DB) > 0.01:
 		err = "inside: cutoff %.0f volume %.1f" % [lp.cutoff_hz, AudioServer.get_bus_volume_db(bus)]
+	if err == "" and absf(w.drops.amount_ratio - float(w.level.rain) * Weather.INDOOR_RAIN) > 0.01:
+		err = "inside: %.2f of the rain shown" % (w.drops.amount_ratio / maxf(0.001, float(w.level.rain)))
 	_run(w, 1.0, Vector3(5, 0, 0))
 	if err == "" and (lp.cutoff_hz < 19999.0 or AudioServer.get_bus_volume_db(bus) < -0.01):
 		err = "outside again: cutoff %.0f volume %.1f" % [lp.cutoff_hz, AudioServer.get_bus_volume_db(bus)]
