@@ -7,9 +7,10 @@ extends Node
 const DIR := "res://assets/audio/music/"
 const TRACKS := ["beneath_the_old_stones", "beneath_the_old_stones_2"]
 const BUS := "Music"
-# the tracks are mastered loud (about -17.5 dB RMS): this puts them near -48, under the footsteps (about
-# -40) and well under hits and blasts (user: "really in the background, not overshadowing sound effects")
-const BUS_DB := -30.0
+# the tracks are mastered loud (about -17.5 dB RMS): this puts them near -45, under the footsteps (about
+# -40) and well under hits and blasts (user: "really in the background, not overshadowing sound effects";
+# then "a touch" up from -30)
+const BUS_DB := -27.0
 const SHELF_HZ := 3000.0        # and their top end down, out of the way of the crackles and impacts
 const SHELF_DB := -6.0
 const FADE := 4.0

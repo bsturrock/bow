@@ -96,7 +96,8 @@ from a transcript, on a "Voice" bus, one at a time; the HUD draws the subtitle b
 plays any line, and the round-start sting (the user's, at every wave's start).
 
 **Music:** `scripts/music.gd` plays the tracks in `assets/audio/music` one after the other, round again,
-crossfading 4 s, on the "Music" bus at -30 dB with its top end down: ambience behind the effects (user).
+crossfading 4 s, on the "Music" bus at -27 dB (-30 until the user asked for "a touch" more) with its top end
+down: ambience behind the effects (user).
 The debug panel turns it off.
 
 **Making sounds:** the ElevenLabs Claude Code plugin is installed and signed in (MCP `creative_*` tools,
