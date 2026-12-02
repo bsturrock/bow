@@ -25,7 +25,8 @@ var rig: HunterRig
 var arrows: Arrows
 var sfx: Sfx
 var music: Music                # quiet background tracks, crossfading round
-var weather: Weather            # rain, rolled each wave (ambience for now)
+var weather: Weather            # rain, moving a step each wave (ambience for now)
+var daylight: Daylight          # day for 5 waves, night for 3, turning in the breaks
 var voices: Voices              # the zombies' groans and snarls
 var dialogue: Dialogue          # spoken lines and their subtitles (the Ranger's)
 var round_sting: AudioStreamPlayer   # the sound a wave starts with (the user's)
@@ -105,6 +106,9 @@ func _ready() -> void:
 	add_child(weather)
 	weather.setup(slice)
 	weather.space_at = slice.space_at
+	daylight = Daylight.new()
+	add_child(daylight)
+	weather.daylight = daylight
 	gore = Gore.new()
 	add_child(gore)
 	combat.gore = gore
@@ -410,11 +414,22 @@ func _process(delta: float) -> void:
 	t1 = _lap("gore+fx", t1)
 	cam.follow(dt, player.pos, aim_point, player.aim_ease)
 	slice.update(dt, player.pos)
+	daylight.update(dt)
+	for e: Dictionary in daylight.events:
+		if e.kind == "nightfall":
+			hud.popup("NIGHT FALLS", false, Color("#9fb4ff"))
+		else:
+			hud.popup("DAYBREAK", false, Hud.GOLD)
+	daylight.events.clear()
 	weather.update(dt, player.pos, cam.target)
 	slice.set_view_globals(cam, player.pos + Vector3(0, 1.1, 0), aim_point, cam.target)
 	t1 = _lap("walls", t1)
 	hud.points = combat.points
 	hud.wave = horde.round
+	var through := 1.0 - float(horde.left()) / maxf(1.0, float(Horde.wave_count(horde.round)))
+	hud.dial = Daylight.wheel(horde.round, horde.state == "active", through)
+	hud.sky_t = daylight.t
+	hud.phase = daylight.phase()
 	if horde.hold:
 		hud.wave_sub = "WAVES HELD"
 	elif horde.state == "break" and horde.timer > 1e6:
@@ -461,6 +476,9 @@ func _build_debug() -> void:
 	debug.heading("WEATHER", "moves each wave", 4)
 	for s: String in Weather.ORDER:
 		debug.action(s.capitalize(), weather.choose.bind(s))
+	debug.heading("TIME", "turns between waves", 3)
+	for h: Array in [["Day", 1.0], ["Dusk", 0.5], ["Night", 0.0]]:
+		debug.action(String(h[0]), daylight.set_time.bind(float(h[1])))
 	debug.heading("VOICE", "with subtitles", 2)
 	for id: String in Dialogue.LINES:
 		var what := id.get_slice("_", id.get_slice_count("_") - 1)
@@ -669,10 +687,12 @@ func _update_zombies(dt: float) -> void:
 		if e.kind == "wave_start":
 			hud.popup("WAVE %d" % e.round)
 			weather.roll()
+			daylight.wave_started(e.round)
 			if round_sting.stream:
 				round_sting.play()
 		elif e.kind == "wave_end":
 			hud.popup("WAVE CLEARED", false, Hud.GOLD)
+			daylight.wave_ended(e.round)
 	horde.events.clear()
 
 
@@ -950,6 +970,7 @@ func _soak(secs: float, spot: String, shoot := false) -> void:
 		spot, secs, info.size(), by_area, took.size(), med, slow, recycled, coming, stuck.size()])
 	for line: String in stuck:
 		print("  stuck: ", line)
+	print("  ended in wave %d (%s), %s, weather %s" % [horde.round, horde.state, daylight.phase().to_lower(), weather.state])
 	get_tree().quit()
 
 

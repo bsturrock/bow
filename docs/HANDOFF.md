@@ -86,6 +86,18 @@ any kind; plain rain rolls far off every 30-70 s. All on the "Rain" bus, quieter
 (the user likes that). Any rain makes the paths mud. Wet footsteps for other floors, and gameplay
 effects, come later.
 
+**Day and night:** `scripts/daylight.gd` (user, 2026-12-02): waves 1-5 day, 6-8 night, round again. Only
+the light changes (the fight doesn't), and only between waves: dusk falls over the 22 s after wave 5,
+dawn after wave 8, and a wave called early hurries what's left (3 s). Each hour (`Daylight.LOOKS`: day,
+dusk, night) is set against today's look (the web's moonlit one): day about 1.65x brighter, so day under
+rain (Weather dims 40%) comes out about today's ("rain is sort of the current darkness"); dusk warm; night
+much darker, with the lanterns, fires and room lights up 1.3x ("light sources actually being helpful"),
+and turned down to 0.35 by day. Weather dims whichever hour it is; lightning lights the scene as today's
+look does, so a strike at night shows everything. The HUD's dial, top right (user: "a rotating sun/moon"):
+the sun crosses its sky over the day's waves and the moon over the night's, moving as each wave's zombies
+die, so it tells how long until dark. The debug panel's TIME row sets day, dusk or night. The belt torch
+(the old plan's craftable light) comes later. The colours are a first pass, not yet checked on screen.
+
 **Zombie voices:** `scripts/voices.gd`: each zombie in earshot (26 m) groans every 6-16 s, and snarls
 when it starts a swing or is within 2.2 m (every 2.5-4.5 s at most). Voices start at least 0.5 s apart and
 no more than four in 2.5 s, so a horde never groans in chorus.

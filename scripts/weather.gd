@@ -202,6 +202,7 @@ var _rolled := false            # the first wave keeps the weather it starts wit
 var level :={ "rain": 0.0, "dim": 0.0, "fog": 1.0, "wind": 0.0 }
 var slice: Slice
 var space_at: Callable          # func(pos) -> "" outdoors (Slice.space_at): the loop is muffled indoors
+var daylight: Daylight          # the hour's light, which the weather dims (null: today's look all day)
 var rng := RandomNumberGenerator.new()
 var drops: GPUParticles3D
 var beds := {}                  # state -> Bed (its rain)
@@ -548,17 +549,31 @@ func _weight(s: String) -> float:
 	return (r - lo) / (at - lo) if r <= at else (hi - r) / (hi - at)
 
 
+## The hour's light (Daylight, or today's look), dimmed by the weather; lightning lights the scene as
+## today's look does, FLASH_GAIN over, whatever the hour, so a strike at night shows everything.
 func _apply_light() -> void:
 	if _base.is_empty():
 		return
 	var dim := float(level.dim)
-	var flash := _flash * _flash
-	var k := (1.0 - dim) + flash * FLASH_GAIN
-	RenderingServer.global_shader_parameter_set("bh_fog_density", float(_base.fog) * float(level.fog))
-	RenderingServer.global_shader_parameter_set("bh_hemi_sky", (_base.sky as Vector3) * k)
-	RenderingServer.global_shader_parameter_set("bh_hemi_ground", (_base.ground as Vector3) * k)
-	if slice and slice.moon:
-		slice.moon.light_energy = float(_base.moon) * ((1.0 - dim) + flash * FLASH_GAIN)
+	var flash := _flash * _flash * FLASH_GAIN
+	var lk: Dictionary = daylight.look() if daylight else {}
+	var sky: Vector3 = lk.get("sky", _base.sky)
+	var ground: Vector3 = lk.get("ground", _base.ground)
+	RenderingServer.global_shader_parameter_set("bh_fog_density", float(lk.get("density", _base.fog)) * float(level.fog))
+	RenderingServer.global_shader_parameter_set("bh_hemi_sky", sky * (1.0 - dim) + (_base.sky as Vector3) * flash)
+	RenderingServer.global_shader_parameter_set("bh_hemi_ground", ground * (1.0 - dim) + (_base.ground as Vector3) * flash)
+	if not slice:
+		return
+	if slice.moon:
+		slice.moon.light_color = lk.get("sun", slice.moon.light_color)
+		slice.moon.light_energy = float(lk.get("sun_energy", _base.moon)) * (1.0 - dim) + float(_base.moon) * flash
+	if daylight:
+		var fog: Vector3 = (lk.fog as Vector3) * (1.0 - 0.5 * dim)   # rain greys the haze down too
+		RenderingServer.global_shader_parameter_set("bh_fog_color", fog)
+		if slice.env:
+			slice.env.background_color = Color(fog.x, fog.y, fog.z).linear_to_srgb()
+		for l: Array in slice.lamps:
+			(l[0] as OmniLight3D).light_energy = float(l[1]) * float(lk.lamps)
 
 
 func _play_thunder(kind: String) -> void:

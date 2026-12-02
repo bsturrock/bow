@@ -27,6 +27,8 @@ var dark_tex: ImageTexture
 var to_cam := IsoCamera.view_dir()
 var anim_mats: Array = []      # [ShaderMaterial, kind]
 var moon: DirectionalLight3D
+var env: Environment
+var lamps: Array = []            # [OmniLight3D, its own energy]: lanterns, fires, room lights (Daylight turns them)
 var t := 0.0
 
 
@@ -69,7 +71,7 @@ static func lin(hex: String) -> Vector3:
 
 func _build_environment() -> void:
 	var g: Dictionary = meta.globals
-	var env := Environment.new()
+	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color.html(g.background)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
@@ -210,6 +212,7 @@ func _build_lights() -> void:
 		o.omni_attenuation = l.decay
 		o.shadow_enabled = false
 		add_child(o)
+		lamps.append([o, float(l.intensity)])
 
 
 ## Give an imported model (the hunter, an arrow) the slice's materials: surfaces named BH<n>.

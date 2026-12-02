@@ -7,6 +7,13 @@ extends CanvasLayer
 
 const INK := Color("#f1ead8")
 const GOLD := Color("#ffcf7a")
+const DIAL_R := 30.0            # the time-of-day dial's dome, px
+const SKY_DAY := Color("#5f8fbf")
+const SKY_DUSK := Color("#b8643c")
+const SKY_NIGHT := Color("#141b30")
+const MOON := Color("#e8ecf4")
+const STARS := [Vector2(-0.62, -0.3), Vector2(-0.3, -0.72), Vector2(0.05, -0.42), Vector2(0.38, -0.78),
+	Vector2(0.66, -0.36), Vector2(-0.12, -0.16), Vector2(0.3, -0.14)]   # on the dome, x its radius
 const VIGNETTE := """
 shader_type canvas_item;
 uniform float amount = 0.0;
@@ -57,6 +64,10 @@ var flash_t := 9.0
 var dead_t := -1.0              # seconds since the hunter died (-1 alive)
 var dead_stats := ""
 var prompt := ""                # E and what it does here (a gate and its cost)
+var dial := 0.0                 # where the sun/moon wheel should stand (Daylight.wheel), eased into _dial
+var sky_t := 1.0                # the light (Daylight.t): 1 day, 0 night
+var phase := ""                 # DAY, DUSK, NIGHT or DAWN, under the dial
+var _dial := 0.0
 var prompt_ok := true           # the points cover it
 var subtitle := ""              # what's being said now (Dialogue.sub), bottom centre
 var subtitle_who := ""
@@ -152,6 +163,7 @@ func update(dt: float, player: Player, cam: Camera3D, aim_point: Vector3, mouse_
 		_sub_text = subtitle
 		_sub_who = subtitle_who
 	_sub_a = move_toward(_sub_a, 1.0 if subtitle != "" else 0.0, dt * 6.0)
+	_dial += wrapf(dial - _dial, -PI, PI) * minf(1.0, dt * 2.5)
 	flash_mat.set_shader_parameter("amount", 1.0 if flash_t < 0.14 else clampf(1.0 - (flash_t - 0.14) / 0.25, 0.0, 1.0))
 	if not pl.alive:
 		dead_t = 0.0 if dead_t < 0.0 else dead_t + dt
@@ -252,6 +264,7 @@ func _draw_hud() -> void:
 		var sp := Vector2(vs0.x * 0.5 - sw * 0.5, (12 + 46 + 4 + 10) if wave > 0 else 24)
 		c.draw_string(font_sub, sp + Vector2(0, 1), wave_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0, 0, 0, 0.8))
 		c.draw_string(font_sub, sp, wave_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(INK, 0.75))
+	_draw_dial(vs0)
 	# weapon slots, bottom left
 	for i in slots.size():
 		var r := Rect2(16 + i * 92, vs0.y - 38 - 26, 86, 26)
@@ -288,6 +301,59 @@ func _draw_hud() -> void:
 
 
 ## web #dead overlay: dim the world, YOU DIED, the run's stats, how to go again.
+## The time of day, top right (user: "a rotating sun/moon"): a dome of sky over the horizon with the sun and
+## the moon on a wheel behind it that turns once a day and a night (Daylight.wheel: the sun crosses over
+## the day's waves, the moon over the night's), the sky's colour following the light, stars at night.
+func _draw_dial(vs: Vector2) -> void:
+	var c := canvas
+	var o := Vector2(vs.x - 24.0 - DIAL_R, 16.0 + DIAL_R)   # the hub, on the horizon
+	var sky := SKY_NIGHT.lerp(SKY_DUSK, sky_t * 2.0) if sky_t < 0.5 else SKY_DUSK.lerp(SKY_DAY, (sky_t - 0.5) * 2.0)
+	var dome := PackedVector2Array()
+	for i in 33:
+		dome.append(o + Vector2.from_angle(PI + PI * i / 32.0) * DIAL_R)
+	c.draw_colored_polygon(dome, sky)
+	var stars := clampf(1.0 - sky_t * 2.0, 0.0, 1.0)
+	for st: Vector2 in STARS:
+		if stars > 0.0:
+			c.draw_circle(o + st * DIAL_R, 1.0, Color(INK, 0.75 * stars), true, -1.0, true)
+	var up := Vector2(-cos(_dial), -sin(_dial)) * DIAL_R * 0.6
+	var sun := o + up
+	for i in 8:
+		var a := TAU * i / 8.0 + t * 0.25
+		var p0 := sun + Vector2.from_angle(a) * 9.5
+		var p1 := sun + Vector2.from_angle(a) * 12.5
+		if p0.y < o.y and p1.y < o.y:
+			c.draw_line(p0, p1, GOLD, 1.5, true)
+	_disc(sun, 7.0, o.y, GOLD)
+	var moon := o - up
+	_disc(moon, 6.5, o.y, MOON)
+	_disc(moon + Vector2(3.4, -2.2), 5.4, o.y, sky)   # a bite of sky: a crescent
+	c.draw_line(o - Vector2(DIAL_R + 7.0, 0), o + Vector2(DIAL_R + 7.0, 0), Color(INK, 0.7), 1.5, true)
+	c.draw_arc(o, DIAL_R, PI, TAU, 33, Color(INK, 0.5), 1.0, true)
+	if phase != "":
+		var w := font_sub.get_string_size(phase, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		var tp := Vector2(o.x - w * 0.5, o.y + 15.0)
+		c.draw_string(font_sub, tp + Vector2(0, 1), phase, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0, 0, 0, 0.8))
+		c.draw_string(font_sub, tp, phase, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(INK, 0.75))
+
+
+## A disc of `r` at `p`, cut off at the horizon `h` (screen y): only what's above it shows.
+func _disc(p: Vector2, r: float, h: float, col: Color) -> void:
+	if p.y - r >= h:
+		return
+	if p.y + r <= h:
+		canvas.draw_circle(p, r, col, true, -1.0, true)
+		return
+	# above the horizon where sin(a) <= s: from PI - b over the top (3PI/2) to TAU + b
+	var b := asin(clampf((h - p.y) / r, -1.0, 1.0))
+	if TAU + b - (PI - b) < 0.05:
+		return
+	var pts := PackedVector2Array()
+	for i in 17:
+		pts.append(p + Vector2.from_angle(lerpf(PI - b, TAU + b, i / 16.0)) * r)
+	canvas.draw_colored_polygon(pts, col)
+
+
 func _draw_dead(vs: Vector2) -> void:
 	var a := clampf((dead_t - 1.6) / 0.4, 0.0, 1.0)
 	canvas.draw_rect(Rect2(Vector2.ZERO, vs), Color(0.047, 0.063, 0.043, 0.72 * a))
