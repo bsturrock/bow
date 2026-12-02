@@ -23,3 +23,9 @@ attribution is required in the shipped game. Check ElevenLabs' current terms bef
 | `perks` | petrol-soaked cloth igniting, deep low whump then rough crackling burn, close field recording; ice freezing fast, crackling frost; block of ice shattering; short electric arc zap, sharp crackle and buzz (the first round: the user's pick over an arc flashover and a short circuit / stun gun / spark gap round) (`eleven_text_to_sound_v3` through the ElevenLabs Claude Code plugin, 4 takes each, flow "Bowhunter perk sounds") | all, as WAV: silence trimmed, capped at 1.0 to 1.8 s with a fade, takes of a cue matched in loudness (`tools/sfx/tidy_takes.gd`) |
 
 Takes named `_long5s` came back 5 s long instead of short. They are kept only for reference.
+
+## Music
+
+`assets/audio/music/beneath_the_old_stones.mp3` and `_2.mp3`: two takes of "Beneath the Old Stones", the
+user's tracks (2026-12-01). Played by `scripts/music.gd` one after the other, crossfading, on a low
+"Music" bus (-30 dB, top end down 6 dB above 3 kHz) so it stays behind the sound effects.

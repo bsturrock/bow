@@ -21,6 +21,7 @@ var player: Player
 var rig: HunterRig
 var arrows: Arrows
 var sfx: Sfx
+var music: Music                # quiet background tracks, crossfading round
 var cam: IsoCamera
 var hud: Hud
 var aim_point := Vector3.ZERO
@@ -82,6 +83,8 @@ func _ready() -> void:
 	sfx = Sfx.new()
 	sfx.space_at = slice.space_at
 	add_child(sfx)
+	music = Music.new()
+	add_child(music)
 	gore = Gore.new()
 	add_child(gore)
 	combat.gore = gore
@@ -413,6 +416,7 @@ func _build_debug() -> void:
 	debug.action("Crawler", _dbg_crawler)
 	debug.heading("WORLD", "waves · bodies · map")
 	debug.toggle("Rain (mud)", func() -> bool: return slice.raining, func(on: bool) -> void: slice.raining = on)
+	debug.toggle("Music", func() -> bool: return music.on, music.set_on)
 	debug.action("Skip wave", _dbg_skip_wave)
 	debug.action("Kill all", _dbg_kill_all)
 	if gates:

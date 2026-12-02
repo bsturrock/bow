@@ -63,6 +63,10 @@ weather exists), wood on the jetty and in the inn and mill, tile in the chapel. 
 (`Slice.space_at`): the chapel through the "Hall" reverb bus, the wood-floored buildings through "Room";
 blasts go through the high shelf first ("BlastHall", "BlastRoom").
 
+**Music:** `scripts/music.gd` plays the tracks in `assets/audio/music` one after the other, round again,
+crossfading 4 s, on the "Music" bus at -30 dB with its top end down: ambience behind the effects (user).
+The debug panel turns it off.
+
 **Making sounds:** the ElevenLabs Claude Code plugin is installed and signed in (MCP `creative_*` tools,
 node type `sfx`, model `eleven_text_to_sound_v3`). Download the takes, then
 `godot --headless --path . -s res://tools/sfx/tidy_takes.gd -- <mp3 dir> <wav dir> <cue>=<max s> ...`
