@@ -13,7 +13,9 @@ var box: Control                # the panel (dashed edge drawn by _edge)
 var body: VBoxContainer
 var perf_label: Label
 var toggles: Array = []         # { button, get }
+var labels: Array = []          # { button, text: Callable } (buttons whose text follows the game)
 var _grid: GridContainer
+var _cols := 2
 var _font: FontVariation
 var _font_head: FontVariation
 
@@ -63,8 +65,10 @@ func _label(text: String, size: int, col: Color, font: Font) -> Label:
 	return l
 
 
-## A section title (pink, letter-spaced) with a dim note on the right; later buttons go under it.
-func heading(title: String, note := "") -> void:
+## A section title (pink, letter-spaced) with a dim note on the right; later buttons go under it,
+## `columns` to a row.
+func heading(title: String, note := "", columns := 2) -> void:
+	_cols = columns
 	if body.get_child_count() > 0:
 		var rule := ColorRect.new()
 		rule.color = Color(1.0, 90.0 / 255.0, 200.0 / 255.0, 0.3)
@@ -84,7 +88,7 @@ func heading(title: String, note := "") -> void:
 func _button(text: String) -> Button:
 	if _grid == null:
 		_grid = GridContainer.new()
-		_grid.columns = 2
+		_grid.columns = _cols
 		_grid.add_theme_constant_override("h_separation", 5)
 		_grid.add_theme_constant_override("v_separation", 5)
 		body.add_child(_grid)
@@ -136,6 +140,14 @@ func action(text: String, fn: Callable) -> Button:
 	return b
 
 
+## A button whose text follows the game (`text_fn` is asked again on refresh()); a click calls `fn`.
+func live_action(text_fn: Callable, fn: Callable) -> Button:
+	var b := _button(String(text_fn.call()))
+	b.pressed.connect(fn)
+	labels.append({ "button": b, "text": text_fn })
+	return b
+
+
 ## A block of text under the last heading (the perf readout).
 func readout() -> Label:
 	_grid = null
@@ -153,11 +165,13 @@ func close() -> void:
 	visible = false
 
 
-## Toggles follow the game (a key like X may have flipped one while the panel was shut).
+## Toggles and live labels follow the game (a key like X may have flipped one while the panel was shut).
 func refresh() -> void:
 	for t: Dictionary in toggles:
 		var b: Button = t.button
 		b.set_pressed_no_signal(bool((t.get as Callable).call()))
+	for l: Dictionary in labels:
+		(l.button as Button).text = String((l.text as Callable).call())
 
 
 ## Is the cursor over the panel (so a click there is the panel's, not the bow's)?

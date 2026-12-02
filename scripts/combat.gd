@@ -17,6 +17,7 @@ var events: Array = []
 var grid: WorldGrid             # for pins (null: nothing to pin to)
 var gore: Gore                  # blood (null: none)
 var fx: Fx                      # smoke, chips and flashes (null: none)
+var effects: Effects            # bow perk statuses (null: arrows do damage only)
 var _hush := false              # a blast makes one sound, not a splatter per cut
 var roll: Callable = randf      # the dice (tests load them)
 
@@ -78,23 +79,14 @@ func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 		gore.burst(point, dir, roundi(16.0 + 55.0 * power), 5.0 + 16.0 * power, kind)
 	if hit.target is Zombie and (hit.target as Zombie).alive:
 		var z: Zombie = hit.target
-		z.hp -= float(a.dmg) * mult(part)
-		var pierce := int(a.get("pierce", 0)) > 0 and not lodge
-		if pierce:
-			a.pierce -= 1
-		if z.hp <= 0.0:
-			var res := kill(z, part, point, dir, power, { "arrow": a, "no_pin": pierce or lodge, "normal": normal, "lodge": lodge })
-			return "pierce" if pierce else res
-		add_points(POINTS.hit)
-		z.hurt(dir, power)
-		_wound(hit.get("mesh"), point, normal, kind)
-		if pierce:
-			return "pierce"
-		# a strong arrow can take an arm off (it keeps coming) or a leg (it keeps coming, crawling)
-		var def := _def(z, part)
-		if power > 0.7 and (def.get("arm", false) and roll.call() < 0.65 or def.get("leg", false) and roll.call() < 0.15):
-			sever_live(z, part, dir, power)
-		return "stick"
+		# perks: statuses go on before the damage (a killing blow burns or shatters the body), and
+		# lightning jumps on after it
+		if effects:
+			effects.pre_hit(a, z)
+		var res := _arrow_zombie(a, z, part, point, normal, dir, power, lodge, kind)
+		if effects:
+			effects.post_hit(a, z, point)
+		return res
 	# a body on the ground (or a severed limb)
 	var rd: Ragdoll = hit.target as Ragdoll
 	if rd == null:
@@ -113,6 +105,43 @@ func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 		sever_part(rd, part, dir, power)
 	_wound(p.mesh, point, normal, kind)
 	return "stick"
+
+
+func _arrow_zombie(a: Dictionary, z: Zombie, part: String, point: Vector3, normal: Vector3, dir: Vector3, power: float,
+		lodge: bool, kind: String) -> String:
+	z.hp -= float(a.dmg) * mult(part)
+	var pierce := int(a.get("pierce", 0)) > 0 and not lodge
+	if pierce:
+		a.pierce -= 1
+	if z.hp <= 0.0:
+		var res := kill(z, part, point, dir, power, { "arrow": a, "no_pin": pierce or lodge, "normal": normal, "lodge": lodge })
+		return "pierce" if pierce else res
+	add_points(POINTS.hit)
+	z.hurt(dir, power)
+	_wound(z.mesh_of(part), point, normal, kind)
+	if pierce:
+		return "pierce"
+	# a strong arrow can take an arm off (it keeps coming) or a leg (it keeps coming, crawling)
+	var def := _def(z, part)
+	if power > 0.7 and (def.get("arm", false) and roll.call() < 0.65 or def.get("leg", false) and roll.call() < 0.15):
+		sever_live(z, part, dir, power)
+	return "stick"
+
+
+## Damage from anything but an arrow or a blade: lightning, fire (web hurtZombie). A survivor staggers
+## (unless `quiet`); a kill pays `points` and never pins. Returns true if it killed.
+func hurt(z: Zombie, dmg: float, dir: Vector3, power := 0.5, o := {}) -> bool:
+	if not is_instance_valid(z) or not z.alive:
+		return false
+	z.hp -= dmg
+	if z.hp > 0.0:
+		if not o.get("quiet", false):
+			z.hurt(dir, power * 0.5)
+		return false
+	var torso := z.mesh_of("torso")
+	kill(z, "torso", torso.global_position if torso else z.pos + Vector3(0, 1.1, 0), dir, power,
+		{ "points": int(o.get("points", POINTS.kill)), "no_pin": true, "quiet": o.get("quiet", false) })
+	return true
 
 
 ## The machete connects: up to `cleave` zombies in the swing arc, closest first, never through walls.
@@ -153,6 +182,8 @@ func kill(z: Zombie, part: String, point: Vector3, dir: Vector3, power: float, o
 	var head: bool = def.get("head", part == "head")
 	add_points(int(o.points) if o.has("points") else (POINTS.head if head else POINTS.kill))
 	var rd := z.die(dir, power)
+	if effects:
+		effects.on_kill(z, rd, dir)   # a burning body keeps burning, a chilled one shatters
 	var quiet: bool = o.get("quiet", false)
 	if rd == null:
 		if not quiet:
@@ -212,8 +243,8 @@ func kill(z: Zombie, part: String, point: Vector3, dir: Vector3, power: float, o
 ## (a Zombie, a Ragdoll, or null in the world): that body bursts from the inside. Everything else within
 ## BLAST_R that no wall shields takes damage falling off with distance (the web's 170 + 2·dmg at the
 ## centre, 35% at the edge); survivors are thrown back and can lose legs (crawlers) and arms; bodies on
-## the ground are flung. Returns the kills.
-func blast(at: Vector3, dmg: float, host: Object, zombies: Array, corpses: Corpses, surface := "earth") -> int:
+## the ground are flung. `perks` are the arrow's others (burn, chill, shock: Effects). Returns the kills.
+func blast(at: Vector3, dmg: float, host: Object, zombies: Array, corpses: Corpses, surface := "earth", perks := {}) -> int:
 	_shake(0.55)
 	var host_zombie := host is Zombie and is_instance_valid(host) and (host as Zombie).alive
 	var inside := host_zombie or (host is Ragdoll and is_instance_valid(host) and (host as Ragdoll).sinking <= 0.0)
@@ -247,6 +278,8 @@ func blast(at: Vector3, dmg: float, host: Object, zombies: Array, corpses: Corps
 			continue
 		var k := maxf(0.0, 1.0 - d / BLAST_R)
 		var dir := _away(at, z.pos)
+		if effects and not perks.is_empty():
+			effects.blast_hit(z, perks, dmg)
 		z.hp -= base * (0.35 + 0.65 * k)
 		if z.hp <= 0.0:
 			var torso := z.mesh_of("torso")
@@ -305,6 +338,8 @@ func blast(at: Vector3, dmg: float, host: Object, zombies: Array, corpses: Corps
 		fx.blast(at, inside, surface)
 	if inside:
 		popup("BURST")
+	if effects and not perks.is_empty():
+		effects.after_blast(at, perks, dmg, BLAST_R)
 	if kills >= 3:
 		popup("%d× BURST" % kills)
 	return kills
@@ -377,12 +412,13 @@ func explode_part(rd: Ragdoll, part: String, dir: Vector3) -> void:
 	_shake(0.5)
 
 
-## Cut a ragdoll part loose and fling it.
-func sever_part(rd: Ragdoll, part: String, dir: Vector3, power: float, label := "DISMEMBERED") -> void:
+## Cut a ragdoll part loose and fling it. `kind`: what the stumps spray ("" the body's own; "ice" when
+## a frozen one breaks).
+func sever_part(rd: Ragdoll, part: String, dir: Vector3, power: float, label := "DISMEMBERED", kind := "") -> void:
 	var joint: Variant = rd.joint_world(part)
 	if joint == null or not rd.sever(part):
 		return
-	stump_fx(rd.part(rd.part(part).parent).get("mesh"), rd.part(part).mesh, joint, dir, rd.kind)
+	stump_fx(rd.part(rd.part(part).parent).get("mesh"), rd.part(part).mesh, joint, dir, kind if kind != "" else rd.kind)
 	var b: RigidBody3D = rd.part(part).body
 	var j := (5.0 + 10.0 * power) * b.mass
 	rd.impulse(part, Vector3(dir.x * j, j * 0.4, dir.z * j), b.global_position)
@@ -407,7 +443,8 @@ func sever_live(z: Zombie, part: String, dir: Vector3, power: float) -> Ragdoll:
 
 ## Both sides of a cut pump blood, and it sprays where it came apart.
 func stump_fx(parent_mesh: Variant, part_mesh: Variant, joint: Vector3, dir: Vector3, kind: String) -> void:
-	_sound("splatter", joint)
+	if kind != "ice":   # ice breaking has its own sound (Effects.shatter)
+		_sound("splatter", joint)
 	if gore == null:
 		return
 	if is_instance_valid(parent_mesh) and parent_mesh is MeshInstance3D:

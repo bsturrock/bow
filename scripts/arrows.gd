@@ -35,6 +35,7 @@ var arrow_mesh: Mesh
 var arrow_mat: Material
 var trail_mesh: ArrayMesh
 var trail_mat: Material
+var _trail_mats := {}           # perk colour -> trail material
 var flying: Array = []          # { node, trail, pos, vel, power, dmg, range, pierce, ignore, age, travel, bounces, recoverable }
 var stuck: Array = []           # { node, at, recoverable, live, riding? (in a body part), pin? { ragdoll, id } }
 var collecting: Array = []      # { node, t, from }
@@ -111,11 +112,12 @@ func _new_arrow_node() -> MeshInstance3D:
 	return mi
 
 
-## shot: { speed (m/s), power (0-1), dmg, range (m before the arrow dives) }
+## shot: { speed (m/s), power (0-1), dmg, range (m before the arrow dives), pierce?, and the bow's perk
+## effects: explosive?, burn?, chill?, shock?, color? (the trail's, the newest perk's) }
 func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) -> Dictionary:
 	var trail := MeshInstance3D.new()
 	trail.mesh = trail_mesh
-	trail.material_override = trail_mat
+	trail.material_override = _trail_for(String(shot.get("color", "")))
 	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(trail)
 	var a := {
@@ -123,10 +125,35 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 		"power": float(shot.power), "dmg": float(shot.get("dmg", 0.0)), "range": float(shot.get("range", INF)),
 		"pierce": int(shot.get("pierce", 0)), "ignore": [], "age": 0.0, "travel": 0.0, "bounces": 0, "recoverable": recoverable,
 		"explosive": bool(shot.get("explosive", false)),
+		"burn": bool(shot.get("burn", false)), "chill": bool(shot.get("chill", false)), "shock": bool(shot.get("shock", false)),
 	}
 	_orient(a)
 	flying.append(a)
 	return a
+
+
+## A release: one arrow, or a fan of `shot.shots` 10° either side of `dir` (SPLINTERSHOT). A fan costs
+## one arrow, so only the middle one can be picked up again (web Player.shoot). Returns the middle one.
+func volley(origin: Vector3, dir: Vector3, shot: Dictionary) -> Dictionary:
+	var n := maxi(1, int(shot.get("shots", 1)))
+	var mid := (n - 1) >> 1
+	var out := {}
+	for k in n:
+		var d := dir.rotated(Vector3.UP, (float(k) / (n - 1) - 0.5) * 0.34) if n > 1 else dir
+		var a := fire(origin, d, shot, k == mid)
+		if k == mid:
+			out = a
+	return out
+
+
+## A perked bow's arrows trail its newest perk's colour (web trailFor).
+func _trail_for(color: String) -> Material:
+	if color == "":
+		return trail_mat
+	if not _trail_mats.has(color):
+		_trail_mats[color] = BhMat.make(BhMat.info({ "kind": "basic", "color": color, "opacity": 0.75, "transparent": true,
+			"blend": "add", "depthWrite": false, "flat": false }), false, false, false, [])
+	return _trail_mats[color]
 
 
 func _orient(a: Dictionary) -> void:

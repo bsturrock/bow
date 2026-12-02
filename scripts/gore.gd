@@ -15,6 +15,7 @@ const WOUND_SIZE := Vector3(0.11, 0.11, 0.014)
 const BLOOD := {
 	"zombie": ["#5c0d0a", "#6e1410", "#4a0a08", "#3d1a08"],
 	"player": ["#a30d0d", "#8a0a0a", "#c41a14"],
+	"ice": ["#bfefff", "#8fd8f0", "#e6fbff"],      # a frozen body breaking (bow perk RIME)
 }
 const DECAL := {
 	"zombie": ["#3a0806", "#2e0a04", "#451008", "#2a1404"],
@@ -25,8 +26,9 @@ const DECAL := {
 const GIBS := {
 	"zombie": ["#4d5e36", "#5c0d0a", "#7a2a20", "#ddd0b0", "#3f4a2c"],
 	"player": ["#8c1414", "#b04848", "#e8d6bd", "#6e0d0d"],
+	"ice": ["#c8f3ff", "#9fe0f5", "#e8fcff", "#7fc8e0", "#4d5e36"],
 }
-const WOUND := { "zombie": "#2e0a04", "player": "#4a0404" }
+const WOUND := { "zombie": "#2e0a04", "player": "#4a0404", "ice": "#5a7a86" }
 
 # droplets (packed, swap-removed)
 var p_pos := PackedVector3Array()
@@ -303,7 +305,7 @@ func _update_drops(dt: float) -> void:
 		var p := p_pos[i] + v * dt
 		p_pos[i] = p
 		if p.y <= 0.02:
-			if randf() < 0.45:
+			if randf() < 0.45 and p_kind[i] != "ice":   # ice melts away, it doesn't stain
 				var sp := Vector2(v.x, v.z).length()
 				decal(p.x, p.z, p_size[i] * randf_range(1.6, 3.8), atan2(v.x, v.z), 1.0 + minf(3.0, sp * 0.25), p_kind[i])
 			_kill_drop(i)
@@ -330,7 +332,7 @@ func _update_gibs(dt: float) -> void:
 		var floor_y: float = g.size.y * 0.6
 		if g.pos.y < floor_y:
 			g.pos.y = floor_y
-			if g.vel.y < -2.5:
+			if g.vel.y < -2.5 and g.kind != "ice":
 				decal(g.pos.x, g.pos.z, randf_range(0.08, 0.22), atan2(g.vel.x, g.vel.z), randf_range(1.0, 2.4), g.kind)
 			g.vel = Vector3(g.vel.x * 0.55, g.vel.y * -0.3, g.vel.z * 0.55)
 			g.ang *= 0.5

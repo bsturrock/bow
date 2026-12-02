@@ -1,0 +1,573 @@
+class_name Effects
+extends Node3D
+## What a perked arrow does beyond damage (web perks.js Effects). Statuses on zombies: EMBER sets them
+## alight (it ticks, and spreads to whoever they touch), RIME chills them (they wade at 45%; three hits
+## freeze them solid for a while), LIVEWIRE locks them up and arcs on to the next ones. Fire and frost
+## left on the ground where an arrow sticks, lightning drawn as flickering strands, bodies that keep
+## burning or shatter when they drop, element sparks off arrows in flight and motes off a perked bow.
+## Combat calls pre_hit / post_hit / on_kill and blast_perks; Game calls on_land when an arrow sticks
+## and update() each frame. Damage goes through Combat.hurt, so kills pay and count like any other.
+
+const POINTS_KILL := 60
+const BURN_T := 4.0             # seconds a zombie burns (topped up by every new flame)
+const BURN_TICK := 0.25
+const SPREAD_EVERY := 0.5       # a burning one may light whoever it touches this often
+const CHILL_T := 3.5
+const CHILL_SLOW := 0.45        # chilled zombies wade (Zombie reads this)
+const FREEZE_T := 2.6
+const FREEZE_AT := 3            # chill stacks that freeze one solid
+const STUN_T := 0.9             # lightning locks one up this long
+const PATCH_MAX := 14
+const PYRE_T := 4.0
+const BOLT_SEG := 9             # points along each strand
+const BOLT_MAX := 1200          # segments drawn at once
+const STRANDS := [              # the white-hot core, then wider, bluer, wilder (width, colour, brightness)
+	[0.045, "#ffffff", 1.0],
+	[0.09, "#8fc6ff", 0.8],
+	[0.16, "#3d6dff", 0.45],
+]
+const BODY_PARTS := ["torso", "head", "armUL", "armUR", "armLL", "armLR", "legUL", "legUR", "legLL", "legLR"]
+
+var combat: Combat
+var fx: Fx
+var gore: Gore
+var grid: WorldGrid             # lightning doesn't arc through walls (null: it does)
+var zombies: Array = []         # the horde's list
+var arrows: Arrows              # arrows in flight get element sparks (null: none)
+var bow: Dictionary = {}        # the hunter's bow, for the motes
+var bow_tip: Callable           # -> Vector3 where the motes start (invalid: no motes)
+var patches: Array = []         # { x, z, r, t, max, kind ("fire" | "frost"), dmg, tick, acc }
+var pyres: Array = []           # { rd, t }
+var bolts: Array = []           # { a, b, strands: [PackedVector3Array], t, jit, life }
+var bolt_mm: MultiMesh
+var _crust_mesh: BoxMesh
+var _crust_mat: Material
+var _shell_mat: Material
+var _mote_t := 0.0
+
+
+func _init() -> void:
+	name = "Effects"
+	bolt_mm = MultiMesh.new()
+	bolt_mm.transform_format = MultiMesh.TRANSFORM_3D
+	bolt_mm.use_colors = true
+	var box := BoxMesh.new()
+	box.size = Vector3.ONE
+	bolt_mm.mesh = box
+	bolt_mm.instance_count = BOLT_MAX
+	bolt_mm.visible_instance_count = 0
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = bolt_mm
+	mi.material_override = BhMat.make(BhMat.info({ "kind": "basic", "flat": false, "blend": "add", "depthWrite": false,
+		"fog": false }), true, false, false, [])
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3(-1e4, -100, -1e4), Vector3(2e4, 200, 2e4))
+	add_child(mi)
+	_crust_mesh = BoxMesh.new()
+	_crust_mesh.size = Vector3.ONE
+	_crust_mat = BhMat.make(BhMat.info({ "color": "#c6f3ff", "emissive": "#2a7090", "emissiveIntensity": 1.0,
+		"opacity": 0.8, "transparent": true }), false, false, false, [])
+	_shell_mat = BhMat.make(BhMat.info({ "color": "#d8f8ff", "emissive": "#4aa8cc", "emissiveIntensity": 1.0,
+		"opacity": 0.6, "transparent": true, "depthWrite": false }), false, false, false, [])
+
+
+# ------------------------------------------------------------------ arrow hooks
+## Before damage: statuses go on first, so a killing blow burns or shatters the body.
+func pre_hit(a: Dictionary, z: Zombie) -> void:
+	if not z.alive:
+		return
+	if a.get("burn", false):
+		ignite(z, float(a.dmg))
+	if a.get("chill", false):
+		chill_hit(z, 1)
+
+
+## After damage: lightning jumps on from the hit.
+func post_hit(a: Dictionary, z: Zombie, point: Vector3) -> void:
+	if not a.get("shock", false):
+		return
+	if z.alive:
+		stun(z, STUN_T)
+	chain(point, z, a, float(a.dmg), 4, 6.0)
+
+
+## An arrow stuck (Arrows.on_land): in the world it leaves fire or frost, or a spark arcs off it.
+## Explosive ones are Bombs' (their perks go off with the blast).
+func on_land(rec: Dictionary, a: Dictionary, surface: String) -> void:
+	if a.get("explosive", false) or surface == "flesh":
+		return
+	var p: Vector3 = rec.at
+	var dmg := float(a.get("dmg", 45.0))
+	if a.get("burn", false):
+		patch(p.x, p.z, 1.3, 4.0, "fire", dmg)
+	if a.get("chill", false):
+		patch(p.x, p.z, 1.5, 4.0, "frost", dmg)
+	if a.get("shock", false):
+		chain(p, null, a, dmg, 1, 3.5)
+
+
+## A zombie died (any cause): a burning one keeps burning on the ground, a chilled one shatters.
+func on_kill(z: Zombie, rd: Ragdoll, dir: Vector3) -> void:
+	if rd:
+		if z.burn > 0.0:
+			pyres.append({ "rd": rd, "t": PYRE_T })
+		if z.chill > 0.0 or z.frozen > 0.0:
+			shatter(rd, dir, z.frozen > 0.0)
+	z.burn = 0.0
+	z.chill = 0.0
+	z.frozen = 0.0
+	z.shock = 0.0
+
+
+## An explosive arrow's other perks, for each zombie the blast reaches (before its damage).
+func blast_hit(z: Zombie, perks: Dictionary, dmg: float) -> void:
+	if perks.get("burn", false):
+		ignite(z, dmg)
+	if perks.get("chill", false):
+		chill_hit(z, FREEZE_AT)
+
+
+## ...and once it's gone off: lightning out of it, fire or frost where it was.
+func after_blast(at: Vector3, perks: Dictionary, dmg: float, reach: float) -> void:
+	if perks.get("shock", false):
+		chain(at, null, perks, dmg, 5, reach + 3.0)
+	if perks.get("burn", false):
+		patch(at.x, at.z, 2.6, 5.0, "fire", dmg)
+	if perks.get("chill", false):
+		patch(at.x, at.z, 3.0, 5.0, "frost", dmg)
+		if fx:
+			fx.burst(at, 60, { "speed": 8.0, "up": 1.0, "colors": "ice", "size": [0.05, 0.14], "life": [0.4, 1.0], "drag": 2.5 })
+
+
+# ------------------------------------------------------------------ statuses
+func ignite(z: Zombie, dmg: float) -> void:
+	if not z.alive:
+		return
+	if z.burn <= 0.0 and combat:
+		combat._sound("ignite", z.pos)
+	z.burn = BURN_T
+	z.burn_dps = maxf(z.burn_dps, 10.0 + 0.28 * dmg)
+	if z.chill > 0.0 or z.frozen > 0.0:
+		# fire thaws
+		z.chill = 0.0
+		z.frozen = 0.0
+		z.chill_stacks = 0
+		uncrust(z)
+
+
+func chill_hit(z: Zombie, n: int) -> void:
+	if not z.alive:
+		return
+	z.burn = 0.0
+	z.chill = CHILL_T
+	z.chill_stacks += n
+	if z.chill_stacks >= FREEZE_AT and z.frozen <= 0.0:
+		z.frozen = FREEZE_T
+		z.chill_stacks = 0
+		if combat:
+			combat._sound("freeze", z.pos)
+		encase(z)
+	crust(z, 18 if z.frozen > 0.0 else 7)
+
+
+func stun(z: Zombie, t: float) -> void:
+	z.stagger = maxf(z.stagger, t)
+	z.shock = maxf(z.shock, t)
+
+
+## Ice crystals stuck to the body, up to `n` of them.
+func crust(z: Zombie, n: int) -> void:
+	var avail: Array = BODY_PARTS.filter(func(k: String) -> bool: return z.idx.has(k) and z.mesh_of(k) != null)
+	while z.crust.size() < n and not avail.is_empty():
+		var k: String = avail[randi() % avail.size()]
+		var sz: Vector3 = z.half[z.idx[k]] * 2.0
+		var v := Vector3(randf_range(-0.5, 0.5) * sz.x, randf_range(-0.5, 0.5) * sz.y, randf_range(-0.5, 0.5) * sz.z)
+		var ax := randi() % 3
+		v[ax] = (1.0 if randf() < 0.5 else -1.0) * sz[ax] * 0.5
+		var m := _ice(_crust_mat)
+		m.position = v
+		m.rotation = Vector3(randf() * 3.0, randf() * 3.0, randf() * 3.0)
+		m.scale = Vector3.ONE * randf_range(0.1, 0.19) * (1.25 if n > 8 else 1.0)
+		z.mesh_of(k).add_child(m)
+		z.crust.append(m)
+
+
+## Frozen solid: every part in a translucent shell.
+func encase(z: Zombie) -> void:
+	for k: String in BODY_PARTS:
+		if not z.idx.has(k) or z.mesh_of(k) == null:
+			continue
+		var sz: Vector3 = z.half[z.idx[k]] * 2.0
+		var m := _ice(_shell_mat)
+		m.scale = Vector3(sz.x * 1.3 + 0.04, sz.y * 1.15 + 0.04, sz.z * 1.3 + 0.04)
+		m.rotation = Vector3(randf_range(-0.1, 0.1), randf_range(-0.2, 0.2), randf_range(-0.1, 0.1))
+		z.mesh_of(k).add_child(m)
+		z.crust.append(m)
+	if fx:
+		fx.burst(z.pos + Vector3(0, 1, 0), 30, { "speed": 2.5, "up": 1.5, "colors": "ice", "size": [0.05, 0.11],
+			"life": [0.4, 0.9], "drag": 2.0 })
+
+
+func uncrust(z: Zombie) -> void:
+	for m: Variant in z.crust:
+		if is_instance_valid(m):
+			(m as Node).queue_free()
+	z.crust.clear()
+
+
+func _ice(mat: Material) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = _crust_mesh
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+
+## Chilled when it dropped: it breaks, in more pieces if it was frozen solid.
+func shatter(rd: Ragdoll, dir: Vector3, frozen: bool) -> void:
+	var m := rd.main()
+	var at: Vector3 = (m.body as Node3D).global_position if not m.is_empty() and m.body else rd.global_position
+	if fx:
+		fx.burst(at, 70 if frozen else 35, { "speed": 6.0, "up": 3.0, "colors": "ice", "size": [0.05, 0.16],
+			"life": [0.5, 1.2], "grav": 12.0, "drag": 1.0 })
+	if gore:
+		gore.gibs(at, dir, 14 if frozen else 6, 7.0, "ice")
+	if combat:
+		combat._sound("shatter", at)
+		for p: Dictionary in rd.parts:
+			if p.destroyed or p.joint == null or p.body == null or p.name == m.get("name", ""):
+				continue
+			if randf() < (0.85 if frozen else (0.4 if p.def.get("limb", false) else 0.0)):
+				var away := Vector3(randf_range(-1, 1), 0.6, randf_range(-1, 1)).normalized()
+				combat.sever_part(rd, p.name, away, 0.6, "", "ice")
+		if frozen:
+			combat.popup("SHATTERED")
+
+
+# ------------------------------------------------------------------ lightning
+## Arc from `from` through up to `hops` zombies, each within `reach` of the last and in sight of it.
+## `first` (the one the arrow hit) is skipped. Returns how many it reached.
+func chain(from: Vector3, first: Zombie, perks: Dictionary, dmg: float, hops: int, reach: float) -> int:
+	var hit: Array = [first] if first else []
+	var last := from
+	var n := 0
+	for _hop in hops:
+		var best: Zombie = null
+		var bd := reach
+		for item: Variant in zombies:
+			if not is_instance_valid(item):
+				continue
+			var z := item as Zombie
+			if not z.alive or z.rise > 0.0 or hit.has(z):
+				continue
+			var d := Vector2(z.pos.x - last.x, z.pos.z - last.z).length()
+			if d < bd and not (grid and grid.wall_between(last.x, last.z, z.pos.x, z.pos.z)):
+				bd = d
+				best = z
+		if best == null:
+			break
+		hit.append(best)
+		var torso := best.mesh_of("torso")
+		var to := torso.global_position if torso else best.pos + Vector3(0, 1.1, 0)
+		bolt(last, to)
+		if fx:
+			fx.burst(to, 14, { "speed": 4.0, "up": 1.0, "colors": "zap", "size": [0.03, 0.07], "life": [0.15, 0.35], "drag": 4.0 })
+		if perks.get("burn", false):
+			ignite(best, dmg)
+		if perks.get("chill", false):
+			chill_hit(best, 1)
+		stun(best, STUN_T)
+		var dir := Vector3(to.x - last.x, 0.0, to.z - last.z)
+		dir = dir.normalized() if dir.length() > 1e-4 else Vector3.FORWARD
+		if combat:
+			combat.hurt(best, 0.6 * dmg + 15.0, dir, 0.45, { "points": POINTS_KILL })
+		last = to
+		n += 1
+	if n > 0 or first:
+		if combat:
+			combat._sound("zap", from)
+		if fx:
+			fx.flash(from, Color("#7fb8ff"), 9.0, 0.2)
+	return n
+
+
+## A bolt from a to b: three jittered strands that flicker out over `life`.
+func bolt(a: Vector3, b: Vector3, life := 0.24, sparks := true) -> void:
+	var strands: Array = []
+	for _s in STRANDS.size():
+		var arr := PackedVector3Array()
+		arr.resize(BOLT_SEG)
+		strands.append(arr)
+	var bl := { "a": a, "b": b, "strands": strands, "t": 0.0, "jit": 0.0, "life": life }
+	_jitter(bl)
+	bolts.append(bl)
+	if not sparks or fx == null:
+		return
+	# glowing beads along the arc, so it reads at this distance
+	var cols := fx.palette("zap")
+	var l := a.distance_to(b)
+	var s := 0.0
+	while s < l:
+		var w := a.lerp(b, s / l) + Vector3(randf_range(-0.12, 0.12), randf_range(-0.12, 0.12), randf_range(-0.12, 0.12))
+		fx.spawn(w, Vector3(randf_range(-0.5, 0.5), randf_range(-0.5, 0.5), randf_range(-0.5, 0.5)), randf_range(0.05, 0.1),
+			randf_range(0.1, 0.25), cols[randi() % cols.size()], 0.0, 1.0)
+		s += 0.18
+	fx.burst(b, 10, { "speed": 4.0, "up": 2.0, "colors": "zap", "size": [0.04, 0.09], "life": [0.15, 0.35], "grav": 9.0 })
+
+
+func _jitter(bl: Dictionary) -> void:
+	var a: Vector3 = bl.a
+	var b: Vector3 = bl.b
+	var amp := minf(0.45, 0.12 + a.distance_to(b) * 0.06)
+	for k in STRANDS.size():
+		var arr: PackedVector3Array = bl.strands[k]
+		var last := BOLT_SEG - 1
+		for i in BOLT_SEG:
+			var t := float(i) / last
+			var e := 0.0 if i == 0 or i == last else amp * (0.55 if k == 0 else 1.0) * sqrt(sin(PI * t))
+			arr[i] = a.lerp(b, t) + Vector3(randf_range(-e, e), randf_range(-e, e), randf_range(-e, e))
+		bl.strands[k] = arr
+
+
+func _draw_bolts() -> void:
+	var n := 0
+	for bl: Dictionary in bolts:
+		var k := maxf(0.0, 1.0 - float(bl.t) / float(bl.life))
+		var flick := 0.6 + 0.4 * randf()
+		for s in STRANDS.size():
+			var w: float = STRANDS[s][0]
+			var col: Color = Color(String(STRANDS[s][1])).srgb_to_linear() * float(STRANDS[s][2]) * k * flick
+			col.a = 1.0
+			var arr: PackedVector3Array = bl.strands[s]
+			for i in BOLT_SEG - 1:
+				if n >= BOLT_MAX:
+					break
+				var p0 := arr[i]
+				var p1 := arr[i + 1]
+				var l := p0.distance_to(p1)
+				if l < 1e-4:
+					continue
+				var zax := (p1 - p0) / l
+				var xax := zax.cross(Vector3.UP)
+				xax = xax.normalized() if xax.length() > 1e-3 else Vector3.RIGHT
+				var yax := zax.cross(xax)
+				bolt_mm.set_instance_transform(n, Transform3D(Basis(xax * w, yax * w, zax * (l + w * 0.6)), (p0 + p1) / 2.0))
+				bolt_mm.set_instance_color(n, col)
+				n += 1
+	bolt_mm.visible_instance_count = n
+
+
+# ------------------------------------------------------------------ on the ground
+## Fire or frost on the ground for `t` s; overlapping ones of a kind merge (a fan of arrows would
+## otherwise stack dozens).
+func patch(x: float, z: float, r: float, t: float, kind: String, dmg: float) -> void:
+	for p: Dictionary in patches:
+		if p.kind == kind and Vector2(p.x - x, p.z - z).length() < maxf(p.r, r) * 0.75:
+			p.r = minf(4.0, maxf(p.r, r))
+			p.t = maxf(p.t, t)
+			p.dmg = maxf(p.dmg, dmg)
+			return
+	if patches.size() >= PATCH_MAX:
+		patches.remove_at(0)
+	patches.append({ "x": x, "z": z, "r": r, "t": t, "max": t, "kind": kind, "dmg": dmg, "tick": 0.0, "acc": 0.0 })
+	if kind == "fire" and combat:
+		combat._sound("ignite", Vector3(x, 0, z))
+
+
+# ------------------------------------------------------------------ per frame
+func update(dt: float) -> void:
+	for item: Variant in zombies:
+		if not is_instance_valid(item):
+			continue
+		var z := item as Zombie
+		if z.alive:
+			_statuses(z, dt)
+	_update_pyres(dt)
+	_update_patches(dt)
+	for i in range(bolts.size() - 1, -1, -1):
+		var bl: Dictionary = bolts[i]
+		bl.t += dt
+		bl.jit -= dt
+		if bl.jit <= 0.0:
+			bl.jit = 0.035
+			_jitter(bl)
+		if bl.t >= bl.life:
+			bolts.remove_at(i)
+	_draw_bolts()
+	_trails(dt)
+	_motes(dt)
+
+
+func _statuses(z: Zombie, dt: float) -> void:
+	if z.burn > 0.0:
+		z.burn -= dt
+		if fx:
+			var torso := z.mesh_of("torso")
+			var t := torso.global_position if torso else z.pos + Vector3(0, 1.1, 0)
+			var cols := fx.palette("fire")
+			z.flame_t += dt * 110.0 * z.body_scale
+			while z.flame_t >= 1.0:
+				z.flame_t -= 1.0
+				fx.spawn(t + Vector3(randf_range(-0.25, 0.25), randf_range(-0.45, 0.6), randf_range(-0.25, 0.25)),
+					Vector3(randf_range(-0.3, 0.3), randf_range(1.4, 3.0), randf_range(-0.3, 0.3)), randf_range(0.1, 0.24),
+					randf_range(0.22, 0.5), cols[randi() % cols.size()], -1.0, 2.2)
+			if randf() < 0.25:
+				var sm := fx.palette("smoke")
+				fx.spawn(t + Vector3(0, 0.8, 0), Vector3(randf_range(-0.2, 0.2), randf_range(1.0, 1.8), randf_range(-0.2, 0.2)),
+					randf_range(0.12, 0.22), randf_range(0.8, 1.4), sm[randi() % sm.size()], -0.5, 1.5, 0.3)
+		z.burn_tick += dt
+		if z.burn_tick >= BURN_TICK:
+			z.burn_tick -= BURN_TICK
+			if combat and combat.hurt(z, z.burn_dps * BURN_TICK, Vector3.UP, 0.2, { "points": POINTS_KILL, "quiet": true }):
+				return
+		z.spread_t += dt
+		if z.spread_t >= SPREAD_EVERY:
+			z.spread_t = 0.0
+			for item: Variant in zombies:
+				if not is_instance_valid(item):
+					continue
+				var o := item as Zombie
+				if o == z or not o.alive or o.burn > 0.0:
+					continue
+				if Vector2(o.pos.x - z.pos.x, o.pos.z - z.pos.z).length() < z.radius + o.radius + 0.45 and randf() < 0.4:
+					ignite(o, z.burn_dps * 2.0)
+	if z.frozen > 0.0:
+		z.frozen -= dt
+		if z.frozen <= 0.0:
+			# thaw: the shell cracks off; a few crystals stay while it's still slow
+			z.frozen = 0.0
+			z.chill = maxf(z.chill, 1.2)
+			uncrust(z)
+			crust(z, 5)
+			if fx:
+				fx.burst(z.pos + Vector3(0, 1, 0), 16, { "speed": 2.0, "up": 1.0, "colors": "ice", "size": [0.05, 0.1],
+					"life": [0.3, 0.6], "grav": 8.0 })
+			if combat:
+				combat._sound("shatter", z.pos)
+	if z.chill > 0.0:
+		z.chill -= dt
+		if fx and randf() < 0.45:
+			var cols := fx.palette("ice")
+			fx.spawn(Vector3(z.pos.x + randf_range(-0.3, 0.3), randf_range(0.3, 1.6) * z.body_scale, z.pos.z + randf_range(-0.3, 0.3)),
+				Vector3(0, randf_range(-0.3, 0.1), 0), randf_range(0.05, 0.1), randf_range(0.4, 0.9), cols[randi() % cols.size()], 0.0, 1.0)
+		if z.chill <= 0.0 and z.frozen <= 0.0:
+			z.chill = 0.0
+			z.chill_stacks = 0
+			uncrust(z)
+	if z.shock > 0.0:
+		# locked up: twitching (Zombie) and spitting sparks
+		z.shock = maxf(0.0, z.shock - dt)
+		if fx and randf() < 0.5:
+			var torso := z.mesh_of("torso")
+			var t := torso.global_position if torso else z.pos + Vector3(0, 1.1, 0)
+			var cols := fx.palette("zap")
+			fx.spawn(t + Vector3(randf_range(-0.25, 0.25), randf_range(-0.3, 0.4), randf_range(-0.25, 0.25)),
+				Vector3(randf_range(-2, 2), randf_range(-1, 2), randf_range(-2, 2)), randf_range(0.04, 0.08),
+				randf_range(0.08, 0.2), cols[randi() % cols.size()], 4.0, 3.0)
+			# little arcs crawling over the body
+			var head := z.mesh_of("head")
+			var leg := z.mesh_of("legLL" if randf() < 0.5 else "legLR")
+			if head and leg and randf() < 0.25:
+				bolt(head.global_position, leg.global_position, 0.1, false)
+
+
+func _update_pyres(dt: float) -> void:
+	for i in range(pyres.size() - 1, -1, -1):
+		var p: Dictionary = pyres[i]
+		p.t -= dt
+		var rd: Ragdoll = p.rd if is_instance_valid(p.rd) else null
+		if p.t <= 0.0 or rd == null or rd.sinking > 0.0:
+			pyres.remove_at(i)
+			continue
+		if fx == null:
+			continue
+		var k := minf(1.0, float(p.t) / 1.5)
+		var cols := fx.palette("fire")
+		for part: Dictionary in rd.parts:
+			if part.destroyed or part.body == null or randf() > 0.35 * k:
+				continue
+			var b := (part.body as Node3D).global_position
+			fx.spawn(b + Vector3(randf_range(-0.12, 0.12), 0.05, randf_range(-0.12, 0.12)),
+				Vector3(randf_range(-0.2, 0.2), randf_range(0.8, 2.0), randf_range(-0.2, 0.2)), randf_range(0.09, 0.2),
+				randf_range(0.25, 0.5), cols[randi() % cols.size()], -1.0, 2.0)
+
+
+func _update_patches(dt: float) -> void:
+	for i in range(patches.size() - 1, -1, -1):
+		var p: Dictionary = patches[i]
+		p.t -= dt
+		if p.t <= 0.0:
+			patches.remove_at(i)
+			continue
+		if fx:
+			# so many per second, so the look doesn't hang on the frame rate
+			var fire: bool = p.kind == "fire"
+			p.acc += dt * p.r * p.r * (55.0 if fire else 28.0) * minf(1.0, float(p.t) / 1.2)
+			var cols := fx.palette("fire" if fire else "ice")
+			var mist := fx.palette("mist")
+			while p.acc >= 1.0:
+				p.acc -= 1.0
+				var a := randf() * TAU
+				var r := sqrt(randf()) * float(p.r)
+				var at := Vector3(p.x + cos(a) * r, 0.05, p.z + sin(a) * r)
+				if fire:
+					fx.spawn(at, Vector3(randf_range(-0.2, 0.2), randf_range(0.8, 2.2), randf_range(-0.2, 0.2)), randf_range(0.1, 0.22),
+						randf_range(0.25, 0.6), cols[randi() % cols.size()], -1.0, 2.0)
+				else:
+					var c: Color = cols[randi() % cols.size()] if randf() < 0.6 else mist[randi() % mist.size()]
+					fx.spawn(at + Vector3(0, 0.01, 0), Vector3(randf_range(-0.2, 0.2), randf_range(0.05, 0.3), randf_range(-0.2, 0.2)),
+						randf_range(0.07, 0.15), randf_range(0.5, 1.0), c, 0.0, 1.5)
+		p.tick -= dt
+		if p.tick > 0.0:
+			continue
+		p.tick = 0.4
+		for item: Variant in zombies:
+			if not is_instance_valid(item):
+				continue
+			var z := item as Zombie
+			if not z.alive or Vector2(z.pos.x - p.x, z.pos.z - p.z).length() > p.r + z.radius:
+				continue
+			if p.kind == "fire":
+				ignite(z, float(p.dmg) * 0.6)
+			else:
+				z.chill = maxf(z.chill, 1.5)
+				crust(z, 5)
+
+
+## Element sparks streaming off perked arrows in flight.
+func _trails(dt: float) -> void:
+	if arrows == null or fx == null:
+		return
+	for a: Dictionary in arrows.flying:
+		var nm := "fire" if a.get("burn", false) else ("ice" if a.get("chill", false) else ("zap" if a.get("shock", false) else ("spark" if a.get("explosive", false) else "")))
+		if nm == "":
+			continue
+		var cols := fx.palette(nm)
+		var stp: Vector3 = a.vel * dt
+		for _k in mini(4, 1 + floori(stp.length() / 0.4)):
+			var t := randf()
+			fx.spawn(a.pos - stp * t + Vector3(randf_range(-0.04, 0.04), randf_range(-0.04, 0.04), randf_range(-0.04, 0.04)),
+				Vector3(0, 0.6 if nm == "fire" else 0.0, 0), randf_range(0.03, 0.07), randf_range(0.12, 0.32), cols[randi() % cols.size()], 0.0, 2.0)
+
+
+## Tiny sparks drifting off a perked bow, in its perks' colours.
+func _motes(dt: float) -> void:
+	if fx == null or not bow_tip.is_valid() or (bow.get("perks", []) as Array).is_empty():
+		return
+	var cols: Array = Bow.perk_colors(bow)
+	_mote_t -= dt
+	while _mote_t <= 0.0:
+		_mote_t += 0.03
+		var at: Vector3 = bow_tip.call()
+		if at == Vector3.INF:
+			return
+		fx.spawn(at + Vector3(randf_range(-0.08, 0.08), randf_range(-0.55, 0.15), randf_range(-0.08, 0.08)),
+			Vector3(randf_range(-0.2, 0.2), randf_range(0.3, 0.8), randf_range(-0.2, 0.2)), randf_range(0.03, 0.06),
+			randf_range(0.35, 0.8), Color(String(cols[randi() % cols.size()])).srgb_to_linear(), 0.0, 1.5)
+
+
+func clear() -> void:
+	patches.clear()
+	pyres.clear()
+	bolts.clear()
+	bolt_mm.visible_instance_count = 0

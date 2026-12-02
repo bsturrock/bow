@@ -76,7 +76,8 @@ func select(i: int) -> void:
 
 
 ## input: move (Vector2, world x/z, length <= 1), sprint, fire_down, fire_pressed, aim_down, aim_point.
-## Returns a shot { speed, power, dmg, range, pierce, explosive } when the bow fires this frame, else {}.
+## Returns a shot { speed, power, dmg, range, pierce, shots, explosive, burn, chill, shock, color?, spread }
+## when the bow fires this frame, else {}.
 func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 	events.clear()
 	var mv: Vector2 = input.get("move", Vector2.ZERO)
@@ -198,8 +199,15 @@ func _fire() -> Dictionary:
 		"dmg": float(bow.dmg),
 		"range": shot_range,
 		"pierce": int(bow.pierce),
+		"shots": int(bow.get("shots", 1)),   # a fan of them (SPLINTERSHOT), for one arrow
 		"explosive": bool(bow.get("explosive", false)),
+		"burn": bool(bow.get("burn", false)),
+		"chill": bool(bow.get("chill", false)),
+		"shock": bool(bow.get("shock", false)),
 	}
+	var cols := Bow.perk_colors(bow)
+	if not cols.is_empty():
+		shot.color = cols[-1]
 	if not infinite_ammo:
 		ammo -= 1
 	cool = float(bow.cooldown)

@@ -106,6 +106,17 @@ var crawler := false
 var crawl_k := 0.0              # 0 standing .. 1 down on the ground
 var crawl_phase := 0.0
 var _stand_q: Array[Quaternion] = []
+# bow perk statuses (Effects keeps them): seconds left, and their bookkeeping
+var burn := 0.0
+var burn_dps := 0.0
+var burn_tick := 0.0
+var spread_t := 0.0
+var flame_t := 0.0
+var chill := 0.0                # chilled: it wades (Effects.CHILL_SLOW)
+var chill_stacks := 0
+var frozen := 0.0               # frozen solid: a statue until it thaws
+var shock := 0.0                # locked up by lightning: it twitches
+var crust: Array = []           # ice on the body (children of its part meshes)
 
 
 ## The 8 zombie looks from zombies.glb, detached and ready to duplicate (materials when `slice`).
@@ -216,6 +227,8 @@ func update(dt: float, ctx: Dictionary) -> void:
 	if rise > 0.0:
 		_update_rise(dt)
 		return
+	if frozen > 0.0:
+		return  # frozen solid: a statue until it thaws (Effects counts it down)
 	var pl: Player = ctx.player
 	var tx: float
 	var tz: float
@@ -262,7 +275,8 @@ func update(dt: float, ctx: Dictionary) -> void:
 	if crawler:
 		crawl_k = minf(1.0, crawl_k + dt / DOWN_T)
 	stagger = maxf(0.0, stagger - dt)
-	var sp := speed * (0.1 if stagger > 0.0 or (crawler and crawl_k < 1.0) else 1.0) * (0.0 if dist < reach * 0.85 else 1.0)
+	var cold := Effects.CHILL_SLOW if chill > 0.0 else 1.0   # Rime: chilled zombies wade
+	var sp := speed * cold * (0.1 if stagger > 0.0 or (crawler and crawl_k < 1.0) else 1.0) * (0.0 if dist < reach * 0.85 else 1.0)
 	_move_toward(dx, dz, sp, 6.0, dt, grid)
 	var f := steer_dir if dist > 4.0 else Vector2(tx, tz)
 	facing = lerp_angle(facing, atan2(f.x, f.y), 1.0 - exp(-dt * 6.0))
@@ -427,6 +441,10 @@ func _animate(dt: float) -> void:
 	# a hit rocks it back
 	if stagger > 0.0 and not crawler:
 		q[idx.torso] = Quaternion(Vector3.RIGHT, -stagger * 0.9) * q[idx.torso]
+	# locked up by lightning: it twitches
+	if shock > 0.0:
+		q[idx.torso] = q[idx.torso] * _e(0, 0, randf_range(-0.18, 0.18))
+		q[idx.head] = q[idx.head] * _e(randf_range(-0.3, 0.3), 0, 0)
 	if walk != "":
 		hip.y = _stand_height()
 	if crawler:

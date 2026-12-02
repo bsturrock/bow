@@ -30,6 +30,22 @@ buildings and eight paid gates (E buys one). Steps 1 to 4 are done:
 
 Step 5 is the playtest pass. The old village-to-church section (`assets/slice/`, exported from the
 web game) is still there behind `--map slice`, and the demos and `--horde-perf` use it.
+The rough build-out (plan `2026-12-01-map-2-hallowmere-buildout.md`) has steps 1 to 3 in: building
+looks, ground palettes and paths, tree shapes, cover with shape. Polish passes come later.
+
+**Bow perks and the tool bench are in, on the debug panel only** (no Odditron or bench in the world
+yet). `scripts/bow.gd` holds the bench lines (Broadheads, Heavy Limbs, Quick Draw, Steady Hands, Deep
+Quiver) and the perks; the bow is rebuilt from scratch (base, tiers, perks) in place. `scripts/effects.gd`
+ports the web's perk effects:
+- SPLINTERSHOT: a fan of three, costing one arrow; only the middle one can be picked up.
+- LANCE: through three bodies.
+- POWDER KEG: the explosive arrow. Its blast carries the arrow's other perks.
+- LIVEWIRE: arcs on through up to four more, never through walls, and locks them up.
+- EMBER: burns and spreads to whoever a burning zombie touches; the body keeps burning.
+- RIME: zombies wade at 45%; three hits freeze one solid; a chilled one shatters when it dies.
+EMBER and RIME replace each other. Arrows in the ground leave fire or frost. Deep Quiver goes 30, 45,
+65 (the web's 20, 30, 45 scaled from our 30). The perk sounds (ignite, freeze, shatter, zap) are cues
+with no files yet: names to approve before generating them.
 
 ## Run it
 
@@ -39,14 +55,21 @@ web game) is still there behind `--map slice`, and the demos and `--horde-perf` 
   - On the PC, Godot isn't on PATH: it's `C:\Users\brand\Desktop\Godot_v4.7.2-stable_win64.exe`, with
     `..._console.exe` for headless runs.
 - **Tests:** `godot --headless --fixed-fps 60 --path . -s res://tests/run.gd [-- name_filter]`.
-  All 156 should pass. `--fixed-fps 60` is required because the physics tests await frames.
+  All 167 should pass. `--fixed-fps 60` is required because the physics tests await frames.
   - A test that hits a script error fails, even when it's typed `-> String`. A crash used to return
     "" and read as a pass.
 - **Windowed demos** (each writes screenshots to `<dir>`):
-  `godot --path . --resolution 1280x800 -- --shots|--combat|--waves|--gore|--blast|--walls|--debug <dir>`
-  - These are staged in the old section.
+  `godot --path . --resolution 1280x800 -- --shots|--combat|--waves|--gore|--blast|--perks|--walls|--debug <dir>`
+  - These are staged in the old section. `--perks` shows EMBER, RIME (frozen, then shattered),
+    LIVEWIRE and SPLINTERSHOT.
   - `-- --tour <dir>` runs on Hallowmere. It shoots the start with the gates shut, buys the barricade
     as a player would, then opens every gate and shoots each area.
+- **Soak:** `godot --headless --fixed-fps 60 --path . -- --soak [secs] [area] [shoot]`: every gate
+  open, god mode, waves back to back at an area's home. It reports where zombies rose, how long they took
+  to reach him and any that got stuck. With `shoot` he fires at the nearest one every 0.35 s, cycling
+  through perk sets. Count the `SCRIPT ERROR` lines: there should be none.
+  - On Windows, run it with `Start-Process ... -RedirectStandardOutput`; capturing `& godot ... 2>&1` in
+    PowerShell came back empty.
 - **Perf:** `godot --disable-vsync --path . -- --horde-perf [zombies] [bodies]` (default 30 / 20). It
   prints the average and worst frame, the CPU split per frame (process, physics, render, other: they
   sum to the frame), physics per tick, GPU time, the game's own sections and any frame over 18 ms.
@@ -59,11 +82,13 @@ web game) is still there behind `--map slice`, and the demos and `--horde-perf` 
 - 1 / 2 / Q / mouse wheel switch weapons.
 - N calls the next wave early.
 - E buys the gate in reach (its name and cost show at the bottom of the screen).
-- Backtick (`) opens the debug panel. X toggles explosive arrows, I toggles unlimited arrows.
+- Backtick (`) opens the debug panel. X toggles POWDER KEG (explosive arrows), I toggles endless arrows.
 - R restarts after death.
 
-**Debug panel:** god mode, unlimited arrows, explosive arrows, hold waves; spawn any variant or a
-crawler; skip wave, kill all; a 10-body ragdoll test; a live perf readout.
+**Debug panel:** god mode, endless arrows, hold waves; the six bow perks; the bench lines (a click buys
+the next tier free; the label shows the tier) and a plain-bow reset; spawn any variant or a crawler;
+skip wave, kill all, open all gates, +5000 points, a 10-body ragdoll test, sink all bodies; a live perf
+readout. It has to fit an 800 px window, so short labels go three to a row.
 
 ## Code map
 
@@ -74,8 +99,9 @@ crawler; skip wave, kill all; a 10-body ragdoll test; a live perf readout.
 | `scripts/bh_mat.gd` | Shaders that reproduce the web look (Lambert, flat, fog, hemi fill); wall cut, dark map, tree fade |
 | `scripts/occlusion.gd` | Which buildings lower, which rooms are dark, which trees fade (pure logic) |
 | `scripts/world_grid.gd` | Static colliders, circle resolution, ray tests |
-| `scripts/player.gd`, `hunter_rig.gd`, `bow.gd`, `melee.gd` | The hunter |
-| `scripts/arrows.gd`, `bombs.gd` | Arrows in flight and stuck; explosive fuses |
+| `scripts/player.gd`, `hunter_rig.gd`, `melee.gd` | The hunter |
+| `scripts/arrows.gd`, `bombs.gd` | Arrows in flight and stuck, volleys; explosive fuses |
+| `scripts/bow.gd`, `effects.gd` | Bow stats, bench tiers, perks; perk effects (burn, chill and freeze, lightning, ground fire and frost) |
 | `scripts/zombie.gd`, `zombie_clips.gd`, `horde.gd`, `nav.gd` | Zombies, their animation, waves, flow-field nav |
 | `scripts/combat.gd` | Hits, kills, severing, blasts, points, popups |
 | `scripts/ragdoll.gd`, `corpses.gd`, `physics_world.gd` | Jolt ragdolls and the static physics world |

@@ -52,8 +52,13 @@ func arm(rec: Dictionary, a: Dictionary, surface: String) -> void:
 	glow.shadow_enabled = false
 	glow.position = back
 	node.add_child(glow)
+	# the arrow's other perks go off with it (Effects: burning, frost, lightning out of the blast)
+	var perks := {}
+	for k: String in ["burn", "chill", "shock"]:
+		if a.get(k, false):
+			perks[k] = true
 	list.append({ "node": node, "t": 0.0, "dmg": float(a.get("dmg", 45.0)), "surface": surface,
-		"last": node.global_position, "glow": glow, "ember": ember, "entry": entry })
+		"last": node.global_position, "glow": glow, "ember": ember, "entry": entry, "perks": perks })
 	if combat:
 		combat._sound("fuse", node.global_position)
 
@@ -87,7 +92,7 @@ func update(dt: float) -> void:
 		elif here:
 			node.queue_free()
 		if combat:
-			combat.blast(at, float(b.dmg), host, zombies, corpses, "flesh" if host else str(b.surface))
+			combat.blast(at, float(b.dmg), host, zombies, corpses, "flesh" if host else str(b.surface), b.perks)
 
 
 func clear() -> void:

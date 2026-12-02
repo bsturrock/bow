@@ -11,7 +11,7 @@ extends Node3D
 const START := Vector3(4, 0, 18)   # in the exported slice
 const HALLOWMERE := "res://assets/maps/hallowmere.json"
 ## The demos and the perf run are staged in the exported slice; they use it unless --map says otherwise.
-const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--walls", "--debug", "--horde-perf"]
+const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--perks", "--walls", "--debug", "--horde-perf"]
 const AIM_HEIGHT := 1.15
 
 var slice: Slice
@@ -26,6 +26,7 @@ var combat := Combat.new()
 var gore: Gore
 var fx: Fx
 var bombs: Bombs
+var effects: Effects            # bow perks: burning, frost, lightning
 var physics: PhysicsWorld
 var corpses: Corpses
 var horde: Horde
@@ -109,8 +110,22 @@ func _ready() -> void:
 	bombs.zombies = horde.zombies
 	bombs.corpses = corpses
 	add_child(bombs)
-	arrows.on_land = bombs.arm
+	effects = Effects.new()
+	effects.combat = combat
+	effects.fx = fx
+	effects.gore = gore
+	effects.grid = slice.grid
+	effects.zombies = horde.zombies
+	effects.arrows = arrows
+	add_child(effects)
+	combat.effects = effects
+	arrows.on_land = func(rec: Dictionary, a: Dictionary, surface: String) -> void:
+		bombs.arm(rec, a, surface)
+		effects.on_land(rec, a, surface)
 	player = Player.new()
+	effects.bow = player.bow
+	effects.bow_tip = func() -> Vector3:
+		return rig.bow_tip() if player.alive and player.weapon == "bow" else Vector3.INF
 	var start := START if not builder else Vector3(builder.layout.start.x, 0, builder.layout.start.y)
 	player.pos = start
 	cam = IsoCamera.new()
@@ -139,6 +154,9 @@ func _ready() -> void:
 	i = args.find("--blast")
 	if i >= 0:
 		_blast_demo(args[i + 1] if i + 1 < args.size() else "res://compare/blast")
+	i = args.find("--perks")
+	if i >= 0:
+		_perks_demo(args[i + 1] if i + 1 < args.size() else "res://compare/perks")
 	i = args.find("--walls")
 	if i >= 0:
 		_walls_demo(args[i + 1] if i + 1 < args.size() else "res://compare/walls")
@@ -157,7 +175,7 @@ func _ready() -> void:
 	i = args.find("--soak")
 	if i >= 0:
 		var secs := float(args[i + 1]) if i + 1 < args.size() and args[i + 1].is_valid_float() else 90.0
-		_soak(secs, args[i + 2] if i + 2 < args.size() else "S")
+		_soak(secs, args[i + 2] if i + 2 < args.size() else "S", i + 3 < args.size() and args[i + 3] == "shoot")
 
 
 ## `--map slice|hallowmere`; without it Hallowmere, except for the demos staged in the slice.
@@ -232,8 +250,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				if player.alive:
 					horde.call_next()
 			KEY_X:
-				# debug toggle until the perks stage hooks it to the real perk
-				_set_explosive(not player.bow.explosive)
+				_set_perk(not Bow.has_perk(player.bow, "powder"), "powder")
 			KEY_I:
 				_set_unlimited(not player.infinite_ammo)
 			KEY_E:
@@ -326,7 +343,7 @@ func _process(delta: float) -> void:
 	elif not shot.is_empty():
 		var origin := rig.bow_tip()
 		var dir := Player.aim_dir(origin, aim_point, player.facing, shot.speed, shot.range, shot.spread)
-		sfx.shoot(origin, arrows.fire(origin, dir, shot))
+		sfx.shoot(origin, arrows.volley(origin, dir, shot))
 		rig.release()
 	var t1 := _lap("hunter", t0)
 	_update_zombies(dt)
@@ -336,6 +353,7 @@ func _process(delta: float) -> void:
 	sfx.footsteps(player.pos, player.sprinting, player.alive, slice.floor_surface)
 	arrows.update_pickup(dt, player)
 	bombs.update(dt)
+	effects.update(dt)
 	_drain_combat()
 	t1 = _lap("arrows", t1)
 	gore.update(dt)
@@ -371,23 +389,29 @@ func _process(delta: float) -> void:
 func _build_debug() -> void:
 	debug = DebugPanel.new()
 	add_child(debug)
-	debug.heading("CHEATS", "toggle")
+	# three to a row where the labels are short: the panel has to fit an 800 px window, map section and all
+	debug.heading("CHEATS", "toggle", 3)
 	debug.toggle("God mode", func() -> bool: return player.god, func(on: bool) -> void: player.god = on)
-	debug.toggle("Unlimited arrows", func() -> bool: return player.infinite_ammo, _set_unlimited)
-	debug.toggle("Explosive arrows", func() -> bool: return bool(player.bow.get("explosive", false)), _set_explosive)
+	debug.toggle("Endless arrows", func() -> bool: return player.infinite_ammo, _set_unlimited)
 	debug.toggle("Hold waves", func() -> bool: return horde.hold, func(on: bool) -> void: horde.hold = on)
-	debug.heading("SPAWN", "in front of him")
+	# until the Odditron and the tool bench are in the world, the bow is built here
+	debug.heading("BOW PERKS", "ember / rime: one", 3)
+	for id: String in Bow.PERKS:
+		debug.toggle(String(Bow.PERKS[id].name).capitalize(), func() -> bool: return Bow.has_perk(player.bow, id), _set_perk.bind(id))
+	debug.heading("BENCH", "free here")
+	for key: String in Bow.LINES:
+		debug.live_action(_bench_label.bind(key), _bench_buy.bind(key))
+	debug.live_action(func() -> String: return "Reset bow", _bench_reset)
+	debug.heading("SPAWN", "in front of him", 3)
 	for v: String in Zombie.VARIANTS:
 		debug.action(v.capitalize(), _dbg_spawn.bind(v))
 	debug.action("Crawler", _dbg_crawler)
-	if gates:
-		debug.heading("MAP")
-		debug.action("Open all gates", func() -> void: gates.open_all())
-		debug.action("+5000 points", func() -> void: combat.points += 5000)
-	debug.heading("WAVES")
+	debug.heading("WORLD", "waves · bodies · map")
 	debug.action("Skip wave", _dbg_skip_wave)
 	debug.action("Kill all", _dbg_kill_all)
-	debug.heading("RAGDOLLS")
+	if gates:
+		debug.action("Open all gates", func() -> void: gates.open_all())
+		debug.action("+5000 points", func() -> void: combat.points += 5000)
 	debug.action("Ragdoll test (10)", _dbg_ragdolls)
 	debug.action("Sink all bodies", func() -> void:
 		for item: Variant in corpses.list:
@@ -408,10 +432,43 @@ func _show_debug(on: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if on else Input.MOUSE_MODE_HIDDEN
 
 
-func _set_explosive(on: bool) -> void:
-	# debug toggle until the perks stage hooks it to the real perk
-	player.bow.explosive = on
-	hud.popup("EXPLOSIVE ARROWS " + ("ON" if on else "OFF"), false, Hud.GOLD)
+## Debug: a bow perk on or off (EMBER and RIME replace each other).
+func _set_perk(on: bool, id: String) -> void:
+	var name_: String = Bow.PERKS[id].name
+	if on:
+		var gone := Bow.grant_perk(player.bow, id)
+		hud.popup(name_ + ("  (NO MORE %s)" % Bow.PERKS[gone].name if gone != "" else ""), false, Color(String(Bow.PERKS[id].color)))
+	else:
+		Bow.drop_perk(player.bow, id)
+		hud.popup(name_ + " OFF", false, Hud.GOLD)
+	debug.refresh()
+
+
+func _bench_label(key: String) -> String:
+	var line: Dictionary = Bow.LINES[key]
+	return "%s %d/%d" % [line.name, Bow.tier_of(player.bow, key), (line.tiers as Array).size()]
+
+
+## Debug: the next tier of a bench line, free. A bigger quiver comes filled (web BenchUI.buy).
+func _bench_buy(key: String) -> void:
+	var line: Dictionary = Bow.LINES[key]
+	var desc := Bow.tier_desc(player.bow, key)
+	var before := int(player.bow.quiver)
+	if Bow.buy(player.bow, key).is_empty():
+		hud.popup(String(line.name).to_upper() + " MAXED", false, Hud.GOLD)
+		return
+	player.ammo += maxi(0, int(player.bow.quiver) - before)
+	hud.popup("%s %d · %s" % [String(line.name).to_upper(), Bow.tier_of(player.bow, key), desc.to_upper()], false, Hud.GOLD)
+	debug.refresh()
+
+
+## Debug: back to the plain bow (no tiers, no perks).
+func _bench_reset() -> void:
+	player.bow.tiers = {}
+	player.bow.perks = []
+	Bow.rebuild(player.bow)
+	player.ammo = mini(player.ammo, int(player.bow.quiver))
+	hud.popup("PLAIN BOW", false, Hud.GOLD)
 	debug.refresh()
 
 
@@ -673,14 +730,43 @@ func _tour(dir: String) -> void:
 	get_tree().quit()
 
 
+## Soak: a shot with the bow as it is at the nearest living zombie within 18 m.
+func _soak_shot() -> void:
+	var best: Zombie = null
+	var bd := 18.0
+	for item: Variant in zombies:
+		if not is_instance_valid(item) or not (item as Zombie).alive or (item as Zombie).rise > 0.0:
+			continue
+		var d := (item as Zombie).pos.distance_to(player.pos)
+		if d < bd:
+			bd = d
+			best = item as Zombie
+	if best == null:
+		return
+	var shot := player.bow.duplicate()
+	shot.range = 40.0
+	var cols := Bow.perk_colors(player.bow)
+	if not cols.is_empty():
+		shot.color = cols[-1]
+	var origin := rig.bow_tip()
+	arrows.volley(origin, (_part_pos(best, "torso") - origin).normalized(), shot)
+
+
 ## `-- --soak [secs] [area]`: every gate open, god mode, the hunter standing in an area (the camp by
 ## default) while waves come back to back. Each zombie that reaches him is cut down at once so more
 ## rise. At the end: where they rose, how long they took to reach him, and any that stopped getting
 ## closer. Runs headless: godot --headless --fixed-fps 60 --path . -- --soak 90 V
-func _soak(secs: float, spot: String) -> void:
+## With `shoot` after the area, he also fires at the nearest one every 0.35 s, the bow's perks changing
+## every 15 s through SOAK_PERKS (every effect under load, explosive with each element).
+const SOAK_PERKS := [["splinter", "lance", "livewire", "ember"], ["powder", "rime", "splinter"],
+	["livewire", "rime", "lance"], ["powder", "ember", "livewire"]]
+
+func _soak(secs: float, spot: String, shoot := false) -> void:
 	scripted = true
 	player.god = true
 	player.infinite_ammo = true
+	var fire_t := 0.0
+	var set_i := -1
 	if gates:
 		gates.open_all()
 	var home: Vector2 = builder.homes.get(spot, builder.layout.start) if builder else Vector2(START.x, START.z)
@@ -696,6 +782,17 @@ func _soak(secs: float, spot: String) -> void:
 		t += 1.0 / 60.0
 		if horde.state == "break":
 			horde.call_next()
+		if shoot:
+			var k := int(t / 15.0) % SOAK_PERKS.size()
+			if k != set_i:
+				set_i = k
+				player.bow.perks = []
+				for id: String in SOAK_PERKS[k]:
+					Bow.grant_perk(player.bow, id)
+			fire_t -= 1.0 / 60.0
+			if fire_t <= 0.0:
+				fire_t = 0.35
+				_soak_shot()
 		for item: Variant in zombies.duplicate():
 			if not is_instance_valid(item) or not (item as Zombie).alive:
 				continue
@@ -962,7 +1059,8 @@ func _shot_at(out: String, name: String, at: Vector3) -> void:
 
 ## A straight shot from the hunter's bow at `part` of `z` with the given power and damage (dice loaded);
 ## `outward` m out from the body's middle (an arm's outer edge, clear of the torso).
-func _demo_fire(z: Zombie, part: String, power: float, dmg: float, dice: float, outward := 0.0, explosive := false) -> void:
+func _demo_fire(z: Zombie, part: String, power: float, dmg: float, dice: float, outward := 0.0, explosive := false,
+		extra := {}) -> void:
 	combat.roll = func() -> float: return dice
 	var aim := func() -> Vector3:
 		var p := _part_pos(z, part)
@@ -979,9 +1077,83 @@ func _demo_fire(z: Zombie, part: String, power: float, dmg: float, dice: float, 
 	shot.dmg = dmg
 	shot.range = 40.0
 	shot.explosive = explosive
+	shot.merge(extra, true)
 	var origin := rig.bow_tip()
 	sfx.shoot(origin, arrows.fire(origin, (at - origin).normalized(), shot))
 	rig.release()
+
+
+## `-- --perks <dir>`: the bow perks. EMBER into one of a pair (it burns, it spreads), RIME three times
+## into one (frozen solid) and once more to kill it (it shatters), LIVEWIRE into the first of a line
+## (the arcs, then the ones it locked up), and SPLINTERSHOT's fan with EMBER into the ground.
+func _perks_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.max_hp = 1e9
+	player.hp = 1e9
+	player.pos = Vector3(4, 0, 18)
+	cam.snap(player.pos)
+	var perk := func(id: String) -> Dictionary:
+		var p: Dictionary = { "color": Bow.PERKS[id].color }
+		p.merge(Bow.PERKS[id].get("set", {}))
+		return p
+	# 1. ember
+	var s1 := _open_spot(Vector3(0, 0, -1), 7.0, [])
+	var a := spawn_zombie("walker", s1, 400.0, false)
+	var b := spawn_zombie("walker", s1 + Vector3(0.8, 0, 0.3), 400.0, false)
+	a.speed = 0.0
+	b.speed = 0.0
+	await _secs(0.6)
+	await _demo_fire(a, "torso", 0.4, 10.0, 0.9, 0.0, false, perk.call("ember"))
+	await _secs(1.5)
+	await _shot_at(out, "p1_ember", s1 + Vector3(0, 1, 0))
+	print("ember: burning ", a.burn > 0.0, " / spread ", b.burn > 0.0, " hp ", roundi(a.hp))
+	# 2. rime: frozen solid, then it shatters
+	var s2 := _open_spot(Vector3(1, 0, -1).normalized(), 7.0, [s1])
+	var c := spawn_zombie("walker", s2, 300.0, false)
+	c.speed = 0.0
+	await _secs(0.6)
+	for k in 3:
+		await _demo_fire(c, "torso", 0.4, 10.0, 0.9, 0.0, false, perk.call("rime"))
+		await _secs(0.2)
+	await _secs(0.2)
+	await _shot_at(out, "p2_frozen", s2 + Vector3(0, 1, 0))
+	print("rime: frozen ", c.frozen > 0.0, " crust ", c.crust.size())
+	await _demo_fire(c, "torso", 0.9, 400.0, 0.9, 0.0, false, perk.call("rime"))
+	await _secs(0.12)
+	await _shot_at(out, "p3_shatter", s2 + Vector3(0, 0.6, 0))
+	# 3. livewire through a line
+	var s3 := _open_spot(Vector3(-1, 0, -1).normalized(), 7.0, [s1, s2])
+	var line: Array = []
+	for k in 4:
+		var z := spawn_zombie("walker", s3 + Vector3(-2.2 * k, 0, -0.6 * k), 400.0, false)
+		z.speed = 0.0
+		line.append(z)
+	await _secs(0.6)
+	await _demo_fire(line[0], "torso", 0.4, 10.0, 0.9, 0.0, false, perk.call("livewire"))
+	await _secs(0.05)
+	await _shot_at(out, "p4_livewire", s3 + Vector3(-3.3, 1, -0.9))
+	await _secs(0.35)
+	await _shot_at(out, "p5_locked_up", s3 + Vector3(-3.3, 1, -0.9))
+	print("livewire: hit ", line.filter(func(z: Zombie) -> bool: return z.hp < z.max_hp).size(), "/4")
+	# 4. splintershot with ember into the ground: three fires; the bow's motes
+	Bow.grant_perk(player.bow, "splinter")
+	Bow.grant_perk(player.bow, "ember")
+	var s4 := _open_spot(Vector3(0, 0, -1), 5.0, [s1, s2, s3])
+	script_target = s4
+	await _secs(0.6)
+	var shot := player.bow.duplicate()
+	shot.range = 40.0
+	shot.color = Bow.PERKS.ember.color
+	var origin := rig.bow_tip()
+	sfx.shoot(origin, arrows.volley(origin, (s4 + Vector3(0, 0.05, 0) - origin).normalized(), shot))
+	rig.release()
+	await _secs(0.5)
+	await _shot_at(out, "p6_splinter_fire", s4)
+	print("splinter: patches ", effects.patches.size(), " fx ", fx.n, " kills ", combat.stats.kills)
+	get_tree().quit()
 
 
 ## Waits until an explosive arrow has lodged (or `limit` s pass).
