@@ -7,10 +7,12 @@ extends Node3D
 
 const DIR := "res://assets/slice/"
 const DARK_TEXEL := 0.25
+const PATH_HALF := 1.1          # half the dirt paths' width (MapBuilder._paths)
 
 var meta: Dictionary            # the export: materials, rig, zombie, bow, globals (and its world)
 var world: Dictionary           # box, colliders, occluders, roofs, trees, spawns, lights: the export's or a built map's
 var built: MapBuilder           # a map built in Godot (use_map), else the exported slice
+var raining := false            # dirt is mud underfoot (weather will set it; the debug panel does for now)
 var map_meshes: MapMeshes
 var textures: Array = []
 var grid: WorldGrid
@@ -226,14 +228,21 @@ func dress(model: Node) -> void:
 
 ## What the ground is made of here: flagstones inside the church/crypt zones, earth elsewhere (a built
 ## map: the chapel's flags, grass in the orchard and the graveyard).
+## What the ground at `p` is, for footsteps and arrows (Sfx): dry_grass, lush_grass, dirt, mud, stone
+## (outdoors), tile (indoor stone), wood; the old slice still says earth or stone.
 func floor_surface(p: Vector3) -> String:
 	if built:
-		match built.layout.area_at(p.x, p.z):
-			"C":
-				return "stone"
-			"O", "G":
-				return "grass"
-		return "earth"
+		var key := built.layout.area_at(p.x, p.z)
+		var a: Dictionary = built.layout.areas.get(key, {})
+		if a.get("kind", "") == "building":
+			var look: Dictionary = built.layout.buildings[key].get("look", {})
+			return "tile" if look.get("floor_kind", "planks") == "flags" else "wood"
+		for r: Array in built.carve:   # the jetty's boards
+			if p.x >= float(r[0]) and p.x <= float(r[2]) and p.z >= float(r[1]) and p.z <= float(r[3]):
+				return "wood"
+		if key != "" and built.path_dist(p.x, p.z) < PATH_HALF:
+			return "mud" if raining else "dirt"
+		return String(a.get("step", "dry_grass"))
 	for id in meta.roofs:
 		var r: Dictionary = meta.roofs[id]
 		if r.kind != "zone":
@@ -242,6 +251,17 @@ func floor_surface(p: Vector3) -> String:
 			if p.x >= rc[0] and p.x < rc[1] and p.z >= rc[2] and p.z < rc[3]:
 				return "stone"
 	return "earth"
+
+
+## The room a sound at `p` rings in (Sfx reverb): "hall" (the chapel's stone), "room" (wood floors), or ""
+## outdoors.
+func space_at(p: Vector3) -> String:
+	if built:
+		var key := built.layout.area_at(p.x, p.z)
+		if built.layout.areas.get(key, {}).get("kind", "") != "building":
+			return ""
+		return "hall" if floor_surface(p) == "tile" else "room"
+	return "hall" if floor_surface(p) == "stone" else ""
 
 
 # ------------------------------------------------------------------ per frame

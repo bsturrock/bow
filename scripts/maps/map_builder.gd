@@ -198,14 +198,24 @@ func _ground(area: String, r: Array) -> void:
 			if not grass.is_empty() and rng.randf() < 0.55:
 				var gx := x + rng.randf_range(0.2, 1.8)
 				var gz := z + rng.randf_range(0.2, 1.8)
-				if _path_dist(gx, gz) > 1.6:
+				if path_dist(gx, gz) > 1.6:
 					pieces.append({ "kind": "tuft", "group": area, "at": [gx, gz], "r": rng.randf_range(0.18, 0.3),
 						"h": rng.randf_range(0.25, 0.5), "color": grass[rng.randi() % grass.size()], "y0": 0.0 })
 			z += 2.0
 		x += 2.0
 
 
-func _path_dist(x: float, z: float) -> float:
+## A point on the dirt path (a route segment's middle) in outdoor area `key`, [] if none.
+func route_point_in(key: String) -> Array:
+	var route: Array = layout.data.get("route", [])
+	for i in range(route.size() - 1):
+		var m := (Vector2(float(route[i][0]), float(route[i][1])) + Vector2(float(route[i + 1][0]), float(route[i + 1][1]))) / 2.0
+		if layout.area_at(m.x, m.y) == key:
+			return [m.x, m.y]
+	return []
+
+
+func path_dist(x: float, z: float) -> float:
 	var route: Array = layout.data.get("route", [])
 	var best := INF
 	for i in range(route.size() - 1):

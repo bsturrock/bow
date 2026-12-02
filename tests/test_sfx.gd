@@ -48,7 +48,9 @@ func test_a_step_on_the_floor_under_it() -> String:
 	s.step(Vector3(1, 0, 0), false, floor)
 	s.step(Vector3(6, 0, 0), true, floor)
 	s.step(Vector3(6, 0, 0), false, func(_p: Vector3) -> String: return "jelly")
-	return "" if s.played == ["step_earth", "step_stone", "step_earth"] else "played %s" % [s.played]
+	s.step(Vector3(6, 0, 0), false, func(_p: Vector3) -> String: return "tile")
+	var want := ["step_dry_grass", "step_stone", "step_dry_grass", "step_tile"]
+	return "" if s.played == want else "played %s" % [s.played]
 
 
 ## The hunter's legs: a footfall each time a foot comes down, walking or backpedalling, none standing.
@@ -84,10 +86,10 @@ func test_never_same_take_twice_in_a_row() -> String:
 	var s := _sfx()
 	var prev := -1
 	for i in 40:
-		s.play("step_earth", Vector3.ZERO)
-		if s.last_take.step_earth == prev:
+		s.play("step_dry_grass", Vector3.ZERO)
+		if s.last_take.step_dry_grass == prev:
 			return "take %d repeated" % prev
-		prev = s.last_take.step_earth
+		prev = s.last_take.step_dry_grass
 	return ""
 
 
@@ -124,3 +126,20 @@ func test_a_landed_arrows_flight_sound_goes() -> String:
 	for i in 12:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 	return "" if arrow.get_child_count() == 0 else "%d still riding the landed arrow" % arrow.get_child_count()
+
+
+
+## Indoors a sound rings: the chapel's hall or a wood-floored room, blasts through the shelf first.
+func test_indoor_sounds_ring() -> String:
+	var s := _sfx()
+	s.space_at = func(p: Vector3) -> String: return "hall" if p.x < 0.0 else ("room" if p.x < 10.0 else "")
+	var out: Array = []
+	for at: Vector3 in [Vector3(-5, 0, 0), Vector3(5, 0, 0), Vector3(20, 0, 0)]:
+		out.append(String(s.play("hit_flesh", at).bus))
+	out.append(String(s.play("blast_ground", Vector3(-5, 0, 0)).bus))
+	if out != ["Hall", "Room", "Master", "BlastHall"]:
+		return "buses %s" % [out]
+	for bus: String in ["Hall", "Room", "BlastHall", "BlastRoom"]:
+		if AudioServer.get_bus_index(bus) < 0:
+			return "no %s bus" % bus
+	return "" if AudioServer.get_bus_effect(AudioServer.get_bus_index("Hall"), 0) is AudioEffectReverb else "the hall has no reverb"

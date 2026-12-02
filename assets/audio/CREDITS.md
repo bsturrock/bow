@@ -13,7 +13,7 @@ attribution is required in the shipped game. Check ElevenLabs' current terms bef
 | `arrow/impact_wood` | arrow into tree trunk, thunk + wobble | `hit_wood_01` (also pitched down for earth) |
 | `arrow/impact_stone` | arrow glancing off stone, clack + clatter | `hit_stone_01` |
 | `arrow/impact_metal` | arrowhead off metal armour, ping + clang | `hit_metal_01` |
-| `footsteps/grass`, `footsteps/dirt`, `footsteps/stone` | single boot footstep per surface | all takes except `step_dirt_04_long5s` |
+| `footsteps/<floor>` | the user's own ElevenLabs takes, a single leather or hard-soled boot step on each floor: dry grass, lush grass, dirt, mud, wood, indoor stone tile, outdoor stone | all 21 (three a floor), as WAV: lead-in trimmed (up to 0.17 s), cut to 0.6 s, every take at -24 dB RMS (`tools/sfx/tidy_takes.gd`) |
 | `melee` | object swung through the air; machete chopping into a carcass (trimmed) | `machete_swing_02`, both hits |
 | `gore` | wet blood splatter; head exploding (silence trimmed) | all |
 | `explosive` | burning fuse fizz; body bursting from inside (wet thump, no boom); small charge in the ground (dirt/stone chips); big firecracker bang + crackle layered on every blast (replaced a grenade boom, too artillery) — trimmed, ground takes peak-normalised | all |

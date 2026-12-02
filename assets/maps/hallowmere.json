@@ -46,7 +46,8 @@
       "kind": "outdoor",
       "label": [0, 54],
       "floor": ["#3d4529", "#46472c", "#413f29", "#3a4227"],
-      "grass": ["#3f5a2c", "#4a6630", "#36502a"]
+      "grass": ["#3f5a2c", "#4a6630", "#36502a"],
+      "step": "dry_grass"
     },
     "V": {
       "name": "Village Square",
@@ -55,7 +56,8 @@
       "kind": "outdoor",
       "label": [4, 30],
       "floor": ["#4a4230", "#433c2b", "#4f4633", "#3e3828"],
-      "grass": ["#4a5a2c", "#56602f", "#3f5028"]
+      "grass": ["#4a5a2c", "#56602f", "#3f5028"],
+      "step": "stone"
     },
     "I": {"name": "The Drowned Lantern", "short": "Inn", "color": "#d59a6a", "kind": "building", "label": [46, 31]},
     "G": {
@@ -65,7 +67,8 @@
       "kind": "outdoor",
       "label": [36, -16],
       "floor": ["#383d33", "#3f4339", "#33372e", "#3b3c33"],
-      "grass": ["#44523a", "#4c5a40", "#3a4632"]
+      "grass": ["#44523a", "#4c5a40", "#3a4632"],
+      "step": "lush_grass"
     },
     "C": {"name": "The Chapel", "short": "Chapel", "color": "#b9a8d6", "kind": "building", "label": [28, -55]},
     "L": {
@@ -75,7 +78,8 @@
       "kind": "outdoor",
       "label": [-26, -42],
       "floor": ["#3b4237", "#424a3d", "#363d33", "#3e4439"],
-      "grass": ["#3a5236", "#42583a", "#344a30"]
+      "grass": ["#3a5236", "#42583a", "#344a30"],
+      "step": "dry_grass"
     },
     "M": {"name": "Weir Mill", "short": "Mill", "color": "#c79a62", "kind": "building", "label": [-40, -27]},
     "O": {
@@ -85,7 +89,8 @@
       "kind": "outdoor",
       "label": [-36, 22],
       "floor": ["#36432f", "#3c4a33", "#33402c", "#404a35"],
-      "grass": ["#3d5a2e", "#466632", "#35502c"]
+      "grass": ["#3d5a2e", "#466632", "#35502c"],
+      "step": "lush_grass"
     }
   },
   "gates": [

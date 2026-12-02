@@ -237,3 +237,43 @@ func test_no_flush_faces_in_different_colours() -> String:
 		if Vector2(pa.b[0], pa.b[1]).is_equal_approx(Vector2(pb.a[0], pb.a[1])) and is_equal_approx(float(pa.y0), float(pb.y0)):
 			return "path joins at %s flush" % [pa.b]
 	return ""
+
+
+## Underfoot (Slice.floor_surface): each outdoor area's ground, dirt on the paths (mud in the rain), the
+## jetty's boards, the chapel's tiles and the inn's and mill's planks; and indoors, where sound rings.
+func test_floors_underfoot_and_rooms() -> String:
+	var sl := Slice.new()
+	sl.use_map(b)
+	var err := ""
+	var away := func(key: String) -> Vector3:
+		for j in 128:
+			for i in 128:
+				var x := -63.5 + i
+				var z := -63.5 + j
+				if b.layout.area_at(x, z) == key and b.path_dist(x, z) > 3.0:
+					return Vector3(x, 0, z)
+		return Vector3.INF
+	var want := { "S": "dry_grass", "V": "stone", "G": "lush_grass", "L": "dry_grass", "O": "lush_grass" }
+	for key: String in want:
+		var p: Vector3 = away.call(key)
+		if p == Vector3.INF or sl.floor_surface(p) != want[key] or sl.space_at(p) != "":
+			err = "%s off the path: %s, %s" % [key, sl.floor_surface(p), sl.space_at(p)]
+	var r: Array = b.route_point_in("S")
+	var on_path := Vector3(float(r[0]), 0, float(r[1]))
+	if err == "" and sl.floor_surface(on_path) != "dirt":
+		err = "the camp path: %s" % sl.floor_surface(on_path)
+	sl.raining = true
+	if err == "" and sl.floor_surface(on_path) != "mud":
+		err = "the camp path in the rain: %s" % sl.floor_surface(on_path)
+	var inside := { "C": ["tile", "hall"], "I": ["wood", "room"], "M": ["wood", "room"] }
+	for key: String in inside:
+		var rm: Array = b.occluders[key].rooms[0]
+		var p := Vector3((float(rm[0]) + float(rm[1])) / 2.0, 0, (float(rm[2]) + float(rm[3])) / 2.0)
+		if err == "" and [sl.floor_surface(p), sl.space_at(p)] != inside[key]:
+			err = "%s: %s, %s" % [key, sl.floor_surface(p), sl.space_at(p)]
+	var jetty: Array = b.carve[0]
+	var deck := Vector3((float(jetty[0]) + float(jetty[2])) / 2.0, 0, (float(jetty[1]) + float(jetty[3])) / 2.0)
+	if err == "" and sl.floor_surface(deck) != "wood":
+		err = "the jetty: %s" % sl.floor_surface(deck)
+	sl.free()
+	return err

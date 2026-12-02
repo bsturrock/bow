@@ -267,7 +267,7 @@ func blast(at: Vector3, inside: bool, surface := "earth") -> void:
 		"drag": 2.0, "grow": 0.45, "grav": -0.6 })
 	if inside:
 		return
-	var chips := { "stone": "stone", "wood": "wood", "metal": "stone" }.get(surface, "dirt") as String
+	var chips := { "stone": "stone", "tile": "stone", "wood": "wood", "metal": "stone" }.get(surface, "dirt") as String
 	burst(at, 50, { "speed": 9.0, "up": 6.0, "colors": chips, "size": [0.05, 0.15], "life": [0.6, 1.3], "grav": 18.0,
 		"drag": 0.6 })
 

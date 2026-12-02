@@ -43,15 +43,28 @@ const CUES := {
 	"shatter": { "files": ["perks/shatter_01", "perks/shatter_02", "perks/shatter_03", "perks/shatter_04"], "db": 3.0 },
 	# LIVEWIRE arcing or locking one up: the first round's short arc zaps (the user's pick of three rounds)
 	"zap": { "files": ["perks/zap_01", "perks/zap_02", "perks/zap_03", "perks/zap_04"], "db": 1.0 },
-	# the slice's floor is "earth" or "stone"; earth mixes the grass and dirt takes
-	"step_earth": { "files": ["footsteps/grass/step_grass_01", "footsteps/grass/step_grass_02",
-		"footsteps/grass/step_grass_03", "footsteps/grass/step_grass_04", "footsteps/dirt/step_dirt_01",
-		"footsteps/dirt/step_dirt_02", "footsteps/dirt/step_dirt_03"], "db": -15.0 },
-	"step_stone": { "files": ["footsteps/stone/step_stone_01", "footsteps/stone/step_stone_02",
-		"footsteps/stone/step_stone_03", "footsteps/stone/step_stone_04"], "db": -16.0 },
+	# footsteps, one cue per floor (Slice.floor_surface): the user's takes, three each, evened out and
+	# trimmed to land on the footfall (tools/sfx/tidy_takes.gd)
+	"step_dry_grass": { "files": ["footsteps/dry_grass/dry_grass_01", "footsteps/dry_grass/dry_grass_02", "footsteps/dry_grass/dry_grass_03"], "db": -17.0 },
+	"step_lush_grass": { "files": ["footsteps/lush_grass/lush_grass_01", "footsteps/lush_grass/lush_grass_02", "footsteps/lush_grass/lush_grass_03"], "db": -18.0 },
+	"step_dirt": { "files": ["footsteps/dirt/dirt_01", "footsteps/dirt/dirt_02", "footsteps/dirt/dirt_03"], "db": -17.0 },
+	"step_mud": { "files": ["footsteps/mud/mud_01", "footsteps/mud/mud_02", "footsteps/mud/mud_03"], "db": -16.0 },
+	"step_stone": { "files": ["footsteps/stone/stone_01", "footsteps/stone/stone_02", "footsteps/stone/stone_03"], "db": -16.0 },
+	"step_tile": { "files": ["footsteps/tile/tile_01", "footsteps/tile/tile_02", "footsteps/tile/tile_03"], "db": -16.0 },
+	"step_wood": { "files": ["footsteps/wood/wood_01", "footsteps/wood/wood_02", "footsteps/wood/wood_03"], "db": -16.0 },
 }
 const MERGE_T := 0.06           # the same impact again this soon and this close is one sound (a volley's
 const MERGE_R := 3.0            # three arrows landing together would flam, like an echo)
+## Floors with no footstep or impact cue of their own (the old slice says "earth"; arrows into a tile
+## floor hit stone).
+const STEP_ALIAS := { "earth": "dry_grass", "grass": "lush_grass" }
+const HIT_ALIAS := { "tile": "stone", "dry_grass": "earth", "lush_grass": "earth", "dirt": "earth", "mud": "earth" }
+## Indoors a sound rings (Slice.space_at): the chapel's stone hall, a wood-floored room. Each has a
+## blast twin: the high shelf, then the room.
+const SPACES := {
+	"hall": { "room_size": 0.75, "damping": 0.35, "wet": 0.28, "predelay": 40.0, "feedback": 0.2, "hipass": 0.1 },
+	"room": { "room_size": 0.4, "damping": 0.7, "wet": 0.18, "predelay": 15.0, "feedback": 0.1, "hipass": 0.15 },
+}
 const POOL := 24
 const BLAST_BUS := "Blast"      # cues with "bus": "Blast" play through a high shelf
 const BLAST_SHELF_HZ := 2500.0
@@ -66,6 +79,7 @@ var next := 0
 var focus := Vector3.ZERO      # the hunter: cues fade with distance from here
 var played: Array = []         # cue names, newest last (tests read it; capped)
 var _last_hit := {}            # impact cue -> [msec, where]
+var space_at: Callable          # func(pos) -> "hall" | "room" | "" (Slice.space_at); invalid: all outdoors
 
 
 func _init() -> void:
@@ -80,10 +94,30 @@ func _init() -> void:
 		var i := AudioServer.bus_count - 1
 		AudioServer.set_bus_name(i, BLAST_BUS)
 		AudioServer.set_bus_send(i, "Master")
-		var shelf := AudioEffectHighShelfFilter.new()
-		shelf.cutoff_hz = BLAST_SHELF_HZ
-		shelf.gain = db_to_linear(BLAST_SHELF_DB)
-		AudioServer.add_bus_effect(i, shelf)
+		AudioServer.add_bus_effect(i, _shelf())
+	for space: String in SPACES:
+		var bus := space.capitalize()
+		if AudioServer.get_bus_index(bus) >= 0:
+			continue
+		var r: Dictionary = SPACES[space]
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, bus)
+		AudioServer.set_bus_send(i, "Master")
+		var rv := AudioEffectReverb.new()
+		rv.room_size = r.room_size
+		rv.damping = r.damping
+		rv.wet = r.wet
+		rv.dry = 1.0
+		rv.predelay_msec = r.predelay
+		rv.predelay_feedback = r.feedback
+		rv.hipass = r.hipass
+		AudioServer.add_bus_effect(i, rv)
+		AudioServer.add_bus()
+		i = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, BLAST_BUS + bus)
+		AudioServer.set_bus_send(i, bus)
+		AudioServer.add_bus_effect(i, _shelf())
 	for cue: String in CUES:
 		var list: Array = []
 		for f: String in CUES[cue].files:
@@ -97,6 +131,13 @@ func _init() -> void:
 		streams[cue] = list
 	for i in POOL:
 		players.append(_player())
+
+
+static func _shelf() -> AudioEffectHighShelfFilter:
+	var shelf := AudioEffectHighShelfFilter.new()
+	shelf.cutoff_hz = BLAST_SHELF_HZ
+	shelf.gain = db_to_linear(BLAST_SHELF_DB)
+	return shelf
 
 
 func _player() -> AudioStreamPlayer3D:
@@ -134,7 +175,11 @@ func play(cue: String, at: Vector3, db := 0.0, parent: Node3D = null) -> AudioSt
 		p = players[next]
 		next = (next + 1) % players.size()
 		p.global_position = at
-	p.bus = String(c.get("bus", "Master"))
+	var bus := String(c.get("bus", "Master"))
+	var space: String = space_at.call(at) if space_at.is_valid() else ""
+	if space != "":
+		bus = space.capitalize() if bus == "Master" else bus + space.capitalize()
+	p.bus = bus
 	p.stream = list[i]
 	p.pitch_scale = float(c.get("pitch", 1.0)) * randf_range(0.93, 1.07)
 	p.volume_db = float(c.get("db", 0.0)) + db - minf(FALLOFF_MAX, focus.distance_to(at) * FALLOFF_DB)
@@ -159,7 +204,8 @@ func arrow_events(events: Array) -> void:
 		var node: Variant = e.get("node")
 		if node is Node and is_instance_valid(node) and e.get("kind", "") in ["stick", "pinned"]:
 			_hush_riders(node)
-		var cue := "hit_" + String(e.get("surface", "earth"))
+		var surf := String(e.get("surface", "earth"))
+		var cue := "hit_" + String(HIT_ALIAS.get(surf, surf))
 		if not streams.has(cue):
 			cue = "hit_earth"
 		var at: Vector3 = e.get("point", focus)
@@ -188,5 +234,6 @@ func listen(pos: Vector3) -> void:
 ## One footfall at `pos`, on the floor under it (a little harder sprinting).
 func step(pos: Vector3, sprinting: bool, floor_surface: Callable) -> void:
 	var surf: String = floor_surface.call(pos) if floor_surface.is_valid() else "earth"
-	var cue := "step_" + surf if streams.has("step_" + surf) else "step_earth"
+	surf = String(STEP_ALIAS.get(surf, surf))
+	var cue := "step_" + surf if streams.has("step_" + surf) else "step_dry_grass"
 	play(cue, pos, 2.0 if sprinting else 0.0)

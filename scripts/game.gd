@@ -80,6 +80,7 @@ func _ready() -> void:
 	combat.grid = slice.grid
 	add_child(arrows)
 	sfx = Sfx.new()
+	sfx.space_at = slice.space_at
 	add_child(sfx)
 	gore = Gore.new()
 	add_child(gore)
@@ -411,6 +412,7 @@ func _build_debug() -> void:
 		debug.action(v.capitalize(), _dbg_spawn.bind(v))
 	debug.action("Crawler", _dbg_crawler)
 	debug.heading("WORLD", "waves · bodies · map")
+	debug.toggle("Rain (mud)", func() -> bool: return slice.raining, func(on: bool) -> void: slice.raining = on)
 	debug.action("Skip wave", _dbg_skip_wave)
 	debug.action("Kill all", _dbg_kill_all)
 	if gates:

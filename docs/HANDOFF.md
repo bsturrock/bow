@@ -56,6 +56,13 @@ heard once, if it took on anyone.
 Flight sounds stop when the arrow lands. Same-cue impacts within 60 ms and 3 m are one sound (a
 volley would flam). Blasts play through the "Blast" bus, high-shelved -9 dB above 2.5 kHz.
 
+**Footsteps and rooms:** each step plays the floor under the foot (`Slice.floor_surface`): an outdoor
+area's `step` in the map file (dry grass at the camp and the shore, lush grass in the graveyard and the
+orchard, stone in the village square), dirt on the paths (mud while `Slice.raining`, a debug toggle until
+weather exists), wood on the jetty and in the inn and mill, tile in the chapel. Indoors, sounds ring
+(`Slice.space_at`): the chapel through the "Hall" reverb bus, the wood-floored buildings through "Room";
+blasts go through the high shelf first ("BlastHall", "BlastRoom").
+
 **Making sounds:** the ElevenLabs Claude Code plugin is installed and signed in (MCP `creative_*` tools,
 node type `sfx`, model `eleven_text_to_sound_v3`). Download the takes, then
 `godot --headless --path . -s res://tools/sfx/tidy_takes.gd -- <mp3 dir> <wav dir> <cue>=<max s> ...`
