@@ -14,21 +14,21 @@ func _run(pl: Player, secs: float, input: Dictionary) -> Array:
 	return shots
 
 
-func test_sprint_drains_in_2_2s() -> String:
+func test_sprint_drains_in_6s() -> String:
 	var pl := Player.new()
-	_run(pl, 2.1, { "move": Vector2(1, 0), "sprint": true })
+	_run(pl, 5.9, { "move": Vector2(1, 0), "sprint": true })
 	if pl.exhausted or pl.stamina <= 0.0:
 		return "empty too early: %f" % pl.stamina
 	_run(pl, 0.15, { "move": Vector2(1, 0), "sprint": true })
 	if not pl.exhausted:
-		return "not exhausted after 2.25 s, stamina %f" % pl.stamina
+		return "not exhausted after 6.05 s, stamina %f" % pl.stamina
 	return ""
 
 
 func test_exhausted_walks_slower_then_recovers() -> String:
 	var pl := Player.new()
-	# empty at 2.2 s, regen from 3.2 s, back to 0.4 of the bar at 3.2 + 0.4 * 3.5 = 4.6 s
-	_run(pl, 2.4, { "move": Vector2(1, 0), "sprint": true })
+	# empty at 6 s, regen from 7 s, back to 0.4 of the bar at 7 + 0.4 * 4 = 8.6 s
+	_run(pl, 6.2, { "move": Vector2(1, 0), "sprint": true })
 	_run(pl, 0.6, { "move": Vector2(1, 0), "sprint": true })
 	if pl.sprinting:
 		return "sprinting while exhausted"
@@ -37,7 +37,7 @@ func test_exhausted_walks_slower_then_recovers() -> String:
 	_run(pl, 1.4, {})
 	if not pl.exhausted:
 		return "recovered too early, stamina %f" % pl.stamina
-	_run(pl, 0.3, {})
+	_run(pl, 0.5, {})
 	if pl.exhausted:
 		return "still exhausted at stamina %f" % pl.stamina
 	return ""

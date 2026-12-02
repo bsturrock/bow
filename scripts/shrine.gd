@@ -24,6 +24,8 @@ const SETTLE := [1.6, 2.3]      # s into a use: the cards land, one after the ot
 const ENGULF_T := 1.2           # s of light round him once he's chosen
 const BELL_CUES := { "sun": "bell_sun", "water": "bell_water", "earth": "bell_earth" }
 const SAY_GAP := 1.0            # s: the least a line waits after the sound it follows starts (as Quests)
+const SAY_MAX := 2.0            # s: and the most (its long sounds, the power and the waking, 6 and 8 s, held
+                                # the lines back too long: user)
 const NOTICE := 4.0             # m from the awake shrine he has his say about it, the first time
 const LINES := { "powered": "shrine_heart", "awake": "shrine_bells", "near": "shrine_awake", "gift": "shrine_first_buff" }
 
@@ -352,7 +354,7 @@ func _say(id: String, after: float, gap := SAY_GAP) -> void:
 	said[id] = true
 	events.append({ "kind": "say", "line": id })
 	_to_say += 1
-	_after(maxf(gap, after), func() -> void:
+	_after(clampf(after, gap, maxf(gap, SAY_MAX)), func() -> void:
 		_to_say -= 1
 		if dialogue:
 			dialogue.play(id))

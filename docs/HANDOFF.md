@@ -391,7 +391,9 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
 
 **Quests** (user, 2026-12-02, on the smithy)
 - No hand-holding: an E prompt shows only right up against the thing (about 1 m).
-- A voice line waits for the sound effect it follows to finish, and a second at least.
+- A voice line waits for the sound effect it follows to finish, and a second at least; but 2 s at most
+  (`Shrine.SAY_MAX`: the shrine's power and waking sounds, 6 and 8 s, held its lines "a bit too delayed").
+- Sprinting lasts 6 s from full and refills in 4 (`Player.STAMINA_*`; 2.2 and 3.5 were far too short: user).
 - Each quest line is said once: tried again, a thing only makes its sound.
 - Make the scene tell its story (the smith dressed as a smith, his tools by him; a sign that reads as a
   smithy at a glance).
@@ -402,6 +404,22 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
 
 ## Open items
 
+- **Bugs the user saw (2026-12-02), not fixed yet:**
+  - *The shed cell's glow shows before he's been in.* When the groundskeeper's shed walls collapse
+    (occlusion), the cell's light shows though he hasn't been inside. Likely `ShrineLook.shed_light` (an
+    OmniLight3D, 6 m, no shadows, `visible = true` from the start) lighting the ground through the walls, and
+    perhaps the cell's emissive material getting past the dark-room fog. Keep the light (and the glow) off
+    until the shed's room is seen or visited (`Occlusion` rooms carry `seen` / `visited`), or until the door
+    opens.
+  - *A graveyard tree goes through the inn's wall.* The yews in the map's `dressing` (area G) are at (18, -18),
+    (40, -2) and (22, 2), r 1.5; the inn (The Drowned Lantern) is placed at (32, 8). Check which canopy
+    crosses its footprint and move it clear (keeping the trunk's collider off the wall too).
+  - *Feet sink into the jetty by the water bell.* The jetty's deck (`MapBuilder` "jetty", rect -7.2,-62 to
+    -4.8,-48) is 0.3 m tall, but the hunter (and zombies) walk at y 0, so they stand 0.3 m into it. Raise them
+    to the deck where they're over it (a floor-height lookup), or sink the deck to about 0.05.
+- **Sprint animation:** the user is getting a Mixamo sprint; the sprint now plays the Standard Run at
+  about twice its pace. Bake it as `upright_sprint` and give it a set of its own (`HunterAnim.UPRIGHT`,
+  `sets`) above about 4.5 m/s.
 - **Flicker inside buildings:** the user saw some while step 5 was being built. Hysteresis and a back-face fix went in (b12ad5d, fb0363a), but the user hasn't confirmed it's gone.
 - **Exit leak warning:** "ObjectDB instances leaked at exit" shows up now and then on quit. It was there before step 6 and doesn't affect play.
 - **Perf, measured on the PC (2026-12-01):** Ryzen 5 5600X, RTX 4070 SUPER, Godot 4.7.2, the

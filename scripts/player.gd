@@ -14,8 +14,9 @@ const FACE_SHOT := 1.2          # s after a shot he keeps facing where he shot, 
 const HIP_SPREAD := 1.5
 const AIM_SPREAD := 0.85
 const RADIUS := 0.4
-const STAMINA_DRAIN := 1.0 / 2.2   # a full bar lasts 2.2 s of sprinting
-const STAMINA_REGEN := 1.0 / 3.5   # 3.5 s to refill from empty
+const STAMINA_DRAIN := 1.0 / 6.0   # a full bar lasts 6 s of sprinting (2.2 was far too short: user,
+                                   # "sprint stamina needs to be raised a lot at base")
+const STAMINA_REGEN := 1.0 / 4.0   # 4 s to refill from empty
 const STAMINA_DELAY := 1.0         # pause after sprinting before regen starts
 const STAMINA_RECOVER := 0.4       # exhausted: refill to this before sprinting again
 const GRAVITY := 4.5               # arrows (Arrows.GRAVITY)
