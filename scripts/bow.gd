@@ -27,10 +27,10 @@ const LINES := {
 		{ "cost": 2250, "set": { "hipSpread": 0.043, "aimSpread": 0.007, "aimTime": 0.65 }, "desc": "Tighter again, aim in 0.65s" },
 		{ "cost": 4500, "set": { "hipSpread": 0.032, "aimSpread": 0.004, "aimTime": 0.5 }, "desc": "Dead steady, aim in 0.5s" },
 	] },
-	# the web's 20 -> 30 -> 45, from our 30 (the user's quiver): half as much again, then about that again
+	# the web's 20 -> 30 -> 45, from our 50 (the user's quiver): half as much again, then about that again
 	"quiver": { "name": "Deep Quiver", "stat": "Capacity", "tiers": [
-		{ "cost": 1000, "set": { "quiver": 45, "pickup": 2.4 } },
-		{ "cost": 2500, "set": { "quiver": 65, "pickup": 3.2 } },
+		{ "cost": 1000, "set": { "quiver": 75, "pickup": 2.4 } },
+		{ "cost": 2500, "set": { "quiver": 110, "pickup": 3.2 } },
 	] },
 }
 
@@ -66,7 +66,7 @@ static func create() -> Dictionary:
 		"aimRange": 20.0,
 		"hipDraw": 0.72,    # fraction of launch speed from a hip shot
 		"aimSlow": 0.5,     # move speed multiplier while aiming
-		"quiver": 30,       # arrows carried (web 20; user wants 30)
+		"quiver": 50,       # arrows carried (web 20; the user wants 50: 30 ran out too fast)
 		"pickup": 1.7,      # walk-over pickup radius, m
 		"shots": 1,         # arrows per release
 		"pierce": 0,        # extra bodies an arrow passes through

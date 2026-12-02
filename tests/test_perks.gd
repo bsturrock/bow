@@ -133,7 +133,7 @@ func test_bench_tiers_stack_and_max_out() -> String:
 	if not is_equal_approx(float(b.dmg), 80.0) or Bow.tier_of(b, "broadheads") != 2:
 		return "dmg %.0f tier %d" % [float(b.dmg), Bow.tier_of(b, "broadheads")]
 	Bow.buy(b, "quiver")
-	if int(b.quiver) != 45 or not is_equal_approx(float(b.pickup), 2.4):
+	if int(b.quiver) != 75 or not is_equal_approx(float(b.pickup), 2.4):
 		return "quiver %d pickup %.1f" % [int(b.quiver), float(b.pickup)]
 	for i in 3:
 		Bow.buy(b, "quickdraw")
@@ -143,7 +143,7 @@ func test_bench_tiers_stack_and_max_out() -> String:
 		return "maxed desc '%s'" % Bow.tier_desc(b, "quickdraw")
 	# perks rebuild on top of the tiers, never instead of them
 	Bow.grant_perk(b, "lance")
-	if not is_equal_approx(float(b.dmg), 80.0) or int(b.quiver) != 45 or int(b.pierce) != 3:
+	if not is_equal_approx(float(b.dmg), 80.0) or int(b.quiver) != 75 or int(b.pierce) != 3:
 		return "after a perk: dmg %.0f quiver %d pierce %d" % [float(b.dmg), int(b.quiver), int(b.pierce)]
 	return ""
 

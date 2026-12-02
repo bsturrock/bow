@@ -50,8 +50,8 @@ ports the web's perk effects:
 - LIVEWIRE: arcs on through up to four more, never through walls, and locks them up.
 - EMBER: burns and spreads to whoever a burning zombie touches; the body keeps burning.
 - RIME: zombies wade at 45%, or freeze solid for a while; a chilled one shatters when it dies.
-EMBER and RIME replace each other. Deep Quiver goes 30, 45,
-65 (the web's 20, 30, 45 scaled from our 30). Perk sounds (ignite, freeze, shatter, zap: ElevenLabs,
+EMBER and RIME replace each other. Deep Quiver goes 50, 75,
+110 (the web's 20, 30, 45 scaled from our 50). Perk sounds (ignite, freeze, shatter, zap: ElevenLabs,
 `assets/audio/sfx/perks/`) play only when a status takes, at the zombie (user: "just on effect when they
 happen"): a perked arrow sounds like any other in flight and where it lands. A blast's fire or frost is
 heard once, if it took on anyone.
@@ -204,7 +204,7 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
   checks the map's pieces and the gate blocks.
 
 **Gameplay**
-- The quiver holds 30 arrows.
+- The quiver holds 50 arrows (30 until 2026-12-02: it ran out too fast once kills took 4+ arrows).
 - Walking is 3.2 m/s, up from the web's 2.5: the user found it plodding. Keep foot sliding to a
   minimum (the gait is stride-matched). The procedural walk looks jerky: the user has Mixamo clips
   to replace it, baked like the zombies'.
