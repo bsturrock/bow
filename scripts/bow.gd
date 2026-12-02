@@ -8,7 +8,10 @@ extends RefCounted
 ## so a bow is level 0 to 30 (MAX_LEVEL); each rank sets its stats outright. The price goes by the bow's
 ## level, not the stat (COST_FIRST, then COST_STEP more each time), so every route to 30 costs the same
 ## and the choice is the order. Steady growth: the perks (powers) are the big spikes (user).
-##   Damage: +15 a rank, 45 -> 135 (zombie health is +25 a wave to wave 10).
+##   Damage: about x1.35 a rank, 45 -> 270 (x6), as zombie health compounds (x7.5 by wave 20). +15 a rank
+##   (45 -> 135) was too flat: a maxed bow didn't kill a wave 3 zombie (140) with a body shot (user).
+##   Maxed, it kills in one hit to the torso or a limb at wave 3; at wave 20 in about three to the torso,
+##   like the plain bow at wave 3.
 ##   Velocity: speed and impact together; impact passes limb-severing (0.8) at rank 5, pinning (0.85) at 6.
 ##   Accuracy and shoot speed: each rank cuts by the same share (about 11% off the reload), so they ease
 ##   toward a sensible floor (the old bench's last tiers) instead of running away.
@@ -20,8 +23,8 @@ const COST_FIRST := 500         # user: "500 to start", and more each time
 const COST_STEP := 250
 const STATS := {
 	"damage": { "name": "Damage", "ranks": [
-		{ "set": { "dmg": 60.0 } }, { "set": { "dmg": 75.0 } }, { "set": { "dmg": 90.0 } },
-		{ "set": { "dmg": 105.0 } }, { "set": { "dmg": 120.0 } }, { "set": { "dmg": 135.0 } },
+		{ "set": { "dmg": 60.0 } }, { "set": { "dmg": 80.0 } }, { "set": { "dmg": 110.0 } },
+		{ "set": { "dmg": 150.0 } }, { "set": { "dmg": 200.0 } }, { "set": { "dmg": 270.0 } },
 	] },
 	"velocity": { "name": "Velocity", "ranks": [
 		{ "set": { "speed": 66.0, "power": 0.61 } }, { "set": { "speed": 74.0, "power": 0.67 } },

@@ -132,7 +132,7 @@ func test_workbench_ranks_level_and_price() -> String:
 		return "desc '%s'" % Bow.rank_desc(b, "damage")
 	Bow.buy(b, "damage")
 	Bow.buy(b, "damage")
-	if not is_equal_approx(float(b.dmg), 75.0) or Bow.rank_of(b, "damage") != 2 or Bow.cost(b) != 1000:
+	if not is_equal_approx(float(b.dmg), 80.0) or Bow.rank_of(b, "damage") != 2 or Bow.cost(b) != 1000:
 		return "dmg %.0f rank %d next %d" % [float(b.dmg), Bow.rank_of(b, "damage"), Bow.cost(b)]
 	Bow.buy(b, "quiver")
 	if int(b.quiver) != 60 or not is_equal_approx(float(b.pickup), 1.9):
@@ -150,8 +150,20 @@ func test_workbench_ranks_level_and_price() -> String:
 		return "velocity's impact: %.2f, rank 4 %.2f" % [float(b.power), float(Bow.STATS.velocity.ranks[3].set.power)]
 	# perks rebuild on top of the ranks, never instead of them
 	Bow.grant_perk(b, "lance")
-	if not is_equal_approx(float(b.dmg), 75.0) or int(b.quiver) != 60 or int(b.pierce) != 3:
+	if not is_equal_approx(float(b.dmg), 80.0) or int(b.quiver) != 60 or int(b.pierce) != 3:
 		return "after a perk: dmg %.0f quiver %d pierce %d" % [float(b.dmg), int(b.quiver), int(b.pierce)]
+	return ""
+
+
+## A maxed bow kills a wave 3 zombie with one hit to the torso or a limb (user: it didn't, at 135).
+func test_maxed_damage_one_shots_wave_3() -> String:
+	var b := Bow.create()
+	for i in Bow.MAX_RANK:
+		Bow.buy(b, "damage")
+	var hp := Horde.wave_hp(3)
+	for part: String in ["torso", "armUL", "legUR"]:
+		if float(b.dmg) * Combat.mult(part) < hp:
+			return "%s: %.0f against %.0f" % [part, float(b.dmg) * Combat.mult(part), hp]
 	return ""
 
 
