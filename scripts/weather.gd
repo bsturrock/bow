@@ -11,18 +11,21 @@ extends Node3D
 
 const STATES := {
 	"clear": { "rain": 0.0, "dim": 0.0, "fog": 1.0, "wind": 0.0 },
-	"drizzle": { "rain": 0.2, "dim": 0.1, "fog": 1.15, "wind": 0.0 },
-	"rain": { "rain": 0.6, "dim": 0.22, "fog": 1.35, "wind": 0.3 },
-	"storm": { "rain": 1.0, "dim": 0.38, "fog": 1.6, "wind": 1.0 },
+	"drizzle": { "rain": 0.2, "dim": 0.2, "fog": 1.15, "wind": 0.0 },
+	"rain": { "rain": 0.6, "dim": 0.4, "fog": 1.35, "wind": 0.3 },
+	"storm": { "rain": 1.0, "dim": 0.58, "fog": 1.6, "wind": 1.0 },   # darker (user), so the flashes tell
 }
 const ORDER := ["clear", "drizzle", "rain", "storm"]
 const ROLL := { "clear": 0.45, "drizzle": 0.22, "rain": 0.2, "storm": 0.13 }   # chances at each wave
 const EASE := 6.0               # seconds to move between states
-const DROPS := 14000            # streaks at full storm (amount_ratio scales them)
-const FALL := 18.0              # m/s
-const SPAN := 24.0              # half the square the rain falls over, round the view
-const TOP := 10.0               # m above the ground it starts (higher, and more of what's seen over a room is
-                                # rain falling outside it: the camera looks down at 30°)
+const DROPS := 5000             # streaks at full storm (amount_ratio scales them); 14000 was a curtain (user:
+                                # "very hard to see through")
+const FALL := 15.0              # m/s
+const SPAN := 20.0              # half the square the rain falls over, round the view
+const TOP := 7.0                # m above the ground it starts: low enough to read as falling in the world, not
+                                # over it (the camera looks down at 30°, so a drop 10 m up shows 17 m off)
+const SPLASHES := 2             # specks thrown up where each drop lands (on the ground or a roof)
+const FLASH_GAIN := 5.0         # how bright the lightning lights the scene at its brightest
 const INDOOR_RAIN := 0.2        # inside, the rain shown thins to this (the streaks over a room are mostly
                                 # outside it, between it and the camera)
 const DIR := "res://assets/audio/weather/"
@@ -34,10 +37,11 @@ const WIND := ["wind", -11.0]   # the user's wind (-21 dB RMS) at full gust: abo
 const SLANT := 0.35             # how far a full gust slants the rain
 const GUSTS := Vector2(0.55, 1.0)         # the wind breathes between these, a new aim every 1.5-4 s
 # lightning: a strike is a flash and its thunder (the user's takes, four a kind, each at -26 dB RMS)
+# (user: thunder too quiet: up 6 dB; flashes bright by distance, the close ones flickering)
 const STRIKES := {
-	"close": { "db": 4.0, "delay": [0.0, 0.15], "flash": 1.0 },
-	"near": { "db": -1.0, "delay": [0.4, 1.0], "flash": 0.6 },
-	"distant": { "db": -8.0, "delay": [1.5, 3.0], "flash": 0.22 },
+	"close": { "db": 10.0, "delay": [0.0, 0.15], "flash": 1.0, "flicker": true },
+	"near": { "db": 5.0, "delay": [0.4, 1.0], "flash": 0.6, "flicker": true },
+	"distant": { "db": -2.0, "delay": [1.5, 3.0], "flash": 0.25, "flicker": false },
 }
 const STORM_STRIKES := { "close": 0.25, "near": 0.4, "distant": 0.35 }
 const STRIKE_EVERY := { "storm": Vector2(7.0, 18.0), "rain": Vector2(30.0, 70.0) }   # rain: a far roll now and then
@@ -61,6 +65,8 @@ var _gust_t := 0.0
 var _flash := 0.0               # 0..1, the lightning's light, decaying
 var _next_strike := 0.0
 var _rolls: Array = []          # thunder still to come: { t, strike }
+var _flickers: Array = []       # second pulses of a flash still to come: { t, flash }
+var ground: GPUParticlesCollisionBox3D   # under the rain, following the view: where drops land
 var _base := {}                 # the scene's own fog density, hemi colours, moon energy
 var _indoors := 0.0
 
@@ -133,17 +139,48 @@ func _build_drops() -> void:
 	pm.gravity = Vector3.ZERO
 	pm.particle_flag_align_y = true
 	pm.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
+	pm.sub_emitter_mode = ParticleProcessMaterial.SUB_EMITTER_AT_COLLISION
+	pm.sub_emitter_amount_at_collision = SPLASHES
 	drops.process_material = pm
 	var streak := BoxMesh.new()
-	streak.size = Vector3(0.018, 0.55, 0.018)
+	streak.size = Vector3(0.012, 0.38, 0.012)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.72, 0.78, 0.88, 0.32)
-	mat.disable_fog = true
-	streak.material = mat
+	mat.albedo_color = Color(0.75, 0.8, 0.9, 0.22)
+	streak.material = mat   # fogged like the world, so it sits in it rather than over it
 	drops.draw_pass_1 = streak
 	add_child(drops)
+	# where a drop lands: a couple of specks thrown up, gone in a blink
+	var splash := GPUParticles3D.new()
+	splash.amount = DROPS * SPLASHES
+	splash.lifetime = 0.22
+	splash.local_coords = false
+	splash.visibility_aabb = drops.visibility_aabb
+	splash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var sm := ParticleProcessMaterial.new()
+	sm.direction = Vector3(0, 1, 0)
+	sm.spread = 55.0
+	sm.initial_velocity_min = 0.6
+	sm.initial_velocity_max = 1.6
+	sm.gravity = Vector3(0, -9.8, 0)
+	sm.scale_min = 0.6
+	sm.scale_max = 1.2
+	splash.process_material = sm
+	var speck := BoxMesh.new()
+	speck.size = Vector3(0.03, 0.03, 0.03)
+	var smat := StandardMaterial3D.new()
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smat.albedo_color = Color(0.8, 0.85, 0.95, 0.45)
+	speck.material = smat
+	splash.draw_pass_1 = speck
+	add_child(splash)
+	drops.sub_emitter = drops.get_path_to(splash)
+	# the ground the drops land on, under the view
+	ground = GPUParticlesCollisionBox3D.new()
+	ground.size = Vector3(2.0 * SPAN + 8.0, 2.0, 2.0 * SPAN + 8.0)
+	add_child(ground)
 
 
 func _build_audio() -> void:
@@ -197,6 +234,7 @@ func update(dt: float, focus: Vector3, view: Vector3) -> void:
 	drops.amount_ratio = float(level.rain) * lerpf(1.0, INDOOR_RAIN, _indoors)
 	drops.emitting = float(level.rain) > 0.001
 	drops.global_position = Vector3(view.x, TOP, view.z)
+	ground.global_position = Vector3(view.x, -1.0, view.z)
 	var pm := drops.process_material as ParticleProcessMaterial
 	# the wind breathes: a new aim every so often, eased toward; it slants the rain and drives the wind bed
 	_gust_t -= dt
@@ -219,7 +257,12 @@ func update(dt: float, focus: Vector3, view: Vector3) -> void:
 		if _rolls[i].t <= 0.0:
 			_play_thunder(String(_rolls[i].strike))
 			_rolls.remove_at(i)
-	_flash = maxf(0.0, _flash - dt * 3.5)
+	for i in range(_flickers.size() - 1, -1, -1):
+		_flickers[i].t -= dt
+		if _flickers[i].t <= 0.0:
+			_flash = maxf(_flash, float(_flickers[i].flash))
+			_flickers.remove_at(i)
+	_flash = maxf(0.0, _flash - dt * 4.0)
 	_apply_light()
 	# the beds: each state's rain crossfading with the levels, the wind on its own; indoors, quieter and
 	# muffled
@@ -237,6 +280,8 @@ func update(dt: float, focus: Vector3, view: Vector3) -> void:
 func strike(kind: String) -> void:
 	var st: Dictionary = STRIKES[kind]
 	_flash = maxf(_flash, float(st.flash))
+	if st.flicker:   # lightning flickers: a second pulse a beat later
+		_flickers.append({ "t": rng.randf_range(0.08, 0.16), "flash": float(st.flash) * rng.randf_range(0.6, 0.9) })
 	_rolls.append({ "t": rng.randf_range(float(st.delay[0]), float(st.delay[1])), "strike": kind })
 	events.append({ "kind": "flash", "strike": kind })
 
@@ -267,12 +312,12 @@ func _apply_light() -> void:
 		return
 	var dim := float(level.dim)
 	var flash := _flash * _flash
-	var k := (1.0 - dim) + flash * 2.5
+	var k := (1.0 - dim) + flash * FLASH_GAIN
 	RenderingServer.global_shader_parameter_set("bh_fog_density", float(_base.fog) * float(level.fog))
 	RenderingServer.global_shader_parameter_set("bh_hemi_sky", (_base.sky as Vector3) * k)
 	RenderingServer.global_shader_parameter_set("bh_hemi_ground", (_base.ground as Vector3) * k)
 	if slice and slice.moon:
-		slice.moon.light_energy = float(_base.moon) * ((1.0 - dim) + flash * 3.0)
+		slice.moon.light_energy = float(_base.moon) * ((1.0 - dim) + flash * FLASH_GAIN)
 
 
 func _play_thunder(kind: String) -> void:

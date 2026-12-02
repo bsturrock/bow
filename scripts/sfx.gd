@@ -69,14 +69,14 @@ const CUES := {
 	"zombie_groan": { "files": ["zombie/voice/groan_01", "zombie/voice/groan_02", "zombie/voice/groan_03", "zombie/voice/groan_04"], "db": -6.0 },
 	"zombie_aggro": { "files": ["zombie/voice/aggro_01", "zombie/voice/aggro_02", "zombie/voice/aggro_03", "zombie/voice/aggro_04"], "db": -2.0 },
 	# footsteps, one cue per floor (Slice.floor_surface): the user's takes, three each, evened out and
-	# trimmed to land on the footfall (tools/sfx/tidy_takes.gd)
-	"step_dry_grass": { "files": ["footsteps/dry_grass/dry_grass_01", "footsteps/dry_grass/dry_grass_02", "footsteps/dry_grass/dry_grass_03"], "db": -17.0 },
-	"step_lush_grass": { "files": ["footsteps/lush_grass/lush_grass_01", "footsteps/lush_grass/lush_grass_02", "footsteps/lush_grass/lush_grass_03"], "db": -18.0 },
-	"step_dirt": { "files": ["footsteps/dirt/dirt_01", "footsteps/dirt/dirt_02", "footsteps/dirt/dirt_03"], "db": -17.0 },
-	"step_mud": { "files": ["footsteps/mud/mud_01", "footsteps/mud/mud_02", "footsteps/mud/mud_03"], "db": -16.0 },
-	"step_stone": { "files": ["footsteps/stone/stone_01", "footsteps/stone/stone_02", "footsteps/stone/stone_03"], "db": -16.0 },
-	"step_tile": { "files": ["footsteps/tile/tile_01", "footsteps/tile/tile_02", "footsteps/tile/tile_03"], "db": -16.0 },
-	"step_wood": { "files": ["footsteps/wood/wood_01", "footsteps/wood/wood_02", "footsteps/wood/wood_03"], "db": -16.0 },
+	# trimmed to land on the footfall (tools/sfx/tidy_takes.gd); 4 dB down after a playtest ("footsteps quieter")
+	"step_dry_grass": { "files": ["footsteps/dry_grass/dry_grass_01", "footsteps/dry_grass/dry_grass_02", "footsteps/dry_grass/dry_grass_03"], "db": -21.0 },
+	"step_lush_grass": { "files": ["footsteps/lush_grass/lush_grass_01", "footsteps/lush_grass/lush_grass_02", "footsteps/lush_grass/lush_grass_03"], "db": -22.0 },
+	"step_dirt": { "files": ["footsteps/dirt/dirt_01", "footsteps/dirt/dirt_02", "footsteps/dirt/dirt_03"], "db": -21.0 },
+	"step_mud": { "files": ["footsteps/mud/mud_01", "footsteps/mud/mud_02", "footsteps/mud/mud_03"], "db": -20.0 },
+	"step_stone": { "files": ["footsteps/stone/stone_01", "footsteps/stone/stone_02", "footsteps/stone/stone_03"], "db": -20.0 },
+	"step_tile": { "files": ["footsteps/tile/tile_01", "footsteps/tile/tile_02", "footsteps/tile/tile_03"], "db": -20.0 },
+	"step_wood": { "files": ["footsteps/wood/wood_01", "footsteps/wood/wood_02", "footsteps/wood/wood_03"], "db": -20.0 },
 }
 const MERGE_T := 0.06           # the same impact again this soon and this close is one sound (a volley's
 const MERGE_R := 3.0            # three arrows landing together would flam, like an echo)
