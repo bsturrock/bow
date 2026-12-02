@@ -121,7 +121,10 @@ leather apron, linen rags, a boot out past the cart, his hammer just past his re
 (`key_pickup`) and "What's this, then? An old iron key. About time." Back at the doors, E: the lock turns
 and they creak open (`door_unlock`, the door drops like the paid ones) and "There we are. Let's see what the
 old smith left behind." Each line waits for its sound effect to finish, and a second at least (user):
-about 3.5 s after the rattle, 1 s after the key, 6 s after the unlock. Inside: the forge and its hood, the anvil on a stump, a quench barrel, a bench of
+about 3.5 s after the rattle, 1 s after the key, 6 s after the unlock; and only the first time (tried
+again, the doors just rattle). E prompts only right up against a thing (1 m; paid gates 1.2 m, was 2.4:
+user, no hand-holding). Over the doors hangs the smithy's sign: a board on an iron bracket, an anvil with
+a hammer and tongs crossed over it (it drops with the wall). Inside: the forge and its hood, the anvil on a stump, a quench barrel, a bench of
 tools. The anvil is scenery for now; its upgrade menu (the bench lines, for points) is next. The rest of the
 square (the other shops) can be reworked, and the user may want the area and the interiors bigger after
 seeing this first pass. The other takes of the three sounds are on the ElevenLabs flow "Bowhunter smithy

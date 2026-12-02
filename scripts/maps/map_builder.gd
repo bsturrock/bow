@@ -103,9 +103,11 @@ func piece(kind: String, group: String, r: Array, h: float, color: String, y0 :=
 
 ## A box turned any way (MapMeshes._obox): `at` its centre, `rot` Euler angles (rad, YXZ). For what an
 ## axis-aligned box can't show: a cart on its back, bones, an anvil. Pieces only; colliders stay boxes.
-func obox(group: String, at: Vector3, size: Vector3, rot: Vector3, color: String) -> void:
-	pieces.append({ "kind": "obox", "group": group, "at": [at.x, at.y, at.z], "size": [size.x, size.y, size.z],
-		"rot": [rot.x, rot.y, rot.z], "y0": 0.0, "h": size.y, "color": color })
+func obox(group: String, at: Vector3, size: Vector3, rot: Vector3, color: String, extra := {}) -> void:
+	var p := { "kind": "obox", "group": group, "at": [at.x, at.y, at.z], "size": [size.x, size.y, size.z],
+		"rot": [rot.x, rot.y, rot.z], "y0": 0.0, "h": size.y, "color": color }
+	p.merge(extra)
+	pieces.append(p)
 
 
 ## Mark the last piece's style (a tree's shape).
@@ -785,9 +787,49 @@ func _smithy(g: String, d: Dictionary) -> void:
 	for k in 4:
 		var tx: float = bench[0] + 0.4 + k * (bench[2] - bench[0] - 0.8) / 3.0
 		obox(id, Vector3(tx, 0.93, r[1] + 0.55), Vector3(0.5, 0.05, 0.08), Vector3(0, 0.3 * (k - 1.5), 0), "#3a3b40")
+	_smithy_sign(id, side, at, wh)
 	_late_lights.append({ "type": "point", "pos": [ax, wh - 0.6, fz], "color": "ffcf9a", "intensity": 4.0, "distance": 11.0,
 		"decay": 1.3, "area": id })
 	quest.smithy = { "door": SMITHY_DOOR, "rect": r, "anvil": Vector2(ax, fz) }
+
+
+## The smithy's sign (user: an overhang sign "that makes it clear it's a smithy"): an iron bracket out from
+## the wall over the doors, a board on two short chains, and on both its faces an anvil with a hammer and
+## tongs crossed over it, in iron on pale wood. It belongs to the wall: it drops when that wall does.
+func _smithy_sign(id: String, side: String, door: Vector2, wh: float) -> void:
+	var out := { "e": Vector3(1, 0, 0), "w": Vector3(-1, 0, 0), "s": Vector3(0, 0, 1), "n": Vector3(0, 0, -1) }[side] as Vector3
+	var yaw := { "e": 0.0, "w": PI, "s": -PI / 2.0, "n": PI / 2.0 }[side] as float
+	var ln := { "occ": id, "line": [1.0, door.x] if side == "e" or side == "w" else [2.0, door.y] }
+	var base := Vector3(door.x, 0, door.y)
+	# u: out from the wall, y: up, its board's plane holds both (it hangs across the wall, edge on to it)
+	var put := func(u: float, y: float, size: Vector3, roll: float, col: String, fat := 0.0) -> void:
+		obox(id, base + out * u + Vector3(0, y, 0), Vector3(size.x, size.y, size.z + fat), Vector3(0, yaw, roll), col, ln)
+	var iron := "#2a2b2f"
+	var k := 1.25                                                                # the board's scale (1: 1 x 0.64 m)
+	var bw := 1.0 * k
+	var bh := 0.64 * k
+	var bu := 0.3 + bw / 2.0                                                     # the board's middle, out from the wall
+	var by := wh - 0.22 - bh / 2.0
+	put.call((bu + bw / 2.0 + 0.2) / 2.0, wh - 0.1, Vector3(bu + bw / 2.0 + 0.2, 0.06, 0.06), 0.0, iron)   # the bracket
+	put.call(0.12, wh - 0.35, Vector3(0.06, 0.5, 0.06), 0.0, iron)              # its foot on the wall
+	put.call(0.34, wh - 0.3, Vector3(0.5, 0.04, 0.04), 0.78, iron)              # and its brace
+	for u: float in [bu - bw / 2.0 + 0.1, bu + bw / 2.0 - 0.1]:
+		put.call(u, wh - 0.16, Vector3(0.025, 0.12, 0.025), 0.0, iron)          # chains
+	put.call(bu, by, Vector3(bw, bh, 0.05), 0.0, "#b39a70")                     # the board
+	for e: float in [1.0, -1.0]:
+		put.call(bu, by + e * bh / 2.0, Vector3(bw + 0.04, 0.04, 0.0), 0.0, "#5a4430", 0.07)   # its top and bottom edges
+	# in iron on both faces, at the board's scale: an anvil (face, horn, waist, foot) and a hammer and tongs
+	# crossed over it
+	var mark := func(du: float, dy: float, w: float, h: float, roll: float) -> void:
+		put.call(bu + du * k, by + dy * k, Vector3(w * k, h * k, 0.0), roll, iron, 0.07)
+	mark.call(0.04, -0.02, 0.42, 0.08, 0.0)
+	mark.call(-0.24, 0.0, 0.14, 0.045, 0.0)
+	mark.call(0.04, -0.1, 0.13, 0.09, 0.0)
+	mark.call(0.04, -0.18, 0.32, 0.06, 0.0)
+	mark.call(0.02, 0.15, 0.4, 0.03, 0.55)
+	mark.call(0.18, 0.26, 0.06, 0.13, 0.55)
+	mark.call(0.0, 0.15, 0.42, 0.025, -0.55)
+	mark.call(0.03, 0.16, 0.42, 0.025, -0.45)
 
 
 ## The smith's cart (the first quest): over on its back in the square, its raised side toward the camera

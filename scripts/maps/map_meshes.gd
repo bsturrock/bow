@@ -118,7 +118,12 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		_cone(st, float(at[0]), float(at[1]), float(p.r), 0.0, h, col, 5)
 		return
 	if kind == "obox":
-		_obox(_bucket("solid|" + String(p.group), Grey.mat("#ffffff", "", true)), p)
+		# one hung off a building's wall (the smithy's sign) names its occluder and drops with the wall
+		var oc: String = p.get("occ", "")
+		var sto := _bucket(("cut|" + oc) if oc != "" else ("solid|" + String(p.group)), Grey.mat("#ffffff", "cut" if oc != "" else "", true), oc)
+		if oc != "":
+			sto.set_custom(0, cut_line(p))
+		_obox(sto, p)
 		return
 	if kind == "path":
 		var st := _bucket("flat|" + String(p.group), Grey.mat("#ffffff", "", true))
