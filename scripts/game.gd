@@ -398,10 +398,13 @@ func _build_debug() -> void:
 	debug = DebugPanel.new()
 	add_child(debug)
 	# three to a row where the labels are short: the panel has to fit an 800 px window, map section and all
-	debug.heading("CHEATS", "toggle", 3)
+	debug.heading("TOGGLES", "", 3)
 	debug.toggle("God mode", func() -> bool: return player.god, func(on: bool) -> void: player.god = on)
 	debug.toggle("Endless arrows", func() -> bool: return player.infinite_ammo, _set_unlimited)
 	debug.toggle("Hold waves", func() -> bool: return horde.hold, func(on: bool) -> void: horde.hold = on)
+	debug.toggle("Music", func() -> bool: return music.on, music.set_on)
+	debug.toggle("Rain (mud)", func() -> bool: return slice.raining, func(on: bool) -> void: slice.raining = on)
+	debug.toggle("Old blast", func() -> bool: return sfx.old_blasts, func(on: bool) -> void: sfx.old_blasts = on)
 	# until the Odditron and the tool bench are in the world, the bow is built here
 	debug.heading("BOW PERKS", "ember / rime: one", 3)
 	for id: String in Bow.PERKS:
@@ -415,8 +418,6 @@ func _build_debug() -> void:
 		debug.action(v.capitalize(), _dbg_spawn.bind(v))
 	debug.action("Crawler", _dbg_crawler)
 	debug.heading("WORLD", "waves · bodies · map")
-	debug.toggle("Rain (mud)", func() -> bool: return slice.raining, func(on: bool) -> void: slice.raining = on)
-	debug.toggle("Music", func() -> bool: return music.on, music.set_on)
 	debug.action("Skip wave", _dbg_skip_wave)
 	debug.action("Kill all", _dbg_kill_all)
 	if gates:

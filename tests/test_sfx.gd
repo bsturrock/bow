@@ -93,10 +93,22 @@ func test_never_same_take_twice_in_a_row() -> String:
 	return ""
 
 
-func test_layered_cue_plays_its_partner() -> String:
+## An explosion is the user's four layers at once in a body (three dry ones in the ground); the old one is
+## still there behind old_blasts.
+func test_layered_cue_plays_its_partners() -> String:
 	var s := _sfx()
 	s.play("blast", Vector3.ZERO)
-	return "" if s.played == ["blast", "explosion"] else "played %s" % [s.played]
+	if s.played != ["blast", "boom_fire", "boom_grenade", "boom_powder"]:
+		return "in a body: %s" % [s.played]
+	s.played.clear()
+	s.play("blast_ground", Vector3.ZERO)
+	if s.played != ["blast_ground", "boom_fire", "boom_powder"]:
+		return "in the ground: %s" % [s.played]
+	s.played.clear()
+	s.old_blasts = true
+	s.play("blast", Vector3.ZERO)
+	s.play("blast_ground", Vector3.ZERO)
+	return "" if s.played == ["blast_old", "explosion_old", "blast_ground_old", "explosion_old"] else "old: %s" % [s.played]
 
 
 
