@@ -30,3 +30,10 @@ Takes named `_long5s` came back 5 s long instead of short. They are kept only fo
 `assets/audio/music/beneath_the_old_stones.mp3` and `_2.mp3`: two takes of "Beneath the Old Stones", the
 user's tracks (2026-12-01). Played by `scripts/music.gd` one after the other, crossfading, on a low
 "Music" bus (-30 dB, top end down 6 dB above 3 kHz) so it stays behind the sound effects.
+
+## Weather
+
+`assets/audio/weather/`: `drizzle`, `rain` and `storm` are seamless 20 s loops (`eleven_text_to_sound_v3`
+with loop on, through the ElevenLabs plugin): light drizzle on grass and leaves; steady rain on grass,
+leaves and dirt; a heavy rainstorm with gusting wind. Kept as the stereo MP3s they came as. `thunder_01`-`03`:
+a thunder crack and a long rolling rumble, trimmed to WAV.

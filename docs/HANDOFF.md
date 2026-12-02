@@ -66,6 +66,13 @@ weather exists), wood on the jetty and in the inn and mill, tile in the chapel. 
 (`Slice.space_at`): the chapel through the "Hall" reverb bus, the wood-floored buildings through "Room";
 blasts go through the high shelf first ("BlastHall", "BlastRoom").
 
+**Weather (rain, ambience only so far):** `scripts/weather.gd`: clear, drizzle, rain or storm, rolled at
+each wave (45 / 22 / 20 / 13%) or set from the debug panel's WEATHER row, easing in over 6 s. Rain streaks
+(GPU particles round the view, stopped by a collision box over every roof), the scene dims and the fog
+thickens with it, a loop per state crossfades with the rain (on the "Rain" bus, quieter and low-passed
+indoors), and a storm slants the rain and flashes lightning with thunder 0.3-2.2 s after. Any rain makes
+the paths mud. Wet footsteps for other floors, and gameplay effects, come later.
+
 **Music:** `scripts/music.gd` plays the tracks in `assets/audio/music` one after the other, round again,
 crossfading 4 s, on the "Music" bus at -30 dB with its top end down: ambience behind the effects (user).
 The debug panel turns it off.
@@ -89,6 +96,8 @@ trims, caps, matches loudness and writes WAV (`-- <dir> -` prints the levels of 
     "" and read as a pass.
 - **Windowed demos** (each writes screenshots to `<dir>`):
   `godot --path . --resolution 1280x800 -- --shots|--combat|--waves|--gore|--blast|--perks|--walls|--debug <dir>`
+  - `-- --weather <dir>` (Hallowmere): the camp in drizzle, rain, storm and a lightning flash, and the inn
+    in a storm.
   - These are staged in the old section. `--perks` shows EMBER, RIME (frozen, then shattered),
     LIVEWIRE and SPLINTERSHOT.
   - `-- --tour <dir>` runs on Hallowmere. It shoots the start with the gates shut, buys the barricade

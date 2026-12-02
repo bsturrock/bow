@@ -90,13 +90,13 @@ func _button(text: String) -> Button:
 		_grid = GridContainer.new()
 		_grid.columns = _cols
 		_grid.add_theme_constant_override("h_separation", 5)
-		_grid.add_theme_constant_override("v_separation", 5)
+		_grid.add_theme_constant_override("v_separation", 4)
 		body.add_child(_grid)
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size = Vector2(0, 24)
+	b.custom_minimum_size = Vector2(0, 21)
 	b.add_theme_font_override("font", _font)
 	b.add_theme_font_size_override("font_size", 10)
 	for st in ["font_color", "font_pressed_color", "font_focus_color"]:

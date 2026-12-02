@@ -22,6 +22,7 @@ var rig: HunterRig
 var arrows: Arrows
 var sfx: Sfx
 var music: Music                # quiet background tracks, crossfading round
+var weather: Weather            # rain, rolled each wave (ambience for now)
 var cam: IsoCamera
 var hud: Hud
 var aim_point := Vector3.ZERO
@@ -85,6 +86,10 @@ func _ready() -> void:
 	add_child(sfx)
 	music = Music.new()
 	add_child(music)
+	weather = Weather.new()
+	add_child(weather)
+	weather.setup(slice)
+	weather.space_at = slice.space_at
 	gore = Gore.new()
 	add_child(gore)
 	combat.gore = gore
@@ -174,6 +179,9 @@ func _ready() -> void:
 		var nz := int(args[i + 1]) if i + 1 < args.size() and args[i + 1].is_valid_int() else 30
 		var nb := int(args[i + 2]) if i + 2 < args.size() and args[i + 2].is_valid_int() else 20
 		_horde_perf(nz, nb)
+	i = args.find("--weather")
+	if i >= 0:
+		_weather_demo(args[i + 1] if i + 1 < args.size() else "res://compare/weather")
 	i = args.find("--tour")
 	if i >= 0:
 		_tour(args[i + 1] if i + 1 < args.size() else "res://compare/tour")
@@ -369,6 +377,7 @@ func _process(delta: float) -> void:
 	t1 = _lap("gore+fx", t1)
 	cam.follow(dt, player.pos, aim_point, player.aim_ease)
 	slice.update(dt, player.pos)
+	weather.update(dt, player.pos, cam.target)
 	slice.set_view_globals(cam, player.pos + Vector3(0, 1.1, 0), aim_point, cam.target)
 	t1 = _lap("walls", t1)
 	hud.points = combat.points
@@ -403,7 +412,6 @@ func _build_debug() -> void:
 	debug.toggle("Endless arrows", func() -> bool: return player.infinite_ammo, _set_unlimited)
 	debug.toggle("Hold waves", func() -> bool: return horde.hold, func(on: bool) -> void: horde.hold = on)
 	debug.toggle("Music", func() -> bool: return music.on, music.set_on)
-	debug.toggle("Rain (mud)", func() -> bool: return slice.raining, func(on: bool) -> void: slice.raining = on)
 	debug.toggle("4-layer blast", func() -> bool: return sfx.layered_blasts, func(on: bool) -> void: sfx.layered_blasts = on)
 	# until the Odditron and the tool bench are in the world, the bow is built here
 	debug.heading("BOW PERKS", "ember / rime: one", 3)
@@ -417,14 +425,17 @@ func _build_debug() -> void:
 	for v: String in Zombie.VARIANTS:
 		debug.action(v.capitalize(), _dbg_spawn.bind(v))
 	debug.action("Crawler", _dbg_crawler)
-	debug.heading("WORLD", "waves · bodies · map")
+	debug.heading("WEATHER", "rolls each wave", 4)
+	for s: String in Weather.ORDER:
+		debug.action(s.capitalize(), weather.set_state.bind(s))
+	debug.heading("WORLD", "waves · bodies · map", 3)
 	debug.action("Skip wave", _dbg_skip_wave)
 	debug.action("Kill all", _dbg_kill_all)
 	if gates:
-		debug.action("Open all gates", func() -> void: gates.open_all())
-		debug.action("+5000 points", func() -> void: combat.points += 5000)
-	debug.action("Ragdoll test (10)", _dbg_ragdolls)
-	debug.action("Sink all bodies", func() -> void:
+		debug.action("Open gates", func() -> void: gates.open_all())
+		debug.action("+5000 pts", func() -> void: combat.points += 5000)
+	debug.action("Ragdolls", _dbg_ragdolls)
+	debug.action("Sink bodies", func() -> void:
 		for item: Variant in corpses.list:
 			var rd: Ragdoll = item as Ragdoll if is_instance_valid(item) else null
 			if rd and rd.sinking <= 0.0:
@@ -619,6 +630,7 @@ func _update_zombies(dt: float) -> void:
 	for e: Dictionary in horde.events:
 		if e.kind == "wave_start":
 			hud.popup("WAVE %d" % e.round)
+			weather.roll()
 		elif e.kind == "wave_end":
 			hud.popup("WAVE CLEARED", false, Hud.GOLD)
 	horde.events.clear()
@@ -704,6 +716,34 @@ func _walls_demo(dir: String) -> void:
 
 ## `-- --tour <dir>`: the built map with its gates shut, then every gate open and a shot from each
 ## area in ring order, and quit.
+## `-- --weather <dir>`: the rain on Hallowmere. The camp in drizzle, rain and a storm (one shot on a
+## lightning flash), then inside the inn in the storm (the roof keeps it out).
+func _weather_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.god = true
+	script_target = player.pos + Vector3(-2, 0, -3)
+	await _frames(30)  # shader compiles
+	for s: String in ["drizzle", "rain", "storm"]:
+		weather.set_state(s)
+		await _secs(Weather.EASE + 1.0)
+		await _shot(out, "w_" + s)
+	weather._next_flash = 0.01
+	await _frames(3)
+	await _shot(out, "w_storm_flash")
+	if builder:
+		var rm: Array = builder.occluders["I"].rooms[0]
+		player.pos = Vector3((float(rm[0]) + float(rm[1])) / 2.0, 0, (float(rm[2]) + float(rm[3])) / 2.0)
+		cam.snap(player.pos)
+		script_target = player.pos + Vector3(-2, 0, -3)
+		await _secs(1.5)
+		await _shot(out, "w_storm_inn")
+	print("weather: ", weather.state, " rain ", weather.level.rain, " mud ", slice.raining, " events ", weather.events.size())
+	get_tree().quit()
+
+
 func _tour(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
