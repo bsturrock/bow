@@ -136,3 +136,18 @@ func test_unknown_rooms_hide_their_zombies() -> String:
 	if err == "" and not o.sees_into(Vector2(4, 4), outside):
 		err = "can't see into it once it's opened"
 	return err
+
+
+## A room drawn dark (one he can't see into now) hides its zombies, even one he knows (user, 2026-12-02:
+## "rendered but darker than it actually is, no zombies"); lit again, they show.
+func test_dark_rooms_hide_their_zombies() -> String:
+	var occluders := { "b": { "kind": "building", "h": 3.0, "areas": [[0.0, 8.0, 0.0, 8.0]], "rooms": [[0.0, 8.0, 0.0, 8.0]] } }
+	var o := _occ([], occluders)
+	o.rooms[0].visited = true
+	o.occ.b.lowered = 1.0
+	o.rooms[0].dark = 1.0
+	var near := Vector3(4, 0, 9)
+	if o.sees_into(Vector2(4, 4), near):
+		return "sees a zombie in a dark room"
+	o.rooms[0].dark = 0.0
+	return "" if o.sees_into(Vector2(4, 4), near) else "can't see into it lit"

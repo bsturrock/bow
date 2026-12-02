@@ -293,11 +293,16 @@ func in_occluder(p: Vector3, id: String) -> bool:
 
 
 ## Whether the hunter can see what's at p (a zombie) as far as rooms go: not if p is in a room he doesn't
-## know and he's outside its building.
+## know and he's outside its building, nor in a room drawn dark, one he can't see into now (user,
+## 2026-12-02: a room he's been in is "rendered but darker than it actually is, no zombies").
 func sees_into(p: Vector2, hunter: Vector3) -> bool:
 	var q := Vector3(p.x, 0, p.y)
 	for r: Dictionary in rooms:
-		if _inside(q, r.rect) and not _knows(r) and not in_occluder(hunter, r.occ):
+		if not _inside(q, r.rect):
+			continue
+		if not _knows(r) and not in_occluder(hunter, r.occ):
+			return false
+		if float(occ[r.occ].lowered) > 0.0 and float(r.dark) >= 0.5:
 			return false
 	return true
 

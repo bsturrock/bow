@@ -48,9 +48,9 @@ bh_cone={
 "type": "vec4",
 "value": Vector4(0.5, 2, 0.7, 0)
 }
-bh_room_fog={
-"type": "vec4",
-"value": Vector4(0.014, 0.018, 0.026, 0.45)
+bh_room_dim={
+"type": "float",
+"value": 0.4
 }
 bh_player_screen={
 "type": "vec2",

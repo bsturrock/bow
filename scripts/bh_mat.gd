@@ -27,7 +27,7 @@ global uniform vec4 bh_dark_box;
 global uniform vec4 bh_hunter;
 global uniform vec2 bh_face;     // where the hunter faces (x, z), for his cone of vision (Sight)
 global uniform vec4 bh_cone;     // cos of the cone's half angle, the sense ring's radius, the dim outside, on
-global uniform vec4 bh_room_fog; // a hidden room's fog: its colour (linear), and how bright the room is under it
+global uniform float bh_room_dim; // how bright a room he can't see into is drawn (Occlusion)
 
 // Whether a cut piece stands between the hunter and the camera, which sits south-east of him (+x, +z).
 // MapMeshes puts each piece's line in CUSTOM0: 1 a wall on x = y, 2 a wall on z = y, 3 a post at
@@ -55,26 +55,6 @@ float bh_dark(vec4 dk, float y) {
 	return y < dk.g * 20.0 ? dk.r : 0.0;
 }
 
-float bh_hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-float bh_noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(bh_hash(i), bh_hash(i + vec2(1.0, 0.0)), f.x), mix(bh_hash(i + vec2(0.0, 1.0)), bh_hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
-// The fog lying in a hidden room (0..1 thick): curling as it drifts. `eye` points at the camera: p is
-// taken down its line of sight to the fog's middle, so the floor and the walls' feet show one fog, and
-// it stays put as the camera moves.
-float bh_swirl(vec3 p, vec3 eye, float t) {
-	vec2 q = p.xz - eye.xz * ((p.y - 0.25) / max(eye.y, 0.05));
-	vec2 w = vec2(bh_noise(q * 0.5 + vec2(0.07 * t, 0.0)), bh_noise(q * 0.5 + vec2(5.2, 0.06 * t)));
-	q += (w - 0.5) * 2.4;   // warped by itself: it curls
-	return 0.65 * bh_noise(q * 0.7 + vec2(0.05, 0.03) * t) + 0.35 * bh_noise(q * 1.7 - vec2(0.04, -0.06) * t);
-}
 """
 
 const BODY := """
@@ -211,24 +191,13 @@ void fragment() {
 #endif
 	}
 #endif
-	// a room the hunter can't see into: darker (bh_room_fog.a), with a fog lying on its floor a foot or two
-	// deep, curling, its top rolling along the walls (user, 2026-12-02: "the walls as normal but darker, and
-	// a swirling fog on the ground"), in the colour he liked; the floor itself all fog
+	// a room the hunter can't see into: just darker, not black (user, 2026-12-02, after black and then a
+	// few fogs: "lets just have it be dark in there, but not black - simple")
 	if (dark > 0.0) {
-		vec3 eye = PROJECTION_MATRIX[3][3] > 0.5 ? INV_VIEW_MATRIX[2].xyz : normalize(CAMERA_POSITION_WORLD - world_p);
-		float sw = bh_swirl(world_p, eye, TIME);
-		float top = 0.5 * mix(0.55, 1.45, sw);
-		float fa = (1.0 - smoothstep(top * 0.3, top, world_p.y)) * dark;
-		vec3 fog = bh_room_fog.rgb * mix(0.5, 1.6, sw);
-		float dim = mix(1.0, bh_room_fog.a, dark);
-		ALBEDO *= dim * (1.0 - fa);
+		float dim = mix(1.0, bh_room_dim, dark);
+		ALBEDO *= dim;
 #ifdef LIT
-		EMISSION = mix(EMISSION * dim, fog, fa);
-#else
-		ALBEDO += fog * fa;
-#endif
-#ifdef FOG_ON
-		FOG.a *= 1.0 - dark;
+		EMISSION *= dim;
 #endif
 	}
 	// outside his cone of vision (and its ring round him) everything is drawn a little darker, the edge soft
@@ -374,7 +343,7 @@ void fragment() {
 	ALPHA = opacity * t.a;
 	vec3 wp = MODEL_MATRIX[3].xyz;
 	vec4 sdk = bh_dark_at(wp);
-	ALBEDO *= 1.0 - bh_dark(sdk, wp.y) * (sdk.a < 0.5 ? 1.0 : 1.0 - bh_room_fog.a);   // never been in: gone
+	ALBEDO *= 1.0 - bh_dark(sdk, wp.y) * (sdk.a < 0.5 ? 1.0 : 1.0 - bh_room_dim);   // never been in: gone
 	if (use_fog) {
 		float fd = max(-VERTEX.z - bh_fog_offset, 0.0);
 		FOG = vec4(bh_fog_color, 1.0 - exp(-bh_fog_density * bh_fog_density * fd * fd));

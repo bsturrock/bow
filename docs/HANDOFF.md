@@ -128,9 +128,10 @@ From outside, a room he doesn't know stays dark and hides its zombies, so the sm
 before it's unlocked, nor the chapel before its gate is bought. Without a cone (debug "Sight" off) all of it
 is off and buildings open as before. Cost: about 0.1-0.3 ms a frame (60 zombies). Not yet: darkness (night,
 unlit rooms) hiding zombies; that comes with the torch.
-- A room he can't see into isn't black (user, 2026-12-02): it's darker (`bh_room_fog.a`), with a slate
-  fog (`bh_room_fog.rgb`) lying on its floor half a metre deep, curling, its top rolling along the walls.
-  In a room he's never been in, nothing in it is drawn (nor its shadow) and the building shows plain: one
+- A room he can't see into is just drawn darker, not black (`bh_room_dim`, a project shader global; user,
+  2026-12-02, after trying black and a few fogs: "lets just have it be dark in there, but not black -
+  simple"). Its zombies aren't drawn while it's dark, even in a room he knows (`Occlusion.sees_into`;
+  user: "rendered but darker than it actually is, no zombies"). In a room he's never been in, nothing in it is drawn (nor its shadow) and the building shows plain: one
   wall colour, no seams, trims or frames. MapMeshes tags each piece's role in its vertex alpha (the
   building, its floor, what's in it); the dark map's alpha says whether he's been in the room. Sweeping the
   cone used to blink a room seen through a window lit and black (user's recording): a lit room now stays
