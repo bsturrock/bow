@@ -164,3 +164,32 @@ func test_the_wind_gusts_on_its_own() -> String:
 		err = "gusts %.2f-%.2f" % [seen.lo, seen.hi]
 	w.queue_free()
 	return err
+
+
+## The splash map (user: much less splash on grass and dirt, none indoors): hard floors red, buildings green,
+## grass and dirt neither, each pixel where its ground is.
+func test_the_splash_map_knows_the_floor() -> String:
+	var b := MapBuilder.build(MapLayout.load_file("res://assets/maps/hallowmere.json"))
+	var sl := Slice.new()
+	sl.use_map(b)
+	sl.raining = true
+	var rect := Rect2(-64.0, -64.0, 128.0, 128.0)
+	var img := Weather.bake_splash_map(sl.floor_surface, sl.space_at, rect, Weather.SPLASH_CELL)
+	var seen := {}
+	var err := ""
+	for j in range(0, img.get_height(), 3):
+		for i in range(0, img.get_width(), 3):
+			var at := Vector3(-63.5 + i, 0.0, -63.5 + j)
+			var f := sl.floor_surface(at)
+			var c := img.get_pixel(i, j)
+			var want_hard := f in Weather.HARD_FLOORS
+			var want_in := sl.space_at(at) != ""
+			seen[f] = true
+			if err == "" and ((c.r > 0.5) != want_hard or (c.g > 0.5) != want_in):
+				err = "at %s (%s, inside %s): %s" % [at, f, want_in, c]
+	if err == "":
+		for f: String in ["dry_grass", "lush_grass", "mud", "stone", "tile", "wood"]:
+			if not seen.has(f):
+				err = "never sampled %s" % f
+	sl.free()
+	return err

@@ -33,6 +33,71 @@ const SIM_FPS := 120            # the rain's steps a second: at the default 30 a
                                 # only off the map's edge, with no ground drawn, did they show: user)
 const HIT_ABOVE := 0.15         # a drop lands this far above what it meets, so its splash starts above it
 const HEIGHT_CELL := 2.0        # m: the heightmap the rain lands on moves (and redraws) in steps this big
+# splashes by what they land on (user: "reduce the splash a lot on grass and dirt", "no splashes indoors"):
+# a full splash on stone, boards and anything standing on the ground; on grass, dirt and mud a rare, small,
+# faint one; inside a building none. The splash shader reads a map of the floor (bake_splash_map).
+const HARD_FLOORS := ["stone", "tile", "wood"]
+const SPLASH_CELL := 1.0        # m, the splash map's cells
+const SOFT_KEEP := 0.1          # the share of specks kept on soft ground
+const SPLASH_SHADER := """
+shader_type particles;
+// Rain splashes (Weather): specks thrown up where a drop lands, by what it landed on. splash_map over the
+// map: r = a hard floor, g = inside a building.
+uniform sampler2D splash_map : hint_default_black, filter_nearest, repeat_disable;
+uniform vec4 map_rect;          // x0, z0, 1 / width, 1 / depth (m)
+uniform float soft_keep = 0.1;
+uniform float above = 0.6;      // landed this high over the floor: on something standing there (a rock, a
+                                // crate, a wall top), a full splash whatever the floor
+
+float rand(inout uint s) {
+	s = s * 747796405u + 2891336453u;
+	uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u;
+	return float((w >> 22u) ^ w) / 4294967295.0;
+}
+
+void start() {
+	if (RESTART_POSITION) {   // only the drops start splashes, where they land
+		ACTIVE = false;
+	} else {
+		uint seed = NUMBER * 1103515245u + RANDOM_SEED * 2654435761u + 7u;
+		vec3 p = TRANSFORM[3].xyz;
+		vec2 uv = (p.xz - map_rect.xy) * map_rect.zw;
+		vec2 m = vec2(0.0);
+		if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) {
+			m = texture(splash_map, uv).rg;
+		}
+		float keep = 1.0;
+		float size = 1.0;
+		if (m.g > 0.5) {
+			keep = 0.0;
+		} else if (p.y < above && m.r < 0.5) {
+			keep = soft_keep;
+			size = 0.55;
+		}
+		if (rand(seed) >= keep) {
+			ACTIVE = false;
+		}
+		float a = rand(seed) * 6.2831853;
+		float c = mix(0.5736, 1.0, rand(seed));   // within 55 degrees of straight up
+		float sn = sqrt(1.0 - c * c);
+		VELOCITY = vec3(cos(a) * sn, c, sin(a) * sn) * mix(1.2, 2.4, rand(seed)) * mix(0.6, 1.0, size);
+		float sc = mix(0.6, 1.2, rand(seed)) * size;
+		TRANSFORM[0] = vec4(sc, 0.0, 0.0, 0.0);
+		TRANSFORM[1] = vec4(0.0, sc, 0.0, 0.0);
+		TRANSFORM[2] = vec4(0.0, 0.0, sc, 0.0);
+		COLOR = vec4(1.0, 1.0, 1.0, size < 1.0 ? 0.6 : 1.0);
+		CUSTOM = vec4(0.0);
+	}
+}
+
+void process() {
+	CUSTOM.y += DELTA / LIFETIME;
+	if (CUSTOM.y > 1.0) {
+		ACTIVE = false;
+	}
+	VELOCITY.y -= 9.8 * DELTA;
+}
+"""
 const INDOOR_RAIN := 0.2        # inside, the rain shown thins to this (the streaks over a room are mostly
                                 # outside it, between it and the camera)
 const DIR := "res://assets/audio/weather/"
@@ -75,6 +140,7 @@ var _rolls: Array = []          # thunder still to come: { t, strike }
 var _flickers: Array = []       # second pulses of a flash still to come: { t, flash }
 var ground: GPUParticlesCollisionBox3D   # under the rain, following the view: where drops land
 var heights: GPUParticlesCollisionHeightField3D   # what's under the rain, seen from above
+var splash_mat: ShaderMaterial  # the splashes' (SPLASH_SHADER), its map set in setup()
 var _base := {}                 # the scene's own fog density, hemi colours, moon energy
 var _indoors := 0.0
 
@@ -100,6 +166,27 @@ func setup(slice_: Slice) -> void:
 			box.size = Vector3(float(rc[1]) - float(rc[0]) + 0.6, top, float(rc[3]) - float(rc[2]) + 0.6)
 			box.position = Vector3((float(rc[0]) + float(rc[1])) / 2.0, top / 2.0, (float(rc[2]) + float(rc[3])) / 2.0)
 			add_child(box)
+	var b: Dictionary = slice.world.box
+	var rect := Rect2(float(b.x0), float(b.z0), float(b.x1) - float(b.x0), float(b.z1) - float(b.z0))
+	var img := bake_splash_map(slice.floor_surface, slice.space_at, rect, SPLASH_CELL)
+	splash_mat.set_shader_parameter("splash_map", ImageTexture.create_from_image(img))
+	splash_mat.set_shader_parameter("map_rect", Vector4(rect.position.x, rect.position.y,
+		1.0 / (img.get_width() * SPLASH_CELL), 1.0 / (img.get_height() * SPLASH_CELL)))
+
+
+## What the splashes land on, a cell to a pixel over `rect` (x, z): red where the floor is hard
+## (HARD_FLOORS), green inside a building. Built once, at setup.
+static func bake_splash_map(floor_at: Callable, space_at_: Callable, rect: Rect2, cell: float) -> Image:
+	var w := maxi(1, ceili(rect.size.x / cell))
+	var d := maxi(1, ceili(rect.size.y / cell))
+	var img := Image.create(w, d, false, Image.FORMAT_RG8)
+	for j in d:
+		for i in w:
+			var at := Vector3(rect.position.x + (i + 0.5) * cell, 0.0, rect.position.y + (j + 0.5) * cell)
+			var hard := 1.0 if HARD_FLOORS.has(String(floor_at.call(at))) else 0.0
+			var inside := 1.0 if String(space_at_.call(at)) != "" else 0.0
+			img.set_pixel(i, j, Color(hard, inside, 0.0))
+	return img
 
 
 ## Change the weather (it eases over EASE s).
@@ -172,21 +259,19 @@ func _build_drops() -> void:
 	splash.fixed_fps = SIM_FPS
 	splash.interpolate = true
 	splash.layers = RAIN_LAYER
-	var sm := ParticleProcessMaterial.new()
-	sm.direction = Vector3(0, 1, 0)
-	sm.spread = 55.0
-	sm.initial_velocity_min = 1.2
-	sm.initial_velocity_max = 2.4
-	sm.gravity = Vector3(0, -9.8, 0)
-	sm.scale_min = 0.6
-	sm.scale_max = 1.2
-	splash.process_material = sm
+	var sh := Shader.new()
+	sh.code = SPLASH_SHADER
+	splash_mat = ShaderMaterial.new()
+	splash_mat.shader = sh
+	splash_mat.set_shader_parameter("soft_keep", SOFT_KEEP)
+	splash.process_material = splash_mat
 	var speck := BoxMesh.new()
 	speck.size = Vector3(0.05, 0.05, 0.05)
 	var smat := StandardMaterial3D.new()
 	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	smat.albedo_color = Color(0.88, 0.92, 1.0, 0.75)
+	smat.vertex_color_use_as_albedo = true   # the shader fades the small ones
 	speck.material = smat
 	splash.draw_pass_1 = speck
 	add_child(splash)
