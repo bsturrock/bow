@@ -339,8 +339,16 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
 **Gameplay**
 - The quiver holds 50 arrows (30 until 2026-12-02: it ran out too fast once kills took 4+ arrows).
 - Walking is 3.2 m/s, up from the web's 2.5: the user found it plodding. Keep foot sliding to a
-  minimum (the gait is stride-matched). The procedural walk looks jerky: the user has Mixamo clips
-  to replace it, baked like the zombies'.
+  minimum. His legs now walk the user's Mixamo clips (2026-12-02; `tools/bake_hunter_clips.gd` bakes
+  `assets/src/mixamo/hunter/*.fbx`, gitignored like the zombies', into `assets/anims/hunter_clips.json`):
+  Standing Walk Forward, Run Forward, and Aim Walk Forward / Back / Left / Right. Walking, the nearest
+  directional walk turned toward the way he goes (crossfading round the half-way turn); sprinting, the run
+  with the hips turned toward travel. Each clip's stride widens up to 1.8x (`HunterRig.CLIP_STRIDE`: the clips
+  walk 1.1-1.4 m/s) and the cycle advances by how fast the planted sole sweeps on the posed legs, measured
+  each frame, so it stays put (median slide 5-12% of his speed; `test_hunter_clips` prints the old gait's for
+  comparison); the hips are set from the posed legs so the lower sole is always on the ground. The arms stay
+  procedural (fitted to the bow, string and arrow). The debug panel's "Mixamo walk" turns it off for the old
+  gait. Standing Draw Arrow is baked but unused: its hand goes to a hip quiver, the hunter's is on his back.
 
 **Quests** (user, 2026-12-02, on the smithy)
 - No hand-holding: an E prompt shows only right up against the thing (about 1 m).
