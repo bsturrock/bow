@@ -170,6 +170,39 @@ square (the other shops) can be reworked, and the user may want the area and the
 seeing this first pass. The other takes of the three sounds are on the ElevenLabs flow "Bowhunter smithy
 quest lines" if the user wants to swap one.
 
+**The shrine and the hunter's buffs** (user, 2026-12-02; spec `docs/superpowers/specs/2026-12-02-shrine-buffs-design.md`;
+`scripts/shrine.gd` the quest, `shrine_look.gd` what moves and lights, `buffs.gd`, `glyphs.gd`, `tones.gd`;
+`MapBuilder._shrine` / `_keeper_shed` / `_bell` / `_desk`): a dormant open-air shrine in the orchard's south-west
+(-53.6, 31.5), its back to the river, its face east to the camera, about 20 m off the path (two apple trees
+skipped for its clearing). E there only clicks. The monk's journal on a lectern beside it plays the user's line
+("The Lord will not bestow His gifts..."), subtitled; a second journal (the user's, about Brother Edmund and why
+the heart was taken out) is on a desk in the chapel's vestry. The heart, the power cell, pulses (a new colour
+each time) on a bench in the groundskeeper's shed in the graveyard's north-east corner; vines choke its doorway
+(a locked gate, `VINES_DOOR` 102, style "vines"), three machete blows cut them (`Shrine.strike`). Put back:
+candles light one by one, the wheel's two rings and the gears turn, three symbols light in a random order (left
+to right), a hum. The bells, each with its symbol carved under it: the sun under the church's rope in the tower
+(E pulls it; the bell is heard from the belfry), the water on the jetty's end, the earth before the charnel
+house. Rung in order, the shrine answers (heard across the map, from its way) and that symbol stays bright; a
+wrong one: a discord, and it starts over. The third sends a ball of energy arcing over the sky into the shrine
+(3.4 s), and it wakes. Then E ("STAND IN JUDGEMENT", 1500, then 1000 more each time): he's held facing it (the
+game doesn't pause), it whirs, lightning plays over it, two glyph cards cycle and land (1.6 s, 2.3 s) on two
+buffs he doesn't hold; click or 1/2 picks; a column of light and lightning takes him. Buffs (names and numbers
+mine, to be confirmed): Hallowed Flesh (health 200), Pilgrim's Stride (walk x1.15, sprint 6.4, stamina twice as
+long, refill x1.5), The Vigil (zombies sensed within 8 m, not 2), Second Rising (a killing blow knocks him down
+2 s, then the dead within 5 m are thrown back and he's up at half health; used up), The Gleaning (arrows fly back
+from 8 m), Heaven's Wrath (struck, lightning throws back and stuns the dead within 5 m, once a second at most),
+and two extras: Quickened Blood (healing 1.5 s after a blow, 12/s) and Blood Tithe (5 health a kill). Held buffs
+show as glyphs right of the health bar; the cell, while carried, under the arrows.
+- **Sounds waiting on names** (the user approves before any are generated): `sfx/shrine/click_01`,
+  `power_on_01`, `candle_01`, `hum_loop_01`, `answer_01`, `wrong_01`, `arc_01`, `wake_01`, `whirr_01`,
+  `glyph_tick_01`, `glyph_settle_01`; `sfx/bells/church_01`, `lake_01`, `graveyard_01`; `sfx/buffs/engulf_01`,
+  `second_rising_01`; `sfx/shed/vine_cut_01`, `vines_fall_01`, `cell_pulse_01`; `sfx/pickups/cell_01`. Until a
+  cue's file exists it plays a synthesised stand-in (`Tones`, built on a worker thread at start, about 1 s).
+  Heaven's Wrath uses the perks' zap.
+- The debug panel has a BUFFS section (a toggle each) and, under WORLD, "Shrine cell", "Ring next" (powers it
+  first if need be) and "Wake shrine". With them it outgrew an 800 px window, so it now scrolls (mouse wheel)
+  when taller than the window, with a note under its bottom edge.
+
 **Music:** `scripts/music.gd` plays the tracks in `assets/audio/music` one after the other, round again,
 crossfading 4 s, on the "Music" bus at -27 dB (-30 until the user asked for "a touch" more) with its top end
 down: ambience behind the effects (user).
@@ -189,13 +222,16 @@ trims, caps, matches loudness and writes WAV (`-- <dir> -` prints the levels of 
   - On the PC, Godot isn't on PATH: it's `C:\Users\brand\Desktop\Godot_v4.7.2-stable_win64.exe`, with
     `..._console.exe` for headless runs.
 - **Tests:** `godot --headless --fixed-fps 60 --path . -s res://tests/run.gd [-- name_filter]`.
-  All 167 should pass. `--fixed-fps 60` is required because the physics tests await frames.
+  All 231 should pass. `--fixed-fps 60` is required because the physics tests await frames.
   - A test that hits a script error fails, even when it's typed `-> String`. A crash used to return
     "" and read as a pass.
 - **Windowed demos** (each writes screenshots to `<dir>`):
   `godot --path . --resolution 1280x800 -- --shots|--combat|--waves|--gore|--blast|--perks|--walls|--debug <dir>`
   - `-- --weather <dir>` (Hallowmere): the camp in drizzle, rain, storm and a lightning flash, and the inn
     in a storm.
+  - `-- --shrine <dir>` (Hallowmere): the shrine's quest played through: dormant, the journal, the vines cut,
+    the cell, powered (day and night), a wrong bell then the right ones, the energy's arc, awake, a gift chosen
+    and the light. Runs headless too (no shots), to catch errors along the whole path.
   - `-- --smithy <dir>` (Hallowmere): the smithy quest played through: the doors from the square, tried
     (locked), the cart and its skeleton, the key, the doors unlocked, inside by day and at night.
   - `-- --sight <dir>` (Hallowmere): line of sight: zombies round him in the square facing north, then
@@ -254,6 +290,9 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
 | `scripts/maps/map_builder.gd` | Layout → world data (colliders, occluders, roofs, trees, spawns, lights), gates, mesh pieces |
 | `scripts/maps/map_meshes.gd`, `grey.gd` | The greybox meshes and materials |
 | `scripts/maps/gates.gd` | Paid gates: walk grid, physics, nav, labels, opening |
+| `scripts/quests.gd`, `workbench.gd` | The smithy quest; the workbench (bow upgrades) |
+| `scripts/shrine.gd`, `shrine_look.gd` | The shrine's quest (cell, bells, its gifts); what of it moves and lights |
+| `scripts/buffs.gd`, `glyphs.gd`, `tones.gd` | The hunter's buffs; stroke glyphs (symbols, buffs); synthesised stand-in sounds |
 
 ## Asset pipeline
 
@@ -380,4 +419,4 @@ Earlier direction from the user (web roadmap):
 
 ### Not in scope right now
 
-- Quests, story and buffs: the web game has them; they get ported later.
+- The rest of the story (the web game's): later. The buffs now come from the shrine (above).

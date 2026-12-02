@@ -400,7 +400,7 @@ func spawn_zombie(variant: String, at: Vector3, base_hp: float, rising := true) 
 
 ## A zombie's blow lands: knocked back, shake, red flash; at 0 hp he goes down.
 func hurt_player(dmg: float, src: Zombie) -> void:
-	if not player.alive or player.downed > 0.0 or player.god:
+	if not player.alive or player.downed > 0.0:
 		return
 	var died := player.hurt(dmg, src.pos)
 	if player.downed > 0.0:
@@ -722,7 +722,9 @@ func _build_debug() -> void:
 			shrine.look.cell_taken())
 		debug.action("Ring next", func() -> void:
 			if shrine.state == "dormant":
+				shrine.cell_taken = true
 				shrine.has_cell = true
+				shrine.look.cell_taken()
 				shrine.place_cell()
 			elif shrine.state == "powered":
 				shrine.ring(String(shrine.order[shrine.got])))
