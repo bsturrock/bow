@@ -5,9 +5,11 @@ extends SceneTree
 ##
 ## Then a take much denser than its cue's others (RMS over the median + MATCH_DB) is turned down to
 ## that, so the takes of one cue play at about the same loudness; or, with `@<dB>` after the cap, every
-## take is set to that RMS (turned down only: the peaks are already at -1 dBFS).
+## take is set to that RMS (turned down only: the peaks are already at -1 dBFS). With `~<fraction>`, the
+## take starts where it first reaches that fraction of its peak instead of LEAD: past a quiet build-up to
+## its main hit, so it lands with the layers it plays alongside.
 ##
-##   godot --headless --path . -s res://tools/sfx/tidy_takes.gd -- <in dir> <out dir> <cue>=<max s>[@<RMS dB>] ...
+##   godot --headless --path . -s res://tools/sfx/tidy_takes.gd -- <in dir> <out dir> <cue>=<max s>[~<lead>][@<RMS dB>] ...
 ## Takes in <in dir> are named <cue>_<n>.mp3; they come out as <out dir>/<cue>_0<n>.wav. With <out dir>
 ## "-" it only prints each take's length, peak, RMS and onset (to compare with the sounds in the game).
 
@@ -38,10 +40,14 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(dst)
 	var caps := {}
 	var levels_at := {}   # cue -> RMS dB every take is set to
+	var leads := {}       # cue -> where it starts, as a fraction of its peak
 	for a: String in args.slice(2):
 		var kv := a.split("=")
 		var cap_db := kv[1].split("@")
-		caps[kv[0]] = float(cap_db[0])
+		var cap_lead := cap_db[0].split("~")
+		caps[kv[0]] = float(cap_lead[0])
+		if cap_lead.size() > 1:
+			leads[kv[0]] = float(cap_lead[1])
 		if cap_db.size() > 1:
 			levels_at[kv[0]] = float(cap_db[1])
 	var takes := {}   # cue -> [[path, out]]
@@ -56,7 +62,8 @@ func _initialize() -> void:
 			takes[cue] = []
 		takes[cue].append([src.path_join(f), dst.path_join("%s_%02d.wav" % [cue, n])])
 	for cue: String in takes:
-		var cut: Array = takes[cue].map(func(t: Array) -> PackedFloat32Array: return _cut(_decode(t[0]), float(caps[cue])))
+		var lead := float(leads.get(cue, LEAD))
+		var cut: Array = takes[cue].map(func(t: Array) -> PackedFloat32Array: return _cut(_decode(t[0]), float(caps[cue]), lead))
 		var levels: Array = cut.map(func(x: PackedFloat32Array) -> float: return linear_to_db(_rms(x)))
 		var sorted := levels.duplicate()
 		sorted.sort()
@@ -119,13 +126,13 @@ static func _rms(x: PackedFloat32Array) -> float:
 
 
 ## Silence off the front, the tail past -50 dB or the cap (faded), peak at -1 dBFS.
-func _cut(x: PackedFloat32Array, cap: float) -> PackedFloat32Array:
+func _cut(x: PackedFloat32Array, cap: float, lead := LEAD) -> PackedFloat32Array:
 	var rate := AudioServer.get_mix_rate()
 	var peak := _peak(x)
 	if peak <= 0.0:
 		return x
 	var a := 0
-	while a < x.size() and absf(x[a]) < peak * LEAD:
+	while a < x.size() and absf(x[a]) < peak * lead:
 		a += 1
 	a = maxi(0, a - int(0.005 * rate))
 	var b := x.size() - 1

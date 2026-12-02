@@ -41,17 +41,18 @@ const CUES := {
 	"boom_grenade": { "files": ["explosive/boom/boom_grenade_01"], "db": -4.3, "bus": "Blast", "falloff": 0.5 },
 	"boom_powder": { "files": ["explosive/boom/boom_powder_01"], "db": -8.2, "bus": "Blast", "falloff": 0.5 },
 	# blasts carry: half the usual fall-off with distance, and the body up for weight (user: muffled, "like
-	# it's far away", after the shelf and the softer crack)
-	"blast": { "files": ["explosive/blast_flesh_01", "explosive/blast_flesh_02"], "db": -1.0, "bus": "Blast", "with": ["explosion", "explosion_sub"],
+	# it's far away", after the shelf and the softer crack). The body and ground takes are cut to start on
+	# their main hit (blast_flesh_* built up for 0.15 s: the splat trailed the crack)
+	"blast": { "files": ["explosive/flesh_01", "explosive/flesh_02"], "db": -1.0, "bus": "Blast", "with": ["explosion", "explosion_sub"],
 		"falloff": 0.5 },
 	# the firecracker layer under every blast: down and a touch lower in pitch, so it pops less (user: "too
 	# poppy"), but not so low it goes dull (0.88 was)
 	"explosion": { "files": ["explosive/cracker_01", "explosive/cracker_02", "explosive/cracker_03", "explosive/cracker_04"], "db": -3.0, "bus": "Blast",
 		"pitch": 0.94, "falloff": 0.5 },
-	"blast_ground": { "files": ["explosive/blast_ground_01", "explosive/blast_ground_02"], "db": 3.0, "bus": "Blast", "with": ["explosion", "explosion_sub"],
+	"blast_ground": { "files": ["explosive/ground_01", "explosive/ground_02"], "db": 3.0, "bus": "Blast", "with": ["explosion", "explosion_sub"],
 		"falloff": 0.5 },
 	# the rumble under every blast: the user's grenade take through a 200 Hz low-pass (SUB_BUS), its bang gone
-	"explosion_sub": { "files": ["explosive/boom/boom_grenade_01"], "db": 2.0, "bus": "BlastSub", "falloff": 0.5 },
+	"explosion_sub": { "files": ["explosive/boom/boom_grenade_01"], "db": -2.0, "bus": "BlastSub", "falloff": 0.5 },
 	# bow perks (Effects; ElevenLabs takes tidied by tools/sfx/tidy_takes.gd): catching fire, freezing
 	# solid, a frozen body breaking, lightning. Levels against hit_flesh (RMS about -22 dB): fire is dense
 	# (-18), the zap -23, the shatter -30, the frost sparse crackles (-36) with full peaks, so no boost
@@ -88,8 +89,9 @@ const POOL := 24
 const BLAST_BUS := "Blast"      # cues with "bus": "Blast" play through a high shelf
 const BLAST_SHELF_HZ := 4500.0  # some top end off the blasts (user: "take some high end off"); -9 dB from
 const BLAST_SHELF_DB := -4.0    # 2.5 kHz was too much: muffled, far away
-const BLAST_LOW_HZ := 180.0     # and the bottom up (user: "needs way more low end")
-const BLAST_LOW_DB := 6.0
+const BLAST_LOW_HZ := 180.0     # and the bottom up (user: "needs way more low end"; +6 was then a bit much,
+const BLAST_LOW_DB := 3.0       # "more medium")
+const BLAST_MID_DB := [0.0, 0.0, 2.0, 4.0, 0.0, 0.0]   # EQ6 bands 32, 100, 320, 1k, 3.2k, 10k Hz: the mids up
 const SUB_BUS := "BlastSub"     # a low-passed boom under every blast (explosion_sub)
 const SUB_HZ := 200.0
 const FALLOFF_DB := 0.35       # quieter per metre from the hunter (0.6 buried the fight under his own
@@ -155,8 +157,9 @@ static func _bus(name_: String, send: String, effects: Array) -> void:
 		AudioServer.add_bus_effect(i, e)
 
 
-## The blast bus: some top end off (user: "take some high end off"), the bottom up (user: "needs way more
-## low end"). The sub bus: only the rumble of what goes through it.
+## The blast bus: some top end off (user: "take some high end off"), the bottom and the mids up (user: more
+## low end, then "a bit less low end ... and more medium"). The sub bus: only the rumble of what goes
+## through it.
 static func _blast_fx(base: String) -> Array:
 	if base == SUB_BUS:
 		var lp := AudioEffectLowPassFilter.new()
@@ -169,7 +172,10 @@ static func _blast_fx(base: String) -> Array:
 	var lo := AudioEffectLowShelfFilter.new()
 	lo.cutoff_hz = BLAST_LOW_HZ
 	lo.gain = db_to_linear(BLAST_LOW_DB)
-	return [hi, lo]
+	var eq := AudioEffectEQ6.new()
+	for band in BLAST_MID_DB.size():
+		eq.set_band_gain_db(band, float(BLAST_MID_DB[band]))
+	return [hi, lo, eq]
 
 
 func _player() -> AudioStreamPlayer3D:

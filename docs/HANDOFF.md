@@ -55,7 +55,7 @@ happen"): a perked arrow sounds like any other in flight and where it lands. A b
 heard once, if it took on anyone.
 Flight sounds stop when the arrow lands. Same-cue impacts within 60 ms and 3 m are one sound (a
 volley would flam). A blast is the body or ground thump with the firecracker layer; the user's four-layer one (`explosive/boom`)
-was tried and reverted, kept behind `Sfx.layered_blasts` (debug: 4-layer blast). Blasts play through the "Blast" bus, high-shelved -4 dB above 4.5 kHz (-9 from 2.5 kHz sounded muffled and far off) and low-shelved +6 dB below 180 Hz, with a sub boom under them (the grenade take low-passed at 200 Hz, "BlastSub"); they fall off with distance at half the rate.
+was tried and reverted, kept behind `Sfx.layered_blasts` (debug: 4-layer blast). Blasts play through the "Blast" bus, high-shelved -4 dB above 4.5 kHz (-9 from 2.5 kHz sounded muffled and far off) and low-shelved +3 dB below 180 Hz, the mids up (+2 dB at 320 Hz, +4 at 1 kHz), with a sub boom under them (the grenade take low-passed at 200 Hz, "BlastSub"); they fall off with distance at half the rate.
 
 **Footsteps and rooms:** each step plays the floor under the foot (`Slice.floor_surface`): an outdoor
 area's `step` in the map file (dry grass at the camp and the shore, lush grass in the graveyard and the
