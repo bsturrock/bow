@@ -43,8 +43,9 @@ for the weapon in hand: its picture (a copy of the bow turning in a SubViewport 
 ("Longbow") and level, coloured by the level (white at 1, green at 10, blue at 20, magenta at 30; gold is
 kept for the powers), the next upgrade's price against his points, and five stats, each with six ranks:
 damage (45 to 65, 90, 120, 160, 210, 280, front-loaded since 2026-12-02: the user needed four shots and
-more by wave 10 with upgrades; two ranks now two-shot wave 10 to the torso, see `Horde.wave_hp` and
-`wave_mix`, which climb slower too, sprinters and brutes from wave 8), velocity (speed and impact together, so harder shoves and staggers too;
+more by wave 10 with upgrades; and waves 1-10 are "basically easy mode" (user: farming and opening up the map; `Horde.EASY`):
+health 60 to 114, walkers and a few joggers, 7 to 16 up at once; sprinters and brutes from 11, hulks 15,
+health x1.13 a wave after), velocity (speed and impact together, so harder shoves and staggers too;
 impact passes limb-severing at rank 5 and pinning at 6), accuracy and shoot speed (each rank cuts by the
 same share, easing to the old bench's last tiers), quiver (+10 arrows, 50 to 110, wider pickup). Each rank
 is a weapon level, 30 in all. The price goes by the level, not the stat: 500, then 250 more each time (the

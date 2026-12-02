@@ -10,9 +10,9 @@ extends RefCounted
 ## and the choice is the order. Steady growth: the perks (powers) are the big spikes (user).
 ##   Damage: 45 -> 65, 90, 120, 160, 210, 280 (x6.2), front-loaded (user, 2026-12-02: "bow upgrades are too
 ##   weak", "up to wave 10 we shouldn't need to like 4 shot zombies, especially with damage upgrades"; it was
-##   x1.35 a rank from 60). Against Horde.wave_hp: two ranks kill a wave 10 zombie (179) in two torso shots,
-##   one rank in three, none in four; maxed, two to the torso at wave 20, one to a limb at wave 3. +15 a rank
-##   (45 -> 135) was too flat once (user).
+##   x1.35 a rank from 60). Against Horde.wave_hp (easy to wave 10: 60 to 114): one rank kills in two torso
+##   shots to wave 10, three ranks in one; maxed, two to the torso at wave 20, one to a limb at wave 3. +15 a
+##   rank (45 -> 135) was too flat once (user).
 ##   Velocity: speed and impact together; impact passes limb-severing (0.8) at rank 5, pinning (0.85) at 6.
 ##   Accuracy and shoot speed: each rank cuts by about the same share (about 13% off the reload, 17% off
 ##   the spread), easing toward a floor instead of running away; stronger since 2026-12-02 (user: too weak;

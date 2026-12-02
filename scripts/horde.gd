@@ -13,6 +13,10 @@ const SPAWN_MAX := 48.0
 const LOST_PATH := 64.0         # m of path from the hunter
 const LOST_T := 8.0             # seconds that far before a zombie is recycled
 const NAV_EVERY := 0.25
+## The first waves are easy (user, 2026-12-02: "1-10 should be basically easy mode - numbers increase but not
+## too much difficulty - it's really farming and opening up the map"): more zombies each wave, but they stay
+## soft, slow and few at a time; the climb starts after.
+const EASY := 10
 
 var zombies: Array = []         # Zombie, alive and dead (bodies stay until they've sunk)
 var spawns: Array[Vector2] = []
@@ -37,31 +41,35 @@ static func wave_count(r: int) -> int:
 	return roundi(6.0 + 3.0 * (r - 1) + 0.25 * (r - 1) * (r - 1))  # 6, 9, 13, 17, 22, 27, 33...
 
 
-## A wave's zombie health (x a type's `hp`): 80, +11 a wave to 179 at wave 10, then x1.1 a wave (wave 20: 464).
-## It was 90 +25 a wave (315 at wave 10, x1.08 after): the user found it climbed too fast, four shots and
-## more by wave 10 even with damage upgrades (Bow: two damage ranks now two-shot wave 10 to the torso).
+## A wave's zombie health (x a type's `hp`): 60, +6 a wave to 114 at wave 10 (EASY), then x1.13 a wave
+## (wave 15: 210, 20: 387, 30: 1313). It was 90 +25 a wave (315 at wave 10, x1.08 after): four shots and more
+## by wave 10 with upgrades (user). Now the plain bow takes two torso shots to wave 6, three after; a damage
+## rank two to wave 10, three ranks one.
 static func wave_hp(r: int) -> float:
-	return 80.0 + 11.0 * (r - 1) if r <= 10 else 179.0 * pow(1.1, r - 10)
+	return 60.0 + 6.0 * (r - 1) if r <= EASY else 114.0 * pow(1.13, r - EASY)
 
 
+## How many may be up at once: 7 to 16 through the easy waves, then +2 a wave to 24.
 static func max_alive(r: int) -> int:
-	return mini(24, 6 + 2 * r)
+	return 6 + r if r <= EASY else mini(24, 16 + 2 * (r - EASY))
 
 
+## Seconds between rising zombies: 2.1 to 1.6 through the easy waves, then quicker to 0.5.
 static func spawn_gap(r: int) -> float:
-	return maxf(0.5, 2.0 - 0.12 * r)
+	return 2.2 - 0.06 * r if r <= EASY else maxf(0.5, 1.6 - 0.1 * (r - EASY))
 
 
-## Slow walkers only at first; faster, tougher and bigger types blend in as rounds climb, slower than they
-## did (user, 2026-12-02: "sprinters etc scale too quick"): joggers from wave 4, sprinters (runners) and
-## brutes from 8 (about 1 in 8 and 1 in 10 at wave 10, where they were 1 in 4 and 1 in 8), hulks from 13.
+## Slow walkers only at first; faster, tougher and bigger types blend in as rounds climb (user, 2026-12-02:
+## "sprinters etc scale too quick", the first ten "easy mode"): through the easy waves walkers and a few
+## joggers (from wave 5, about 1 in 4 by wave 10); sprinters (runners) and brutes from wave 11, hulks 15.
 static func wave_mix(r: int) -> Dictionary:
+	var hard := r - EASY
 	return {
-		"walker": maxf(0.3, 1.0 - 0.06 * (r - 1)),
-		"jogger": minf(0.5, 0.1 * (r - 3)) if r >= 4 else 0.0,
-		"runner": minf(0.35, 0.05 * (r - 7)) if r >= 8 else 0.0,
-		"brute": minf(0.2, 0.04 * (r - 7)) if r >= 8 else 0.0,
-		"hulk": minf(0.1, 0.02 * (r - 12)) if r >= 13 else 0.0,
+		"walker": 1.0 if hard <= 0 else maxf(0.3, 1.0 - 0.07 * hard),
+		"jogger": minf(0.5, 0.06 * (r - 4)) if r >= 5 else 0.0,
+		"runner": minf(0.35, 0.05 * hard) if hard > 0 else 0.0,
+		"brute": minf(0.2, 0.04 * hard) if hard > 0 else 0.0,
+		"hulk": minf(0.1, 0.02 * (hard - 4)) if hard > 4 else 0.0,
 	}
 
 
