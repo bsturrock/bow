@@ -47,6 +47,7 @@ const AIM_RUN_FROM := 1.5       # aiming, the legs go from the aim walks' to the
 const AIM_RUN_AT := 2.3
 const LIFT := 0.04              # his soles stand this far up (hips 0.92 over 0.88 of leg at rest)
 const RECOIL_T := 0.3           # s after a shot the recoil plays over the upper body
+const HIP_RISE := 1.2           # m/s the hips may rise at most (a landing pushed them up 5 cm a frame)
 
 var clips: ZombieClips
 var rest := {}                  # part -> rest position under its parent (meta.rig)
@@ -65,6 +66,7 @@ var stepped := 0                # feet down this frame (footsteps)
 var _idle_t := 0.0
 var _aim_t := 0.0
 var _plant := -1
+var _hip_y := -9.0              # the hips' height last frame (-9: none yet)
 var _q: Array[Quaternion] = []
 var last_hand := Quaternion.IDENTITY   # the left hand's orientation in the last pose
 var bow_in_hand := Quaternion.IDENTITY   # the bow against the left hand ("handL"), set from the aim hold
@@ -265,11 +267,17 @@ func update(dt: float, facing: float, step: Vector2, sprinting: bool, aiming: bo
 	if since_shot < RECOIL_T and aim_w > 0.3:
 		var k := since_shot / RECOIL_T
 		pose = blend(pose, sample("recoil", k * float(clips.info("recoil").length)), sin(PI * minf(1.0, k * 1.5)), UPPER)
-	# the hips: swaying as the clips do, as high as stands the lower sole on the ground
+	# the hips: swaying as the clips do, as high as stands the lower sole on the ground, and up off it as the
+	# clip's own hips are in a run's flight (its "air", the hip's y: user, "jerky when feet land" without it)
 	var s := _soles(pose)
 	var low: int = s[2]
 	var sway: Vector3 = pose.hip
-	pose.hip = Vector3(sway.x, LIFT - (s[low] as Vector3).y, sway.z)
+	# (slowed below its pace a loop's flight shrinks away: a slow jog floated)
+	var air := sway.y * clampf(sp / maxf(m.x, 0.1), 0.0, 1.0) ** 2
+	var want := LIFT - (s[low] as Vector3).y + air
+	# and a landing doesn't jolt them up: they rise at most HIP_RISE (a sprint's quick feet popped them)
+	_hip_y = want if _hip_y < -1.0 or want < _hip_y else minf(want, _hip_y + HIP_RISE * dt)
+	pose.hip = Vector3(sway.x, _hip_y, sway.z)
 	last_hand = pose.get("handL", Quaternion.IDENTITY)
 	stepped = 1 if low != _plant and _plant >= 0 and sp > 0.3 else 0
 	_plant = low

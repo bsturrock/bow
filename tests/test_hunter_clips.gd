@@ -81,7 +81,8 @@ func test_the_planted_foot_stays_put() -> String:
 		var run_legs: bool = c[2] or (c[3] and float(c[1]) > 2.0)
 		if out == "" and slide > float(c[1]) * (0.3 if run_legs else 0.25):
 			out = "%s at %.1f m/s: the planted sole slides %.2f m/s" % [c[0], float(c[1]), slide]
-		if out == "" and (low < -0.06 or high > 0.12):
+		# a run's flight lifts both feet off (the clips' own hips: user, "jerky when feet land" without it)
+		if out == "" and (low < -0.06 or high > (0.22 if run_legs or float(c[1]) > 2.5 else 0.12)):
 			out = "%s: the planted sole between %.2f and %.2f m off the ground" % [c[0], low, high]
 		if out == "" and steps < 4:
 			out = "%s: %d footfalls in 3 s" % [c[0], steps]
@@ -171,3 +172,27 @@ func test_the_bow_down_lies_alongside_him_empty() -> String:
 		out = "raised: aim %.2f, string drawn %.2f" % [rig.anim.aim_w, rig.draw_vis]
 	rig.queue_free()
 	return out
+
+
+## Running and sprinting, a foot landing never jolts the hips up (user: "it's jerky when feet land on the jog
+## and sprint"): the hips rise and fall smoothly, at most HIP_RISE.
+func test_landings_dont_jolt_the_hips() -> String:
+	for c: Array in [[3.2, false], [5.6, true]]:
+		var rig := _rig()
+		var pl := Player.new()
+		pl.sprinting = c[1]
+		pl.since_shot = 99.0
+		var prev := 0.0
+		var worst := 0.0
+		for i in 150:
+			pl.step = Vector2(0, float(c[0]) / 60.0)
+			pl.pos += Vector3(0, 0, pl.step.y)
+			rig.pose(1.0 / 60.0, pl)
+			var y: float = (rig.P.torso as Node3D).position.y
+			if i > 60:
+				worst = maxf(worst, y - prev)
+			prev = y
+		rig.queue_free()
+		if worst > HunterAnim.HIP_RISE / 60.0 + 1e-4:
+			return "%.1f m/s: the hips jumped %.3f m in a frame" % [c[0], worst]
+	return ""

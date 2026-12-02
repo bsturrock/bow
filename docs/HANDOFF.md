@@ -377,7 +377,10 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
   their legs going over to the runs' between 1.5 and 2.3 m/s (he aims at 2.7). Standing, the upright idle
   (its own arms, the bow carried) or the aim hold (overdraw); with the bow down, no arrow and the string slack. Over the upper body, the draw as he reloads (it reaches back to the quiver
   on his back) and the recoil after a shot. The loops share a phase moved on by the planted sole's sweep on
-  the posed legs; the hips sit so the lower sole is on the ground; strides widen the thighs alone
+  the posed legs; the hips sit so the lower sole is on the ground, plus the clip's "air" (how far its own
+  hips ride above that: a run's flight, baked into the hip slot's y, shrinking as a loop is slowed), rising
+  at most 1.2 m/s (without both, a run sank as a foot came down and jumped 5-10 cm a frame as it landed:
+  user, "jerky when feet land"); strides widen the thighs alone
   (`ZombieClips.widen_only`: widening the knees too bent them backwards). The bow rides the left hand's own baked orientation ("handL"), set so at full draw it stands
   upright with its string toward him (on the forearm alone it lay flat, then had its string outside his arm:
   user). The machete is still the procedural body (crossfading 0.25 s on a switch), as is dying. Debug

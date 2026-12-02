@@ -8,6 +8,9 @@ extends SceneTree
 ## Loops are made in place (their travel removed). Each loop frame stores how fast the planted sole sweeps
 ## under the body and which foot is planted (0 left, 1 right); every loop starts as the left foot comes down,
 ## so loops blended together step together. `dir`: the way a loop travels (rad from ahead, + his left).
+## The hip slot's y is the clip's "air": how far its own hips ride above the height that puts the lower sole on
+## the ground (a run's flight, both feet up), 0 with a foot down; HunterAnim adds it to that height. Without
+## it a run sank as a foot came down and jumped as it landed (user: "jerky when feet land").
 ## Besides the rig's parts, "handL": the left hand's own orientation (in the rig's frame), the bow's mount (the
 ## forearm alone left it lying flat or with its string outside his arm: user).
 
@@ -128,6 +131,7 @@ func _bake(c: Dictionary) -> Dictionary:
 
 	var frames: Array = []
 	var soles: Array = []           # per frame [left, right] in root space
+	var lifts: Array[float] = []    # per frame: the clip's own hip height (scaled) over the lower-sole one
 	var hip_y := Vector2(INF, -INF)
 	for t in times:
 		ap.seek(t, true)
@@ -140,6 +144,7 @@ func _bake(c: Dictionary) -> Dictionary:
 		var y := Retarget.hip_height(torso, [
 			[sockets.legUL, world.legUL, world.legLL], [sockets.legUR, world.legUR, world.legLR]], thigh, shin, LIFT)
 		hip_y = Vector2(minf(hip_y.x, y), maxf(hip_y.y, y))
+		lifts.append(hips.y * scale - y)
 		var k := (t - t0) / (t1 - t0)
 		var base := hips0.lerp(hips1, k) if loop else hips0
 		var off := (hips - base) * scale
@@ -154,7 +159,19 @@ func _bake(c: Dictionary) -> Dictionary:
 	var w := order.size() * 4 + 5
 	var speed := 0.0
 	var sweep := Vector2.ZERO
+	var most_air := 0.0
+	for i in n:
+		frames[i * w + order.size() * 4 + 1] = 0.0
 	if loop and not c.get("still", false):
+		# the air: over the clip's lift with a foot down (the 10th percentile: higher, the frames under it were
+		# pushed up to the ground and a sprint popped as a foot landed), never under the ground
+		var sorted := lifts.duplicate()
+		sorted.sort()
+		var base: float = sorted[int(n * 0.1)]
+		for i in n:
+			var a := maxf(0.0, lifts[i] - base)
+			frames[i * w + order.size() * 4 + 1] = _r(a)
+			most_air = maxf(most_air, a)
 		# the planted (lower) sole's speed under the body, frame to frame, smoothed; and which foot it is
 		var dt := (t1 - t0) / n
 		var raw: Array[float] = []
@@ -183,8 +200,8 @@ func _bake(c: Dictionary) -> Dictionary:
 				break
 		frames = frames.slice(start * w) + frames.slice(0, start * w)
 	var dir := atan2(-sweep.x, -sweep.y) if sweep.length() > 0.05 else 0.0
-	print("%-7s %-32s frames %3d  len %.2f s  foot speed %.2f m/s  goes %4.0f deg  hip y %.2f..%.2f" % [
-		c.name, c.file, n, t1 - t0, speed, rad_to_deg(dir), hip_y.x, hip_y.y])
+	print("%-7s %-32s frames %3d  len %.2f s  foot speed %.2f m/s  goes %4.0f deg  hip y %.2f..%.2f  air to %.3f" % [
+		c.name, c.file, n, t1 - t0, speed, rad_to_deg(dir), hip_y.x, hip_y.y, most_air])
 	root.queue_free()
 	return { "loop": loop, "length": _r(t1 - t0), "speed": _r(speed), "hit": -1.0, "dir": _r(dir), "frames": frames }
 
