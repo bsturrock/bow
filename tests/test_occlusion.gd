@@ -146,7 +146,16 @@ func test_paints_the_dark_map() -> String:
 	var tc := img.get_pixel(4, 40)        # (-1, 8): under the tree
 	if absf(tc.b - 0.5) > 0.01 or tc.r != 0.0:
 		return "tree texel %s" % tc
-	return "" if not o.dirty else "still dirty"
+	if o.dirty:
+		return "still dirty"
+	# not been in: its fog hides what's there (A 0); once he has, it shows (A 1)
+	if c.a != 0.0:
+		return "a room he's never been in shows what's in it"
+	_run(o, Vector3(3, 0, 3))
+	_run(o, Vector3(-1, 0, -1), Occlusion.SEEN_HOLD + Occlusion.DARK_T + 0.2)   # out again, till it's hidden
+	o.paint(img, Vector2(-2, -2), 0.25)
+	var after := img.get_pixel(20, 20)
+	return "" if after.r > 0.99 and after.a > 0.99 else "been in: room texel %s" % after
 
 
 func test_sight_lines_stay_in_budget() -> String:

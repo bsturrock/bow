@@ -41,7 +41,8 @@ bool bh_front(vec4 l) {
 	return true;
 }
 
-// The dark map (Occlusion.paint): R how black a room is, G its top / 20 m, B a tree's fade.
+// The dark map (Occlusion.paint): R how hidden a room is, G its top / 20 m, B a tree's fade, A whether
+// he's been in it (its fog shows what's there only then).
 vec4 bh_dark_at(vec3 p) {
 	if (bh_dark_box.w < 0.5) return vec4(0.0);
 	ivec2 sz = textureSize(bh_dark_map, 0);
@@ -65,10 +66,12 @@ float bh_noise(vec2 p) {
 	return mix(mix(bh_hash(i), bh_hash(i + vec2(1.0, 0.0)), f.x), mix(bh_hash(i + vec2(0.0, 1.0)), bh_hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
-// How thick a hidden room's fog is at p (0..1): two layers drifting different ways, in world space so it
-// stays put as the camera moves; height shifts it, so walls get patches rather than streaks.
-float bh_fog_drift(vec3 p, float t) {
-	vec2 q = p.xz + vec2(0.7, -0.5) * p.y;
+// How thick a hidden room's fog is at p (0..1): two layers drifting different ways over the ground. `eye`
+// points at the camera: p is taken down its line of sight to the ground, so the fog is one sheet over
+// the room that hides the shapes in it (in p's own place, a bar and the floor behind it drifted apart
+// and outlined the bar), and it stays put as the camera moves.
+float bh_fog_drift(vec3 p, vec3 eye, float t) {
+	vec2 q = p.xz - eye.xz * (p.y / max(eye.y, 0.05));
 	return 0.6 * bh_noise(q * 0.45 + vec2(0.05, 0.03) * t) + 0.4 * bh_noise(q * 1.1 - vec2(0.04, -0.06) * t);
 }
 """
@@ -191,14 +194,17 @@ void fragment() {
 	}
 #endif
 	// a room the hunter can't see into: under a dark fog that drifts, what's there only a dim, colourless
-	// memory (user, 2026-12-02: "less of a harsh black and more of a stylized dark fog")
+	// memory (user, 2026-12-02: "less of a harsh black and more of a stylized dark fog"), and only once
+	// he's been in it: before that the fog hides it all (user)
 	float dark = bh_dark(dk, world_p.y);
 	if (dark > 0.0) {
-		vec3 fog = bh_room_fog.rgb * mix(0.45, 1.55, bh_fog_drift(world_p, TIME));
+		vec3 eye = PROJECTION_MATRIX[3][3] > 0.5 ? INV_VIEW_MATRIX[2].xyz : normalize(CAMERA_POSITION_WORLD - world_p);
+		vec3 fog = bh_room_fog.rgb * mix(0.45, 1.55, bh_fog_drift(world_p, eye, TIME));
+		float keep = bh_room_fog.a * dk.a;
 		const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
-		ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, LUMA)) * bh_room_fog.a, dark);
+		ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, LUMA)) * keep, dark);
 #ifdef LIT
-		EMISSION = mix(EMISSION, vec3(dot(EMISSION, LUMA)) * bh_room_fog.a + fog, dark);
+		EMISSION = mix(EMISSION, vec3(dot(EMISSION, LUMA)) * keep + fog, dark);
 #else
 		ALBEDO += fog * dark;
 #endif
@@ -348,7 +354,8 @@ void fragment() {
 	ALBEDO = color * t.rgb;
 	ALPHA = opacity * t.a;
 	vec3 wp = MODEL_MATRIX[3].xyz;
-	ALBEDO *= 1.0 - bh_dark(bh_dark_at(wp), wp.y) * (1.0 - bh_room_fog.a);
+	vec4 sdk = bh_dark_at(wp);
+	ALBEDO *= 1.0 - bh_dark(sdk, wp.y) * (1.0 - bh_room_fog.a * sdk.a);
 	if (use_fog) {
 		float fd = max(-VERTEX.z - bh_fog_offset, 0.0);
 		FOG = vec4(bh_fog_color, 1.0 - exp(-bh_fog_density * bh_fog_density * fd * fd));

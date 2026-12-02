@@ -236,8 +236,9 @@ func update(dt: float, hunter: Vector3, to_cam: Vector3) -> void:
 	_look(hunter)
 	for r: Dictionary in rooms:
 		var o: Dictionary = occ[r.occ]
-		if _inside(hunter, r.rect):
+		if _inside(hunter, r.rect) and not r.visited:
 			r.visited = true
+			dirty = true   # its fog shows what's in it from now on
 		if _inside(hunter, r.rect) and o.lowered > 0.0:
 			r.seen = true
 		if r.seen:
@@ -430,8 +431,9 @@ func dark_at(x: float, z: float) -> float:
 	return 0.0
 
 
-## Paint the dark map: R darkness and G room top / TOP_SCALE over each open room; B how faded the
-## tree canopy over a texel is. `img` is RGBA8, texel `texel` m, its (0, 0) corner at world `origin`.
+## Paint the dark map: R darkness, G room top / TOP_SCALE and A whether he's been in it (only then does
+## its fog show what's there: user, 2026-12-02) over each open room; B how faded the tree canopy over a
+## texel is. `img` is RGBA8, texel `texel` m, its (0, 0) corner at world `origin`.
 func paint(img: Image, origin: Vector2, texel: float) -> void:
 	img.fill(Color(0, 0, 0, 0))
 	var bounds := Rect2i(0, 0, img.get_width(), img.get_height())
@@ -445,7 +447,7 @@ func paint(img: Image, origin: Vector2, texel: float) -> void:
 		var z1 := roundi((float(rc[3]) - origin.y) / texel)
 		var px := Rect2i(x0, z0, x1 - x0, z1 - z0).intersection(bounds)
 		if px.has_area():
-			img.fill_rect(px, Color(r.dark, r.top / TOP_SCALE, 0, 0))
+			img.fill_rect(px, Color(r.dark, r.top / TOP_SCALE, 0, 1.0 if r.visited else 0.0))
 	for i: int in tree_fade:
 		var t: Array = trees[i]
 		var cx := (float(t[0]) - origin.x) / texel
