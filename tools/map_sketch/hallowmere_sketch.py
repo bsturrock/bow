@@ -329,6 +329,10 @@ def map_svg():
             dot(*d["at"], 5, "#77736a")
         elif k == "shed":
             box(*d["rect"][:2], *d["rect"][2:], "#5e5a52" if d["area"] == "V" else "#7a5a3a", .9, "#efe4cc")
+        elif k == "smithy":
+            box(*d["rect"][:2], *d["rect"][2:], "#6e665c", .9, "#efe4cc")
+        elif k == "cart":
+            dot(*d["at"], 5, "#8a6a3a")
         elif k == "stall":
             box(*d["rect"][:2], *d["rect"][2:], "#7a5a3a", .8)
         elif k == "graves":

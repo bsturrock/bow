@@ -77,6 +77,11 @@ const CUES := {
 	"step_stone": { "files": ["footsteps/stone/stone_01", "footsteps/stone/stone_02", "footsteps/stone/stone_03"], "db": -20.0 },
 	"step_tile": { "files": ["footsteps/tile/tile_01", "footsteps/tile/tile_02", "footsteps/tile/tile_03"], "db": -20.0 },
 	"step_wood": { "files": ["footsteps/wood/wood_01", "footsteps/wood/wood_02", "footsteps/wood/wood_03"], "db": -20.0 },
+	# the smithy quest (Quests; ElevenLabs takes, the user's names): its locked doors rattled, the key out
+	# from under the cart, the lock turning and the doors creaking open
+	"door_locked": { "files": ["doors/locked_01"], "db": 0.0 },
+	"key_pickup": { "files": ["pickups/key_01"], "db": -2.0 },
+	"door_unlock": { "files": ["doors/unlock_01"], "db": 3.0 },
 }
 const MERGE_T := 0.06           # the same impact again this soon and this close is one sound (a volley's
 const MERGE_R := 3.0            # three arrows landing together would flam, like an echo)

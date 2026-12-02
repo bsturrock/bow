@@ -18,6 +18,21 @@ const LINES := {
 		[6.7, "Even the bloody birds have gone quiet."],
 		[9.58, "What in God's name has happened here?"],
 	] },
+	# the smithy quest (Quests): its doors locked, the key under the smith's cart, the doors open
+	"smithy_locked": { "file": "ranger/smithy_locked", "who": "Ranger", "end": 5.97, "subs": [
+		[1.77, "Locked."],
+		[2.71, "Bloody typical."],
+		[4.45, "Must be a key about somewhere."],
+	] },
+	"smithy_key": { "file": "ranger/smithy_key", "who": "Ranger", "end": 5.44, "subs": [
+		[0.0, "What's this, then?"],
+		[1.52, "An old iron key."],
+		[4.54, "About time."],
+	] },
+	"smithy_open": { "file": "ranger/smithy_open", "who": "Ranger", "end": 6.32, "subs": [
+		[1.06, "There we are."],
+		[4.02, "Let's see what the old smith left behind."],
+	] },
 }
 
 var player: AudioStreamPlayer

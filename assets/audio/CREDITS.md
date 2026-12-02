@@ -51,3 +51,16 @@ user's tracks (2026-12-01). Played by `scripts/music.gd` one after the other, cr
   transcript of it. Played by `scripts/dialogue.gd`.
 - `assets/audio/sfx/round/round_start.wav`: the user's ("a short, ominous" sting), trimmed and levelled; at
   each wave's start.
+- `assets/audio/voice/ranger/smithy_locked.wav`, `smithy_key.wav`, `smithy_open.wav`: the user's lines for the
+  smithy quest ("Locked. Bloody typical. Must be a key about somewhere." / "What's this, then? An old iron
+  key. About time." / "There we are. Let's see what the old smith left behind."), lead-in trimmed, levelled to
+  the intro's -22.3 dB RMS (tools/sfx/tidy_takes.gd). Subtitle times from ElevenLabs Scribe transcripts.
+
+## Smithy quest
+
+ElevenLabs (`eleven_text_to_sound_v3`), names approved by the user; one take of four kept each, by level (the
+others are on the flow "Bowhunter smithy quest lines"), trimmed and peak-normalised by tools/sfx/tidy_takes.gd:
+- `sfx/doors/locked_01.wav`: a heavy wooden door's iron latch rattled hard, locked (cut to 3.5 s).
+- `sfx/pickups/key_01.wav`: an old iron key pulled from under wooden debris, a scrape and a metallic clink.
+- `sfx/doors/unlock_01.wav`: an iron key turning in a rusty lock, the bolt clunking back, the door creaking
+  open (cut to 6 s).

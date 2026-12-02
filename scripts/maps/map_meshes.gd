@@ -117,6 +117,9 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		var st := _bucket("tuft|" + String(p.group), Grey.mat("#ffffff", "", true))
 		_cone(st, float(at[0]), float(at[1]), float(p.r), 0.0, h, col, 5)
 		return
+	if kind == "obox":
+		_obox(_bucket("solid|" + String(p.group), Grey.mat("#ffffff", "", true)), p)
+		return
 	if kind == "path":
 		var st := _bucket("flat|" + String(p.group), Grey.mat("#ffffff", "", true))
 		_strip(st, Vector2(float(p.a[0]), float(p.a[1])), Vector2(float(p.b[0]), float(p.b[1])), float(p.w), maxf(y0, 0.012), col)
@@ -303,6 +306,24 @@ func _box(st: SurfaceTool, r: Array, y0: float, y1: float, c: Color) -> void:
 	_face(st, Vector3.FORWARD, side, Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x1, y1, z0))
 	_face(st, Vector3.RIGHT, side, Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1))
 	_face(st, Vector3.LEFT, side, Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x0, y1, z0))
+
+
+## A box turned any way (MapBuilder.obox: an overturned cart, a skeleton's bones, an anvil): `at` its
+## centre, `size` its edges, `rot` Euler angles (rad, Godot's YXZ order). Bottom face included, since a
+## tilted box shows it.
+func _obox(st: SurfaceTool, p: Dictionary) -> void:
+	var c := Vector3(float(p.at[0]), float(p.at[1]), float(p.at[2]))
+	var hs := Vector3(float(p.size[0]), float(p.size[1]), float(p.size[2])) / 2.0
+	var bs := Basis.from_euler(Vector3(float(p.rot[0]), float(p.rot[1]), float(p.rot[2])))
+	var col := Color(p.color)
+	var side := col.darkened(0.12)
+	var v := func(x: float, y: float, z: float) -> Vector3: return c + bs * Vector3(x * hs.x, y * hs.y, z * hs.z)
+	_face(st, bs * Vector3.UP, col, v.call(-1, 1, 1), v.call(1, 1, 1), v.call(1, 1, -1), v.call(-1, 1, -1))
+	_face(st, bs * Vector3.DOWN, side.darkened(0.2), v.call(-1, -1, -1), v.call(1, -1, -1), v.call(1, -1, 1), v.call(-1, -1, 1))
+	_face(st, bs * Vector3.BACK, side, v.call(-1, -1, 1), v.call(1, -1, 1), v.call(1, 1, 1), v.call(-1, 1, 1))
+	_face(st, bs * Vector3.FORWARD, side, v.call(1, -1, -1), v.call(-1, -1, -1), v.call(-1, 1, -1), v.call(1, 1, -1))
+	_face(st, bs * Vector3.RIGHT, side, v.call(1, -1, 1), v.call(1, -1, -1), v.call(1, 1, -1), v.call(1, 1, 1))
+	_face(st, bs * Vector3.LEFT, side, v.call(-1, -1, -1), v.call(-1, -1, 1), v.call(-1, 1, 1), v.call(-1, 1, -1))
 
 
 func _cylinder(st: SurfaceTool, x: float, z: float, r: float, y0: float, y1: float, c: Color, n := 8) -> void:

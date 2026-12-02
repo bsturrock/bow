@@ -1,0 +1,134 @@
+extends RefCounted
+## The smithy quest on Hallowmere: the smithy stands closed in the village with wide doors the camera
+## sees, locked until the key from the smith's cart opens them; its anvil is out of reach until then.
+
+const PATH := "res://assets/maps/hallowmere.json"
+
+var b: MapBuilder
+
+
+func setup() -> void:
+	b = MapBuilder.build(MapLayout.load_file(PATH))
+
+
+func _gates() -> Gates:
+	var gates := Gates.new()
+	gates.setup(b.gates, WorldGrid.new(b.colliders.duplicate()), false)
+	return gates
+
+
+## In front of the smithy's doors, outside: a step out from the wall the door is in.
+func _at_door() -> Vector3:
+	var at := Vector2.ZERO
+	for g: Dictionary in b.gates:
+		if int(g.id) == MapBuilder.SMITHY_DOOR:
+			at = g.at
+	return Vector3(at.x + 1.0, 0, at.y)
+
+
+func test_the_smithy_is_closed_with_wide_doors_the_camera_sees() -> String:
+	if not b.quest.has("smithy") or not b.quest.has("cart"):
+		return "quest data: %s" % [b.quest.keys()]
+	if not b.occluders.has("smithy") or b.occluders.smithy.rooms.size() != 1 or not b.roofs.has("smithy"):
+		return "the smithy has no room or roof"
+	var door := {}
+	for g: Dictionary in b.gates:
+		if int(g.id) == MapBuilder.SMITHY_DOOR:
+			door = g
+	if door.is_empty():
+		return "no door"
+	if float(door.width) < 2.4:
+		return "a %.1f m doorway: a bottleneck" % float(door.width)
+	var r: Array = b.quest.smithy.rect
+	var at: Vector2 = door.at
+	# the camera looks from the south-east: the door must be in the east or south wall
+	if not (is_equal_approx(at.x, float(r[2])) or is_equal_approx(at.y, float(r[3]))):
+		return "door at %s, not on the east or south wall of %s" % [at, r]
+	if String(door.get("lock", "")) == "" or int(door.cost) != 0 or door.collider.kind != "building":
+		return "door %s" % [door]
+	return ""
+
+
+## Shut, the doors keep everyone out of the smithy (nav can't reach the anvil); open, it's walk-in.
+func test_the_doors_keep_the_anvil_out_of_reach_until_open() -> String:
+	var home: Vector2 = b.homes["V"]
+	var anvil: Vector2 = b.quest.smithy.anvil
+	var res := ""
+	for open: bool in [false, true]:
+		var all: Array = b.colliders.duplicate()
+		for g: Dictionary in b.gates:
+			if not (open and int(g.id) == MapBuilder.SMITHY_DOOR):
+				all.append(g.collider)
+		var grid := WorldGrid.new(all)
+		grid.bounds = b.layout.bounds()
+		var nav := Nav.new(grid, grid.bounds)
+		nav.update(home.x, home.y)
+		# beside the anvil (its own collider fills its cell)
+		var reach := nav.dist_at(anvil.x - 1.5, anvil.y) < Nav.FAR
+		if reach != open:
+			res = "doors %s: anvil %s" % ["open" if open else "shut", "reached" if reach else "out of reach"]
+	return res
+
+
+func test_the_key_opens_the_smithy() -> String:
+	var gates := _gates()
+	var q := Quests.new().setup(b.quest, gates, null, null)
+	var err := ""
+	var at := _at_door()
+	var n := q.near(at)
+	if n.get("prompt", "") != "TRY THE SMITHY DOOR":
+		err = "at the door: %s" % [n]
+	if err == "":
+		(n.use as Callable).call()
+		if q.door.open or q.events.back().kind != "locked":
+			err = "the locked door opened (%s)" % [q.events]
+	if err == "" and gates.buy(q.door, 99999) != 0:
+		err = "the smithy's doors could be bought"
+	var c: Vector2 = b.quest.cart.at
+	var cr: Array = b.quest.cart.rect
+	var by_cart := Vector3(c.x, 0, float(cr[3]) + 0.8)
+	n = q.near(by_cart)
+	if err == "" and n.get("prompt", "") != "SEARCH THE CART":
+		err = "by the cart: %s" % [n]
+	if err == "":
+		(n.use as Callable).call()
+		if not q.has_key or not q.near(by_cart).is_empty():
+			err = "searched: key %s, still %s" % [q.has_key, q.near(by_cart)]
+	n = q.near(at)
+	if err == "" and n.get("prompt", "") != "UNLOCK THE SMITHY":
+		err = "back at the door: %s" % [n]
+	if err == "":
+		(n.use as Callable).call()
+		if not q.door.open or not q.opened or not q.near(at).is_empty():
+			err = "unlocked: open %s, still %s" % [q.door.open, q.near(at)]
+	if err == "" and q.events.map(func(e: Dictionary) -> String: return e.kind) != ["locked", "key", "opened"]:
+		err = "events %s" % [q.events]
+	q.free()
+	gates.free()
+	return err
+
+
+## Mashing E at the locked doors rattles them now and then, not every press.
+func test_a_mashed_door_rattles_now_and_then() -> String:
+	var gates := _gates()
+	var q := Quests.new().setup(b.quest, gates, null, null)
+	for i in 5:
+		q.use_door()
+	var n := q.events.size()
+	q.free()
+	gates.free()
+	return "" if n == 1 else "%d rattles from 5 presses at once" % n
+
+
+## The quest's lines and sounds are in the game.
+func test_its_lines_and_sounds_load() -> String:
+	for id: String in Quests.LINES.values():
+		if not Dialogue.LINES.has(id) or not ResourceLoader.exists(Dialogue.DIR + String(Dialogue.LINES[id].file) + ".wav"):
+			return "line %s" % id
+	for cue: String in ["door_locked", "key_pickup", "door_unlock"]:
+		if not Sfx.CUES.has(cue):
+			return "cue %s" % cue
+		for f: String in Sfx.CUES[cue].files:
+			if not ResourceLoader.exists(Sfx.DIR + f + ".wav"):
+				return "%s has no %s" % [cue, f]
+	return ""

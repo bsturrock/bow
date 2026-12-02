@@ -64,7 +64,7 @@ func test_opening_lets_nav_through() -> String:
 			err = "the village is still cut off"
 		elif seen != [1]:
 			err = "opened signal: %s" % [seen]
-		elif gs.shut_count() != 7:
+		elif gs.shut_count() != gs.list.size() - 1:
 			err = "%d shut" % gs.shut_count()
 	gs.free()
 	return err

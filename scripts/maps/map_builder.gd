@@ -15,6 +15,7 @@ const GATE_H := 2.6
 const NEAR_GATE := 3.0          # no spawns this close to a gate
 const FOREST_GROUND := "#1b2a1e"
 const BLOCKED := ["#", "~", "=", ","]
+const SMITHY_DOOR := 101        # the smithy's locked door, a gate of its own (Quests opens it; paid gates are 1-8)
 
 var layout: MapLayout
 var colliders: Array = []
@@ -27,6 +28,9 @@ var gates: Array = []           # the layout's gate + { collider, rect }
 var pieces: Array = []          # { kind, group, rect | at + r, y0, h, color }
 var homes := {}                 # area -> Vector2: a clear spot inside it
 var carve: Array = []           # rects cut out of the water (the jetty)
+var quest := {}                 # where the first quest's things are: { smithy: { door, rect, anvil }, cart: { at, rect } }
+var _late_lights: Array = []    # lights inside dressing (the smithy's), added after the lantern posts
+var _late_gates: Array = []     # doors in the dressing (the smithy's), after the layout's gates
 var rng := RandomNumberGenerator.new()
 
 
@@ -95,6 +99,13 @@ func piece(kind: String, group: String, r: Array, h: float, color: String, y0 :=
 	var p := { "kind": kind, "group": group, "rect": r, "h": h, "color": color, "y0": y0 }
 	p.merge(extra)
 	pieces.append(p)
+
+
+## A box turned any way (MapMeshes._obox): `at` its centre, `rot` Euler angles (rad, YXZ). For what an
+## axis-aligned box can't show: a cart on its back, bones, an anvil. Pieces only; colliders stay boxes.
+func obox(group: String, at: Vector3, size: Vector3, rot: Vector3, color: String) -> void:
+	pieces.append({ "kind": "obox", "group": group, "at": [at.x, at.y, at.z], "size": [size.x, size.y, size.z],
+		"rot": [rot.x, rot.y, rot.z], "y0": 0.0, "h": size.y, "color": color })
 
 
 ## Mark the last piece's style (a tree's shape).
@@ -370,11 +381,11 @@ func _building(key: String) -> void:
 		piece("wheel", key, [p.x - 0.6, p.y - 3.6, p.x + 0.6, p.y + 3.6], 7.2, "#4a3826", -3.0)
 
 
-func _wall(key: String, o: Vector2, wall: Dictionary, wh: float) -> void:
+func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) -> void:
 	var kind: String = wall.kind
 	if kind == "arcade":
 		return  # just the columns
-	var look: Dictionary = layout.buildings[key].get("look", {})
+	var look: Dictionary = look_ if not look_.is_empty() else layout.buildings[key].get("look", {})
 	var a := o + Vector2(float(wall.from[0]), float(wall.from[1]))
 	var c := o + Vector2(float(wall.to[0]), float(wall.to[1]))
 	var vertical := is_equal_approx(a.x, c.x)
@@ -438,6 +449,8 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float) -> void:
 func _is_water_gap(key: String, vertical: bool, e: float, g0: float, g1: float) -> bool:
 	var mid := (g0 + g1) / 2.0
 	var p := Vector2(e, mid) if vertical else Vector2(mid, e)
+	if not layout.buildings.has(key):
+		return false   # a building in the dressing (the smithy) carries no water
 	var bd: Dictionary = layout.buildings[key]
 	var o := Vector2(float(bd.at[0]), float(bd.at[1]))
 	for wr: Array in bd.get("water", []):
@@ -606,6 +619,10 @@ func _dressing() -> void:
 				piece("roof", "charnel", r, 1.4, "#3a3c40", 3.0, { "ridge": "x", "ov": 0.3, "shingle": "#2e3034", "gable": "#6c677c" })
 			"shed":
 				_shed("shed%d" % n, g, d)
+			"smithy":
+				_smithy(g, d)
+			"cart":
+				_cart(g, d)
 			"gibbet":
 				var p := Vector2(float(d.at[0]), float(d.at[1]))
 				circle(p.x + 2.8, p.y, 0.24, 5.6, "tree")
@@ -691,6 +708,157 @@ func _shed(id: String, g: String, d: Dictionary) -> void:
 		"shingle": "#3e3a36", "gable": "#7a746a" })
 
 
+## The smithy (user, 2026-12-02: the first quest unlocks its anvil): a closed stone forge-house standing in
+## the village, its walls, door frame, windows, flagstones and roof made as a MapLayout building's are,
+## wide double doors (`door_w`, 2.6 m: no cramped bottleneck) in the `door` side, which the camera should
+## see (east or south). The door is a gate of its own, locked and costing nothing (Quests opens it with the
+## key). Inside: the forge and its hood on the far wall, the anvil on a stump in the middle, a quench
+## barrel and a bench of tools; a lamp so it isn't black at night.
+func _smithy(g: String, d: Dictionary) -> void:
+	var id := "smithy"
+	var r := _floats(d.rect)   # x0, z0, x1, z1
+	var o := Vector2(r[0], r[1])
+	var w: float = r[2] - r[0]
+	var dd: float = r[3] - r[1]
+	var wh := 3.0
+	var look := { "wall": "#7a7266", "seam": "#625b51", "trim": "#3a2a1c", "floor": "#4c463e", "floor_seam": "#3c3731",
+		"floor_kind": "flags" }
+	var dw := float(d.get("door_w", 2.6))
+	var side: String = d.get("door", "e")
+	var along := dd if side == "e" or side == "w" else w   # the door wall's length
+	var gap := [along / 2.0 - dw / 2.0, along / 2.0 + dw / 2.0]
+	var win := func(at: float) -> Array: return [at, 1.0, 1.0, 2.1]
+	var walls := {
+		"n": { "from": [0, 0], "to": [w, 0], "gaps": [], "kind": "outer" },
+		"e": { "from": [w, 0], "to": [w, dd], "gaps": [], "kind": "outer", "windows": [win.call(1.5), win.call(dd - 1.5)] },
+		"s": { "from": [0, dd], "to": [w, dd], "gaps": [], "kind": "outer", "windows": [win.call(2.5), win.call(w - 2.5)] },
+		"w": { "from": [0, 0], "to": [0, dd], "gaps": [], "kind": "outer" },
+	}
+	walls[side].gaps = [gap]
+	if side == "s":
+		walls.s.windows = [win.call(1.6), win.call(w - 1.6)]
+	var foot := [r[0], r[2], r[1], r[3]]
+	occluders[id] = { "kind": "building", "name": String(d.get("name", "Smithy")), "h": wh, "areas": [foot], "rooms": [foot] }
+	roofs[id] = { "kind": "building", "h": wh, "rects": [foot] }
+	piece("roof", id, r, 2.0, "#5a5048", wh, { "ridge": "x" if w >= dd else "z", "ov": 0.4, "shingle": "#46403a",
+		"gable": look.wall })
+	for corner: Vector2 in [Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[0], r[3]), Vector2(r[2], r[3])]:
+		piece("post", id, [corner.x - 0.2, corner.y - 0.2, corner.x + 0.2, corner.y + 0.2], wh + 0.05, look.trim, 0.0,
+			{ "line": [3.0, corner.x, corner.y] })
+	_floor(id, r, look)
+	for k: String in walls:
+		_wall(id, o, walls[k], wh, look)
+	# the door: a gate with no cost and a lock
+	var mid := along / 2.0
+	var at := { "e": Vector2(r[2], r[1] + mid), "w": Vector2(r[0], r[1] + mid), "n": Vector2(r[0] + mid, r[1]),
+		"s": Vector2(r[0] + mid, r[3]) }[side] as Vector2
+	var axis := "z" if side == "e" or side == "w" else "x"
+	var gr := [at.x - 0.2, at.y - dw / 2.0, at.x + 0.2, at.y + dw / 2.0] if axis == "z" else [at.x - dw / 2.0, at.y - 0.2, at.x + dw / 2.0, at.y + 0.2]
+	_late_gates.append({ "id": SMITHY_DOOR, "between": [g, g], "name": String(d.get("name", "Smithy")), "style": "door", "cost": 0,
+		"lock": id, "double": true, "at": at, "axis": axis, "width": dw, "building": id, "rect": gr,
+		"collider": { "type": "box", "min": [gr[0], gr[1]], "max": [gr[2], gr[3]], "h": wh, "kind": "building", "surface": "wood" } })
+	# the forge on the wall across from the door, its hood (down with the walls) over it
+	var back: float = r[0] if side == "e" else r[2] if side == "w" else 0.0
+	var fz: float = r[1] + dd / 2.0
+	var hx: float = back + 0.17 if side == "e" else back - 1.67
+	var hearth := [hx, fz - 1.4, hx + 1.5, fz + 1.4]
+	box(hearth, 0.9, "stone")
+	piece("forge", id, hearth, 0.9, "#6a5a50")
+	piece("coals", id, [hx + 0.25, fz - 1.0, hx + 1.25, fz + 1.0], 0.04, "#2a2420", 0.9)
+	piece("block", id, [hx + 0.05, fz - 1.15, hx + 1.3, fz + 1.15], 0.9, "#3e3832", 2.0)
+	# the anvil on its stump, a hammer left on it
+	var ax: float = r[0] + w * 0.55
+	circle(ax, fz, 0.55, 0.9, "prop", { "surface": "metal" })
+	round_piece("stump", id, ax, fz, 0.34, 0.5, "#5a4030")
+	var iron := "#45464c"
+	obox(id, Vector3(ax, 0.56, fz), Vector3(0.36, 0.12, 0.24), Vector3.ZERO, iron)
+	obox(id, Vector3(ax, 0.75, fz), Vector3(0.8, 0.26, 0.32), Vector3.ZERO, iron)
+	obox(id, Vector3(ax + 0.52, 0.8, fz), Vector3(0.32, 0.12, 0.15), Vector3.ZERO, iron)
+	obox(id, Vector3(ax - 0.1, 0.9, fz + 0.04), Vector3(0.42, 0.04, 0.04), Vector3(0, 0.5, 0), "#6b5236")
+	obox(id, Vector3(ax + 0.08, 0.92, fz - 0.06), Vector3(0.09, 0.08, 0.17), Vector3(0, 0.5, 0), "#2e2f33")
+	# a quench barrel by the forge, a bench of tools against the north wall
+	circle(hx + 0.6, r[3] - 0.9, 0.45, 0.85, "prop", { "surface": "wood" })
+	round_piece("barrel", id, hx + 0.6, r[3] - 0.9, 0.42, 0.85, "#4a3826")
+	var bench := [r[0] + w * 0.35, r[1] + 0.2, r[0] + w * 0.7, r[1] + 0.95]
+	box(bench, 0.9, "prop", { "surface": "wood" })
+	piece("bench", id, bench, 0.9, "#6b5236")
+	for k in 4:
+		var tx: float = bench[0] + 0.4 + k * (bench[2] - bench[0] - 0.8) / 3.0
+		obox(id, Vector3(tx, 0.93, r[1] + 0.55), Vector3(0.5, 0.05, 0.08), Vector3(0, 0.3 * (k - 1.5), 0), "#3a3b40")
+	_late_lights.append({ "type": "point", "pos": [ax, wh - 0.6, fz], "color": "ffcf9a", "intensity": 4.0, "distance": 11.0,
+		"decay": 1.3, "area": id })
+	quest.smithy = { "door": SMITHY_DOOR, "rect": r, "anvil": Vector2(ax, fz) }
+
+
+## The smith's cart (the first quest): over on its back in the square, its raised side toward the camera
+## (`rot`, degrees), one wheel still on, the other broken off, and the smith pinned under it, his skull
+## and an arm out from under the edge. The key is with him (Quests). Turned pieces; a box collider round it.
+func _cart(g: String, d: Dictionary) -> void:
+	var c := Vector2(float(d.at[0]), float(d.at[1]))
+	var yaw := deg_to_rad(float(d.get("rot", 0.0)))
+	var tilt := -0.32                      # its +z side propped up
+	var frame := Basis.from_euler(Vector3(tilt, yaw, 0.0))
+	var flat := Basis.from_euler(Vector3(0.0, yaw, 0.0))
+	var base := Vector3(c.x, 0.55, c.y)
+	var wood := "#6a5034"
+	var dark := "#4e3a26"
+	var on_cart := func(local: Vector3, size: Vector3, roll: float, col: String) -> void:
+		obox(g, base + frame * local, size, Vector3(tilt, yaw, roll), col)
+	on_cart.call(Vector3(0, 0, 0), Vector3(2.4, 0.08, 1.4), 0.0, wood)                 # the bed, upside down
+	for zs: float in [-0.66, 0.66]:
+		on_cart.call(Vector3(0, -0.22, zs), Vector3(2.4, 0.4, 0.06), 0.0, dark)        # its sides, hanging
+	for xs: float in [-1.17, 1.17]:
+		on_cart.call(Vector3(xs, -0.22, 0), Vector3(0.06, 0.4, 1.26), 0.0, dark)
+	on_cart.call(Vector3(0, 0.12, 0), Vector3(0.1, 0.1, 1.7), 0.0, dark)               # the axle, uppermost
+	for k in 2:
+		on_cart.call(Vector3(-1.2 - 0.9, 0.1, -0.35 + 0.7 * k), Vector3(1.8, 0.07, 0.07), 0.0, wood)   # the shafts
+	# the wheel still on (+z side): a rim of ten staves and two spokes, standing up off the axle
+	var wr := 0.55
+	for k in 10:
+		var a := TAU * k / 10.0
+		on_cart.call(Vector3(sin(a) * wr, 0.12 + cos(a) * wr, 0.88), Vector3(TAU * wr / 10.0 + 0.03, 0.08, 0.08), -a, dark)
+	for k in 2:
+		on_cart.call(Vector3(0, 0.12, 0.88), Vector3(2.0 * wr, 0.05, 0.05), PI / 2.0 * k, wood)
+	# the other lies broken off, flat beside it
+	var wp := Vector3(c.x, 0.04, c.y) + flat * Vector3(0.6, 0, -1.45)
+	for k in 10:
+		var a := TAU * k / 10.0
+		obox(g, wp + flat * Vector3(sin(a) * wr, 0, cos(a) * wr), Vector3(TAU * wr / 10.0 + 0.03, 0.07, 0.08),
+			Vector3(0, yaw + a, 0), dark)
+	# the smith: under the raised side, skull and an arm out toward the camera
+	var bone := "#ece3cc"
+	var lie := func(local: Vector3, size: Vector3, turn: float) -> void:
+		obox(g, Vector3(c.x, 0, c.y) + flat * local, size, Vector3(0, yaw + turn, 0), bone)
+	var spine := -0.45   # he lies across the cart's edge, head out toward the camera
+	lie.call(Vector3(0.3, 0.06, 0.78), Vector3(0.7, 0.07, 0.07), spine)
+	for k in 4:   # ribs, across the spine
+		lie.call(Vector3(0.12 + 0.13 * k, 0.09, 0.7 + 0.06 * k), Vector3(0.06, 0.06, 0.46 - 0.05 * k), spine)
+	lie.call(Vector3(-0.12, 0.07, 0.56), Vector3(0.3, 0.1, 0.3), spine)     # hips, under the edge
+	lie.call(Vector3(0.72, 0.16, 1.05), Vector3(0.32, 0.3, 0.34), 0.35)     # skull
+	lie.call(Vector3(0.84, 0.05, 1.18), Vector3(0.2, 0.07, 0.17), 0.35)     # jaw
+	lie.call(Vector3(0.28, 0.05, 1.12), Vector3(0.44, 0.07, 0.07), 0.75)    # an arm, reaching out
+	lie.call(Vector3(-0.06, 0.05, 1.42), Vector3(0.4, 0.06, 0.06), 1.05)
+	lie.call(Vector3(-0.22, 0.03, 1.62), Vector3(0.16, 0.04, 0.14), 1.05)   # its hand
+	# spilled from it: a crate, iron bars
+	var cp := flat * Vector3(1.75, 0, 0.75)
+	var cr := [c.x + cp.x - 0.32, c.y + cp.z - 0.32, c.x + cp.x + 0.32, c.y + cp.z + 0.32]
+	box(cr, 0.6, "prop", { "surface": "wood" })
+	piece("crate", g, cr, 0.6, "#7a5c38")
+	for k in 3:
+		obox(g, Vector3(c.x, 0.03, c.y) + flat * Vector3(1.2 + 0.12 * k, 0, -0.2 - 0.25 * k), Vector3(0.6, 0.05, 0.06),
+			Vector3(0, yaw + 0.4 * k, 0), "#55565c")
+	# what stops walkers and arrows: the turned footprint's box, to the ground
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for q: Vector3 in [Vector3(-1.25, 0, -1.0), Vector3(1.25, 0, -1.0), Vector3(1.25, 0, 1.0), Vector3(-1.25, 0, 1.0)]:
+		var p := flat * q
+		lo = Vector2(minf(lo.x, c.x + p.x), minf(lo.y, c.y + p.z))
+		hi = Vector2(maxf(hi.x, c.x + p.x), maxf(hi.y, c.y + p.z))
+	var cb := [lo.x, lo.y, hi.x, hi.y]
+	box(cb, 1.0, "prop", { "surface": "wood" })
+	quest.cart = { "at": c, "rect": cb }
+
+
 ## Trees along the forest's edge: the eye reads a wood, arrows hit trunks.
 func _forest_edge() -> void:
 	var l := layout
@@ -732,6 +900,7 @@ func _gates() -> void:
 			"kind": "building" if door else "gate", "surface": "wood" }
 		gate.rect = r
 		gates.append(gate)
+	gates.append_array(_late_gates)
 
 
 func _near_gate(x: float, z: float) -> bool:
@@ -819,6 +988,7 @@ func _lights() -> void:
 			var c := (lo + hi) / 2.0
 			lights.append({ "type": "point", "pos": [c.x, float(b.wall_h) - 0.6, c.y], "color": "ffcf9a",
 				"intensity": 5.0, "distance": 12.0, "decay": 1.3, "area": key })
+	lights.append_array(_late_lights)
 
 
 ## A clear spot in each area, as near its label as can be (nav probes, prompts, tests).

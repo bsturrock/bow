@@ -3,7 +3,8 @@ extends Node3D
 ## The paid gates between a map's areas (web map.js gates). Each starts shut: its collider in the walk
 ## grid, a static body for ragdolls, a block and a cost label in the scene. Buying one (in reach, with
 ## the points) takes them away, rebuilds nav round it and opens the area behind it. Spawns there come
-## live by themselves, since zombies only rise where nav reaches the hunter.
+## live by themselves, since zombies only rise where nav reaches the hunter. A gate with a `lock` (the
+## smithy's door) has no cost and no label and can't be bought: Quests opens it.
 
 const REACH := 2.4              # m from the gate's collider to the hunter
 const OPEN_T := 0.8             # seconds the block takes to drop away
@@ -56,6 +57,24 @@ func _block(g: Dictionary) -> Node3D:
 	mi.position = Vector3((lo.x + hi.x) / 2.0, top / 2.0, (lo.z + hi.z) / 2.0)
 	mi.material_override = Grey.mat(color)
 	root.add_child(mi)
+	if g.get("double", false):
+		# two leaves: a dark seam down the middle, an iron ring either side of it, standing proud of both faces
+		var along := Vector3(1, 0, 0) if g.axis == "x" else Vector3(0, 0, 1)
+		var across := Vector3(0, 0, 1) if g.axis == "x" else Vector3(1, 0, 0)
+		var depth := (hi - lo).dot(across) + 0.04
+		var bits := [
+			[mi.position, along * 0.05 + Vector3(0, top, 0), "#2a1c10"],
+			[Vector3(mi.position.x, 1.05, mi.position.z) - along * 0.3, along * 0.12 + Vector3(0, 0.12, 0), "#2e2f33"],
+			[Vector3(mi.position.x, 1.05, mi.position.z) + along * 0.3, along * 0.12 + Vector3(0, 0.12, 0), "#2e2f33"],
+		]
+		for b: Array in bits:
+			var part := MeshInstance3D.new()
+			var pm := BoxMesh.new()
+			pm.size = (b[1] as Vector3) + across * depth
+			part.mesh = pm
+			part.position = b[0]
+			part.material_override = Grey.mat(String(b[2]))
+			root.add_child(part)
 	var label := Label3D.new()
 	label.text = "%s\n%d" % [String(g.name).to_upper(), int(g.cost)]
 	label.font_size = 40
@@ -66,6 +85,7 @@ func _block(g: Dictionary) -> Node3D:
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.position = Vector3((lo.x + hi.x) / 2.0, 3.4, (lo.z + hi.z) / 2.0)
+	label.visible = String(g.get("lock", "")) == ""
 	root.add_child(label)
 	g.label = label
 	return root
@@ -103,7 +123,7 @@ func near(pos: Vector3) -> Dictionary:
 
 ## Pay for a gate: its cost if `points` cover it (and it opens), else 0.
 func buy(g: Dictionary, points: int) -> int:
-	if g.is_empty() or g.open or points < int(g.cost):
+	if g.is_empty() or g.open or points < int(g.cost) or String(g.get("lock", "")) != "":
 		return 0
 	open(g)
 	return int(g.cost)

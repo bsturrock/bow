@@ -96,7 +96,7 @@ with the lanterns, fires and room lights up 1.4x ("light sources actually being 
 and turned down to 0.35 by day. Weather dims whichever hour it is; lightning lights the scene as today's
 look does, so a strike at night shows everything. The HUD's dial, top right (user: "a rotating sun/moon"):
 the sun crosses its sky over the day's waves and the moon over the night's, moving as each wave's zombies
-die, so it tells how long until dark. The debug panel's TIME row sets day, dusk or night. The belt torch
+die, so it tells how long until dark. The debug panel's Time button (TOGGLES) steps day, dusk, night. The belt torch
 (the old plan's craftable light) comes later. The user has played it and is happy with the night (2026-12-02).
 
 **Zombie voices:** `scripts/voices.gd`: each zombie in earshot (26 m) groans every 6-16 s, and snarls
@@ -106,7 +106,24 @@ no more than four in 2.5 s, so a horde never groans in chorus.
 **Dialogue:** `scripts/dialogue.gd`: spoken lines (the user's, in the Ranger's voice) with subtitles timed
 from a transcript, on a "Voice" bus, one at a time; the HUD draws the subtitle bottom centre. A map's
 "<map>_intro" line plays 1 s in, and the first wave waits for it (Game._intro); the debug panel's VOICE row
-plays any line, and the round-start sting (the user's, at every wave's start).
+plays any line, and the round-start sting (the user's, at every wave's start). The user doesn't like the
+subtitles' look yet: a polish item.
+
+**The first quest, the smithy** (user, 2026-12-02; `scripts/quests.gd`, `MapBuilder._smithy` / `_cart`): the
+anvil, where the bow gets upgraded, is in the smithy, which stands closed in the village square's south-east
+(where the open shed was): stone, 12 x 8.5 m inside, built like a map building (walls, frames, windows,
+flagstones, roof) but standing in the village area, with a lamp inside. Its double doors (2.6 m, no
+bottleneck) are in the east wall, which the camera sees; they're a gate of their own (`SMITHY_DOOR` 101, a
+`lock`, no cost or label, can't be bought). E at them: a rattle (`door_locked`) and "Locked. Bloody
+typical. Must be a key about somewhere." The smith's cart lies on its back in the square's north-west (a
+new turned-box piece, `obox`, for it and his skeleton pinned under it): E there, the key's clink
+(`key_pickup`) and "What's this, then? An old iron key. About time." Back at the doors, E: the lock turns
+and they creak open (`door_unlock`, the door drops like the paid ones) and "There we are. Let's see what the
+old smith left behind." Inside: the forge and its hood, the anvil on a stump, a quench barrel, a bench of
+tools. The anvil is scenery for now; its upgrade menu (the bench lines, for points) is next. The rest of the
+square (the other shops) can be reworked, and the user may want the area and the interiors bigger after
+seeing this first pass. The other takes of the three sounds are on the ElevenLabs flow "Bowhunter smithy
+quest lines" if the user wants to swap one.
 
 **Music:** `scripts/music.gd` plays the tracks in `assets/audio/music` one after the other, round again,
 crossfading 4 s, on the "Music" bus at -27 dB (-30 until the user asked for "a touch" more) with its top end
@@ -134,6 +151,8 @@ trims, caps, matches loudness and writes WAV (`-- <dir> -` prints the levels of 
   `godot --path . --resolution 1280x800 -- --shots|--combat|--waves|--gore|--blast|--perks|--walls|--debug <dir>`
   - `-- --weather <dir>` (Hallowmere): the camp in drizzle, rain, storm and a lightning flash, and the inn
     in a storm.
+  - `-- --smithy <dir>` (Hallowmere): the smithy quest played through: the doors from the square, tried
+    (locked), the cart and its skeleton, the key, the doors unlocked, inside by day and at night.
   - These are staged in the old section. `--perks` shows EMBER, RIME (frozen, then shattered),
     LIVEWIRE and SPLINTERSHOT.
   - `-- --tour <dir>` runs on Hallowmere. It shoots the start with the gates shut, buys the barricade

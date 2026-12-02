@@ -61,6 +61,7 @@ var _perf_t := 0.0
 var map_name := ""              # "hallowmere" (built in Godot) or "slice" (the web export)
 var builder: MapBuilder
 var gates: Gates
+var quests: Quests              # the smithy quest: its locked doors, the cart with the key
 var reached := { "S": true }    # areas the hunter has opened up
 
 
@@ -130,6 +131,8 @@ func _ready() -> void:
 		gates = Gates.new().setup(builder.gates, slice.grid)
 		add_child(gates)
 		gates.after_open = _gate_opened
+		quests = Quests.new().setup(builder.quest, gates, dialogue, sfx)
+		add_child(quests)
 	horde.setup(slice.grid, slice.world.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
 	if gates:
 		gates.nav = horde.nav
@@ -201,6 +204,9 @@ func _ready() -> void:
 	i = args.find("--weather")
 	if i >= 0:
 		_weather_demo(args[i + 1] if i + 1 < args.size() else "res://compare/weather")
+	i = args.find("--smithy")
+	if i >= 0:
+		_smithy_demo(args[i + 1] if i + 1 < args.size() else "res://compare/smithy")
 	i = args.find("--tour")
 	if i >= 0:
 		_tour(args[i + 1] if i + 1 < args.size() else "res://compare/tour")
@@ -235,12 +241,16 @@ static func _pick_map(args: PackedStringArray) -> String:
 	return "hallowmere"
 
 
-## E: buy the gate in reach (web main.js pressE).
+## E: what the quest has here (the smithy's doors, the cart), else buy the gate in reach (web main.js pressE).
 func _press_e() -> void:
 	if not gates or not player.alive:
 		return
+	var q := quests.near(player.pos) if quests else {}
+	if not q.is_empty():
+		(q.use as Callable).call()
+		return
 	var g := gates.near(player.pos)
-	if g.is_empty():
+	if g.is_empty() or String(g.get("lock", "")) != "":
 		return
 	if combat.points < int(g.cost):
 		hud.popup("NOT ENOUGH POINTS", false, Color("#c96a4a"))
@@ -254,6 +264,7 @@ func _gate_opened(g: Dictionary) -> void:
 	slice.occlusion.rebuild_sight()
 	var c: Dictionary = g.collider
 	var mid := Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, 0.8, (float(c.min[1]) + float(c.max[1])) / 2.0)
+	var locked := String(g.get("lock", "")) != ""   # a quest door: the Ranger's line says it, no popup
 	for rec: Dictionary in arrows.stuck.duplicate():
 		var at: Vector3 = rec.at
 		if at.x > float(c.min[0]) - 1.2 and at.x < float(c.max[0]) + 1.2 and at.z > float(c.min[1]) - 1.2 and at.z < float(c.max[1]) + 1.2:
@@ -262,6 +273,8 @@ func _gate_opened(g: Dictionary) -> void:
 				player.ammo = mini(player.ammo + 1, int(player.bow.quiver))
 	fx.burst(mid, 70, { "colors": "dirt", "speed": 6.0, "up": 3.0, "size": [0.1, 0.3], "life": [0.6, 1.4], "grav": 8.0, "drag": 2.0, "spread": 1.4 })
 	cam.shake = minf(MAX_SHAKE, cam.shake + 0.5)
+	if locked:
+		return
 	var fresh := ""
 	for k: String in g.between:
 		if not reached.has(k):
@@ -442,9 +455,16 @@ func _process(delta: float) -> void:
 	hud.slot = player.slot
 	hud.melee_hot = player.alive and player.weapon != "bow" and not Melee.targets(player.pos, player.facing, zombies, null, player.melee).is_empty()
 	if gates:
-		var g := gates.near(player.pos) if player.alive else {}
-		hud.prompt = "" if g.is_empty() else "E   %s   %d" % [String(g.name).to_upper(), int(g.cost)]
-		hud.prompt_ok = g.is_empty() or combat.points >= int(g.cost)
+		var q := quests.near(player.pos) if quests and player.alive else {}
+		var g := gates.near(player.pos) if player.alive and q.is_empty() else {}
+		if String(g.get("lock", "")) != "":
+			g = {}
+		if not q.is_empty():
+			hud.prompt = "E   %s" % q.prompt
+			hud.prompt_ok = true
+		else:
+			hud.prompt = "" if g.is_empty() else "E   %s   %d" % [String(g.name).to_upper(), int(g.cost)]
+			hud.prompt_ok = g.is_empty() or combat.points >= int(g.cost)
 	hud.update(dt, player, cam, aim_point, mouse)
 	_lap("hud", t1)
 	_perf_frame(delta)
@@ -811,6 +831,56 @@ func _weather_demo(dir: String) -> void:
 	await _secs(7.5)
 	await _shot(out, "w_subtitle")
 	print("weather: ", weather.state, " rain ", weather.level.rain, " mud ", slice.raining, " events ", weather.events.size())
+	get_tree().quit()
+
+
+## `-- --smithy <dir>`: the smithy quest on Hallowmere. The smithy's doors from the square, trying them
+## (locked), the cart and the skeleton, the key, the doors unlocked, inside by day and at night.
+func _smithy_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.god = true
+	var door: Dictionary = quests.door
+	var at: Vector2 = door.at
+	var cart: Vector2 = builder.quest.cart.at
+	var cr: Array = builder.quest.cart.rect
+	var go := func(p: Vector3, look: Vector3) -> void:
+		player.pos = p
+		cam.snap(player.pos)
+		script_target = p + look
+	go.call(Vector3(at.x + 7.0, 0, at.y + 3.0), Vector3(-3, 0, -1))
+	await _frames(30)  # shader compiles
+	await _secs(1.0)
+	await _shot(out, "s_front")
+	go.call(Vector3(at.x + 1.2, 0, at.y), Vector3(-3, 0, 0))
+	await _secs(0.6)
+	await _shot(out, "s_door_prompt")
+	quests.near(player.pos).use.call()
+	await _secs(2.2)
+	await _shot(out, "s_door_locked")
+	go.call(Vector3(float(cr[2]) + 0.9, 0, cart.y + 0.8), Vector3(-3, 0, -1))
+	await _secs(1.0)
+	await _shot(out, "s_cart")
+	quests.near(player.pos).use.call()
+	await _secs(2.0)
+	await _shot(out, "s_cart_key")
+	go.call(Vector3(at.x + 1.2, 0, at.y), Vector3(-3, 0, 0))
+	await _secs(0.5)
+	quests.near(player.pos).use.call()
+	await _secs(1.5)
+	await _shot(out, "s_unlocked")
+	go.call(Vector3(at.x - 3.0, 0, at.y + 1.5), Vector3(-3, 0, -1))
+	await _secs(1.5)
+	await _shot(out, "s_inside_day")
+	daylight.set_time(0.0)
+	await _secs(1.0)
+	await _shot(out, "s_inside_night")
+	go.call(Vector3(at.x + 7.0, 0, at.y + 3.0), Vector3(-3, 0, -1))
+	await _secs(1.5)
+	await _shot(out, "s_front_night")
+	print("smithy: key %s, open %s, events %s" % [quests.has_key, quests.door.open, quests.events])
 	get_tree().quit()
 
 
