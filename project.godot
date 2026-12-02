@@ -40,6 +40,14 @@ bh_hunter={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+bh_face={
+"type": "vec2",
+"value": Vector2(0, 1)
+}
+bh_cone={
+"type": "vec4",
+"value": Vector4(0.5, 2, 0.7, 0)
+}
 bh_player_screen={
 "type": "vec2",
 "value": Vector2(-9999, -9999)

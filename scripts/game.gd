@@ -27,6 +27,7 @@ var sfx: Sfx
 var music: Music                # quiet background tracks, crossfading round
 var weather: Weather            # rain, moving a step each wave (ambience for now)
 var daylight: Daylight          # day for 5 waves, night for 3, turning in the breaks
+var sight: Sight                # line of sight: which zombies he sees, his cone of vision
 var voices: Voices              # the zombies' groans and snarls
 var dialogue: Dialogue          # spoken lines and their subtitles (the Ranger's)
 var round_sting: AudioStreamPlayer   # the sound a wave starts with (the user's)
@@ -44,6 +45,11 @@ var horde: Horde
 var zombies: Array:             # alive and dead, until the bodies sink (Horde owns them)
 	get:
 		return horde.zombies
+## The zombies he can see (Sight), and the dead: what the cursor and the arrows' aim pick from, so an
+## arrow never bends toward one he can't see.
+var seen_zombies: Array:
+	get:
+		return horde.zombies.filter(func(z: Zombie) -> bool: return not z.alive or z.seen > 0.5)
 var slow_t := 0.0               # slow motion left (the hunter's death, a pin, a big shot)
 var time_scale := 1.0
 var _swinging := false
@@ -110,6 +116,8 @@ func _ready() -> void:
 	daylight = Daylight.new()
 	add_child(daylight)
 	weather.daylight = daylight
+	sight = Sight.new()
+	sight.occlusion = slice.occlusion
 	gore = Gore.new()
 	add_child(gore)
 	combat.gore = gore
@@ -204,6 +212,11 @@ func _ready() -> void:
 	i = args.find("--weather")
 	if i >= 0:
 		_weather_demo(args[i + 1] if i + 1 < args.size() else "res://compare/weather")
+	if args.has("--no-sight"):
+		sight.on = false   # e.g. --horde-perf with and without it
+	i = args.find("--sight")
+	if i >= 0:
+		_sight_demo(args[i + 1] if i + 1 < args.size() else "res://compare/sight")
 	i = args.find("--smithy")
 	if i >= 0:
 		_smithy_demo(args[i + 1] if i + 1 < args.size() else "res://compare/smithy")
@@ -262,6 +275,8 @@ func _press_e() -> void:
 ## go back in the quiver, dust, and the name of whatever opened up.
 func _gate_opened(g: Dictionary) -> void:
 	slice.occlusion.rebuild_sight()
+	if String(g.get("building", "")) != "":
+		slice.occlusion.opened[g.building] = true   # its rooms can be seen into from outside now
 	var c: Dictionary = g.collider
 	var mid := Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, 0.8, (float(c.min[1]) + float(c.max[1])) / 2.0)
 	var locked := String(g.get("lock", "")) != ""   # a quest door: the Ranger's line says it, no popup
@@ -426,6 +441,7 @@ func _process(delta: float) -> void:
 	fx.update(dt)
 	t1 = _lap("gore+fx", t1)
 	cam.follow(dt, player.pos, aim_point, player.aim_ease)
+	_update_sight(dt)
 	slice.update(dt, player.pos)
 	daylight.update(dt)
 	for e: Dictionary in daylight.events:
@@ -484,6 +500,9 @@ func _build_debug() -> void:
 	# the hour, round day, dusk, night (in the toggles' spare slot: a section of its own didn't fit)
 	debug.live_action(func() -> String: return "Time: " + daylight.phase().capitalize(), func() -> void:
 		daylight.set_time(0.5 if daylight.t > 0.75 else 0.0 if daylight.t > 0.25 else 1.0))
+	# line of sight on or off, and zombies fading in and out or popping (the user wants to try both)
+	debug.toggle("Sight", func() -> bool: return sight.on, func(on: bool) -> void: sight.on = on)
+	debug.toggle("Sight fade", func() -> bool: return sight.fade, func(on: bool) -> void: sight.fade = on)
 	# until the Odditron and the tool bench are in the world, the bow is built here
 	debug.heading("BOW PERKS", "ember / rime: one", 3)
 	for id: String in Bow.PERKS:
@@ -675,14 +694,28 @@ func _perf_frame(delta: float) -> void:
 	debug.perf_label.text = "\n".join(lines)
 
 
+## Line of sight (Sight): which zombies are drawn, the rooms he sees into (Occlusion), and the dim
+## outside his cone (the shaders), all from where he faces.
+func _update_sight(dt: float) -> void:
+	var face := Vector2(sin(player.facing), cos(player.facing))
+	sight.update(dt, player.pos, face, horde.zombies)
+	var hc := Sight.half_cos(Sight.CONE)
+	if slice.occlusion:
+		slice.occlusion.face = face
+		slice.occlusion.cone_cos = hc if sight.on else -2.0
+		slice.occlusion.near = Sight.NEAR
+	RenderingServer.global_shader_parameter_set("bh_face", face)
+	RenderingServer.global_shader_parameter_set("bh_cone", Vector4(hc, Sight.NEAR, Sight.DIM, 1.0 if sight.on else 0.0))
+
+
 ## Where the cursor aims: the zombie part under it, else a torso within 38 px (aim assist), else the
 ## aim plane.
 func _aim(mouse: Vector2) -> Vector3:
 	aim_on_zombie = true
-	var hit := Combat.under_cursor(mouse, zombies, cam, corpses)
+	var hit := Combat.under_cursor(mouse, seen_zombies, cam, corpses)
 	if not hit.is_empty():
 		return hit.point
-	var z := Combat.assist(mouse, zombies, cam)
+	var z := Combat.assist(mouse, seen_zombies, cam)
 	if z:
 		return z.meshes[z.parts.find("torso")].global_transform.origin
 	aim_on_zombie = false
@@ -694,7 +727,7 @@ func _aim(mouse: Vector2) -> Vector3:
 ## aiming past a zombie, or a SPLINTERSHOT side arrow brushing one, takes it like aiming at it would.
 func _aim_arrow(d: Vector3, middle: bool, origin: Vector3, shot: Dictionary) -> Vector3:
 	if not (middle and aim_on_zombie):
-		var z := Combat.on_line(zombies, origin, d, float(shot.range), LINE_TOL, slice.grid)
+		var z := Combat.on_line(seen_zombies, origin, d, float(shot.range), LINE_TOL, slice.grid)
 		var torso := z.mesh_of("torso") if z else null
 		if torso:
 			d = Player.lead(origin, torso.global_position, player.facing, float(shot.speed), float(shot.range))
@@ -831,6 +864,67 @@ func _weather_demo(dir: String) -> void:
 	await _secs(7.5)
 	await _shot(out, "w_subtitle")
 	print("weather: ", weather.state, " rain ", weather.level.rain, " mud ", slice.raining, " events ", weather.events.size())
+	get_tree().quit()
+
+
+## `-- --sight <dir>`: line of sight on Hallowmere. In the square facing north, zombies standing ahead, off
+## to the sides, behind, and one close behind (sensed); turned round, mid-fade and after; the inn seen into
+## through its south window from outside, first never been in (nothing), then with its doors bought (one
+## in line with the window shows, one behind its walls doesn't); popping;
+## and at night.
+func _sight_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	horde.hold = true
+	player.god = true
+	var stand := func(at: Vector3) -> Zombie:
+		var z := horde.spawn_at("walker", at, 1e6, false, player.pos - at)
+		z.speed = 0.0
+		return z
+	var c: Vector2 = builder.homes["V"]
+	player.pos = Vector3(c.x, 0, c.y)
+	cam.snap(player.pos)
+	script_target = player.pos + Vector3(0, 0, -6)
+	var p := player.pos
+	for at: Vector3 in [p + Vector3(0, 0, -8), p + Vector3(-5, 0, -6), p + Vector3(7, 0, -1), p + Vector3(-7, 0, 1),
+			p + Vector3(1, 0, 7), p + Vector3(0.4, 0, 1.6)]:
+		stand.call(at)
+	await _frames(30)  # shader compiles
+	await _secs(1.0)
+	await _shot(out, "v_square_north")
+	script_target = player.pos + Vector3(0, 0, 6)
+	await _secs(0.25)
+	await _shot(out, "v_turning")
+	await _secs(1.0)
+	await _shot(out, "v_square_south")
+	# the inn, through its south window from outside
+	for z: Zombie in horde.zombies:
+		z.queue_free()
+	horde.zombies.clear()
+	await _frames(2)
+	player.pos = Vector3(43.5, 0, 31.5)
+	cam.snap(player.pos)
+	script_target = player.pos + Vector3(0, 0, -6)
+	stand.call(Vector3(43.5, 0, 21.0))
+	stand.call(Vector3(35.5, 0, 12.0))
+	await _secs(1.5)
+	await _shot(out, "v_inn_unknown")   # never been in, doors shut: no seeing in
+	gates.open(gates.list.filter(func(g: Dictionary) -> bool: return int(g.id) == 3)[0])
+	await _secs(1.5)
+	await _shot(out, "v_inn_window")
+	script_target = player.pos + Vector3(6, 0, 2)
+	await _secs(1.5)
+	await _shot(out, "v_inn_away")
+	sight.fade = false
+	script_target = player.pos + Vector3(0, 0, -6)
+	await _secs(0.6)
+	await _shot(out, "v_inn_pop")
+	daylight.set_time(0.0)
+	await _secs(1.0)
+	await _shot(out, "v_inn_night")
+	print("sight: %s" % [horde.zombies.map(func(z: Zombie) -> String: return "%.0f,%.0f %.2f" % [z.pos.x, z.pos.z, z.seen])])
 	get_tree().quit()
 
 

@@ -25,6 +25,8 @@ global uniform vec3 bh_hemi_ground;
 global uniform sampler2D bh_dark_map;
 global uniform vec4 bh_dark_box;
 global uniform vec4 bh_hunter;
+global uniform vec2 bh_face;     // where the hunter faces (x, z), for his cone of vision (Sight)
+global uniform vec4 bh_cone;     // cos of the cone's half angle, the sense ring's radius, the dim outside, on
 
 // Whether a cut piece stands between the hunter and the camera, which sits south-east of him (+x, +z).
 // MapMeshes puts each piece's line in CUSTOM0: 1 a wall on x = y, 2 a wall on z = y, 3 a post at
@@ -64,6 +66,9 @@ instance uniform float cut_h = 1000.0;
 varying flat vec4 cut_line;
 #endif
 
+// line of sight (Sight): an unseen zombie, and the arrows in it, dissolve out (1 drawn, 0 gone)
+instance uniform float bh_seen = 1.0;
+
 varying vec3 world_p;
 
 void vertex() {
@@ -78,6 +83,10 @@ void fragment() {
 	bool shadow_pass = distance(CAMERA_POSITION_WORLD, bh_cam_pos) > 0.05;
 	float depth = -VERTEX.z;
 	vec4 dk = shadow_pass ? vec4(0.0) : bh_dark_at(world_p);
+	if (bh_seen < 1.0) {   // its shadow too, or a shadow would give it away
+		float ds = fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.9898, 78.233))) * 43758.5453);
+		if (ds > bh_seen) discard;
+	}
 #ifdef CUT
 	// a lowered building drops the walls in front of the hunter to cut_h, each wall whole (a cut along
 	// a line through him slid along the walls as he moved, which the user found distracting); the
@@ -164,6 +173,18 @@ void fragment() {
 #endif
 #ifdef FOG_ON
 		FOG.a *= 1.0 - dark;
+#endif
+	}
+	// outside his cone of vision (and its ring round him) everything is drawn a little darker, the edge soft
+	if (!shadow_pass && bh_cone.w > 0.5) {
+		vec2 v = world_p.xz - bh_hunter.xy;
+		float dist = length(v);
+		float cone = smoothstep(bh_cone.x - 0.1, bh_cone.x + 0.1, dot(v, bh_face) / max(dist, 1e-4));
+		float ring = 1.0 - smoothstep(bh_cone.y - 0.4, bh_cone.y + 0.4, dist);
+		float k = mix(bh_cone.z, 1.0, max(cone, ring));
+		ALBEDO *= k;
+#ifdef LIT
+		EMISSION *= k;
 #endif
 	}
 }

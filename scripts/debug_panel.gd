@@ -41,7 +41,7 @@ func _init() -> void:
 	body = VBoxContainer.new()
 	body.position = Vector2(10, 8)
 	body.custom_minimum_size = Vector2(WIDTH - 20, 0)
-	body.add_theme_constant_override("separation", 5)
+	body.add_theme_constant_override("separation", 3)   # 5 grew it past 800 px once the sight toggles came
 	body.resized.connect(func() -> void: box.size = Vector2(WIDTH, body.size.y + 16))
 	box.add_child(body)
 	heading("DEBUG", "` / Esc close")
@@ -90,7 +90,7 @@ func _button(text: String) -> Button:
 		_grid = GridContainer.new()
 		_grid.columns = _cols
 		_grid.add_theme_constant_override("h_separation", 5)
-		_grid.add_theme_constant_override("v_separation", 4)
+		_grid.add_theme_constant_override("v_separation", 3)
 		body.add_child(_grid)
 	var b := Button.new()
 	b.text = text

@@ -46,6 +46,13 @@ var V: Dictionary
 var body_scale := 1.0
 var speed := 1.0
 var dmg := 10.0
+## line of sight (Sight): how much it's drawn (1 whole, 0 not at all; -1 not decided yet), whether the
+## hunter sees it, its last sight line and when it's next looked at, and its meshes and what's in them
+var seen := -1.0
+var seen_want := false
+var seen_los := false
+var look_t := 0.0
+var geo: Array = []
 var hp := 100.0
 var max_hp := 100.0
 var alive := true

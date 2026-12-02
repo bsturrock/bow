@@ -99,6 +99,22 @@ the sun crosses its sky over the day's waves and the moon over the night's, movi
 die, so it tells how long until dark. The debug panel's Time button (TOGGLES) steps day, dusk, night. The belt torch
 (the old plan's craftable light) comes later. The user has played it and is happy with the night (2026-12-02).
 
+**Line of sight** (user, 2026-12-02; spec `docs/superpowers/specs/2026-12-02-line-of-sight-design.md`,
+`scripts/sight.gd`, Occlusion): the hunter sees a 120° cone where he faces, and a 2 m ring round him (he
+senses those). A living zombie is drawn only if it's in one and nothing at eye height stands between them
+(Occlusion's sight grid: building walls, shut doors, tall stone; windows above the sill and doorways let the
+eye through), checked every 0.1 s each; else it isn't drawn at all (nor its arrows or shadow), though it
+still groans. Bodies always show. It fades in and out over 0.25 s (a dither, `bh_seen`), or pops (debug
+"Sight fade"). The cursor's aim assist and an arrow's bend only pick zombies he sees. Outside the cone
+the world is drawn at 0.6 (`bh_face`, `bh_cone` shader globals; "a little", 0.7 hardly read). Rooms follow
+the cone too: a room behind him goes dark when he turns from its doorway; one he looks into from outside
+through a window or doorway, within 12 m, opens its building (roof off) like being in it. But only rooms he
+knows (user): one he's been in, or in a building whose door or gate has been opened (`Occlusion.opened`).
+From outside, a room he doesn't know stays dark and hides its zombies, so the smithy can't be seen into
+before it's unlocked, nor the chapel before its gate is bought. Without a cone (debug "Sight" off) all of it
+is off and buildings open as before. Cost: about 0.1-0.3 ms a frame (60 zombies). Not yet: darkness (night,
+unlit rooms) hiding zombies; that comes with the torch.
+
 **Zombie voices:** `scripts/voices.gd`: each zombie in earshot (26 m) groans every 6-16 s, and snarls
 when it starts a swing or is within 2.2 m (every 2.5-4.5 s at most). Voices start at least 0.5 s apart and
 no more than four in 2.5 s, so a horde never groans in chorus.
@@ -159,6 +175,9 @@ trims, caps, matches loudness and writes WAV (`-- <dir> -` prints the levels of 
     in a storm.
   - `-- --smithy <dir>` (Hallowmere): the smithy quest played through: the doors from the square, tried
     (locked), the cart and its skeleton, the key, the doors unlocked, inside by day and at night.
+  - `-- --sight <dir>` (Hallowmere): line of sight: zombies round him in the square facing north, then
+    turned south (mid-fade and after); the inn's window from outside before and after its doors are bought;
+    popping; night. `-- --no-sight` with any run turns it off (e.g. `--horde-perf` both ways).
   - These are staged in the old section. `--perks` shows EMBER, RIME (frozen, then shattered),
     LIVEWIRE and SPLINTERSHOT.
   - `-- --tour <dir>` runs on Hallowmere. It shoots the start with the gates shut, buys the barricade
@@ -184,7 +203,8 @@ trims, caps, matches loudness and writes WAV (`-- <dir> -` prints the levels of 
 - Backtick (`) opens the debug panel. X toggles POWDER KEG (explosive arrows), I toggles endless arrows.
 - R restarts after death.
 
-**Debug panel:** god mode, endless arrows, hold waves; the six bow perks; the bench lines (a click buys
+**Debug panel:** god mode, endless arrows, hold waves, music, the 4-layer blast, the time of day, line of
+sight and its fade; the six bow perks; the bench lines (a click buys
 the next tier free; the label shows the tier) and a plain-bow reset; spawn any variant or a crawler;
 skip wave, kill all, open all gates, +5000 points, a 10-body ragdoll test, sink all bodies; a live perf
 readout. It has to fit an 800 px window, so short labels go three to a row.

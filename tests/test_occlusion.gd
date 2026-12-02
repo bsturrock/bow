@@ -101,6 +101,7 @@ func test_no_flicker_along_a_wall() -> String:
 
 func test_unseen_rooms_open_black() -> String:
 	var o := _house(true)
+	o.opened["h0"] = true   # a house he knows (from outside, one he doesn't stays dark: test_sight)
 	o.update(1.0 / 60.0, Vector3(3, 0, -1.5), TO_CAM)
 	o.rays = 0
 	o.update(1.0 / 60.0, Vector3(3, 0, -1.5), TO_CAM)
@@ -109,6 +110,7 @@ func test_unseen_rooms_open_black() -> String:
 
 func test_door_lets_him_see_in() -> String:
 	var o := _house(true)
+	o.opened["h0"] = true   # a house he knows (from outside, one he doesn't stays dark: test_sight)
 	_run(o, Vector3(3, 0, -1.5))  # behind the house, looking in through the door
 	if o.cut_for("h0") != Occlusion.CUT:
 		return "not lowered"
