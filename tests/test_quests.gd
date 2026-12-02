@@ -185,3 +185,18 @@ func test_lines_wait_for_their_sounds() -> String:
 	d.free()
 	gates.free()
 	return err
+
+
+## From inside the smithy he can see out of its back (north) wall's windows, not through the wall between.
+func test_the_smithy_has_windows_out_back() -> String:
+	var grid := b.full_grid()
+	grid.bounds = b.layout.bounds()
+	var o := Occlusion.new().setup(b.occluders, [], grid)
+	var r: Array = b.quest.smithy.rect
+	var x0 := float(r[0])
+	var z0 := float(r[1])
+	var through := o.clear_line(Vector2(x0 + 2.0, z0 + 2.5), Vector2(x0 + 2.0, z0 - 5.0))     # the first window
+	var wall := o.clear_line(Vector2(x0 + 4.0, z0 + 2.5), Vector2(x0 + 4.0, z0 - 5.0))        # between windows
+	if not through:
+		return "can't see out of the north window"
+	return "" if not wall else "sees through the north wall between its windows"

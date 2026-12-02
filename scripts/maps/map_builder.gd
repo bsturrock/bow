@@ -739,6 +739,10 @@ func _smithy(g: String, d: Dictionary) -> void:
 	walls[side].gaps = [gap]
 	if side == "s":
 		walls.s.windows = [win.call(1.6), win.call(w - 1.6)]
+	if side != "n":
+		# the back wall too, so from inside he can see out that way (line of sight; user): one over the
+		# bench, its sill above the bench top
+		walls.n.windows = [win.call(2.0), win.call(w / 2.0), win.call(w - 2.0)]
 	var foot := [r[0], r[2], r[1], r[3]]
 	occluders[id] = { "kind": "building", "name": String(d.get("name", "Smithy")), "h": wh, "areas": [foot], "rooms": [foot] }
 	roofs[id] = { "kind": "building", "h": wh, "rects": [foot] }

@@ -128,7 +128,8 @@ subtitles' look yet: a polish item.
 **The first quest, the smithy** (user, 2026-12-02; `scripts/quests.gd`, `MapBuilder._smithy` / `_cart`): the
 anvil, where the bow gets upgraded, is in the smithy, which stands closed in the village square's south-east
 (where the open shed was): stone, 12 x 8.5 m inside, built like a map building (walls, frames, windows,
-flagstones, roof) but standing in the village area, with a lamp inside. Its double doors (2.6 m, no
+flagstones, roof) but standing in the village area, with a lamp inside, and windows in its east, south
+and north walls (the north ones so he can see out the back: line of sight). Its double doors (2.6 m, no
 bottleneck) are in the east wall, which the camera sees; they're a gate of their own (`SMITHY_DOOR` 101, a
 `lock`, no cost or label, can't be bought). E at them: the door tried (`door_try_locked`) and "Locked. Bloody
 typical. Must be a key about somewhere." The smith's cart lies on its back in the square's north-west (a
