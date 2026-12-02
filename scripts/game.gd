@@ -734,7 +734,7 @@ func _weather_demo(dir: String) -> void:
 		weather.set_state(s)
 		await _secs(Weather.EASE + 1.0)
 		await _shot(out, "w_" + s)
-	weather._next_flash = 0.01
+	weather.strike("close")
 	await _frames(3)
 	await _shot(out, "w_storm_flash")
 	if builder:
