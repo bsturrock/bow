@@ -9,6 +9,13 @@ extends RefCounted
 const FLAT := ["ground", "floor", "floorseam", "water", "deck", "reeds"]
 const CUT_KINDS := ["wall", "column", "block", "rail", "post", "trim"]   # slice down with their building; furniture and door frames stay
 const DARK := Color("#161b15")
+## A piece's part in a room, carried in its vertex colour's alpha (BhMat, a hidden room): the building
+## itself (shown plain in a room he's never been in), its floor (under the fog), or what's in it (not
+## drawn there at all). Outdoors it makes no difference.
+const ROLE_BUILT := 1.0
+const ROLE_FLOOR := 0.5
+const ROLE_CONTENTS := 0.25
+const BUILT := ["wall", "trim", "post", "column", "doorpost", "threshold", "rail", "beam", "roof"]
 const ROOF := "#3a3c40"
 
 var root := Node3D.new()
@@ -18,6 +25,7 @@ var roof_nodes := {}            # roof id -> { node, mat }
 var lake_mat: ShaderMaterial
 
 var _buckets := {}              # key -> { st: SurfaceTool, mat, occ }
+var _role := ROLE_CONTENTS      # the piece being built's (ROLE_*), on every vertex _tri writes
 
 
 static func build(b: MapBuilder) -> MapMeshes:
@@ -49,6 +57,7 @@ func _bucket(key: String, mat: Material, occ := "") -> SurfaceTool:
 
 func _piece(b: MapBuilder, p: Dictionary) -> void:
 	var kind: String = p.kind
+	_role = ROLE_FLOOR if kind in ["floor", "floorseam"] else (ROLE_BUILT if kind in BUILT else ROLE_CONTENTS)
 	var col := Color(p.color) if p.color != "" else Color.WHITE
 	var y0 := float(p.y0)
 	var h := float(p.h)
@@ -282,6 +291,7 @@ func _spire(st: SurfaceTool, r: Array, y: float, h: float, col: Color) -> void:
 # ------------------------------------------------------------------ geometry
 func _tri(st: SurfaceTool, n: Vector3, c: Color, a: Vector3, b: Vector3, d: Vector3) -> void:
 	st.set_normal(n)
+	c.a = _role
 	st.set_color(c)
 	st.add_vertex(a)
 	st.add_vertex(b)
