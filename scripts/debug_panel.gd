@@ -11,6 +11,7 @@ const WIDTH := 300.0
 
 var box: Control                # the panel (dashed edge drawn by _edge)
 var body: VBoxContainer
+var scroll: ScrollContainer
 var perf_label: Label
 var toggles: Array = []         # { button, get }
 var labels: Array = []          # { button, text: Callable } (buttons whose text follows the game)
@@ -38,17 +39,45 @@ func _init() -> void:
 	box.mouse_filter = Control.MOUSE_FILTER_STOP
 	box.draw.connect(_edge)
 	add_child(box)
+	# taller than the window (an 800 px one, since the buffs came), it scrolls under the mouse wheel
+	scroll = ScrollContainer.new()
+	scroll.position = Vector2(10, 8)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	box.add_child(scroll)
 	body = VBoxContainer.new()
-	body.position = Vector2(10, 8)
 	body.custom_minimum_size = Vector2(WIDTH - 20, 0)
 	body.add_theme_constant_override("separation", 3)   # 5 grew it past 800 px once the sight toggles came
-	body.resized.connect(func() -> void: box.size = Vector2(WIDTH, body.size.y + 16))
-	box.add_child(body)
+	body.resized.connect(_fit)
+	scroll.add_child(body)
 	heading("DEBUG", "` / Esc close")
+
+
+func _ready() -> void:
+	get_viewport().size_changed.connect(_fit)
+	scroll.get_v_scroll_bar().value_changed.connect(func(_v: float) -> void: box.queue_redraw())
+	_fit()
+
+
+## The box round what's in it, no taller than the window has room for (the rest scrolls).
+func _fit() -> void:
+	var room := 1e6
+	if is_inside_tree():
+		room = get_viewport().get_visible_rect().size.y - box.position.y - 10.0
+		if room < 200.0:
+			room = 1e6   # no real window (headless): no cap
+	var h := minf(body.get_combined_minimum_size().y, room - 16.0)
+	scroll.size = Vector2(WIDTH - 20, h)
+	box.size = Vector2(WIDTH, h + 16.0)
+	box.queue_redraw()
 
 
 func _edge() -> void:
 	var r := Rect2(Vector2.ZERO, box.size)
+	var full := body.get_combined_minimum_size().y
+	if full > scroll.size.y + 1.0:   # more below (or above): say so under the bottom edge
+		var more := "wheel: more " + ("▾" if scroll.scroll_vertical < full - scroll.size.y - 1.0 else "▴")
+		box.draw_string(_font, Vector2(r.size.x - 96, r.size.y + 12), more, HORIZONTAL_ALIGNMENT_RIGHT, 90, 10, Color(PINK, 0.8))
 	box.draw_rect(r, Color(10.0 / 255.0, 10.0 / 255.0, 14.0 / 255.0, 0.9))
 	var c := Color(1.0, 90.0 / 255.0, 200.0 / 255.0, 0.6)
 	var corners := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]

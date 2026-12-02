@@ -14,6 +14,9 @@ const STAMINA_DELAY := 1.0         # pause after sprinting before regen starts
 const STAMINA_RECOVER := 0.4       # exhausted: refill to this before sprinting again
 const GRAVITY := 4.5               # arrows (Arrows.GRAVITY)
 const FIRE_BUFFER := 0.25          # a click this long before the nock still fires
+const HEAL_DELAY := 4.0            # s after a blow before he starts to heal
+const HEAL_RATE := 5.0             # health a second
+const DOWN_T := 2.0                # Second Rising: s on the ground, untouchable
 
 var bow: Dictionary
 var pos := Vector3.ZERO
@@ -55,6 +58,18 @@ var switch_t := 0.0                # > 0 while the new weapon comes up
 var swing_t := -1.0                # 0..1 through a swing, -1 idle
 var swing_side := -1               # alternates forehand / backhand
 var hit_done := false
+# buffs (Buffs: the shrine's gifts; Buffs.apply sets these from `buffs`)
+var buffs: Array = []
+var walk_k := 1.0
+var sprint_k := 1.0
+var drain_k := 1.0                 # stamina used sprinting, x
+var regen_k := 1.0                 # and its refill, x
+var heal_delay := HEAL_DELAY
+var heal_rate := HEAL_RATE
+var sense := Sight.NEAR            # m: the dead this close are seen wherever he faces (Sight.NEAR)
+var glean := 0.0                   # m: spent arrows this close fly back (The Gleaning; 0 none)
+var locked := false                # held in place (at the shrine): no moving, turning, shooting or swinging
+var downed := 0.0                  # s left on the ground (Second Rising); untouchable meanwhile
 
 
 func _init(b: Dictionary = {}) -> void:
@@ -81,19 +96,27 @@ func select(i: int) -> void:
 func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 	events.clear()
 	var mv: Vector2 = input.get("move", Vector2.ZERO)
-	if not alive:
+	var held := locked or downed > 0.0
+	if not alive or held:
 		mv = Vector2.ZERO
+	if downed > 0.0:
+		downed = maxf(0.0, downed - dt)
+		if downed <= 0.0:
+			hp = max_hp * 0.5
+			events.append("risen")
 	if mv.length() > 1.0:
 		mv = mv.normalized()
-	trigger = bool(input.get("fire_down", false)) and alive
-	if bool(input.get("fire_pressed", false)) and alive:
+	trigger = bool(input.get("fire_down", false)) and alive and not held
+	if bool(input.get("fire_pressed", false)) and alive and not held:
 		fire_buffer = FIRE_BUFFER
+	if held:
+		fire_buffer = 0.0
 	aim_point = input.get("aim_point", aim_point)
 	if switch_t > 0.0:
 		switch_t = maxf(0.0, switch_t - dt)
 	var is_melee := weapon != "bow"
 
-	var aim_held: bool = bool(input.get("aim_down", false)) and alive and not is_melee and switch_t <= 0.0
+	var aim_held: bool = bool(input.get("aim_down", false)) and alive and not held and not is_melee and switch_t <= 0.0
 	var was := aim
 	aim = minf(1.0, aim + dt / float(bow.aimTime)) if aim_held else maxf(0.0, aim - dt * 4.0)
 	if aim_held and was == 0.0:
@@ -106,7 +129,7 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 	var want_sprint: bool = bool(input.get("sprint", false)) and mv.length() > 0.0 and not aim_held
 	sprinting = want_sprint and not exhausted and stamina > 0.0
 	if sprinting:
-		stamina = maxf(0.0, stamina - STAMINA_DRAIN * dt)
+		stamina = maxf(0.0, stamina - STAMINA_DRAIN * drain_k * dt)
 		since_sprint = 0.0
 		if stamina <= 0.0:
 			exhausted = true
@@ -114,10 +137,10 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 	else:
 		since_sprint += dt
 		if since_sprint > STAMINA_DELAY:
-			stamina = minf(1.0, stamina + STAMINA_REGEN * dt)
+			stamina = minf(1.0, stamina + STAMINA_REGEN * regen_k * dt)
 		if exhausted and stamina >= STAMINA_RECOVER:
 			exhausted = false
-	var speed := SPRINT if sprinting else WALK * (0.85 if exhausted else 1.0)
+	var speed := SPRINT * sprint_k if sprinting else WALK * walk_k * (0.85 if exhausted else 1.0)
 	speed *= 1.0 - (1.0 - float(bow.aimSlow)) * aim_hold
 	if swing_t >= 0.0:
 		speed *= 0.7  # planted for the swing
@@ -132,7 +155,7 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 
 	var ax := aim_point.x - pos.x
 	var az := aim_point.z - pos.z
-	if ax * ax + az * az > 0.05 and alive:
+	if ax * ax + az * az > 0.05 and alive and not held:
 		facing = lerp_angle(facing, atan2(ax, az), 1.0 - exp(-dt * 16.0))
 
 	if cool > 0.0:
@@ -154,14 +177,14 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 			since_dry = 0.0
 	since_dry += dt
 
-	if alive and last_hurt > 4.0 and hp < max_hp:
-		hp = minf(max_hp, hp + 5.0 * dt)
+	if alive and downed <= 0.0 and last_hurt > heal_delay and hp < max_hp:
+		hp = minf(max_hp, hp + heal_rate * dt)
 	return shot
 
 
 ## Click swings (holding keeps swinging); returns { strike: weapon } the frame the blade connects.
 func _update_melee(dt: float) -> Dictionary:
-	if alive and swing_t < 0.0 and switch_t <= 0.0 and (trigger or fire_buffer > 0.0):
+	if alive and not locked and downed <= 0.0 and swing_t < 0.0 and switch_t <= 0.0 and (trigger or fire_buffer > 0.0):
 		fire_buffer = 0.0
 		swing_t = 0.0
 		swing_side = -swing_side
@@ -259,9 +282,10 @@ func reload() -> float:
 	return 1.0 - cool / cool_max if cool > 0.0 else 1.0
 
 
-## Takes a blow from `from` (knocked back 5 m/s away from it). Returns true if it killed him.
+## Takes a blow from `from` (knocked back 5 m/s away from it). Returns true if it killed him. With Second
+## Rising a killing blow knocks him down instead (`downed`; the buff is used up): Game sees `downed` start.
 func hurt(dmg: float, from := Vector3.INF) -> bool:
-	if not alive or god:
+	if not alive or god or downed > 0.0:
 		return false
 	hp -= dmg
 	last_hurt = 0.0
@@ -269,6 +293,13 @@ func hurt(dmg: float, from := Vector3.INF) -> bool:
 		var d := Vector3(pos.x - from.x, 0, pos.z - from.z)
 		if d.length() > 1e-4:
 			vel += d.normalized() * 5.0
+	if hp <= 0.0 and buffs.has("rising"):
+		Buffs.take(self, "rising")
+		hp = 1.0
+		downed = DOWN_T
+		swing_t = -1.0
+		aim = 0.0
+		return false
 	if hp <= 0.0:
 		hp = 0.0
 		alive = false

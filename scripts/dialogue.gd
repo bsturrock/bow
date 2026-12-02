@@ -33,6 +33,22 @@ const LINES := {
 		[1.06, "There we are."],
 		[4.02, "Let's see what the old smith left behind."],
 	] },
+	# the monks' journals (the user's lines, 2026-12-02): the one by the shrine (its three steps), and the one
+	# in the chapel's vestry (why the heart was taken out)
+	"journal_shrine": { "file": "monk/journal_1", "who": "Monk's journal", "end": 17.64, "subs": [
+		[0.04, "The Lord will not bestow His gifts upon those who merely ask."],
+		[6.62, "First, His heart must be returned,"],
+		[10.26, "then His voice must be heard."],
+		[13.62, "Finally, the faithful must stand before Him in judgment."],
+	] },
+	"journal_church": { "file": "monk/journal_2", "who": "Monk's journal", "end": 20.74, "subs": [
+		[0.3, "Brother Edmund received the Lord's strength on Tuesday."],
+		[4.9, "By Thursday, he could no longer feel pain."],
+		[8.66, "On Sunday, we found him tearing at his own flesh,"],
+		[12.54, "convinced that he could not die."],
+		[16.34, "We have since removed the heart."],
+		[19.56, "I don't know what to do."],
+	] },
 }
 
 var player: AudioStreamPlayer

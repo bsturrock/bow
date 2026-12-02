@@ -352,6 +352,15 @@ def map_svg():
             dot(*d["at"], 2.6, "#d8b04a")
         elif k == "deadtree":
             dot(*d["at"], 3, "#3a3326")
+        elif k == "shrine":
+            x, z = d["at"]
+            box(x - 1.25, z - 1.6, x + 0.95, z + 1.6, "#8a857a", .95, "#6ae8ff")
+        elif k == "keeper_shed":
+            box(*d["rect"][:2], *d["rect"][2:], "#6a5842", .9, "#4a7a30")
+        elif k == "bell":
+            dot(*d["at"], 5, "#c8a24a")
+        elif k == "desk":
+            box(*d["rect"][:2], *d["rect"][2:], "#5a4030", .9)
         elif k == "drowned_roof":
             pts = " L".join(f"{f(X(x))} {f(Y(z))}" for x, z in d["poly"])
             o.append(f'<path d="M{pts} Z" fill="#4a3e2c" stroke="#6b5a40"/>')

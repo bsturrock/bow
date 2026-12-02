@@ -377,7 +377,7 @@ func _forget_wobble(node: Node3D) -> void:
 ## Walk over stuck arrows to pull them back into the quiver. Returns how many came back.
 func update_pickup(dt: float, pl: Player) -> int:
 	var space: int = int(pl.bow.quiver) - pl.ammo if pl.alive else 0
-	var reach: float = float(pl.bow.pickup)
+	var reach: float = maxf(float(pl.bow.pickup), pl.glean)   # The Gleaning: they fly back from further
 	var got := 0
 	for i in range(stuck.size() - 1, -1, -1):
 		var rec: Dictionary = stuck[i]

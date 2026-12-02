@@ -1,0 +1,122 @@
+class_name Glyphs
+extends RefCounted
+## Glyphs drawn as strokes: the shrine's three symbols (the sun, the water, the earth: carved under the
+## bells and lit on its face) and one per buff (the HUD's row, the shrine's cards). Each is a list of
+## polylines in a square from -1 to 1, y up. 3D: `strokes` turns one into thin boxes on a face (MapBuilder
+## obox pieces, or the shrine's own glowing meshes); 2D: `draw` on a CanvasItem.
+
+const SYMBOLS := ["sun", "water", "earth"]
+
+
+## The polylines of glyph `id` (Array of PackedVector2Array).
+static func lines(id: String) -> Array:
+	match id:
+		"sun":   # a disc's rim and eight rays
+			var out: Array = [_ring(0.36, 14)]
+			for k in 8:
+				var a := TAU * k / 8.0
+				out.append(PackedVector2Array([Vector2.from_angle(a) * 0.58, Vector2.from_angle(a) * 0.9]))
+			return out
+		"water":   # three waves
+			var out: Array = []
+			for y: float in [0.5, 0.0, -0.5]:
+				var w := PackedVector2Array()
+				for i in 9:
+					var x := -0.85 + 1.7 * i / 8.0
+					w.append(Vector2(x, y + 0.16 * sin(x * PI * 1.25)))
+				out.append(w)
+			return out
+		"earth":   # a triangle on its point, barred across (the old sign for earth)
+			return [PackedVector2Array([Vector2(-0.8, 0.62), Vector2(0.8, 0.62), Vector2(0, -0.78), Vector2(-0.8, 0.62)]),
+				PackedVector2Array([Vector2(-0.82, 0.08), Vector2(0.82, 0.08)])]
+		# the buffs': strange, half like a church's marks
+		"flesh":   # a ring, a staff through it, crossed
+			return [_ring(0.42, 12), PackedVector2Array([Vector2(0, -0.9), Vector2(0, 0.9)]),
+				PackedVector2Array([Vector2(-0.62, 0.22), Vector2(0.62, 0.22)])]
+		"stride":   # three chevrons onward
+			var out: Array = []
+			for x: float in [-0.55, -0.05, 0.45]:
+				out.append(PackedVector2Array([Vector2(x - 0.2, 0.6), Vector2(x + 0.25, 0), Vector2(x - 0.2, -0.6)]))
+			return out
+		"vigil":   # an eye, open
+			var top := PackedVector2Array()
+			var bottom := PackedVector2Array()
+			for i in 9:
+				var x := -0.9 + 1.8 * i / 8.0
+				var y := 0.5 * (1.0 - x * x / 0.81)
+				top.append(Vector2(x, y))
+				bottom.append(Vector2(x, -y))
+			return [top, bottom, _ring(0.2, 8), PackedVector2Array([Vector2(0, 0.62), Vector2(0, 0.9)])]
+		"rising":   # up from the ground, an arc over it
+			var arc := PackedVector2Array()
+			for i in 7:
+				arc.append(Vector2.from_angle(PI * (0.15 + 0.7 * i / 6.0)) * 0.78 + Vector2(0, -0.2))
+			return [PackedVector2Array([Vector2(-0.7, -0.75), Vector2(0.7, -0.75)]),
+				PackedVector2Array([Vector2(0, -0.75), Vector2(0, 0.35)]),
+				PackedVector2Array([Vector2(-0.3, 0.05), Vector2(0, 0.35), Vector2(0.3, 0.05)]), arc]
+		"gleaning":   # six strokes drawn in to a point
+			var out: Array = [_ring(0.14, 6)]
+			for k in 6:
+				var a := TAU * k / 6.0 + PI / 6.0
+				out.append(PackedVector2Array([Vector2.from_angle(a) * 0.88, Vector2.from_angle(a) * 0.42]))
+			return out
+		"wrath":   # a bolt in a broken ring
+			var out: Array = [PackedVector2Array([Vector2(-0.12, 0.85), Vector2(0.28, 0.12), Vector2(-0.2, 0.02), Vector2(0.18, -0.85)])]
+			for k in 3:
+				var arc := PackedVector2Array()
+				for i in 4:
+					arc.append(Vector2.from_angle(TAU * k / 3.0 + 0.5 + 1.1 * i / 3.0) * 0.9)
+				out.append(arc)
+			return out
+		"quickened":   # a drop, a pulse through it
+			var drop := PackedVector2Array([Vector2(0, 0.9)])
+			for i in 9:
+				drop.append(Vector2.from_angle(PI * 0.15 - PI * 1.3 * i / 8.0) * 0.48 + Vector2(0, -0.32))
+			drop.append(Vector2(0, 0.9))
+			return [drop, PackedVector2Array([Vector2(-0.3, -0.3), Vector2(-0.1, -0.3), Vector2(0, -0.05), Vector2(0.1, -0.55), Vector2(0.18, -0.3), Vector2(0.32, -0.3)])]
+		"tithe":   # a cup, and a drop over it
+			return [PackedVector2Array([Vector2(-0.55, 0.45), Vector2(-0.42, 0.0), Vector2(0, -0.2), Vector2(0.42, 0.0), Vector2(0.55, 0.45), Vector2(-0.55, 0.45)]),
+				PackedVector2Array([Vector2(0, -0.2), Vector2(0, -0.66)]), PackedVector2Array([Vector2(-0.35, -0.75), Vector2(0.35, -0.75)]),
+				PackedVector2Array([Vector2(0, 0.95), Vector2(0.1, 0.72), Vector2(0, 0.62), Vector2(-0.1, 0.72), Vector2(0, 0.95)])]
+	return []
+
+
+static func _ring(r: float, n: int) -> PackedVector2Array:
+	var p := PackedVector2Array()
+	for i in n + 1:
+		p.append(Vector2.from_angle(TAU * i / n) * r)
+	return p
+
+
+## Glyph `id` as obox strokes (MapBuilder.obox's shape: { at, size, rot }) on a face: `center` its middle,
+## `right` and `up` the face's axes (unit), `normal` out of it, `half` the glyph's half size (m), `width`
+## the stroke's (m), `depth` how far it stands out of the face (m: a carving's groove sits just proud).
+static func strokes(id: String, center: Vector3, right: Vector3, up: Vector3, normal: Vector3, half: float,
+		width: float, depth: float) -> Array:
+	var out: Array = []
+	for line: PackedVector2Array in lines(id):
+		for i in line.size() - 1:
+			var a := center + (right * line[i].x + up * line[i].y) * half
+			var b := center + (right * line[i + 1].x + up * line[i + 1].y) * half
+			var l := a.distance_to(b)
+			if l < 1e-4:
+				continue
+			var x := (b - a) / l
+			var y := normal.normalized()
+			var z := x.cross(y).normalized()
+			out.append({ "at": (a + b) / 2.0 + y * depth / 2.0, "size": Vector3(l + width * 0.9, depth, width),
+				"rot": Basis(x, y, z).get_euler() })
+	return out
+
+
+## Draw glyph `id` on `ci` centred at `c`, `half` px to an edge, in `col`, strokes `w` px wide; a soft
+## glow under it when `glow` > 0.
+static func draw(ci: CanvasItem, id: String, c: Vector2, half: float, col: Color, w := 2.0, glow := 0.0) -> void:
+	for line: PackedVector2Array in lines(id):
+		var p := PackedVector2Array()
+		for v: Vector2 in line:
+			p.append(c + Vector2(v.x, -v.y) * half)
+		if glow > 0.0:
+			ci.draw_polyline(p, Color(col, col.a * 0.16 * glow), w * 4.0, true)
+			ci.draw_polyline(p, Color(col, col.a * 0.3 * glow), w * 2.2, true)
+		ci.draw_polyline(p, col, w, true)

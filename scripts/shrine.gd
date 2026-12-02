@@ -1,0 +1,324 @@
+class_name Shrine
+extends Node
+## The shrine in the orchard and its quest (user, 2026-12-02; spec 2026-12-02-shrine-buffs-design). Dormant,
+## E at it only clicks. Its heart, the power cell, is in the groundskeeper's shed in the graveyard, behind
+## vines the machete cuts (`strike`). Put back, the candles light, the wheel turns and three symbols light in
+## a random order: the bells' (the sun the church's, the water the lake's, the earth the graveyard's). Rung
+## in that order, each answers from the shrine; a wrong one answers discordant and starts it over. The third
+## sends its energy arcing to the shrine, which wakes. Then E there, for points (each gift dearer: Buffs.price):
+## he's held, two cards cycle and settle on two buffs he doesn't hold; he picks one, and the light takes him.
+## The two monks' journals (by the shrine, in the vestry) play their lines.
+##
+## Game asks near() what E does where he stands ({ prompt, use, cost? }), calls strike() on machete blows,
+## and reads `events` ({ kind }: "click", "cell", "powered", "answer", "wrong", "arc", "awake", "use", "chosen",
+## "done", "vines_cut", "vines") each frame, then clears them. `look` (null in tests) does the showing.
+
+const REACH := 1.0              # m: right up to a thing (user: no hand-holding)
+const CUT_REACH := 1.8          # m from the vines a machete blow lands
+const CUTS := 3                 # blows through the vines
+const RING_EVERY := 1.6         # s: a bell can't be rung faster than this
+const ANSWER_AFTER := 1.2       # s: the shrine answers a bell this long after it's rung, far off
+const ARC_T := 3.4              # s: the third bell's energy in flight to the shrine
+const SETTLE := [1.6, 2.3]      # s into a use: the cards land, one after the other
+const ENGULF_T := 1.2           # s of light round him once he's chosen
+const BELL_CUES := { "sun": "bell_sun", "water": "bell_water", "earth": "bell_earth" }
+
+var data := {}                  # MapBuilder.quest's shrine, shed, bells, journals
+var gates: Gates
+var dialogue: Dialogue          # null: no lines (tests)
+var sfx: Sfx                    # null: no sounds (tests)
+var look: ShrineLook            # null: nothing shown (tests)
+var vines := {}                 # the shed doorway's gate
+var state := "dormant"          # dormant | powered | waking (the energy in flight) | awake
+var order: Array = []           # the symbols in the shrine's order (random each game)
+var got := 0                    # how many rung right so far
+var has_cell := false           # he's carrying it
+var cell_taken := false
+var cuts := 0
+var bought := 0                 # gifts given: the price climbs
+var use_t := -1.0               # s into a use, -1 none
+var offer: Array = []           # the buffs on the cards
+var shown: Array = []           # what each card shows now (cycling until it settles)
+var picked := ""
+var events: Array = []
+var _bell_t := {}               # symbol -> s until it rings again
+var _tick := [0.0, 0.0]
+var _then: Array = []           # [s, Callable]
+var roll: Callable = randf      # the dice (tests load them)
+
+
+## `quest` as MapBuilder.quest has it; Gates already set up. `seed_`: the order (random when < 0).
+func setup(quest: Dictionary, gates_: Gates, dialogue_: Dialogue, sfx_: Sfx, seed_ := -1) -> Shrine:
+	data = quest
+	gates = gates_
+	dialogue = dialogue_
+	sfx = sfx_
+	var rng := RandomNumberGenerator.new()
+	if seed_ >= 0:
+		rng.seed = seed_
+	else:
+		rng.randomize()
+	order = Glyphs.SYMBOLS.duplicate()
+	for i in range(order.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var t: String = order[i]
+		order[i] = order[j]
+		order[j] = t
+	var id := int(quest.get("shed", {}).get("door", -1))
+	for g: Dictionary in gates.list:
+		if int(g.id) == id:
+			vines = g
+	return self
+
+
+func _process(dt: float) -> void:
+	for k: String in _bell_t:
+		_bell_t[k] = maxf(0.0, float(_bell_t[k]) - dt)
+	for i in range(_then.size() - 1, -1, -1):
+		_then[i][0] -= dt
+		if _then[i][0] <= 0.0:
+			var f: Callable = _then[i][1]
+			_then.remove_at(i)
+			f.call()
+	if use_t >= 0.0:
+		_using(dt)
+
+
+## What E does where the hunter stands: { prompt, use: Callable, cost? (points it takes first) } or {}.
+## `held`: the buffs he has (none left to give, the shrine has nothing to offer).
+func near(pos: Vector3, held: Array = []) -> Dictionary:
+	if use_t >= 0.0:
+		return {}
+	for j: Dictionary in data.get("journals", []):
+		if Quests._to_rect(j.rect, pos) < REACH:
+			return { "prompt": "READ THE JOURNAL", "use": read.bind(String(j.line)) }
+	var shed: Dictionary = data.get("shed", {})
+	if not shed.is_empty() and not cell_taken and _inside(shed.rect, pos):
+		var c: Vector3 = shed.cell
+		if Vector2(c.x - pos.x, c.z - pos.z).length() < REACH + 0.4:
+			return { "prompt": "TAKE THE STRANGE OBJECT", "use": take_cell }
+	for sym: String in data.get("bells", {}):
+		var b: Dictionary = data.bells[sym]
+		if Quests._to_rect(b.use, pos) < REACH:
+			return { "prompt": "PULL THE BELL ROPE" if b.style == "rope" else "RING THE BELL", "use": ring.bind(sym) }
+	var sh: Dictionary = data.get("shrine", {})
+	if sh.is_empty() or Quests._to_rect(sh.rect, pos) >= REACH or pos.x < float(sh.rect[2]) - 0.1:
+		return {}
+	match state:
+		"dormant":
+			if has_cell:
+				return { "prompt": "PLACE THE OBJECT IN THE SHRINE", "use": place_cell }
+			return { "prompt": "TOUCH THE SHRINE", "use": click }
+		"awake":
+			if Buffs.offer(held, 1, roll).is_empty():
+				return { "prompt": "IT HAS NOTHING MORE TO GIVE", "use": click }
+			return { "prompt": "STAND IN JUDGEMENT", "cost": Buffs.price(bought), "use": begin.bind(held) }
+	return { "prompt": "TOUCH THE SHRINE", "use": click }
+
+
+static func _inside(r: Array, pos: Vector3) -> bool:
+	return pos.x > float(r[0]) and pos.x < float(r[2]) and pos.z > float(r[1]) and pos.z < float(r[3])
+
+
+## A monk's journal: his line (again, if he reads it again, but not over itself).
+func read(line: String) -> void:
+	if dialogue and dialogue.line != line:
+		dialogue.play(line)
+	events.append({ "kind": "read", "line": line })
+
+
+## Dormant (or waiting on its bells): a faint mechanical click, and nothing.
+func click() -> void:
+	_sound("shrine_click", _dial())
+	events.append({ "kind": "click" })
+
+
+## A machete blow from `pos`, facing `facing` (rad): into the vines, if it reaches them. True if it did.
+func strike(pos: Vector3, facing: float) -> bool:
+	if vines.is_empty() or vines.open:
+		return false
+	var r: Array = vines.rect
+	var mid := Vector2((float(r[0]) + float(r[2])) / 2.0, (float(r[1]) + float(r[3])) / 2.0)
+	var to := mid - Vector2(pos.x, pos.z)
+	if Quests._to_rect(r, pos) > CUT_REACH or (to.length() > 0.3 and to.normalized().dot(Vector2(sin(facing), cos(facing))) < 0.3):
+		return false
+	cuts += 1
+	var at := Vector3(mid.x, 1.2, mid.y)
+	if cuts >= CUTS:
+		_sound("vines_fall", at)
+		gates.open(vines)
+		events.append({ "kind": "vines", "at": at })
+	else:
+		_sound("vine_cut", at)
+		events.append({ "kind": "vines_cut", "at": at })
+	return true
+
+
+func take_cell() -> void:
+	if cell_taken:
+		return
+	cell_taken = true
+	has_cell = true
+	_sound("cell_take", data.shed.cell)
+	if look:
+		look.cell_taken()
+	events.append({ "kind": "cell" })
+
+
+## The heart back in its socket: the candles light, the wheel turns, the symbols light in their order.
+func place_cell() -> void:
+	if not has_cell or state != "dormant":
+		return
+	has_cell = false
+	state = "powered"
+	got = 0
+	_sound("shrine_power", _dial())
+	if look:
+		look.power_on(order)
+	events.append({ "kind": "powered" })
+
+
+## A bell rung. Powered, the shrine answers it from afar: right, its symbol stays lit; wrong, a discord and
+## the order starts over. The third right one sends its energy to the shrine.
+func ring(sym: String) -> void:
+	if float(_bell_t.get(sym, 0.0)) > 0.0:
+		return
+	_bell_t[sym] = RING_EVERY
+	var b: Dictionary = data.bells[sym]
+	_sound(BELL_CUES[sym], b.ring)
+	if look:
+		look.ring(sym)
+	events.append({ "kind": "bell", "symbol": sym })
+	if state != "powered":
+		return
+	if order[got] == sym:
+		got += 1
+		var n := got
+		_after(ANSWER_AFTER, func() -> void:
+			_sound("shrine_answer", _dial())
+			if look:
+				look.answered(n))
+		events.append({ "kind": "answer", "n": got })
+		if got == order.size():
+			state = "waking"
+			var from: Vector3 = b.ring
+			_after(ANSWER_AFTER * 0.6, func() -> void:
+				_sound("shrine_arc", from)
+				if look:
+					look.arc(from, _dial(), ARC_T)
+				_after(ARC_T, wake))
+			events.append({ "kind": "arc" })
+	else:
+		got = 0
+		_after(ANSWER_AFTER, func() -> void:
+			_sound("shrine_wrong", _dial())
+			if look:
+				look.answered(0))
+		events.append({ "kind": "wrong" })
+
+
+## The energy's come: awake (or straight there, from the debug panel).
+func wake() -> void:
+	state = "awake"
+	got = order.size()
+	has_cell = false
+	cell_taken = true
+	_sound("shrine_wake", _dial())
+	if look:
+		look.wake(order)
+	events.append({ "kind": "awake" })
+
+
+## E at the awake shrine (Game has taken the price): he's held; the cards cycle and settle on what's on offer.
+func begin(held: Array) -> void:
+	offer = Buffs.offer(held, 2, roll)
+	if offer.is_empty() or use_t >= 0.0:
+		return
+	bought += 1
+	use_t = 0.0
+	picked = ""
+	shown = []
+	for i in offer.size():
+		shown.append(Buffs.LIST.keys()[i])
+	_tick = [0.0, 0.0]
+	_sound("shrine_whirr", _dial())
+	if look:
+		look.use_start()
+	events.append({ "kind": "use" })
+
+
+## Whether the cards have landed and he can choose.
+func choosing() -> bool:
+	return use_t >= float(SETTLE[mini(offer.size(), SETTLE.size()) - 1]) and picked == ""
+
+
+## Card i picked: the light takes him (Game grants it on "chosen", lets him go on "done").
+func choose(i: int) -> void:
+	if not choosing() or i < 0 or i >= offer.size():
+		return
+	picked = offer[i]
+	_sound("buff_engulf", _dial())
+	if look:
+		look.engulf()
+	events.append({ "kind": "chosen", "id": picked })
+	_after(ENGULF_T, func() -> void:
+		use_t = -1.0
+		offer = []
+		if look:
+			look.use_end()
+		events.append({ "kind": "done" }))
+
+
+## He fell mid-use: it's over (the price stays paid).
+func cancel() -> void:
+	if use_t < 0.0:
+		return
+	use_t = -1.0
+	offer = []
+	picked = ""
+	if look:
+		look.use_end()
+
+
+## The cards: [{ id: shown now, settled, k: 0..1 to its landing }].
+func cards() -> Array:
+	var out: Array = []
+	for i in offer.size():
+		var at: float = SETTLE[i]
+		out.append({ "id": shown[i], "settled": use_t >= at, "k": clampf(use_t / at, 0.0, 1.0), "picked": picked == offer[i] })
+	return out
+
+
+func _using(dt: float) -> void:
+	use_t += dt
+	var ids: Array = Buffs.LIST.keys()
+	for i in offer.size():
+		var at: float = SETTLE[i]
+		if use_t >= at:
+			if shown[i] != offer[i]:
+				shown[i] = offer[i]
+				_sound("glyph_settle", _dial())
+			continue
+		_tick[i] -= dt
+		if _tick[i] <= 0.0:
+			var k := use_t / at
+			_tick[i] = lerpf(0.05, 0.3, k * k)
+			var next: String = shown[i]
+			while next == shown[i]:
+				next = ids[mini(int(float(roll.call()) * ids.size()), ids.size() - 1)]
+			shown[i] = next
+			if i == 0:
+				_sound("glyph_tick", _dial())
+
+
+func _dial() -> Vector3:
+	return data.get("shrine", {}).get("dial", Vector3.ZERO)
+
+
+func _sound(cue: String, at: Vector3) -> void:
+	if sfx:
+		sfx.play(cue, at)
+
+
+func _after(t: float, f: Callable) -> void:
+	_then.append([t, f])

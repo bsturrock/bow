@@ -14,6 +14,9 @@ const SKY_NIGHT := Color("#141b30")
 const MOON := Color("#e8ecf4")
 const BENCH_PIC := 116.0        # the workbench panel's picture of the weapon, px square
 const BENCH_ROW0 := 160.0       # its first stat row's text line, from the panel's top
+const CARD := Vector2(210, 270)  # the shrine's cards, px
+const CARD_GAP := 28.0
+const HOLY := Color("#6ae8ff")   # the shrine's light
 ## a weapon's level as a colour (user): white at 1, green at 10, blue at 20, magenta at 30
 const LEVEL_COLORS := [[1, Color("#f1ead8")], [10, Color("#6fd36b")], [20, Color("#5aa8ff")], [30, Color("#e05ae0")]]
 const STARS := [Vector2(-0.62, -0.3), Vector2(-0.3, -0.72), Vector2(0.05, -0.42), Vector2(0.38, -0.78),
@@ -81,6 +84,10 @@ var subtitle_who := ""
 var _sub_text := ""             # the last said, kept while it fades
 var _sub_who := ""
 var _sub_a := 0.0
+var buffs: Array = []           # the buffs he holds (Player.buffs), as glyphs right of the health bar
+var carrying := false           # he has the shrine's cell
+var cards: Array = []           # the shrine's cards while he's before it (Shrine.cards), [] none
+var cards_choosing := false     # they've landed: 1 / 2 or a click picks
 
 
 func _init() -> void:
@@ -277,8 +284,11 @@ func _draw_hud() -> void:
 		c.draw_string(font_sub, sp + Vector2(0, 1), wave_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0, 0, 0, 0.8))
 		c.draw_string(font_sub, sp, wave_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(INK, 0.75))
 	_draw_dial(vs0)
+	_draw_buffs()
 	if not bench.is_empty():
 		_draw_bench(vs0)
+	if not cards.is_empty():
+		_draw_cards(vs0)
 	# weapon slots, bottom left
 	for i in slots.size():
 		var r := Rect2(16 + i * 92, vs0.y - 38 - 26, 86, 26)
@@ -310,7 +320,7 @@ func _draw_hud() -> void:
 	if dead_t >= 1.6:
 		_draw_dead(vs)
 		return
-	if pl.alive and bench.is_empty():   # at the workbench the mouse is a pointer
+	if pl.alive and bench.is_empty() and cards.is_empty():   # at the workbench or the shrine the mouse is a pointer
 		_draw_cross()
 
 
@@ -401,6 +411,78 @@ func _draw_bench(vs: Vector2) -> void:
 		for k in Bow.MAX_RANK:
 			c.draw_rect(Rect2(o.x + 166 + k * 13, y - 11, 9, 9), GOLD if k < int(r.rank) else Color(INK, 0.18))
 		_text(Vector2(o.x + 258, y), String(r.desc), 11, Color(INK, 0.45 if maxed else 0.75))
+
+
+## The buffs he holds, right of the health bar: each its glyph in its colour on a dark tile; and the shrine's
+## cell while he carries it, under the arrows.
+func _draw_buffs() -> void:
+	var c := canvas
+	for i in buffs.size():
+		var id: String = buffs[i]
+		var r := Rect2(252 + i * 27, 28, 23, 23)
+		c.draw_rect(r, Color(0, 0, 0, 0.5))
+		var col := Color(String(Buffs.LIST[id].color))
+		c.draw_rect(r, Color(col, 0.55), false, 1.0)
+		Glyphs.draw(c, id, r.get_center(), 8.0, col, 1.4, 0.6)
+	if carrying:
+		var p := Vector2(30, 146)
+		var k := 0.5 + 0.5 * sin(t * 3.0)
+		c.draw_rect(Rect2(p - Vector2(12, 5), Vector2(24, 10)), Color("#8a8c92"))
+		c.draw_rect(Rect2(p - Vector2(8, 4), Vector2(16, 8)), Color(HOLY, 0.4 + 0.6 * k))
+		_text(Vector2(50, 150), "STRANGE OBJECT", 10, Color(INK, 0.7))
+
+
+## The shrine's two cards, in the middle of the screen: while they cycle, a pale glyph flickering; landed,
+## the buff's glyph in its colour, its name and what it does, and its key. The one he picks glows; the
+## other fades. The mouse picks one too (card_at).
+func _draw_cards(vs: Vector2) -> void:
+	var c := canvas
+	var title := "CHOOSE HIS GIFT" if cards_choosing else "HE JUDGES YOU"
+	if cards.any(func(cd: Dictionary) -> bool: return cd.picked):
+		title = "IT IS GIVEN"
+	var tw := font_sub.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	var top := _card_rect(vs, 0).position.y
+	c.draw_string(font_sub, Vector2(vs.x * 0.5 - tw * 0.5, top - 18) + Vector2(0, 2), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0, 0, 0, 0.8))
+	c.draw_string(font_sub, Vector2(vs.x * 0.5 - tw * 0.5, top - 18), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, HOLY)
+	var hover := card_at(mouse) if cards_choosing else -1
+	var any_picked := cards.any(func(cd: Dictionary) -> bool: return cd.picked)
+	for i in cards.size():
+		var cd: Dictionary = cards[i]
+		var r := _card_rect(vs, i)
+		var id: String = cd.id
+		var settled: bool = cd.settled
+		var col := Color(String(Buffs.LIST[id].color)) if settled else Color("#cfefff")
+		var fade := 0.35 if any_picked and not cd.picked else 1.0
+		c.draw_rect(r, Color(0.03, 0.05, 0.06, 0.9 * fade))
+		var edge := col if settled else HOLY
+		if cd.picked or i == hover:
+			c.draw_rect(r.grow(3), Color(edge, 0.25))
+		c.draw_rect(r, Color(edge, (0.9 if settled else 0.4 + 0.3 * randf()) * fade), false, 2.0 if settled else 1.0)
+		var gc := r.position + Vector2(r.size.x * 0.5, 96)
+		var flick := 1.0 if settled else 0.55 + 0.45 * randf()
+		Glyphs.draw(c, id, gc, 52.0, Color(col, flick * fade), 3.0 if settled else 2.0, (1.6 if cd.picked else 1.0) * fade)
+		_text(Vector2(r.position.x + 16, r.position.y + 24), str(i + 1), 14, Color(INK, (0.8 if cards_choosing else 0.3) * fade), true)
+		if settled:
+			var nm := String(Buffs.LIST[id].name).to_upper()
+			_text(Vector2(gc.x, r.position.y + 186), nm, 16, Color(col, fade), true, HORIZONTAL_ALIGNMENT_CENTER, 3)
+			c.draw_multiline_string(font, Vector2(r.position.x + 14, r.position.y + 212), String(Buffs.LIST[id].desc),
+				HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, 12, 3, Color(INK, 0.8 * fade))
+	if cards_choosing:
+		_text(Vector2(vs.x * 0.5, _card_rect(vs, 0).end.y + 30), "CLICK OR 1 - %d   CHOOSE" % cards.size(), 14, GOLD, true, HORIZONTAL_ALIGNMENT_CENTER, 3)
+
+
+func _card_rect(vs: Vector2, i: int) -> Rect2:
+	var n := cards.size()
+	var w := n * CARD.x + (n - 1) * CARD_GAP
+	return Rect2(Vector2(vs.x * 0.5 - w * 0.5 + i * (CARD.x + CARD_GAP), vs.y * 0.42 - CARD.y * 0.5), CARD)
+
+
+## The card under a screen point while they're up, -1 if none.
+func card_at(p: Vector2) -> int:
+	for i in cards.size():
+		if _card_rect(canvas.size, i).has_point(p):
+			return i
+	return -1
 
 
 ## A weapon's level as a colour (user): white at level 1, green at 10, blue at 20, magenta at 30 (gold is

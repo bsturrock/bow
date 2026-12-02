@@ -16,6 +16,7 @@ const NEAR_GATE := 3.0          # no spawns this close to a gate
 const FOREST_GROUND := "#1b2a1e"
 const BLOCKED := ["#", "~", "=", ","]
 const SMITHY_DOOR := 101        # the smithy's locked door, a gate of its own (Quests opens it; paid gates are 1-8)
+const VINES_DOOR := 102         # the vines over the groundskeeper's shed door (the machete cuts them: Shrine)
 
 var layout: MapLayout
 var colliders: Array = []
@@ -28,7 +29,8 @@ var gates: Array = []           # the layout's gate + { collider, rect }
 var pieces: Array = []          # { kind, group, rect | at + r, y0, h, color }
 var homes := {}                 # area -> Vector2: a clear spot inside it
 var carve: Array = []           # rects cut out of the water (the jetty)
-var quest := {}                 # where the first quest's things are: { smithy: { door, rect, anvil, bench, bench_out, bench_front }, cart: { at, rect } }
+var quest := {}                 # where the quests' things are: { smithy: { door, rect, anvil, bench, bench_out, bench_front }, cart: { at, rect },
+                                # shrine: {...}, shed: {...}, bells: { sun | water | earth: {...} } } (Quests, Workbench, Shrine)
 var _late_lights: Array = []    # lights inside dressing (the smithy's), added after the lantern posts
 var _late_gates: Array = []     # doors in the dressing (the smithy's), after the layout's gates
 var rng := RandomNumberGenerator.new()
@@ -629,6 +631,14 @@ func _dressing() -> void:
 				_smithy(g, d)
 			"cart":
 				_cart(g, d)
+			"shrine":
+				_shrine(g, d)
+			"keeper_shed":
+				_keeper_shed(g, d)
+			"bell":
+				_bell(g, d)
+			"desk":
+				_desk(g, d)
 			"gibbet":
 				var p := Vector2(float(d.at[0]), float(d.at[1]))
 				circle(p.x + 2.8, p.y, 0.24, 5.6, "tree")
@@ -934,6 +944,280 @@ func _cart(g: String, d: Dictionary) -> void:
 	var cb := [lo.x, lo.y, hi.x, hi.y]
 	box(cb, 1.0, "prop", { "surface": "wood" })
 	quest.cart = { "at": c, "rect": cb }
+
+
+## The old shrine (user, 2026-12-02; spec 2026-12-02-shrine-buffs-design): open-air, in a clearing at the
+## orchard's west edge, its back to the river and its face to the east, where the camera sees it. A flagstone
+## floor, a stepped plinth, the altar block with the machine in its face, candles all round, offerings, two
+## candle posts, and a stone lectern with the monk's journal open on it. What moves (the wheel, the gears,
+## the cell, the lit symbols, the flames) Shrine builds; the plates the symbols light on are here.
+func _shrine(g: String, d: Dictionary) -> void:
+	var c := Vector2(float(d.at[0]), float(d.at[1]))
+	# east-facing (u: out of the face, v: along it, +v the viewer's left)
+	var rr := func(u0: float, v0: float, u1: float, v1: float) -> Array: return [c.x + u0, c.y + v0, c.x + u1, c.y + v1]
+	var at := func(u: float, y: float, v: float) -> Vector3: return Vector3(c.x + u, y, c.y + v)
+	var stone := "#7a766c"
+	var dark := "#5e5a52"
+	var floor_r: Array = rr.call(-2.3, -3.0, 2.9, 3.0)
+	_clear_tufts(floor_r)
+	_floor(g, floor_r, { "floor": "#77736a", "floor_seam": "#55514a", "floor_kind": "flags" })
+	# the plinth, two steps, and the altar block on it with its capstone
+	var p1: Array = rr.call(-1.25, -1.6, 0.95, 1.6)
+	box(p1, 2.6, "stone")
+	piece("plinth", g, p1, 0.22, dark)
+	piece("plinth", g, rr.call(-1.15, -1.4, 0.6, 1.4), 0.22, stone, 0.22)
+	piece("altar", g, rr.call(-1.05, -1.15, 0.3, 1.15), 1.86, "#8a857a", 0.44)
+	piece("altar", g, rr.call(-1.08, -1.18, 0.33, 1.18), 0.12, dark, 0.44)
+	piece("altar", g, rr.call(-1.15, -1.28, 0.42, 1.28), 0.2, dark, 2.3)
+	# a finial on the capstone: a stone drum and a ring of bronze
+	round_piece("finial", g, c.x - 0.35, c.y, 0.22, 0.3, dark)
+	pieces[-1].y0 = 2.5
+	round_piece("finial", g, c.x - 0.35, c.y, 0.12, 0.22, "#6a5430")
+	pieces[-1].y0 = 2.8
+	# the three plates the symbols light on, over the wheel (left to right as he faces it)
+	var plates: Array = []
+	for v: float in [0.62, 0.0, -0.62]:
+		obox(g, at.call(0.312, 2.1, v), Vector3(0.03, 0.32, 0.36), Vector3.ZERO, "#2c2a26")
+		plates.append(at.call(0.327, 2.1, v))
+	# candles: on the capstone, both steps, the floor and the posts [u, y, v, r, h]; Shrine lights them
+	var candles: Array = []
+	var wax := ["#e6dcc2", "#d8cba8", "#efe6cf"]
+	var spots := [[0.2, 2.5, -1.05, 0.05, 0.28], [0.2, 2.5, 1.05, 0.05, 0.22], [-0.25, 2.5, -0.85, 0.045, 0.18],
+		[-0.25, 2.5, 0.85, 0.045, 0.3], [0.48, 0.44, -1.25, 0.045, 0.2], [0.48, 0.44, 1.22, 0.05, 0.26],
+		[0.47, 0.44, -0.95, 0.04, 0.14], [0.8, 0.22, -1.45, 0.05, 0.3], [0.8, 0.22, -1.2, 0.04, 0.18],
+		[0.8, 0.22, 1.42, 0.05, 0.22], [0.78, 0.22, 1.15, 0.04, 0.32], [1.2, 0.02, -2.0, 0.06, 0.36],
+		[1.38, 0.02, -1.78, 0.05, 0.22], [1.05, 0.02, -2.25, 0.045, 0.16], [1.25, 0.02, 2.0, 0.06, 0.28],
+		[1.42, 0.02, 1.8, 0.045, 0.4], [1.08, 0.02, 2.24, 0.05, 0.2], [1.55, 1.1, -2.1, 0.09, 0.22], [1.55, 1.1, 2.1, 0.09, 0.2]]
+	for k in spots.size():
+		var s: Array = spots[k]
+		round_piece("candle", g, c.x + float(s[0]), c.y + float(s[2]), float(s[3]), float(s[4]), wax[k % wax.size()])
+		pieces[-1].y0 = float(s[1])
+		candles.append([at.call(float(s[0]), float(s[1]) + float(s[4]), float(s[2])), float(s[3])])
+	# two candle posts at the plinth's front corners
+	for v: float in [-2.1, 2.1]:
+		var post: Array = rr.call(1.38, v - 0.17, 1.72, v + 0.17)
+		box(post, 1.1, "stone")
+		piece("plinth", g, post, 1.0, dark)
+		piece("plinth", g, rr.call(1.33, v - 0.22, 1.77, v + 0.22), 0.1, stone, 1.0)
+	# offerings: bread, apples, a chalice, a bowl of coins, a cloth over the step, flowers in a jar
+	obox(g, at.call(0.78, 0.27, -0.55), Vector3(0.16, 0.1, 0.28), Vector3(0, 0.3, 0), "#a8743a")
+	for a: Array in [[0.75, 0.35, "#a8322a"], [0.84, 0.47, "#b8402a"], [0.72, 0.53, "#6a8a2a"], [0.86, -0.85, "#a8322a"]]:
+		obox(g, at.call(float(a[0]), 0.265, float(a[1])), Vector3(0.09, 0.09, 0.09), Vector3(0.3, float(a[1]) * 3.0, 0.2), String(a[2]))
+	var gold := "#b8963a"
+	round_piece("chalice", g, c.x + 0.47, c.y + 0.25, 0.06, 0.02, gold)
+	pieces[-1].y0 = 0.44
+	round_piece("chalice", g, c.x + 0.47, c.y + 0.25, 0.018, 0.12, gold)
+	pieces[-1].y0 = 0.46
+	round_piece("chalice", g, c.x + 0.47, c.y + 0.25, 0.07, 0.08, gold)
+	pieces[-1].y0 = 0.58
+	round_piece("bowl", g, c.x + 0.47, c.y - 0.35, 0.12, 0.06, "#6a5038")
+	pieces[-1].y0 = 0.44
+	for k in 4:
+		obox(g, at.call(0.44 + 0.03 * (k % 2), 0.505, -0.38 + 0.04 * k), Vector3(0.05, 0.012, 0.05), Vector3(0, k, 0), "#c9a640")
+	obox(g, at.call(0.52, 0.447, 0.0), Vector3(0.16, 0.012, 0.5), Vector3.ZERO, "#c8bca0")
+	obox(g, at.call(0.606, 0.36, 0.0), Vector3(0.012, 0.17, 0.5), Vector3.ZERO, "#b8ac90")
+	round_piece("jar", g, c.x + 1.25, c.y + 1.25, 0.08, 0.2, "#5a6a72")
+	for f: Array in [[0.0, 0.0, "#e8e0c8"], [0.05, 0.4, "#e0c050"], [-0.05, -0.4, "#a070c0"]]:
+		var tip: Vector3 = at.call(1.25 + float(f[0]) * 2.0, 0.44, 1.25 + float(f[1]) * 0.2)
+		var root: Vector3 = at.call(1.25, 0.2, 1.25)
+		obox(g, (root + tip) / 2.0, Vector3(0.015, 0.26, 0.015), Vector3(float(f[1]), 0, float(f[0]) * 4.0), "#3a5a2a")
+		obox(g, tip, Vector3(0.07, 0.05, 0.07), Vector3(0, float(f[1]), 0), String(f[2]))
+	# the lectern and the journal, open on it, tilted toward the camera
+	var lp := Vector2(c.x + 2.2, c.y + 2.75)
+	circle(lp.x, lp.y, 0.3, 1.0, "stone")
+	round_piece("lectern", g, lp.x, lp.y, 0.3, 0.08, dark)
+	round_piece("lectern", g, lp.x, lp.y, 0.13, 0.9, stone)
+	var tilt := Vector3(-0.38, -0.6, 0.0)
+	obox(g, Vector3(lp.x, 0.98, lp.y), Vector3(0.52, 0.05, 0.4), tilt, dark)
+	var tb := Basis.from_euler(tilt)
+	obox(g, Vector3(lp.x, 1.02, lp.y) + tb * Vector3(0, 0, 0), Vector3(0.46, 0.02, 0.32), tilt, "#4a2a1c")
+	for s: float in [-1.0, 1.0]:
+		obox(g, Vector3(lp.x, 1.04, lp.y) + tb * Vector3(s * 0.11, 0.0, 0.0), Vector3(0.2, 0.015, 0.28), tilt + Vector3(0, 0, -s * 0.06), "#e8dfc6")
+	obox(g, Vector3(lp.x, 1.05, lp.y) + tb * Vector3(0.02, 0, 0.1), Vector3(0.012, 0.004, 0.2), tilt, "#7a2a22")   # a ribbon
+	_journal("journal_shrine", lp, [lp.x - 0.3, lp.y - 0.3, lp.x + 0.3, lp.y + 0.3])
+	quest.shrine = { "at": c, "rect": p1, "front": Vector2(c.x + 1.55, c.y), "dial": at.call(0.3, 1.32, 0.0),
+		"plates": plates, "candles": candles, "light": at.call(1.0, 1.4, 0.0) }
+
+
+## The groundskeeper's shed (the shrine's quest): timber, closed, overgrown, in the graveyard's corner by the
+## chapel. Its doorway is choked with vines: a gate of its own, locked (Shrine cuts it open with the machete).
+## Inside: tools on the wall, firewood stacked, and a bench with the shrine's power cell on it (Shrine
+## builds the cell: it pulses). A window in the east wall the cell's light shows through. (Why the monks hid it
+## is in the chapel: the journal on the vestry's desk.)
+func _keeper_shed(g: String, d: Dictionary) -> void:
+	var id := "keeper"
+	var r := _floats(d.rect)
+	var o := Vector2(r[0], r[1])
+	var w: float = r[2] - r[0]
+	var dd: float = r[3] - r[1]
+	var wh := 2.8
+	var look := { "wall": "#6a5842", "seam": "#54452f", "trim": "#3a2a1c", "floor": "#4a4034", "floor_seam": "#3a3228",
+		"floor_kind": "planks" }
+	var dw := 1.6
+	var walls := {
+		"n": { "from": [0, 0], "to": [w, 0], "gaps": [], "kind": "outer" },
+		"e": { "from": [w, 0], "to": [w, dd], "gaps": [], "kind": "outer", "windows": [[dd / 2.0, 0.8, 1.2, 1.9]] },
+		"s": { "from": [0, dd], "to": [w, dd], "gaps": [[w / 2.0 - dw / 2.0, w / 2.0 + dw / 2.0]], "kind": "outer" },
+		"w": { "from": [0, 0], "to": [0, dd], "gaps": [], "kind": "outer" },
+	}
+	var foot := [r[0], r[2], r[1], r[3]]
+	occluders[id] = { "kind": "building", "name": String(d.get("name", "Shed")), "h": wh, "areas": [foot], "rooms": [foot] }
+	roofs[id] = { "kind": "building", "h": wh, "rects": [foot] }
+	piece("roof", id, r, 1.3, "#45503a", wh, { "ridge": "x", "ov": 0.35, "shingle": "#36422c", "gable": look.wall })   # moss on it
+	for corner: Vector2 in [Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[0], r[3]), Vector2(r[2], r[3])]:
+		piece("post", id, [corner.x - 0.18, corner.y - 0.18, corner.x + 0.18, corner.y + 0.18], wh + 0.05, look.trim, 0.0,
+			{ "line": [3.0, corner.x, corner.y] })
+	_clear_tufts([r[0] - 0.4, r[1] - 0.4, r[2] + 0.4, r[3] + 0.6])
+	_floor(id, r, look)
+	for k: String in walls:
+		_wall(id, o, walls[k], wh, look)
+	# the doorway's vines: a locked gate (no cost), cut open by the machete
+	var at := Vector2(r[0] + w / 2.0, r[3])
+	var gr := [at.x - dw / 2.0, at.y - 0.2, at.x + dw / 2.0, at.y + 0.2]
+	_late_gates.append({ "id": VINES_DOOR, "between": [g, g], "name": "Vines", "style": "vines", "cost": 0, "lock": id,
+		"at": at, "axis": "x", "width": dw, "building": id, "rect": gr,
+		"collider": { "type": "box", "min": [gr[0], gr[1]], "max": [gr[2], gr[3]], "h": wh, "kind": "building", "surface": "wood" } })
+	# vines over the south and east walls, hanging from the eaves, and over the doorway's lintel
+	var greens := ["#2f5a24", "#3d6a2a", "#264a1e", "#4a7a30"]
+	var faces := [[Vector3(0, 0, 1), Vector3(1, 0, 0), r[3] + WALL_T / 2.0 + 0.02, r[0], r[2], { "occ": id, "line": [2.0, r[3]] }],
+		[Vector3(1, 0, 0), Vector3(0, 0, 1), r[2] + WALL_T / 2.0 + 0.02, r[1], r[3], { "occ": id, "line": [1.0, r[2]] }]]
+	for f: Array in faces:
+		var n: Vector3 = f[0]
+		var along: Vector3 = f[1]
+		var e: float = f[2]
+		var s := float(f[3]) + 0.3
+		while s < float(f[4]) - 0.2:
+			var p := along * s + n * e + Vector3(0, wh - 0.05, 0)
+			_vine(id, p, rng.randf_range(0.6, 2.4) if absf(s - at.x) > dw / 2.0 or n.x > 0.5 else rng.randf_range(0.3, 0.55),
+				along, n, greens, f[5])
+			s += rng.randf_range(0.28, 0.5)
+	# inside: firewood along the back wall, ends out; tools on the east wall; a bench on the west
+	var timber := ["#6a4e32", "#5a4028", "#7a5a3a", "#4e3a26"]
+	for row in 4:
+		for k in 12:
+			var lx: float = r[0] + 0.9 + k * 0.19 + (0.09 if row % 2 == 1 else 0.0)
+			obox(id, Vector3(lx, 0.09 + row * 0.165, r[1] + 0.5), Vector3(0.16, 0.16, 0.58), Vector3(0, 0, 0.785),
+				timber[(k + row) % timber.size()])
+	var ex: float = r[2] - WALL_T / 2.0 - 0.06
+	var iron := "#45464c"
+	for t: Array in [[r[1] + 0.9, "rake"], [r[1] + 1.5, "spade"], [r[1] + 2.1, "fork"], [r[1] + 3.9, "scythe"]]:
+		var tz: float = t[0]
+		var lean := Vector3(0, 0, 0.18)   # the top against the wall
+		obox(id, Vector3(ex - 0.2, 0.8, tz), Vector3(0.05, 1.6, 0.05), lean, "#7a5a3a")
+		match String(t[1]):
+			"rake":
+				obox(id, Vector3(ex - 0.06, 1.58, tz), Vector3(0.05, 0.05, 0.5), lean, iron)
+				for k in 5:
+					obox(id, Vector3(ex - 0.08, 1.52, tz - 0.2 + k * 0.1), Vector3(0.02, 0.1, 0.02), lean, iron)
+			"spade":
+				obox(id, Vector3(ex - 0.33, 0.12, tz), Vector3(0.03, 0.3, 0.22), lean, iron)
+			"fork":
+				for k in 3:
+					obox(id, Vector3(ex - 0.33, 0.12, tz - 0.07 + k * 0.07), Vector3(0.02, 0.3, 0.02), lean, iron)
+			"scythe":
+				obox(id, Vector3(ex - 0.06, 1.55, tz - 0.3), Vector3(0.02, 0.06, 0.62), lean + Vector3(0.25, 0, 0), "#8a8c92")
+	var bench := [r[0] + 0.2, r[1] + 1.2, r[0] + 0.95, r[1] + 4.4]
+	box(bench, 0.85, "prop", { "surface": "wood" })
+	piece("bench", id, bench, 0.85, "#6b5236")
+	obox(id, Vector3(bench[0] + 0.4, 0.9, bench[1] + 0.6), Vector3(0.3, 0.1, 0.4), Vector3(0, 0.3, 0), "#7a6a52")   # a seed tray
+	obox(id, Vector3(bench[0] + 0.35, 0.97, bench[1] + 0.45), Vector3(0.16, 0.24, 0.16), Vector3(0, 0.3, 0), "#2e2f33")   # an old lantern
+	for k in 2:
+		round_piece("sack", id, r[0] + 0.5 + k * 0.55, r[3] - 0.6, 0.26, 0.55 - k * 0.1, "#8a7a5a")
+	quest.shed = { "rect": r, "door": VINES_DOOR, "vines": gr, "bench": bench, "cell": Vector3(r[0] + 0.55, 0.85, r[1] + 3.6) }
+
+
+## A monk's writing desk against a wall (the chapel's vestry): his journal open on it (`line`: what E there
+## plays, Dialogue), an inkwell and quill, a candle stub, a stool.
+func _desk(g: String, d: Dictionary) -> void:
+	var r := _floats(d.rect)
+	box(r, 0.8, "prop", { "surface": "wood" })
+	piece("desk", g, r, 0.78, "#5a4030")
+	var c := Vector2((r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0)
+	obox(g, Vector3(c.x - 0.1, 0.795, c.y + 0.05), Vector3(0.44, 0.03, 0.32), Vector3(0, 0.15, 0), "#3a2418")   # the open book's cover
+	for s: float in [-1.0, 1.0]:
+		obox(g, Vector3(c.x - 0.1 + s * 0.1, 0.815, c.y + 0.05 + s * 0.015), Vector3(0.19, 0.012, 0.28), Vector3(0, 0.15, -s * 0.05), "#e8dfc6")
+	round_piece("inkwell", g, c.x + 0.42, c.y - 0.12, 0.04, 0.06, "#1c1e24")
+	pieces[-1].y0 = 0.78
+	obox(g, Vector3(c.x + 0.36, 0.86, c.y - 0.08), Vector3(0.02, 0.2, 0.02), Vector3(0.3, 0, -0.5), "#e8e0d0")   # a quill in it
+	round_piece("candle", g, c.x + 0.55, c.y + 0.1, 0.05, 0.08, "#d8cba8")
+	pieces[-1].y0 = 0.78
+	round_piece("stool", g, c.x - 0.1, r[3] + 0.5, 0.2, 0.45, "#6b5236")
+	_journal(String(d.line), c, r)
+
+
+## A journal E plays a line from (Dialogue `line`), up against `rect`.
+func _journal(line: String, at: Vector2, rect: Array) -> void:
+	if not quest.has("journals"):
+		quest.journals = []
+	quest.journals.append({ "line": line, "at": at, "rect": rect })
+
+
+## A vine hanging from `p0` down `down` m over a wall (in its plane: `along` and up; `n` out of it), wandering
+## a little, leaves along it. `ln` ties it to its wall (it drops with it).
+func _vine(group: String, p0: Vector3, down: float, along: Vector3, n: Vector3, greens: Array, ln: Dictionary) -> void:
+	var p := p0
+	var left := down
+	while left > 0.05:
+		var l := minf(0.28, left)
+		var q := p + Vector3(0, -l, 0) + along * rng.randf_range(-0.09, 0.09)
+		var y := (p - q).normalized()
+		obox(group, (p + q) / 2.0, Vector3(0.045, p.distance_to(q) + 0.02, 0.03), Basis(y.cross(n).normalized(), y, n).get_euler(),
+			"#2a3a1c", ln)
+		for k in 2:
+			var lp := p.lerp(q, rng.randf()) + along * rng.randf_range(-0.07, 0.07) + n * 0.02
+			obox(group, lp, Vector3(rng.randf_range(0.1, 0.17), rng.randf_range(0.07, 0.11), 0.025),
+				Basis(along, Vector3.UP, n).rotated(n, rng.randf_range(-1.2, 1.2)).get_euler(), greens[rng.randi() % greens.size()], ln)
+		p = q
+		left -= l
+
+
+## A bell the shrine listens for, its symbol carved under it (spec 2026-12-02-shrine-buffs-design): the
+## church's (`style` "rope": high in the tower, rung by its rope; the symbol in a slab in the floor under it),
+## or one hung in a timber frame over a stone plinth with the symbol on its top. The bell and the rope move,
+## so Shrine builds them. `base`: what it stands on (the jetty's boards).
+func _bell(g: String, d: Dictionary) -> void:
+	var p := Vector2(float(d.at[0]), float(d.at[1]))
+	var sym: String = d.symbol
+	var y0 := float(d.get("base", 0.0))
+	var groove := "#2a2824"
+	var b := { "symbol": sym, "style": String(d.style), "area": g, "at": p }
+	_clear_tufts([p.x - 1.3, p.y - 0.9, p.x + 1.3, p.y + 0.9])
+	if d.style == "rope":
+		round_piece("slab", g, p.x, p.y, 0.8, 0.05, "#6a665e")
+		_carve(g, sym, Vector3(p.x, 0.05, p.y), 0.6, 0.07, groove)
+		b.rope = Vector3(p.x, 0, p.y)
+		b.ring = Vector3(p.x, 9.0, p.y)   # where it's heard from: up in the belfry
+		b.use = [p.x - 0.1, p.y - 0.1, p.x + 0.1, p.y + 0.1]
+	else:
+		var pl := [p.x - 0.5, p.y - 0.5, p.x + 0.5, p.y + 0.5]
+		box(pl, y0 + 0.4, "stone")
+		piece("plinth", g, pl, 0.4, "#77736a", y0)
+		_carve(g, sym, Vector3(p.x, y0 + 0.4, p.y), 0.36, 0.05, groove)
+		var timber := "#3a2a1c"
+		for s: float in [-0.85, 0.85]:
+			circle(p.x + s, p.y, 0.1, 2.8, "prop", { "surface": "wood" })
+			piece("post", g, [p.x + s - 0.08, p.y - 0.08, p.x + s + 0.08, p.y + 0.08], 2.8, timber, y0)
+			obox(g, Vector3(p.x + s * 0.62, y0 + 2.45, p.y), Vector3(0.5, 0.07, 0.07), Vector3(0, 0, -s * 0.7), timber)   # braces
+		piece("beam", g, [p.x - 1.05, p.y - 0.09, p.x + 1.05, p.y + 0.09], 0.18, timber, y0 + 2.7)
+		b.hang = Vector3(p.x, y0 + 2.7, p.y)   # the bell hangs from here
+		b.ring = Vector3(p.x, y0 + 2.1, p.y)
+		b.use = pl
+	if not quest.has("bells"):
+		quest.bells = {}
+	quest.bells[sym] = b
+
+
+## Carve glyph `sym` (Glyphs) into a level top at `c`, `half` m to its edge: grooves a hair proud of it.
+func _carve(group: String, sym: String, c: Vector3, half: float, width: float, color: String) -> void:
+	for s: Dictionary in Glyphs.strokes(sym, c, Vector3.RIGHT, Vector3.FORWARD, Vector3.UP, half, width, 0.012):
+		obox(group, s.at, s.size, s.rot, color)
+
+
+## No grass through what's laid over the ground here.
+func _clear_tufts(r: Array) -> void:
+	pieces = pieces.filter(func(p: Dictionary) -> bool:
+		return not (p.kind == "tuft" and float(p.at[0]) > float(r[0]) and float(p.at[0]) < float(r[2])
+			and float(p.at[1]) > float(r[1]) and float(p.at[1]) < float(r[3])))
 
 
 ## Trees along the forest's edge: the eye reads a wood, arrows hit trunks.

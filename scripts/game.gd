@@ -69,6 +69,9 @@ var builder: MapBuilder
 var gates: Gates
 var quests: Quests              # the smithy quest: its locked doors, the cart with the key
 var workbench: Workbench        # in the smithy: where the bow's upgraded
+var shrine: Shrine              # the orchard's shrine and its quest: the hunter's buffs
+var _kills := 0                 # kills counted so far (Blood Tithe heals on new ones)
+var _wrath_t := 0.0             # Heaven's Wrath: s until it can strike again
 var _upgrade_sound: AudioStreamPlayer3D   # the last upgrade's strikes (cut short by the next one)
 var reached := { "S": true }    # areas the hunter has opened up
 
@@ -100,6 +103,7 @@ func _ready() -> void:
 	sfx = Sfx.new()
 	sfx.space_at = slice.space_at
 	add_child(sfx)
+	Tones.fill(sfx)   # stand-ins for the sounds still waiting on names
 	music = Music.new()
 	add_child(music)
 	voices = Voices.new()
@@ -144,6 +148,8 @@ func _ready() -> void:
 		quests = Quests.new().setup(builder.quest, gates, dialogue, sfx)
 		add_child(quests)
 		workbench = Workbench.new().setup(builder.quest)
+		shrine = Shrine.new().setup(builder.quest, gates, dialogue, sfx)
+		add_child(shrine)
 	horde.setup(slice.grid, slice.world.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
 	if gates:
 		gates.nav = horde.nav
@@ -165,6 +171,9 @@ func _ready() -> void:
 	add_child(effects)
 	combat.effects = effects
 	arrows.on_land = bombs.arm
+	if shrine:
+		shrine.look = ShrineLook.new().setup(builder.quest, shrine.order, fx, effects, sfx)
+		add_child(shrine.look)
 	player = Player.new()
 	effects.bow = player.bow
 	effects.bow_tip = func() -> Vector3:
@@ -224,6 +233,9 @@ func _ready() -> void:
 	i = args.find("--smithy")
 	if i >= 0:
 		_smithy_demo(args[i + 1] if i + 1 < args.size() else "res://compare/smithy")
+	i = args.find("--shrine")
+	if i >= 0:
+		_shrine_demo(args[i + 1] if i + 1 < args.size() else "res://compare/shrine")
 	i = args.find("--tour")
 	if i >= 0:
 		_tour(args[i + 1] if i + 1 < args.size() else "res://compare/tour")
@@ -266,6 +278,15 @@ func _press_e() -> void:
 	if not q.is_empty():
 		(q.use as Callable).call()
 		return
+	q = shrine.near(player.pos, player.buffs) if shrine else {}
+	if not q.is_empty():
+		if q.has("cost"):
+			if combat.points < int(q.cost):
+				hud.popup("NOT ENOUGH POINTS", false, Color("#c96a4a"))
+				return
+			combat.points -= int(q.cost)
+		(q.use as Callable).call()
+		return
 	if workbench and workbench.near(player.pos):
 		workbench.open = true
 		return
@@ -293,8 +314,12 @@ func _gate_opened(g: Dictionary) -> void:
 			arrows.consume(rec.node)
 			if rec.recoverable:
 				player.ammo = mini(player.ammo + 1, int(player.bow.quiver))
-	fx.burst(mid, 70, { "colors": "dirt", "speed": 6.0, "up": 3.0, "size": [0.1, 0.3], "life": [0.6, 1.4], "grav": 8.0, "drag": 2.0, "spread": 1.4 })
-	cam.shake = minf(MAX_SHAKE, cam.shake + 0.5)
+	if g.style == "vines":   # cut through: leaves everywhere, no thud
+		fx.burst(mid + Vector3(0, 0.6, 0), 120, { "colors": "leaf", "speed": 4.0, "up": 2.0, "size": [0.06, 0.16], "life": [0.8, 1.8],
+			"grav": 4.0, "drag": 2.5, "spread": 1.2 })
+	else:
+		fx.burst(mid, 70, { "colors": "dirt", "speed": 6.0, "up": 3.0, "size": [0.1, 0.3], "life": [0.6, 1.4], "grav": 8.0, "drag": 2.0, "spread": 1.4 })
+		cam.shake = minf(MAX_SHAKE, cam.shake + 0.5)
 	if locked:
 		return
 	var fresh := ""
@@ -309,6 +334,11 @@ func _unhandled_input(e: InputEvent) -> void:
 	if scripted:
 		return  # demos run on their own; keys typed elsewhere while the window has focus don't count
 	if e is InputEventMouseButton and e.pressed:
+		if shrine and shrine.use_t >= 0.0:
+			# before the shrine: a click on a card chooses it, and nothing else
+			if e.button_index == MOUSE_BUTTON_LEFT:
+				shrine.choose(hud.card_at(e.position))
+			return
 		if workbench and workbench.open:
 			# the workbench's panel: a click on a stat buys it (the bow doesn't fire)
 			var i := hud.bench_row_at(e.position) if e.button_index == MOUSE_BUTTON_LEFT else -1
@@ -321,6 +351,13 @@ func _unhandled_input(e: InputEvent) -> void:
 			wheel_t = 0.18
 			player.select((player.slot + 1) % player.slots.size())
 	elif e is InputEventKey and e.pressed and not e.echo:
+		if shrine and shrine.use_t >= 0.0:
+			var c: int = [KEY_1, KEY_2].find(e.keycode)
+			if c >= 0:
+				shrine.choose(c)
+				return
+			if e.keycode in [KEY_E, KEY_Q, KEY_N]:
+				return   # held before it: no switching weapons, no calling a wave
 		if workbench and workbench.open:
 			# the workbench's panel: 1-5 buy, E or Esc close (the rest of the keys as ever)
 			var k: int = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5].find(e.keycode)
@@ -363,9 +400,21 @@ func spawn_zombie(variant: String, at: Vector3, base_hp: float, rising := true) 
 
 ## A zombie's blow lands: knocked back, shake, red flash; at 0 hp he goes down.
 func hurt_player(dmg: float, src: Zombie) -> void:
-	if not player.alive:
+	if not player.alive or player.downed > 0.0 or player.god:
 		return
 	var died := player.hurt(dmg, src.pos)
+	if player.downed > 0.0:
+		# Second Rising: down, not dead; he gets up with the dead thrown back (_risen)
+		slow_t = maxf(slow_t, 0.5)
+		hud.flash()
+		cam.shake = minf(MAX_SHAKE, cam.shake + 0.6)
+		fx.flash(player.pos + Vector3(0, 1, 0), Color("#f2e6c0"), 6.0, 0.8, 8.0)
+		if shrine:
+			shrine.cancel()
+		player.locked = false
+		return
+	if not died and player.buffs.has("wrath") and _wrath_t <= 0.0:
+		_wrath()
 	var away := Vector3(player.pos.x - src.pos.x, 0, player.pos.z - src.pos.z).normalized()
 	gore.burst(player.pos + Vector3(0, 1.3, 0), away, 22, 4.0, "player")
 	cam.shake = minf(MAX_SHAKE, cam.shake + 0.45)
@@ -377,6 +426,52 @@ func hurt_player(dmg: float, src: Zombie) -> void:
 		var rounds := horde.round - (1 if horde.state == "active" else 0)
 		hud.dead_stats = "survived %d wave%s · %d kills · %d headshots · %d points earned" % [
 			rounds, "" if rounds == 1 else "s", s.kills, s.heads, s.earned]
+		if shrine:
+			shrine.cancel()
+		player.locked = false
+
+
+## Heaven's Wrath: struck, lightning leaps from him to every one of the dead within reach, throwing them back
+## and locking them up.
+func _wrath() -> void:
+	_wrath_t = Buffs.WRATH_EVERY
+	_throw_back(Buffs.WRATH_R, Buffs.WRATH_STUN, 1.3, true)
+	fx.burst(player.pos + Vector3(0, 1.1, 0), 50, { "speed": 7.0, "up": 2.0, "colors": "zap", "size": [0.04, 0.1], "life": [0.2, 0.5], "drag": 2.0 })
+	fx.flash(player.pos + Vector3(0, 1.0, 0), Color("#7fc4ff"), 5.0, 0.4, 8.0)
+	sfx.play("zap", player.pos, 4.0)
+	cam.shake = minf(MAX_SHAKE, cam.shake + 0.25)
+
+
+## Every living zombie within `r` of him: shoved away (`power`, as Zombie.hurt takes it), stunned `stun` s,
+## and a bolt to each when `bolts`.
+func _throw_back(r: float, stun: float, power: float, bolts: bool) -> void:
+	for item: Variant in zombies:
+		var z: Zombie = item as Zombie if is_instance_valid(item) else null
+		if z == null or not z.alive or z.rise > 0.0:
+			continue
+		var d := Vector3(z.pos.x - player.pos.x, 0, z.pos.z - player.pos.z)
+		if d.length() > r:
+			continue
+		var away := d.normalized() if d.length() > 0.05 else Vector3(sin(player.facing), 0, cos(player.facing))
+		z.hurt(away, power * (1.2 - 0.5 * d.length() / r))
+		effects.stun(z, stun)
+		if bolts:
+			var torso := z.mesh_of("torso")
+			effects.bolt(player.pos + Vector3(0, 1.1, 0), torso.global_position if torso else z.pos + Vector3(0, 1, 0), 0.28)
+
+
+## Second Rising: up again, and the dead round him thrown back.
+func _risen() -> void:
+	_throw_back(Buffs.RISE_R, Buffs.WRATH_STUN, 1.6, false)
+	sfx.play("second_rising", player.pos)
+	hud.popup("SECOND RISING", false, Color(String(Buffs.LIST.rising.color)))
+	cam.shake = minf(MAX_SHAKE, cam.shake + 0.6)
+	fx.flash(player.pos + Vector3(0, 1.0, 0), Color("#f2e6c0"), 8.0, 0.7, 10.0)
+	var cols := fx.palette("holy")
+	for k in 40:
+		var a := TAU * k / 40.0
+		fx.spawn(player.pos + Vector3(cos(a), 0.5, sin(a)) * 0.6, Vector3(cos(a) * 9.0, 0.6, sin(a) * 9.0), 0.12, 0.5,
+			cols[k % cols.size()], 0.0, 2.0)
 
 
 func _input_state() -> Dictionary:
@@ -387,7 +482,7 @@ func _input_state() -> Dictionary:
 		script_input.erase("fire_pressed")
 		return d
 	# a click on the debug panel is the panel's; with the workbench open, the mouse is the bench's
-	var on_panel := debug.has_point(get_viewport().get_mouse_position()) or (workbench != null and workbench.open)
+	var on_panel := debug.has_point(get_viewport().get_mouse_position()) or (workbench != null and workbench.open) or (shrine != null and shrine.use_t >= 0.0)
 	var k := Vector2(
 		float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
 		float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
@@ -425,9 +520,10 @@ func _process(delta: float) -> void:
 	if scripted:
 		# a point up off the ground is aimed at directly; a ground point at the aim plane above it
 		mouse = cam.unproject_position(script_target) if script_target.y > 0.01 else _over(script_target)
-	if not (workbench and workbench.open):
-		aim_point = _aim(mouse)   # at the bench he stays facing as he was while the mouse picks
-	var want_cursor := debug.visible or (workbench != null and workbench.open)
+	var at_shrine := shrine != null and shrine.use_t >= 0.0
+	if not (workbench and workbench.open) and not at_shrine:
+		aim_point = _aim(mouse)   # at the bench (or the shrine) he stays facing as he was while the mouse picks
+	var want_cursor := debug.visible or (workbench != null and workbench.open) or at_shrine
 	var mode := Input.MOUSE_MODE_VISIBLE if want_cursor else Input.MOUSE_MODE_HIDDEN
 	if Input.mouse_mode != mode and not scripted:
 		Input.mouse_mode = mode
@@ -435,6 +531,10 @@ func _process(delta: float) -> void:
 	var input := _input_state()
 	fire_pressed = false
 	var shot := player.update(dt, input, slice.grid)
+	if player.events.has("risen"):
+		_risen()
+	_wrath_t = maxf(0.0, _wrath_t - dt)
+	_tithe()
 	# the swish peaks ~0.35 s into the swing sound, about when the blade lands (0.3 s in)
 	if player.swing_t >= 0.0 and not _swinging:
 		sfx.play("machete_swing", player.pos)
@@ -442,6 +542,8 @@ func _process(delta: float) -> void:
 	if shot.has("strike"):
 		if combat.melee_strike(player, zombies, slice.grid) > 0:
 			cam.shake = minf(MAX_SHAKE, cam.shake + 0.28)
+		if shrine and shrine.strike(player.pos, player.facing):
+			cam.shake = minf(MAX_SHAKE, cam.shake + 0.15)
 	elif not shot.is_empty():
 		var origin := rig.bow_tip()
 		var dir := Player.lead(origin, aim_point, player.facing, shot.speed, shot.range)
@@ -454,6 +556,8 @@ func _process(delta: float) -> void:
 	hud.subtitle = dialogue.sub
 	hud.subtitle_who = dialogue.who
 	t1 = _lap("zombies", t1)
+	if shrine:
+		_shrine_events()
 	rig.pose(dt, player)
 	sfx.arrow_events(arrows.update(dt, slice.grid))
 	sfx.listen(player.pos)
@@ -483,6 +587,10 @@ func _process(delta: float) -> void:
 	t1 = _lap("walls", t1)
 	hud.points = combat.points
 	hud.wave = horde.round
+	hud.buffs = player.buffs
+	hud.carrying = shrine != null and shrine.has_cell
+	hud.cards = shrine.cards() if shrine and shrine.use_t >= 0.0 else []
+	hud.cards_choosing = shrine != null and shrine.choosing()
 	var through := 1.0 - float(horde.left()) / maxf(1.0, float(Horde.wave_count(horde.round)))
 	hud.dial = Daylight.wheel(horde.round, horde.state == "active", through)
 	hud.sky_t = daylight.t
@@ -500,7 +608,8 @@ func _process(delta: float) -> void:
 	hud.melee_hot = player.alive and player.weapon != "bow" and not Melee.targets(player.pos, player.facing, zombies, null, player.melee).is_empty()
 	if gates:
 		var q := quests.near(player.pos) if quests and player.alive else {}
-		var g := gates.near(player.pos) if player.alive and q.is_empty() else {}
+		var sq := shrine.near(player.pos, player.buffs) if shrine and player.alive and q.is_empty() else {}
+		var g := gates.near(player.pos) if player.alive and q.is_empty() and sq.is_empty() else {}
 		if String(g.get("lock", "")) != "":
 			g = {}
 		var at_bench := workbench != null and player.alive and workbench.near(player.pos)
@@ -513,12 +622,51 @@ func _process(delta: float) -> void:
 		elif at_bench:
 			hud.prompt = "CLICK OR 1 - 5   UPGRADE      E   CLOSE" if workbench.open else "E   WORKBENCH"
 			hud.prompt_ok = true
+		elif not sq.is_empty():
+			hud.prompt = "E   %s" % sq.prompt + ("   %d" % int(sq.cost) if sq.has("cost") else "")
+			hud.prompt_ok = not sq.has("cost") or combat.points >= int(sq.cost)
 		else:
 			hud.prompt = "" if g.is_empty() else "E   %s   %d" % [String(g.name).to_upper(), int(g.cost)]
 			hud.prompt_ok = g.is_empty() or combat.points >= int(g.cost)
 	hud.update(dt, player, cam, aim_point, mouse)
 	_lap("hud", t1)
 	_perf_frame(delta)
+
+
+## What the shrine did this frame: hold him while he stands before it, his gift, the vines' leaves, the news.
+func _shrine_events() -> void:
+	shrine.look.hunter = player.pos
+	for e: Dictionary in shrine.events:
+		match String(e.kind):
+			"use":
+				player.locked = true
+				var d: Vector3 = shrine.data.shrine.dial
+				player.facing = atan2(d.x - player.pos.x, d.z - player.pos.z)   # to face it
+				aim_point = Vector3(d.x, AIM_HEIGHT, d.z)
+			"chosen":
+				Buffs.grant(player, String(e.id))
+				var b: Dictionary = Buffs.LIST[e.id]
+				hud.popup(String(b.name).to_upper(), true, Color(String(b.color)))
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.35)
+				debug.refresh()
+			"done":
+				player.locked = false
+			"vines_cut":
+				fx.burst(e.at, 30, { "colors": "leaf", "speed": 3.0, "up": 1.5, "size": [0.05, 0.12], "life": [0.6, 1.4], "grav": 4.0, "drag": 2.5 })
+			"cell":
+				hud.popup("A STRANGE OBJECT", false, Hud.HOLY)
+			"awake":
+				hud.popup("THE SHRINE AWAKENS", false, Hud.HOLY)
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.3)
+	shrine.events.clear()
+
+
+## Blood Tithe: each kill gives back some health.
+func _tithe() -> void:
+	var k: int = combat.stats.kills
+	if k > _kills and player.alive and player.buffs.has("tithe"):
+		player.hp = minf(player.max_hp, player.hp + Buffs.TITHE * (k - _kills))
+	_kills = k
 
 
 # ------------------------------------------------------------------ debug panel
@@ -546,6 +694,9 @@ func _build_debug() -> void:
 	for key: String in Workbench.ORDER:
 		debug.live_action(_bench_label.bind(key), _bench_buy.bind(key))
 	debug.live_action(func() -> String: return "Reset bow", _bench_reset)
+	debug.heading("BUFFS", "the shrine's gifts", 4)
+	for id: String in Buffs.LIST:
+		debug.toggle(id.capitalize(), func() -> bool: return player.buffs.has(id), _set_buff.bind(id))
 	debug.heading("SPAWN", "in front of him", 3)
 	for v: String in Zombie.VARIANTS:
 		debug.action(v.capitalize(), _dbg_spawn.bind(v))
@@ -554,7 +705,7 @@ func _build_debug() -> void:
 	for s: String in Weather.ORDER:
 		debug.action(s.capitalize(), weather.choose.bind(s))
 	# one row: each line by its last word (intro, locked, key, open), and the round-start sting
-	debug.heading("VOICE", "with subtitles", Dialogue.LINES.size() + 1)
+	debug.heading("VOICE", "with subtitles", 4)
 	for id: String in Dialogue.LINES:
 		debug.action(id.get_slice("_", id.get_slice_count("_") - 1).capitalize(), dialogue.play.bind(id))
 	debug.action("Sting", func() -> void: round_sting.play())
@@ -564,6 +715,20 @@ func _build_debug() -> void:
 	if gates:
 		debug.action("Open gates", func() -> void: gates.open_all())
 		debug.action("+5000 pts", func() -> void: combat.points += 5000)
+	if shrine:
+		debug.action("Shrine cell", func() -> void:
+			shrine.cell_taken = true
+			shrine.has_cell = true
+			shrine.look.cell_taken())
+		debug.action("Ring next", func() -> void:
+			if shrine.state == "dormant":
+				shrine.has_cell = true
+				shrine.place_cell()
+			elif shrine.state == "powered":
+				shrine.ring(String(shrine.order[shrine.got])))
+		debug.action("Wake shrine", func() -> void:
+			if shrine.state != "awake":
+				shrine.wake())
 	debug.action("Ragdolls", _dbg_ragdolls)
 	debug.action("Sink bodies", func() -> void:
 		for item: Variant in corpses.list:
@@ -573,6 +738,16 @@ func _build_debug() -> void:
 	debug.heading("PERF", "ms per frame")
 	debug.readout()
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+
+
+## Debug: a buff on or off.
+func _set_buff(on: bool, id: String) -> void:
+	if on:
+		Buffs.grant(player, id)
+	else:
+		Buffs.take(player, id)
+	hud.popup(String(Buffs.LIST[id].name).to_upper() + ("" if on else " OFF"), false, Color(String(Buffs.LIST[id].color)))
+	debug.refresh()
 
 
 func _show_debug(on: bool) -> void:
@@ -768,6 +943,7 @@ func _perf_frame(delta: float) -> void:
 ## outside his cone (the shaders), all from where he faces.
 func _update_sight(dt: float) -> void:
 	var face := Vector2(sin(player.facing), cos(player.facing))
+	sight.near = player.sense   # The Vigil widens his sense of the dead round him
 	sight.update(dt, player.pos, face, horde.zombies)
 	var hc := Sight.half_cos(Sight.CONE)
 	if slice.occlusion:
@@ -1069,6 +1245,126 @@ func _smithy_demo(dir: String) -> void:
 	get_tree().quit()
 
 
+## `-- --shrine <dir>`: the shrine's quest on Hallowmere, played through: the shrine dormant and its journal,
+## the vines cut, the cell in the shed, the shrine powered (by day and at night), the bells (one wrong, then
+## its order), the energy arcing over, the shrine awake, a gift chosen and the light taking him.
+func _shrine_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.god = true
+	for g: Dictionary in gates.list:
+		if String(g.get("lock", "")) == "":
+			gates.open(g)   # the paid ones; the vines are cut below
+	var q: Dictionary = builder.quest
+	var go := func(p: Vector3, look: Vector3) -> void:
+		player.pos = p
+		cam.snap(player.pos)
+		script_target = p + look
+	var use := func() -> void:
+		var n := shrine.near(player.pos, player.buffs)
+		print("  E: %s" % n.get("prompt", "(nothing)"))
+		if n.has("cost"):
+			combat.points -= int(n.cost)
+		if not n.is_empty():
+			(n.use as Callable).call()
+	var f: Vector2 = q.shrine.front
+	var front := Vector3(f.x - 0.3, 0, f.y)
+	go.call(front + Vector3(3.5, 0, 2.5), Vector3(-3, 0, -1))
+	await _frames(30)
+	await _secs(1.0)
+	await _shot(out, "sh_dormant")
+	go.call(front, Vector3(-3, 0, 0))
+	await _secs(0.5)
+	use.call()
+	await _shot(out, "sh_dormant_prompt")
+	var lp: Vector2 = q.journals[0].at
+	go.call(Vector3(lp.x + 0.8, 0, lp.y + 0.3), Vector3(-2, 0, -1))
+	await _secs(0.4)
+	use.call()
+	await _secs(1.5)
+	await _shot(out, "sh_journal")
+	# the shed: the vines, three blows, inside
+	var v: Array = q.shed.vines
+	var vm := Vector3((float(v[0]) + float(v[2])) / 2.0, 0, float(v[3]) + 0.9)
+	player.select(1)
+	go.call(vm + Vector3(1.5, 0, 2.5), Vector3(-1, 0, -2))
+	await _secs(1.0)
+	await _shot(out, "sh_shed")
+	go.call(vm, Vector3(0, 0, -2))
+	for k in 3:
+		await _secs(0.5)
+		print("  blow %d: %s" % [k + 1, shrine.strike(player.pos, PI)])
+	await _secs(1.0)
+	await _shot(out, "sh_vines_cut")
+	var c: Vector3 = q.shed.cell
+	go.call(Vector3(c.x + 0.9, 0, c.z), Vector3(-2, 0, 0))
+	await _secs(2.0)
+	await _shot(out, "sh_shed_inside")
+	use.call()
+	await _secs(0.5)
+	await _shot(out, "sh_cell_taken")
+	# back to the shrine with it
+	go.call(front, Vector3(-3, 0, 0))
+	await _secs(0.5)
+	use.call()
+	await _secs(3.5)
+	await _shot(out, "sh_powered")
+	go.call(front + Vector3(3.5, 0, 2.5), Vector3(-3, 0, -1))
+	await _secs(1.0)
+	await _shot_at(out, "sh_powered_far", q.shrine.dial)
+	daylight.set_time(0.0)
+	await _secs(1.0)
+	await _shot_at(out, "sh_powered_night", q.shrine.dial)
+	daylight.set_time(1.0)
+	print("  order: %s" % [shrine.order])
+	# the bells: a wrong one first, then its order
+	var wrong: String = shrine.order[1]
+	var seq: Array = [wrong] + shrine.order
+	for k in seq.size():
+		var sym: String = seq[k]
+		var u: Array = q.bells[sym].use
+		var at := Vector3((float(u[0]) + float(u[2])) / 2.0, 0, float(u[3]) + 0.75)
+		go.call(at, Vector3(0, 0, -2))
+		await _secs(0.8)
+		if k == 0 or k == seq.size() - 1 or sym == "sun":
+			await _shot(out, "sh_bell_%d_%s" % [k, sym])
+		use.call()
+		await _secs(0.6)
+		if k == 0 or sym == "sun":
+			await _shot(out, "sh_ring_%d_%s" % [k, sym])
+		await _secs(Shrine.ANSWER_AFTER + 0.4)
+		print("  rang %s: got %d, %s" % [sym, shrine.got, shrine.state])
+	await _secs(0.9)
+	await _shot(out, "sh_arc_up")
+	await _secs(1.2)
+	await _shot(out, "sh_arc_high")
+	while shrine.state != "awake":
+		await get_tree().process_frame
+	go.call(front + Vector3(3.5, 0, 2.5), Vector3(-3, 0, -1))
+	await _secs(1.5)
+	await _shot_at(out, "sh_awake", q.shrine.dial)
+	# a gift
+	combat.points = 5000
+	go.call(front, Vector3(-3, 0, 0))
+	await _secs(0.6)
+	await _shot(out, "sh_awake_prompt")
+	use.call()
+	await _secs(0.7)
+	await _shot(out, "sh_cards_rolling")
+	await _secs(1.9)
+	await _shot(out, "sh_cards_landed")
+	print("  offered %s" % [shrine.offer])
+	shrine.choose(0)
+	await _secs(0.45)
+	await _shot(out, "sh_engulf")
+	await _secs(1.5)
+	await _shot(out, "sh_after")
+	print("shrine: %s, buffs %s, points %d, locked %s" % [shrine.state, player.buffs, combat.points, player.locked])
+	get_tree().quit()
+
+
 func _tour(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
@@ -1235,6 +1531,9 @@ func _frames(n: int) -> void:
 
 
 func _shot(out: String, name: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		print("shot (headless, none) ", name)   # a demo run headless still plays through, for its errors
+		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, name])
 	print("shot ", name)
@@ -1436,6 +1735,9 @@ func _waves_demo(dir: String) -> void:
 ## 30 zombies on the hunter (he can't die): average and worst frame over 6 s.
 ## A full screenshot plus a 2x close-up around `at`.
 func _shot_at(out: String, name: String, at: Vector3) -> void:
+	if DisplayServer.get_name() == "headless":
+		print("shot (headless, none) ", name)
+		return
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("%s/%s.png" % [out, name])

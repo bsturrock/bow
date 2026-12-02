@@ -25,6 +25,7 @@ var nocked: Node3D
 var machete: Node3D
 var slung: Node3D
 var dead_t := -1.0
+var down_k := 0.0               # knocked down (Second Rising): 0 standing, 1 on the ground
 var fall_axis := Vector3.RIGHT
 var string_mesh := ImmediateMesh.new()
 var bow_meta: Dictionary
@@ -221,22 +222,33 @@ static func _mix(a: PackedFloat32Array, b: PackedFloat32Array, k: float) -> Pack
 	return out
 
 
-## Facing while alive; once dead, over onto the ground about the feet, the way he was knocked.
+## Facing while alive; once dead, over onto the ground about the feet, the way he was knocked. Knocked
+## down (Second Rising: Player.downed), over the same way, and up again when it's over.
 func _topple(dt: float, pl: Player) -> void:
 	if pl.alive:
 		dead_t = -1.0
-		transform.basis = Basis(Vector3.UP, pl.facing)
+		if pl.downed > 0.0 and down_k <= 0.0:
+			fall_axis = _fall_axis(pl)
+		down_k = move_toward(down_k, 1.0 if pl.downed > 0.0 else 0.0, dt / (0.45 if pl.downed > 0.0 else 0.7))
+		var dk := down_k * down_k * (3.0 - 2.0 * down_k)
+		transform.basis = Basis(fall_axis, (PI / 2.0 - 0.15) * dk) * Basis(Vector3.UP, pl.facing) if dk > 0.0 else Basis(Vector3.UP, pl.facing)
+		position = pl.pos + Vector3(0, 0.12 * dk, 0)
 		return
 	if dead_t < 0.0:
 		dead_t = 0.0
-		var d := Vector3(pl.vel.x, 0, pl.vel.z)
-		d = d.normalized() if d.length() > 0.2 else -Vector3(sin(pl.facing), 0, cos(pl.facing))
-		fall_axis = Vector3.UP.cross(d).normalized()
+		fall_axis = _fall_axis(pl)
 	dead_t += dt
 	var k := clampf(dead_t / 0.6, 0.0, 1.0)
 	var ang := (PI / 2.0 - 0.08) * k * k
 	transform.basis = Basis(fall_axis, ang) * Basis(Vector3.UP, pl.facing)
 	position = pl.pos + Vector3(0, 0.12 * k, 0)
+
+
+## Which way he goes over: the way he was knocked, else backwards.
+static func _fall_axis(pl: Player) -> Vector3:
+	var d := Vector3(pl.vel.x, 0, pl.vel.z)
+	d = d.normalized() if d.length() > 0.2 else -Vector3(sin(pl.facing), 0, cos(pl.facing))
+	return Vector3.UP.cross(d).normalized()
 
 
 ## The string's nocking point pulled back by d (0..1), wobbling after a release.

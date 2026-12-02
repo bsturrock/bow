@@ -55,6 +55,11 @@ user's tracks (2026-12-01). Played by `scripts/music.gd` one after the other, cr
   smithy quest ("Locked. Bloody typical. Must be a key about somewhere." / "What's this, then? An old iron
   key. About time." / "There we are. Let's see what the old smith left behind."), lead-in trimmed, levelled to
   the intro's -22.3 dB RMS (tools/sfx/tidy_takes.gd). Subtitle times from ElevenLabs Scribe transcripts.
+- `assets/audio/voice/monk/journal_1.wav`, `journal_2.wav`: the user's two monk's journal lines (2026-12-02;
+  "monk journal 1/2"): the shrine's ("The Lord will not bestow His gifts upon those who merely ask...") and
+  the one in the chapel's vestry ("Brother Edmund received the Lord's strength on Tuesday..."), lead-in
+  trimmed, levelled to -22.3 dB RMS. Subtitle times from ElevenLabs Scribe transcripts (flow "Bowhunter monk
+  journal lines").
 
 ## Smithy quest
 

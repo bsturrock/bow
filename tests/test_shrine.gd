@@ -1,0 +1,323 @@
+extends RefCounted
+## The shrine's quest and the buffs (spec 2026-12-02-shrine-buffs-design): the shrine dormant in the orchard,
+## the cell behind the vines in the groundskeeper's shed, the bells in the shrine's order, its gifts.
+
+const PATH := "res://assets/maps/hallowmere.json"
+
+var b: MapBuilder
+
+
+func setup() -> void:
+	b = MapBuilder.build(MapLayout.load_file(PATH))
+
+
+func _gates() -> Gates:
+	var gates := Gates.new()
+	gates.setup(b.gates, WorldGrid.new(b.colliders.duplicate()), false)
+	return gates
+
+
+func _shrine(gates: Gates) -> Shrine:
+	return Shrine.new().setup(b.quest, gates, null, null, 3)
+
+
+## Where he stands to use it: in front of its face.
+func _front() -> Vector3:
+	var f: Vector2 = b.quest.shrine.front
+	return Vector3(f.x - 0.4, 0, f.y)
+
+
+## Run the shrine's clock on (its answers and the energy's flight wait).
+static func _run(s: Shrine, secs: float) -> void:
+	var t := 0.0
+	while t < secs:
+		s._process(0.05)
+		t += 0.05
+
+
+func test_everything_is_where_the_brief_puts_it() -> String:
+	var l := b.layout
+	if not b.quest.has("shrine") or not b.quest.has("shed") or (b.quest.get("bells", {}) as Dictionary).size() != 3:
+		return "quest data: %s" % [b.quest.keys()]
+	var c: Vector2 = b.quest.shrine.at
+	if l.area_at(c.x, c.y) != "O" or c.y < 16.0:
+		return "the shrine at %s: not in the orchard's south" % c
+	if b.path_dist(c.x, c.y) < 12.0:
+		return "the shrine is %.1f m off the path: in the open" % b.path_dist(c.x, c.y)
+	var shed: Array = b.quest.shed.rect
+	if l.area_at((shed[0] + shed[2]) / 2.0, (shed[1] + shed[3]) / 2.0) != "G":
+		return "the shed isn't in the graveyard"
+	var want := { "sun": "C", "water": "L", "earth": "G" }
+	for sym: String in want:
+		var p: Vector2 = b.quest.bells[sym].at
+		if l.area_at(p.x, p.y) != want[sym] and not (sym == "water" and l.tile_at(p.x, p.y) == MapLayout.LAKE):
+			return "the %s bell at %s is in %s" % [sym, p, l.area_at(p.x, p.y)]
+	var lines: Array = (b.quest.get("journals", []) as Array).map(func(j: Dictionary) -> String: return j.line)
+	if lines != ["journal_shrine", "journal_church"] or not Dialogue.LINES.has("journal_shrine") or not Dialogue.LINES.has("journal_church"):
+		return "journals %s" % [lines]
+	var church: Vector2 = b.quest.journals[1].at
+	if l.area_at(church.x, church.y) != "C":
+		return "the second journal isn't in the chapel"
+	return ""
+
+
+## Feet can reach the shrine's front, each bell and (once the vines are cut) the cell, from the camp, with
+## every gate open.
+func test_all_of_it_can_be_reached() -> String:
+	var grid := WorldGrid.new(b.colliders.duplicate())   # every gate open (they're apart from the colliders)
+	grid.bounds = b.layout.bounds()
+	var nav := Nav.new(grid, grid.bounds)
+	var home: Vector2 = b.homes["S"]
+	nav.update(home.x, home.y)
+	var spots := { "shrine": _front() + Vector3(0.8, 0, 0), "cell": b.quest.shed.cell + Vector3(0.7, 0, 0) }
+	for sym: String in b.quest.bells:
+		var u: Array = b.quest.bells[sym].use
+		var p := Vector2((float(u[0]) + float(u[2])) / 2.0, float(u[3]) + 0.7)
+		spots[sym] = Vector3(p.x, 0, p.y)
+	for k: String in spots:
+		var p: Vector3 = spots[k]
+		if nav.dist_at(p.x, p.z) >= Nav.FAR:
+			return "%s at %s can't be reached" % [k, p]
+	return ""
+
+
+## Shut, the vines keep feet and eyes out of the shed; the shed is a room that hides till he's in.
+func test_the_vines_shut_the_shed() -> String:
+	var vines := {}
+	for g: Dictionary in b.gates:
+		if int(g.id) == MapBuilder.VINES_DOOR:
+			vines = g
+	if vines.is_empty() or String(vines.get("lock", "")) == "" or vines.collider.kind != "building" or vines.style != "vines":
+		return "vines gate %s" % [vines]
+	if not b.occluders.has("keeper") or (b.occluders.keeper.rooms as Array).size() != 1:
+		return "the shed has no room"
+	var all: Array = b.colliders.duplicate()
+	all.append(vines.collider)
+	var grid := WorldGrid.new(all)
+	grid.bounds = b.layout.bounds()
+	var nav := Nav.new(grid, grid.bounds)
+	var home: Vector2 = b.homes["G"]
+	nav.update(home.x, home.y)
+	var c: Vector3 = b.quest.shed.cell
+	if nav.dist_at(c.x + 0.7, c.z) < Nav.FAR:
+		return "walked into the shed through the vines"
+	return ""
+
+
+## Dormant it only clicks; three machete blows through the vines; the cell taken and put back powers it.
+func test_the_heart_goes_back() -> String:
+	var gates := _gates()
+	var s := _shrine(gates)
+	var err := ""
+	var n := s.near(_front())
+	if n.get("prompt", "") != "TOUCH THE SHRINE":
+		err = "dormant: %s" % [n]
+	if err == "":
+		(n.use as Callable).call()
+		if s.state != "dormant" or s.events.back().kind != "click":
+			err = "touching it did something: %s" % [s.events]
+	# the vines: blows from too far or facing away don't land; three that do cut through
+	var v: Array = s.vines.rect
+	var at := Vector3((float(v[0]) + float(v[2])) / 2.0, 0, float(v[3]) + 0.9)
+	if err == "" and (s.strike(at + Vector3(0, 0, 3.0), PI) or s.strike(at, 0.0)):
+		err = "a blow landed from 3 m off, or facing away"
+	for k in 3:
+		if err == "" and not s.strike(at, PI):
+			err = "blow %d missed" % (k + 1)
+	if err == "" and not s.vines.open:
+		err = "three blows and the vines stand"
+	var c: Vector3 = b.quest.shed.cell
+	n = s.near(Vector3(c.x + 0.8, 0, c.z))
+	if err == "" and n.get("prompt", "") != "TAKE THE STRANGE OBJECT":
+		err = "by the cell: %s" % [n]
+	if err == "":
+		(n.use as Callable).call()
+		n = s.near(_front())
+		if not s.has_cell or n.get("prompt", "") != "PLACE THE OBJECT IN THE SHRINE":
+			err = "carrying it, at the shrine: %s" % [n]
+	if err == "":
+		(n.use as Callable).call()
+		if s.state != "powered" or s.has_cell:
+			err = "placed: %s" % s.state
+	s.free()
+	gates.free()
+	return err
+
+
+## Powered: the bells in its order. A wrong one starts it over; the third right one wakes it after its
+## energy's flight. Before power, bells just ring.
+func test_the_bells_in_its_order() -> String:
+	var gates := _gates()
+	var s := _shrine(gates)
+	var err := ""
+	var order: Array = s.order
+	if order.duplicate().map(func(x: String) -> String: return x) != order or not (order.has("sun") and order.has("water") and order.has("earth")):
+		err = "order %s" % [order]
+	s.ring(order[0])
+	if err == "" and s.got != 0:
+		err = "a bell counted before the shrine had power"
+	s.has_cell = true
+	s.place_cell()
+	_run(s, 2.0)
+	s.ring(order[0])
+	_run(s, 2.0)
+	s.ring(order[1])
+	if err == "" and s.got != 2:
+		err = "two right: got %d" % s.got
+	_run(s, 2.0)
+	s.ring(order[0])   # wrong: it wants the third
+	if err == "" and (s.got != 0 or s.events.back().kind != "wrong"):
+		err = "a wrong bell didn't start it over (%d)" % s.got
+	for k in 3:
+		_run(s, 2.0)
+		s.ring(order[k])
+	if err == "" and s.state != "waking":
+		err = "three right: %s" % s.state
+	_run(s, Shrine.ANSWER_AFTER + Shrine.ARC_T + 0.5)
+	if err == "" and s.state != "awake":
+		err = "the energy never landed: %s" % s.state
+	s.free()
+	gates.free()
+	return err
+
+
+## Rung too fast, a bell doesn't count twice.
+func test_a_bell_rings_once_at_a_time() -> String:
+	var gates := _gates()
+	var s := _shrine(gates)
+	s.has_cell = true
+	s.place_cell()
+	s.ring(s.order[0])
+	s.ring(s.order[0])
+	var err := "" if s.got == 1 else "rung twice at once: got %d" % s.got
+	s.free()
+	gates.free()
+	return err
+
+
+## Awake: for its price he's offered two buffs he doesn't hold; he picks one and it's his; the next costs more.
+func test_its_gifts() -> String:
+	var gates := _gates()
+	var s := _shrine(gates)
+	s.wake()
+	var pl := Player.new()
+	var err := ""
+	var n := s.near(_front(), pl.buffs)
+	if n.get("prompt", "") != "STAND IN JUDGEMENT" or int(n.get("cost", 0)) != Buffs.PRICE0:
+		err = "awake: %s" % [n]
+	if err == "":
+		(n.use as Callable).call()
+		if s.offer.size() != 2 or s.offer[0] == s.offer[1] or s.choosing():
+			err = "offer %s (choosing at once: %s)" % [s.offer, s.choosing()]
+	s.choose(0)
+	if err == "" and s.picked != "":
+		err = "chose before the cards landed"
+	_run(s, 2.5)
+	if err == "" and not s.choosing():
+		err = "the cards never landed"
+	var want: String = s.offer[1] if s.offer.size() > 1 else ""
+	s.choose(1)
+	for e: Dictionary in s.events:
+		if e.kind == "chosen":
+			Buffs.grant(pl, String(e.id))
+	_run(s, 1.5)
+	if err == "" and (pl.buffs != [want] or s.use_t >= 0.0):
+		err = "picked %s, holds %s" % [want, pl.buffs]
+	n = s.near(_front(), pl.buffs)
+	if err == "" and int(n.get("cost", 0)) != Buffs.PRICE0 + Buffs.PRICE_STEP:
+		err = "the second costs %s" % [n.get("cost")]
+	# holding all but one, one card; holding all, nothing to give
+	pl.buffs = Buffs.LIST.keys().slice(1)
+	if err == "":
+		(s.near(_front(), pl.buffs).use as Callable).call()
+		if s.offer != [Buffs.LIST.keys()[0]]:
+			err = "one left, offered %s" % [s.offer]
+	s.cancel()
+	pl.buffs = Buffs.LIST.keys()
+	if err == "" and s.near(_front(), pl.buffs).get("prompt", "") != "IT HAS NOTHING MORE TO GIVE":
+		err = "holding all: %s" % [s.near(_front(), pl.buffs)]
+	s.free()
+	gates.free()
+	return err
+
+
+func test_offers_never_repeat_or_hold_what_he_has() -> String:
+	for k in 200:
+		var held: Array = Buffs.LIST.keys().filter(func(_id: String) -> bool: return randf() < 0.4)
+		var o := Buffs.offer(held)
+		if o.size() != mini(2, Buffs.LIST.size() - held.size()) or (o.size() == 2 and o[0] == o[1]):
+			return "held %s, offered %s" % [held, o]
+		for id: String in o:
+			if held.has(id):
+				return "offered %s, already held" % id
+	return ""
+
+
+## The buffs' numbers on the hunter: health, stride, healing, the sense ring, the gleaning.
+func test_buffs_change_him() -> String:
+	var pl := Player.new()
+	pl.hp = 60.0
+	Buffs.grant(pl, "flesh")
+	if pl.max_hp != Buffs.FLESH_HP or pl.hp != 160.0:
+		return "flesh: %.0f / %.0f" % [pl.hp, pl.max_hp]
+	Buffs.take(pl, "flesh")
+	if pl.max_hp != Buffs.BASE_HP or pl.hp != 100.0:
+		return "flesh gone: %.0f / %.0f" % [pl.hp, pl.max_hp]
+	Buffs.grant(pl, "stride")
+	if not is_equal_approx(pl.walk_k, Buffs.STRIDE_WALK) or pl.drain_k != Buffs.STRIDE_DRAIN:
+		return "stride: walk %.2f drain %.2f" % [pl.walk_k, pl.drain_k]
+	for id: String in ["quickened", "vigil", "gleaning"]:
+		Buffs.grant(pl, id)
+	if pl.heal_delay != Buffs.HEAL_DELAY or pl.sense != Buffs.SENSE or pl.glean != Buffs.GLEAN:
+		return "quick/vigil/glean: %.1f %.1f %.1f" % [pl.heal_delay, pl.sense, pl.glean]
+	if Buffs.grant(pl, "stride"):
+		return "stride granted twice"
+	# sprinting with Pilgrim's Stride lasts twice as long
+	var a := Player.new()
+	var c := Player.new()
+	Buffs.grant(c, "stride")
+	for p: Player in [a, c]:
+		for k in 60:
+			p.update(1.0 / 60.0, { "move": Vector2(1, 0), "sprint": true }, null)
+	if not is_equal_approx(1.0 - c.stamina, (1.0 - a.stamina) * 0.5):
+		return "stamina after 1 s: %.3f plain, %.3f striding" % [a.stamina, c.stamina]
+	return ""
+
+
+## Second Rising: a killing blow knocks him down (untouchable), then he's up with half his health, the buff
+## spent.
+func test_second_rising() -> String:
+	var pl := Player.new()
+	Buffs.grant(pl, "rising")
+	pl.hp = 10.0
+	if pl.hurt(50.0):
+		return "died with Second Rising"
+	if pl.downed <= 0.0 or pl.hp != 1.0 or pl.buffs.has("rising"):
+		return "after the blow: downed %.1f hp %.0f buffs %s" % [pl.downed, pl.hp, pl.buffs]
+	if pl.hurt(50.0) or pl.hp != 1.0:
+		return "hurt while down"
+	var risen := false
+	for k in 150:
+		pl.update(1.0 / 60.0, { "move": Vector2(1, 0) }, null)
+		risen = risen or pl.events.has("risen")
+		if pl.downed > 0.0 and pl.pos.length() > 0.001:
+			return "moved while down"
+	if not risen or pl.hp != pl.max_hp * 0.5 or not pl.alive:
+		return "risen %s, hp %.0f" % [risen, pl.hp]
+	if not pl.hurt(200.0):
+		return "a second killing blow didn't kill"
+	return ""
+
+
+## Held before the shrine, he doesn't move, turn or shoot.
+func test_held_in_place() -> String:
+	var pl := Player.new()
+	pl.locked = true
+	var f := pl.facing
+	for k in 30:
+		var shot := pl.update(1.0 / 60.0, { "move": Vector2(1, 0), "fire_down": true, "fire_pressed": true, "aim_point": Vector3(5, 0, 5) }, null)
+		if not shot.is_empty():
+			return "shot while held"
+	if pl.pos.length() > 0.001 or pl.facing != f:
+		return "moved %s or turned" % pl.pos
+	return ""

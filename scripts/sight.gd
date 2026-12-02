@@ -18,6 +18,7 @@ const LOOK_EVERY := 0.1         # s between one zombie's sight lines (they're th
 var occlusion: Occlusion        # what stops the eye (null: nothing does)
 var on := true                  # off: every zombie drawn, no cone (debug)
 var fade := true                # dissolve in and out; false: pop (the user wants to try both)
+var near := NEAR                # m: the sense ring for zombies (The Vigil widens it; the shaders' stays NEAR)
 
 
 ## Whether `p` is in view from `from` facing `face` (unit): within `near`, or inside the cone whose half
@@ -48,7 +49,7 @@ func update(dt: float, hunter: Vector3, face: Vector2, zombies: Array) -> void:
 		var want := true
 		if on:
 			var p := Vector2(z.pos.x, z.pos.z)
-			want = in_view(h, face, p, c_keep if z.seen_want else c_in, NEAR)
+			want = in_view(h, face, p, c_keep if z.seen_want else c_in, near)
 			if want and occlusion:
 				z.look_t -= dt
 				if z.look_t <= 0.0:

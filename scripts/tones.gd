@@ -1,0 +1,313 @@
+class_name Tones
+extends RefCounted
+## Stand-in sounds, synthesised (the shrine's and the buffs'): a cue in Sfx.CUES with a "synth" name plays
+## one of these only while its files aren't there yet (new sound files wait on the user's approval of their
+## names). Built once on a worker thread at start (fill), mono 16-bit at RATE.
+
+const RATE := 22050
+
+static var task := -1           # the worker building them (Sfx waits on it as it goes)
+## a struck bell's partials: [ratio to the strike note, level, how long it rings (x the bell's)]
+const BELL := [[0.5, 0.55, 1.0], [0.503, 0.3, 1.0], [1.0, 1.0, 0.75], [1.19, 0.5, 0.5], [1.5, 0.3, 0.42],
+	[2.0, 0.55, 0.45], [2.52, 0.28, 0.3], [2.66, 0.22, 0.26], [3.01, 0.18, 0.2], [4.1, 0.1, 0.14]]
+
+
+## Start building every cue `sfx` has a "synth" for and no takes of; each lands in sfx.streams when made.
+static func fill(sfx: Sfx) -> void:
+	var want: Array = []
+	for cue: String in Sfx.CUES:
+		if Sfx.CUES[cue].has("synth") and (sfx.streams.get(cue, []) as Array).is_empty():
+			want.append([cue, String(Sfx.CUES[cue].synth)])
+	if want.is_empty():
+		return
+	task = WorkerThreadPool.add_task(func() -> void:
+		for w: Array in want:
+			var s := make(String(w[1]))
+			if s:
+				sfx.call_deferred("add_takes", String(w[0]), [s]))
+
+
+## Wait for the worker, if it's still going (Sfx leaving the tree: quitting).
+static func finish() -> void:
+	if task >= 0:
+		WorkerThreadPool.wait_for_task_completion(task)
+		task = -1
+
+
+static func make(name: String) -> AudioStreamWAV:
+	match name:
+		"bell_low": return _wav(_echo(bell(150.0, 6.0), 0.31, 0.3, 3))
+		"bell_mid": return _wav(bell(262.0, 4.0))
+		"bell_high": return _wav(bell(349.0, 3.5))
+		"click": return _wav(_click())
+		"hum": return _wav(_hum(), true)
+		"power": return _wav(_power())
+		"candle": return _wav(_whoomp(0.5, 900.0))
+		"answer": return _wav(_echo(_answer(), 0.38, 0.5, 5))
+		"wrong": return _wav(_echo(_wrong(), 0.38, 0.45, 4))
+		"arc": return _wav(_arc())
+		"wake": return _wav(_echo(_wake(), 0.42, 0.45, 4))
+		"whirr": return _wav(_whirr())
+		"tick": return _wav(_tone(1400.0, 0.05, 110.0))
+		"settle": return _wav(_settle())
+		"engulf": return _wav(_engulf())
+		"vine_cut": return _wav(_rustle(0.35, 2, 0.6))
+		"vines_fall": return _wav(_rustle(1.1, 6, 0.35))
+		"cell_take": return _wav(_chirp())
+		"cell_pulse": return _wav(_pulse())
+		"shockwave": return _wav(_shockwave())
+	return null
+
+
+static func _wav(buf: PackedFloat32Array, loop := false) -> AudioStreamWAV:
+	var peak := 1e-6
+	for v: float in buf:
+		peak = maxf(peak, absf(v))
+	var g := 0.89 / peak
+	var data := PackedByteArray()
+	data.resize(buf.size() * 2)
+	for i in buf.size():
+		data.encode_s16(i * 2, int(clampf(buf[i] * g, -1.0, 1.0) * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.stereo = false
+	w.data = data
+	if loop:
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
+		w.loop_end = buf.size()
+	return w
+
+
+static func _buf(secs: float) -> PackedFloat32Array:
+	var b := PackedFloat32Array()
+	b.resize(int(secs * RATE))
+	return b
+
+
+## A struck bell on `f`, ringing `dur` s: its partials, each decaying on its own, and the clapper's knock.
+static func bell(f: float, dur: float) -> PackedFloat32Array:
+	var b := _buf(dur)
+	for p: Array in BELL:
+		var w := TAU * f * float(p[0]) / RATE
+		var amp := float(p[1])
+		var k := exp(-1.0 / (dur * float(p[2]) * 0.32 * RATE))
+		var ph := float(p[0])
+		for i in b.size():
+			b[i] += amp * sin(ph)
+			ph += w
+			amp *= k
+	var n := 0.4
+	for i in mini(b.size(), int(0.05 * RATE)):
+		b[i] += randf_range(-n, n)
+		n *= 0.995
+	return b
+
+
+## Repeats `n` times, `gap` s apart, each `fb` as loud as the one before (an echo off the hills).
+static func _echo(b: PackedFloat32Array, gap: float, fb: float, n: int) -> PackedFloat32Array:
+	var d := int(gap * RATE)
+	var out := b.duplicate()
+	out.resize(b.size() + d * n)
+	for i in range(d, out.size()):
+		out[i] += out[i - d] * fb
+	return out
+
+
+static func _tone(f: float, secs: float, decay: float) -> PackedFloat32Array:
+	var b := _buf(secs)
+	for i in b.size():
+		var t := float(i) / RATE
+		b[i] = sin(TAU * f * t) * exp(-t * decay)
+	return b
+
+
+static func _click() -> PackedFloat32Array:
+	var b := _buf(0.3)
+	for tick: Array in [[0.0, 1.0], [0.085, 0.55]]:
+		var s0 := int(float(tick[0]) * RATE)
+		for i in range(s0, mini(b.size(), s0 + int(0.06 * RATE))):
+			var t := float(i - s0) / RATE
+			b[i] += float(tick[1]) * (sin(TAU * 1900.0 * t) * 0.6 + randf_range(-0.5, 0.5)) * exp(-t * 90.0)
+	return b
+
+
+## Two seconds that loop: a low electrical drone, its partials beating slowly.
+static func _hum() -> PackedFloat32Array:
+	var b := _buf(2.0)
+	var parts := [[55.0, 0.7], [110.0, 0.5], [110.5, 0.35], [165.0, 0.22], [220.0, 0.12], [330.5, 0.08], [440.0, 0.04]]
+	for i in b.size():
+		var t := float(i) / RATE
+		var s := 0.0
+		for p: Array in parts:
+			s += float(p[1]) * sin(TAU * float(p[0]) * t)
+		b[i] = s
+	return b
+
+
+static func _power() -> PackedFloat32Array:
+	var b := _buf(2.6)
+	var ph := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var thunk := sin(TAU * (70.0 - 30.0 * minf(t, 0.3)) * t) * exp(-t * 9.0) + randf_range(-0.6, 0.6) * exp(-t * 40.0)
+		var rise := clampf((t - 0.25) / 1.6, 0.0, 1.0)
+		ph += TAU * (180.0 + 620.0 * rise * rise) / RATE
+		var whine := sin(ph) * 0.35 * rise * clampf((2.6 - t) / 0.6, 0.0, 1.0)
+		var crackle := (randf_range(-1.0, 1.0) if randf() < 0.02 else 0.0) * 0.5 * rise
+		b[i] = thunk + whine + crackle
+	return b
+
+
+## A soft rush of air: low-passed noise swelling in and out.
+static func _whoomp(secs: float, cut: float) -> PackedFloat32Array:
+	var b := _buf(secs)
+	var y := 0.0
+	var a := 1.0 - exp(-TAU * cut / RATE)
+	for i in b.size():
+		var t := float(i) / RATE
+		y += a * (randf_range(-1.0, 1.0) - y)
+		b[i] = y * minf(1.0, t / 0.05) * exp(-t * 7.0)
+	return b
+
+
+## The shrine answers: a strange chord swelling up under a high inharmonic chime.
+static func _answer() -> PackedFloat32Array:
+	var b := _buf(2.6)
+	var chord := [[110.0, 0.6], [165.0, 0.45], [221.0, 0.4], [329.0, 0.25], [442.0, 0.18]]
+	for i in b.size():
+		var t := float(i) / RATE
+		var env := minf(1.0, t / 0.35) * exp(-maxf(0.0, t - 0.35) * 1.6)
+		var s := 0.0
+		for c: Array in chord:
+			s += float(c[1]) * sin(TAU * float(c[0]) * t + 0.004 * float(c[0]) * sin(TAU * 5.0 * t))
+		b[i] = s * env
+	var chime := bell(880.0, 2.0)
+	for i in chime.size():
+		b[i] += chime[i] * 0.35
+	return b
+
+
+static func _wrong() -> PackedFloat32Array:
+	var b := bell(233.0, 2.0)
+	var c := bell(247.0, 2.0)
+	for i in b.size():
+		var t := float(i) / RATE
+		var saw := fmod(t * 55.0, 1.0) * 2.0 - 1.0
+		b[i] = b[i] * 0.6 + c[i] * 0.6 + saw * 0.45 * (0.5 + 0.5 * sin(TAU * 9.0 * t)) * exp(-t * 1.8)
+	return b
+
+
+## Energy loosed from a bell: a crackling rush that climbs away.
+static func _arc() -> PackedFloat32Array:
+	var b := _buf(2.6)
+	var y := 0.0
+	var ph := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var cut := 300.0 + 2500.0 * clampf(t / 0.6, 0.0, 1.0) * exp(-t * 0.8)
+		y += (1.0 - exp(-TAU * cut / RATE)) * (randf_range(-1.0, 1.0) - y)
+		ph += TAU * (300.0 + 500.0 * t) / RATE
+		var env := minf(1.0, t / 0.08) * exp(-t * 1.3)
+		b[i] = (y * 0.8 + sin(ph) * 0.25 + (randf_range(-1.0, 1.0) if randf() < 0.03 else 0.0) * 0.6) * env
+	return b
+
+
+static func _wake() -> PackedFloat32Array:
+	var b := _buf(4.0)
+	var chord := [[110.0, 0.5], [138.6, 0.4], [164.8, 0.4], [220.0, 0.35], [277.2, 0.2], [329.6, 0.2]]
+	for i in b.size():
+		var t := float(i) / RATE
+		var boom := sin(TAU * 42.0 * t) * exp(-t * 2.2) * 1.2 + randf_range(-0.5, 0.5) * exp(-t * 18.0)
+		var env := minf(1.0, t / 0.8) * exp(-maxf(0.0, t - 0.8) * 0.9)
+		var s := 0.0
+		for c: Array in chord:
+			s += float(c[1]) * sin(TAU * float(c[0]) * t + 0.006 * float(c[0]) * sin(TAU * 4.5 * t))
+		b[i] = boom + s * env
+	return b
+
+
+## The machine at work: a buzzing saw climbing, its tremolo quickening, sparks crackling.
+static func _whirr() -> PackedFloat32Array:
+	var b := _buf(2.4)
+	var ph := 0.0
+	var tr := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var k := t / 2.4
+		ph += (70.0 + 230.0 * k * k) / RATE
+		tr += TAU * (10.0 + 24.0 * k) / RATE
+		var saw := fmod(ph, 1.0) * 2.0 - 1.0
+		var env := minf(1.0, t / 0.15) * clampf((2.4 - t) / 0.3, 0.0, 1.0)
+		b[i] = (saw * (0.65 + 0.35 * sin(tr)) * 0.5 + (randf_range(-1.0, 1.0) if randf() < 0.015 else 0.0) * 0.7) * env
+	return b
+
+
+static func _settle() -> PackedFloat32Array:
+	var b := _tone(660.0, 0.5, 9.0)
+	var c := _tone(990.0, 0.5, 11.0)
+	for i in b.size():
+		b[i] = b[i] + c[i] * 0.6
+	return b
+
+
+## Light pouring into him: a rising shimmer and a rush that peaks, then a soft boom.
+static func _engulf() -> PackedFloat32Array:
+	var b := _buf(1.8)
+	var phs := [0.0, 0.0, 0.0]
+	var y := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var k := minf(1.0, t / 0.9)
+		var s := 0.0
+		for j in 3:
+			phs[j] += TAU * (300.0 + 900.0 * k * k) * (1.0 + 0.5 * j) / RATE
+			s += sin(float(phs[j])) / (1.0 + j)
+		y += 0.2 * (randf_range(-1.0, 1.0) - y)
+		var env := k * k if t < 0.9 else exp(-(t - 0.9) * 5.0)
+		var boom := sin(TAU * 55.0 * (t - 0.9)) * exp(-(t - 0.9) * 4.0) if t > 0.9 else 0.0
+		b[i] = (s * 0.5 + y * 0.6) * env + boom
+	return b
+
+
+## Leaves and stems torn: bursts of high noise.
+static func _rustle(secs: float, bursts: int, gap: float) -> PackedFloat32Array:
+	var b := _buf(secs)
+	for k in bursts:
+		var s0 := int(k * gap * 0.3 * RATE + randf() * 0.05 * RATE)
+		var y := 0.0
+		for i in range(s0, mini(b.size(), s0 + int(0.3 * RATE))):
+			var t := float(i - s0) / RATE
+			var x := randf_range(-1.0, 1.0)
+			y += 0.35 * (x - y)
+			b[i] += (x - y) * minf(1.0, t / 0.01) * exp(-t * 14.0) * (1.0 - 0.1 * k)
+	return b
+
+
+static func _chirp() -> PackedFloat32Array:
+	var b := _buf(0.7)
+	var ph := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		ph += TAU * (400.0 + 700.0 * minf(1.0, t / 0.4)) / RATE
+		b[i] = (sin(ph) * 0.6 + sin(TAU * 110.0 * t) * 0.4) * minf(1.0, t / 0.02) * exp(-t * 4.0)
+	return b
+
+
+static func _pulse() -> PackedFloat32Array:
+	var b := _buf(0.9)
+	for i in b.size():
+		var t := float(i) / RATE
+		b[i] = (sin(TAU * 220.0 * t) + 0.5 * sin(TAU * 441.0 * t)) * sin(PI * t / 0.9)
+	return b
+
+
+static func _shockwave() -> PackedFloat32Array:
+	var b := _buf(1.4)
+	var y := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		y += 0.1 * (randf_range(-1.0, 1.0) - y)
+		b[i] = sin(TAU * (60.0 - 20.0 * t) * t) * exp(-t * 3.0) + y * 2.0 * exp(-t * 4.0) + randf_range(-0.4, 0.4) * exp(-t * 30.0)
+	return b
