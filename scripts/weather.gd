@@ -39,6 +39,7 @@ const TOP := 7.0                # m above the ground it starts: low enough to re
                                 # over it (the camera looks down at 30°, so a drop 10 m up shows 17 m off)
 const SPLASHES := 3             # specks thrown up where each drop lands (on the ground or a roof): big and
                                 # bright enough to read on grass and dirt, not only on dark ground (user)
+const DAY_SUN := 1.49           # Daylight's sun by day: the rain's full brightness
 const FLASH_GAIN := 5.0         # how bright the lightning lights the scene at its brightest
 const RAIN_LAYER := 1 << 19     # the rain's own render layer: the heightmap it lands on doesn't see it
 const SIM_FPS := 120            # the rain's steps a second: at the default 30 a drop moved 0.5 m a step and sank
@@ -171,6 +172,13 @@ void fragment() {
 	ALPHA = tint.a * ring * (1.0 - age);
 }
 """
+## The rain's own colours by day (it's unlit: at night, bright as by day, a storm was a glaring curtain over the
+## dark: user, "heavy rain at night is pretty tough to see"). _apply_light scales them to the scene's light.
+const STREAK := Color(0.75, 0.8, 0.9, 0.22)
+const SPECK := Color(0.88, 0.92, 1.0, 0.75)
+const RIPPLE := Color(0.42, 0.6, 0.62, 0.2)
+const RAIN_DARK := 0.22         # the rain's brightness at the darkest (a storm at night), against by day
+const STORM_THIN := 0.6         # and in a full storm its streaks this see-through, against a drizzle's
 const INDOOR_RAIN := 0.2        # inside, the rain shown thins to this (the streaks over a room are mostly
                                 # outside it, between it and the camera)
 const DIR := "res://assets/audio/weather/"
@@ -220,6 +228,9 @@ var _flickers: Array = []       # second pulses of a flash still to come: { t, f
 var ground: GPUParticlesCollisionBox3D   # under the rain, following the view: where drops land
 var heights: GPUParticlesCollisionHeightField3D   # what's under the rain, seen from above
 var splash_mat: ShaderMaterial  # the splashes' (SPLASH_SHADER), its map set in setup()
+var streak_mat: StandardMaterial3D   # the drops' (lit to the scene: _apply_light)
+var speck_mat: ShaderMaterial
+var ripple_mat: ShaderMaterial
 var _base := {}                 # the scene's own fog density, hemi colours, moon energy
 var _indoors := 0.0
 
@@ -376,8 +387,9 @@ func _build_drops() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.75, 0.8, 0.9, 0.22)
+	mat.albedo_color = STREAK
 	streak.material = mat   # fogged like the world, so it sits in it rather than over it
+	streak_mat = mat
 	drops.draw_pass_1 = streak
 	add_child(drops)
 	# where a drop lands: a couple of specks thrown up, gone in a blink
@@ -399,10 +411,12 @@ func _build_drops() -> void:
 	splash.process_material = splash_mat
 	var speck := BoxMesh.new()
 	speck.size = Vector3(0.05, 0.05, 0.05)
-	speck.material = _shader_mat(SPECK_SHADER)
+	speck_mat = _shader_mat(SPECK_SHADER)
+	speck.material = speck_mat
 	var ring := PlaneMesh.new()
 	ring.size = Vector2(1.0, 1.0)
-	ring.material = _shader_mat(RIPPLE_SHADER)
+	ripple_mat = _shader_mat(RIPPLE_SHADER)
+	ring.material = ripple_mat
 	splash.draw_passes = 2
 	splash.draw_pass_1 = speck
 	splash.draw_pass_2 = ring
@@ -562,6 +576,16 @@ func _apply_light() -> void:
 	RenderingServer.global_shader_parameter_set("bh_fog_density", float(lk.get("density", _base.fog)) * float(level.fog))
 	RenderingServer.global_shader_parameter_set("bh_hemi_sky", sky * (1.0 - dim) + (_base.sky as Vector3) * flash)
 	RenderingServer.global_shader_parameter_set("bh_hemi_ground", ground * (1.0 - dim) + (_base.ground as Vector3) * flash)
+	# the rain itself, lit like what it falls through: dim at night and in a storm, thinner the heavier it falls
+	var light := clampf(float(lk.get("sun_energy", _base.get("moon", 1.0))) * (1.0 - dim) / DAY_SUN, 0.0, 1.0)
+	var k := lerpf(RAIN_DARK, 1.0, light) + flash
+	var thin := lerpf(1.0, STORM_THIN, clampf((float(level.rain) - 0.5) / 0.5, 0.0, 1.0)) * lerpf(0.65, 1.0, light)
+	if streak_mat:
+		streak_mat.albedo_color = Color(STREAK.r * k, STREAK.g * k, STREAK.b * k, STREAK.a * thin)
+	if speck_mat:
+		speck_mat.set_shader_parameter("tint", Color(SPECK.r * k, SPECK.g * k, SPECK.b * k, SPECK.a * lerpf(0.6, 1.0, light)))
+	if ripple_mat:
+		ripple_mat.set_shader_parameter("tint", Color(RIPPLE.r * k, RIPPLE.g * k, RIPPLE.b * k, RIPPLE.a))
 	if not slice:
 		return
 	if slice.moon:
