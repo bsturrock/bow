@@ -97,7 +97,7 @@ and turned down to 0.35 by day. Weather dims whichever hour it is; lightning lig
 look does, so a strike at night shows everything. The HUD's dial, top right (user: "a rotating sun/moon"):
 the sun crosses its sky over the day's waves and the moon over the night's, moving as each wave's zombies
 die, so it tells how long until dark. The debug panel's TIME row sets day, dusk or night. The belt torch
-(the old plan's craftable light) comes later. The colours are a first pass, not yet checked on screen.
+(the old plan's craftable light) comes later. The user has played it and is happy with the night (2026-12-02).
 
 **Zombie voices:** `scripts/voices.gd`: each zombie in earshot (26 m) groans every 6-16 s, and snarls
 when it starts a swing or is within 2.2 m (every 2.5-4.5 s at most). Voices start at least 0.5 s apart and
