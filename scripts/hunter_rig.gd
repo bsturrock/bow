@@ -184,8 +184,10 @@ func _pose_anim(dt: float, pl: Player) -> void:
 		# the bow in the left hand as the clips hold it (their wrist turns it; the forearm alone didn't)
 		bow.transform = _bow_rest
 		bow.global_basis = global_basis * Basis((p.handL as Quaternion) * anim.bow_in_hand)
-	var ready := pl.cool <= 0.0 and pl.ammo > 0
-	draw_vis += ((0.5 + 0.5 * pl.aim_ease if ready else 0.0) - draw_vis) * (1.0 - exp(-dt * (10.0 if ready else 30.0)))
+	# an arrow on the string only with the bow up (aiming, shooting): down at his side it's slack and empty
+	# (user: "when idle, no arrow in the bow")
+	var ready := pl.cool <= 0.0 and pl.ammo > 0 and anim.aim_w > 0.5
+	draw_vis += (((0.5 + 0.5 * pl.aim_ease) * anim.aim_w if ready else 0.0) - draw_vis) * (1.0 - exp(-dt * (10.0 if ready else 30.0)))
 	_set_draw(draw_vis, ready, dt)
 
 

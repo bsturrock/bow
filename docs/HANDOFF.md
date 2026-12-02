@@ -365,8 +365,10 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
   under the pack's arms and bow (`ARMS_FROM`): walk to 1.6 m/s, jog by 2.4 (his 3.2; it's 1.85 as made, so
   its thighs swing up to 1.4x wider and it steps a little quicker), run for the sprint (3.6-4.6). The pack's
   arms are kept as they hang from the shoulders, swung in to 0.35 of their reach out to his side (side-on
-  they reached toward the target: on a body facing ahead, a gunslinger's), and the bow stood 0.75 of the way
-  up (tucked in, it slanted across his legs). To the sides, the pack's walks and runs. Aiming, the aim walks,
+  they reached toward the target: on a body facing ahead, a gunslinger's), and the bow down at his side set as a
+  hand holds it there: upright along him (its top 0.1 rad ahead), its string behind, so it lies alongside him
+  (user: "more parallel with body"; the pack's arms had its belly out to his side, then across his legs).
+  With the bow down there's no arrow on it and the string is slack (user); raised, both come back. To the sides, the pack's walks and runs. Aiming, the aim walks,
   their legs going over to the runs' between 1.5 and 2.3 m/s (he aims at 2.7). Standing, the upright idle
   (the pack's idle's arms) or the aim hold (overdraw). Over the upper body, the draw as he reloads (it reaches back to the quiver
   on his back) and the recoil after a shot. The loops share a phase moved on by the planted sole's sweep on

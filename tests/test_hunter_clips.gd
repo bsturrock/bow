@@ -146,3 +146,27 @@ func test_the_machete_stays_procedural() -> String:
 	var out := "" if rig._fade > 0.0 and not rig._was_anim else "switching to the machete: fade %.2f, clips %s" % [rig._fade, rig._was_anim]
 	rig.queue_free()
 	return out
+
+
+## Standing idle, the bow is down at his side (user, 2026-12-02): upright along him with its string behind,
+## lying alongside him; no arrow on it, the string slack. Raised, the arrow's back on.
+func test_the_bow_down_lies_alongside_him_empty() -> String:
+	var rig := _rig()
+	var pl := Player.new()
+	pl.since_shot = 99.0
+	for i in 90:
+		rig.pose(1.0 / 60.0, pl)
+	var tq: Quaternion = (rig.P.torso as Node3D).quaternion
+	var b := Basis(tq.inverse() * rig.anim.last_hand * rig.anim.bow_in_hand)
+	var out := ""
+	if b.z.y < 0.95 or b.y.z > -0.95:
+		out = "down at his side the bow runs %s, its string to %s (his frame)" % [b.z, b.y]
+	if out == "" and rig.draw_vis > 0.02:
+		out = "the string drawn %.2f with the bow down" % rig.draw_vis
+	pl.aim_hold = 1.0
+	for i in 60:
+		rig.pose(1.0 / 60.0, pl)
+	if out == "" and (rig.anim.aim_w < 0.9 or rig.draw_vis < 0.4):
+		out = "raised: aim %.2f, string drawn %.2f" % [rig.anim.aim_w, rig.draw_vis]
+	rig.queue_free()
+	return out

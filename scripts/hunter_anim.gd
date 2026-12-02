@@ -31,8 +31,7 @@ const ARMS := ["armUL", "armLL", "armUR", "armLR", "handL"]
 const ARM_IN := 0.35            # how much of the pack's arms' reach out to his side they keep on the upright
                                 # body (side-on, the bow arm reached to his left, toward the target: on a body
                                 # facing ahead they stuck out like a gunslinger's)
-const BOW_UPRIGHT := 0.75       # and how far the bow in that hand is stood up from where the arm leaves it
-                                # (tucked in, it slanted across his legs)
+const BOW_LEAN := 0.1           # rad the bow down at his side leans its top ahead
 ## How the bow sits in the left hand: at full draw (the aim hold) upright, its string toward him (+y back
 ## along the arrow), its belly to his left
 const BOW_AT_FULL_DRAW := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))
@@ -112,10 +111,13 @@ func sample(name: String, t: float, stride := 1.0, yaw := 0.0) -> Dictionary:
 		_tuck(out, ["armUL", "armLL", "handL"])
 		_tuck(out, ["armUR", "armLR"])
 		if out.has("handL"):
-			var z := ((out.handL as Quaternion) * bow_in_hand) * Vector3.BACK   # the bow's length
-			var up := (out.torso as Quaternion) * Vector3.UP
-			up = up if z.dot(up) >= 0.0 else -up
-			out.handL = Quaternion(z.normalized(), z.lerp(up, BOW_UPRIGHT).normalized()) * (out.handL as Quaternion)
+			# the bow down at his side as a hand holds it there: upright along him, its string to his back, so
+			# it lies alongside him (user: "more parallel with body"; the pack's arms had its belly out to his
+			# side, and tucked in it slanted across his legs)
+			var tq: Quaternion = out.torso
+			var length := tq * Vector3(0, cos(BOW_LEAN), sin(BOW_LEAN))    # the top a little ahead
+			var string := tq * Vector3(0, sin(BOW_LEAN), -cos(BOW_LEAN))   # the string's side: behind
+			out.handL = Basis(string.cross(length), string, length).get_rotation_quaternion() * bow_in_hand.inverse()
 	return out
 
 
