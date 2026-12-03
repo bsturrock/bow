@@ -277,3 +277,28 @@ func test_floors_underfoot_and_rooms() -> String:
 		err = "the jetty: %s" % sl.floor_surface(deck)
 	sl.free()
 	return err
+
+
+## No tree's canopy reaches into a building (user, 2026-12-02: one grew through the inn's wall by its
+## graveyard door).
+func test_no_tree_grows_into_a_building() -> String:
+	for key: String in b.layout.buildings:
+		var r: Rect2 = b.layout.buildings[key].rect
+		for t: Array in b.trees:
+			var c := Vector2(t[0], t[1])
+			if c.distance_to(Vector2(clampf(c.x, r.position.x, r.end.x), clampf(c.y, r.position.y, r.end.y))) < float(t[2]):
+				return "a tree at %s (r %.1f) in %s" % [c, t[2], b.layout.buildings[key].name]
+	return ""
+
+
+## Decks (the jetty, the mill's bridge) are where feet are (y 0, a few cm up), not over them: walkers
+## stay at y 0, and feet sank 0.3 m into the jetty (user, 2026-12-02).
+func test_decks_are_underfoot() -> String:
+	var n := 0
+	for p: Dictionary in b.pieces:
+		if p.kind == "deck":
+			n += 1
+			var top := float(p.y0) + float(p.h)
+			if top < 0.0 or top > 0.06:
+				return "a deck at %s, its top at %.2f" % [p.rect, top]
+	return "" if n > 0 else "no deck"

@@ -404,19 +404,22 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
 
 ## Open items
 
-- **Bugs the user saw (2026-12-02), not fixed yet:**
-  - *The shed cell's glow shows before he's been in.* When the groundskeeper's shed walls collapse
-    (occlusion), the cell's light shows though he hasn't been inside. Likely `ShrineLook.shed_light` (an
-    OmniLight3D, 6 m, no shadows, `visible = true` from the start) lighting the ground through the walls, and
-    perhaps the cell's emissive material getting past the dark-room fog. Keep the light (and the glow) off
-    until the shed's room is seen or visited (`Occlusion` rooms carry `seen` / `visited`), or until the door
-    opens.
-  - *A graveyard tree goes through the inn's wall.* The yews in the map's `dressing` (area G) are at (18, -18),
-    (40, -2) and (22, 2), r 1.5; the inn (The Drowned Lantern) is placed at (32, 8). Check which canopy
-    crosses its footprint and move it clear (keeping the trunk's collider off the wall too).
-  - *Feet sink into the jetty by the water bell.* The jetty's deck (`MapBuilder` "jetty", rect -7.2,-62 to
-    -4.8,-48) is 0.3 m tall, but the hunter (and zombies) walk at y 0, so they stand 0.3 m into it. Raise them
-    to the deck where they're over it (a floor-height lookup), or sink the deck to about 0.05.
+- **Bugs the user saw (2026-12-02), fixed, awaiting the user's look:**
+  - *The shed cell's glow before he's been in:* the cell and its light stay hidden till he knows the shed's
+    room (`Occlusion.knows_at`, `ShrineLook.shed_known`, set by Game each frame).
+  - *A tree through the inn's wall by its graveyard door:* a forest-edge tree, (53.6, 7.2). Forest-edge trees
+    whose canopy reaches a building aren't placed (`MapBuilder._crosses_building`; each is still rolled, so
+    the rest stay put). `test_no_tree_grows_into_a_building`.
+  - *Feet in the jetty:* decks sit with their tops just over y 0, where walkers are (the jetty 3 cm, its bell's
+    `base` 0.03; the mill's bridge 4 cm, clear of the floor seams at 3). `test_decks_are_underfoot`.
+  - *Gore through walls:* `Gore.grid`. A burst casts 16 ways round once (`FAN`) and each droplet dies at the
+    wall its way; each gib casts its own and bounces off; stains and pools are cut short of walls
+    (`_room`), and thrown stains (`decal_from`) aren't put past one. Walls: buildings, shut doors, masonry 2 m+.
+  - *The bowstring:* through his forearm when carried (on top, 24 cm over the fist): rolled out 0.7 rad to his
+    left (`HunterAnim.BOW_CARRY_OUT`). It was near-white at night (unshaded #efe6cf): now lit by the hemi
+    globals (`HunterRig.STRING_SHADER`), so it dims with the hour and the weather.
+  - *HUD dial errors:* "Invalid polygon data" spam as the sun or moon crossed the horizon (a sliver under
+    1 px): `Hud._disc` now treats those as hidden or whole.
 - **Sprint animation:** the user is getting a Mixamo sprint; the sprint now plays the Standard Run at
   about twice its pace. Bake it as `upright_sprint` and give it a set of its own (`HunterAnim.UPRIGHT`,
   `sets`) above about 4.5 m/s.

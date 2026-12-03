@@ -365,7 +365,7 @@ func _building(key: String) -> void:
 	for br: Dictionary in b.get("bridges", []):
 		var r: Array = br.rect
 		bridges.append([o.x + float(r[0]), o.y + float(r[1]), o.x + float(r[2]), o.y + float(r[3])])
-		piece("deck", key, bridges[-1], 0.12, "#6b5536")
+		piece("deck", key, bridges[-1], 0.12, "#6b5536", -0.08)   # its top 4 cm up, under the feet (3 is the floor seams': flush, they flickered)
 	for wr: Array in b.get("water", []):
 		var r := [o.x + float(wr[0]), o.y + float(wr[1]), o.x + float(wr[2]), o.y + float(wr[3])]
 		for rc: Array in cut(r, bridges):
@@ -676,7 +676,9 @@ func _dressing() -> void:
 				circle(float(d.at[0]), float(d.at[1]), 0.35, 0.8, "prop", { "surface": "wood" })
 				round_piece("hive", g, float(d.at[0]), float(d.at[1]), 0.35, 0.8, "#b08a3a")
 			"jetty":
-				piece("deck", g, _floats(d.rect), 0.3, "#6b5536")
+				# its top 3 cm over y 0, where everyone walks, its depth under the waterline: standing 0.3 m
+				# tall, feet sank into it (user, 2026-12-02, at the water bell)
+				piece("deck", g, _floats(d.rect), 0.3, "#6b5536", -0.27)
 			"deadtree":
 				round_piece("deadtree", g, float(d.at[0]), float(d.at[1]), 0.3, 3.0, "#3a3326")
 			"drowned_roof":
@@ -1270,10 +1272,23 @@ func _forest_edge() -> void:
 				var z := t.position.y + rng.randf_range(0.6, 3.4)
 				var cr := rng.randf_range(1.4, 2.0)
 				var h := rng.randf_range(4.0, 6.0)
+				var col: String = ["#22351f", "#26391f", "#1f3220"][rng.randi() % 3]
+				# none whose canopy reaches a building: one by the inn grew through its north wall (user,
+				# 2026-12-02). Rolled first either way, so every other tree stays where it was.
+				if _crosses_building(Vector2(x, z), cr + 0.3):
+					continue
 				circle(x, z, 0.35, h, "tree")
 				trees.append([x, z, cr, h])
-				round_piece("tree", "forest", x, z, cr, h, ["#22351f", "#26391f", "#1f3220"][rng.randi() % 3])
+				round_piece("tree", "forest", x, z, cr, h, col)
 				b_style("pine")
+
+
+func _crosses_building(c: Vector2, r: float) -> bool:
+	for key: String in layout.buildings:
+		var br: Rect2 = layout.buildings[key].rect
+		if c.distance_to(Vector2(clampf(c.x, br.position.x, br.end.x), clampf(c.y, br.position.y, br.end.y))) < r:
+			return true
+	return false
 
 
 # ------------------------------------------------------------------ gates, spawns, lights

@@ -130,6 +130,7 @@ func _ready() -> void:
 	sight = Sight.new()
 	sight.occlusion = slice.occlusion
 	gore = Gore.new()
+	gore.grid = slice.grid
 	add_child(gore)
 	combat.gore = gore
 	fx = Fx.new()
@@ -662,6 +663,8 @@ func _process(delta: float) -> void:
 ## What the shrine did this frame: hold him while he stands before it, his gift, the vines' leaves, the news.
 func _shrine_events() -> void:
 	shrine.look.hunter = player.pos
+	if shrine.look.shed_cell and slice.occlusion:
+		shrine.look.shed_known = slice.occlusion.knows_at(shrine.look.shed_cell.global_position)
 	if player.alive:
 		shrine.notice(player.pos)
 	for e: Dictionary in shrine.events:

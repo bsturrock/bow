@@ -5,6 +5,9 @@ extends Node3D
 ## pulse from stumps and follow them, and wound marks stuck on body parts. Droplets, decals and gibs
 ## are three MultiMeshes with fixed capacities; decals and gibs wrap around and reuse the oldest.
 ## Game calls update(dt) with the game's (slow-motion) dt.
+## With `grid` set, walls stop it (user, 2026-12-02: "gore goes through walls"): each droplet and gib
+## looks once, as it's flung, for the wall in its way (`_wall_dist`) and stops there (a gib bounces off);
+## stains are cut short of walls, and a burst's streaks aren't thrown past one.
 
 const MAXP := 6000              # droplets
 const MAXD := 3000              # ground decals
@@ -37,6 +40,8 @@ var p_life := PackedFloat32Array()
 var p_size := PackedFloat32Array()
 var p_col := PackedColorArray()
 var p_kind := PackedStringArray()
+var p_org := PackedVector2Array()  # where each was flung from (x, z)
+var p_lim := PackedFloat32Array()  # how far from there it can get before a wall (INF: none in reach)
 var p_n := 0
 # decals (ring)
 var d_idx := 0
@@ -55,6 +60,13 @@ var gibs_mm: MultiMesh
 var _palettes := {}             # "blood|zombie" -> PackedColorArray (linear)
 var _wound_mesh: BoxMesh
 var _wound_mats := {}
+var grid: WorldGrid             # the walls (null: none, gore goes anywhere)
+
+const WALL_GAP := 0.04          # a stain stops this short of a wall
+const FAN := 16                 # a burst looks for walls this many ways round, once, not per droplet
+const FAN_REACH := 10.0
+var _fan := PackedFloat32Array()   # while a burst flings: how far each way round to a wall (INF: none)
+var _fan_at := Vector3.INF
 
 
 func _init() -> void:
@@ -65,6 +77,8 @@ func _init() -> void:
 	p_size.resize(MAXP)
 	p_col.resize(MAXP)
 	p_kind.resize(MAXP)
+	p_org.resize(MAXP)
+	p_lim.resize(MAXP)
 	d_xf.resize(MAXD)
 	var box := BoxMesh.new()
 	box.size = Vector3.ONE
@@ -73,7 +87,8 @@ func _init() -> void:
 	gibs_mm = _multimesh(_icosahedron(), MAXG, BhMat.make(BhMat.info({}), true, false, true, []), true)
 	for i in MAXG:
 		gibs_list.append({ "pos": Vector3.ZERO, "vel": Vector3.ZERO, "q": Quaternion.IDENTITY, "ang": Vector3.ZERO,
-			"size": Vector3.ONE, "rest": true, "kind": "zombie", "active": false })
+			"size": Vector3.ONE, "rest": true, "kind": "zombie", "active": false,
+			"org": Vector2.ZERO, "lim": INF, "n": Vector3.ZERO })
 	_wound_mesh = BoxMesh.new()
 	_wound_mesh.size = WOUND_SIZE
 
@@ -169,6 +184,13 @@ func drop(pos: Vector3, vel: Vector3, size: float, life: float, kind: String) ->
 	p_size[i] = size
 	p_life[i] = life
 	p_kind[i] = kind
+	p_org[i] = Vector2(pos.x, pos.z)
+	if _fan.size() == FAN and pos == _fan_at:
+		# between two of the fan's rays: the nearer wall of the two (never past the real one)
+		var a := fposmod(atan2(vel.x, vel.z), TAU) / TAU * FAN
+		p_lim[i] = minf(_fan[int(floor(a)) % FAN], _fan[int(ceil(a)) % FAN])
+	else:
+		p_lim[i] = _wall_dist(pos, vel, life).x
 	p_col[i] = _pick(_palette("blood", BLOOD, kind))
 	drops_mm.set_instance_color(i, p_col[i])
 
@@ -183,6 +205,8 @@ func _kill_drop(i: int) -> void:
 	p_size[i] = p_size[last]
 	p_life[i] = p_life[last]
 	p_kind[i] = p_kind[last]
+	p_org[i] = p_org[last]
+	p_lim[i] = p_lim[last]
 	p_col[i] = p_col[last]
 	drops_mm.set_instance_color(i, p_col[i])
 
@@ -190,17 +214,19 @@ func _kill_drop(i: int) -> void:
 ## Directional spray: most along the shot (the exit wound), some back-spatter, and streaks on the
 ## ground thrown along it.
 func burst(point: Vector3, dir: Vector3, n: int, speed: float, kind := "zombie") -> void:
+	_fan_round(point)
 	for i in n:
 		var v := dir * speed * randf_range(0.2, 1.0) if randf() < 0.72 else dir * -randf_range(1.0, 4.0)
 		v += rand_dir() * randf_range(0.6, 3.6)
 		v.y += randf_range(0.5, 3.5)
 		drop(point, v, randf_range(0.025, 0.085), randf_range(0.8, 2.2), kind)
+	_fan.clear()
 	var k := 2.0 + minf(10.0, n / 12.0)
 	var ang := atan2(dir.x, dir.z)
 	var i := 0
 	while i < k:
 		var t := randf_range(0.4, 1.0) * (1.5 + speed * 0.12)
-		decal(point.x + dir.x * t + randf_range(-0.4, 0.4), point.z + dir.z * t + randf_range(-0.4, 0.4),
+		decal_from(point, point.x + dir.x * t + randf_range(-0.4, 0.4), point.z + dir.z * t + randf_range(-0.4, 0.4),
 			randf_range(0.1, 0.38), ang + randf_range(-0.3, 0.3), randf_range(1.4, 3.2), kind)
 		i += 1
 
@@ -218,6 +244,7 @@ func gibs(point: Vector3, dir: Vector3, n: int, speed: float, kind := "zombie") 
 		g.pos = point
 		g.vel = dir * speed * randf_range(0.15, 0.8) + rand_dir() * randf_range(2.0, 6.0)
 		g.vel.y += randf_range(2.0, 6.0)
+		_gib_aim(g)
 		var s := randf_range(0.04, 0.13)
 		g.size = Vector3(s * randf_range(0.7, 1.4), s * randf_range(0.6, 1.2), s * randf_range(0.7, 1.4))
 		g.q = Quaternion.from_euler(Vector3(randf() * 6.0, randf() * 6.0, randf() * 6.0))
@@ -231,6 +258,13 @@ func gibs(point: Vector3, dir: Vector3, n: int, speed: float, kind := "zombie") 
 func decal(x: float, z: float, r: float, angle := NAN, stretch := 1.0, kind := "zombie") -> int:
 	if is_nan(angle):
 		angle = randf() * TAU
+	# cut short of a wall, so it doesn't show through on the far side
+	var room := _room(x, z, r * maxf(stretch, 1.0))
+	if room < r * maxf(stretch, 1.0):
+		var k := room / (r * maxf(stretch, 1.0))
+		if k < 0.15:
+			return d_idx   # hard against it: none (the slot is untouched)
+		r *= k
 	var i := d_idx
 	d_idx = (d_idx + 1) % MAXD
 	d_count = mini(MAXD, d_count + 1)
@@ -252,6 +286,9 @@ func _set_decal(i: int, xf: Transform3D) -> void:
 
 ## A pool spreading under a body to radius r over 5–9 s.
 func pool(x: float, z: float, r: float, kind := "zombie") -> void:
+	r = minf(r, _room(x, z, r + 0.05) - 0.05)   # it grows from 0.05 to 0.05 + r
+	if r < 0.08:
+		return
 	var i := decal(x, z, 0.05, randf() * TAU, 1.0, kind)
 	pools.append({ "i": i, "x": x, "z": z, "r": r, "t": 0.0, "dur": randf_range(5.0, 9.0), "ang": randf() * TAU, "y": 0.012 })
 
@@ -284,6 +321,90 @@ func wound(mesh: Node3D, world_point: Vector3, world_normal: Vector3, kind := "z
 	return w
 
 
+# ------------------------------------------------------------------ walls
+## How far (x) something flung from `pos` at `vel` gets across the ground before a wall, if one is in
+## reach (else INF), and that wall's normal (y, z, w: unused when INF). Looked at once, as it's flung.
+func _wall_dist(pos: Vector3, vel: Vector3, life: float, lands := true) -> Vector4:
+	if grid == null:
+		return Vector4(INF, 0, 0, 0)
+	var vh := Vector2(vel.x, vel.z)
+	var sp := vh.length()
+	if sp < 0.05:
+		return Vector4(INF, 0, 0, 0)
+	# till it lands (or fades): drag 0.6/s eases the reach a little
+	var t_fall := (vel.y + sqrt(maxf(0.0, vel.y * vel.y + 2.0 * GRAV * maxf(pos.y, 0.0)))) / GRAV
+	var reach := sp * (minf(life, t_fall + 0.1) if lands else life) + 0.1   # a gib bounces and slides on
+	var to := Vector3(pos.x + vh.x / sp * reach, 0.0, pos.z + vh.y / sp * reach)
+	var y := clampf(pos.y, 0.2, 2.0)
+	var hit := _wall_hit(Vector3(pos.x, y, pos.z), Vector3(to.x, y, to.z))
+	if hit.is_empty():
+		return Vector4(INF, 0, 0, 0)
+	var pt: Vector3 = hit.point
+	var n: Vector3 = hit.normal
+	return Vector4(maxf(0.0, Vector2(pt.x - pos.x, pt.z - pos.z).length() - 0.03), n.x, n.y, n.z)
+
+
+func _fan_round(point: Vector3) -> void:
+	_fan.clear()
+	if grid == null:
+		return
+	_fan_at = point
+	var y := clampf(point.y, 0.2, 2.0)
+	for k in FAN:
+		var a := TAU * k / FAN
+		var to := Vector3(point.x + sin(a) * FAN_REACH, y, point.z + cos(a) * FAN_REACH)
+		var hit := _wall_hit(Vector3(point.x, y, point.z), to)
+		var pt: Vector3 = hit.get("point", Vector3.INF)
+		_fan.append(INF if hit.is_empty() else maxf(0.0, Vector2(pt.x - point.x, pt.z - point.z).length() - 0.03))
+
+
+func _gib_aim(g: Dictionary) -> void:
+	g.org = Vector2(g.pos.x, g.pos.z)
+	var w := _wall_dist(g.pos, g.vel, 1.5, false)
+	g.lim = w.x
+	g.n = Vector3(w.y, w.z, w.w)
+
+
+## The first wall (a building's, a shut door, masonry 2 m and up: what Sight and Occlusion call a wall)
+## on the segment a-b, stepping past props and low things. {} if none.
+func _wall_hit(a: Vector3, b: Vector3) -> Dictionary:
+	var d := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+	for i in 6:
+		var hit := grid.ray_segment(a, b)
+		if hit.is_empty():
+			return {}
+		var c: Dictionary = hit.collider
+		if c.kind == "building" or (c.kind == "stone" and float(c.h) >= 2.0):
+			return hit
+		var pt: Vector3 = hit.point
+		a = Vector3(pt.x + d.x * 0.01, a.y, pt.z + d.z * 0.01)
+	return {}
+
+
+## A stain thrown from `from` to (x, z): none if a wall stands between.
+func decal_from(from: Vector3, x: float, z: float, r: float, angle := NAN, stretch := 1.0, kind := "zombie") -> void:
+	if grid and not _wall_hit(Vector3(from.x, 0.5, from.z), Vector3(x, 0.5, z)).is_empty():
+		return
+	decal(x, z, r, angle, stretch, kind)
+
+
+## How far a stain at (x, z) can spread (up to `want`) before a wall.
+func _room(x: float, z: float, want: float) -> float:
+	if grid == null:
+		return want
+	var best := want
+	for c: Dictionary in grid.query(x, z, want):
+		if not (c.kind == "building" or (c.kind == "stone" and float(c.h) >= 2.0)):
+			continue
+		var dd: float
+		if c.type == "box":
+			dd = Vector2(x, z).distance_to(Vector2(clampf(x, c.x0, c.x1), clampf(z, c.z0, c.z1)))
+		else:
+			dd = Vector2(x, z).distance_to(Vector2(c.x, c.z)) - float(c.r)
+		best = minf(best, maxf(0.0, dd - WALL_GAP))
+	return best
+
+
 # ------------------------------------------------------------------ update
 func update(dt: float) -> void:
 	_update_drops(dt)
@@ -304,7 +425,9 @@ func _update_drops(dt: float) -> void:
 		p_vel[i] = v
 		var p := p_pos[i] + v * dt
 		p_pos[i] = p
-		if p.y <= 0.02:
+		if p_lim[i] < INF and Vector2(p.x, p.z).distance_squared_to(p_org[i]) >= p_lim[i] * p_lim[i]:
+			_kill_drop(i)   # into a wall
+		elif p.y <= 0.02:
 			if randf() < 0.45 and p_kind[i] != "ice":   # ice melts away, it doesn't stain
 				var sp := Vector2(v.x, v.z).length()
 				decal(p.x, p.z, p_size[i] * randf_range(1.6, 3.8), atan2(v.x, v.z), 1.0 + minf(3.0, sp * 0.25), p_kind[i])
@@ -328,6 +451,18 @@ func _update_gibs(dt: float) -> void:
 			continue
 		g.vel.y -= GRAV * dt
 		g.pos += g.vel * dt
+		if g.lim < INF and Vector2(g.pos.x, g.pos.z).distance_squared_to(g.org) >= g.lim * g.lim:
+			# off the wall: back to where it struck, the push into it turned round and mostly lost
+			var d: Vector2 = Vector2(g.pos.x, g.pos.z) - g.org
+			d = d.normalized() * maxf(0.0, g.lim - 0.02)
+			g.pos = Vector3(g.org.x + d.x, g.pos.y, g.org.y + d.y)
+			var n: Vector3 = g.n
+			var into: float = (g.vel as Vector3).dot(n)
+			if into < 0.0:
+				g.vel -= n * into * 1.35
+				g.vel.x *= 0.6
+				g.vel.z *= 0.6
+			_gib_aim(g)
 		g.q = (g.q * Quaternion.from_euler(g.ang * dt)).normalized()
 		var floor_y: float = g.size.y * 0.6
 		if g.pos.y < floor_y:

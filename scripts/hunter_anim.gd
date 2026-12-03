@@ -30,6 +30,7 @@ const UPRIGHT := { "walk": "upright_jog", "jog": "upright_jog", "run": "upright_
 const UPPER := ["torso", "head", "armUL", "armLL", "armUR", "armLR", "handL"]
 const ARMS := ["armUL", "armLL", "armUR", "armLR", "handL"]
 const BOW_CARRY := 0.5          # rad the bow carried at his side dips its front end (_carry)
+const BOW_CARRY_OUT := 0.7      # rad it rolls its string out from on top, clear of his forearm (user: through his arm)
 const BOW_SWING := 0.4          # and how much of the forearm's swing it follows
 ## How the bow sits in the left hand: at full draw (the aim hold) upright, its string toward him (+y back
 ## along the arrow), its belly to his left
@@ -117,7 +118,9 @@ func _carry(pose: Dictionary) -> void:
 	var f: Vector3 = (pose.torso as Quaternion) * Vector3.BACK
 	var heading := Quaternion(Vector3.UP, atan2(f.x, f.z))   # his heading, not his lean
 	var length := heading * Vector3(0, -sin(BOW_CARRY), cos(BOW_CARRY))   # its top limb ahead, dipped
-	var string := heading * Vector3(0, cos(BOW_CARRY), sin(BOW_CARRY))    # the string's side: up
+	# the string's side: up, rolled out to his left about the bow's length so it clears the forearm over the fist
+	var up := Vector3(0, cos(BOW_CARRY), sin(BOW_CARRY))
+	var string := heading * (up * cos(BOW_CARRY_OUT) + Vector3.RIGHT * sin(BOW_CARRY_OUT))
 	# the forearm's swing ahead and back only (across, it swung the bow over his legs)
 	var fore := heading.inverse() * ((pose.armLL as Quaternion) * Vector3.DOWN)
 	var swing := Quaternion(heading * Vector3.RIGHT, -BOW_SWING * atan2(fore.z, -fore.y))

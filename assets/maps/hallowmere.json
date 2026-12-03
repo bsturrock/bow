@@ -457,7 +457,7 @@
     {"kind": "shrine", "area": "O", "name": "the old shrine", "at": [-53.6, 31.5], "face": "e"},
     {"kind": "keeper_shed", "area": "G", "name": "GROUNDSKEEPER'S SHED", "rect": [45, -27.6, 51, -22], "door": "s"},
     {"kind": "bell", "area": "C", "symbol": "sun", "style": "rope", "at": [16, -46.8]},
-    {"kind": "bell", "area": "L", "symbol": "water", "style": "frame", "at": [-6, -60.6], "base": 0.3},
+    {"kind": "bell", "area": "L", "symbol": "water", "style": "frame", "at": [-6, -60.6], "base": 0.03},
     {"kind": "bell", "area": "G", "symbol": "earth", "style": "frame", "at": [48, -5.4]},
     {"kind": "desk", "area": "C", "rect": [38.4, -33.8, 39.9, -33.1], "line": "journal_church"},
     {"kind": "deadtree", "area": ",", "at": [-12, -16]},

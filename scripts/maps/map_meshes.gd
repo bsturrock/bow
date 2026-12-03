@@ -92,7 +92,7 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		var st := _bucket("flat|" + String(p.group), Grey.mat("#ffffff", "", true))
 		var lift: float = { "ground": 0.0, "floor": 0.02, "floorseam": 0.03 }.get(kind, 0.0)
 		if kind == "deck":
-			_box(st, p.rect, 0.0, h, c)
+			_box(st, p.rect, float(p.get("y0", 0.0)), float(p.get("y0", 0.0)) + h, c)
 		else:
 			_quad(st, p.rect, lift, c)
 		return

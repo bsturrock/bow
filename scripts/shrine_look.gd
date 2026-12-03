@@ -35,6 +35,8 @@ var cell_mat: ShaderMaterial
 var shed_cell: Node3D           # on the shed's bench
 var shed_mat: ShaderMaterial
 var shed_light: OmniLight3D
+var shed_known := false         # he knows the shed's room (Game, each frame): till then no cell, no glow (user)
+var _shed_taken := false
 var symbols: Array = []         # [node, mat, glow now, glow wanted]
 var flames: Array = []          # [node, lit at (s into power-on, -1 never), base scale]
 var candle_light: OmniLight3D
@@ -317,7 +319,10 @@ func _build_shed_cell() -> void:
 	_mesh(st, Grey.mat("#ffffff", "", true), shed_cell)
 	shed_cell.rotation.y = PI / 2.0 + 0.25   # lying along the bench
 	shed_light = _light(at + Vector3(0, 0.6, 0.6), Color(GLOW), 6.0)
-	shed_light.visible = true
+	# hidden till he knows the room: its glow lit the ground through the walls, and showed over them as
+	# they dropped, before he'd been in (user, 2026-12-02)
+	shed_cell.visible = false
+	shed_light.visible = false
 
 
 func _build_bell(sym: String, b: Dictionary) -> void:
@@ -385,6 +390,7 @@ func power_on(_order: Array) -> void:
 
 
 func cell_taken() -> void:
+	_shed_taken = true
 	if shed_cell:
 		shed_cell.visible = false
 		shed_light.visible = false
@@ -569,7 +575,11 @@ func _sparks(n: int) -> void:
 
 
 func _shed(dt: float) -> void:
-	if shed_cell == null or not shed_cell.visible:
+	if shed_cell == null or _shed_taken:
+		return
+	shed_cell.visible = shed_known
+	shed_light.visible = shed_known
+	if not shed_known:
 		return
 	# now and then it pulses, a different colour each time
 	_pulse_t -= dt

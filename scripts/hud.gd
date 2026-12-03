@@ -569,15 +569,15 @@ func set_weapon_model(src: Node3D) -> void:
 
 ## A disc of `r` at `p`, cut off at the horizon `h` (screen y): only what's above it shows.
 func _disc(p: Vector2, r: float, h: float, col: Color) -> void:
-	if p.y - r >= h:
+	# Slivers under ~1 px (just rising, or nearly whole) are near-degenerate polygons that fail to
+	# triangulate, so treat them as hidden or whole.
+	if p.y - r >= h - 1.0:
 		return
-	if p.y + r <= h:
+	if p.y + r <= h + 1.0:
 		canvas.draw_circle(p, r, col, true, -1.0, true)
 		return
 	# above the horizon where sin(a) <= s: from PI - b over the top (3PI/2) to TAU + b
 	var b := asin(clampf((h - p.y) / r, -1.0, 1.0))
-	if TAU + b - (PI - b) < 0.05:
-		return
 	var pts := PackedVector2Array()
 	for i in 17:
 		pts.append(p + Vector2.from_angle(lerpf(PI - b, TAU + b, i / 16.0)) * r)

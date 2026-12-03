@@ -44,6 +44,17 @@ var _snap := {}                 # part -> its orientation as the crossfade began
 var _bow_rest := Transform3D()  # the bow on its forearm, as hung (the procedural body's)
 var bow_meta: Dictionary
 
+const STRING_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled;
+global uniform vec3 bh_hemi_sky;
+global uniform vec3 bh_hemi_ground;
+uniform vec4 albedo : source_color = vec4(0.94, 0.9, 0.81, 1.0);   // "albedo": the workbench's copy reads it
+void fragment() {
+	ALBEDO = albedo.rgb * mix(bh_hemi_ground, bh_hemi_sky, 0.6) * 0.55;
+}
+"""
+
 
 func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = {}) -> void:
 	add_child(model)
@@ -66,9 +77,13 @@ func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = 
 	if bow and not bow_meta.is_empty():
 		var mi := MeshInstance3D.new()
 		mi.mesh = string_mesh
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = Color.html(bow_meta.string)
+		# Lit by the scene's sky and ground fill (BhMat's hemi globals), so it dims with the hour and the
+		# weather: flat unshaded, it shone near-white at night (user, 2026-12-02: "far too white").
+		var sh := Shader.new()
+		sh.code = STRING_SHADER
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.set_shader_parameter("albedo", Color.html(bow_meta.string))
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		bow.add_child(mi)

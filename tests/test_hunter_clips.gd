@@ -161,7 +161,8 @@ func test_the_bow_down_lies_alongside_him_empty() -> String:
 	var tq: Quaternion = (rig.P.torso as Node3D).quaternion
 	var b := Basis(tq.inverse() * rig.anim.last_hand * rig.anim.bow_in_hand)
 	var out := ""
-	if b.z.z < 0.8 or b.z.y > -0.2 or absf(b.z.x) > 0.3 or b.y.y < 0.8:
+	# the string up and rolled out to his left (+x), clear of the forearm over the fist (user: it went through his arm)
+	if b.z.z < 0.8 or b.z.y > -0.2 or absf(b.z.x) > 0.3 or b.y.y < 0.5 or b.y.x < 0.4:
 		out = "down at his side the bow runs %s, its string to %s (his frame)" % [b.z, b.y]
 	if out == "" and rig.draw_vis > 0.02:
 		out = "the string drawn %.2f with the bow down" % rig.draw_vis

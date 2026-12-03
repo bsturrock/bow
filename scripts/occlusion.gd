@@ -284,6 +284,15 @@ func _knows(r: Dictionary) -> bool:
 	return r.visited or opened.has(r.occ)
 
 
+## Whether he knows the room p is in (been in it, or its building opened): what's in one he doesn't shows
+## nothing. True outside every room.
+func knows_at(p: Vector3) -> bool:
+	for r: Dictionary in rooms:
+		if _inside(p, r.rect):
+			return _knows(r)
+	return true
+
+
 ## Whether p stands in occluder `id`'s footprint.
 func in_occluder(p: Vector3, id: String) -> bool:
 	for b: Array in occ[id].boxes:

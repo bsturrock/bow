@@ -338,7 +338,7 @@ func blast(at: Vector3, dmg: float, host: Object, zombies: Array, corpses: Corps
 			for i in 10:
 				var a := randf() * TAU
 				var r := randf_range(0.4, 2.3)
-				gore.decal(at.x + sin(a) * r, at.z + cos(a) * r, randf_range(0.2, 0.55), a, randf_range(1.6, 3.2), "zombie")
+				gore.decal_from(at, at.x + sin(a) * r, at.z + cos(a) * r, randf_range(0.2, 0.55), a, randf_range(1.6, 3.2), "zombie")
 		else:
 			gore.decal(at.x, at.z, randf_range(0.7, 0.95), NAN, 1.0, "dirt")
 	if fx:
@@ -422,7 +422,7 @@ func explode_part(rd: Ragdoll, part: String, dir: Vector3) -> void:
 		gore.gibs(pos, dir, 16, 9.0, rd.kind)
 		var ang := atan2(dir.x, dir.z)
 		for i in 6:
-			gore.decal(pos.x + dir.x * randf_range(1, 4) + randf_range(-1, 1), pos.z + dir.z * randf_range(1, 4) + randf_range(-1, 1),
+			gore.decal_from(pos, pos.x + dir.x * randf_range(1, 4) + randf_range(-1, 1), pos.z + dir.z * randf_range(1, 4) + randf_range(-1, 1),
 				randf_range(0.25, 0.6), ang, randf_range(1.5, 3.0), rd.kind)
 		var joint: Variant = rd.joint_world(part)
 		var par := rd.part(p.parent)

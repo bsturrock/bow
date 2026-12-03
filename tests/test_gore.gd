@@ -157,3 +157,40 @@ func test_wound_sticks_to_the_part() -> String:
 		out = "didn't move with the part: %s" % w.global_position
 	g.queue_free()
 	return out
+
+
+## Walls stop it (user, 2026-12-02: "gore goes through walls at times"): a burst against a wall 1.5 m
+## off leaves no droplet, gib or stain beyond it, and a pool by the wall is cut short of it.
+func test_walls_stop_droplets_gibs_and_stains() -> String:
+	var g := _gore()
+	g.grid = WorldGrid.new([{ "type": "box", "min": [-12.0, 1.5], "max": [12.0, 1.8], "h": 3.0, "kind": "building" }])
+	g.burst(Vector3(0, 1.2, 0), Vector3(0, 0, 1), 200, 12.0)
+	g.gibs(Vector3(0, 1.2, 0), Vector3(0, 0, 1), 30, 10.0)
+	g.decal_from(Vector3(0, 1.2, 0), 0.0, 3.0, 0.4)
+	var out := ""
+	for f in 150:
+		g.update(DT)
+		for i in g.p_n:
+			if g.p_pos[i].z > 1.5:
+				out = "a droplet at %s, past the wall" % g.p_pos[i]
+		for k in g.g_count:
+			var gb: Dictionary = g.gibs_list[k]
+			if gb.active and gb.pos.z > 1.5:
+				out = "a gib at %s, past the wall" % gb.pos
+		if out != "":
+			break
+	if out == "":
+		for i in g.d_count:
+			var xf := g.d_xf[i]
+			# the disc's far edge, along its long axis
+			if xf.origin.z + maxf(xf.basis.z.length(), xf.basis.x.length()) > 1.5 + 0.01:
+				out = "a stain at %s reaching %.2f, past the wall" % [xf.origin, maxf(xf.basis.z.length(), xf.basis.x.length())]
+				break
+	if out == "":
+		g.pool(0.0, 1.0, 1.2)
+		_run(g, 10.0)
+		var xf := g.d_xf[(g.d_idx - 1 + Gore.MAXD) % Gore.MAXD]
+		if xf.basis.x.length() > 0.5:
+			out = "a pool 0.5 m from the wall spread to %.2f" % xf.basis.x.length()
+	g.queue_free()
+	return out
