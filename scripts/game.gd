@@ -1057,8 +1057,9 @@ func _build_debug() -> void:
 			if odditron.state != "awake":
 				odditron.wake())
 	if lift:
-		debug.action("Make lantern", func() -> void:
-			if crafting:
+		debug.toggle("Lantern", func() -> bool: return player.lantern, func(on: bool) -> void:
+			player.lantern = on
+			if on and crafting:
 				crafting.give_all())
 		debug.action("Mend lift", func() -> void:
 			if not lift.fixed():

@@ -691,7 +691,7 @@ Earlier direction from the user (web roadmap):
   the lantern prop that stood there) + LAMP GLASS (on the bar of the Drowned Lantern inn: spares for its
   namesake) + LAMP OIL (user: "lantern oil maybe also?"; a stoppered flask in the fishermen's ruined hostel
   by the lake, where they trimmed their lamps for night fishing). Made, it hangs off his left hip (`HunterRig.set_lantern`, on the torso pivot) with a warm light
-  (7.5 m) for the rest of his life (`Player.lantern`; a restart starts without it). Debug: "Make lantern".
+  (7.5 m) for the rest of his life (`Player.lantern`; a restart starts without it). Debug: the "Lantern" toggle.
 - **Saint Lucy's Eyes** (`Buffs` "lucy"): a ninth shrine gift, night vision: Weather adds a cold green-grey fill
   to the sky and ground in proportion to how dark it is (nothing by day), eased in over ~1 s.
 - **The Undercroft is dark now**: only the lift well's torch burns (`UNDER_SKY` 0.025); the rest are burnt-out
