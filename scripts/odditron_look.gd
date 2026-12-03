@@ -549,7 +549,7 @@ func _process(dt: float) -> void:
 	_t += dt
 	nave.visible = known
 	if handle:
-		handle.visible = handle_known
+		handle.visible = handle_known and not bool(q.handle.get("hidden", false))
 	_organ(dt)
 	_flow(dt)
 	_machine(dt)

@@ -901,6 +901,22 @@ func _dressing() -> void:
 			"hive":
 				circle(float(d.at[0]), float(d.at[1]), 0.35, 0.8, "prop", { "surface": "wood" })
 				round_piece("hive", g, float(d.at[0]), float(d.at[1]), 0.35, 0.8, "#b08a3a")
+			"butt":
+				# a rain barrel against a wall: staves, two iron hoops, a lid. `handle`: the organ's crank handle
+				# is in it, where Father Aldric hid it before they took him (user, 2026-12-03: "he would have
+				# hidden it before he was captured... or in a barrel somewhere random"), by his own door,
+				# the end cottage by the stalls (his journal says so). Out of sight inside: E at it finds it.
+				var bx := float(d.at[0])
+				var bz := float(d.at[1])
+				circle(bx, bz, 0.38, 1.0, "prop", { "surface": "wood" })
+				round_piece("barrel", g, bx, bz, 0.38, 0.95, "#5a4430")
+				for hy: float in [0.2, 0.75]:
+					round_piece("hoop", g, bx, bz, 0.395, 0.05, "#3a3b40")
+					pieces[-1].y0 = hy
+				round_piece("lid", g, bx, bz, 0.36, 0.04, "#4a3626")
+				pieces[-1].y0 = 0.95
+				if d.get("handle", false) and quest.has("odditron"):
+					quest.odditron.handle = { "at": Vector3(bx, 0.5, bz), "rect": [bx - 0.4, bz - 0.4, bx + 0.4, bz + 0.4], "hidden": true }
 			"jetty":
 				# its top 3 cm over y 0, where everyone walks, its depth under the waterline: standing 0.3 m
 				# tall, feet sank into it (user, 2026-12-02, at the water bell)

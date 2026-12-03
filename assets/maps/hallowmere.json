@@ -506,6 +506,7 @@
     {"kind": "cottage", "area": "V", "rect": [-20, 16, -14, 21.5]},
     {"kind": "cottage", "area": "V", "rect": [-20, 23, -14, 28.5]},
     {"kind": "cottage", "area": "V", "rect": [-20, 30, -14, 35.5]},
+    {"kind": "butt", "area": "V", "at": [-13.45, 34.6], "handle": true},
     {"kind": "gibbet", "area": "V", "at": [6, 16]},
     {"kind": "well", "area": "V", "at": [-4, 22], "r": 1.15},
     {"kind": "smithy", "area": "V", "name": "Smithy", "rect": [10, 26.5, 22, 35], "door": "e", "door_w": 2.6},

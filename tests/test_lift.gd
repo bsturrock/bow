@@ -34,8 +34,7 @@ func test_its_places() -> String:
 		var p: Vector3 = q.parts[id].at
 		if l.area_at(p.x, p.z) == "" or not b.full_grid().is_clear(p.x, p.z + 0.9, 0.35):
 			return "%s at %s can't be reached" % [id, p]
-	var h: Vector3 = b.quest.odditron.handle.at
-	return "" if l.area_at(h.x, h.z) == "U" else "the handle's not below"
+	return ""
 
 
 func test_broken_till_both_parts_fitted() -> String:

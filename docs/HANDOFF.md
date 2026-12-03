@@ -483,7 +483,7 @@ guide, not a rule.
   (`MapBuilder._stained`: a window's 5th field "glass" or "rose"; panes as `glass` pieces, lit a little,
   `Grey.glass`), the rose window over the reredos.
 - **The quest** (`scripts/odditron.gd`): E at the altar asleep: a dry click. The organ powers it; its crank
-  handle is gone: Father Aldric hid it on the bottom shelf at the east end of the Undercroft's charnel before they locked him in a cell (2026-12-03; his journal says so). E takes it, E at the organ's
+  handle is gone: Father Aldric hid it in the rain barrel (`butt` dressing, `handle: true`) by his door, the end cottage by the stalls, before they locked him in a cell below (2026-12-03; his journal says so). E takes it, E at the organ's
   socket fits it, then **hold E** to crank (7 s from empty; let go and it ebbs 4%/s; a bar over the prompt).
   Full: the organ's chord, the light runs down the channel cut in the floor (organ to dais, 2.4 s), and it
   wakes: the orb rises out of the talons, the rings turn, the broken circle gathers, candles light, veins of
@@ -701,7 +701,7 @@ Earlier direction from the user (web roadmap):
 - **Hints, not hand-holding**: the organist's notebook open on the organ's keydesk (`journal_organ`: forty turns
   of the crank, the light runs from the pipes to the altar), and Father Aldric's journal in the straw of his cell
   (`journal_priest`: locked below by the brothers; he took the organ's handle so the thing on the altar would
-  sleep, and hid it "in the bone room down here" behind the skulls on the lowest shelf (not "charnel": user, nobody knows the word, and the graveyard has a CHARNEL HOUSE); he helped carry it up from the lake). Both are text only (`text_only` in Dialogue.LINES) until the
+  sleep, and hid it in the rain barrel by his door, the end cottage by the market stalls; he helped carry it up from the lake). Both are text only (`text_only` in Dialogue.LINES) until the
   user records them: `assets/audio/voice/monk/journal_3.wav`, `priest/journal_1.wav`; set `end` to the take.
 - **The gaoler's register** (user, 2026-12-03: "how would the player know that the crank is in the dungeon"): a
   desk against the lift house's north wall with the register open on it (`register_cells`, text only till the

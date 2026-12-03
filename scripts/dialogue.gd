@@ -52,17 +52,17 @@ const LINES := {
 	# the organ and the priest (2026-12-03; text till the user records them: subtitles only, timed to be read).
 	# The organist's notebook on the organ's keydesk: the organ wakes the thing on the altar, by a crank. And
 	# Father Aldric's, by him in his cell under the church: why he's there, and why he has the crank.
-	"journal_organ": { "file": "monk/journal_3", "who": "Organist's notebook", "end": 14.0, "text_only": true, "subs": [
+	"journal_organ": { "file": "monk/journal_3", "who": "Organist's notebook", "end": 12.2, "text_only": true, "subs": [
 		[0.0, "Brother Anselm says the Lord stirs only when the organ sings."],
 		[4.4, "Forty turns of the crank before matins,"],
 		[7.2, "and the light runs from the pipes to the altar."],
-		[10.8, "My arms ache. His eye opens all the same."],
+		[10.8, "My arms ache."],
 	] },
 	"journal_priest": { "file": "priest/journal_1", "who": "Father Aldric's journal", "end": 24.4, "text_only": true, "subs": [
 		[0.0, "They have locked me below with the bones."],
 		[3.4, "I took the handle from the organ before vespers,"],
 		[6.6, "and the thing upon the altar sleeps."],
-		[9.4, "I hid it in the bone room down here, behind the skulls on the lowest shelf, where no brother would care to look."],
+		[9.4, "I hid it in the rain barrel by my door, the end cottage by the market stalls. Let them tear the church apart looking."],
 		[15.6, "Brother Anselm screams at the bars for it. Let him scream."],
 		[20.2, "God forgive me. I helped them carry it up from the lake."],
 	] },

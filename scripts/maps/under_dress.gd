@@ -6,7 +6,7 @@ extends ChapelDress
 ##
 ## Five rooms: the lift well (east), a passage west from it, three cells off the passage's north side behind
 ## iron bars (the middle one's door hangs open: the priest is in there, slumped against the back wall with the
-## his journal by him says where he hid the organ's crank handle), the charnel south of it, the handle on its bottom shelf (bones shelved in niches, a table, barrels),
+## his journal by him says where he hid the organ's crank handle: in the rain barrel by his door), the charnel south of it (bones shelved in niches, a table, barrels),
 ## and the antechamber (west), where the sealed door stands in the far wall: dark metal that isn't iron, seams
 ## that should glow (LiftLook lights them, faintly: no power). Torches in sconces, lit (someone still comes
 ## down?). Coordinates are the building's own.
@@ -20,7 +20,6 @@ const RIVET := "#4a4640"
 const BRASS := "#7a6438"
 const COPPER := "#7a4a2e"
 const PORCELAIN := "#d8d4c8"
-const HANDLE_X := 25.75          # the crank handle on the charnel's bottom shelf (x, building coordinates)
 
 
 static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
@@ -109,9 +108,6 @@ func _charnel() -> void:
 			_box(x0 + 0.04, 19.1, x0 + w - 0.04, 19.8, 0.08, ROCK, y)
 			var x := x0 + 0.3
 			while x < x0 + w - 0.2:
-				if y == 0.5 and absf(x - HANDLE_X) < 0.45:   # the gap where Aldric's handle lies, behind
-					x += 0.32
-					continue
 				if rng.randf() < 0.55:
 					_ob(Vector3(x, y + 0.18, 19.35), Vector3(0.2, 0.2, 0.22), Vector3(0, rng.randf_range(-0.5, 0.5), 0), "#ddd3bb")   # a skull
 				else:
@@ -130,10 +126,6 @@ func _charnel() -> void:
 		_round(float(c[0]), float(c[1]), 0.42, 0.06, IRON, 0.75)
 		mb.circle(o.x + float(c[0]), o.y + float(c[1]), 0.4, 1.0, "prop", { "surface": "wood" })
 	_torch(20.0, 19.0, Vector2(0, -1))
-	# the organ's crank handle, hidden by Father Aldric before they took him (user, 2026-12-03: "it wouldn't be
-	# in the jail with him"; his journal says where): on the bottom shelf at the charnel's east end, pushed in
-	# behind the skulls either side. In the dark: the lantern or Saint Lucy's Eyes to find it.
-	mb.quest.odditron.handle = { "at": W(HANDLE_X, 0.62, 19.45), "rect": R(HANDLE_X - 0.4, 19.1, HANDLE_X + 0.4, 19.8), "rot": Vector3(PI / 2.0, PI / 2.0, 0) }
 
 
 ## The antechamber, and in its west wall the sealed door: dark metal set in a heavy frame, ribbed, seams in it
