@@ -235,7 +235,11 @@ var _base := {}                 # the scene's own fog density, hemi colours, moo
 var _indoors := 0.0
 var under := 0.0                # 0 above ground, 1 underground (Lift): no sky, no moon, no rain or wind, black haze,
                                 # the torches burning as at night
-const UNDER_SKY := 0.06         # x the sky's and ground's fill underground
+const UNDER_SKY := 0.025        # x the sky's and ground's fill underground: black past the torches (user: "the
+                                # area under the church should have less light sources, requiring the lantern...")
+var night_vision := 0.0         # Saint Lucy's Eyes (Buffs "lucy"), eased in: a cold fill that lifts the dark
+const NV_FILL := Vector3(0.05, 0.085, 0.06)   # added to the sky's fill at full dark (green-grey, a little)
+const NV_GROUND := Vector3(0.012, 0.02, 0.014)
 const UNDER_LAMPS := 1.4        # the lamps' energy x there (night's)
 
 
@@ -578,6 +582,10 @@ func _apply_light() -> void:
 	var lk: Dictionary = daylight.look() if daylight else {}
 	var sky: Vector3 = (lk.get("sky", _base.sky) as Vector3) * lerpf(1.0, UNDER_SKY, under)
 	var ground: Vector3 = (lk.get("ground", _base.ground) as Vector3) * lerpf(1.0, UNDER_SKY, under)
+	if night_vision > 0.0:   # the darker it is, the more it lifts; by day it does nothing
+		var dark := 1.0 - clampf((sky.x + sky.y + sky.z) / 3.0 * (1.0 - dim) / 0.25, 0.0, 1.0)
+		sky += NV_FILL * night_vision * dark
+		ground += NV_GROUND * night_vision * dark
 	RenderingServer.global_shader_parameter_set("bh_fog_density", float(lk.get("density", _base.fog)) * float(level.fog))
 	RenderingServer.global_shader_parameter_set("bh_hemi_sky", sky * (1.0 - dim) + (_base.sky as Vector3) * flash)
 	RenderingServer.global_shader_parameter_set("bh_hemi_ground", ground * (1.0 - dim) + (_base.ground as Vector3) * flash)

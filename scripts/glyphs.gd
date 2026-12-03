@@ -75,6 +75,12 @@ static func lines(id: String) -> Array:
 				drop.append(Vector2.from_angle(PI * 0.15 - PI * 1.3 * i / 8.0) * 0.48 + Vector2(0, -0.32))
 			drop.append(Vector2(0, 0.9))
 			return [drop, PackedVector2Array([Vector2(-0.3, -0.3), Vector2(-0.1, -0.3), Vector2(0, -0.05), Vector2(0.1, -0.55), Vector2(0.18, -0.3), Vector2(0.32, -0.3)])]
+		"lucy":   # a dish with two eyes on it (the saint's), a ray up from each
+			var dish := PackedVector2Array()
+			for i in 9:
+				dish.append(Vector2.from_angle(PI * (1.1 - 1.2 * i / 8.0)) * 0.85 * Vector2(1, -0.45) + Vector2(0, -0.2))
+			return [dish, Transform2D(0, Vector2(0.32, 0.12)) * _ring(0.17, 8), Transform2D(0, Vector2(-0.32, 0.12)) * _ring(0.17, 8),
+				PackedVector2Array([Vector2(-0.32, 0.38), Vector2(-0.38, 0.85)]), PackedVector2Array([Vector2(0.32, 0.38), Vector2(0.38, 0.85)])]
 		"tithe":   # a cup, and a drop over it
 			return [PackedVector2Array([Vector2(-0.55, 0.45), Vector2(-0.42, 0.0), Vector2(0, -0.2), Vector2(0.42, 0.0), Vector2(0.55, 0.45), Vector2(-0.55, 0.45)]),
 				PackedVector2Array([Vector2(0, -0.2), Vector2(0, -0.66)]), PackedVector2Array([Vector2(-0.35, -0.75), Vector2(0.35, -0.75)]),

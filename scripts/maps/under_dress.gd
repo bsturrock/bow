@@ -14,8 +14,12 @@ extends ChapelDress
 const ROCK := "#3a3632"
 const ROCK_DARK := "#2a2724"
 const TORCH := "#ff9a4a"
-const METAL := "#22252b"
-const METAL_EDGE := "#3a3f48"
+const METAL := "#2b2a28"         # the door's iron, darkened with age
+const METAL_EDGE := "#3d3a35"
+const RIVET := "#4a4640"
+const BRASS := "#7a6438"
+const COPPER := "#7a4a2e"
+const PORCELAIN := "#d8d4c8"
 
 
 static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
@@ -32,9 +36,15 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 
 
 ## A torch in an iron sconce on a wall at (x, z), its flame at y; `n` the way the wall faces (into the room).
-func _torch(x: float, z: float, n: Vector2, y := 2.1) -> void:
+## `lit` false: burnt down to a black stub, no flame, no light (user, 2026-12-03: "the area under the church
+## should have less light sources, requiring the player to have the lantern, night vision..."). Only the
+## lift well's torch still burns.
+func _torch(x: float, z: float, n: Vector2, y := 2.1, lit := false) -> void:
 	_ob(Vector3(x, y - 0.25, z), Vector3(0.1, 0.3, 0.1), Vector3.ZERO, IRON)
 	_ob(Vector3(x + n.x * 0.12, y - 0.1, z + n.y * 0.12), Vector3(0.06, 0.06, 0.24), Vector3(0, atan2(n.x, n.y), 0), IRON)
+	if not lit:
+		_ob(Vector3(x + n.x * 0.22, y - 0.2, z + n.y * 0.22), Vector3(0.08, 0.16, 0.08), Vector3(-n.y * 0.25, 0, n.x * 0.25), "#1a1612")
+		return
 	_ob(Vector3(x + n.x * 0.22, y - 0.12, z + n.y * 0.22), Vector3(0.09, 0.32, 0.09), Vector3(-n.y * 0.25, 0, n.x * 0.25), "#4a3626")
 	_flame(x + n.x * 0.24, z + n.y * 0.24, y + 0.04, 0.1)
 	mb._late_lights.append({ "type": "point", "pos": [o.x + x + n.x * 0.5, y + 0.3, o.y + z + n.y * 0.5], "color": TORCH,
@@ -45,6 +55,12 @@ func _torch(x: float, z: float, n: Vector2, y := 2.1) -> void:
 func _cells() -> void:
 	# the priest: against the middle cell's back wall
 	_dead_cleric(Vector3(20.0, 0, 0.55), "#1c1a1e", "#141216", "#e8e4da")
+	# his journal, dropped open in the straw by the side wall (Dialogue journal_priest: why he's here and why
+	# he has the crank)
+	_ob(Vector3(22.0, 0.02, 2.6), Vector3(0.3, 0.03, 0.22), Vector3(0, 0.5, 0), "#3a2418")
+	for s: float in [-1.0, 1.0]:
+		_ob(Vector3(22.0 + s * 0.06, 0.045, 2.6 + s * 0.035), Vector3(0.13, 0.01, 0.2), Vector3(0, 0.5, -s * 0.06), "#d8cfb4")
+	mb._journal("journal_priest", Vector2(o.x + 22.0, o.y + 2.6), [o.x + 21.75, o.y + 2.35, o.x + 22.25, o.y + 2.85])
 	# his cell's door, wrenched open into the passage, hanging off its bottom hinge
 	var hinge := Vector3(19.4, 0, 5.0)
 	var b := Basis(Vector3.UP, -1.75) * Basis(Vector3.FORWARD, 0.06)
@@ -118,16 +134,45 @@ func _antechamber() -> void:
 	var dz := 10.0
 	var half := 1.5
 	var h := 3.2
-	# the frame: two square piers and a lintel, standing proud of the wall
+	# (user, 2026-12-03: "less alien than we currently have it, but out of place and interesting"): a riveted
+	# iron bulkhead door like nothing a mason ever made, set in a frame of the same, a ship's handwheel on it,
+	# a brass dial with its needle on nothing, and a copper cable in porcelain cleats running from it up the wall
+	# and off through the ceiling north, toward the mill. Dark till there's power.
 	for s: float in [-1.0, 1.0]:
 		_ob(Vector3(0.45, h / 2.0 + 0.1, dz + s * (half + 0.3)), Vector3(0.6, h + 0.2, 0.55), Vector3.ZERO, METAL_EDGE)
-		for k in 4:   # ribs down each pier
-			_ob(Vector3(0.78, 0.5 + k * 0.75, dz + s * (half + 0.3)), Vector3(0.08, 0.5, 0.42), Vector3.ZERO, METAL)
+		for k in 7:   # rivets down each jamb
+			_ob(Vector3(0.76, 0.3 + k * 0.48, dz + s * (half + 0.3)), Vector3(0.05, 0.06, 0.06), Vector3.ZERO, RIVET)
 	_ob(Vector3(0.45, h + 0.35, dz), Vector3(0.6, 0.5, 2.0 * half + 1.2), Vector3.ZERO, METAL_EDGE)
-	# the door itself: two leaves meeting in the middle, each a slab with a raised plate
+	for k in 9:
+		_ob(Vector3(0.76, h + 0.35, dz - half - 0.3 + k * (2.0 * half + 0.6) / 8.0), Vector3(0.05, 0.06, 0.06), Vector3.ZERO, RIVET)
+	# the door: two leaves of plate, a strap across each at top and bottom, rivets along the straps
 	for s: float in [-1.0, 1.0]:
 		_ob(Vector3(0.3, h / 2.0, dz + s * half / 2.0), Vector3(0.3, h, half - 0.02), Vector3.ZERO, METAL)
-		_ob(Vector3(0.48, h / 2.0 + 0.2, dz + s * half / 2.0), Vector3(0.06, h * 0.6, half * 0.6), Vector3.ZERO, "#1a1c21")
+		for y: float in [0.45, h - 0.45]:
+			_ob(Vector3(0.47, y, dz + s * half / 2.0), Vector3(0.04, 0.14, half - 0.12), Vector3.ZERO, METAL_EDGE)
+			for k in 5:
+				_ob(Vector3(0.5, y, dz + s * (0.12 + k * (half - 0.3) / 4.0)), Vector3(0.04, 0.05, 0.05), Vector3.ZERO, RIVET)
+	# the handwheel at the meeting: a hub, a rim, six spokes
+	var wc := Vector3(0.55, h * 0.48, dz)
+	_ob(wc, Vector3(0.12, 0.16, 0.16), Vector3.ZERO, BRASS)
+	for k in 6:
+		var a := TAU * k / 6.0
+		_ob(wc + Vector3(0.02, sin(a) * 0.2, cos(a) * 0.2), Vector3(0.03, 0.04, 0.4), Vector3(a, 0, 0), METAL_EDGE)
+	for k in 16:
+		var a := TAU * (k + 0.5) / 16.0
+		_ob(wc + Vector3(0.04, sin(a) * 0.4, cos(a) * 0.4), Vector3(0.05, 0.05, 0.17), Vector3(a + PI / 2.0, 0, 0), METAL_EDGE)
+	# the dial over it, in a brass case: its face dark, its needle at rest
+	var dc := Vector3(0.5, h * 0.82, dz)
+	_ob(dc, Vector3(0.08, 0.36, 0.36), Vector3.ZERO, BRASS)
+	_ob(dc + Vector3(0.045, 0, 0), Vector3(0.01, 0.28, 0.28), Vector3.ZERO, "#2a2a24")
+	_ob(dc + Vector3(0.055, -0.04, -0.05), Vector3(0.008, 0.12, 0.014), Vector3(0.7, 0, 0), "#b03a2a")
+	# the cable: out of the frame's top, up the wall in cleats, along the ceiling and away north
+	var cy := float(h) + 0.72
+	var cz := dz - half - 0.55
+	_ob(Vector3(0.28, (cy + 4.0) / 2.0, cz), Vector3(0.06, 4.0 - cy + 0.06, 0.06), Vector3.ZERO, COPPER)
+	_ob(Vector3(0.28, 3.93, (cz + 0.3) / 2.0), Vector3(0.06, 0.06, cz - 0.3), Vector3.ZERO, COPPER)
+	for k in 4:
+		_ob(Vector3(0.22, 3.93, 1.0 + k * 2.0), Vector3(0.1, 0.1, 0.1), Vector3.ZERO, PORCELAIN)
 	_collide(0.0, dz - half - 0.6, 0.8, dz + half + 0.6, h + 0.6, "stone")
 	# a ring of candles before it, burnt out
 	for k in 9:
@@ -155,7 +200,7 @@ func _well() -> void:
 	for e: Array in [[c.x - hf - 0.15, c.y - hf - 0.15, c.x + hf + 0.15, c.y - hf], [c.x - hf - 0.15, c.y + hf, c.x + hf + 0.15, c.y + hf + 0.15],
 			[c.x + hf, c.y - hf, c.x + hf + 0.15, c.y + hf]]:
 		_box(float(e[0]), float(e[1]), float(e[2]), float(e[3]), 0.08, ROCK)
-	_torch(35.7, 3.0, Vector2(-1, 0))
+	_torch(35.7, 3.0, Vector2(-1, 0), 2.1, true)
 	_torch(35.7, 17.0, Vector2(-1, 0))
 
 

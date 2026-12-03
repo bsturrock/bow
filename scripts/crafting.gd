@@ -1,0 +1,184 @@
+class_name Crafting
+extends Node3D
+## Making things (user, 2026-12-03: "need to have a place where items can be built - the first will be the
+## lantern which requires a couple parts to be scavenged... crafting table doesn't need a massive quest to
+## unlock"). The bench is the millwright's, in the mill's office (MapBuilder._crafting): getting into the mill
+## is all it takes. The first thing it makes is the belt lantern, from the groundskeeper's OLD LAMP (on his
+## bench in the shed, its glass long gone) and LAMP GLASS (on the bar of the inn: the Drowned Lantern kept
+## spares for the lamp it's named for). E takes a part; E at the bench makes what he has the parts for, or
+## says what's wanting. Built, the lantern hangs at his belt for good (Player.lantern, HunterRig.lantern).
+##
+## `near` gives the prompt ({ prompt, use, ok }); `events` ({ kind, ... }): "took" { id, name }, "built" { id,
+## name }, "wanting" { id, name, missing }.
+
+const REACH := 1.0
+const RECIPES := {
+	"lantern": { "name": "BELT LANTERN", "parts": ["lamp", "glass"] },
+}
+const TIN := "#6a6a64"
+const TIN_DARK := "#3a3a36"
+
+var data := {}                  # MapBuilder.quest.crafting
+var parts := {}                 # id -> "lying" | "carried" | "used"
+var built := {}                 # recipe id -> true
+var events: Array = []
+var sfx: Sfx
+var items := {}                 # part id -> Node3D where it lies
+var known := {}                 # part id -> he knows its room (Game): hidden till then
+var shapes := Shapes.new()
+
+
+func setup(quest: Dictionary, sfx_: Sfx) -> Crafting:
+	data = quest.get("crafting", {})
+	sfx = sfx_
+	for id: String in data.get("parts", {}):
+		parts[id] = "lying"
+	if not data.is_empty():
+		_build_items()
+	return self
+
+
+func carrying() -> Array:
+	return parts.keys().filter(func(id: String) -> bool: return parts[id] == "carried")
+
+
+## The first recipe not built yet (what the bench offers).
+func next_recipe() -> String:
+	for id: String in RECIPES:
+		if not built.has(id):
+			return id
+	return ""
+
+
+func missing(recipe: String) -> Array:
+	return (RECIPES[recipe].parts as Array).filter(func(id: String) -> bool: return parts.get(id, "") != "carried")
+
+
+func near(pos: Vector3) -> Dictionary:
+	if data.is_empty():
+		return {}
+	for id: String in parts:
+		if parts[id] == "lying" and Quests._to_rect(data.parts[id].rect, pos) < REACH:
+			return { "prompt": "TAKE THE %s" % data.parts[id].name, "use": take.bind(id), "ok": true }
+	if Quests._to_rect(data.bench, pos) < REACH + 0.2:
+		var r := next_recipe()
+		if r == "":
+			return { "prompt": "MILLWRIGHT'S BENCH", "use": func() -> void: pass, "ok": false }
+		var ok := missing(r).is_empty()
+		return { "prompt": "MAKE THE %s" % RECIPES[r].name if ok else "MILLWRIGHT'S BENCH", "use": make.bind(r), "ok": ok }
+	return {}
+
+
+func take(id: String) -> void:
+	if parts.get(id, "") != "lying":
+		return
+	parts[id] = "carried"
+	if sfx:
+		sfx.play("key_pickup", data.parts[id].at)
+	events.append({ "kind": "took", "id": id, "name": data.parts[id].name })
+	_show()
+
+
+## Make `recipe` if he carries its parts; else say what it wants (what he has yet to find).
+func make(recipe: String) -> void:
+	var m := missing(recipe)
+	if not m.is_empty():
+		if sfx:
+			sfx.play("shrine_click", data.at)
+		events.append({ "kind": "wanting", "id": recipe, "name": RECIPES[recipe].name,
+			"missing": m.map(func(id: String) -> String: return String(data.parts[id].name)) })
+		return
+	for id: String in RECIPES[recipe].parts:
+		parts[id] = "used"
+	built[recipe] = true
+	if sfx:
+		sfx.play("lift_fit", data.at)
+	events.append({ "kind": "built", "id": recipe, "name": RECIPES[recipe].name })
+
+
+## Everything made (debug).
+func give_all() -> void:
+	for r: String in RECIPES:
+		for id: String in RECIPES[r].parts:
+			parts[id] = "used"
+		if not built.has(r):
+			built[r] = true
+			events.append({ "kind": "built", "id": r, "name": RECIPES[r].name })
+	_show()
+
+
+# ------------------------------------------------------------------ the parts' looks
+func _vc() -> ShaderMaterial:
+	return Grey.mat("#ffffff", "", true)
+
+
+func _build_items() -> void:
+	for id: String in data.parts:
+		var n := Node3D.new()
+		n.position = data.parts[id].at
+		add_child(n)
+		var st := Shapes.begin()
+		match id:
+			"lamp":   # a tin lamp, its cage empty of glass, its ring on top
+				_lamp_body(st, false)
+			"glass":   # a glass chimney on its side
+				var g := Shapes.begin()
+				shapes.tube(g, Vector3(-0.09, 0.05, 0), Vector3(0.09, 0.05, 0), 0.05, Color("#cfe6e0"), 10)
+				shapes.mesh(g, Grey.glass("#a8d8d0", false), n)
+				st = null
+		if st:
+			shapes.mesh(st, _vc(), n)
+		items[id] = n
+		known[id] = true
+	shapes.free_root()
+
+
+## The lamp: a tin base and cap, four wires between, a ring over (glass: a pane of light inside).
+func _lamp_body(st: SurfaceTool, glass: bool) -> void:
+	shapes.ob(st, Vector3(0, 0.02, 0), Vector3(0.14, 0.04, 0.14), Vector3.ZERO, TIN_DARK)
+	shapes.ob(st, Vector3(0, 0.19, 0), Vector3(0.12, 0.035, 0.12), Vector3.ZERO, TIN)
+	shapes.ob(st, Vector3(0, 0.225, 0), Vector3(0.07, 0.03, 0.07), Vector3(0, 0.785, 0), TIN)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			shapes.ob(st, Vector3(sx * 0.055, 0.105, sz * 0.055), Vector3(0.012, 0.15, 0.012), Vector3.ZERO, TIN_DARK)
+	shapes.ring(st, Vector3(0, 0.27, 0), Vector3(1, 0, 0), 0.025, 0.04, 0.012, Color(TIN), 10)
+	if not glass:
+		return
+
+
+func _show() -> void:
+	for id: String in items:
+		(items[id] as Node3D).visible = parts[id] == "lying" and bool(known.get(id, true))
+
+
+func update(_dt: float) -> void:
+	_show()
+
+
+## The lantern as it hangs at the belt (HunterRig.lantern): the lamp with its glass in, alight, and its light.
+static func belt_lantern() -> Node3D:
+	var root := Node3D.new()
+	root.name = "BeltLantern"
+	var sh := Shapes.new()
+	var c := Crafting.new()   # for _lamp_body (no data: nothing else)
+	var st := Shapes.begin()
+	c.shapes = sh
+	c._lamp_body(st, true)
+	sh.ob(st, Vector3(0, 0.33, 0), Vector3(0.015, 0.1, 0.015), Vector3.ZERO, TIN_DARK)   # the hook to the belt
+	sh.mesh(st, Grey.mat("#ffffff", "", true), root)
+	var gl := Shapes.begin()
+	sh.ob(gl, Vector3(0, 0.105, 0), Vector3(0.085, 0.13, 0.085), Vector3.ZERO, "#ffffff")
+	sh.mesh(gl, Grey.glow("#ffc070"), root)
+	sh.free_root()
+	c.free()
+	var l := OmniLight3D.new()
+	l.name = "Light"
+	l.position = Vector3(0, 0.12, 0)
+	l.light_color = Color("#ffc27a")
+	l.light_energy = 1.7
+	l.omni_range = 7.5
+	l.omni_attenuation = 1.3
+	l.light_specular = 0.0
+	l.shadow_enabled = false
+	root.add_child(l)
+	return root

@@ -228,6 +228,11 @@ func _organ() -> void:
 	for x: float in [22.05, 25.55]:
 		_box(x - 0.2, 0.15, x + 0.2, 1.2, 3.6, "#4a3222", 1.25)
 		_ob(Vector3(x, 5.0, 0.675), Vector3(0.26, 0.26, 0.26), Vector3(0.6, 0.785, 0.6), GOLD_DIM)
+	# the organist's notebook left open on the keydesk's right end (Dialogue journal_organ)
+	_ob(Vector3(25.0, 0.84, 1.62), Vector3(0.3, 0.03, 0.22), Vector3(-0.25, 0.1, 0), "#3a2418")
+	for s: float in [-1.0, 1.0]:
+		_ob(Vector3(25.0 + s * 0.07, 0.86, 1.62), Vector3(0.13, 0.01, 0.2), Vector3(-0.25, 0.1, -s * 0.06), "#e8dfc6")
+	mb._journal("journal_organ", Vector2(o.x + 25.0, o.y + 1.62), R(24.8, 1.45, 25.3, 1.85))
 	# the keydesk: two manuals, a music desk, carved panels in the case below
 	_box(23.0, 1.45, 25.2, 1.85, 0.1, "#3a281a", 0.72)
 	_box(23.05, 1.5, 25.15, 1.82, 0.025, "#d8cfb4", 0.82)

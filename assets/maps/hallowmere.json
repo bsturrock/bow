@@ -428,6 +428,13 @@
     },
     "door": {"at": [0.35, 10.0], "width": 3.0, "h": 3.2}
   },
+  "crafting": {
+    "bench": {"in": "M", "rect": [22.85, 12.7, 23.8, 15.4]},
+    "parts": {
+      "lamp": {"name": "OLD LAMP", "on": "shed"},
+      "glass": {"name": "LAMP GLASS", "in": "I", "at": [9.6, 7.3], "y": 1.1}
+    }
+  },
   "borders": {
     "G|L": "railing",
     "G|,": "railing",

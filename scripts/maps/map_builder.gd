@@ -51,6 +51,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 		b._building(key)
 	b._lift()
 	b._dressing()
+	b._crafting()   # after the dressing: a part lies on the groundskeeper's bench
 	b._forest_edge()
 	b._gates()
 	b._lights()   # before spawns: lantern posts are in the way
@@ -504,6 +505,71 @@ func _bars(key: String, o: Vector2, wall: Dictionary, wh: float) -> void:
 			s += GAP
 		for y: float in [0.12, 2.1, wh - 0.12]:   # cross bands
 			piece("rail", key, at.call(s0, s1, 0.035), 0.06, IRON, y - 0.03, ln)
+
+
+## The millwright's bench in the mill's office (user, 2026-12-03: "a place where items can be built"; Crafting):
+## a heavy bench against the east wall with a vise, a board of tools over it, a shelf of cogs and pins, a
+## stool; and where the parts lie (the map's `crafting`). The miller kept the wheel and the stones going himself,
+## so his is the one bench in the village that can make anything finer than a horseshoe.
+func _crafting() -> void:
+	var d: Dictionary = layout.data.get("crafting", {})
+	if d.is_empty():
+		return
+	var bd: Dictionary = d.bench
+	var g := String(bd.in)
+	var o := layout.to_world(g, Vector2.ZERO)
+	var br: Array = bd.rect
+	var r := [o.x + float(br[0]), o.y + float(br[1]), o.x + float(br[2]), o.y + float(br[3])]
+	const WOOD := "#5a4030"
+	const IRON := "#2e2f33"
+	box(r, 0.9, "prop", { "surface": "wood" })
+	piece("bench", g, [r[0], r[1], r[2], r[3]], 0.08, "#6b5236", 0.82)
+	for c: Vector2 in [Vector2(r[0] + 0.08, r[1] + 0.08), Vector2(r[0] + 0.08, r[3] - 0.08), Vector2(r[2] - 0.08, r[1] + 0.08), Vector2(r[2] - 0.08, r[3] - 0.08)]:
+		piece("bench", g, [c.x - 0.06, c.y - 0.06, c.x + 0.06, c.y + 0.06], 0.82, "#4a3626")
+	piece("bench", g, [r[0] + 0.1, r[1] + 0.1, r[2] - 0.1, r[3] - 0.1], 0.04, "#4a3626", 0.25)   # the shelf under
+	var top := 0.9
+	var x0: float = r[0]
+	var z0: float = r[1]
+	# the vise on its west edge, a block of wood in its jaws
+	obox(g, Vector3(x0 + 0.12, top + 0.1, z0 + 0.5), Vector3(0.18, 0.2, 0.3), Vector3.ZERO, IRON)
+	obox(g, Vector3(x0 - 0.04, top + 0.1, z0 + 0.5), Vector3(0.06, 0.04, 0.4), Vector3(0, PI / 2.0, 0), "#5a5c62")
+	obox(g, Vector3(x0 + 0.3, top + 0.12, z0 + 0.5), Vector3(0.2, 0.12, 0.1), Vector3.ZERO, "#8a6a42")
+	# on the bench: a hammer, a file, pliers, a tin of pins, a half-made cog, shavings
+	obox(g, Vector3(x0 + 0.5, top + 0.02, z0 + 1.2), Vector3(0.3, 0.03, 0.04), Vector3(0, 0.3, 0), "#6a4a30")
+	obox(g, Vector3(x0 + 0.62, top + 0.035, z0 + 1.1), Vector3(0.06, 0.05, 0.12), Vector3(0, 0.3, 0), IRON)
+	obox(g, Vector3(x0 + 0.4, top + 0.01, z0 + 1.6), Vector3(0.26, 0.015, 0.03), Vector3(0, -0.4, 0), "#7a7c82")
+	obox(g, Vector3(x0 + 0.55, top + 0.015, z0 + 1.9), Vector3(0.16, 0.02, 0.05), Vector3(0, 0.9, 0), "#5a5c62")
+	round_piece("tin", g, x0 + 0.3, z0 + 2.2, 0.06, 0.07, "#8a8c92")
+	pieces[-1].y0 = top
+	round_piece("cog", g, x0 + 0.6, z0 + 2.4, 0.16, 0.03, "#7a6a52")
+	pieces[-1].y0 = top
+	for k in 5:
+		obox(g, Vector3(x0 + 0.2 + rng.randf() * 0.5, top + 0.004, z0 + 0.9 + rng.randf() * 1.4), Vector3(0.05, 0.006, 0.02),
+			Vector3(0, rng.randf() * TAU, 0), "#c8a878")
+	# the tool board on the wall behind: saws, a brace, chisels, a square, a coil of wire
+	var wx: float = r[2] + 0.02
+	obox(g, Vector3(wx, 1.75, (z0 + r[3]) / 2.0), Vector3(0.03, 0.9, float(r[3]) - z0 - 0.2), Vector3.ZERO, "#4a3626")
+	var zz := z0 + 0.35
+	for t: Array in [[0.5, 0.05, 0.36, "#8a8c92"], [0.4, 0.03, 0.5, "#6a4a30"], [0.3, 0.02, 0.3, "#7a7c82"], [0.3, 0.02, 0.3, "#7a7c82"],
+			[0.25, 0.02, 0.28, "#7a7c82"], [0.45, 0.04, 0.4, "#5a5c62"]]:
+		obox(g, Vector3(wx - 0.04, 1.75, zz), Vector3(0.02, float(t[0]), float(t[2]) * 0.4), Vector3(0, 0, 0.0), String(t[3]))
+		zz += 0.38
+	# a shelf of cogs and pins over the board
+	obox(g, Vector3(wx - 0.15, 2.35, (z0 + r[3]) / 2.0), Vector3(0.3, 0.04, float(r[3]) - z0), Vector3.ZERO, "#4a3626")
+	for k in 4:
+		obox(g, Vector3(wx - 0.15, 2.45, z0 + 0.4 + k * 0.6), Vector3(0.16, 0.18, 0.04), Vector3(0, 0, 0), "#6a6458")
+	round_piece("stool", g, x0 - 0.5, z0 + 1.4, 0.2, 0.5, "#6b5236")
+	quest.crafting = { "bench": r, "at": Vector3((r[0] + r[2]) / 2.0, top, (r[1] + r[3]) / 2.0), "parts": {} }
+	for id: String in d.parts:
+		var pd: Dictionary = d.parts[id]
+		var at: Vector3
+		if pd.has("on") and String(pd.on) == "shed" and quest.has("shed"):
+			var sb: Array = quest.shed.bench
+			at = Vector3(float(sb[0]) + 0.25, 0.85, float(sb[1]) + 0.35)   # the groundskeeper's bench, where his lamp stood
+		else:
+			var p := layout.to_world(String(pd.in), MapLayout._v2(pd.at))
+			at = Vector3(p.x, float(pd.get("y", 0.0)), p.y)
+		quest.crafting.parts[id] = { "name": pd.name, "at": at, "rect": [at.x - 0.35, at.z - 0.35, at.x + 0.35, at.z + 0.35] }
 
 
 ## Whether a rect lies inside a building wall built so far.
@@ -1283,7 +1349,7 @@ func _keeper_shed(g: String, d: Dictionary) -> void:
 	box(bench, 0.85, "prop", { "surface": "wood" })
 	piece("bench", id, bench, 0.85, "#6b5236")
 	obox(id, Vector3(bench[0] + 0.45, 0.9, bench[1] + 0.4), Vector3(0.4, 0.1, 0.3), Vector3(0, 0.3, 0), "#7a6a52")   # a seed tray
-	obox(id, Vector3(bench[0] + 0.25, 0.97, bench[1] + 0.35), Vector3(0.16, 0.24, 0.16), Vector3(0, 0.3, 0), "#2e2f33")   # an old lantern
+	# (his old lantern, its glass gone, stands on it: Crafting's OLD LAMP)
 	for k in 2:
 		round_piece("sack", id, r[0] + 0.5 + k * 0.55, r[3] - 0.6, 0.26, 0.55 - k * 0.1, "#8a7a5a")
 	quest.shed = { "rect": r, "door": VINES_DOOR, "vines": gr, "bench": bench, "cell": Vector3(bench[0] + 1.6, 0.85, bench[1] + 0.4) }

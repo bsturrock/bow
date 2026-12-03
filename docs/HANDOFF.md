@@ -681,3 +681,24 @@ Earlier direction from the user (web roadmap):
 ### Not in scope right now
 
 - The rest of the story (the web game's): later. The buffs now come from the shrine (above).
+
+**The bench, the belt lantern, the hints below the church** (user, 2026-12-03):
+- **Millwright's bench** (`scripts/crafting.gd`, `MapBuilder._crafting`, the map's `crafting`): in the mill's
+  office, against its east wall (vise, tool board, a shelf of cogs). No unlock but getting into the mill: the
+  miller kept his own machinery, so his is the one bench that makes anything finer than a horseshoe. E there
+  without the parts: "WANTS  OLD LAMP · LAMP GLASS".
+- **Belt lantern** = OLD LAMP (the groundskeeper's, on his bench in the shed, its glass long gone; it replaced
+  the lantern prop that stood there) + LAMP GLASS (on the bar of the Drowned Lantern inn: spares for its
+  namesake). Made, it hangs off his left hip (`HunterRig.set_lantern`, on the torso pivot) with a warm light
+  (7.5 m) for the rest of his life (`Player.lantern`; a restart starts without it). Debug: "Make lantern".
+- **Saint Lucy's Eyes** (`Buffs` "lucy"): a ninth shrine gift, night vision: Weather adds a cold green-grey fill
+  to the sky and ground in proportion to how dark it is (nothing by day), eased in over ~1 s.
+- **The Undercroft is dark now**: only the lift well's torch burns (`UNDER_SKY` 0.025); the rest are burnt-out
+  stubs. Lantern or Lucy's Eyes to see the cells, the charnel and the door.
+- **The door** is no longer alien and no longer glows: a riveted iron bulkhead door with a ship's handwheel and
+  a dead brass dial, a copper cable in porcelain cleats running up the wall and off north toward the mill.
+- **Hints, not hand-holding**: the organist's notebook open on the organ's keydesk (`journal_organ`: forty turns
+  of the crank, the light runs from the pipes to the altar), and Father Aldric's journal in the straw of his cell
+  (`journal_priest`: locked below by the brothers; he took the organ's handle so the thing on the altar would
+  sleep; he helped carry it up from the lake). Both are text only (`text_only` in Dialogue.LINES) until the
+  user records them: `assets/audio/voice/monk/journal_3.wav`, `priest/journal_1.wav`; set `end` to the take.

@@ -16,6 +16,7 @@ const LIST := {
 	"wrath": { "name": "Heaven's Wrath", "desc": "Struck, a gravity wave hurls the dead round you away (every 10 s)", "color": "#a070ff" },
 	"quickened": { "name": "Quickened Blood", "desc": "Wounds close sooner and faster", "color": "#ff7a9a" },
 	"tithe": { "name": "Blood Tithe", "desc": "Each kill gives back 5 health", "color": "#d4884a" },
+	"lucy": { "name": "Saint Lucy's Eyes", "desc": "See in the dark: night and the deep places", "color": "#c8e8b0" },
 }
 const PRICE0 := 1500            # the first gift (user: "costs money to use"; numbers mine)
 const PRICE_STEP := 1000        # and each after costs this much more ("price goes up every time")

@@ -205,21 +205,14 @@ func _build_door() -> void:
 	var dd: Dictionary = q.get("door", {})
 	if dd.is_empty():
 		return
-	door_mat = shapes.glow_mat("#20323a", SEAM, 0.0)
+	door_mat = shapes.glow_mat("#141312", SEAM, 0.0)   # the crack between the leaves (lit by power, later)
 	var n := Node3D.new()
 	n.position = dd.at
 	add_child(n)
 	var st := Shapes.begin()
 	var hh := float(dd.h)
-	var hw := float(dd.width) / 2.0
 	var x := 0.47
 	shapes.ob(st, Vector3(x, hh / 2.0, 0), Vector3(0.02, hh - 0.2, 0.035), Vector3.ZERO, "#ffffff")   # the seam where the leaves meet
-	for y: float in [0.45, hh - 0.45]:
-		shapes.ob(st, Vector3(x, y, 0), Vector3(0.02, 0.03, 2.0 * hw - 0.3), Vector3.ZERO, "#ffffff")
-	shapes.ring(st, Vector3(x, hh * 0.58, 0), Vector3(1, 0, 0), 0.36, 0.41, 0.02, Color.WHITE, 24)   # a broken circle round the meeting
-	for k in 6:
-		var a := TAU * k / 6.0 + 0.3
-		shapes.ob(st, Vector3(x, hh * 0.58 + sin(a) * 0.62, cos(a) * 0.62), Vector3(0.02, 0.05, 0.12), Vector3(a, 0, 0), "#ffffff")
 	shapes.mesh(st, door_mat, n)
 
 
@@ -234,8 +227,8 @@ func update(dt: float) -> void:
 		_spin = move_toward(_spin, 0.0, dt * 4.0)
 	drum.rotate_z(_spin * dt)
 	cog.rotate_z(-_spin * dt * 2.6)
-	if door_mat:   # no power: a faint slow breath in the seams
-		door_mat.set_shader_parameter("emissive_intensity", 0.12 + 0.1 * (0.5 + 0.5 * sin(_t * 0.7)))
+	if door_mat:   # no power: dark (user, 2026-12-03: "its glowing now but it's not even powered up yet")
+		door_mat.set_shader_parameter("emissive_intensity", 0.0)
 	apply()
 
 

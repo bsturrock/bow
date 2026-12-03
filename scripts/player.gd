@@ -80,6 +80,7 @@ var sense := Sight.NEAR            # m: the dead this close are seen wherever he
 var glean := 0.0                   # m: spent arrows this close fly back (The Gleaning; 0 none)
 var locked := false                # held in place (at the shrine): no moving, turning, shooting or swinging
 var riding := false                # on the lift as it moves (Lift): held, and nothing can reach him
+var lantern := false               # the belt lantern, made at the millwright's bench (Crafting): his till he dies
 var downed := 0.0                  # s left on the ground (Second Rising); untouchable meanwhile
 
 

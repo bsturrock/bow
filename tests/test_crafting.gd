@@ -1,0 +1,92 @@
+extends RefCounted
+## The millwright's bench and the belt lantern (2026-12-03); Saint Lucy's Eyes; the journals below and at the organ.
+
+const PATH := "res://assets/maps/hallowmere.json"
+
+var b: MapBuilder
+
+
+func setup() -> void:
+	b = MapBuilder.build(MapLayout.load_file(PATH))
+
+
+func test_bench_and_parts_where_the_lore_puts_them() -> String:
+	var c: Dictionary = b.quest.get("crafting", {})
+	if c.is_empty():
+		return "no bench"
+	var l := b.layout
+	var at: Vector3 = c.at
+	if l.area_at(at.x, at.z) != "M":
+		return "bench in %s" % l.area_at(at.x, at.z)
+	var want := { "lamp": "G", "glass": "I" }
+	for id: String in want:
+		var p: Vector3 = c.parts[id].at
+		if l.area_at(p.x, p.z) != want[id]:
+			return "%s in %s" % [id, l.area_at(p.x, p.z)]
+	return ""
+
+
+func test_bench_makes_the_lantern_from_both_parts() -> String:
+	var cr := Crafting.new().setup(b.quest, null)
+	var bench: Array = cr.data.bench
+	var at_bench := Vector3(float(bench[0]) - 0.5, 0, (float(bench[1]) + float(bench[3])) / 2.0)
+	var n := cr.near(at_bench)
+	if n.is_empty() or bool(n.ok):
+		cr.free()
+		return "bench ready with nothing: %s" % [n]
+	(n.use as Callable).call()
+	if cr.events.is_empty() or String(cr.events[-1].kind) != "wanting" or (cr.events[-1].missing as Array).size() != 2:
+		cr.free()
+		return "no wanting: %s" % [cr.events]
+	for id: String in ["lamp", "glass"]:
+		var p: Vector3 = cr.data.parts[id].at
+		var t := cr.near(p)
+		if not String(t.get("prompt", "")).begins_with("TAKE"):
+			cr.free()
+			return "at the %s: %s" % [id, t]
+		(t.use as Callable).call()
+	n = cr.near(at_bench)
+	if not bool(n.ok):
+		cr.free()
+		return "can't make it with both"
+	(n.use as Callable).call()
+	var ok := cr.built.has("lantern") and String(cr.events[-1].kind) == "built"
+	cr.free()
+	return "" if ok else "not made"
+
+
+func test_lantern_on_his_belt() -> String:
+	var ln := Crafting.belt_lantern()
+	var lit := ln.get_node_or_null("Light") is OmniLight3D
+	ln.free()
+	return "" if lit else "no light"
+
+
+func test_night_vision_buff() -> String:
+	if not Buffs.LIST.has("lucy") or Glyphs.lines("lucy").is_empty():
+		return "no Saint Lucy's Eyes"
+	return ""
+
+
+func test_journals_by_the_organ_and_the_priest() -> String:
+	var lines := {}
+	for j: Dictionary in b.quest.get("journals", []):
+		lines[String(j.line)] = j
+	for id: String in ["journal_organ", "journal_priest"]:
+		if not lines.has(id) or not Dialogue.LINES.has(id):
+			return "no %s" % id
+	var p: Vector2 = lines.journal_priest.at
+	if b.layout.area_at(p.x, p.y) != "U":
+		return "the priest's journal's not below"
+	var h: Vector3 = b.quest.odditron.handle.at
+	if Vector2(h.x, h.z).distance_to(p) < 2.0:
+		return "the journal's on top of the handle"
+	return ""
+
+
+func test_one_torch_left_below() -> String:
+	var n := 0
+	for l: Dictionary in b._late_lights:
+		if String(l.get("area", "")) == "U":
+			n += 1
+	return "" if n == 1 else "%d torches lit below" % n

@@ -31,6 +31,7 @@ var nocked: Node3D
 var machete: Node3D
 var slung: Node3D
 var bow_away := false           # in the Odditron: not in his hands, not on his back
+var lantern: Node3D             # the belt lantern, once made (Crafting): at his left hip, for good
 var dead_t := -1.0
 var down_k := 0.0               # knocked down (Second Rising): 0 standing, 1 on the ground
 var fall_axis := Vector3.RIGHT
@@ -89,6 +90,24 @@ func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = 
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		bow.add_child(mi)
 		_draw_string(float(bow_meta.restY))
+
+
+## Hang the belt lantern at his hip (or take it off). It rides the torso's pivot (his waist), so it turns
+## with him.
+func set_lantern(on: bool) -> void:
+	if on == (lantern != null):
+		return
+	if not on:
+		lantern.queue_free()
+		lantern = null
+		return
+	lantern = Crafting.belt_lantern()
+	lantern.position = LANTERN_AT
+	lantern.rotation = Vector3(0.12, 0, 0.1)
+	(P["torso"] as Node3D).add_child(lantern)
+
+
+const LANTERN_AT := Vector3(0.21, -0.34, 0.02)   # off his left hip, under the belt
 
 
 ## Three's Euler (default order XYZ: R = Rx·Ry·Rz; YXZ: R = Ry·Rx·Rz) applied to a pivot.

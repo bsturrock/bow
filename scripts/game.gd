@@ -79,6 +79,7 @@ var shrine: Shrine              # the orchard's shrine and its quest: the hunter
 var odditron: Odditron          # the chapel's altar and its organ: the bow's powers
 var lift: Lift                  # the lift from the lift house down to the Undercroft
 var lift_look: LiftLook
+var crafting: Crafting           # the millwright's bench and what it makes (the belt lantern)
 var _ride_off := Vector3.ZERO   # where he stands on the platform as it rides
 var _chain_t := 0.0
 var _cut_set := Vector2(INF, INF)
@@ -176,6 +177,9 @@ func _ready() -> void:
 			lift = Lift.new().setup(builder.quest, sfx)
 			lift.grid = slice.grid
 			add_child(lift)
+		if builder.quest.has("crafting"):
+			crafting = Crafting.new().setup(builder.quest, sfx)
+			add_child(crafting)
 	horde.setup(slice.grid, slice.world.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
 	if gates:
 		gates.nav = horde.nav
@@ -362,6 +366,10 @@ func _press_e() -> void:
 			(q.use as Callable).call()
 		return   # the crank's held, not pressed (_odditron_frame)
 	q = lift.near(player.pos) if lift else {}
+	if not q.is_empty():
+		(q.use as Callable).call()
+		return
+	q = crafting.near(player.pos) if crafting else {}
 	if not q.is_empty():
 		(q.use as Callable).call()
 		return
@@ -661,6 +669,9 @@ func _process(delta: float) -> void:
 		_odditron_frame(dt)
 	if lift:
 		_lift_frame(dt)
+	if crafting:
+		_crafting_frame(dt)
+	weather.night_vision = move_toward(weather.night_vision, 1.0 if player.buffs.has("lucy") else 0.0, dt * 0.8)
 	rig.pose(dt, player)
 	sfx.arrow_events(arrows.update(dt, slice.grid))
 	waves.update(dt)
@@ -731,6 +742,8 @@ func _process(delta: float) -> void:
 		if sq.is_empty() and q.is_empty() and odditron and player.alive:
 			sq = odditron.near(player.pos, player.weapon, player.bow)
 		var lq := lift.near(player.pos) if lift and player.alive and q.is_empty() and sq.is_empty() else {}
+		if lq.is_empty() and crafting and player.alive and q.is_empty() and sq.is_empty():
+			lq = crafting.near(player.pos)
 		var g := gates.near(player.pos) if player.alive and q.is_empty() and sq.is_empty() and lq.is_empty() else {}
 		if String(g.get("lock", "")) != "":
 			g = {}
@@ -859,6 +872,27 @@ func _lift_frame(dt: float) -> void:
 		for id: String in lift.data.parts:
 			lift_look.known[id] = slice.occlusion.knows_at(lift.data.parts[id].at)
 	lift_look.update(dt)
+
+
+## The bench and the lantern's parts this frame: what happened, the parts shown once their rooms are known,
+## the lantern on his belt once made (and off him if he's died).
+func _crafting_frame(dt: float) -> void:
+	for e: Dictionary in crafting.events:
+		match String(e.kind):
+			"took":
+				hud.popup(String(e.name), false, Hud.GOLD)
+			"wanting":
+				hud.popup("WANTS  " + "  ·  ".join(e.missing), false, Color("#c96a4a"))
+			"built":
+				hud.popup(String(e.name), false, Hud.GOLD)
+				if String(e.id) == "lantern":
+					player.lantern = true
+	crafting.events.clear()
+	if slice.occlusion:
+		for id: String in crafting.data.parts:
+			crafting.known[id] = slice.occlusion.knows_at(crafting.data.parts[id].at)
+	crafting.update(dt)
+	rig.set_lantern(player.lantern and player.alive)
 
 
 ## The Odditron this frame: the crank turned while E is held at it, where the bow is, the dark rooms, the news.
@@ -1017,6 +1051,9 @@ func _build_debug() -> void:
 			if odditron.state != "awake":
 				odditron.wake())
 	if lift:
+		debug.action("Make lantern", func() -> void:
+			if crafting:
+				crafting.give_all())
 		debug.action("Mend lift", func() -> void:
 			if not lift.fixed():
 				lift.mend())

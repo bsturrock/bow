@@ -52,10 +52,11 @@ func test_everything_is_where_the_brief_puts_it() -> String:
 		var p: Vector2 = b.quest.bells[sym].at
 		if l.area_at(p.x, p.y) != want[sym] and not (sym == "water" and l.tile_at(p.x, p.y) == MapLayout.LAKE):
 			return "the %s bell at %s is in %s" % [sym, p, l.area_at(p.x, p.y)]
-	var lines: Array = (b.quest.get("journals", []) as Array).map(func(j: Dictionary) -> String: return j.line)
+	var lines: Array = (b.quest.get("journals", []) as Array).map(func(j: Dictionary) -> String: return j.line).filter(
+		func(id: String) -> bool: return id in ["journal_shrine", "journal_church"])
 	if lines != ["journal_shrine", "journal_church"] or not Dialogue.LINES.has("journal_shrine") or not Dialogue.LINES.has("journal_church"):
 		return "journals %s" % [lines]
-	var church: Vector2 = b.quest.journals[1].at
+	var church: Vector2 = (b.quest.journals as Array).filter(func(j: Dictionary) -> bool: return j.line == "journal_church")[0].at
 	if l.area_at(church.x, church.y) != "C":
 		return "the second journal isn't in the chapel"
 	return ""

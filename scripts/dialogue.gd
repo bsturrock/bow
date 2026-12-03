@@ -49,6 +49,22 @@ const LINES := {
 		[15.74, "I've had the groundskeeper remove the heart."],
 		[19.3, "I don't know what to do."],
 	] },
+	# the organ and the priest (2026-12-03; text till the user records them: subtitles only, timed to be read).
+	# The organist's notebook on the organ's keydesk: the organ wakes the thing on the altar, by a crank. And
+	# Father Aldric's, by him in his cell under the church: why he's there, and why he has the crank.
+	"journal_organ": { "file": "monk/journal_3", "who": "Organist's notebook", "end": 14.0, "text_only": true, "subs": [
+		[0.0, "Brother Anselm says the Lord stirs only when the organ sings."],
+		[4.4, "Forty turns of the crank before matins,"],
+		[7.2, "and the light runs from the pipes to the altar."],
+		[10.8, "My arms ache. His eye opens all the same."],
+	] },
+	"journal_priest": { "file": "priest/journal_1", "who": "Father Aldric's journal", "end": 18.2, "text_only": true, "subs": [
+		[0.0, "They have locked me below with the bones."],
+		[3.4, "I took the handle from the organ before vespers,"],
+		[6.6, "and the thing upon the altar sleeps."],
+		[9.4, "Brother Anselm screams at the bars for it. Let him scream."],
+		[14.0, "God forgive me. I helped them carry it up from the lake."],
+	] },
 	# the shrine's quest (Shrine.LINES; the user's, 2026-12-02): the heart back in, the bells' energy come, up
 	# to it awake for the first time, the first gift
 	"shrine_heart": { "file": "ranger/shrine_heart", "who": "Ranger", "end": 7.76, "subs": [
