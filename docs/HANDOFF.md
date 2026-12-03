@@ -1,10 +1,15 @@
-# Handoff: 2026-12-01
+# Handoff: 2026-12-02
 
 The Godot 4.7 port of Bowhunter (a low-poly bowhunter zombie survival game) is aimed at Steam. This
 note is for picking the work up on another machine. The web game (Three.js, repo `bowhunter`)
 stays frozen as the visual and behavioural reference. New gameplay work goes here.
 
 ## Where things stand
+
+**Latest session (2026-12-02, evening, PC):** the user's playtest fixes and the handoff's open bugs (see Open
+items: all fixed, awaiting the user's look), the perf rerun on the new CPU, and the sprint, which now plays the
+user's Mixamo Fast Run. The user also sent concept art for the Odditron (below, "Next up"). The user
+liked the build ("game is great fun to play").
 
 The **combat stage is complete** (spec `docs/superpowers/specs/2026-12-01-combat-design.md`):
 
@@ -241,7 +246,7 @@ trims, caps, matches loudness and writes WAV (`-- <dir> -` prints the levels of 
   - On the PC, Godot isn't on PATH: it's `C:\Users\brand\Desktop\Godot_v4.7.2-stable_win64.exe`, with
     `..._console.exe` for headless runs.
 - **Tests:** `godot --headless --fixed-fps 60 --path . -s res://tests/run.gd [-- name_filter]`.
-  All 232 should pass. `test_corpse.test_strong_kill_shot_pins_the_body...` has failed once in a full run and
+  All 246 should pass. `test_corpse.test_strong_kill_shot_pins_the_body...` has failed once in a full run and
     passed on its own and on a rerun (physics timing). `--fixed-fps 60` is required because the physics tests await frames.
   - A test that hits a script error fails, even when it's typed `-> String`. A crash used to return
     "" and read as a pass.
@@ -368,7 +373,9 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
   that's mostly the loop ahead, and those are the user's plain upright clips (`HunterAnim.UPRIGHT`: the
   pack's were "too crouched"; `upright jog / run forward.fbx`, `upright idle.fbx`), whole, arms and all: jog
   (1.85 m/s as made) when slow, the Standard Run (2.78) from 2.4-3.0 m/s, so his 3.2 is a run near as made and
-  the sprint the run quicker. Strides widen the thighs at most 1.15x, then it steps quicker (1.4x had him
+  the sprint the user's Fast Run (`upright_sprint`, 3.70 m/s as made; `upright sprint forward.fbx` in the
+  pack folder, from "Fast Run.fbx"), its own set taking over from the run between 4.0 and 4.8 m/s
+  (`HunterAnim.SPRINT_FROM` / `SPRINT_AT`), played up to 1.35x quick and 1.15x wide to reach his 5.6. Strides widen the thighs at most 1.15x, then it steps quicker (1.4x had him
   lunging, hips sunk: user). The first walk the user sent was a gunman's (chest 45 degrees round, arms up) and
   is gone; borrowing the pack's arms onto these hung them stiff ("regular walk and run is not ideal"). The
   bow is carried in the left fist as a hanging hand grips it (`_carry`): running ahead and back, front end
@@ -420,9 +427,6 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
     globals (`HunterRig.STRING_SHADER`), so it dims with the hour and the weather.
   - *HUD dial errors:* "Invalid polygon data" spam as the sun or moon crossed the horizon (a sliver under
     1 px): `Hud._disc` now treats those as hidden or whole.
-- **Sprint animation:** the user is getting a Mixamo sprint; the sprint now plays the Standard Run at
-  about twice its pace. Bake it as `upright_sprint` and give it a set of its own (`HunterAnim.UPRIGHT`,
-  `sets`) above about 4.5 m/s.
 - **Flicker inside buildings:** the user saw some while step 5 was being built. Hysteresis and a back-face fix went in (b12ad5d, fb0363a), but the user hasn't confirmed it's gone.
 - **Exit leak warning:** "ObjectDB instances leaked at exit" shows up now and then on quit. It was there before step 6 and doesn't affect play.
 - **Perf, measured on the PC (2026-12-01):** Ryzen 5 5600X, RTX 4070 SUPER, Godot 4.7.2, the
@@ -452,6 +456,32 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
   - The Mac's "about 4 ms of CPU" figure predates `FrameTimer` and may come from the per-second-peak
     monitors, so don't compare it with these.
 - **Zombie vocals:** generated but parked (not wired in).
+
+## Next up: the Odditron in the chapel (concept art, 2026-12-02)
+
+The user's concept art for the "pack-a-punch" Odditron machine on the church altar (the bow perks' machine;
+the perks are on the debug panel only so far): three takes on one design, each with front, side and top views.
+The art was pasted into the chat and isn't in the repo; ask the user for the file if you need it. No choice
+between A, B and C yet.
+- **Shared:** a stepped stone altar with candles on both sides, red-and-gold cross banners hanging off its front,
+  a slanted panel in its face with a glowing cyan cross, and a cyan beam rising from it through a stone orb
+  that hovers over the altar. Round the orb are stone rings and broken arc segments, all inlaid with cyan
+  light strips. The beam goes on up past it.
+- **A, The Resonance Core:** the orb is banded, with a ring round its middle and a keyhole-shaped glyph in its
+  face; one tilted ring round it, and an incomplete outer circle of separate floating stone blocks.
+- **B, The Containment Globe:** the orb is caged by vertical bands, with a flat ring round its equator; two big
+  crescent arms curve up either side and floating blocks run over the top (more symmetrical, more "held").
+- **C, The Synthesis Sphere:** a target-like glowing ring and dot on its face, several rings crossing at
+  different tilts (an armillary sphere), and a ragged outer circle of segments.
+- **Where:** the chapel's altar. The layout already marks one: the "Reliquary" (`kind: altar`) in the chapel
+  (`assets/maps/hallowmere.json`, `at` [29, 12.6]), built in `MapBuilder` (`m.kind == "altar"`).
+- **How it works, from the web game** (`reference/web-src/docs/superpowers/plans/2026-11-30-hallowmere.md`): the
+  Reliquary subclasses the Odditron: costs 2500 / 4000 / 6000, 3 uses per bow, each use doubles damage and
+  the quiver, the hunter is held throughout, six effects; states dormant / flicker / waking, then roll /
+  choose / process / ready. Check each rule with the user before porting it: the bow's numbers have changed
+  since (workbench ranks, `Bow.STATS`).
+- The rings and segments turning slowly round the orb are the obvious animation. The shrine's machine
+  (`shrine_look.gd`: its wheel, rings and gears, `_glow_mat`) is the nearest thing already built.
 
 ## Next steps (the user's order, 2026-12-01)
 
