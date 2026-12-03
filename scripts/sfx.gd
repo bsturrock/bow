@@ -126,6 +126,9 @@ const CUES := {
 	"armor_clang": { "files": ["arrow/impact_metal/hit_metal_01"], "db": 2.0 },
 	"armor_pierce": { "files": ["arrow/impact_metal/hit_metal_01"], "db": -3.0, "pitch": 0.7 },
 	"armor_fall": { "files": ["armor/fall_01"], "db": 0.0, "synth": "clatter" },
+	# RIFT's beam (user's takes: "use all three laser_gun_shot sounds for rift"): in place of the bow's twang
+	# and the arrow's flight
+	"rift_shot": { "files": ["perks/rift_shot_01", "perks/rift_shot_02", "perks/rift_shot_03"], "db": -8.0 },
 	"acid_hiss": { "files": ["perks/acid_hiss_01"], "db": -2.0, "synth": "hiss" },
 	"acid_melt": { "files": ["perks/acid_melt_01"], "db": 0.0, "synth": "melt" },
 	"odd_ready": { "files": ["odditron/ready_01"], "db": -2.0, "synth": "settle", "jitter": 0.0 },
@@ -305,6 +308,9 @@ func play(cue: String, at: Vector3, db := 0.0, parent: Node3D = null) -> AudioSt
 ## perked arrow sounds like any other: its element is heard only when a status takes (Effects; user,
 ## 2026-12-01: no element sounds in flight or on landing, "just on effect when they happen").
 func shoot(origin: Vector3, arrow: Dictionary = {}) -> void:
+	if arrow.get("beam", false):
+		play("rift_shot", origin)   # light: no twang, nothing whistling through the air
+		return
 	play("shoot", origin)
 	var node: Node3D = arrow.get("node")
 	play("flight", origin, 0.0, node if node and is_instance_valid(node) else null)
