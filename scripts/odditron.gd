@@ -26,6 +26,9 @@ const RETURN_T := 0.45          # s: back to his hands
 const PRICE := 2500             # the first power; each after it dearer by STEP
 const STEP := 1500
 const MAX_PERKS := 3            # powers a bow can hold (user)
+## Now and then it takes the bow's element and gives another in its place (user, 2026-12-02: "RIME -> ACID",
+## rare): a power still bought, the bow's count the same.
+const SWAP_CHANCE := 1.0 / 6.0
 
 var data := {}                  # MapBuilder.quest.odditron
 var sfx: Sfx                    # null: no sounds (tests)
@@ -40,6 +43,7 @@ var use := ""                   # "" | take | work | ready | back: the bow's tri
 var use_t := 0.0
 var perk := ""                  # what the machine is giving it (the roll's landing)
 var shown := ""                 # what it shows now, cycling
+var swap_from := ""             # the element it's taking away for `perk` ("": a new power, no swap)
 var bought := 0
 var events: Array = []
 var roll: Callable = randf      # the dice (tests load them)
@@ -205,7 +209,14 @@ func begin(bow: Dictionary) -> void:
 	var open := open_perks(bow)
 	if open.is_empty():
 		return
-	perk = pick(open, float(roll.call()))
+	var el := Bow.element_of(bow)
+	swap_from = ""
+	if el != "" and float(roll.call()) < SWAP_CHANCE:
+		var others := Bow.elements().filter(func(id: String) -> bool: return id != el)
+		perk = others[mini(int(float(roll.call()) * others.size()), others.size() - 1)]
+		swap_from = el
+	else:
+		perk = pick(open, float(roll.call()))
 	shown = ""
 	bought += 1
 	use = "take"
@@ -246,13 +257,14 @@ func _using(dt: float) -> void:
 				_sound("odd_ready", data.float)
 				if look:
 					look.landed(String(Bow.PERKS[perk].color))
-				events.append({ "kind": "granted", "id": perk })
+				events.append({ "kind": "granted", "id": perk, "from": swap_from })
 				events.append({ "kind": "ready" })
 				return
 			_tick -= dt
 			if _tick <= 0.0:
 				_tick = lerpf(0.06, 0.34, k * k)
-				var ids: Array = Bow.PERKS.keys()
+				# a swap only ever turns over the elements
+				var ids: Array = Bow.elements() if swap_from != "" else Bow.PERKS.keys()
 				var next := shown
 				for _try in 8:
 					next = ids[mini(int(float(roll.call()) * ids.size()), ids.size() - 1)]
@@ -276,6 +288,9 @@ func showing() -> Dictionary:
 	if shown == "" or not (use in ["work", "ready"]):
 		return {}
 	var p: Dictionary = Bow.PERKS[shown]
+	if use == "ready" and swap_from != "":
+		return { "text": "%s  →  %s" % [Bow.PERKS[swap_from].name, p.name], "color": Color(String(p.color)), "settled": true,
+			"desc": String(p.desc) }
 	return { "text": String(p.name), "color": Color(String(p.color)), "settled": use == "ready", "desc": String(p.desc) if use == "ready" else "" }
 
 
@@ -284,7 +299,7 @@ func cancel() -> void:
 	if use == "":
 		return
 	if use in ["take", "work"]:
-		events.append({ "kind": "granted", "id": perk })
+		events.append({ "kind": "granted", "id": perk, "from": swap_from })
 	use = ""
 	shown = ""
 	events.append({ "kind": "returned" })

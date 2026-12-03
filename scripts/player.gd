@@ -231,6 +231,14 @@ func _move_toward(mv: Vector2, speed: float, accel: float, dt: float, grid: Worl
 	step = Vector2(pos.x - p0.x, pos.z - p0.z)
 
 
+## REAPER: `n` kills give back as many arrows, or cells with RIFT, up to full.
+func reap(n: int) -> void:
+	if bool(bow.get("beam", false)):
+		cells = minf(float(Bow.CELLS), cells + n)
+	else:
+		ammo = mini(int(bow.quiver), ammo + n)
+
+
 func _fire() -> Dictionary:
 	var shot := {
 		"speed": float(bow.speed) * draw_k,
@@ -246,6 +254,9 @@ func _fire() -> Dictionary:
 		"chill": bool(bow.get("chill", false)),
 		"shock": bool(bow.get("shock", false)),
 		"acid": bool(bow.get("acid", false)),
+		"homing": bool(bow.get("homing", false)),
+		"ricochet": int(bow.get("ricochet", 0)),
+		"converge": bool(bow.get("converge", false)),
 	}
 	var cols := Bow.perk_colors(bow)
 	if not cols.is_empty():

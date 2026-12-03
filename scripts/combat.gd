@@ -15,6 +15,7 @@ const HOST_MULT := 1.5          # the one it's lodged in takes the blast's centr
 
 var points := 0
 var stats := { "kills": 0, "heads": 0, "limbs": 0, "pinned": 0, "earned": 0 }
+var kill_spots: Array = []      # where each kill since Game last looked fell (REAPER's souls come from there)
 var events: Array = []
 var grid: WorldGrid             # for pins (null: nothing to pin to)
 var gore: Gore                  # blood (null: none)
@@ -212,6 +213,9 @@ func melee_strike(pl: Player, zombies: Array, grid_: WorldGrid) -> int:
 ## or "pinned".
 func kill(z: Zombie, part: String, point: Vector3, dir: Vector3, power: float, o := {}) -> String:
 	stats.kills += 1
+	kill_spots.append(point)
+	if kill_spots.size() > 32:
+		kill_spots.pop_front()
 	var def := _def(z, part)
 	var head: bool = def.get("head", part == "head")
 	add_points(int(o.points) if o.has("points") else (POINTS.head if head else POINTS.kill))

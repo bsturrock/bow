@@ -58,6 +58,12 @@ var on_flesh: Callable
 ## func(rec: Dictionary, a: Dictionary, surface: String): an arrow just stuck (rec is its stuck record,
 ## a its flight record) — explosive arrows arm here.
 var on_land: Callable
+## func(pos: Vector3, dir: Vector3, ignore: Array) -> Vector3 or null: the point a HOMING arrow bends toward
+## (Game: the nearest seen zombie's torso in a cone ahead).
+var seek: Callable
+## func(point: Vector3, ignore: Array) -> Vector3 or null: where a RICOCHET arrow springs to next (Game: the
+## nearest other zombie in reach, in sight of the point).
+var next_target: Callable
 
 
 func _init() -> void:
@@ -138,7 +144,22 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 		"burn": bool(shot.get("burn", false)), "chill": bool(shot.get("chill", false)), "shock": bool(shot.get("shock", false)),
 		"beam": bool(shot.get("beam", false)),
 		"acid": bool(shot.get("acid", false)),
+		"homing": bool(shot.get("homing", false)),
+		"ricochet": int(shot.get("ricochet", 0)),
 	}
+	if shot.get("small", false):
+		# TRINITY's lesser arrows
+		(a.node as Node3D).scale = Vector3.ONE * 0.7
+		if glow:
+			glow.scale = Vector3.ONE * 0.7
+	if shot.has("curve"):
+		# TRINITY: on a curve to the mark (quadratic: from here, out past `curve.via`, to `curve.to`), then on
+		# straight as it leaves it
+		var c: Dictionary = shot.curve
+		a.curve = { "p0": origin, "p1": c.via, "p2": c.to, "s": 0.0, "len": _bez_len(origin, c.via, c.to) }
+		if c.has("track"):
+			a.curve.track = c.track
+			a.curve.off = c.off
 	if a.beam:
 		# RIFT: no shaft, just light: a long bright beam with a hot core
 		(a.node as Node3D).visible = false
@@ -158,7 +179,9 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 ## one arrow, so only the middle one can be picked up again (web Player.shoot). `aim`, if given, has the
 ## last word on each arrow: func(dir, middle: bool) -> Vector3 (Game: who it's going for, the spread).
 ## Returns the middle one.
-func volley(origin: Vector3, dir: Vector3, shot: Dictionary, aim := Callable()) -> Dictionary:
+func volley(origin: Vector3, dir: Vector3, shot: Dictionary, aim := Callable(), to = null, track: Node3D = null) -> Dictionary:
+	if shot.get("converge", false):
+		return converge(origin, dir, shot, to, track)
 	var n := maxi(1, int(shot.get("shots", 1)))
 	var mid := (n - 1) >> 1
 	var out := {}
@@ -170,6 +193,72 @@ func volley(origin: Vector3, dir: Vector3, shot: Dictionary, aim := Callable()) 
 		if k == mid:
 			out = a
 	return out
+
+
+const CONVERGE_SPREAD := 0.3    # TRINITY: how far out the arrows swing, x the distance to the mark
+const CONVERGE_MIN := 3.0       # m: nearer than this, straight at it
+
+
+## TRINITY (user: "three smaller arrows that arc out and then converge on the crosshairs"): three lesser arrows
+## (Bow.CONVERGE_DMG each) out left, right and over, curving in to meet on `to` (the mark: a Vector3, or null for
+## the shot's range along `dir`), then flying on as one would. Costs one arrow: only the middle (the left)
+## comes back. Beams don't bend: they start apart and meet there straight. `track`: the zombie part the mark is
+## on, if it is: the mark moves with it (the first to land staggers it; the others still meet on it). Returns
+## the first.
+func converge(origin: Vector3, dir: Vector3, shot: Dictionary, to = null, track: Node3D = null) -> Dictionary:
+	var reach := 40.0   # they meet on the crosshair wherever it is, a hip shot's range or not (user)
+	var mark: Vector3 = to if to is Vector3 else origin + dir.normalized() * reach
+	var flat := mark - origin
+	var dist := flat.length()
+	if dist > reach:
+		mark = origin + flat / dist * reach
+		dist = reach
+	var fwd := (mark - origin).normalized()
+	var side := fwd.cross(Vector3.UP).normalized()
+	if side.length_squared() < 0.5:
+		side = Vector3.RIGHT
+	var up := side.cross(fwd).normalized()
+	var spread := float(shot.get("spread", 0.0))
+	var sub := shot.duplicate()
+	sub.dmg = float(shot.get("dmg", 0.0)) * Bow.CONVERGE_DMG
+	sub.small = true
+	var out := {}
+	var k := 0
+	for off: Vector3 in [-side, side, up * 0.8]:
+		var s := sub.duplicate()
+		# each its own wobble about the mark: the spread still counts, a little
+		var m := mark + (Gore.rand_dir() * dist * spread * 0.35 if spread > 0.0 else Vector3.ZERO)
+		var a: Dictionary
+		if shot.get("beam", false):
+			var o := origin + off * 0.45
+			a = fire(o, (m - o).normalized(), s, k == 0)
+		elif dist < CONVERGE_MIN:
+			a = fire(origin, (m - origin).normalized(), s, k == 0)
+		else:
+			s.curve = { "via": (origin + m) * 0.5 + off * dist * CONVERGE_SPREAD * 2.0, "to": m }
+			if track and track.is_inside_tree():
+				s.curve.track = track
+				s.curve.off = m - track.global_position
+			a = fire(origin, ((s.curve.via as Vector3) - origin).normalized(), s, k == 0)
+		if k == 0:
+			out = a
+		k += 1
+	return out
+
+
+static func _bez(p0: Vector3, p1: Vector3, p2: Vector3, t: float) -> Vector3:
+	var u := 1.0 - t
+	return p0 * u * u + p1 * 2.0 * u * t + p2 * t * t
+
+
+static func _bez_len(p0: Vector3, p1: Vector3, p2: Vector3) -> float:
+	var l := 0.0
+	var prev := p0
+	for i in range(1, 17):
+		var q := _bez(p0, p1, p2, i / 16.0)
+		l += q.distance_to(prev)
+		prev = q
+	return maxf(l, 0.01)
 
 
 ## A powered bow's arrow in flight (user: "the arrows get the same glow? No particles"): a skin of light over
@@ -261,7 +350,24 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			_kill(i, true)
 			continue
 		var v: Vector3 = a.vel
-		if a.beam:
+		var curving := false
+		if a.has("curve"):
+			# TRINITY: along its curve at its launch speed; past the mark, on straight
+			var c: Dictionary = a.curve
+			if c.has("track") and is_instance_valid(c.track) and (c.track as Node3D).is_inside_tree():
+				c.p2 = (c.track as Node3D).global_position + (c.off as Vector3)
+			var spd := v.length()
+			c.s = minf(1.0, float(c.s) + spd * dt / float(c.len))
+			var q := _bez(c.p0, c.p1, c.p2, c.s)
+			var tan: Vector3 = ((c.p1 - c.p0) * (1.0 - c.s) + (c.p2 - c.p1) * c.s).normalized()
+			v = tan * spd
+			if c.s >= 1.0:
+				a.erase("curve")
+			curving = true
+			a.curve_to = q
+		if curving:
+			pass
+		elif a.beam:
 			pass   # light: no arc, never runs out of steam
 		elif a.travel > a.range:
 			# out of steam: bleeds speed and drops out of the air
@@ -271,8 +377,19 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			v.y -= GRAVITY * 6.0 * dt
 		else:
 			v.y -= GRAVITY * dt
+		if a.homing and not a.beam and not curving and seek.is_valid() and a.travel > 1.0:
+			# HOMING: it bends toward the nearest zombie ahead, so far a second
+			var t = seek.call(p, v.normalized(), a.ignore)
+			if t is Vector3:
+				var want := ((t as Vector3) - p).normalized()
+				var have := v.normalized()
+				var ang := have.angle_to(want)
+				if ang > 1e-4:
+					var ax := have.cross(want)
+					if ax.length_squared() > 1e-8:
+						v = v.rotated(ax.normalized(), minf(ang, Bow.HOMING_TURN * dt))
 		a.vel = v
-		var stp := v * dt
+		var stp: Vector3 = (a.curve_to - p) if curving else v * dt
 		var len := stp.length()
 		if len < 1e-6:
 			continue
@@ -300,11 +417,18 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			_orient(a)
 			continue
 
+		a.erase("curve")   # off its curve once it meets anything
 		if best.kind == "flesh":
 			var hit: Dictionary = best.hit
 			var res: String = on_flesh.call(a, hit, dir) if on_flesh.is_valid() else "stick"
 			events.append({ "kind": res, "surface": "flesh", "point": best.point, "on": "flesh", "target": hit.target,
 				"part": hit.part, "power": a.power, "node": a.node })
+			if (res == "stick" or res == "deflect") and _ricochet(a, hit.target, best.point, v):
+				if a.beam and on_beam_end.is_valid():
+					var bm := a.trail.material_override as StandardMaterial3D
+					on_beam_end.call(best.point, Color(bm.albedo_color, 1.0) if bm else Color("#c77dff"))
+				_orient(a)
+				continue
 			if res == "pierce" or res == "pass":
 				# straight through: on to whatever is behind, minus this body
 				a.ignore.append(hit.target)
@@ -383,6 +507,26 @@ func update(dt: float, grid: WorldGrid) -> Array:
 		if k <= 0.0:
 			wobbles.remove_at(i)
 	return events
+
+
+## RICOCHET: an arrow that stopped in (or glanced off) `from` springs on to the next zombie in reach, at the
+## speed it had (no slower than most of its launch). Not a powder arrow (it sticks to go off). True if it went.
+func _ricochet(a: Dictionary, from: Object, point: Vector3, v: Vector3) -> bool:
+	if int(a.get("ricochet", 0)) <= 0 or a.explosive or not next_target.is_valid():
+		return false
+	if not a.ignore.has(from):
+		a.ignore.append(from)
+	var t = next_target.call(point, a.ignore)
+	if not (t is Vector3):
+		return false
+	a.ricochet -= 1
+	var d := ((t as Vector3) - point).normalized()
+	a.vel = d * maxf(v.length(), float(a.v0) * 0.8)
+	a.pos = point + d * 0.05
+	a.since = 0.0
+	a.travel = 0.0   # a fresh flight from here: it doesn't dive straight away
+	a.age = minf(float(a.age), 2.5)
+	return true
 
 
 func _beam_end(i: int, point: Vector3) -> void:

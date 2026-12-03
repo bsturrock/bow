@@ -534,11 +534,28 @@ guide, not a rule.
   plate: a great helm, a breastplate under a rotted crusader's tabard, a skirt of lames, plate down every limb.
   Demo: `-- --armor <dir> --no-sight`. Numbers are mine: a knight's helm takes about 15 arrows from a bare
   bow, far fewer from an upgraded one.
-- **Planned, in order** (user, 2026-12-02): a rare element swap at the altar ("RIME -> ACID", about
-  1 in 6 once a bow has an element). Then more powers to go with the elements: HOMING, RICOCHET, REAPER (kills
-  refill arrows or RIFT's battery), and a converging shot: three smaller arrows, 0.5x damage each, arcing out
-  and meeting on the crosshair (single-target, against SPLINTERSHOT's crowd; probably exclusive with it).
-  CHAIN (a kill launches an arrow from the body) parked: "something there but not sure yet".
+- **Element swap** (user, 2026-12-02: "RIME -> ACID", rare): once a bow has an element, 1 in 6 offers
+  (`Odditron.SWAP_CHANCE`) take it and give another element instead: same price, the count the same. The
+  roll then cycles only the elements and lands on "RIME  →  ACID" (`Odditron.swap_from`; the "granted" event
+  carries `from`). Not on a full bow (nothing to offer).
+- **Powers to go with the elements** (user, 2026-12-02/03; numbers mine):
+  - **HOMING** (#ff5fd2): arrows bend toward the nearest seen zombie within 14 m in a 0.6 rad cone ahead,
+    8 rad/s (`Bow.HOMING_*`, `Arrows.seek` = `Game._seek`). Beams don't bend: at the release they take a
+    zombie 4x as far off the line (`Game._aim_arrow`).
+  - **RICOCHET** (#3dffc4): an arrow that stops in a zombie (or glances off its armour) springs on to the
+    nearest other seen one within 9 m, twice (`Arrows._ricochet`, `Game._next_target`). Beams too (a flash at
+    each). Not powder arrows.
+  - **REAPER** (#e0204a): every kill (any weapon) gives back an arrow, or a RIFT cell (`Player.reap`); a
+    few red motes fly from the body to him (`Game._reap`, `Combat.kill_spots`).
+  - **TRINITY** (#fff1c4; user: "three smaller arrows that arc out and then converge on the crosshairs",
+    "Maybe three"): three lesser arrows (x0.7 size, 0.5x damage each, one arrow spent, one recoverable) on
+    curves out left, right and over, meeting on the crosshair (`Arrows.converge`; quadratic curves, out
+    0.3x the distance), then on straight. If the crosshair's on a zombie part the meeting point follows it
+    (the first hit staggers it). Beams start apart and meet straight. One or the other with SPLINTERSHOT
+    (`excl: "volley"`). An arc can clip a post or a gallows on the way: that's left physical.
+  - Names (`BowNames.WORDS`) and the bow's particles (`BowAura`: homing motes drawn in, ricochet sparks,
+    reaper smoke) for each. Demo: `-- --powers <dir> --no-sight`. Tests: `tests/test_powers.gd`.
+  - CHAIN (a kill launches an arrow from the body) still parked: "something there but not sure yet".
 - **Fixed:** zombies hidden by line of sight couldn't be hit (`Hitbox.ray_parts` skipped meshes not visible
   in the tree; now only a hidden part is skipped).
 - **Its name** (`scripts/bow_names.gd`): a new one each power, built from its powers' words, church words and

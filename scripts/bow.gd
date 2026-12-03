@@ -65,7 +65,7 @@ const PERK_DMG := 1.3
 ## effect perks set a flag the arrows carry and Effects acts on. Perks sharing an `excl` group
 ## replace each other.
 const PERKS := {
-	"splinter": { "name": "SPLINTERSHOT", "color": "#ffd36b", "min": { "shots": 3 },
+	"splinter": { "name": "SPLINTERSHOT", "color": "#ffd36b", "excl": "volley", "min": { "shots": 3 },
 		"desc": "Every release looses a fan of three arrows. Costs one." },
 	"lance": { "name": "LANCE", "color": "#c9ecff", "add": { "pierce": 3 },
 		"desc": "Arrows punch clean through three bodies and keep going." },
@@ -85,7 +85,29 @@ const PERKS := {
 	# Rare (user): `weight` against the others' 1 in the Odditron's roll. Not with POWDER KEG (user: a beam doesn't stick, so there's nothing to go off): one or the other ("head").
 	"rift": { "name": "RIFT", "color": "#c77dff", "excl": "head", "weight": 0.25, "set": { "beam": true },
 		"desc": "Arrows become beams of light: dead straight, near instant, they hit like a hammer and cost no arrows." },
+	# The powers to go with the elements (user, 2026-12-02: "more buffs that can go with elements so we will
+	# have diversity"). HOMING: arrows bend toward the nearest zombie ahead (Arrows.update, `seek`); beams don't
+	# bend, they're drawn to it at the release (Game._aim_arrow).
+	"homing": { "name": "HOMING", "color": "#ff5fd2", "set": { "homing": true },
+		"desc": "Arrows bend in flight toward the nearest zombie ahead. Beams find their mark." },
+	# RICOCHET: an arrow that would stop in a zombie (or glance off its armour) springs off to the next one
+	# near, RICOCHETS times.
+	"ricochet": { "name": "RICOCHET", "color": "#3dffc4", "set": { "ricochet": 2 },
+		"desc": "Arrows that stop in a zombie spring off into the next one near. Twice." },
+	# REAPER (user): every kill gives back an arrow, or a cell of RIFT's battery (Game._reap).
+	"reaper": { "name": "REAPER", "color": "#e0204a", "set": { "reaper": true },
+		"desc": "Every kill gives back an arrow (or a cell, with RIFT)." },
+	# TRINITY (user, 2026-12-02: "three smaller arrows that arc out and then converge on the crosshairs... more
+	# single target damage while split shot is for groups... Maybe three", each 0.5x): one or the other with
+	# SPLINTERSHOT ("volley"). Arrows.volley flies them on curves to the mark; beams fly straight from apart.
+	"trinity": { "name": "TRINITY", "color": "#fff1c4", "excl": "volley", "set": { "converge": true },
+		"desc": "Three lesser arrows fly wide and meet on the mark, half damage each. Costs one." },
 }
+const RICOCHET_R := 9.0         # m: how far off an arrow finds the next zombie
+const HOMING_R := 14.0          # m ahead it looks
+const HOMING_CONE := 0.6        # rad either side of its flight
+const HOMING_TURN := 8.0        # rad/s it can bend: an arrow's in the air a quarter second
+const CONVERGE_DMG := 0.5       # x the bow's damage, each of TRINITY's three
 const BEAM_SPEED := 3.2         # x the bow's launch speed, whatever the draw
 const BEAM_POWER := 0.3         # + impact (at least 0.84: limbs come off), up to 1
 const BEAM_SPREAD := 0.15       # x the spread
@@ -121,6 +143,10 @@ static func create() -> Dictionary:
 		"chill": false,     # hits chill, three freeze
 		"beam": false,      # arrows are beams of light (RIFT)
 		"acid": false,      # hits corrode (ACID)
+		"homing": false,    # arrows bend to zombies (HOMING)
+		"ricochet": 0,      # zombies an arrow springs on to (RICOCHET)
+		"reaper": false,    # kills give an arrow back (REAPER)
+		"converge": false,  # three lesser arrows meet on the mark (TRINITY)
 		"perks": [],        # perk ids, in the order they were granted
 		"ranks": {},        # workbench stat -> ranks bought
 	}
@@ -242,6 +268,18 @@ static func grant_perk(b: Dictionary, id: String) -> String:
 static func drop_perk(b: Dictionary, id: String) -> void:
 	b.perks = (b.get("perks", []) as Array).filter(func(p: String) -> bool: return p != id)
 	rebuild(b)
+
+
+## The elements (`excl: "element"`), and the one a bow has ("" if none).
+static func elements() -> Array:
+	return PERKS.keys().filter(func(id: String) -> bool: return PERKS[id].get("excl", "") == "element")
+
+
+static func element_of(b: Dictionary) -> String:
+	for id: String in b.get("perks", []):
+		if PERKS[id].get("excl", "") == "element":
+			return id
+	return ""
 
 
 static func perk_colors(b: Dictionary) -> Array:

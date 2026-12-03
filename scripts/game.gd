@@ -16,7 +16,7 @@ const ROUND_START_DB := -3.0
 const INTRO_AT := 1.0           # s in, the map's opening line
 ## The demos and the perf run are staged in the exported slice; they use it unless --map says otherwise.
 const MAX_SHAKE := 0.8          # camera offset is shake² × 0.6 m: 0.38 m at most (1.2 was a 0.86 m jolt)
-const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--perks", "--acid", "--armor", "--walls", "--debug", "--horde-perf"]
+const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--perks", "--acid", "--armor", "--powers", "--walls", "--debug", "--horde-perf"]
 const AIM_HEIGHT := 1.15
 const LINE_TOL := 0.6           # an arrow whose line passes this close to a torso goes for it (_aim_arrow)
 
@@ -62,6 +62,7 @@ var scripted_crank := false     # demos: E held at the organ's crank
 var script_target := Vector3.ZERO  # scripted demo: the world point the cursor sits on
 var debug: DebugPanel
 var aim_on_zombie := false      # the cursor is on a zombie or close enough for the aim assist (_aim)
+var aim_part: Node3D            # the zombie part it's on (_aim), null if none: TRINITY's mark follows it
 var perf := {}                  # section -> ms this frame, smoothed (the debug readout)
 var frame_timer: FrameTimer     # physics / process ms per frame (the engine's own monitors are per-second peaks)
 var _frame_ms: Array = []       # the last second of frame times
@@ -186,6 +187,8 @@ func _ready() -> void:
 	combat.effects = effects
 	arrows.on_land = bombs.arm
 	arrows.on_beam_end = _beam_end
+	arrows.seek = _seek
+	arrows.next_target = _next_target
 	if shrine:
 		shrine.look = ShrineLook.new().setup(builder.quest, shrine.order, fx, effects, sfx)
 		add_child(shrine.look)
@@ -229,6 +232,9 @@ func _ready() -> void:
 	i = args.find("--armor")
 	if i >= 0:
 		_armor_demo(args[i + 1] if i + 1 < args.size() else "res://compare/armor")
+	i = args.find("--powers")
+	if i >= 0:
+		_powers_demo(args[i + 1] if i + 1 < args.size() else "res://compare/powers")
 	i = args.find("--acid")
 	if i >= 0:
 		_acid_demo(args[i + 1] if i + 1 < args.size() else "res://compare/acid")
@@ -602,7 +608,7 @@ func _process(delta: float) -> void:
 	elif not shot.is_empty():
 		var origin := rig.bow_tip()
 		var dir := Player.lead(origin, aim_point, player.aim_yaw(), shot.speed, shot.range)
-		sfx.shoot(origin, arrows.volley(origin, dir, shot, _aim_arrow.bind(origin, shot)))
+		sfx.shoot(origin, arrows.volley(origin, dir, shot, _aim_arrow.bind(origin, shot), aim_point, aim_part))
 		rig.release()
 	var t1 := _lap("hunter", t0)
 	_update_zombies(dt)
@@ -656,7 +662,8 @@ func _process(delta: float) -> void:
 	hud.cards_choosing = shrine != null and shrine.choosing()
 	hud.carrying_handle = odditron != null and odditron.has_handle
 	hud.meter = odditron.charge if odditron and odditron.state == "charging" and odditron.charge > 0.0 else -1.0
-	hud.roll = odditron.showing() if odditron else {}
+	if odditron:
+		hud.roll = odditron.showing()
 	if not hud.roll.is_empty() and hud.roll.settled:
 		hud.roll.name = String(player.bow.get("title", ""))
 	var through := 1.0 - float(horde.left()) / maxf(1.0, float(Horde.wave_count(horde.round)))
@@ -800,7 +807,26 @@ func _tithe() -> void:
 	var k: int = combat.stats.kills
 	if k > _kills and player.alive and player.buffs.has("tithe"):
 		player.hp = minf(player.max_hp, player.hp + Buffs.TITHE * (k - _kills))
+	if k > _kills and player.alive and player.bow.get("reaper", false):
+		_reap(k - _kills)
+	combat.kill_spots.clear()
 	_kills = k
+
+
+## REAPER (user: "kills refill arrows or RIFT's battery"): an arrow back for each kill, or a cell with RIFT,
+## its soul a few red motes flying from the body to his quiver.
+func _reap(n: int) -> void:
+	player.reap(n)
+	if fx == null:
+		return
+	var hip := player.pos + Vector3(0, 1.2, 0)
+	var col := Color(Bow.PERKS.reaper.color)
+	for at: Vector3 in combat.kill_spots:
+		var d := hip - at
+		var t := clampf(d.length() / 9.0, 0.1, 1.0)
+		for j in 12:
+			var jitter := Gore.rand_dir() * 0.3
+			fx.spawn(at + jitter, (d - jitter) / t, randf_range(0.07, 0.12), t, col.lightened(0.4) if j % 3 == 0 else col, 0.0, 0.0)
 
 
 # ------------------------------------------------------------------ debug panel
@@ -823,7 +849,7 @@ func _build_debug() -> void:
 	# the user's Mixamo Pro Longbow Pack over his whole body, or the old procedural body (to compare)
 	debug.toggle("Mixamo anims", func() -> bool: return rig.use_clips and rig.clips != null, func(on: bool) -> void: rig.use_clips = on)
 	# until the Odditron and the tool bench are in the world, the bow is built here
-	debug.heading("BOW PERKS", "one element (ember, rime, livewire, acid); powder / rift: one", 3)
+	debug.heading("BOW PERKS", "one element (ember, rime, livewire, acid); powder / rift: one; splinter / trinity: one", 3)
 	for id: String in Bow.PERKS:
 		debug.toggle(String(Bow.PERKS[id].name).capitalize(), func() -> bool: return Bow.has_perk(player.bow, id), _set_perk.bind(id))
 	debug.heading("WORKBENCH", "free here")
@@ -1145,14 +1171,59 @@ func _update_sight(dt: float) -> void:
 ## aim plane.
 func _aim(mouse: Vector2) -> Vector3:
 	aim_on_zombie = true
+	aim_part = null
 	var hit := Combat.under_cursor(mouse, seen_zombies, cam, corpses)
 	if not hit.is_empty():
+		aim_part = hit.get("mesh") as Node3D
 		return hit.point
 	var z := Combat.assist(mouse, seen_zombies, cam)
 	if z:
+		aim_part = z.mesh_of("torso")
 		return z.mesh_of("torso").global_transform.origin
 	aim_on_zombie = false
 	return cam.cursor_on_plane(mouse, AIM_HEIGHT)
+
+
+## HOMING (Arrows.seek): the torso of the nearest seen, living zombie within Bow.HOMING_R ahead of an arrow at
+## `pos` flying `dir`, in its cone (Bow.HOMING_CONE) and not behind a wall; null if none.
+func _seek(pos: Vector3, dir: Vector3, ignore: Array) -> Variant:
+	var best: Variant = null
+	var bd := Bow.HOMING_R
+	var cone := cos(Bow.HOMING_CONE)
+	for z: Zombie in seen_zombies:
+		if not z.alive or z.rise > 0.0 or ignore.has(z):
+			continue
+		var torso := z.mesh_of("torso")
+		var c := torso.global_position if torso else z.pos + Vector3(0, 1.1, 0)
+		var to := c - pos
+		var l := to.length()
+		if l > bd or l < 0.3 or to.dot(dir) / l < cone:
+			continue
+		if slice.grid and slice.grid.wall_between(pos.x, pos.z, c.x, c.z):
+			continue
+		bd = l
+		best = c
+	return best
+
+
+## RICOCHET (Arrows.next_target): the torso of the nearest seen, living zombie within Bow.RICOCHET_R of `point`,
+## not one it's been in, not through a wall; null if none.
+func _next_target(point: Vector3, ignore: Array) -> Variant:
+	var best: Variant = null
+	var bd := Bow.RICOCHET_R
+	for z: Zombie in seen_zombies:
+		if not z.alive or z.rise > 0.0 or ignore.has(z):
+			continue
+		var torso := z.mesh_of("torso")
+		var c := torso.global_position if torso else z.pos + Vector3(0, 1.1, 0)
+		var l := c.distance_to(point)
+		if l > bd or l < 0.2:
+			continue
+		if slice.grid and slice.grid.wall_between(point.x, point.z, c.x, c.z):
+			continue
+		bd = l
+		best = c
+	return best
 
 
 ## Where one arrow of a release goes (Arrows.volley): at the zombie its line passes close by (LINE_TOL),
@@ -1160,7 +1231,9 @@ func _aim(mouse: Vector2) -> Vector3:
 ## aiming past a zombie, or a SPLINTERSHOT side arrow brushing one, takes it like aiming at it would.
 func _aim_arrow(d: Vector3, middle: bool, origin: Vector3, shot: Dictionary) -> Vector3:
 	if not (middle and aim_on_zombie):
-		var z := Combat.on_line(seen_zombies, origin, d, float(shot.range), LINE_TOL, slice.grid)
+		# HOMING beams can't bend, so they're drawn to one further off the line at the release
+		var tol := LINE_TOL * (4.0 if shot.get("homing", false) and shot.get("beam", false) else 1.0)
+		var z := Combat.on_line(seen_zombies, origin, d, minf(float(shot.range), 40.0), tol, slice.grid)
 		var torso := z.mesh_of("torso") if z else null
 		if torso:
 			d = Player.lead(origin, torso.global_position, player.aim_yaw(), float(shot.speed), float(shot.range))
@@ -2280,6 +2353,105 @@ func _armor_demo(dir: String) -> void:
 
 
 ## `-- --acid <dir>`: ACID. A tough one corroding (fumes), then a second melting down where it stands.
+func _powers_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.max_hp = 1e9
+	player.hp = 1e9
+	player.pos = Vector3(4, 0, 18)
+	cam.snap(player.pos)
+	var frames := func(nm: String, n: int, at: Vector3) -> void:
+		for k in n:
+			await _shot_at(out, "%s_%02d" % [nm, k], at)
+	var release := func(z: Zombie, off: Vector3, to: Variant) -> void:
+		var t_end := Time.get_ticks_msec() + 500
+		while Time.get_ticks_msec() < t_end:
+			script_target = _part_pos(z, "torso") + off
+			await get_tree().process_frame
+		player.cool = 0.0
+		var shot := player._fire()
+		shot.spread = 0.0
+		var origin := rig.bow_tip()
+		var at := _part_pos(z, "torso") + off
+		sfx.shoot(origin, arrows.volley(origin, (at - origin).normalized(), shot, Callable(), to, z.mesh_of("torso") if to != null else null))
+		rig.release()
+	# 1. TRINITY (with EMBER): three meet on the one
+	player.bow.perks = []
+	Bow.grant_perk(player.bow, "ember")
+	Bow.grant_perk(player.bow, "trinity")
+	_bow_look()
+	var s1 := _open_spot(Vector3(0, 0, -1), 10.0, [])
+	var a := spawn_zombie("walker", s1, 400.0, false)
+	a.speed = 0.0
+	await _secs(0.6)
+	await release.call(a, Vector3.ZERO, _part_pos(a, "torso"))
+	await frames.call("t1_trinity", 8, (player.pos + s1) * 0.5 + Vector3(0, 1, 0))
+	await _secs(0.4)
+	await _shot_at(out, "t2_trinity_hit", s1 + Vector3(0, 1, 0))
+	print("trinity: hp ", roundi(a.hp))
+	# 2. HOMING (with RIME): aimed well wide, it bends in
+	player.bow.perks = []
+	Bow.grant_perk(player.bow, "rime")
+	Bow.grant_perk(player.bow, "homing")
+	_bow_look()
+	var s2 := _open_spot(Vector3(1, 0, -1).normalized(), 10.0, [s1])
+	var b := spawn_zombie("walker", s2, 400.0, false)
+	b.speed = 0.0
+	await _secs(0.6)
+	var side := (s2 - player.pos).cross(Vector3.UP).normalized()
+	await release.call(b, -side * 2.2, null)
+	await frames.call("h1_homing", 8, (player.pos + s2) * 0.5 + Vector3(0, 1, 0))
+	await _secs(0.3)
+	print("homing: chilled ", b.chill > 0.0)
+	# 3. RICOCHET (with LIVEWIRE off; ACID): into one, on to two more
+	player.bow.perks = []
+	Bow.grant_perk(player.bow, "acid")
+	Bow.grant_perk(player.bow, "ricochet")
+	_bow_look()
+	var s3 := _open_spot(Vector3(-1, 0, -1).normalized(), 8.0, [s1, s2])
+	var trio: Array = []
+	for off: Vector3 in [Vector3.ZERO, Vector3(-3.0, 0, -1.5), Vector3(-0.5, 0, -4.0)]:
+		var z := spawn_zombie("walker", s3 + off, 400.0, false)
+		z.speed = 0.0
+		trio.append(z)
+	await _secs(0.6)
+	await release.call(trio[0], Vector3.ZERO, null)
+	await frames.call("r1_ricochet", 12, s3 + Vector3(-1.2, 1, -1.5))
+	print("ricochet: acid on ", trio.filter(func(z: Variant) -> bool: return not is_instance_valid(z) or (z as Zombie).acid > 0.0 or not (z as Zombie).alive).size(), " of 3")
+	# 4. REAPER: a kill sends its soul to the quiver
+	player.bow.perks = []
+	Bow.grant_perk(player.bow, "reaper")
+	_bow_look()
+	player.ammo = 20
+	var s4 := _open_spot(Vector3(0.3, 0, -1).normalized(), 6.0, [s1, s2, s3])
+	var d := spawn_zombie("walker", s4, 10.0, false)
+	d.speed = 0.0
+	await _secs(0.6)
+	await release.call(d, Vector3.ZERO, null)
+	for k in 6:
+		await _secs(0.06)
+		await _shot_at(out, "k1_reaper_%02d" % k, (player.pos + s4) * 0.5 + Vector3(0, 1, 0))
+	print("reaper: ammo ", player.ammo, " (fired one from 20)")
+	# 5. the altar's swap, as the HUD shows it
+	var o := odditron if odditron else Odditron.new()
+	o.shown = "acid"
+	o.swap_from = "rime"
+	o.use = "ready"
+	if o != odditron:
+		hud.roll = o.showing()
+	await _secs(0.3)
+	await _shot_at(out, "s1_swap", player.pos)
+	o.use = ""
+	o.shown = ""
+	o.swap_from = ""
+	hud.roll = {}
+	if o != odditron:
+		o.free()
+	get_tree().quit()
+
+
 func _acid_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)

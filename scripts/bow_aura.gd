@@ -325,6 +325,20 @@ func _particles(dt: float) -> void:
 			"acid":
 				fx.spawn(p, Vector3(randf_range(-0.05, 0.05), randf_range(-0.6, -0.2), randf_range(-0.05, 0.05)), randf_range(0.03, 0.05),
 					randf_range(0.4, 0.8), Color("#c8ff5a") if randf() < 0.4 else c, 1.5, 1.0)
+			"homing":
+				# motes drawn in to the bow, as if it were looking for something
+				var inward := (global_transform.origin - p).normalized()
+				fx.spawn(p - inward * 0.25, inward * randf_range(0.6, 1.1), randf_range(0.03, 0.05), 0.25, c, 0.0, 0.5)
+			"ricochet":
+				fx.spawn(p, Vector3(randf_range(-0.8, 0.8), randf_range(0.6, 1.4), randf_range(-0.8, 0.8)), randf_range(0.025, 0.045),
+					randf_range(0.3, 0.6), Color("#d8fff2") if randf() < 0.4 else c, 5.0, 0.5)
+			"reaper":
+				if randf() < 0.4:
+					fx.spawn(p, Vector3(randf_range(-0.1, 0.1), randf_range(0.15, 0.4), randf_range(-0.1, 0.1)), randf_range(0.05, 0.09),
+						randf_range(0.6, 1.1), Color(0.12, 0.02, 0.04, 0.7), 0.0, 1.0)
+				else:
+					fx.spawn(p, Vector3(randf_range(-0.2, 0.2), randf_range(0.2, 0.6), randf_range(-0.2, 0.2)), randf_range(0.03, 0.05),
+						randf_range(0.5, 0.9), c, 0.0, 1.0)
 			"lance":
 				var along := (global_transform.basis * Vector3(0, -1, 0)).normalized()
 				fx.spawn(p, along * randf_range(0.8, 1.6), randf_range(0.03, 0.05), randf_range(0.2, 0.4), c, 0.0, 1.5)

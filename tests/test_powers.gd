@@ -1,0 +1,189 @@
+extends RefCounted
+## The altar's element swap and the powers that go with the elements (2026-12-03): HOMING, RICOCHET, REAPER,
+## TRINITY.
+
+const PATH := "res://assets/maps/hallowmere.json"
+
+var b: MapBuilder
+
+
+func setup() -> void:
+	b = MapBuilder.build(MapLayout.load_file(PATH))
+
+
+## An awake Odditron whose dice give `rolls` in turn (then 0.5).
+func _odd(rolls: Array) -> Odditron:
+	var o := Odditron.new().setup(b.quest, null)
+	var n := [0]
+	o.roll = func() -> float:
+		n[0] += 1
+		return float(rolls[n[0] - 1]) if n[0] <= rolls.size() else 0.5
+	o.wake()
+	return o
+
+
+func _offer(o: Odditron, bow: Dictionary) -> Dictionary:
+	var altar := Vector3(o.data.front.x, 0, o.data.front.y)
+	o.near(altar, "bow", bow).use.call()
+	var t := 0.0
+	while t < Odditron.TAKE_T + Odditron.WORK_T + 0.2:
+		o._process(0.05)
+		t += 0.05
+	for e: Dictionary in o.events:
+		if e.kind == "granted":
+			return e
+	return {}
+
+
+func test_element_swap() -> String:
+	var bow := Bow.create()
+	Bow.grant_perk(bow, "rime")
+	Bow.grant_perk(bow, "lance")
+	var o := _odd([0.05, 0.99])   # under SWAP_CHANCE: a swap, to the last of the others
+	var e := _offer(o, bow)
+	if String(e.get("from", "")) != "rime" or not (String(e.get("id", "")) in Bow.elements()) or e.id == "rime":
+		return "no swap: %s" % e
+	var shown := o.showing()
+	if not String(shown.text).contains("RIME") or not String(shown.text).contains(String(Bow.PERKS[e.id].name)):
+		return "shown: %s" % shown
+	Bow.grant_perk(bow, String(e.id))
+	if bow.perks.size() != 2 or Bow.has_perk(bow, "rime") or Bow.element_of(bow) != e.id:
+		return "after: %s" % [bow.perks]
+	o.free()
+	return ""
+
+
+func test_no_swap_mostly_or_without_an_element() -> String:
+	var bow := Bow.create()
+	Bow.grant_perk(bow, "ember")
+	var o := _odd([0.5, 0.0])     # over SWAP_CHANCE: a new power
+	var e := _offer(o, bow)
+	o.free()
+	if String(e.get("from", "x")) != "" or String(e.get("id", "")) in Bow.elements():
+		return "swapped on a high roll: %s" % e
+	var plain := Bow.create()
+	var o2 := _odd([0.0, 0.0])
+	var e2 := _offer(o2, plain)
+	o2.free()
+	return "" if String(e2.get("from", "x")) == "" else "swapped with no element: %s" % e2
+
+
+func test_trinity_and_splinter_are_one_or_the_other() -> String:
+	var bow := Bow.create()
+	Bow.grant_perk(bow, "splinter")
+	if "trinity" in Odditron.open_perks(bow):
+		return "trinity offered with splinter"
+	Bow.grant_perk(bow, "trinity")
+	return "" if not Bow.has_perk(bow, "splinter") and int(bow.shots) == 1 and bool(bow.converge) else "both: %s" % [bow.perks]
+
+
+func test_trinity_meets_on_the_mark() -> String:
+	var p := Player.new()
+	Bow.grant_perk(p.bow, "trinity")
+	var ammo := p.ammo
+	var shot := p._fire()
+	shot.spread = 0.0
+	var ar := Arrows.new()
+	ar.bounds = Rect2(-500, -500, 1000, 1000)
+	var mark := Vector3(0, 1.2, -12)
+	ar.volley(Vector3(0, 1.4, 0), Vector3(0, 0, -1), shot, Callable(), mark)
+	if ar.flying.size() != 3 or p.ammo != ammo - 1:
+		ar.free()
+		return "%d arrows for %d" % [ar.flying.size(), ammo - p.ammo]
+	var dmg_ok := ar.flying.all(func(a: Dictionary) -> bool: return absf(float(a.dmg) - float(p.bow.dmg) * Bow.CONVERGE_DMG) < 0.01)
+	var recover := ar.flying.filter(func(a: Dictionary) -> bool: return a.recoverable).size()
+	# out wide first: the middle of the flight is well off the line
+	var widest := 0.0
+	var closest := INF
+	for k in 90:
+		ar.update(1.0 / 120.0, null)
+		for a: Dictionary in ar.flying:
+			widest = maxf(widest, Vector2(a.pos.x, a.pos.y - 1.3).length())
+			closest = minf(closest, (a.pos as Vector3).distance_to(mark))
+	ar.free()
+	if not dmg_ok or recover != 1:
+		return "dmg ok %s, recoverable %d" % [dmg_ok, recover]
+	return "" if widest > 1.5 and closest < 0.5 else "widest %.2f m, closest to the mark %.2f m" % [widest, closest]
+
+
+func test_homing_bends_to_a_zombie() -> String:
+	var ar := Arrows.new()
+	ar.bounds = Rect2(-500, -500, 1000, 1000)
+	var target := Vector3(3, 1.2, -12)
+	ar.seek = func(pos: Vector3, _dir: Vector3, _ig: Array) -> Variant: return target if pos.z > target.z else null
+	var a := ar.fire(Vector3(0, 1.2, 0), Vector3(0, 0, -1), { "speed": 40.0, "power": 0.5, "dmg": 10.0, "homing": true })
+	var closest := INF
+	for k in 40:
+		ar.update(1.0 / 60.0, null)
+		closest = minf(closest, (a.pos as Vector3).distance_to(target))
+	ar.free()
+	return "" if closest < 0.6 else "passed %.2f m off" % closest
+
+
+func test_ricochet_springs_to_the_next() -> String:
+	var ar := Arrows.new()
+	ar.bounds = Rect2(-500, -500, 1000, 1000)
+	var first := Node.new()
+	var hits := [0]
+	ar.flesh_ray = func(p0: Vector3, p1: Vector3, ignore: Array) -> Dictionary:
+		if ignore.has(first) or p1.z > -5.0:
+			return {}
+		var t := (p0.z + 5.0) / (p0.z - p1.z)
+		return { "target": first, "part": "torso", "mesh": null, "t": t, "point": p0.lerp(p1, t), "normal": Vector3.BACK }
+	ar.on_flesh = func(_a: Dictionary, _h: Dictionary, _d: Vector3) -> String:
+		hits[0] += 1
+		return "stick"
+	var next := Vector3(4, 1.2, -6)
+	ar.next_target = func(_p: Vector3, ignore: Array) -> Variant: return null if ignore.size() > 1 else next
+	var a := ar.fire(Vector3(0, 1.2, 0), Vector3(0, 0, -1), { "speed": 40.0, "power": 0.5, "dmg": 10.0, "ricochet": 2 })
+	for k in 20:
+		ar.update(1.0 / 60.0, null)
+	var still := ar.flying.has(a)
+	var heading := (a.vel as Vector3).normalized()
+	ar.free()
+	first.free()
+	if hits[0] != 1 or not still:
+		return "hits %d, still flying %s" % [hits[0], still]
+	return "" if heading.x > 0.8 and int(a.ricochet) == 1 else "heading %s, left %d" % [heading, a.ricochet]
+
+
+func test_reaper_and_the_new_powers_carry() -> String:
+	var p := Player.new()
+	for id: String in ["homing", "ricochet", "reaper"]:
+		Bow.grant_perk(p.bow, id)
+	var shot := p._fire()
+	if not shot.homing or int(shot.ricochet) != Bow.PERKS.ricochet.set.ricochet or not p.bow.reaper:
+		return "shot %s" % shot
+	p.ammo = 10
+	p.reap(3)
+	if p.ammo != 13:
+		return "reaped to %d" % p.ammo
+	p.ammo = int(p.bow.quiver)
+	p.reap(2)
+	if p.ammo != int(p.bow.quiver):
+		return "over the quiver: %d" % p.ammo
+	Bow.grant_perk(p.bow, "rift")   # a fourth power for the test: RIFT's battery
+	p.cells = 4.0
+	p.reap(2)
+	return "" if absf(p.cells - 6.0) < 0.01 else "cells %.1f" % p.cells
+
+
+func test_trinity_follows_a_staggered_one() -> String:
+	var root := Node3D.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(root)
+	var part := Node3D.new()
+	root.add_child(part)
+	part.global_position = Vector3(0, 1.2, -12)
+	var ar := Arrows.new()
+	root.add_child(ar)
+	ar.bounds = Rect2(-500, -500, 1000, 1000)
+	var shot := { "speed": 42.0, "power": 0.5, "dmg": 10.0, "converge": true, "spread": 0.0, "range": 11.0 }
+	ar.volley(Vector3(0, 1.4, 0), Vector3(0, 0, -1), shot, Callable(), part.global_position, part)
+	part.global_position = Vector3(0.8, 1.2, -12.3)   # knocked back as the first lands
+	var closest := [INF, INF, INF]
+	for k in 90:
+		ar.update(1.0 / 120.0, null)
+		for i in ar.flying.size():
+			closest[i] = minf(closest[i], (ar.flying[i].pos as Vector3).distance_to(part.global_position))
+	root.free()
+	return "" if closest.max() < 0.3 else "missed it by %s" % [closest]
