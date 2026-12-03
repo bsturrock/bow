@@ -566,6 +566,8 @@ func _crafting() -> void:
 		if pd.has("on") and String(pd.on) == "shed" and quest.has("shed"):
 			var sb: Array = quest.shed.bench
 			at = Vector3(float(sb[0]) + 0.25, 0.85, float(sb[1]) + 0.35)   # the groundskeeper's bench, where his lamp stood
+		elif pd.has("world"):   # a ruin's floor, out in an area with no building of its own
+			at = Vector3(float(pd.world[0]), float(pd.get("y", 0.0)), float(pd.world[1]))
 		else:
 			var p := layout.to_world(String(pd.in), MapLayout._v2(pd.at))
 			at = Vector3(p.x, float(pd.get("y", 0.0)), p.y)

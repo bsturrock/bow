@@ -686,10 +686,11 @@ Earlier direction from the user (web roadmap):
 - **Millwright's bench** (`scripts/crafting.gd`, `MapBuilder._crafting`, the map's `crafting`): in the mill's
   office, against its east wall (vise, tool board, a shelf of cogs). No unlock but getting into the mill: the
   miller kept his own machinery, so his is the one bench that makes anything finer than a horseshoe. E there
-  without the parts: "WANTS  OLD LAMP · LAMP GLASS".
+  without the parts: "WANTS  OLD LAMP · LAMP GLASS · LAMP OIL".
 - **Belt lantern** = OLD LAMP (the groundskeeper's, on his bench in the shed, its glass long gone; it replaced
   the lantern prop that stood there) + LAMP GLASS (on the bar of the Drowned Lantern inn: spares for its
-  namesake). Made, it hangs off his left hip (`HunterRig.set_lantern`, on the torso pivot) with a warm light
+  namesake) + LAMP OIL (user: "lantern oil maybe also?"; a stoppered flask in the fishermen's ruined hostel
+  by the lake, where they trimmed their lamps for night fishing). Made, it hangs off his left hip (`HunterRig.set_lantern`, on the torso pivot) with a warm light
   (7.5 m) for the rest of his life (`Player.lantern`; a restart starts without it). Debug: "Make lantern".
 - **Saint Lucy's Eyes** (`Buffs` "lucy"): a ninth shrine gift, night vision: Weather adds a cold green-grey fill
   to the sky and ground in proportion to how dark it is (nothing by day), eased in over ~1 s.

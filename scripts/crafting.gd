@@ -5,7 +5,8 @@ extends Node3D
 ## unlock"). The bench is the millwright's, in the mill's office (MapBuilder._crafting): getting into the mill
 ## is all it takes. The first thing it makes is the belt lantern, from the groundskeeper's OLD LAMP (on his
 ## bench in the shed, its glass long gone) and LAMP GLASS (on the bar of the inn: the Drowned Lantern kept
-## spares for the lamp it's named for). E takes a part; E at the bench makes what he has the parts for, or
+## spares for the lamp it's named for), and LAMP OIL (a stoppered flask in the corner of the fishermen's
+## ruined hostel by the lake: they trimmed their lamps there for the night fishing). E takes a part; E at the bench makes what he has the parts for, or
 ## says what's wanting. Built, the lantern hangs at his belt for good (Player.lantern, HunterRig.lantern).
 ##
 ## `near` gives the prompt ({ prompt, use, ok }); `events` ({ kind, ... }): "took" { id, name }, "built" { id,
@@ -13,7 +14,7 @@ extends Node3D
 
 const REACH := 1.0
 const RECIPES := {
-	"lantern": { "name": "BELT LANTERN", "parts": ["lamp", "glass"] },
+	"lantern": { "name": "BELT LANTERN", "parts": ["lamp", "glass", "oil"] },
 }
 const TIN := "#6a6a64"
 const TIN_DARK := "#3a3a36"
@@ -126,6 +127,10 @@ func _build_items() -> void:
 				shapes.tube(g, Vector3(-0.09, 0.05, 0), Vector3(0.09, 0.05, 0), 0.05, Color("#cfe6e0"), 10)
 				shapes.mesh(g, Grey.glass("#a8d8d0", false), n)
 				st = null
+			"oil":   # a stoppered clay flask, a cord round its neck
+				shapes.lathe(st, Vector3.ZERO, [[0.0, 0.0], [0.07, 0.0], [0.085, 0.06], [0.075, 0.14], [0.03, 0.19], [0.025, 0.23], [0.0, 0.23]], Color("#7a5a3e"))
+				shapes.ob(st, Vector3(0, 0.25, 0), Vector3(0.035, 0.04, 0.035), Vector3.ZERO, "#8a6a42")
+				shapes.ring(st, Vector3(0, 0.2, 0), Vector3(0, 1, 0), 0.028, 0.038, 0.012, Color("#c8b48a"), 10)
 		if st:
 			shapes.mesh(st, _vc(), n)
 		items[id] = n

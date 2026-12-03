@@ -18,9 +18,11 @@ func test_bench_and_parts_where_the_lore_puts_them() -> String:
 	var at: Vector3 = c.at
 	if l.area_at(at.x, at.z) != "M":
 		return "bench in %s" % l.area_at(at.x, at.z)
-	var want := { "lamp": "G", "glass": "I" }
+	var want := { "lamp": "G", "glass": "I", "oil": "L" }
 	for id: String in want:
 		var p: Vector3 = c.parts[id].at
+		if p.y < 0.1 and not b.full_grid().is_clear(p.x, p.z, 0.15):   # on the floor: not inside anything
+			return "%s at %s is in something" % [id, p]
 		if l.area_at(p.x, p.z) != want[id]:
 			return "%s in %s" % [id, l.area_at(p.x, p.z)]
 	return ""
@@ -35,10 +37,10 @@ func test_bench_makes_the_lantern_from_both_parts() -> String:
 		cr.free()
 		return "bench ready with nothing: %s" % [n]
 	(n.use as Callable).call()
-	if cr.events.is_empty() or String(cr.events[-1].kind) != "wanting" or (cr.events[-1].missing as Array).size() != 2:
+	if cr.events.is_empty() or String(cr.events[-1].kind) != "wanting" or (cr.events[-1].missing as Array).size() != 3:
 		cr.free()
 		return "no wanting: %s" % [cr.events]
-	for id: String in ["lamp", "glass"]:
+	for id: String in ["lamp", "glass", "oil"]:
 		var p: Vector3 = cr.data.parts[id].at
 		var t := cr.near(p)
 		if not String(t.get("prompt", "")).begins_with("TAKE"):
