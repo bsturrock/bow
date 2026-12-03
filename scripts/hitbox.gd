@@ -42,7 +42,8 @@ static func ray_parts(meshes: Array, halves: Array, names: Array, p0: Vector3, p
 	var best_t := INF
 	for i in meshes.size():
 		var m: MeshInstance3D = meshes[i]
-		if m == null or not is_instance_valid(m) or not m.is_visible_in_tree():
+		# the part itself hidden, not the whole zombie: one out of his sight (Sight hides it) still takes arrows
+		if m == null or not is_instance_valid(m) or not m.visible:
 			continue
 		var r := ray_box(m.global_transform, halves[i], p0, p1)
 		if r.is_empty() or float(r[0]) >= best_t:

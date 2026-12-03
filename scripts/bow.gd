@@ -59,6 +59,8 @@ const STATS := {
 ## give the same damage multiplier"): x1.3 for one, x1.69 two, x2.2 three.
 const PERK_DMG := 1.3
 
+## The elements, EMBER, RIME, LIVEWIRE and ACID (`excl: "element"`), are one to a bow (user, 2026-12-02): the
+## bow's one colour and what its hits do; the rest go with any of them.
 ## Perks (web PERKS, granted by the Odditron there; the debug panel here). Stat perks change the bow;
 ## effect perks set a flag the arrows carry and Effects acts on. Perks sharing an `excl` group
 ## replace each other.
@@ -69,12 +71,15 @@ const PERKS := {
 		"desc": "Arrows punch clean through three bodies and keep going." },
 	"powder": { "name": "POWDER KEG", "color": "#ff5a2a", "excl": "head", "set": { "explosive": true },
 		"desc": "Arrows stick, hiss for a moment, then blow everything near them apart." },
-	"livewire": { "name": "LIVEWIRE", "color": "#6fb8ff", "set": { "shock": true },
+	"livewire": { "name": "LIVEWIRE", "color": "#6fb8ff", "excl": "element", "set": { "shock": true },
 		"desc": "Hits arc lightning through up to four more zombies and lock them up." },
 	"ember": { "name": "EMBER", "color": "#ff8a1a", "excl": "element", "set": { "burn": true },
 		"desc": "Sets zombies ablaze. Burning ones light up whoever they touch." },
 	"rime": { "name": "RIME", "color": "#9ff0ff", "excl": "element", "set": { "chill": true },
 		"desc": "Chills and slows. Three hits freeze solid; frozen ones shatter." },
+	# ACID (user, 2026-12-02): eats armour off, and now and then melts a zombie where it stands (Effects).
+	"acid": { "name": "ACID", "color": "#9dff3a", "excl": "element", "set": { "acid": true },
+		"desc": "Hits corrode: armour melts away, and now and then a zombie melts where it stands." },
 	# user, 2026-12-02: "turns arrows into lasers... no arc, really fast, high impact, high accuracy... a light
 	# beam basically". Player._fire makes the shot a beam (BEAM_*), Arrows flies it straight and leaves nothing.
 	# Rare (user): `weight` against the others' 1 in the Odditron's roll. Not with POWDER KEG (user: a beam doesn't stick, so there's nothing to go off): one or the other ("head").
@@ -115,6 +120,7 @@ static func create() -> Dictionary:
 		"burn": false,      # hits set zombies alight
 		"chill": false,     # hits chill, three freeze
 		"beam": false,      # arrows are beams of light (RIFT)
+		"acid": false,      # hits corrode (ACID)
 		"perks": [],        # perk ids, in the order they were granted
 		"ranks": {},        # workbench stat -> ranks bought
 	}

@@ -58,6 +58,8 @@ static func make(name: String) -> AudioStreamWAV:
 		"shockwave": return _wav(_shockwave())
 		"ratchet": return _wav(_ratchet())
 		"wheeze": return _wav(_wheeze())
+		"hiss": return _wav(_hiss(0.5))
+		"melt": return _wav(_melt())
 	return null
 
 
@@ -147,6 +149,34 @@ static func _ratchet() -> PackedFloat32Array:
 
 
 ## An organ with no wind: a key's clack and a breathy wheeze that dies.
+## Acid taking: a bright fizzing hiss.
+static func _hiss(len: float) -> PackedFloat32Array:
+	var b := _buf(len)
+	var hp := 0.0
+	var last := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var n := randf_range(-1.0, 1.0)
+		hp = 0.7 * (hp + n - last)
+		last = n
+		var crackle := 1.0 if randf() < 0.004 else 0.0
+		b[i] = (hp * 0.5 + crackle * randf_range(-0.8, 0.8)) * minf(1.0, t / 0.02) * exp(-t * 3.0 / len)
+	return b
+
+
+## A body melting: a long hiss with wet bubbling under it, sinking in pitch.
+static func _melt() -> PackedFloat32Array:
+	var b := _hiss(1.6)
+	var ph := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var f := lerpf(160.0, 60.0, t / 1.6)
+		ph += TAU * f / RATE
+		var bub := maxf(0.0, sin(TAU * 7.0 * t + sin(TAU * 2.3 * t) * 3.0))
+		b[i] += sin(ph) * 0.35 * bub * bub * exp(-t * 1.2)
+	return b
+
+
 static func _wheeze() -> PackedFloat32Array:
 	var b := _buf(0.9)
 	var lp := 0.0

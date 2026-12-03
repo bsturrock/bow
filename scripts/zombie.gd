@@ -125,6 +125,10 @@ var flame_t := 0.0
 var chill := 0.0                # chilled: it wades (Effects.CHILL_SLOW)
 var frozen := 0.0               # frozen solid: a statue until it thaws
 var shock := 0.0                # locked up by lightning: it twitches
+var acid := 0.0                 # corroding (ACID): seconds left
+var acid_dps := 0.0
+var acid_tick := 0.0
+var melting := false            # it dies melting (ACID's roll): no body left, a hissing puddle
 var crust: Array = []           # ice on the body (children of its part meshes)
 
 

@@ -322,6 +322,9 @@ func _particles(dt: float) -> void:
 				else:
 					fx.spawn(p, Vector3(randf_range(-0.6, 0.6), randf_range(0.2, 0.9), randf_range(-0.6, 0.6)), randf_range(0.03, 0.05),
 						randf_range(0.2, 0.45), c, 0.0, 2.0)
+			"acid":
+				fx.spawn(p, Vector3(randf_range(-0.05, 0.05), randf_range(-0.6, -0.2), randf_range(-0.05, 0.05)), randf_range(0.03, 0.05),
+					randf_range(0.4, 0.8), Color("#c8ff5a") if randf() < 0.4 else c, 1.5, 1.0)
 			"lance":
 				var along := (global_transform.basis * Vector3(0, -1, 0)).normalized()
 				fx.spawn(p, along * randf_range(0.8, 1.6), randf_range(0.03, 0.05), randf_range(0.2, 0.4), c, 0.0, 1.5)

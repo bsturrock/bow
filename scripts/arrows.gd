@@ -137,6 +137,7 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 		"explosive": bool(shot.get("explosive", false)),
 		"burn": bool(shot.get("burn", false)), "chill": bool(shot.get("chill", false)), "shock": bool(shot.get("shock", false)),
 		"beam": bool(shot.get("beam", false)),
+		"acid": bool(shot.get("acid", false)),
 	}
 	if a.beam:
 		# RIFT: no shaft, just light: a long bright beam with a hot core

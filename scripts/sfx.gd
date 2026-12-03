@@ -123,6 +123,8 @@ const CUES := {
 	"odd_hum": { "files": ["odditron/hum_loop_01"], "db": -8.0, "synth": "hum", "jitter": 0.0 },
 	"odd_take": { "files": ["odditron/take_01"], "db": -2.0, "synth": "engulf" },
 	"odd_work": { "files": ["odditron/work_01"], "db": -3.0, "synth": "whirr" },
+	"acid_hiss": { "files": ["perks/acid_hiss_01"], "db": -2.0, "synth": "hiss" },
+	"acid_melt": { "files": ["perks/acid_melt_01"], "db": 0.0, "synth": "melt" },
 	"odd_ready": { "files": ["odditron/ready_01"], "db": -2.0, "synth": "settle", "jitter": 0.0 },
 	# the gravity shockwave: Second Rising getting up, and Heaven's Wrath
 	"second_rising": { "files": ["buffs/second_rising_01"], "db": 0.0, "synth": "shockwave", "falloff": 0.5 },

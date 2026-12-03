@@ -245,6 +245,7 @@ func _fire() -> Dictionary:
 		"burn": bool(bow.get("burn", false)),
 		"chill": bool(bow.get("chill", false)),
 		"shock": bool(bow.get("shock", false)),
+		"acid": bool(bow.get("acid", false)),
 	}
 	var cols := Bow.perk_colors(bow)
 	if not cols.is_empty():

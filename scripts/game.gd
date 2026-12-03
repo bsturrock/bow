@@ -16,7 +16,7 @@ const ROUND_START_DB := -3.0
 const INTRO_AT := 1.0           # s in, the map's opening line
 ## The demos and the perf run are staged in the exported slice; they use it unless --map says otherwise.
 const MAX_SHAKE := 0.8          # camera offset is shake² × 0.6 m: 0.38 m at most (1.2 was a 0.86 m jolt)
-const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--perks", "--walls", "--debug", "--horde-perf"]
+const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--perks", "--acid", "--walls", "--debug", "--horde-perf"]
 const AIM_HEIGHT := 1.15
 const LINE_TOL := 0.6           # an arrow whose line passes this close to a torso goes for it (_aim_arrow)
 
@@ -226,6 +226,9 @@ func _ready() -> void:
 	i = args.find("--blast")
 	if i >= 0:
 		_blast_demo(args[i + 1] if i + 1 < args.size() else "res://compare/blast")
+	i = args.find("--acid")
+	if i >= 0:
+		_acid_demo(args[i + 1] if i + 1 < args.size() else "res://compare/acid")
 	i = args.find("--perks")
 	if i >= 0:
 		_perks_demo(args[i + 1] if i + 1 < args.size() else "res://compare/perks")
@@ -812,7 +815,7 @@ func _build_debug() -> void:
 	# the user's Mixamo Pro Longbow Pack over his whole body, or the old procedural body (to compare)
 	debug.toggle("Mixamo anims", func() -> bool: return rig.use_clips and rig.clips != null, func(on: bool) -> void: rig.use_clips = on)
 	# until the Odditron and the tool bench are in the world, the bow is built here
-	debug.heading("BOW PERKS", "ember / rime: one; powder / rift: one", 3)
+	debug.heading("BOW PERKS", "one element (ember, rime, livewire, acid); powder / rift: one", 3)
 	for id: String in Bow.PERKS:
 		debug.toggle(String(Bow.PERKS[id].name).capitalize(), func() -> bool: return Bow.has_perk(player.bow, id), _set_perk.bind(id))
 	debug.heading("WORKBENCH", "free here")
@@ -2219,6 +2222,37 @@ func _demo_fire(z: Zombie, part: String, power: float, dmg: float, dice: float, 
 ## `-- --perks <dir>`: the bow perks. EMBER into one of a pair (it burns, it spreads), RIME three times
 ## into one (frozen solid) and once more to kill it (it shatters), LIVEWIRE into the first of a line
 ## (the arcs, then the ones it locked up), and SPLINTERSHOT's fan with EMBER into the ground (no fire left).
+## `-- --acid <dir>`: ACID. A tough one corroding (fumes), then a second melting down where it stands.
+func _acid_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.max_hp = 1e9
+	player.hp = 1e9
+	player.pos = Vector3(4, 0, 18)
+	cam.snap(player.pos)
+	var acid := { "color": Bow.PERKS.acid.color, "acid": true }
+	var s5 := _open_spot(Vector3(0, 0, -1), 5.0, [])
+	var e := spawn_zombie("walker", s5, 2000.0, false)
+	var f := spawn_zombie("walker", s5 + Vector3(1.6, 0, 0.3), 400.0, false)
+	e.speed = 0.0
+	f.speed = 0.0
+	await _secs(0.8)
+	effects.roll = func() -> float: return 0.99
+	await _demo_fire(e, "torso", 0.4, 10.0, 0.9, 0.0, false, acid)
+	await _secs(0.8)
+	await _shot_at(out, "a1_corroding", s5 + Vector3(0.8, 1, 0))
+	effects.roll = func() -> float: return 0.01
+	await _demo_fire(f, "torso", 0.4, 10.0, 0.9, 0.0, false, acid)
+	for k in 4:
+		await _secs(0.3)
+		effects.roll = randf   # (once it's landed)
+		await _shot_at(out, "a2_melt_%d" % k, s5 + Vector3(0.8, 0.8, 0))
+	print("acid: corroding ", e.acid > 0.0, " melted ", not is_instance_valid(f) or not f.alive)
+	get_tree().quit()
+
+
 func _perks_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)

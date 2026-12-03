@@ -513,6 +513,21 @@ guide, not a rule.
   (`player.cells`, `Bow.CELLS` 10, one back every `CELL_T` 1 s), shown in place of the arrow count; the
   crosshair says CHARGING when it's empty. Rare at the altar (`weight` 0.25, `Odditron.pick`). Not with POWDER
   KEG (user: beams don't stick): `excl: "head"`.
+- **Elements, one to a bow** (user, 2026-12-02): EMBER, RIME, LIVEWIRE, ACID (`excl: "element"`); the rest go
+  with any of them. **ACID** (green): hits corrode (`Effects.corrode`, 0.3x the arrow's damage a second for
+  3 s, fumes) and roll a melt (6%, +20% under a third of health): it dies melting, the body slumping and
+  shrinking into the ground under fumes (`Effects.melt`, `_update_melts`). Synth sounds `acid_hiss`,
+  `acid_melt` (takes: `perks/acid_hiss_01`, `perks/acid_melt_01`). Its armour-eating is for the armour work.
+  Demo: `-- --acid <dir> --no-sight`.
+- **Planned, in order** (user, 2026-12-02): armour on zombies by piece (glancing arrows chip it; a hard
+  enough arrow punches through; a piece falls off at its limit), scrap-armoured walkers, then knights (big,
+  full plate, rare, later waves), ACID eating armour, a rare element swap at the altar ("RIME -> ACID", about
+  1 in 6 once a bow has an element). Then more powers to go with the elements: HOMING, RICOCHET, REAPER (kills
+  refill arrows or RIFT's battery), and a converging shot: three smaller arrows, 0.5x damage each, arcing out
+  and meeting on the crosshair (single-target, against SPLINTERSHOT's crowd; probably exclusive with it).
+  CHAIN (a kill launches an arrow from the body) parked: "something there but not sure yet".
+- **Fixed:** zombies hidden by line of sight couldn't be hit (`Hitbox.ray_parts` skipped meshes not visible
+  in the tree; now only a hidden part is skipped).
 - **Its name** (`scripts/bow_names.gd`): a new one each power, built from its powers' words, church words and
   a few alien ones ("Cindermourn, Impaling Absolution of Brimstone"). In `bow.title`; shown over the weapon
   slots in the newest power's colour, under the landed power at the altar, as a popup when it's taken back,

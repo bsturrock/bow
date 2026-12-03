@@ -203,3 +203,45 @@ func test_every_power_the_same_damage() -> String:
 	for id: String in ["splinter", "lance", "ember"]:
 		Bow.grant_perk(b3, id)
 	return "" if absf(float(b3.dmg) - base * pow(Bow.PERK_DMG, 3)) < 0.01 else "three: %.1f" % b3.dmg
+
+
+func test_acid_corrodes_and_melts() -> String:
+	var ef := Effects.new()
+	var z := Zombie.new()
+	z.hp = 100.0
+	z.max_hp = 100.0
+	ef.roll = func() -> float: return 0.9   # no melt
+	ef.pre_hit({ "acid": true, "dmg": 50.0 }, z)
+	var ok := z.acid > 0.0 and not z.melting
+	z.hp = 20.0
+	ef.roll = func() -> float: return 0.2   # wounded: 0.06 + 0.2 > 0.2
+	ef.pre_hit({ "acid": true, "dmg": 50.0 }, z)
+	ok = ok and z.melting
+	var why := "acid: %s %s" % [z.acid, z.melting]
+	z.free()
+	ef.free()
+	return "" if ok else why
+
+
+func test_acid_rides_the_arrow() -> String:
+	var p := Player.new()
+	Bow.grant_perk(p.bow, "acid")
+	var shot := p._fire()
+	var ar := Arrows.new()
+	var a := ar.fire(Vector3(0, 1, 0), Vector3(0, 0, -1), shot)
+	var ok := bool(shot.get("acid", false)) and bool(a.get("acid", false))
+	ar.free()
+	return "" if ok else "acid lost: shot %s arrow %s" % [shot.get("acid"), a.get("acid")]
+
+
+func test_unseen_zombies_still_take_arrows() -> String:
+	# Sight hides a zombie he can't see; an arrow into it must still hit (hidden parts were skipped)
+	var root := Node3D.new()
+	var m := MeshInstance3D.new()
+	root.add_child(m)
+	root.visible = false
+	var r := Hitbox.ray_parts([m], [Vector3(0.3, 0.3, 0.3)], ["torso"], Vector3(0, 0, -3), Vector3(0, 0, 3))
+	m.visible = false
+	var r2 := Hitbox.ray_parts([m], [Vector3(0.3, 0.3, 0.3)], ["torso"], Vector3(0, 0, -3), Vector3(0, 0, 3))
+	root.free()
+	return "" if not r.is_empty() and r2.is_empty() else "hidden zombie hit %s, hidden part hit %s" % [not r.is_empty(), not r2.is_empty()]

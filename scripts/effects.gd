@@ -27,6 +27,14 @@ const ARC_CHANCE := 0.65        # LIVEWIRE arcs on from the hit...
 const STUN_CHANCE := 0.4        # ...and each one it touches is locked up on its own roll
 const EXPLODE_CHANCE := 0.45    # a POWDER KEG arrow is explosive this often (rolled as it's loosed: Player)
 const PYRE_T := 4.0
+# ACID (user): hits corrode (damage over a few seconds, topped up by each hit) and now and then melt one
+# outright, likelier on the wounded; it eats armour (Armor) far faster than arrows do
+const ACID_T := 3.0
+const ACID_DPS := 0.3           # x the arrow's damage, a second
+const ACID_TICK := 0.3
+const MELT_CHANCE := 0.06
+const MELT_WOUNDED := 0.2       # under a third of its health
+const MELT_T := 1.5
 const BOLT_SEG := 9             # points along each strand
 const BOLT_MAX := 1200          # segments drawn at once
 const STRANDS := [              # the white-hot core, then wider, bluer, wilder (width, colour, brightness)
@@ -45,6 +53,7 @@ var arrows: Arrows              # arrows in flight get element sparks (null: non
 var bow: Dictionary = {}        # the hunter's bow, for the motes
 var bow_tip: Callable           # -> Vector3 where the motes start (invalid: no motes)
 var pyres: Array = []           # { rd, t }
+var melts: Array = []           # { rd, t, at }: bodies melting down
 var bolts: Array = []           # { a, b, strands: [PackedVector3Array], t, jit, life }
 var bolt_mm: MultiMesh
 var _crust_mesh: BoxMesh
@@ -90,6 +99,30 @@ func pre_hit(a: Dictionary, z: Zombie) -> void:
 		ignite(z, float(a.dmg))
 	if a.get("chill", false):
 		rime(z)
+	if a.get("acid", false):
+		corrode(z, float(a.dmg))
+		var chance := MELT_CHANCE + (MELT_WOUNDED if z.hp < z.max_hp / 3.0 else 0.0)
+		if roll.call() < chance:
+			melt(z)
+
+
+## ACID on it: it corrodes for ACID_T, hissing.
+func corrode(z: Zombie, dmg: float) -> void:
+	if z.acid <= 0.0 and combat:
+		combat._sound("acid_hiss", z.pos + Vector3(0, 1.0, 0))
+	z.acid = ACID_T
+	z.acid_dps = maxf(z.acid_dps, dmg * ACID_DPS)
+
+
+## ACID's roll came up: it dies melting (on_kill melts the body down where it falls).
+func melt(z: Zombie) -> void:
+	if not z.alive:
+		return
+	z.melting = true
+	if combat == null:
+		return
+	combat._sound("acid_melt", z.pos + Vector3(0, 0.8, 0))
+	combat.hurt(z, z.hp + 1.0, Vector3.UP, 0.1, { "points": POINTS_KILL, "quiet": true })
 
 
 ## After damage: lightning may lock the one hit up, and may jump on from it (two rolls); either is heard.
@@ -115,7 +148,10 @@ func rime(z: Zombie, quiet := false) -> void:
 
 ## A zombie died (any cause): a burning one keeps burning on the ground, a chilled one shatters.
 func on_kill(z: Zombie, rd: Ragdoll, dir: Vector3) -> void:
-	if rd:
+	if rd and z.melting:
+		rd.start_sink()
+		melts.append({ "rd": rd, "t": 0.0 })
+	elif rd:
 		if z.burn > 0.0:
 			pyres.append({ "rd": rd, "t": PYRE_T })
 		if z.chill > 0.0 or z.frozen > 0.0:
@@ -124,6 +160,7 @@ func on_kill(z: Zombie, rd: Ragdoll, dir: Vector3) -> void:
 	z.chill = 0.0
 	z.frozen = 0.0
 	z.shock = 0.0
+	z.acid = 0.0
 
 
 ## An explosive arrow's other perks, for each zombie the blast reaches (before its damage). Quietly:
@@ -390,6 +427,7 @@ func update(dt: float) -> void:
 			if z.air == null:   # thrown limp (a gravity wave): its statuses wait till it's up
 				_statuses(z, dt)
 	_update_pyres(dt)
+	_update_melts(dt)
 	for i in range(bolts.size() - 1, -1, -1):
 		var bl: Dictionary = bolts[i]
 		bl.t += dt
@@ -405,6 +443,20 @@ func update(dt: float) -> void:
 
 
 func _statuses(z: Zombie, dt: float) -> void:
+	if z.acid > 0.0:
+		z.acid -= dt
+		if fx and randf() < 0.6:
+			var torso := z.mesh_of("torso")
+			var t := torso.global_position if torso else z.pos + Vector3(0, 1.1, 0)
+			var cols := fx.palette("acid" if randf() < 0.6 else "fume")
+			fx.spawn(t + Vector3(randf_range(-0.25, 0.25), randf_range(-0.5, 0.5), randf_range(-0.25, 0.25)),
+				Vector3(randf_range(-0.2, 0.2), randf_range(0.3, 1.0), randf_range(-0.2, 0.2)), randf_range(0.05, 0.12),
+				randf_range(0.4, 0.8), cols[randi() % cols.size()], -0.3, 1.5, 0.2)
+		z.acid_tick += dt
+		if z.acid_tick >= ACID_TICK:
+			z.acid_tick -= ACID_TICK
+			if combat and combat.hurt(z, z.acid_dps * ACID_TICK, Vector3.UP, 0.1, { "points": POINTS_KILL, "quiet": true }):
+				return
 	if z.burn > 0.0:
 		z.burn -= dt
 		if fx:
@@ -474,6 +526,30 @@ func _statuses(z: Zombie, dt: float) -> void:
 			var leg := z.mesh_of("legLL" if randf() < 0.5 else "legLR")
 			if head and leg and randf() < 0.25:
 				bolt(head.global_position, leg.global_position, 0.1, false)
+
+
+## Bodies melting: slumping flat and shrinking into the ground under a cloud of green fumes.
+func _update_melts(dt: float) -> void:
+	for i in range(melts.size() - 1, -1, -1):
+		var m: Dictionary = melts[i]
+		m.t += dt
+		var rd: Ragdoll = m.rd if is_instance_valid(m.rd) else null
+		if rd == null or m.t >= MELT_T:
+			if rd:
+				rd.queue_free()
+			melts.remove_at(i)
+			continue
+		var k := clampf(m.t / MELT_T, 0.0, 1.0)
+		for part: Dictionary in rd.parts:
+			var mesh: Node3D = part.mesh
+			if mesh == null or not is_instance_valid(mesh):
+				continue
+			mesh.scale = Vector3(1.0 + 0.3 * k, maxf(0.05, 1.0 - k), 1.0 + 0.3 * k) * maxf(0.2, 1.0 - 0.6 * k * k)
+			if fx and randf() < 0.5 * (1.0 - k * 0.5):
+				var cols := fx.palette("acid" if randf() < 0.5 else "fume")
+				fx.spawn(mesh.global_position + Vector3(randf_range(-0.15, 0.15), 0.05, randf_range(-0.15, 0.15)),
+					Vector3(randf_range(-0.3, 0.3), randf_range(0.6, 1.6), randf_range(-0.3, 0.3)), randf_range(0.08, 0.2),
+					randf_range(0.5, 1.1), cols[randi() % cols.size()], -0.4, 1.4, 0.35)
 
 
 func _update_pyres(dt: float) -> void:

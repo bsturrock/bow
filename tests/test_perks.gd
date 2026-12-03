@@ -198,8 +198,11 @@ func test_perks_replace_their_element_and_drop_cleanly() -> String:
 	Bow.drop_perk(b, "splinter")
 	if int(b.shots) != 1 or Bow.has_perk(b, "splinter"):
 		return "splinter stayed (shots %d)" % int(b.shots)
-	if Bow.perk_colors(b) != [Bow.PERKS.rime.color, Bow.PERKS.livewire.color]:
-		return "colours %s" % [Bow.perk_colors(b)]
+	# LIVEWIRE is an element too now (user): it took RIME's place
+	if Bow.perk_colors(b) != [Bow.PERKS.livewire.color] or b.chill:
+		return "colours %s chill %s" % [Bow.perk_colors(b), b.chill]
+	if Bow.grant_perk(b, "acid") != "livewire" or b.shock or not b.acid:
+		return "acid didn't replace livewire: %s" % [b.perks]
 	return ""
 
 

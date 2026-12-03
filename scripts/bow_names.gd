@@ -17,6 +17,8 @@ const WORDS := {
 		"tail": ["the Trinity", "Three Martyrs", "the Many", "the Threefold Way"] },
 	"lance": { "root": ["Spear", "Nail", "Thorn", "Pike", "Lance"], "adj": ["Piercing", "Unbroken", "Impaling", "Longinus'", "Pinioning"],
 		"tail": ["the Nail", "the Holy Lance", "the Pierced Heart", "Seven Swords"] },
+	"acid": { "root": ["Blight", "Gall", "Bile", "Rot", "Venom"], "adj": ["Caustic", "Blighted", "Corroding", "Festering", "Bitter"],
+		"tail": ["the Bitter Cup", "the Seventh Plague", "Wormwood", "the Poisoned Well"] },
 	"rift": { "root": ["Rift", "Star", "Void", "Halo", "Ray"], "adj": ["Radiant", "Starborn", "Unmade", "Riven", "Lucent"],
 		"tail": ["the Riven Sky", "the Open Heaven", "the Last Light", "the First Dawn"] },
 	"powder": { "root": ["Brim", "Ruin", "Doom", "Blast", "Sulphur"], "adj": ["Brimstone", "Sundering", "Volatile", "Thunderous", "Shattering"],

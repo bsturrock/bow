@@ -20,6 +20,8 @@ const PAL := {
 	# bow perks (Effects): RIME's ice, LIVEWIRE's sparks
 	"ice": ["#c8f7ff", "#8fe3ff", "#effdff", "#6fcfff"],
 	"zap": ["#ffffff", "#b8dcff", "#6fb0ff"],
+	"acid": ["#9dff3a", "#c8ff5a", "#6ad020", "#e2ffa0"],
+	"fume": ["#4f6a2a", "#5d7a30", "#3e5222"],
 	# the shrine (Shrine): its cold light, and the vines the machete cuts
 	"holy": ["#ffffff", "#c8f8ff", "#6ae8ff", "#9fd8ff"],
 	"leaf": ["#2f5a24", "#3d6a2a", "#264a1e", "#4a7a30", "#5a4a2a"],
