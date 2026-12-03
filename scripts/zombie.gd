@@ -259,10 +259,10 @@ func setup(look_: Node3D, defs: Array, clips_: ZombieClips, variant_: String, ba
 ## Eyes alight (the lake round, Horde): two hot points of `c` on the face, through a helm's slit if it wears
 ## one, and a soft halo round each.
 func light_eyes(c: Color) -> void:
-	var head := mesh_of("head")
+	var head := mesh_of("torso" if quad else "head")   # (a lake alien's eyes are on its body, over the maw)
 	if head == null:
 		return
-	var h: Vector3 = half[idx.head]
+	var h: Vector3 = half[idx.torso if quad else idx.head]
 	var helm := armor.has("head") if "armor" in self else false
 	var hot := StandardMaterial3D.new()
 	hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -282,7 +282,7 @@ func light_eyes(c: Color) -> void:
 	for s: float in [-1.0, 1.0]:
 		var at := Vector3(s * h.x * 0.4, h.y * (0.25 if helm else 0.2), h.z * (1.27 if helm else 1.02))
 		if quad:   # over the maw, wide set
-			at = Vector3(s * h.x * 0.55, h.y * 0.45, h.z * 1.0)   # (h is its hit box: _alien_look)
+			at = Vector3(s * h.x * 0.5, h.y * 0.95, -h.z * 0.75)   # over the maw, on its back
 		var e := MeshInstance3D.new()
 		e.mesh = dot
 		e.material_override = hot
@@ -727,7 +727,7 @@ func _alien_look() -> void:
 		if p == "torso":
 			half[i] = half[i] * Vector3(0.8, 0.8, 0.95)
 		elif p == "head":
-			half[i] = half[i] * Vector3(0.95, 0.8, 1.05)
+			half[i] = Vector3.ONE * 0.001   # (it has none: nothing there to hit)
 		m.mesh = _alien_cache[p]
 		m.material_override = Grey.mat("#ffffff", "", true)
 	# anything else on the look (hair, clothes) goes
@@ -750,14 +750,17 @@ static func _alien_part(p: String, h: Vector3) -> ArrayMesh:
 				var y := h.y * (0.55 - k * 0.45)
 				sh.ob(st, Vector3(0, y, -h.z * 0.95), Vector3(h.x * 1.7 - k * 0.04, h.y * 0.5, h.z * 0.6), Vector3(0.35, 0, 0), ALIEN_MOSS)
 				sh.ob(st, Vector3(0, y, -h.z * 1.45), Vector3(0.05, 0.05, 0.16), Vector3(0.6, 0, 0), ALIEN_MOSS)
-		"head":   # small, mostly maw, ringed with teeth
-			sh.ob(st, Vector3(0, 0, h.z * 0.1), h * 2.0 * Vector3(0.9, 0.75, 0.9), Vector3.ZERO, ALIEN_PINK)
-			sh.ob(st, Vector3(0, h.y * 0.6, -h.z * 0.05), h * 2.0 * Vector3(1.0, 0.3, 0.85), Vector3(-0.15, 0, 0), ALIEN_MOSS)
-			sh.ob(st, Vector3(0, -h.y * 0.1, h.z * 1.0), Vector3(h.x * 1.4, h.y * 0.95, 0.04), Vector3.ZERO, "#2a1018")
-			for k in 8:
-				var a := TAU * k / 8.0
-				var at := Vector3(cos(a) * h.x * 0.6, -h.y * 0.1 + sin(a) * h.y * 0.42, h.z * 1.05)
-				sh.ob(st, at, Vector3(0.028, 0.028, 0.11 + 0.05 * maxf(0.0, -sin(a))), Vector3(sin(a) * 0.6, -cos(a) * 0.6, 0), ALIEN_BONE)
+			# no head (user, 2026-12-03: "no head, just body and like mouth on the body"): the maw is in the
+			# body's front end (+y, the way it goes once it's down), ringed with teeth
+			var mo := h.y * 0.86
+			sh.ob(st, Vector3(0, mo, -h.z * 0.05), Vector3(h.x * 1.0, 0.04, h.z * 1.0), Vector3.ZERO, "#2a1018")
+			for k in 9:
+				var a := TAU * k / 9.0
+				var at := Vector3(cos(a) * h.x * 0.55, mo + 0.04, -h.z * 0.05 + sin(a) * h.z * 0.55)
+				sh.ob(st, at, Vector3(0.03, 0.1 + 0.05 * maxf(0.0, sin(a)), 0.03), Vector3(-sin(a) * 0.5, 0, cos(a) * 0.5), ALIEN_BONE)
+		"head":
+			sh.free_root()
+			return ArrayMesh.new()
 		_:
 			var lower := p.ends_with("LL") or p.ends_with("LR")
 			var w := h * 2.0 * Vector3(0.38, 1.0, 0.38)
