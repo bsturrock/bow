@@ -129,6 +129,8 @@ const CUES := {
 	# RIFT's beam (user's takes: "use all three laser_gun_shot sounds for rift"): in place of the bow's twang
 	# and the arrow's flight
 	"rift_shot": { "files": ["perks/rift_shot_01", "perks/rift_shot_02", "perks/rift_shot_03"], "db": -8.0 },
+	# GRAVITON's wave going out (a stand-in, the gravity shockwave's synth, till there's a take)
+	"graviton": { "files": ["perks/graviton_01"], "db": -4.0, "synth": "shockwave", "falloff": 0.5 },
 	"acid_hiss": { "files": ["perks/acid_hiss_01"], "db": -2.0, "synth": "hiss" },
 	"acid_melt": { "files": ["perks/acid_melt_01"], "db": 0.0, "synth": "melt" },
 	"odd_ready": { "files": ["odditron/ready_01"], "db": -2.0, "synth": "settle", "jitter": 0.0 },

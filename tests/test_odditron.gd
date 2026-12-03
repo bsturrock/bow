@@ -210,11 +210,13 @@ func test_acid_corrodes_and_melts() -> String:
 	var z := Zombie.new()
 	z.hp = 100.0
 	z.max_hp = 100.0
-	ef.roll = func() -> float: return 0.9   # no melt
+	ef.roll = func() -> float: return 0.9   # RIME's odds: nothing past slow + freeze
 	ef.pre_hit({ "acid": true, "dmg": 50.0 }, z)
-	var ok := z.acid > 0.0 and not z.melting
-	z.hp = 20.0
-	ef.roll = func() -> float: return 0.2   # wounded: 0.06 + 0.2 > 0.2
+	var ok := z.acid <= 0.0 and not z.melting
+	ef.roll = func() -> float: return 0.5   # corroding (as slowed)
+	ef.pre_hit({ "acid": true, "dmg": 50.0 }, z)
+	ok = ok and z.acid > 0.0 and not z.melting
+	ef.roll = func() -> float: return 0.1   # melted (as frozen)
 	ef.pre_hit({ "acid": true, "dmg": 50.0 }, z)
 	ok = ok and z.melting
 	var why := "acid: %s %s" % [z.acid, z.melting]

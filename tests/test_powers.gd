@@ -187,3 +187,56 @@ func test_trinity_follows_a_staggered_one() -> String:
 			closest[i] = minf(closest[i], (ar.flying[i].pos as Vector3).distance_to(part.global_position))
 	root.free()
 	return "" if closest.max() < 0.3 else "missed it by %s" % [closest]
+
+
+func test_graviton_wont_go_with_rift_homing_powder() -> String:
+	for other: String in ["rift", "homing", "powder"]:
+		var bow := Bow.create()
+		Bow.grant_perk(bow, other)
+		if "graviton" in Odditron.open_perks(bow):
+			return "graviton offered with %s" % other
+		Bow.grant_perk(bow, "graviton")
+		if Bow.has_perk(bow, other) or not bool(bow.wave):
+			return "graviton kept %s: %s" % [other, bow.perks]
+	var b2 := Bow.create()
+	Bow.grant_perk(b2, "graviton")
+	for other: String in ["rift", "homing", "powder"]:
+		if other in Odditron.open_perks(b2):
+			return "%s offered with graviton" % other
+	return "" if "ember" in Odditron.open_perks(b2) else "no elements with graviton"
+
+
+func test_graviton_runs_on_the_battery() -> String:
+	var p := Player.new()
+	Bow.grant_perk(p.bow, "graviton")
+	var ammo := p.ammo
+	var shot := p._fire()
+	if not shot.get("wave", false) or shot.get("beam", false) or p.ammo != ammo or absf(p.cells - (Bow.CELLS - 1)) > 0.01:
+		return "shot %s, ammo %d -> %d, cells %.1f" % [shot.get("wave"), ammo, p.ammo, p.cells]
+	return "" if Bow.on_cells(p.bow) == "graviton" else "not on cells"
+
+
+func test_graviton_wave_goes_through_a_line() -> String:
+	var root := Node3D.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(root)
+	var gw := GravWaves.new()
+	root.add_child(gw)
+	var line: Array = []
+	# four in a line, one off to the side out of its path, one behind it
+	for at: Vector3 in [Vector3(0, 0, -3), Vector3(0.3, 0, -6), Vector3(-0.5, 0, -9), Vector3(1.0, 0, -12), Vector3(8, 0, -6), Vector3(0, 0, 3)]:
+		var z := Zombie.new()
+		z.pos = at
+		z.alive = true
+		z.hp = 1000.0
+		z.max_hp = 1000.0
+		line.append(z)
+	gw.zombies = line
+	var w := gw.fire(Vector3(0, 1.4, 0), Vector3(0, 0, -1), { "dmg": 50.0, "power": 0.9 })
+	for k in 120:
+		gw.update(1.0 / 60.0)
+	var hit := line.map(func(z: Zombie) -> bool: return w.hit.has(z))
+	var gone := gw.flying.is_empty()
+	root.free()
+	for z: Zombie in line:
+		z.free()
+	return "" if hit == [true, true, true, true, false, false] and gone else "hit %s, done %s" % [hit, gone]

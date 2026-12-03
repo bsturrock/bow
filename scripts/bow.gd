@@ -102,6 +102,13 @@ const PERKS := {
 	# SPLINTERSHOT ("volley"). Arrows.volley flies them on curves to the mark; beams fly straight from apart.
 	"trinity": { "name": "TRINITY", "color": "#fff1c4", "excl": "volley", "set": { "converge": true },
 		"desc": "Three lesser arrows fly wide and meet on the mark, half damage each. Costs one." },
+	# GRAVITON (user, 2026-12-03: "doesn't shoot arrows now it shoots gravity waves that go through all enemies...
+	# no arrow, but does damage to all zombies it hits. incompatible with rift/homing/powderkeg"). Player._fire
+	# makes the shot a wave, GravWaves flies it. Runs on the battery as RIFT does (no arrows to spend). `not`:
+	# the perks it won't go with, either way round. Rare, as RIFT is: it changes the whole bow.
+	"graviton": { "name": "GRAVITON", "color": "#8f7dff", "weight": 0.25, "not": ["rift", "homing", "powder"],
+		"set": { "wave": true },
+		"desc": "No arrows: each release is a wave of gravity through every zombie in its path. Runs on a battery." },
 }
 const RICOCHET_R := 9.0         # m: how far off an arrow finds the next zombie
 const HOMING_R := 14.0          # m ahead it looks
@@ -147,6 +154,7 @@ static func create() -> Dictionary:
 		"ricochet": 0,      # zombies an arrow springs on to (RICOCHET)
 		"reaper": false,    # kills give an arrow back (REAPER)
 		"converge": false,  # three lesser arrows meet on the mark (TRINITY)
+		"wave": false,      # gravity waves, not arrows (GRAVITON)
 		"perks": [],        # perk ids, in the order they were granted
 		"ranks": {},        # workbench stat -> ranks bought
 	}
@@ -244,21 +252,38 @@ static func has_perk(b: Dictionary, id: String) -> bool:
 	return (b.get("perks", []) as Array).has(id)
 
 
-## The perk a new one would replace (same `excl` group), "" if none.
-static func conflict_with(b: Dictionary, id: String) -> String:
+## The perks a new one would replace (same `excl` group, or either's `not` names the other).
+static func conflicts(b: Dictionary, id: String) -> Array:
 	var ex: String = PERKS[id].get("excl", "")
-	if ex == "":
-		return ""
+	var out: Array = []
 	for p: String in b.get("perks", []):
-		if p != id and PERKS[p].get("excl", "") == ex:
-			return p
+		if p == id:
+			continue
+		if ex != "" and PERKS[p].get("excl", "") == ex or p in PERKS[id].get("not", []) or id in PERKS[p].get("not", []):
+			out.append(p)
+	return out
+
+
+## The first perk a new one would replace, "" if none.
+static func conflict_with(b: Dictionary, id: String) -> String:
+	var c := conflicts(b, id)
+	return c[0] if not c.is_empty() else ""
+
+
+## The bow runs on the battery (RIFT's beams, GRAVITON's waves): which of them ("" if it shoots arrows).
+static func on_cells(b: Dictionary) -> String:
+	if bool(b.get("beam", false)):
+		return "rift"
+	if bool(b.get("wave", false)):
+		return "graviton"
 	return ""
 
 
-## Add a perk, replacing one it excludes. Returns the replaced id ("" if none).
+## Add a perk, replacing any it excludes. Returns the (first) replaced id ("" if none).
 static func grant_perk(b: Dictionary, id: String) -> String:
-	var gone := conflict_with(b, id)
-	var keep: Array = (b.get("perks", []) as Array).filter(func(p: String) -> bool: return p != gone and p != id)
+	var all := conflicts(b, id)
+	var gone: String = all[0] if not all.is_empty() else ""
+	var keep: Array = (b.get("perks", []) as Array).filter(func(p: String) -> bool: return not (p in all) and p != id)
 	keep.append(id)
 	b.perks = keep
 	rebuild(b)

@@ -555,6 +555,17 @@ guide, not a rule.
     (`excl: "volley"`). An arc can clip a post or a gallows on the way: that's left physical.
   - Names (`BowNames.WORDS`) and the bow's particles (`BowAura`: homing motes drawn in, ricochet sparks,
     reaper smoke) for each. Demo: `-- --powers <dir> --no-sight`. Tests: `tests/test_powers.gd`.
+  - **GRAVITON** (#8f7dff; user, 2026-12-03: "shoots gravity waves that go through all enemies... no arrow...
+    incompatible with rift/homing/powderkeg"): each release is a wave (`scripts/grav_waves.gd`): a bowed
+    band of light along the ground, 24 m/s, out to 15 m, 0.6 to 2.8 m either side, hitting every living zombie
+    it sweeps once (`Combat.wave_hit`: the bow's damage, ignoring armour, its element as an arrow's would, a
+    hard shove; kills are thrown) and flinging bodies on the ground. A wall between the bow and one keeps it
+    out. On RIFT's battery (my call: no arrows to spend), "GRAV" on the HUD. Rare (weight 0.25, as RIFT).
+    `not: [rift, homing, powder]` (new: a perk's `not` list rules others out either way round,
+    `Bow.conflicts`). SPLINTERSHOT fans three waves; LANCE, RICOCHET, TRINITY do nothing with it (not
+    excluded: ask the user). Sound: the shockwave synth till a take (`perks/graviton_01`).
+  - **ACID's odds are RIME's** (user, 2026-12-03): one roll a hit, melted under 25% (as frozen), corroding
+    under 75% (as slowed), else nothing (`Effects.acid`). Off armour it can corrode but not melt.
   - CHAIN (a kill launches an arrow from the body) still parked: "something there but not sure yet".
 - **Fixed:** zombies hidden by line of sight couldn't be hit (`Hitbox.ray_parts` skipped meshes not visible
   in the tree; now only a hidden part is skipped).

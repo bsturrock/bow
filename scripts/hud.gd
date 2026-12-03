@@ -268,10 +268,11 @@ func _draw_hud() -> void:
 		ammo_col = Color("#ff5a44")
 	elif pl.ammo <= 5:
 		ammo_col = Color("#ffb347")
-	if bool(pl.bow.get("beam", false)) and pl.weapon == "bow":
-		# RIFT's battery: a cell a beam, filling back up
-		var rc := Color(String(Bow.PERKS.rift.color))
-		_text(Vector2(18, 120), "RIFT", 10, Color(rc, 0.85))
+	var bat := Bow.on_cells(pl.bow)
+	if bat != "" and pl.weapon == "bow":
+		# the battery (RIFT, GRAVITON): a cell a shot, filling back up
+		var rc := Color(String(Bow.PERKS[bat].color))
+		_text(Vector2(18, 120), "RIFT" if bat == "rift" else "GRAV", 10, Color(rc, 0.85))
 		for cell in Bow.CELLS:
 			var f := clampf(pl.cells - cell, 0.0, 1.0)
 			var r := Rect2(Vector2(58 + cell * 15, 108), Vector2(11, 16))
@@ -677,7 +678,7 @@ func _draw_cross() -> void:
 	if oor:
 		_text(m + Vector2(0, r + 15), "OUT OF RANGE", 9, Color("#ff9a4a"), true, HORIZONTAL_ALIGNMENT_CENTER, 3)
 	var at := "EMPTY" if pl.ammo == 0 else str(pl.ammo) if pl.ammo <= 5 else ""
-	if bool(pl.bow.get("beam", false)):
+	if Bow.on_cells(pl.bow) != "":
 		at = "CHARGING" if pl.cells < 1.0 else ""
 	if at != "":
 		_text(m + Vector2(0, r + (28 if oor else 16)), at, 10, Color("#ff5a44") if pl.ammo == 0 else GOLD, true, HORIZONTAL_ALIGNMENT_CENTER, 3)

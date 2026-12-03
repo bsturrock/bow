@@ -24,6 +24,7 @@ var slice: Slice
 var player: Player
 var rig: HunterRig
 var arrows: Arrows
+var waves: GravWaves            # GRAVITON's
 var sfx: Sfx
 var music: Music                # quiet background tracks, crossfading round
 var weather: Weather            # rain, moving a step each wave (ambience for now)
@@ -189,6 +190,13 @@ func _ready() -> void:
 	arrows.on_beam_end = _beam_end
 	arrows.seek = _seek
 	arrows.next_target = _next_target
+	waves = GravWaves.new()
+	waves.zombies = horde.zombies
+	waves.corpses = func() -> Array: return corpses.list
+	waves.grid = slice.grid
+	waves.combat = combat
+	waves.fx = fx
+	add_child(waves)
 	if shrine:
 		shrine.look = ShrineLook.new().setup(builder.quest, shrine.order, fx, effects, sfx)
 		add_child(shrine.look)
@@ -608,7 +616,11 @@ func _process(delta: float) -> void:
 	elif not shot.is_empty():
 		var origin := rig.bow_tip()
 		var dir := Player.lead(origin, aim_point, player.aim_yaw(), shot.speed, shot.range)
-		sfx.shoot(origin, arrows.volley(origin, dir, shot, _aim_arrow.bind(origin, shot), aim_point, aim_part))
+		if shot.get("wave", false):
+			waves.volley(origin, (aim_point - origin), shot)
+			sfx.play("graviton", origin)
+		else:
+			sfx.shoot(origin, arrows.volley(origin, dir, shot, _aim_arrow.bind(origin, shot), aim_point, aim_part))
 		rig.release()
 	var t1 := _lap("hunter", t0)
 	_update_zombies(dt)
@@ -623,6 +635,7 @@ func _process(delta: float) -> void:
 		_odditron_frame(dt)
 	rig.pose(dt, player)
 	sfx.arrow_events(arrows.update(dt, slice.grid))
+	waves.update(dt)
 	for item: Variant in horde.zombies:   # armour coming off (Armor.fall): a clatter where it went
 		if is_instance_valid(item) and not (item as Zombie).armor_fell.is_empty():
 			for f: Dictionary in (item as Zombie).armor_fell:
@@ -849,7 +862,7 @@ func _build_debug() -> void:
 	# the user's Mixamo Pro Longbow Pack over his whole body, or the old procedural body (to compare)
 	debug.toggle("Mixamo anims", func() -> bool: return rig.use_clips and rig.clips != null, func(on: bool) -> void: rig.use_clips = on)
 	# until the Odditron and the tool bench are in the world, the bow is built here
-	debug.heading("BOW PERKS", "one element (ember, rime, livewire, acid); powder / rift: one; splinter / trinity: one", 3)
+	debug.heading("BOW PERKS", "one element; powder / rift: one; splinter / trinity: one; graviton: no rift, homing, powder", 3)
 	for id: String in Bow.PERKS:
 		debug.toggle(String(Bow.PERKS[id].name).capitalize(), func() -> bool: return Bow.has_perk(player.bow, id), _set_perk.bind(id))
 	debug.heading("WORKBENCH", "free here")
@@ -2434,7 +2447,34 @@ func _powers_demo(dir: String) -> void:
 		await _secs(0.06)
 		await _shot_at(out, "k1_reaper_%02d" % k, (player.pos + s4) * 0.5 + Vector3(0, 1, 0))
 	print("reaper: ammo ", player.ammo, " (fired one from 20)")
-	# 5. the altar's swap, as the HUD shows it
+	# 5. GRAVITON (with LIVEWIRE): one wave through a line of them
+	player.bow.perks = []
+	Bow.grant_perk(player.bow, "livewire")
+	Bow.grant_perk(player.bow, "graviton")
+	_bow_look()
+	var s5 := _open_spot(Vector3(-0.3, 0, -1).normalized(), 4.0, [s1, s2, s3, s4])
+	var away := (s5 - player.pos).normalized()
+	var row: Array = []
+	for k in 4:
+		var z := spawn_zombie("walker", s5 + away * 2.2 * k + away.cross(Vector3.UP) * (0.4 if k % 2 == 1 else -0.3), 120.0, false)
+		z.speed = 0.0
+		row.append(z)
+	await _secs(0.6)
+	var t_end := Time.get_ticks_msec() + 500
+	while Time.get_ticks_msec() < t_end:
+		script_target = s5 + away * 3.0 + Vector3(0, 1, 0)
+		await get_tree().process_frame
+	player.cool = 0.0
+	var gshot := player._fire()
+	var gorigin := rig.bow_tip()
+	waves.volley(gorigin, s5 + away * 3.0 - gorigin, gshot)
+	sfx.play("graviton", gorigin)
+	rig.release()
+	for k in 8:
+		await _secs(0.05)
+		await _shot_at(out, "g1_graviton_%02d" % k, s5 + away * 3.0 + Vector3(0, 1, 0))
+	print("graviton: hit ", row.filter(func(z: Variant) -> bool: return not is_instance_valid(z) or (z as Zombie).hp < 120.0).size(), " of 4, cells ", snappedf(player.cells, 0.1))
+	# 6. the altar's swap, as the HUD shows it
 	var o := odditron if odditron else Odditron.new()
 	o.shown = "acid"
 	o.swap_from = "rime"
@@ -2468,7 +2508,7 @@ func _acid_demo(dir: String) -> void:
 	e.speed = 0.0
 	f.speed = 0.0
 	await _secs(0.8)
-	effects.roll = func() -> float: return 0.99
+	effects.roll = func() -> float: return 0.5   # corroding, not melted
 	await _demo_fire(e, "torso", 0.4, 10.0, 0.9, 0.0, false, acid)
 	await _secs(0.8)
 	await _shot_at(out, "a1_corroding", s5 + Vector3(0.8, 1, 0))

@@ -29,6 +29,8 @@ const WORDS := {
 		"tail": ["the Harvest", "the Pale Rider", "the Last Sheaf", "the Gathered Souls"] },
 	"trinity": { "root": ["Trinity", "Triune", "Godhead", "Crown", "Tri"], "adj": ["Thrice-Met", "Converging", "Triune", "Holy", "Gathering"],
 		"tail": ["the Holy Trinity", "Father, Son and Ghost", "the Three in One", "the Meeting Place"] },
+	"graviton": { "root": ["Weight", "Grave", "Mass", "Pull", "Undertow"], "adj": ["Crushing", "Leaden", "Unbearable", "Sinking", "Heavy-Laden"],
+		"tail": ["the Fall", "the Millstone", "the Weight of Sin", "the Abyss"] },
 	"powder": { "root": ["Brim", "Ruin", "Doom", "Blast", "Sulphur"], "adj": ["Brimstone", "Sundering", "Volatile", "Thunderous", "Shattering"],
 		"tail": ["Brimstone", "the Seventh Seal", "the Last Trumpet", "the Breaking"] },
 }

@@ -85,7 +85,7 @@ func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 		_armor_spark(point, normal, ar == "deflect")
 		if ar == "deflect":
 			if effects and a.get("acid", false):
-				effects.corrode(az, float(a.dmg))   # the acid's on it all the same
+				effects.acid(az, float(a.dmg), false)   # the acid may get on it all the same
 			return "deflect"
 		if ar == "through":
 			through = float(Armor.KINDS[Armor.piece_kind(az, part, "scrap")].through)
@@ -123,6 +123,36 @@ func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 		sever_part(rd, part, dir, power)
 	_wound(p.mesh, point, normal, kind)
 	return "stick"
+
+
+## GRAVITON's wave through a zombie (GravWaves): the bow's damage to the body (armour doesn't stop gravity), its
+## element as an arrow's would, a hard shove the wave's way; a kill is thrown. `shot`: the release (dmg, power,
+## burn, chill, shock, acid). Returns true if it killed.
+func wave_hit(shot: Dictionary, z: Zombie, dir: Vector3) -> bool:
+	if not is_instance_valid(z) or not z.alive:
+		return false
+	var torso := z.mesh_of("torso")
+	var point := torso.global_position if torso else z.pos + Vector3(0, 1.1, 0)
+	var power := float(shot.get("power", 0.9))
+	var a := { "dmg": float(shot.get("dmg", 0.0)), "power": power, "burn": shot.get("burn", false),
+		"chill": shot.get("chill", false), "shock": shot.get("shock", false), "acid": shot.get("acid", false) }
+	if effects:
+		effects.pre_hit(a, z)
+	if not z.alive:
+		return true   # melted by the acid
+	_shake(0.08)
+	if gore:
+		gore.burst(point, dir, 14, 4.0, _kind(z))
+	z.hp -= float(a.dmg)
+	var killed := z.hp <= 0.0
+	if killed:
+		kill(z, "torso", point, dir, power, { "no_pin": true })
+	else:
+		add_points(POINTS.hit)
+		z.hurt(dir, power)
+	if effects:
+		effects.post_hit(a, z, point)
+	return killed
 
 
 ## Sparks off armour where an arrow struck it, and its sound: a ringing clang off it, a crunch through it.

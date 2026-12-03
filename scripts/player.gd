@@ -186,7 +186,7 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 		shot = _update_melee(dt)
 	elif alive and switch_t <= 0.0 and cool <= 0.0 and (trigger or fire_buffer > 0.0):
 		fire_buffer = 0.0
-		if (cells >= 1.0) if bool(bow.get("beam", false)) else (ammo > 0):
+		if (cells >= 1.0) if Bow.on_cells(bow) != "" else (ammo > 0):
 			shot = _fire()
 		elif since_dry > 0.35:
 			events.append("dryfire")
@@ -231,9 +231,9 @@ func _move_toward(mv: Vector2, speed: float, accel: float, dt: float, grid: Worl
 	step = Vector2(pos.x - p0.x, pos.z - p0.z)
 
 
-## REAPER: `n` kills give back as many arrows, or cells with RIFT, up to full.
+## REAPER: `n` kills give back as many arrows, or cells on the battery (RIFT, GRAVITON), up to full.
 func reap(n: int) -> void:
-	if bool(bow.get("beam", false)):
+	if Bow.on_cells(bow) != "":
 		cells = minf(float(Bow.CELLS), cells + n)
 	else:
 		ammo = mini(int(bow.quiver), ammo + n)
@@ -270,9 +270,15 @@ func _fire() -> Dictionary:
 		shot.speed = float(bow.speed) * Bow.BEAM_SPEED
 		shot.power = clampf(float(bow.power) + Bow.BEAM_POWER, 0.84, 1.0)
 		shot.range = INF
+	var wave := bool(bow.get("wave", false))
+	if wave:
+		# GRAVITON: a wave of gravity, no arrow (GravWaves)
+		shot.wave = true
+		shot.color = Bow.PERKS.graviton.color
+		shot.power = maxf(float(bow.power), GravWaves.POWER)
 	if infinite_ammo:
 		pass
-	elif beam:
+	elif beam or wave:
 		cells -= 1.0
 	else:
 		ammo -= 1

@@ -32,8 +32,10 @@ const PYRE_T := 4.0
 const ACID_T := 3.0
 const ACID_DPS := 0.3           # x the arrow's damage, a second
 const ACID_TICK := 0.3
-const MELT_CHANCE := 0.06
-const MELT_WOUNDED := 0.2       # under a third of its health
+# ACID rolls as RIME does (user, 2026-12-03: "acid dot and melt happen at the same rate as rime slow + freeze"):
+# melted under MELT_CHANCE (as frozen), corroding under that plus CORRODE_CHANCE (as slowed), nothing past that
+const MELT_CHANCE := FREEZE_CHANCE
+const CORRODE_CHANCE := SLOW_CHANCE
 const MELT_T := 1.5
 const BOLT_SEG := 9             # points along each strand
 const BOLT_MAX := 1200          # segments drawn at once
@@ -100,13 +102,23 @@ func pre_hit(a: Dictionary, z: Zombie) -> void:
 	if a.get("chill", false):
 		rime(z)
 	if a.get("acid", false):
-		corrode(z, float(a.dmg))
-		var chance := MELT_CHANCE + (MELT_WOUNDED if z.hp < z.max_hp / 3.0 else 0.0)
-		if roll.call() < chance:
-			melt(z)
+		acid(z, float(a.dmg))
 
 
 ## ACID on it: it corrodes for ACID_T, hissing.
+## ACID's roll for one zombie hit for `dmg`: melted, corroding, or nothing (RIME's odds). `melts`: false off
+## armour (the hit never reached it: corroding at most).
+func acid(z: Zombie, dmg: float, melts := true) -> void:
+	var r: float = roll.call()
+	if r < MELT_CHANCE:
+		if melts:
+			melt(z)
+		else:
+			corrode(z, dmg)
+	elif r < MELT_CHANCE + CORRODE_CHANCE:
+		corrode(z, dmg)
+
+
 func corrode(z: Zombie, dmg: float) -> void:
 	if z.acid <= 0.0 and combat:
 		combat._sound("acid_hiss", z.pos + Vector3(0, 1.0, 0))
