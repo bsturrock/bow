@@ -212,8 +212,6 @@ func _spawn_on_land(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 		Armor.dress(z, "plate", Armor.PARTS, base_hp)
 	elif variant in ["walker", "jogger", "brute"] and randf() < scrap_chance(round):
 		Armor.dress(z, "scrap", Armor.scrap_parts(randf()), base_hp)
-	if z.quad:
-		z.light_eyes(LAKE_EYES)
 	return z
 
 
@@ -263,7 +261,6 @@ func _spawn_from_lake(variant: String, base_hp: float, hunter: Vector3) -> Zombi
 	var s: Array = cands[randi() % mini(8, cands.size())][1]
 	var z := spawn_at(variant, s[1], base_hp, false, hunter)
 	z.emerge_from(s[0], s[1])
-	z.light_eyes(LAKE_EYES)
 	events.append({ "kind": "splash", "at": Vector3((s[0] as Vector3).x, 0.0, (s[0] as Vector3).z) })
 	return z
 

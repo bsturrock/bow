@@ -37,6 +37,7 @@ var round_sting: AudioStreamPlayer   # the sound a wave starts with (the user's)
 var cam: IsoCamera
 var hud: Hud
 var aim_point := Vector3.ZERO
+const POINT_BLANK := 2.0        # m: a zombie aimed at nearer than this is shot from his middle (see _frame)
 var combat := Combat.new()
 var gore: Gore
 var fx: Fx
@@ -662,6 +663,11 @@ func _process(delta: float) -> void:
 	elif not shot.is_empty():
 		var origin := rig.bow_tip()
 		var dir := Player.lead(origin, aim_point, player.aim_yaw(), shot.speed, shot.range)
+		if aim_on_zombie and Vector2(aim_point.x - player.pos.x, aim_point.z - player.pos.z).length() < POINT_BLANK:
+			# point blank (user, 2026-12-03: "when they are right next to you you actually can't hit them"):
+			# the bow's tip can be in or past it already, so the arrow leaves from his middle, straight at it
+			origin = Vector3(player.pos.x, origin.y, player.pos.z)
+			dir = (aim_point - origin).normalized()
 		if shot.get("wave", false):
 			waves.volley(origin, (aim_point - origin), shot)
 			sfx.play("graviton", origin)
@@ -2881,7 +2887,6 @@ func _lurker_demo(dir: String) -> void:
 	await _secs(0.5)
 	var a := spawn_zombie("lurker", shore + away * 3.0 + away.cross(Vector3.UP) * 1.5, 100.0, false)
 	a.speed = 0.0
-	a.light_eyes(Horde.LAKE_EYES)
 	await _secs(0.6)
 	await _shot_at(out, "l1_standing", a.pos + Vector3(0, 0.5, 0))
 	var vis := 0
@@ -2889,7 +2894,6 @@ func _lurker_demo(dir: String) -> void:
 		if m and (m as MeshInstance3D).is_visible_in_tree():
 			vis += 1
 	var b := spawn_zombie("lurker", shore + away.cross(Vector3.UP) * -3.0, 100.0, false)
-	b.light_eyes(Horde.LAKE_EYES)
 	for k in 4:
 		await _secs(0.12)
 		await _shot_at(out, "l2_trot_%d" % k, b.pos + Vector3(0, 0.5, 0))

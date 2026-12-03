@@ -22,8 +22,8 @@ const DODGE := 0.5              # the blow still lands this far past reach
 # the limp are lopsided: widening them makes the planted foot skate)
 const WALKS := { "walk_a": [2.4, 1.0], "walk_b": [2.4, 1.0], "walk_c": [2.0, 1.35] }
 const LIFT := 0.02              # soles rest this far above the ground
-const LEAP_R := 5.5             # m: a lake alien springs at him from within this
-const LEAP_T := 0.5             # s in the air
+const LEAP_R := 7.5             # m: a lake alien springs at him from within this (it closes mostly in leaps:
+const LEAP_T := 0.6             # s in the air                     user, "mostly jump lunge, not sprint")
 const LEAP_SPEED := 9.0         # m/s across the ground in a leap
 const LEAP_UP := 0.9            # m: the top of the arc
 const SPLAY := 1.15             # rad its legs stand out from its body (a water spider's)
@@ -50,7 +50,7 @@ const VARIANTS := {
 	# a maw of teeth, long angular limbs; "they aren't zombies they are lake aliens, should move quadrupedally,
 	# they are weak but fast and jump", "jump out of the water and into the land"): on all fours on the zombie's
 	# own skeleton (so arrows and ragdolls work as ever), their own body (_alien_look), leaping at him (LEAP_*)
-	"lurker": { "speed": [4.4, 5.2], "hp": 0.45, "dmg": 8.0, "scale": [1.2, 1.32], "lean": 0.0, "arms": null,
+	"lurker": { "speed": [2.2, 2.8], "hp": 0.45, "dmg": 8.0, "scale": [1.2, 1.32], "lean": 0.0, "arms": null,
 		"walks": [], "attacks": [], "quad": true },
 	"hulk": { "speed": [1.6, 2.0], "hp": 7.0, "dmg": 40.0, "scale": [1.62, 1.7], "lean": 0.3, "arms": -0.9,
 		"walks": ["walk_c"], "attacks": ["attack_b"] },
@@ -245,6 +245,7 @@ func setup(look_: Node3D, defs: Array, clips_: ZombieClips, variant_: String, ba
 		atk_rate = 1.0
 		leap_cd = randf_range(0.5, 1.5)
 		_alien_look()
+		light_eyes(Horde.LAKE_EYES)   # (however it came: the lake round, a debug spawn)
 	pos = at
 	if face_to != at:
 		facing = atan2(face_to.x - at.x, face_to.z - at.z)
@@ -391,7 +392,7 @@ func update(dt: float, ctx: Dictionary) -> void:
 			if leap_t >= LEAP_T:
 				leap_t = -1.0
 				hop = 0.0
-				leap_cd = randf_range(1.8, 3.2)
+				leap_cd = randf_range(0.9, 1.7)
 			else:
 				dx = leap_dir.x
 				dz = leap_dir.y
