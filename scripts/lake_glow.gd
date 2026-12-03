@@ -15,7 +15,7 @@ const SURGE_T := 6.0                  # s: up, out, and down again
 const RING_T := 4.2                   # s for the ring to reach the shore
 const COLOR := Color("#8ffff0")       # cold, a little off the lake's teal
 const RIM := Color("#b9a4ff")         # the ring's leading edge, the machine's violet
-const LIGHT := 3.0                    # the shore light's energy at the peak
+const LIGHT := 1.4                    # the shore light's energy at the peak
 const SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
@@ -34,7 +34,7 @@ void fragment() {
 	float e = (d - ring) * 9.0;
 	float r = ring_a * exp(-e * e) * max(0.0, 1.0 - d * 0.5);
 	float shimmer = 0.75 + 0.25 * sin(d * 40.0 - TIME * 3.0 + sin(wp.x * 0.7) * 2.0);
-	ALBEDO = col.rgb * c * shimmer * 1.5 + rim.rgb * r * 1.4;
+	ALBEDO = col.rgb * c * shimmer * 0.7 + rim.rgb * r * 0.6;
 	ALPHA = 1.0;
 }
 """

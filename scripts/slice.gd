@@ -290,7 +290,7 @@ func update(dt: float, hunter_pos: Vector3) -> void:
 	for a in anim_mats:
 		var k := 0.0
 		match a[1]:
-			"lake": k = 0.45 + sin(t * 0.7) * 0.08 + (lake.level() * 1.6 if lake else 0.0)
+			"lake": k = 0.45 + sin(t * 0.7) * 0.08 + (lake.level() * 0.7 if lake else 0.0)
 			"ship": k = 0.6 + sin(t * 1.3) * 0.25
 			"coals": k = 1.2 + sin(t * 3.1) * 0.3 + randf() * 0.2
 		a[0].set_shader_parameter("emissive_intensity", k)
