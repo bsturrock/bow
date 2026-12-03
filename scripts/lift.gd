@@ -142,8 +142,7 @@ func ride() -> void:
 	if riding() or not fixed():
 		return
 	going = "down" if level == "up" else "up"
-	t = 0.0
-	_sound("lift_clunk", spot(level))
+	t = 0.0   # (no clank: user, 2026-12-03, "remove the chime... I like the chain wood sound")
 	events.append({ "kind": "start" })
 
 
@@ -231,7 +230,6 @@ func update(dt: float) -> void:
 	if t >= RIDE_T:
 		t = -1.0
 		level = going
-		_sound("lift_clunk", spot(level))
 		events.append({ "kind": "landed", "level": level })
 
 
