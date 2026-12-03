@@ -1,0 +1,288 @@
+class_name Odditron
+extends Node
+## The Odditron on the chapel's high altar (user, 2026-12-02): an alien machine the monks took in and dressed as
+## a relic. It takes the weapon in his hands (the bow only, for now: user) and gives it a power at random, a
+## bow perk it doesn't have yet (Bow.PERKS), for points, dearer each time.
+##
+## It's dead to begin with: E at it only gets a dry click. Its power is the organ beside it: the organ's crank
+## handle is gone, and lies across the knees of the dead monk in the Lady chapel. Fitted back in its socket, the
+## crank is turned by holding E (HOLD: the organ's pipes fill with light; let go and it ebbs, slowly), and at
+## full charge the organ sounds, the light runs along the channel in the floor to the altar, and it wakes.
+## Awake, E with the bow in hand (Game takes the price): the bow leaves his hands and hangs over the altar, the
+## machine works on it while the perks cycle over it (he fights on with the machete), it lands on one, and E
+## takes the bow back with its new power.
+##
+## Game asks near() what E does where he stands ({ prompt, use?, cost?, hold? }), calls crank() each frame with
+## whether E is held there, and reads `events` ({ kind }: "click", "handle", "fitted", "charged", "awake",
+## "take", "granted", "ready", "returned") each frame, then clears them. `look` (null in tests) shows it all.
+
+const REACH := 1.0              # m: right up to a thing (user: no hand-holding)
+const CRANK_T := 7.0            # s of cranking from empty to full
+const EBB := 0.04               # of the charge a second, let go
+const FLOW_T := 2.4             # s: the light running from the organ to the altar
+const TAKE_T := 0.8             # s: the bow flying from his hands to over the altar
+const WORK_T := 3.6             # s: the machine at work, the perks cycling over it
+const RETURN_T := 0.45          # s: back to his hands
+const PRICE := 2500             # the first power; each after it dearer by STEP
+const STEP := 1500
+const MAX_PERKS := 3            # powers a bow can hold (user)
+
+var data := {}                  # MapBuilder.quest.odditron
+var sfx: Sfx                    # null: no sounds (tests)
+var look: OdditronLook          # null: nothing shown (tests)
+var state := "dormant"          # dormant | charging (the handle in) | flowing | awake
+var has_handle := false         # he's carrying it
+var handle_taken := false
+var fitted := false
+var charge := 0.0               # 0..1, the organ's
+var cranking := false           # turning it this frame
+var use := ""                   # "" | take | work | ready | back: the bow's trip through the machine
+var use_t := 0.0
+var perk := ""                  # what the machine is giving it (the roll's landing)
+var shown := ""                 # what it shows now, cycling
+var bought := 0
+var events: Array = []
+var roll: Callable = randf      # the dice (tests load them)
+var _tick := 0.0
+var _then: Array = []           # [s, Callable]
+var _ratchet := 0.0             # s to the crank's next click
+
+
+func setup(quest: Dictionary, sfx_: Sfx) -> Odditron:
+	data = quest.get("odditron", {})
+	sfx = sfx_
+	return self
+
+
+func _process(dt: float) -> void:
+	for i in range(_then.size() - 1, -1, -1):
+		_then[i][0] -= dt
+		if _then[i][0] <= 0.0:
+			var f: Callable = _then[i][1]
+			_then.remove_at(i)
+			f.call()
+	if use != "":
+		_using(dt)
+
+
+static func price(n: int) -> int:
+	return PRICE + STEP * n
+
+
+## The perks a bow could still be given: not held, and not one its held perks rule out (EMBER and RIME).
+static func open_perks(bow: Dictionary) -> Array:
+	if (bow.get("perks", []) as Array).size() >= MAX_PERKS:
+		return []
+	return Bow.PERKS.keys().filter(func(id: String) -> bool: return not Bow.has_perk(bow, id) and Bow.conflict_with(bow, id) == "")
+
+
+## What E does where he stands: { prompt, use: Callable, cost? } or { prompt, hold: true } at the crank, or {}.
+## `weapon`: what's in his hands; `bow`: the bow (for what it can still be given).
+func near(pos: Vector3, weapon: String, bow: Dictionary) -> Dictionary:
+	if data.is_empty():
+		return {}
+	var h: Dictionary = data.get("handle", {})
+	if not h.is_empty() and not handle_taken and Quests._to_rect(h.rect, pos) < REACH:
+		return { "prompt": "TAKE THE IRON HANDLE", "use": take_handle }
+	var og: Dictionary = data.get("organ", {})
+	if not og.is_empty() and Quests._to_rect(og.crank_use, pos) < REACH:
+		if not fitted:
+			if has_handle:
+				return { "prompt": "FIT THE HANDLE", "use": fit }
+			return { "prompt": "TRY THE ORGAN", "use": organ_dead }
+		if state == "charging":
+			return { "prompt": "HOLD E   TURN THE CRANK", "hold": true }
+	elif not og.is_empty() and Quests._to_rect(og.rect, pos) < REACH:
+		if not fitted:
+			return { "prompt": "TRY THE ORGAN", "use": organ_dead }
+	if Quests._to_rect(data.rect, pos) >= REACH:
+		return {}
+	match use:
+		"take", "work", "back":
+			return {}
+		"ready":
+			return { "prompt": "TAKE THE BOW", "use": take_back }
+	if state != "awake":
+		return { "prompt": "TOUCH THE RELIC", "use": click }
+	if weapon != "bow":
+		return { "prompt": "IT WANTS THE BOW", "use": click }   # only the bow for now (user)
+	if open_perks(bow).is_empty():
+		return { "prompt": "IT HAS NOTHING MORE TO GIVE", "use": click }
+	return { "prompt": "OFFER THE BOW", "cost": price(bought), "use": begin.bind(bow) }
+
+
+## Dead (or turned away): a dry click from somewhere inside it.
+func click() -> void:
+	_sound("odd_dead", data.get("cradle", Vector3.ZERO))
+	events.append({ "kind": "click" })
+
+
+## The organ without its handle: a few dead keys, a wheeze.
+func organ_dead() -> void:
+	_sound("organ_dead", data.organ.light)
+	events.append({ "kind": "organ_dead" })
+
+
+func take_handle() -> void:
+	if handle_taken:
+		return
+	handle_taken = true
+	has_handle = true
+	_sound("key_pickup", data.handle.at)
+	if look:
+		look.handle_taken()
+	events.append({ "kind": "handle" })
+
+
+func fit() -> void:
+	if not has_handle or fitted:
+		return
+	has_handle = false
+	fitted = true
+	state = "charging"
+	_sound("key_unlock", data.organ.spindle)
+	if look:
+		look.fitted()
+	events.append({ "kind": "fitted" })
+
+
+## Each frame: `held` is E held at the crank. Turning, the charge climbs; let go, it ebbs. Full, it's done.
+func crank(dt: float, held: bool) -> void:
+	cranking = held and state == "charging"
+	if state != "charging":
+		return
+	if cranking:
+		charge = minf(1.0, charge + dt / CRANK_T)
+		_ratchet -= dt
+		if _ratchet <= 0.0:
+			_ratchet = 0.32
+			_sound("crank_turn", data.organ.spindle)
+	else:
+		charge = maxf(0.0, charge - EBB * dt)
+	if look:
+		look.charge = charge
+		look.cranking = cranking
+	if charge >= 1.0:
+		state = "flowing"
+		cranking = false
+		_sound("organ_chord", data.organ.light)
+		if look:
+			look.flow(FLOW_T)
+		events.append({ "kind": "charged" })
+		_after(FLOW_T, wake)
+
+
+## The light's reached the altar (or straight there, from the debug panel): awake.
+func wake() -> void:
+	state = "awake"
+	charge = 1.0
+	fitted = true
+	handle_taken = true
+	has_handle = false
+	_sound("odd_wake", data.cradle)
+	if look:
+		look.wake()
+	events.append({ "kind": "awake" })
+
+
+## E with the bow, awake (Game has taken the price): the bow leaves him for the machine.
+func begin(bow: Dictionary) -> void:
+	if use != "" or state != "awake":
+		return
+	var open := open_perks(bow)
+	if open.is_empty():
+		return
+	perk = open[mini(int(float(roll.call()) * open.size()), open.size() - 1)]
+	shown = ""
+	bought += 1
+	use = "take"
+	use_t = 0.0
+	_sound("odd_take", data.float)
+	if look:
+		look.take()
+	events.append({ "kind": "take" })
+
+
+## E at it once it's done: the bow back in his hands, its power with it.
+func take_back() -> void:
+	if use != "ready":
+		return
+	use = "back"
+	use_t = 0.0
+	_sound("odd_take", data.float)
+	if look:
+		look.give_back()
+
+
+func _using(dt: float) -> void:
+	use_t += dt
+	match use:
+		"take":
+			if use_t >= TAKE_T:
+				use = "work"
+				use_t = 0.0
+				_tick = 0.0
+				_sound("odd_work", data.orb)
+				if look:
+					look.work()
+		"work":
+			var k := use_t / WORK_T
+			if k >= 1.0:
+				use = "ready"
+				shown = perk
+				_sound("odd_ready", data.float)
+				if look:
+					look.landed(String(Bow.PERKS[perk].color))
+				events.append({ "kind": "granted", "id": perk })
+				events.append({ "kind": "ready" })
+				return
+			_tick -= dt
+			if _tick <= 0.0:
+				_tick = lerpf(0.06, 0.34, k * k)
+				var ids: Array = Bow.PERKS.keys()
+				var next := shown
+				for _try in 8:
+					next = ids[mini(int(float(roll.call()) * ids.size()), ids.size() - 1)]
+					if next != shown:
+						break
+				shown = next
+				_sound("glyph_tick", data.orb)
+				if look:
+					look.flicker(String(Bow.PERKS[shown].color))
+		"back":
+			if use_t >= RETURN_T:
+				use = ""
+				shown = ""
+				events.append({ "kind": "returned" })
+				if look:
+					look.returned()
+
+
+## What the HUD shows over the work: the perk cycling, then landed. {} when nothing's on.
+func showing() -> Dictionary:
+	if shown == "" or not (use in ["work", "ready"]):
+		return {}
+	var p: Dictionary = Bow.PERKS[shown]
+	return { "text": String(p.name), "color": Color(String(p.color)), "settled": use == "ready", "desc": String(p.desc) if use == "ready" else "" }
+
+
+## He fell with the bow in it: it comes straight back (Game calls this; the power stays given).
+func cancel() -> void:
+	if use == "":
+		return
+	if use in ["take", "work"]:
+		events.append({ "kind": "granted", "id": perk })
+	use = ""
+	shown = ""
+	events.append({ "kind": "returned" })
+	if look:
+		look.returned()
+
+
+func _sound(cue: String, at: Vector3) -> float:
+	var p: AudioStreamPlayer3D = sfx.play(cue, at) if sfx else null
+	return p.stream.get_length() if p and p.stream else 0.0
+
+
+func _after(t: float, f: Callable) -> void:
+	_then.append([t, f])

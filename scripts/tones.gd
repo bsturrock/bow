@@ -56,6 +56,8 @@ static func make(name: String) -> AudioStreamWAV:
 		"cell_take": return _wav(_chirp())
 		"cell_pulse": return _wav(_pulse())
 		"shockwave": return _wav(_shockwave())
+		"ratchet": return _wav(_ratchet())
+		"wheeze": return _wav(_wheeze())
 	return null
 
 
@@ -130,6 +132,30 @@ static func _click() -> PackedFloat32Array:
 		for i in range(s0, mini(b.size(), s0 + int(0.06 * RATE))):
 			var t := float(i - s0) / RATE
 			b[i] += float(tick[1]) * (sin(TAU * 1900.0 * t) * 0.6 + randf_range(-0.5, 0.5)) * exp(-t * 90.0)
+	return b
+
+
+## An iron crank's pawl over its teeth: three dull clacks.
+static func _ratchet() -> PackedFloat32Array:
+	var b := _buf(0.3)
+	for k in 3:
+		var s0 := int(0.07 * k * RATE)
+		for i in range(s0, mini(b.size(), s0 + int(0.05 * RATE))):
+			var t := float(i - s0) / RATE
+			b[i] += (sin(TAU * 520.0 * t) * 0.5 + randf_range(-0.6, 0.6)) * exp(-t * 120.0) * (1.0 - 0.2 * k)
+	return b
+
+
+## An organ with no wind: a key's clack and a breathy wheeze that dies.
+static func _wheeze() -> PackedFloat32Array:
+	var b := _buf(0.9)
+	var lp := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		lp += (randf_range(-1.0, 1.0) - lp) * 0.08
+		b[i] = lp * 0.8 * sin(PI * clampf(t / 0.8, 0.0, 1.0)) + sin(TAU * 98.0 * t) * 0.15 * exp(-t * 4.0)
+		if t < 0.04:
+			b[i] += randf_range(-0.8, 0.8) * exp(-t * 120.0)
 	return b
 
 

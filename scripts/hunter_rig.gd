@@ -30,6 +30,7 @@ var bow: Node3D
 var nocked: Node3D
 var machete: Node3D
 var slung: Node3D
+var bow_away := false           # in the Odditron: not in his hands, not on his back
 var dead_t := -1.0
 var down_k := 0.0               # knocked down (Second Rising): 0 standing, 1 on the ground
 var fall_axis := Vector3.RIGHT
@@ -145,11 +146,11 @@ func gait(along: float, sp: float, dt: float, lean: float) -> float:
 
 func _show(melee: bool) -> void:
 	if bow:
-		bow.visible = not melee
+		bow.visible = not melee and not bow_away
 	if machete:
 		machete.visible = melee
 	if slung:
-		slung.visible = melee
+		slung.visible = melee and not bow_away
 
 
 func pose(dt: float, pl: Player) -> void:

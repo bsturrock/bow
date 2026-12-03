@@ -380,6 +380,8 @@ func _building(key: String) -> void:
 		elif m.name == "font":
 			circle(p.x, p.y, 0.5, 1.0, "stone")
 			round_piece("font", key, p.x, p.y, 0.5, 1.0, "#8a867c")
+	if b.has("odditron"):
+		ChapelDress.build(self, key, o, MapLayout._v2(b.odditron.at))   # the high altar and the church's insides
 	if b.has("wheel"):
 		var p := o + Vector2(float(b.wheel[0]), float(b.wheel[1]))
 		piece("wheel", key, [p.x - 0.6, p.y - 3.6, p.x + 0.6, p.y + 3.6], 7.2, "#4a3826", -3.0)
@@ -415,7 +417,8 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) ->
 		opens.append({ "a": base + float(g[0]), "b": base + float(g[1]), "door": true })
 	for w: Array in wall.get("windows", []):
 		var at := base + float(w[0])
-		opens.append({ "a": at - float(w[1]) / 2.0, "b": at + float(w[1]) / 2.0, "door": false, "sill": float(w[2]), "head": float(w[3]) })
+		opens.append({ "a": at - float(w[1]) / 2.0, "b": at + float(w[1]) / 2.0, "door": false, "sill": float(w[2]), "head": float(w[3]),
+			"style": String(w[4]) if w.size() > 4 else "" })
 	opens.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return p.a < q.a)
 	var band := func(s0: float, s1: float, t0: float, t1: float) -> Array:
 		return [e + t0, s0, e + t1, s1] if vertical else [s0, e + t0, s1, e + t1]
@@ -474,15 +477,54 @@ func _window(key: String, band: Callable, op: Dictionary, t: float, trim: String
 	var sill: float = op.sill
 	var head: float = op.head
 	var ft := t / 2.0 + 0.04
-	piece("trim", key, band.call(a, b, -0.015, 0.015), head - sill, "#1a2228", sill, ln)
+	if String(op.get("style", "")) != "":
+		_stained(key, band, op, ln)
+	else:
+		piece("trim", key, band.call(a, b, -0.015, 0.015), head - sill, "#1a2228", sill, ln)
 	piece("trim", key, band.call(a - 0.08, b + 0.08, -ft - 0.05, ft + 0.05), 0.08, trim, sill - 0.05, ln)
 	# the sides reach 5 mm into the opening, over the wall's ends (flush, their faces would flicker)
 	piece("trim", key, band.call(a - 0.07, a + 0.005, -ft, ft), head - sill, trim, sill, ln)
 	piece("trim", key, band.call(b - 0.005, b + 0.07, -ft, ft), head - sill, trim, sill, ln)
 	piece("trim", key, band.call(a - 0.07, b + 0.07, -ft, ft), 0.07, trim, head, ln)
+	if op.get("style", "") == "rose":
+		return   # its tracery is its own (_stained)
 	var mid := (a + b) / 2.0
 	piece("trim", key, band.call(mid - 0.025, mid + 0.025, -0.03, 0.03), head - sill, trim, sill, ln)
 	piece("trim", key, band.call(a, b, -0.03, 0.03), 0.05, trim, (sill + head) / 2.0 - 0.025, ln)
+
+
+const GLASS := ["#8a1e24", "#1f3f8a", "#b8862a", "#2a6a3a", "#5a2a7a", "#a84a1a"]
+
+
+## A stained-glass window (the chapel's): small panes of coloured glass in a grid of lead, some broken out
+## (dark: user, run down), lit a little as if by the day behind them (MapMeshes "glass"). "rose": a round
+## window, rings of panes round a gold boss.
+func _stained(key: String, band: Callable, op: Dictionary, ln: Dictionary) -> void:
+	var a: float = op.a
+	var b: float = op.b
+	var sill: float = op.sill
+	var head: float = op.head
+	var lead := "#15181a"
+	piece("trim", key, band.call(a, b, -0.01, 0.01), head - sill, lead, sill, ln)   # the lead behind
+	var cols := 2
+	var rows := maxi(2, roundi((head - sill) / 0.42))
+	if op.style == "rose":
+		cols = 5
+		rows = 3
+	var pw := (b - a) / cols
+	var ph := (head - sill) / rows
+	var seed_ := int(absf(a) * 13.0 + absf(sill) * 7.0)
+	for i in cols:
+		for j in rows:
+			var k := (seed_ + i * 3 + j * 5 + (i * j)) % GLASS.size()
+			if (seed_ + i * 7 + j * 11) % 9 == 0:
+				continue   # a pane broken out: the lead's dark behind
+			var col: String = GLASS[k]
+			if op.style == "rose":
+				var d := Vector2((i + 0.5) / cols - 0.5, (j + 0.5) / rows - 0.5) * Vector2(1.0, 0.55 * rows / cols * 2.0)
+				col = "#c89a2a" if d.length() < 0.12 else (GLASS[(i + j) % 2] if d.length() < 0.36 else GLASS[(i * 2 + j) % GLASS.size()])
+			piece("glass", key, band.call(a + i * pw + 0.025, a + (i + 1) * pw - 0.025, -0.02, 0.02), ph - 0.05, col,
+				sill + j * ph + 0.025, ln)
 
 
 ## Planks (inn, mill) or flagstones (the chapel) over a room's floor.

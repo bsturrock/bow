@@ -62,7 +62,7 @@ doesn't fire or turn meanwhile; the game doesn't pause (user). Steady growth on 
 (powers) are the big spikes, and zombie health grows 8% a wave past wave 10. Only the bow so far: the
 machete's upgrades come later. No sound on buying yet (it needs a name approved).
 
-**Bow perks are in, on the debug panel only** (no Odditron in the world yet). `scripts/bow.gd` holds the
+**Bow perks** come from the Odditron on the chapel's altar (below) and the debug panel. `scripts/bow.gd` holds the
 workbench's ranks and the perks; the bow is rebuilt from scratch (base, ranks, perks) in place. `scripts/effects.gd`
 ports the web's perk effects:
 - Statuses are dice rolls per hit, none rare (`Effects` IGNITE / FREEZE / SLOW / ARC / STUN_CHANCE): fire
@@ -323,6 +323,7 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
 | `scripts/maps/gates.gd` | Paid gates: walk grid, physics, nav, labels, opening |
 | `scripts/quests.gd`, `workbench.gd` | The smithy quest; the workbench (bow upgrades) |
 | `scripts/shrine.gd`, `shrine_look.gd` | The shrine's quest (cell, bells, its gifts); what of it moves and lights |
+| `scripts/odditron.gd`, `odditron_look.gd`, `maps/chapel_dress.gd`, `shapes.gd` | The chapel's altar machine and its organ quest; what of it moves and lights; the chapel's insides; mesh helpers |
 | `scripts/buffs.gd`, `glyphs.gd`, `tones.gd` | The hunter's buffs; stroke glyphs (symbols, buffs); synthesised stand-in sounds |
 
 ## Asset pipeline
@@ -457,31 +458,62 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
     monitors, so don't compare it with these.
 - **Zombie vocals:** generated but parked (not wired in).
 
-## Next up: the Odditron in the chapel (concept art, 2026-12-02)
+## The chapel and the Odditron (2026-12-02, built; awaiting the user's look)
 
-The user's concept art for the "pack-a-punch" Odditron machine on the church altar (the bow perks' machine;
-the perks are on the debug panel only so far): three takes on one design, each with front, side and top views.
-The art was pasted into the chat and isn't in the repo; ask the user for the file if you need it. No choice
-between A, B and C yet.
-- **Shared:** a stepped stone altar with candles on both sides, red-and-gold cross banners hanging off its front,
-  a slanted panel in its face with a glowing cyan cross, and a cyan beam rising from it through a stone orb
-  that hovers over the altar. Round the orb are stone rings and broken arc segments, all inlaid with cyan
-  light strips. The beam goes on up past it.
-- **A, The Resonance Core:** the orb is banded, with a ring round its middle and a keyhole-shaped glyph in its
-  face; one tilted ring round it, and an incomplete outer circle of separate floating stone blocks.
-- **B, The Containment Globe:** the orb is caged by vertical bands, with a flat ring round its equator; two big
-  crescent arms curve up either side and floating blocks run over the top (more symmetrical, more "held").
-- **C, The Synthesis Sphere:** a target-like glowing ring and dot on its face, several rings crossing at
-  different tilts (an armillary sphere), and a ragged outer circle of segments.
-- **Where:** the chapel's altar. The layout already marks one: the "Reliquary" (`kind: altar`) in the chapel
-  (`assets/maps/hallowmere.json`, `at` [29, 12.6]), built in `MapBuilder` (`m.kind == "altar"`).
-- **How it works, from the web game** (`reference/web-src/docs/superpowers/plans/2026-11-30-hallowmere.md`): the
-  Reliquary subclasses the Odditron: costs 2500 / 4000 / 6000, 3 uses per bow, each use doubles damage and
-  the quiver, the hunter is held throughout, six effects; states dormant / flicker / waking, then roll /
-  choose / process / ready. Check each rule with the user before porting it: the bow's numbers have changed
-  since (workbench ranks, `Bow.STATS`).
-- The rings and segments turning slowly round the orb are the obvious animation. The shrine's machine
-  (`shrine_look.gd`: its wheel, rings and gears, `_glow_mat`) is the nearest thing already built.
+The user (from their phone, by screenshots): build the church out, its main altar the weapon power-up, "an
+alien artifact taken in and dressed up as a religious artifact... distinctly alien", off until some quest steps
+power it; the altar at the back of the main room (north wall); fewer pews ("they make walking difficult"):
+scraps, some standing; church furniture, lamps, artifacts, stained glass; "ornate but run down". It takes the
+weapon in hand, the bow only for now (user: "no machete for now"). The concept art (above, in git history) was a
+guide, not a rule.
+
+- **The room** (`assets/maps/hallowmere.json`, `scripts/maps/chapel_dress.gd`, `ChapelDress.build` from
+  `MapBuilder._building` on the building's `odditron` key): the north aisle and its arcade are gone into the
+  nave (8..26 x 0..18 in the chapel's own coordinates; 7 rooms now). At its north wall: a two-step dais, the
+  altar (red and gold frontals, the alien panel in its face with a cross of light), a reredos with saints in
+  niches (one's head knocked off onto the step) and pinnacles, a gilt sunburst on a stem behind the orb (a
+  monstrance round a thing that isn't a host), candles everywhere (unlit till it wakes). The organ in the
+  nave's north-east corner, its pipes crystal. A communion rail, its right half broken down. The pews: of 12,
+  four standing, two tipped on their backs, two broken in half, four gone to scraps; the rest in a heap
+  against the west wall; a worn red carpet down a clear aisle (`test_the_nave_is_easy_to_walk`). One iron
+  chandelier hanging (half lit), one fallen. Lanterns on the south arcade's columns (two lit), banners
+  (north wall, the tower's wall; one torn), a saint on a plinth in the north-west corner, an eagle lectern,
+  rubble and a fallen beam in the south aisle, a votive rack by the west doors. The old chancel: stripped,
+  its altar bare, a statue under a dust sheet, pews stacked. Stained glass in the chapel's windows
+  (`MapBuilder._stained`: a window's 5th field "glass" or "rose"; panes as `glass` pieces, lit a little,
+  `Grey.glass`), the rose window over the reredos.
+- **The quest** (`scripts/odditron.gd`): E at the altar asleep: a dry click. The organ powers it; its crank
+  handle is gone, across the knees of a dead monk slumped in the Lady chapel. E takes it, E at the organ's
+  socket fits it, then **hold E** to crank (7 s from empty; let go and it ebbs 4%/s; a bar over the prompt).
+  Full: the organ's chord, the light runs down the channel cut in the floor (organ to dais, 2.4 s), and it
+  wakes: the orb rises out of the talons, the rings turn, the broken circle gathers, candles light, veins of
+  light in the floor round the dais.
+- **The power-up:** awake, with the bow in hand, E "OFFER THE BOW" for 2500, then 1500 more each time
+  (`Odditron.PRICE`, `STEP`; my numbers, to be confirmed). The bow flies out of his hands to hang in the beam
+  over the orb (he has the machete meanwhile; the bow slot is empty), the machine works 3.6 s while the perk
+  names cycle over the screen, lands on a random perk the bow lacks (not RIME with EMBER held: `open_perks`),
+  shows what it does; E takes the bow back with it. Three powers at most (user; `Odditron.MAX_PERKS`). Not ported from the web's Reliquary: doubling damage and the quiver, 3 uses (ask before adding).
+  Dying mid-use gives it straight back.
+- **The powered bow** (user: "visibly glow and look alien... floating particles, halos, rings... kind of
+  random"): `scripts/bow_aura.gd`, a child of the rig's bow, the slung bow and the copy in the machine. Per
+  power, in its colour: a pulsing vein down both limbs, a gyroscope ring round the grip, orbiting motes, and its
+  own particles (embers rise, frost falls, sparks, gold, streaks, sparks and smoke). With any power: crystals
+  on the tips, a halo round the whole bow (broken arcs, a sunburst or two counter-turning bead rings, picked at
+  random), a light. Its looks are seeded from the bow's name, so they change only when it's powered again.
+- **Its name** (`scripts/bow_names.gd`): a new one each power, built from its powers' words, church words and
+  a few alien ones ("Cindermourn, Impaling Absolution of Brimstone"). In `bow.title`; shown over the weapon
+  slots in the newest power's colour, under the landed power at the altar, as a popup when it's taken back,
+  and as the workbench's name for it.
+- **Look** (`scripts/odditron_look.gd`; the mesh helpers moved from ShrineLook into `scripts/shapes.gd`): it
+  and the handle stay hidden till he knows their rooms, as the shed's cell does.
+- **Sounds:** the handle's pickup and fitting are the key's sounds. The rest play synthesised stand-ins
+  (`Tones`; new `ratchet` and `wheeze`) until the user approves names for takes: `odditron/dead_01`,
+  `organ_dead_01`, `crank_ratchet_01`, `organ_chord_01`, `wake_01`, `hum_loop_01`, `take_01`, `work_01`,
+  `ready_01`.
+- **Voice:** no Ranger lines yet (they're the user's recordings). Hooks would go where the shrine's are.
+- **Debug panel** (WORLD): "Organ handle", "Wake relic". **Demo:** `-- --odditron <dir>` plays it all through
+  and shoots it (runs headless too). Tests: `tests/test_odditron.gd`.
+- **Not done:** the crypt stair in the Lady chapel is still only a mark; the hunter has no cranking pose.
 
 ## Next steps (the user's order, 2026-12-01)
 

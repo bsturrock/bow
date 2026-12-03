@@ -21,6 +21,15 @@ static func glow(color: String) -> ShaderMaterial:
 	return _mats[key]
 
 
+## Stained glass: lit a little by its own colour (the day behind it); `cut` with its building's walls.
+static func glass(color: String, cut := true) -> ShaderMaterial:
+	var key := "glass|%s|%s" % [color, cut]
+	if not _mats.has(key):
+		_mats[key] = BhMat.make(BhMat.info({ "color": color, "emissive": color, "emissiveIntensity": 0.55 }), true, false, true, [],
+			"cut" if cut else "")
+	return _mats[key]
+
+
 ## A water surface: the lake's teal glow (it breathes in Slice), the river darker, the bog murky.
 static func water(kind: String) -> ShaderMaterial:
 	var key := "water|" + kind

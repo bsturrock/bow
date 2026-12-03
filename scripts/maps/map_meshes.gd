@@ -15,7 +15,7 @@ const DARK := Color("#161b15")
 const ROLE_BUILT := 1.0
 const ROLE_FLOOR := 0.5
 const ROLE_CONTENTS := 0.25
-const BUILT := ["wall", "trim", "post", "column", "doorpost", "threshold", "rail", "beam", "roof"]
+const BUILT := ["wall", "trim", "post", "column", "doorpost", "threshold", "rail", "beam", "roof", "glass"]
 const ROOF := "#3a3c40"
 
 var root := Node3D.new()
@@ -125,6 +125,14 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		var at: Array = p.at
 		var st := _bucket("tuft|" + String(p.group), Grey.mat("#ffffff", "", true))
 		_cone(st, float(at[0]), float(at[1]), float(p.r), 0.0, h, col, 5)
+		return
+	if kind == "glass":
+		# stained glass: its own colour lit a little, as if the day were behind it; drops with its wall
+		var go := _occ_at(b, float(p.rect[0] + p.rect[2]) / 2.0, float(p.rect[1] + p.rect[3]) / 2.0)
+		var sg := _bucket("glass|%s|%s" % [go, p.color], Grey.glass(String(p.color), go != ""), go)
+		if go != "":
+			sg.set_custom(0, cut_line(p))
+		_box(sg, p.rect, y0, y0 + h, Color.WHITE)
 		return
 	if kind == "obox":
 		# one hung off a building's wall (the smithy's sign) names its occluder and drops with the wall

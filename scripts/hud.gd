@@ -87,6 +87,11 @@ var _sub_a := 0.0
 var buffs: Array = []           # the buffs he holds (Player.buffs), as glyphs right of the health bar
 var buff_cool := {}             # buff id -> 0..1 back (Heaven's Wrath's wait): its tile fills up as it comes
 var carrying := false           # he has the shrine's cell
+var carrying_handle := false    # he has the organ's crank handle (Odditron)
+var meter := -1.0               # the organ's charge while he cranks it, 0..1 (-1: none)
+var bow_title := ""             # the bow's name, from its powers (BowNames), over the weapon slots
+var bow_title_color := GOLD
+var roll := {}                  # what the Odditron gives the bow: { text, color, settled, desc } (Odditron.showing)
 var cards: Array = []           # the shrine's cards while he's before it (Shrine.cards), [] none
 var cards_choosing := false     # they've landed: 1 / 2 or a click picks
 
@@ -285,7 +290,9 @@ func _draw_hud() -> void:
 		_draw_bench(vs0)
 	if not cards.is_empty():
 		_draw_cards(vs0)
-	# weapon slots, bottom left
+	# weapon slots, bottom left, the bow's name over them in its newest power's colour
+	if bow_title != "":
+		_text(Vector2(18, vs0.y - 38 - 34), bow_title.to_upper(), 12, Color(bow_title_color, 0.75 + 0.25 * sin(t * 2.0)), true, HORIZONTAL_ALIGNMENT_LEFT, 3)
 	for i in slots.size():
 		var r := Rect2(16 + i * 92, vs0.y - 38 - 26, 86, 26)
 		var on := i == slot
@@ -313,6 +320,22 @@ func _draw_hud() -> void:
 		_text(Vector2(vs.x * 0.5, vs.y * 0.28 + 36 * i - 18.0 * p.t), p.text, 30 if p.big else 18, col, true, HORIZONTAL_ALIGNMENT_CENTER, 4)
 	if prompt != "" and dead_t < 0.0:
 		_text(Vector2(vs.x * 0.5, vs.y - 70), prompt, 18, GOLD if prompt_ok else Color("#c96a4a"), true, HORIZONTAL_ALIGNMENT_CENTER, 4)
+	if meter >= 0.0 and dead_t < 0.0:
+		# the organ's charge: a bar over the prompt, filling cold blue
+		var w := 240.0
+		var r := Rect2(vs.x * 0.5 - w * 0.5, vs.y - 104, w, 10)
+		c.draw_rect(r, Color(0, 0, 0, 0.55))
+		c.draw_rect(Rect2(r.position, Vector2(w * meter, r.size.y)), Color(HOLY, 0.65 + 0.35 * sin(t * 8.0) * meter))
+		c.draw_rect(r, Color(INK, 0.35), false, 1.0)
+	if not roll.is_empty() and dead_t < 0.0:
+		# the power the machine is settling on, over the middle of the screen; landed, what it does
+		var col: Color = roll.color
+		var big := 34 if roll.settled else 26
+		_text(Vector2(vs.x * 0.5, vs.y * 0.2), String(roll.text), big, Color(col, 1.0 if roll.settled else 0.75), true, HORIZONTAL_ALIGNMENT_CENTER, 5)
+		if String(roll.desc) != "":
+			_text(Vector2(vs.x * 0.5, vs.y * 0.2 + 30), String(roll.desc), 15, Color(INK, 0.9), false, HORIZONTAL_ALIGNMENT_CENTER, 3)
+		if String(roll.get("name", "")) != "":
+			_text(Vector2(vs.x * 0.5, vs.y * 0.2 + 62), "—  %s  —" % String(roll.name).to_upper(), 20, GOLD, true, HORIZONTAL_ALIGNMENT_CENTER, 4)
 	if dead_t >= 1.6:
 		_draw_dead(vs)
 		return
@@ -430,6 +453,11 @@ func _draw_buffs() -> void:
 		c.draw_rect(Rect2(p - Vector2(12, 5), Vector2(24, 10)), Color("#8a8c92"))
 		c.draw_rect(Rect2(p - Vector2(8, 4), Vector2(16, 8)), Color(HOLY, 0.4 + 0.6 * k))
 		_text(Vector2(50, 150), "STRANGE OBJECT", 10, Color(INK, 0.7))
+	if carrying_handle:
+		var p := Vector2(30, 146 + (20 if carrying else 0))
+		c.draw_line(p + Vector2(-10, 4), p + Vector2(8, -4), Color("#8a8c92"), 3.0)
+		c.draw_line(p + Vector2(8, -4), p + Vector2(8, 4), Color("#6a5034"), 4.0)
+		_text(Vector2(50, p.y + 4), "IRON HANDLE", 10, Color(INK, 0.7))
 
 
 ## The shrine's two cards, in the middle of the screen: while they cycle, a pale glyph flickering; landed,

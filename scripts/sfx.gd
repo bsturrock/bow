@@ -112,6 +112,18 @@ const CUES := {
 	"vines_fall": { "files": ["shed/vines_fall_01"], "db": -1.0, "synth": "vines_fall" },
 	"cell_take": { "files": ["pickups/cell_01"], "db": -3.0, "synth": "cell_take" },
 	"cell_pulse": { "files": ["shed/cell_pulse_01"], "db": -10.0, "synth": "cell_pulse" },
+	# the Odditron on the chapel's altar and the organ that powers it (Odditron): the names wait on the user's
+	# approval, so for now each plays its synthesised stand-in (Tones). The handle's pickup and fitting are the
+	# key's sounds (the user's)
+	"odd_dead": { "files": ["odditron/dead_01"], "db": -6.0, "synth": "click" },
+	"organ_dead": { "files": ["odditron/organ_dead_01"], "db": -4.0, "synth": "wheeze" },
+	"crank_turn": { "files": ["odditron/crank_ratchet_01"], "db": -8.0, "synth": "ratchet" },
+	"organ_chord": { "files": ["odditron/organ_chord_01"], "db": 0.0, "synth": "wake", "jitter": 0.0, "falloff": 0.5 },
+	"odd_wake": { "files": ["odditron/wake_01"], "db": -1.0, "synth": "power", "jitter": 0.0 },
+	"odd_hum": { "files": ["odditron/hum_loop_01"], "db": -8.0, "synth": "hum", "jitter": 0.0 },
+	"odd_take": { "files": ["odditron/take_01"], "db": -2.0, "synth": "engulf" },
+	"odd_work": { "files": ["odditron/work_01"], "db": -3.0, "synth": "whirr" },
+	"odd_ready": { "files": ["odditron/ready_01"], "db": -2.0, "synth": "settle", "jitter": 0.0 },
 	# the gravity shockwave: Second Rising getting up, and Heaven's Wrath
 	"second_rising": { "files": ["buffs/second_rising_01"], "db": 0.0, "synth": "shockwave", "falloff": 0.5 },
 }

@@ -58,6 +58,7 @@ var wheel_t := 0.0
 var fire_pressed := false
 var script_input := {}          # scripted demo overrides (shots mode)
 var scripted := false
+var scripted_crank := false     # demos: E held at the organ's crank
 var script_target := Vector3.ZERO  # scripted demo: the world point the cursor sits on
 var debug: DebugPanel
 var aim_on_zombie := false      # the cursor is on a zombie or close enough for the aim assist (_aim)
@@ -72,6 +73,7 @@ var quests: Quests              # the smithy quest: its locked doors, the cart w
 var workbench: Workbench        # in the smithy: where the bow's upgraded
 var fletcher: Fletcher          # at the camp: arrows made, for points
 var shrine: Shrine              # the orchard's shrine and its quest: the hunter's buffs
+var odditron: Odditron          # the chapel's altar and its organ: the bow's powers
 var _kills := 0                 # kills counted so far (Blood Tithe heals on new ones)
 var _wrath_t := 0.0             # Heaven's Wrath: s until it can strike again
 var gwave: GravityWave          # Heaven's Wrath's and Second Rising's wave: the ring, the heaving ground
@@ -159,6 +161,9 @@ func _ready() -> void:
 		fletcher = Fletcher.new().setup(builder.quest)
 		shrine = Shrine.new().setup(builder.quest, gates, dialogue, sfx)
 		add_child(shrine)
+		if builder.quest.has("odditron"):
+			odditron = Odditron.new().setup(builder.quest, sfx)
+			add_child(odditron)
 	horde.setup(slice.grid, slice.world.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
 	if gates:
 		gates.nav = horde.nav
@@ -183,6 +188,9 @@ func _ready() -> void:
 	if shrine:
 		shrine.look = ShrineLook.new().setup(builder.quest, shrine.order, fx, effects, sfx)
 		add_child(shrine.look)
+	if odditron:
+		odditron.look = OdditronLook.new().setup(builder.quest, fx, effects, sfx)
+		add_child(odditron.look)
 	player = Player.new()
 	effects.bow = player.bow
 	effects.bow_tip = func() -> Vector3:
@@ -196,6 +204,7 @@ func _ready() -> void:
 	aim_point = start + Vector3(0, AIM_HEIGHT, -4)
 	hud = Hud.new()
 	add_child(hud)
+	_bow_look()
 	hud.set_weapon_model(rig.bow)   # the workbench's picture of it
 	frame_timer = FrameTimer.new()
 	add_child(frame_timer)
@@ -245,6 +254,9 @@ func _ready() -> void:
 	i = args.find("--anim")
 	if i >= 0:
 		_anim_demo(args[i + 1] if i + 1 < args.size() else "res://compare/anim")
+	i = args.find("--odditron")
+	if i >= 0 and odditron:
+		_odditron_demo(args[i + 1] if i + 1 < args.size() else "res://compare/odditron")
 	i = args.find("--shrine")
 	if i >= 0:
 		_shrine_demo(args[i + 1] if i + 1 < args.size() else "res://compare/shrine")
@@ -299,6 +311,16 @@ func _press_e() -> void:
 			combat.points -= int(q.cost)
 		(q.use as Callable).call()
 		return
+	q = odditron.near(player.pos, player.weapon, player.bow) if odditron else {}
+	if not q.is_empty():
+		if q.has("use"):
+			if q.has("cost"):
+				if combat.points < int(q.cost):
+					hud.popup("NOT ENOUGH POINTS", false, Color("#c96a4a"))
+					return
+				combat.points -= int(q.cost)
+			(q.use as Callable).call()
+		return   # the crank's held, not pressed (_odditron_frame)
 	if workbench and workbench.near(player.pos):
 		workbench.open = true
 		return
@@ -428,6 +450,8 @@ func hurt_player(dmg: float, src: Zombie) -> void:
 		fx.flash(player.pos + Vector3(0, 1, 0), Color("#f2e6c0"), 6.0, 0.8, 8.0)
 		if shrine:
 			shrine.cancel()
+		if odditron:
+			odditron.cancel()
 		player.locked = false
 		return
 	if not died and player.buffs.has("wrath") and _wrath_t <= 0.0:
@@ -445,6 +469,8 @@ func hurt_player(dmg: float, src: Zombie) -> void:
 			rounds, "" if rounds == 1 else "s", s.kills, s.heads, s.earned]
 		if shrine:
 			shrine.cancel()
+		if odditron:
+			odditron.cancel()
 		player.locked = false
 
 
@@ -580,6 +606,8 @@ func _process(delta: float) -> void:
 	t1 = _lap("zombies", t1)
 	if shrine:
 		_shrine_events()
+	if odditron:
+		_odditron_frame(dt)
 	rig.pose(dt, player)
 	sfx.arrow_events(arrows.update(dt, slice.grid))
 	sfx.listen(player.pos)
@@ -614,6 +642,11 @@ func _process(delta: float) -> void:
 	hud.carrying = shrine != null and shrine.has_cell
 	hud.cards = shrine.cards() if shrine and shrine.use_t >= 0.0 else []
 	hud.cards_choosing = shrine != null and shrine.choosing()
+	hud.carrying_handle = odditron != null and odditron.has_handle
+	hud.meter = odditron.charge if odditron and odditron.state == "charging" and odditron.charge > 0.0 else -1.0
+	hud.roll = odditron.showing() if odditron else {}
+	if not hud.roll.is_empty() and hud.roll.settled:
+		hud.roll.name = String(player.bow.get("title", ""))
 	var through := 1.0 - float(horde.left()) / maxf(1.0, float(Horde.wave_count(horde.round)))
 	hud.dial = Daylight.wheel(horde.round, horde.state == "active", through)
 	hud.sky_t = daylight.t
@@ -632,6 +665,8 @@ func _process(delta: float) -> void:
 	if gates:
 		var q := quests.near(player.pos) if quests and player.alive else {}
 		var sq := shrine.near(player.pos, player.buffs) if shrine and player.alive and q.is_empty() else {}
+		if sq.is_empty() and q.is_empty() and odditron and player.alive:
+			sq = odditron.near(player.pos, player.weapon, player.bow)
 		var g := gates.near(player.pos) if player.alive and q.is_empty() and sq.is_empty() else {}
 		if String(g.get("lock", "")) != "":
 			g = {}
@@ -650,7 +685,7 @@ func _process(delta: float) -> void:
 			hud.prompt = "QUIVER FULL" if full else "E   CRAFT ARROWS   %d" % Fletcher.COST
 			hud.prompt_ok = not full and combat.points >= Fletcher.COST
 		elif not sq.is_empty():
-			hud.prompt = "E   %s" % sq.prompt + ("   %d" % int(sq.cost) if sq.has("cost") else "")
+			hud.prompt = (String(sq.prompt) if sq.has("hold") else "E   %s" % sq.prompt) + ("   %d" % int(sq.cost) if sq.has("cost") else "")
 			hud.prompt_ok = not sq.has("cost") or combat.points >= int(sq.cost)
 		else:
 			hud.prompt = "" if g.is_empty() else "E   %s   %d" % [String(g.name).to_upper(), int(g.cost)]
@@ -694,6 +729,58 @@ func _shrine_events() -> void:
 				hud.popup("THE SHRINE AWAKENS", false, Hud.HOLY)
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.3)
 	shrine.events.clear()
+
+
+## The Odditron this frame: the crank turned while E is held at it, where the bow is, the dark rooms, the news.
+func _odditron_frame(dt: float) -> void:
+	var lk := odditron.look
+	lk.hunter = player.pos
+	lk.hand = rig.bow_tip() if not rig.bow_away else player.pos + Vector3(0, 1.3, 0)
+	if slice.occlusion:
+		lk.known = slice.occlusion.knows_at(odditron.data.orb)
+		lk.handle_known = slice.occlusion.knows_at(odditron.data.handle.at)
+	var at_crank := player.alive and odditron.near(player.pos, player.weapon, player.bow).has("hold")
+	var held := at_crank and (scripted_crank or (not scripted and Input.is_key_pressed(KEY_E)))
+	odditron.crank(dt, held)
+	if held:
+		var sp: Vector3 = odditron.data.organ.spindle
+		player.facing = atan2(sp.x - player.pos.x, sp.z - player.pos.z)
+	for e: Dictionary in odditron.events:
+		match String(e.kind):
+			"handle":
+				hud.popup("AN IRON HANDLE", false, Hud.GOLD)
+			"fitted":
+				hud.popup("IT FITS THE ORGAN", false, Hud.GOLD)
+			"charged":
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.25)
+			"awake":
+				hud.popup("THE RELIC AWAKENS", false, Hud.HOLY)
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.3)
+			"take":
+				# the bow leaves his hands for the machine; the machete till it's back
+				lk.set_weapon(rig.bow)
+				lk.hand = rig.bow_tip()
+				lk.take()
+				player.select(1)
+				player.slots[0] = ""
+				rig.bow_away = true
+			"granted":
+				# its name's over the altar already (Hud.roll): no popup on top of it. A new name for the bow, and
+				# its new looks, on it in the machine now and in his hands when it's back
+				Bow.grant_perk(player.bow, String(e.id))
+				_rename_bow()
+				_bow_look()
+				lk.dress_copy(player.bow.perks, hash(String(player.bow.title)), fx)
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.3)
+				debug.refresh()
+			"returned":
+				player.slots[0] = "bow"
+				rig.bow_away = false
+				if String(player.bow.get("title", "")) != "":
+					hud.popup(String(player.bow.title).to_upper(), true, hud.bow_title_color)
+				if player.alive:
+					player.select(0)
+	odditron.events.clear()
 
 
 ## Blood Tithe: each kill gives back some health.
@@ -768,6 +855,13 @@ func _build_debug() -> void:
 		debug.action("Wake shrine", func() -> void:
 			if shrine.state != "awake":
 				shrine.wake())
+	if odditron:
+		debug.action("Organ handle", func() -> void:
+			if not odditron.handle_taken:
+				odditron.take_handle())
+		debug.action("Wake relic", func() -> void:
+			if odditron.state != "awake":
+				odditron.wake())
 	debug.action("Ragdolls", _dbg_ragdolls)
 	debug.action("Sink bodies", func() -> void:
 		for item: Variant in corpses.list:
@@ -803,9 +897,13 @@ func _set_perk(on: bool, id: String) -> void:
 	var name_: String = Bow.PERKS[id].name
 	if on:
 		var gone := Bow.grant_perk(player.bow, id)
+		_rename_bow()
+		_bow_look()
 		hud.popup(name_ + ("  (NO MORE %s)" % Bow.PERKS[gone].name if gone != "" else ""), false, Color(String(Bow.PERKS[id].color)))
 	else:
 		Bow.drop_perk(player.bow, id)
+		_rename_bow()
+		_bow_look()
 		hud.popup(name_ + " OFF", false, Hud.GOLD)
 	debug.refresh()
 
@@ -858,16 +956,41 @@ func _bench_panel() -> Dictionary:
 	var rows: Array = []
 	for key: String in Workbench.ORDER:
 		rows.append({ "name": Bow.STATS[key].name, "rank": Bow.rank_of(player.bow, key), "desc": Bow.rank_desc(player.bow, key) })
-	var name_ := Bow.NAME if player.weapon == "bow" else String(Melee.WEAPONS.get(player.weapon, {}).get("name", player.weapon))
+	var titled := String(player.bow.get("title", ""))
+	var name_ := (titled if titled != "" else Bow.NAME) if player.weapon == "bow" else String(Melee.WEAPONS.get(player.weapon, {}).get("name", player.weapon))
 	return { "weapon": player.weapon, "name": name_, "level": Bow.level(player.bow), "max": Bow.MAX_LEVEL, "cost": Bow.cost(player.bow),
 		"points": combat.points, "rows": rows }
+
+
+## The bow's looks from its powers (BowAura: on it in his hands and slung on his back) and its name on the HUD.
+func _bow_look() -> void:
+	var title := String(player.bow.get("title", ""))
+	for n: Node3D in [rig.bow, rig.slung]:
+		if n == null:
+			continue
+		var aura := n.get_node_or_null("BowAura") as BowAura
+		if aura == null:
+			aura = BowAura.new().setup(fx)
+			n.add_child(aura)
+		aura.set_perks(player.bow.get("perks", []), hash(title))
+	hud.bow_title = title
+	var ps: Array = player.bow.get("perks", [])
+	hud.bow_title_color = Color(String(Bow.PERKS[ps[-1]].color)) if not ps.is_empty() else Hud.GOLD
+
+
+## A new name for the bow, from its powers (BowNames): each time it's given one.
+func _rename_bow() -> void:
+	var ps: Array = player.bow.get("perks", [])
+	player.bow.title = BowNames.make(ps, randf, String(player.bow.get("title", ""))) if not ps.is_empty() else ""
 
 
 ## Debug: back to the plain bow (no ranks, no perks).
 func _bench_reset() -> void:
 	player.bow.ranks = {}
 	player.bow.perks = []
+	player.bow.title = ""
 	Bow.rebuild(player.bow)
+	_bow_look()
 	player.ammo = mini(player.ammo, int(player.bow.quiver))
 	hud.popup("PLAIN BOW", false, Hud.GOLD)
 	debug.refresh()
@@ -1281,6 +1404,144 @@ func _smithy_demo(dir: String) -> void:
 	await _secs(1.5)
 	await _shot(out, "s_front_night")
 	print("smithy: key %s, open %s, events %s" % [quests.has_key, quests.door.open, quests.events])
+	get_tree().quit()
+
+
+## `-- --odditron <dir>`: the chapel and its altar on Hallowmere, played through: the nave, the altar asleep,
+## the organ, the dead monk and the handle, the handle fitted and the crank turned, the light running to the
+## altar, the altar awake (by day and at night), the bow offered, the machine at work, its power, the bow back.
+func _odditron_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.god = true
+	for g: Dictionary in gates.list:
+		if String(g.get("lock", "")) == "":
+			gates.open(g)
+	var q: Dictionary = odditron.data
+	var go := func(p: Vector3, look: Vector3) -> void:
+		player.pos = p
+		cam.snap(player.pos)
+		script_target = p + look
+	var use := func() -> void:
+		var n := odditron.near(player.pos, player.weapon, player.bow)
+		print("  E: %s" % n.get("prompt", "(nothing)"))
+		if n.has("cost"):
+			combat.points -= int(n.cost)
+		if n.has("use"):
+			(n.use as Callable).call()
+	var f: Vector2 = q.front
+	var front := Vector3(f.x, 0, f.y + 0.3)
+	# walk him through the rooms first so they're known (Occlusion)
+	for p: Vector3 in [Vector3(f.x, 0, f.y + 10.0), Vector3(f.x + 7.5, 0, f.y + 16.0), Vector3(f.x + 12.0, 0, f.y - 2.5), front]:
+		go.call(p, Vector3(0, 0, -3))
+		await _frames(12)
+	go.call(Vector3(f.x - 1.0, 0, f.y + 12.0), Vector3(0, 0, -4))
+	await _frames(30)
+	await _secs(1.0)
+	await _shot(out, "o_nave")
+	go.call(Vector3(f.x + 5.0, 0, f.y + 15.5), Vector3(-2, 0, -3))
+	await _secs(0.8)
+	await _shot(out, "o_nave_back")
+	go.call(front + Vector3(0, 0, 1.2), Vector3(0, 0, -3))
+	await _secs(0.8)
+	await _shot(out, "o_altar_asleep")
+	use.call()
+	await _secs(0.4)
+	var og: Dictionary = q.organ
+	var cu: Array = og.crank_use
+	var at_crank := Vector3((float(cu[0]) + float(cu[2])) / 2.0, 0, float(cu[3]) + 0.6)
+	go.call(at_crank + Vector3(0.6, 0, 0.6), Vector3(0, 0, -3))
+	await _secs(0.8)
+	await _shot(out, "o_organ")
+	use.call()
+	var h: Dictionary = q.handle
+	var hr: Array = h.rect
+	go.call(Vector3((float(hr[0]) + float(hr[2])) / 2.0 - 0.3, 0, float(hr[3]) + 0.5), Vector3(0, 0, -3))
+	await _secs(0.8)
+	await _shot(out, "o_monk")
+	use.call()
+	await _secs(0.3)
+	go.call(at_crank, Vector3(0, 0, -3))
+	await _secs(0.3)
+	use.call()   # fit it
+	await _secs(1.0)
+	await _shot(out, "o_fitted")
+	scripted_crank = true
+	await _secs(4.0)
+	scripted_crank = false
+	await _shot(out, "o_cranking")
+	scripted_crank = true
+	while odditron.state == "charging":
+		await get_tree().process_frame
+	scripted_crank = false
+	go.call(front + Vector3(2.5, 0, 1.5), Vector3(-2, 0, -3))
+	await _secs(1.1)
+	await _shot(out, "o_flowing")
+	while odditron.state != "awake":
+		await get_tree().process_frame
+	await _secs(3.0)
+	await _shot(out, "o_awake")
+	go.call(front, Vector3(0, 0, -3))
+	player.select(0)
+	combat.points = 9000
+	await _secs(0.6)
+	await _shot(out, "o_offer_prompt")
+	use.call()
+	await _secs(Odditron.TAKE_T * 0.5)
+	await _shot(out, "o_taking")
+	await _secs(Odditron.TAKE_T * 0.5 + 1.4)
+	await _shot(out, "o_working")
+	while odditron.use != "ready":
+		await get_tree().process_frame
+	await _secs(0.4)
+	await _shot(out, "o_ready")
+	use.call()
+	await _secs(0.8)
+	await _shot(out, "o_returned")
+	print("  bow: %s %s" % [player.bow.title, player.bow.perks])
+	# twice more: three powers, a new name and new looks each time
+	for n in 2:
+		go.call(front, Vector3(0, 0, -3))
+		player.select(0)
+		await _secs(0.3)
+		use.call()
+		while odditron.use != "ready":
+			await get_tree().process_frame
+		await _secs(0.5)
+		await _shot(out, "o_ready_%d" % (n + 2))
+		use.call()
+		await _secs(0.7)
+		print("  bow: %s %s" % [player.bow.title, player.bow.perks])
+		go.call(front + Vector3(1.5, 0, 3.0), Vector3(0, 0, 3))
+		await _secs(1.2)
+		await _shot(out, "o_bow_%d" % (n + 2))
+	go.call(front, Vector3(0, 0, -3))
+	await _secs(0.4)
+	await _shot(out, "o_full")
+	# the powered bow up close: standing and drawn, turned each way so the bow arm shows (user)
+	var spot := Vector3(f.x - 3.0, 0, f.y + 7.0)
+	cam.zoom = 0.45   # in close, for these
+	for k in 4:
+		var look: Vector3 = [Vector3(3, 0, -3), Vector3(-3, 0, 3), Vector3(3, 0, 1), Vector3(-1, 0, -3)][k]
+		go.call(spot, look)
+		script_input = { "aim_down": k >= 2 }
+		await _secs(1.2)
+		await _shot(out, "o_arm_%d" % k)
+	script_input = {}
+	daylight.set_time(0.0)
+	go.call(spot, Vector3(3, 0, -3))
+	script_input = { "aim_down": true }
+	await _secs(1.5)
+	await _shot(out, "o_arm_night")
+	script_input = {}
+	cam.zoom = 1.0
+	daylight.set_time(0.0)
+	go.call(Vector3(f.x - 1.0, 0, f.y + 7.0), Vector3(0, 0, -4))
+	await _secs(1.5)
+	await _shot(out, "o_night")
+	print("odditron: %s, perks %s, points %d" % [odditron.state, player.bow.perks, combat.points])
 	get_tree().quit()
 
 
