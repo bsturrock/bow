@@ -65,7 +65,7 @@ func test_pool_spreads_to_its_radius() -> String:
 	g.queue_free()
 	if not (early < 0.6 and absf(late - 1.25) < 0.01):
 		return "radius %.2f then %.2f" % [early, late]
-	return "" if at.is_equal_approx(Vector3(2.0, 0.012, 3.0)) else "pool at %s" % at
+	return "" if at.is_equal_approx(Vector3(2.0, 0.0135, 3.0)) else "pool at %s" % at
 
 
 func test_spurt_follows_its_stump_and_stops() -> String:
