@@ -120,6 +120,8 @@ const CUES := {
 	"crank_turn": { "files": ["odditron/crank_ratchet_01"], "db": -8.0, "synth": "ratchet" },
 	"organ_chord": { "files": ["odditron/organ_chord_01"], "db": 0.0, "synth": "wake", "jitter": 0.0, "falloff": 0.5 },
 	"odd_wake": { "files": ["odditron/wake_01"], "db": -1.0, "synth": "power", "jitter": 0.0 },
+	# the lake's surge (LakeGlow): a deep hum, near the water only, rising and falling with the light
+	"lake_hum": { "files": ["lake/hum_01"], "db": -6.0, "synth": "hum", "jitter": 0.0, "pitch": 0.7 },
 	"odd_hum": { "files": ["odditron/hum_loop_01"], "db": -8.0, "synth": "hum", "jitter": 0.0 },
 	"odd_take": { "files": ["odditron/take_01"], "db": -2.0, "synth": "engulf" },
 	"odd_work": { "files": ["odditron/work_01"], "db": -3.0, "synth": "whirr" },

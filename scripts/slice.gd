@@ -26,6 +26,7 @@ var dark_img: Image
 var dark_tex: ImageTexture
 var to_cam := IsoCamera.view_dir()
 var anim_mats: Array = []      # [ShaderMaterial, kind]
+var lake: LakeGlow              # the light from under the lake (null: no lake)
 var moon: DirectionalLight3D
 var env: Environment
 var lamps: Array = []            # [OmniLight3D, its own energy]: lanterns, fires, room lights (Daylight turns them)
@@ -173,6 +174,9 @@ func _build_map() -> void:
 		r.mats.append(rn.mat)
 	if map_meshes.lake_mat:
 		anim_mats.append([map_meshes.lake_mat, "lake"])
+	if not map_meshes.lake_rects.is_empty():
+		lake = LakeGlow.new().setup(map_meshes.lake_rects)
+		add_child(lake)
 
 
 func _build_occlusion() -> void:
@@ -281,10 +285,12 @@ func update(dt: float, hunter_pos: Vector3) -> void:
 	if occlusion.dirty:
 		occlusion.paint(dark_img, Vector2(float(world.box.x0), float(world.box.z0)), DARK_TEXEL)
 		dark_tex.update(dark_img)
+	if lake:
+		lake.update(dt)
 	for a in anim_mats:
 		var k := 0.0
 		match a[1]:
-			"lake": k = 0.45 + sin(t * 0.7) * 0.08
+			"lake": k = 0.45 + sin(t * 0.7) * 0.08 + (lake.level() * 1.6 if lake else 0.0)
 			"ship": k = 0.6 + sin(t * 1.3) * 0.25
 			"coals": k = 1.2 + sin(t * 3.1) * 0.3 + randf() * 0.2
 		a[0].set_shader_parameter("emissive_intensity", k)

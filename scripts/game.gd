@@ -655,6 +655,9 @@ func _process(delta: float) -> void:
 	t1 = _lap("gore+fx", t1)
 	cam.follow(dt, player.pos, aim_point, 0.0)   # aiming doesn't zoom or lean the view any more (user)
 	_update_sight(dt)
+	if slice.lake:
+		slice.lake.sfx = sfx
+		slice.lake.night = daylight.t < 0.5
 	slice.update(dt, player.pos)
 	daylight.update(dt)
 	for e: Dictionary in daylight.events:
@@ -788,6 +791,8 @@ func _odditron_frame(dt: float) -> void:
 			"awake":
 				hud.popup("THE RELIC AWAKENS", false, Hud.HOLY)
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.3)
+				if slice.lake:
+					slice.lake.surge()   # something under the lake answers it
 			"take":
 				# the bow leaves his hands for the machine; the machete till it's back
 				lk.set_weapon(rig.bow)
@@ -857,6 +862,9 @@ func _build_debug() -> void:
 	debug.live_action(func() -> String: return "Time: " + daylight.phase().capitalize(), func() -> void:
 		daylight.set_time(0.5 if daylight.t > 0.75 else 0.0 if daylight.t > 0.25 else 1.0))
 	# line of sight on or off, and zombies fading in and out or popping (the user wants to try both)
+	debug.action("Lake surge", func() -> void:
+		if slice.lake:
+			slice.lake.surge())
 	debug.toggle("Sight", func() -> bool: return sight.on, func(on: bool) -> void: sight.on = on)
 	debug.toggle("Sight fade", func() -> bool: return sight.fade, func(on: bool) -> void: sight.fade = on)
 	# the user's Mixamo Pro Longbow Pack over his whole body, or the old procedural body (to compare)
