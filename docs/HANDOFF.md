@@ -726,3 +726,8 @@ Earlier direction from the user (web roadmap):
   at round 18; "because graviton is aoe the damage should be less than single target arrows"). The Odditron
   costs 5000, +3000 each after (was 2500 + 1500). The shrine gives one gift a round (`Shrine.bought_round`:
   "IT IS SILENT · RETURN NEXT ROUND"). Debug perk toggles don't stack damage: `Bow.rebuild` starts from scratch.
+- **Dusk, night and dawn rounds** (user, 2026-12-03): waves 1-5 day, 6 dusk, 7 night, 8 dawn, then round
+  again. The dusk wave starts in daylight and darkens all through it, as dark as night 3 min in
+  (`Daylight.ROUND_TURN` 180 s); the dawn wave starts dark and brightens to day the same way. A dusk or dawn
+  wave over sooner finishes its turn in the following break (`TURN_TIME` 22 s). NIGHT FALLS and DAYBREAK pop
+  up as the light passes half way, mid-wave.

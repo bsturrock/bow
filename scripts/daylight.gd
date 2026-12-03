@@ -1,8 +1,11 @@
 class_name Daylight
 extends Node
-## Day and night (user, 2026-12-02): waves 1-5 are day, 6-8 night, then round again (day 9-13, night
-## 14-16...). The light only turns between waves: dusk falls over the break before the first night wave,
-## dawn over the break after the last, and a wave called early (N) hurries what's left. Only the light
+## Day and night (user, 2026-12-02; the three after day made dusk, night, dawn 2026-12-03: "dusk round =>
+## night round => dawn round"): waves 1-5 are day, 6 dusk, 7 night, 8 dawn, then round again (day 9-13, dusk
+## 14...). The dusk wave begins in daylight and darkens all through it, as dark as night ROUND_TURN s in
+## ("during dusk it gets darker throughout, maybe as dark as night after 3 min"); the dawn wave begins in the
+## dark and lightens to day the same way. A dusk or dawn wave over sooner finishes its turn in the break
+## after (TURN_TIME); a wave called early (N) hurries what's left. Only the light
 ## changes, not the fight; the belt torch comes later.
 ##
 ## The look at each hour is set against today's (the web's moonlit Hallowmere, the slice's globals):
@@ -13,8 +16,9 @@ extends Node
 
 const DAY_WAVES := 5
 const NIGHT_WAVES := 3
-const TURN_TIME := 22.0         # s: dusk or dawn over the 30 s break before the wave it turns for
+const TURN_TIME := 22.0         # s: each turn of the light (day to dusk, dusk to night...) over the 30 s break before its wave
 const HURRY := 3.0              # s: what's left of it once that wave starts
+const ROUND_TURN := 180.0       # s: the dusk wave from day to night, the dawn wave from night to day
 
 ## Each hour: hemi sky and ground [colour, luminance], the sun or moon [colour, luminance], the fog's colour
 ## (and the background's) and density, and how bright the lamps burn (x their own energy).
@@ -31,34 +35,64 @@ const LOOKS := {
 var t := 1.0                    # 1 day, 0.5 dusk or dawn, 0 night
 var target := 1.0
 var speed := 0.0                # t a second while it turns
+var dawn := false               # at 0.5, the morning's (DAWN) and not the evening's (DUSK)
 var events: Array = []          # { kind: "nightfall" | "daybreak" } as the light passes dusk or dawn
 
 
-## Whether wave `r` is fought at night.
+## The hour wave `r` is fought in: 1 day, 0.5 dusk or dawn, 0 night.
+static func hour(r: int) -> float:
+	if r < 1:
+		return 1.0
+	var k := (r - 1) % (DAY_WAVES + NIGHT_WAVES)
+	if k < DAY_WAVES:
+		return 1.0
+	return [0.5, 0.0, 0.5][k - DAY_WAVES]
+
+
+## Whether wave `r` is fought in full night (not dusk or dawn).
 static func is_night(r: int) -> bool:
-	return r >= 1 and (r - 1) % (DAY_WAVES + NIGHT_WAVES) >= DAY_WAVES
+	return hour(r) == 0.0
 
 
-## Wave `r` is over: if the next one is on the other side of the day, the light starts turning.
+## Whether wave `r` is the dawn one.
+static func is_dawn(r: int) -> bool:
+	return r >= 1 and (r - 1) % (DAY_WAVES + NIGHT_WAVES) == DAY_WAVES + 2
+
+
+## The light wave `r` begins in (dusk begins in day, dawn in the dark) and ends in.
+static func light_at_start(r: int) -> float:
+	return 1.0 if hour(r) == 0.5 and not is_dawn(r) else 0.0 if is_dawn(r) else hour(r)
+
+
+static func light_at_end(r: int) -> float:
+	return 0.0 if hour(r) == 0.5 and not is_dawn(r) else 1.0 if is_dawn(r) else hour(r)
+
+
+## Wave `r` is over: the light goes on to where the next begins (a dusk cut short, on into the dark) over
+## the break.
 func wave_ended(r: int) -> void:
-	var want := 0.0 if is_night(r + 1) else 1.0
-	if want == target:
-		return
-	target = want
-	speed = 1.0 / TURN_TIME
+	target = light_at_start(r + 1)
+	if target != t:
+		speed = maxf(speed, absf(target - t) / TURN_TIME)
 
 
-## Wave `r` starts: the light is where it should be for it, or gets there within HURRY s.
+## Wave `r` starts: dusk and dawn begin their slow turn; otherwise the light is where it should be, or gets
+## there within HURRY s.
 func wave_started(r: int) -> void:
-	target = 0.0 if is_night(r) else 1.0
-	if absf(t - target) > 0.0:
+	var a := light_at_start(r)
+	target = light_at_end(r)
+	dawn = is_dawn(r)
+	if target != a:
+		speed = 1.0 / ROUND_TURN   # from wherever the light is (a break cut short: a little way along already)
+	elif absf(t - target) > 0.0:
 		speed = maxf(speed, absf(t - target) / HURRY)
 
 
 ## Set the hour outright (debug panel, demos): 1 day, 0.5 dusk, 0 night.
 func set_time(v: float) -> void:
 	t = clampf(v, 0.0, 1.0)
-	target = 0.0 if t < 0.5 else 1.0 if t > 0.5 else t
+	target = t
+	dawn = false
 	speed = 0.0
 
 
@@ -80,7 +114,7 @@ func night() -> bool:
 ## What the HUD's dial says under it: DAY, DUSK, NIGHT or DAWN.
 func phase() -> String:
 	if t == target:
-		return "NIGHT" if t <= 0.0 else "DAY" if t >= 1.0 else "DUSK"   # held at dusk from the debug panel
+		return "NIGHT" if t <= 0.0 else "DAY" if t >= 1.0 else ("DAWN" if dawn else "DUSK")
 	return "DUSK" if target < t else "DAWN"
 
 

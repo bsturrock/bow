@@ -10,55 +10,61 @@ func _run(d: Daylight, secs: float) -> void:
 		d.update(DT)
 
 
-func test_five_day_waves_then_three_night() -> String:
+func test_five_day_waves_then_dusk_night_dawn() -> String:
 	var got := ""
 	for r in range(1, 18):
-		got += "N" if Daylight.is_night(r) else "d"
-	return "" if got == "dddddNNNdddddNNNd" else "waves 1-17 went %s" % got
+		got += "N" if Daylight.is_night(r) else "A" if Daylight.is_dawn(r) else "U" if Daylight.hour(r) == 0.5 else "d"
+	return "" if got == "dddddUNAdddddUNAd" else "waves 1-17 went %s" % got
 
 
-## The light only turns between waves: dusk over the break after wave 5, night by wave 6, dawn after 8.
-func test_dusk_and_dawn_fall_in_the_breaks() -> String:
+## Dusk: the wave begins in daylight and is as dark as night ROUND_TURN s in; night; dawn: the dark to day
+## across the wave. The breaks only finish what a wave left.
+func test_dusk_night_dawn_rounds() -> String:
 	var d := Daylight.new()
 	var err := ""
-	for r in range(1, 5):
+	for r in range(1, 6):
 		d.wave_started(r)
+		_run(d, 30.0)
 		d.wave_ended(r)
-		_run(d, 1.0)
+		_run(d, 30.0)
 	if d.t != 1.0 or not d.events.is_empty():
 		err = "day waves turned the light (t %.2f, %d events)" % [d.t, d.events.size()]
-	d.wave_started(5)
-	d.wave_ended(5)
-	_run(d, Daylight.TURN_TIME * 0.5 - 1.0)
-	if err == "" and (d.phase() != "DUSK" or d.t <= 0.5 or not d.events.is_empty()):
-		err = "early in the break: %s t %.2f" % [d.phase(), d.t]
-	_run(d, Daylight.TURN_TIME * 0.5 + 1.5)
+	d.wave_started(6)
+	_run(d, Daylight.ROUND_TURN * 0.5)
+	if err == "" and (d.phase() != "DUSK" or absf(d.t - 0.5) > 0.02):
+		err = "half through the dusk wave: %s t %.2f" % [d.phase(), d.t]
+	_run(d, Daylight.ROUND_TURN * 0.5 + 1.0)
 	if err == "" and (d.t != 0.0 or d.phase() != "NIGHT"):
-		err = "after the break: %s t %.2f" % [d.phase(), d.t]
-	if err == "" and (d.events.size() != 1 or d.events[0].kind != "nightfall"):
-		err = "events %s" % [d.events]
-	d.events.clear()
-	for r in range(6, 9):
-		d.wave_started(r)
-		_run(d, 1.0)
-		if err == "" and d.t != 0.0:
-			err = "wave %d not night" % r
-		d.wave_ended(r)
-	_run(d, Daylight.TURN_TIME + 1.0)
-	if err == "" and (d.t != 1.0 or d.events.size() != 1 or d.events[0].kind != "daybreak"):
-		err = "dawn: t %.2f events %s" % [d.t, d.events]
+		err = "end of the dusk wave: %s t %.2f" % [d.phase(), d.t]
+	d.wave_ended(6)
+	d.wave_started(7)
+	_run(d, 60.0)
+	d.wave_ended(7)
+	_run(d, 30.0)
+	if err == "" and d.t != 0.0:
+		err = "night lifted early: t %.2f" % d.t
+	d.wave_started(8)
+	_run(d, Daylight.ROUND_TURN * 0.5)
+	if err == "" and (d.phase() != "DAWN" or absf(d.t - 0.5) > 0.02):
+		err = "half through the dawn wave: %s t %.2f" % [d.phase(), d.t]
+	_run(d, Daylight.ROUND_TURN * 0.5 + 1.0)
+	if err == "" and (d.t != 1.0 or d.phase() != "DAY"):
+		err = "end of the dawn wave: %s t %.2f" % [d.phase(), d.t]
+	var kinds: Array = d.events.map(func(e: Dictionary) -> String: return e.kind)
+	if err == "" and kinds != ["nightfall", "daybreak"]:
+		err = "events %s" % [kinds]
 	d.free()
 	return err
 
 
-## A wave called early (N) finds the light still turning: what's left goes in HURRY s.
-func test_an_early_wave_hurries_the_dusk() -> String:
+## A dusk wave over in a minute: the break takes the light on into the dark before the night wave.
+func test_a_short_dusk_finishes_in_the_break() -> String:
 	var d := Daylight.new()
-	d.wave_ended(5)
-	_run(d, 3.0)
 	d.wave_started(6)
-	_run(d, Daylight.HURRY + 0.1)
-	var err := "" if d.t == 0.0 else "t %.2f %.1f s into wave 6" % [d.t, Daylight.HURRY + 0.1]
+	_run(d, 60.0)
+	d.wave_ended(6)
+	_run(d, Daylight.TURN_TIME + 0.5)
+	var err := "" if d.t == 0.0 else "t %.2f after the break" % d.t
 	d.free()
 	return err
 
