@@ -23,7 +23,7 @@ const DODGE := 0.5              # the blow still lands this far past reach
 const WALKS := { "walk_a": [2.4, 1.0], "walk_b": [2.4, 1.0], "walk_c": [2.0, 1.35] }
 const LIFT := 0.02              # soles rest this far above the ground
 # crawlers (spec): slower, lower, bite from closer, same damage
-const CRAWL_SPEED := { "walker": 0.9, "brute": 0.95, "hulk": 1.0, "jogger": 1.2, "runner": 1.4 }
+const CRAWL_SPEED := { "knight": 0.9, "walker": 0.9, "brute": 0.95, "hulk": 1.0, "jogger": 1.2, "runner": 1.4 }
 const BITE := 1.1
 const DOWN_T := 0.4             # seconds to drop to the ground once a leg goes
 const CRAWL_STRIDE := 0.55      # m per pull of the arms (scale 1)
@@ -36,6 +36,9 @@ const VARIANTS := {
 	"runner": { "speed": [3.8, 4.6], "hp": 0.8, "dmg": 12.0, "scale": [0.88, 1.0], "lean": 0.5, "arms": null,
 		"walks": [], "attacks": ["attack_a"] },
 	"brute": { "speed": [1.2, 1.6], "hp": 3.0, "dmg": 25.0, "scale": [1.3, 1.36], "lean": 0.25, "arms": -1.2,
+		"walks": ["walk_c"], "attacks": ["attack_b"] },
+	# a knight (user, 2026-12-02): a big one in full plate (Armor), slow and heavy-handed
+	"knight": { "speed": [1.0, 1.3], "hp": 3.0, "dmg": 30.0, "scale": [1.28, 1.34], "lean": 0.18, "arms": -1.2,
 		"walks": ["walk_c"], "attacks": ["attack_b"] },
 	"hulk": { "speed": [1.6, 2.0], "hp": 7.0, "dmg": 40.0, "scale": [1.62, 1.7], "lean": 0.3, "arms": -0.9,
 		"walks": ["walk_c"], "attacks": ["attack_b"] },
@@ -129,6 +132,8 @@ var acid := 0.0                 # corroding (ACID): seconds left
 var acid_dps := 0.0
 var acid_tick := 0.0
 var melting := false            # it dies melting (ACID's roll): no body left, a hissing puddle
+var armor := {}                 # part -> { kind, hp, max, node, mat, rest } (Armor)
+var armor_fell: Array = []      # pieces come off since Game last looked: { part, at, kind }
 var crust: Array = []           # ice on the body (children of its part meshes)
 
 

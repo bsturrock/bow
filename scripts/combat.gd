@@ -76,6 +76,18 @@ func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 	var point: Vector3 = hit.point
 	var normal: Vector3 = hit.get("normal", -dir)
 	var kind := _kind(hit.target)
+	# armour on the part it went into (Armor): it glances off, or punches through for less
+	var through := 1.0
+	if hit.target is Zombie and (hit.target as Zombie).alive and Armor.covers(hit.target, part):
+		var az: Zombie = hit.target
+		var ar := Armor.arrow(az, part, a, point, dir)
+		_armor_spark(point, normal, ar == "deflect")
+		if ar == "deflect":
+			if effects and a.get("acid", false):
+				effects.corrode(az, float(a.dmg))   # the acid's on it all the same
+			return "deflect"
+		if ar == "through":
+			through = float(Armor.KINDS[Armor.piece_kind(az, part, "scrap")].through)
 	_shake(0.12 + 0.22 * power)
 	if gore:
 		gore.burst(point, dir, roundi(16.0 + 55.0 * power), 5.0 + 16.0 * power, kind)
@@ -85,7 +97,10 @@ func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 		# lightning jumps on after it
 		if effects:
 			effects.pre_hit(a, z)
+		var dmg0: float = a.dmg
+		a.dmg = dmg0 * through
 		var res := _arrow_zombie(a, z, part, point, normal, dir, power, lodge, kind)
+		a.dmg = dmg0
 		if effects:
 			effects.post_hit(a, z, point)
 		return res
@@ -107,6 +122,16 @@ func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 		sever_part(rd, part, dir, power)
 	_wound(p.mesh, point, normal, kind)
 	return "stick"
+
+
+## Sparks off armour where an arrow struck it, and its sound: a ringing clang off it, a crunch through it.
+func _armor_spark(point: Vector3, normal: Vector3, glanced: bool) -> void:
+	_sound("armor_clang" if glanced else "armor_pierce", point)
+	if fx:
+		var cols := fx.palette("spark")
+		for k in (12 if glanced else 6):
+			var d := (normal + Gore.rand_dir() * 0.8).normalized()
+			fx.spawn(point, d * randf_range(2.0, 5.0), randf_range(0.02, 0.04), randf_range(0.1, 0.3), cols[randi() % cols.size()], 6.0, 2.0)
 
 
 func _arrow_zombie(a: Dictionary, z: Zombie, part: String, point: Vector3, normal: Vector3, dir: Vector3, power: float,
@@ -156,10 +181,17 @@ func melee_strike(pl: Player, zombies: Array, grid_: WorldGrid) -> int:
 		dir = dir.normalized() if dir.length() > 1e-4 else Vector3(sin(pl.facing), 0, cos(pl.facing))
 		var torso := z.meshes[z.parts.find("torso")]
 		var point := torso.global_position - dir * 0.15
-		_sound("machete_hit", point)
-		if gore:
-			gore.burst(point, dir, 38, 7.0, "zombie")
-		z.hp -= float(w.dmg)
+		var hit_dmg := float(w.dmg)
+		if Armor.covers(z, "torso"):
+			# the blade rings off the plate, battering it: little gets through
+			Armor.wear_piece(z, "torso", hit_dmg * Armor.MELEE_WEAR, dir)
+			_armor_spark(point, -dir, true)
+			hit_dmg *= Armor.MELEE_THROUGH
+		else:
+			_sound("machete_hit", point)
+			if gore:
+				gore.burst(point, dir, 38, 7.0, "zombie")
+		z.hp -= hit_dmg
 		if z.hp > 0.0:
 			add_points(POINTS.hit)
 			z.hurt(dir, float(w.power))
@@ -264,6 +296,8 @@ func blast(at: Vector3, dmg: float, host: Object, zombies: Array, corpses: Corps
 		var z: Zombie = host
 		var torso := z.mesh_of("torso")
 		var dir := _away(at, torso.global_position if torso else z.pos)
+		for ap: String in z.armor.keys():
+			Armor.wear_piece(z, ap, base * HOST_MULT * Armor.BLAST_WEAR, dir)
 		if effects and not perks.is_empty():
 			effects.blast_hit(z, perks, dmg)
 		z.hp -= base * HOST_MULT
@@ -291,6 +325,8 @@ func blast(at: Vector3, dmg: float, host: Object, zombies: Array, corpses: Corps
 			continue
 		var k := maxf(0.0, 1.0 - d / BLAST_R)
 		var dir := _away(at, z.pos)
+		for ap: String in z.armor.keys():
+			Armor.wear_piece(z, ap, base * (0.35 + 0.65 * k) * Armor.BLAST_WEAR, dir)
 		if effects and not perks.is_empty():
 			effects.blast_hit(z, perks, dmg)
 		z.hp -= base * (0.35 + 0.65 * k)

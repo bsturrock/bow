@@ -312,6 +312,20 @@ func update(dt: float, grid: WorldGrid) -> Array:
 				a.vel = v * (0.9 if res == "pierce" else 0.55)
 				_orient(a)
 				continue
+			if res == "deflect":
+				# off armour: it glances away, slower, and won't come back at the same one
+				a.ignore.append(hit.target)
+				var nn: Vector3 = best.normal
+				if a.beam:
+					_beam_end(i, best.point)
+					continue
+				var rv := (v - 2.0 * v.dot(nn) * nn) * 0.35
+				a.vel = rv + Vector3(0, 1.5, 0)
+				a.pos = best.point + nn * 0.05
+				a.since = 0.0
+				a.bounces += 1
+				_orient(a)
+				continue
 			if a.beam and res == "stick" and not a.explosive:
 				_beam_end(i, best.point)
 				continue

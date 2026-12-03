@@ -455,6 +455,10 @@ func _statuses(z: Zombie, dt: float) -> void:
 		z.acid_tick += dt
 		if z.acid_tick >= ACID_TICK:
 			z.acid_tick -= ACID_TICK
+			# it eats the armour first, every piece of it (Armor), greening it
+			for ap: String in z.armor.keys():
+				if not Armor.wear_piece(z, ap, z.acid_dps * ACID_TICK * Armor.ACID_WEAR):
+					Armor._show_wear(z.armor[ap], true)
 			if combat and combat.hurt(z, z.acid_dps * ACID_TICK, Vector3.UP, 0.1, { "points": POINTS_KILL, "quiet": true }):
 				return
 	if z.burn > 0.0:

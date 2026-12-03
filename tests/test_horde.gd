@@ -72,16 +72,16 @@ func test_walkers_only_at_first() -> String:
 	for i in 60:
 		if Horde.pick_variant(1) != "walker" or Horde.pick_variant(2) != "walker":
 			return "not a walker in round 1-2"
-	# the easy waves (to 10): walkers and a few joggers, no sprinters, brutes or hulks; all of them by 17
+	# the easy waves (to 10): walkers and a few joggers, no sprinters, brutes, hulks or knights; all of them by 17
 	for r in range(1, Horde.EASY + 1):
 		for i in 200:
 			var v := Horde.pick_variant(r)
-			if v in ["runner", "brute", "hulk"]:
+			if v in ["runner", "brute", "hulk", "knight"]:
 				return "a %s in wave %d" % [v, r]
 	var seen := {}
 	for i in 800:
 		seen[Horde.pick_variant(17)] = true
-	return "" if seen.size() == 5 else "round 17 mix %s" % [seen.keys()]
+	return "" if seen.size() == 6 else "round 17 mix %s" % [seen.keys()]
 
 
 ## The easy waves (user: "1-10 should be basically easy mode"): the plain bow kills in three torso shots at

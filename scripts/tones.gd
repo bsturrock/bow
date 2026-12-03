@@ -59,6 +59,7 @@ static func make(name: String) -> AudioStreamWAV:
 		"ratchet": return _wav(_ratchet())
 		"wheeze": return _wav(_wheeze())
 		"hiss": return _wav(_hiss(0.5))
+		"clatter": return _wav(_clatter())
 		"melt": return _wav(_melt())
 	return null
 
@@ -149,6 +150,20 @@ static func _ratchet() -> PackedFloat32Array:
 
 
 ## An organ with no wind: a key's clack and a breathy wheeze that dies.
+## A piece of armour falling: a few bright metallic clanks, bouncing to rest.
+static func _clatter() -> PackedFloat32Array:
+	var b := _buf(0.9)
+	var hits := [[0.0, 1.0], [0.16, 0.6], [0.3, 0.4], [0.4, 0.25], [0.47, 0.15]]
+	for h: Array in hits:
+		var t0 := float(h[0])
+		var amp := float(h[1])
+		for i in range(int(t0 * RATE), b.size()):
+			var t := float(i) / RATE - t0
+			var s := sin(TAU * 1180.0 * t) * 0.5 + sin(TAU * 2730.0 * t) * 0.3 + sin(TAU * 4410.0 * t) * 0.2
+			b[i] += s * amp * 0.5 * exp(-t * 22.0) + (randf_range(-1.0, 1.0) * amp * 0.4 * exp(-t * 200.0))
+	return b
+
+
 ## Acid taking: a bright fizzing hiss.
 static func _hiss(len: float) -> PackedFloat32Array:
 	var b := _buf(len)

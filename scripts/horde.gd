@@ -70,7 +70,14 @@ static func wave_mix(r: int) -> Dictionary:
 		"runner": minf(0.35, 0.05 * hard) if hard > 0 else 0.0,
 		"brute": minf(0.2, 0.04 * hard) if hard > 0 else 0.0,
 		"hulk": minf(0.1, 0.02 * (hard - 4)) if hard > 4 else 0.0,
+		# knights (user): rare, from wave 12
+		"knight": minf(0.08, 0.015 * (hard - 1)) if hard > 1 else 0.0,
 	}
+
+
+## Scrap on ordinary zombies (user): none through wave 5, then more of them wear some each wave, to half.
+static func scrap_chance(r: int) -> float:
+	return clampf(0.06 * (r - 5), 0.0, 0.5)
 
 
 static func pick_variant(r: int) -> String:
@@ -167,7 +174,12 @@ func spawn(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 		if z.alive and absf(z.pos.x - s.x) < 1.0 and absf(z.pos.z - s.y) < 1.0:
 			return null
 	var at := Vector3(s.x + randf_range(-0.4, 0.4), 0, s.y + randf_range(-0.4, 0.4))
-	return spawn_at(variant, at, base_hp, true, hunter)
+	var z := spawn_at(variant, at, base_hp, true, hunter)
+	if variant == "knight":
+		Armor.dress(z, "plate", Armor.PARTS, base_hp)
+	elif variant in ["walker", "jogger", "brute"] and randf() < scrap_chance(round):
+		Armor.dress(z, "scrap", Armor.scrap_parts(randf()), base_hp)
+	return z
 
 
 ## ctx as Zombie.update wants it, minus nav and others (Horde fills those in).

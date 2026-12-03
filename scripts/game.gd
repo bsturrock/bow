@@ -16,7 +16,7 @@ const ROUND_START_DB := -3.0
 const INTRO_AT := 1.0           # s in, the map's opening line
 ## The demos and the perf run are staged in the exported slice; they use it unless --map says otherwise.
 const MAX_SHAKE := 0.8          # camera offset is shake² × 0.6 m: 0.38 m at most (1.2 was a 0.86 m jolt)
-const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--perks", "--acid", "--walls", "--debug", "--horde-perf"]
+const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--perks", "--acid", "--armor", "--walls", "--debug", "--horde-perf"]
 const AIM_HEIGHT := 1.15
 const LINE_TOL := 0.6           # an arrow whose line passes this close to a torso goes for it (_aim_arrow)
 
@@ -226,6 +226,9 @@ func _ready() -> void:
 	i = args.find("--blast")
 	if i >= 0:
 		_blast_demo(args[i + 1] if i + 1 < args.size() else "res://compare/blast")
+	i = args.find("--armor")
+	if i >= 0:
+		_armor_demo(args[i + 1] if i + 1 < args.size() else "res://compare/armor")
 	i = args.find("--acid")
 	if i >= 0:
 		_acid_demo(args[i + 1] if i + 1 < args.size() else "res://compare/acid")
@@ -614,6 +617,11 @@ func _process(delta: float) -> void:
 		_odditron_frame(dt)
 	rig.pose(dt, player)
 	sfx.arrow_events(arrows.update(dt, slice.grid))
+	for item: Variant in horde.zombies:   # armour coming off (Armor.fall): a clatter where it went
+		if is_instance_valid(item) and not (item as Zombie).armor_fell.is_empty():
+			for f: Dictionary in (item as Zombie).armor_fell:
+				sfx.play("armor_fall", f.at)
+			(item as Zombie).armor_fell.clear()
 	sfx.listen(player.pos)
 	if player.alive:
 		for _k in rig.stepped:   # each foot as it comes down (the gait's own stride, not a fixed distance)
@@ -2222,6 +2230,55 @@ func _demo_fire(z: Zombie, part: String, power: float, dmg: float, dice: float, 
 ## `-- --perks <dir>`: the bow perks. EMBER into one of a pair (it burns, it spreads), RIME three times
 ## into one (frozen solid) and once more to kill it (it shatters), LIVEWIRE into the first of a line
 ## (the arcs, then the ones it locked up), and SPLINTERSHOT's fan with EMBER into the ground (no fire left).
+## `-- --armor <dir>`: armour. A lineup (a lone helmet, a few pieces of scrap, a lot of it, a knight), then
+## arrows glancing off the knight's helm till it falls, one punching through, and ACID on his plate.
+func _armor_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.max_hp = 1e9
+	player.hp = 1e9
+	player.pos = Vector3(4, 0, 18)
+	cam.snap(player.pos)
+	var at := _open_spot(Vector3(-1, 0, -0.3).normalized(), 5.0, [])
+	var row: Array = []
+	var dress := [["scrap", ["head"]], ["scrap", ["head", "torso", "legLL"]], ["scrap", ["head", "torso", "armUL", "armLL", "legUL", "legUR", "armUR"]],
+		["plate", Armor.PARTS]]
+	for k in 4:
+		var z := spawn_zombie("knight" if k == 3 else "walker", at + Vector3(-2.4 + 1.6 * k, 0, 0), 1e5 if k == 3 else 400.0, false)
+		z.speed = 0.0
+		z.facing = PI * 0.25   # toward the camera
+		Armor.dress(z, String(dress[k][0]), dress[k][1], 100.0)
+		row.append(z)
+	await _secs(1.0)
+	await _shot_at(out, "r1_lineup", at + Vector3(0, 1, 0))
+	var kn: Zombie = row[3]
+	var helm := 0
+	while Armor.covers(kn, "head") and helm < 12:
+		await _demo_fire(kn, "head", 0.55, 45.0, 0.9)
+		helm += 1
+		await _secs(0.12)
+		if helm == 2:
+			await _shot_at(out, "r2_glance", kn.pos + Vector3(0, 1.8, 0))
+		await _secs(0.25)
+	await _secs(0.3)
+	await _shot_at(out, "r3_helm_off", kn.pos + Vector3(0, 1.4, 0))
+	print("armor: helm off after ", helm, " glancing arrows; knight hp ", roundi(kn.hp))
+	await _demo_fire(kn, "torso", 0.95, 45.0, 0.9)
+	await _secs(0.4)
+	print("armor: through the breastplate, knight hp ", roundi(kn.hp), " plate ", roundi(float(kn.armor.get("torso", {}).get("hp", 0))))
+	for k in 2:
+		await _demo_fire(kn, "torso", 0.55, 45.0, 0.9, 0.0, false, { "acid": true, "color": Bow.PERKS.acid.color })
+		await _secs(0.3)
+	await _secs(1.2)
+	await _shot_at(out, "r4_acid", kn.pos + Vector3(0, 1.2, 0))
+	await _secs(2.0)
+	await _shot_at(out, "r5_acid_after", kn.pos + Vector3(0, 1.0, 0))
+	print("armor: after acid, knight wears ", kn.armor.keys())
+	get_tree().quit()
+
+
 ## `-- --acid <dir>`: ACID. A tough one corroding (fumes), then a second melting down where it stands.
 func _acid_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir

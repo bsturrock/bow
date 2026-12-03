@@ -519,9 +519,22 @@ guide, not a rule.
   shrinking into the ground under fumes (`Effects.melt`, `_update_melts`). Synth sounds `acid_hiss`,
   `acid_melt` (takes: `perks/acid_hiss_01`, `perks/acid_melt_01`). Its armour-eating is for the armour work.
   Demo: `-- --acid <dir> --no-sight`.
-- **Planned, in order** (user, 2026-12-02): armour on zombies by piece (glancing arrows chip it; a hard
-  enough arrow punches through; a piece falls off at its limit), scrap-armoured walkers, then knights (big,
-  full plate, rare, later waves), ACID eating armour, a rare element swap at the altar ("RIME -> ACID", about
+- **Armour** (`scripts/armor.gd`, user 2026-12-02): by piece (head, torso, each limb's two halves), its own
+  strength (x the wave's base health: scrap 0.8, plate 2.0). An arrow into an armoured part glances off (sparks,
+  a clang, it bounces away; it chips the piece 0.5x / 0.3x its damage) unless its impact reaches the piece's
+  `pen` (scrap 0.7, plate 0.85: Velocity ranks, RIFT): then it punches through for 0.6x / 0.5x to the body.
+  RIFT goes through but barely marks it; ACID eats it (2.5x on the hit, and the acid on a zombie eats every
+  piece while it lasts); blasts batter every piece in reach; the machete rings off a breastplate (0.3x gets
+  through). Worn pieces darken and hang looser; at nothing a piece falls off as a loose body (a clatter, synth
+  `clatter`; take `armor/fall_01`), cleared after 14 s. Explosive arrows lodge in it as ever.
+  **Scrap** (user: random amounts, "some only a helmet, some a couple pieces, some a bunch"): walkers, joggers
+  and brutes from wave 6 (`Horde.scrap_chance`, 6% a wave to half); a lone piece is mostly a helmet (a bucket or
+  a pot), then a car door or barrel lid on the chest, bands of sheet metal on limbs. **Knights** ("always done
+  up fully"): a `knight` variant (x3 health, slow, hits for 30, brute-sized), from wave 12, rare (to 8%), full
+  plate: a great helm, a breastplate under a rotted crusader's tabard, a skirt of lames, plate down every limb.
+  Demo: `-- --armor <dir> --no-sight`. Numbers are mine: a knight's helm takes about 15 arrows from a bare
+  bow, far fewer from an upgraded one.
+- **Planned, in order** (user, 2026-12-02): a rare element swap at the altar ("RIME -> ACID", about
   1 in 6 once a bow has an element). Then more powers to go with the elements: HOMING, RICOCHET, REAPER (kills
   refill arrows or RIFT's battery), and a converging shot: three smaller arrows, 0.5x damage each, arcing out
   and meeting on the crosshair (single-target, against SPLINTERSHOT's crowd; probably exclusive with it).
