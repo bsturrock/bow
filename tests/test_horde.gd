@@ -55,7 +55,7 @@ func test_wave_numbers() -> String:
 	var counts := []
 	for r in range(1, 8):
 		counts.append(Horde.wave_count(r))
-	if counts != [6, 9, 13, 17, 22, 27, 33]:
+	if counts != [6, 8, 13, 18, 24, 29, 34] or Horde.wave_count(10) != 36 or Horde.wave_count(18) != 65:
 		return "counts %s" % [counts]
 	if Horde.wave_hp(1) != 60.0 or Horde.wave_hp(2) != 66.0 or Horde.wave_hp(10) != 114.0:
 		return "hp %s %s %s" % [Horde.wave_hp(1), Horde.wave_hp(2), Horde.wave_hp(10)]
@@ -176,7 +176,7 @@ func test_wave_end_break_and_call_next() -> String:
 		out = "N refused"
 	else:
 		_run(h, pl, DT * 2.0)
-		if h.state != "active" or h.round != 2 or h.to_spawn != 9:
+		if h.state != "active" or h.round != 2 or h.to_spawn != Horde.wave_count(2):
 			out = "after N: state %s round %d to_spawn %d" % [h.state, h.round, h.to_spawn]
 	h.queue_free()
 	return out

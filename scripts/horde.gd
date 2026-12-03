@@ -37,8 +37,14 @@ var nav_t := 0.0
 var events: Array = []          # { kind: "wave_start", round } | { kind: "wave_end", round }
 
 
+## A wave's zombies, the classic round-based solo curve (user, 2026-12-03: "is zombie count scaling the same as
+## what nazi zombies does... LOTS of zombies"): 6, 8, 13, 18, then 24 x r/5 to wave 9, 24 x 0.15r after
+## (wave 10: 36, 15: 54, 18: 65, 20: 72). It was 6 + 3(r-1) + (r-1)^2/4, the same to wave 8 but twice as many
+## by 18 (129).
 static func wave_count(r: int) -> int:
-	return roundi(6.0 + 3.0 * (r - 1) + 0.25 * (r - 1) * (r - 1))  # 6, 9, 13, 17, 22, 27, 33...
+	if r <= 4:
+		return [6, 8, 13, 18][maxi(r, 1) - 1]
+	return roundi(24.0 * (r / 5.0 if r < 10 else 0.15 * r))
 
 
 ## A wave's zombie health (x a type's `hp`): 60, +6 a wave to 114 at wave 10 (EASY), then x1.13 a wave
