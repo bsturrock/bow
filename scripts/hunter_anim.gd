@@ -8,7 +8,7 @@ extends RefCounted
 ## he goes (against where he faces) blended, each turned the last few degrees to go his way. Not aiming he
 ## faces the way he walks (Player.deliberate), so that's mostly the loop ahead, and those are the user's plain
 ## upright clips (UPRIGHT; the pack's were "too crouched"), whole, arms and all, the bow carried in the left
-## fist (_carry): walk, jog and run (his 3.2, and the sprint quicker), by speed. Aiming, the aim walks, their legs going over
+## fist (_carry): walk, jog, run (his 3.2) and sprint (the user's Fast Run), by speed. Aiming, the aim walks, their legs going over
 ## to the runs' as he goes faster (right-click barely slows him now). Standing, the upright idle (the pack's
 ## idle's arms) or the aim hold. All loops share one phase (each starts as the left foot comes down),
 ## moved on by however fast the planted sole sweeps under him on the legs as posed, so it stays put; strides
@@ -20,13 +20,15 @@ const SETS := {
 	"walk": ["walk_f", "walk_l", "walk_b", "walk_r"],   # anticlockwise, by the way each goes
 	"jog": ["run_f", "run_l", "run_b", "run_r"],         # the pack has no jog: its runs to the sides
 	"run": ["run_f", "run_l", "run_b", "run_r"],
+	"sprint": ["run_f", "run_l", "run_b", "run_r"],      # ahead, the user's Fast Run (UPRIGHT)
 	"aim": ["aim_f", "aim_l", "aim_b", "aim_r"],
 }
 ## The user's upright clips, where they're baked: each set's loop ahead, and the idle. They swing their own
 ## arms (the pack's, borrowed, hung stiff and tucked: user, "regular walk and run is not ideal")
 ## (the first walk the user sent turned out a gunman's, its chest 45 degrees round and its arms up: the
 ## jog, slowed, walks)
-const UPRIGHT := { "walk": "upright_jog", "jog": "upright_jog", "run": "upright_run", "idle": "upright_idle" }
+const UPRIGHT := { "walk": "upright_jog", "jog": "upright_jog", "run": "upright_run", "sprint": "upright_sprint",
+	"idle": "upright_idle" }
 const UPPER := ["torso", "head", "armUL", "armLL", "armUR", "armLR", "handL"]
 const ARMS := ["armUL", "armLL", "armUR", "armLR", "handL"]
 const BOW_CARRY := 0.5          # rad the bow carried at his side dips its front end (_carry)
@@ -43,7 +45,9 @@ const STRIDE := 1.15            # and its stride widens up to this much, the thi
 const JOG_FROM := 1.4           # m/s: walk becomes jog between these (the jog's 1.85 as made)
 const JOG_AT := 2.0
 const RUN_FROM := 2.4           # and jog run: his 3.2 runs (the Standard Run's 2.78, near as made); the
-const RUN_AT := 3.0             # sprint is the run, quicker
+const RUN_AT := 3.0             # sprint, the user's Fast Run (3.70 as made) from these up
+const SPRINT_FROM := 4.0        # (his sprint 5.6: the run quickened that far had him lunging)
+const SPRINT_AT := 4.8
 const AIM_RUN_FROM := 1.5       # aiming, the legs go from the aim walks' to the runs' between these
 const AIM_RUN_AT := 2.3
 const LIFT := 0.04              # his soles stand this far up (hips 0.92 over 0.88 of leg at rest)
@@ -59,6 +63,7 @@ var move_w := 0.0               # 0 standing .. 1 on the move
 var aim_w := 0.0                # 0 bow down .. 1 aiming
 var jog_w := 0.0                # 0 walking .. 1 jogging
 var run_w := 0.0                # 0 walking or jogging .. 1 running
+var sprint_w := 0.0             # of the running, 0 the run .. 1 the sprint
 var aim_run := 0.0              # aiming: 0 the aim walks' legs .. 1 the runs'
 var sets := SETS.duplicate(true)
 var idle := "idle"
@@ -241,11 +246,13 @@ func update(dt: float, facing: float, step: Vector2, sprinting: bool, aiming: bo
 	aim_w = ease.call(aim_w, 1.0 if aiming and not sprinting else 0.0, 10.0)
 	jog_w = ease.call(jog_w, smoothstep(JOG_FROM, JOG_AT, sp), 6.0)
 	run_w = ease.call(run_w, 1.0 if sprinting else smoothstep(RUN_FROM, RUN_AT, sp), 6.0)
+	sprint_w = ease.call(sprint_w, smoothstep(SPRINT_FROM, SPRINT_AT, sp) if clips.has("upright_sprint") else 0.0, 6.0)
 	aim_run = ease.call(aim_run, smoothstep(AIM_RUN_FROM, AIM_RUN_AT, sp), 6.0)
 	move_w = ease.call(move_w, clampf((sp - 0.1) / 0.5, 0.0, 1.0), 9.0)
 	var free := 1.0 - aim_w
-	var ws := { "walk": free * (1.0 - jog_w) * (1.0 - run_w), "jog": free * jog_w * (1.0 - run_w), "run": free * run_w, "aim": aim_w }
-	var lws := { "walk": ws.walk, "jog": ws.jog, "run": ws.run + aim_w * aim_run, "aim": aim_w * (1.0 - aim_run) }
+	var ws := { "walk": free * (1.0 - jog_w) * (1.0 - run_w), "jog": free * jog_w * (1.0 - run_w), "run": free * run_w * (1.0 - sprint_w),
+		"sprint": free * run_w * sprint_w, "aim": aim_w }
+	var lws := { "walk": ws.walk, "jog": ws.jog, "run": ws.run + aim_w * aim_run, "sprint": ws.sprint, "aim": aim_w * (1.0 - aim_run) }
 	# the pace: stride, then the phase moved on by the planted sole's sweep on the legs as posed just here
 	var m := _pace(lws)
 	var stride := clampf(sp / maxf(0.1, m.x * RATE), 1.0, STRIDE)

@@ -27,7 +27,8 @@ const CLIPS := [
 	{ "name": "walk_f", "file": "standing walk forward.fbx", "loop": true },
 	# the user's plain upright clips (the pack's walk was "too crouched"), whole: HunterAnim.UPRIGHT
 	{ "name": "upright_jog", "file": "upright jog forward.fbx", "loop": true },   # slow, and walking
-	{ "name": "upright_run", "file": "upright run forward.fbx", "loop": true },   # his 3.2, and the sprint
+	{ "name": "upright_run", "file": "upright run forward.fbx", "loop": true },   # his 3.2
+	{ "name": "upright_sprint", "file": "upright sprint forward.fbx", "loop": true },   # the user's Fast Run (2026-12-02): the sprint
 	{ "name": "upright_idle", "file": "upright idle.fbx", "loop": true, "still": true },
 	{ "name": "walk_b", "file": "standing walk back.fbx", "loop": true },
 	{ "name": "walk_l", "file": "standing walk left.fbx", "loop": true },

@@ -197,3 +197,21 @@ func test_landings_dont_jolt_the_hips() -> String:
 		if worst > HunterAnim.HIP_RISE / 60.0 + 1e-4:
 			return "%.1f m/s: the hips jumped %.3f m in a frame" % [c[0], worst]
 	return ""
+
+
+## The sprint plays the user's Fast Run (2026-12-02), not the run quickened; his 3.2 is still the run.
+func test_the_sprint_plays_the_fast_run() -> String:
+	for c: Array in [[3.2, false, 0.0], [5.6, true, 1.0]]:
+		var rig := _rig()
+		var pl := Player.new()
+		pl.sprinting = c[1]
+		pl.since_shot = 99.0
+		for i in 120:
+			pl.step = Vector2(0, float(c[0]) / 60.0)
+			pl.pos += Vector3(0, 0, pl.step.y)
+			rig.pose(1.0 / 60.0, pl)
+		var w: float = rig.anim.sprint_w
+		rig.queue_free()
+		if absf(w - float(c[2])) > 0.05:
+			return "%.1f m/s: the sprint's weight %.2f (want %.0f)" % [c[0], w, c[2]]
+	return ""
