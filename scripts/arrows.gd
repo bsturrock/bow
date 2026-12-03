@@ -146,6 +146,7 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 		"acid": bool(shot.get("acid", false)),
 		"homing": bool(shot.get("homing", false)),
 		"ricochet": int(shot.get("ricochet", 0)),
+		"small": bool(shot.get("small", false)),
 	}
 	if shot.get("small", false):
 		# TRINITY's lesser arrows: thinner, and half as long again (user)
@@ -195,6 +196,7 @@ func volley(origin: Vector3, dir: Vector3, shot: Dictionary, aim := Callable(), 
 	return out
 
 
+const SMALL_TRAIL := 0.35       # TRINITY: its arrows' streaks (and beams), x a full arrow's
 const CONVERGE_SPREAD := 0.3    # TRINITY: how far out the arrows swing, x the distance to the mark
 const CONVERGE_MIN := 3.0       # m: nearer than this, straight at it
 
@@ -315,10 +317,13 @@ func _trail_for(color: String) -> Material:
 ## off stone "become very long and look unrealistic": the streak used to keep its full length, flipped the
 ## new way, behind an arrow going a third as fast).
 static func trail_len(a: Dictionary) -> float:
+	# TRINITY's lesser arrows keep short whatever else the bow has (user, 2026-12-03: "trinity should always
+	# keep the arrows short even if other buffs are on there"): their streak or beam a third as long
+	var short := SMALL_TRAIL if a.get("small", false) else 1.0
 	if a.get("beam", false):
-		return BEAM_LEN
+		return BEAM_LEN * short
 	var k := minf(1.0, (a.vel as Vector3).length() / maxf(1.0, float(a.v0)))
-	return (1.5 + 4.0 * a.power * a.power) * k * k
+	return (1.5 + 4.0 * a.power * a.power) * k * k * short
 
 
 func _orient(a: Dictionary) -> void:
