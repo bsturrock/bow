@@ -233,6 +233,10 @@ var speck_mat: ShaderMaterial
 var ripple_mat: ShaderMaterial
 var _base := {}                 # the scene's own fog density, hemi colours, moon energy
 var _indoors := 0.0
+var under := 0.0                # 0 above ground, 1 underground (Lift): no sky, no moon, no rain or wind, black haze,
+                                # the torches burning as at night
+const UNDER_SKY := 0.06         # x the sky's and ground's fill underground
+const UNDER_LAMPS := 1.4        # the lamps' energy x there (night's)
 
 
 func _ready() -> void:
@@ -486,8 +490,9 @@ func update(dt: float, focus: Vector3, view: Vector3) -> void:
 	var inside := 1.0 if space_at.is_valid() and String(space_at.call(focus)) != "" else 0.0
 	_indoors = move_toward(_indoors, inside, dt * 2.0)
 	# the rain
-	drops.amount_ratio = float(level.rain) * lerpf(1.0, INDOOR_RAIN, _indoors)
-	drops.emitting = float(level.rain) > 0.001
+	drops.amount_ratio = float(level.rain) * lerpf(1.0, INDOOR_RAIN, _indoors) * (1.0 - under)
+	drops.emitting = float(level.rain) > 0.001 and under < 0.999
+	ground.visible = under < 0.5
 	drops.global_position = Vector3(view.x, TOP, view.z)
 	ground.global_position = Vector3(view.x, -1.0, view.z)
 	heights.global_position = Vector3(snappedf(view.x, HEIGHT_CELL), 8.0, snappedf(view.z, HEIGHT_CELL))
@@ -524,7 +529,7 @@ func update(dt: float, focus: Vector3, view: Vector3) -> void:
 	# muffled
 	var bus := AudioServer.get_bus_index(BUS)
 	(AudioServer.get_bus_effect(bus, 0) as AudioEffectLowPassFilter).cutoff_hz = lerpf(20000.0, INDOOR_HZ, _indoors)
-	AudioServer.set_bus_volume_db(bus, INDOOR_DB * _indoors)
+	AudioServer.set_bus_volume_db(bus, INDOOR_DB * _indoors + linear_to_db(maxf(1.0 - under, 0.001)))
 	for s: String in beds:
 		var w := _weight(s)
 		(beds[s] as Bed).update(dt, float(BEDS[s][1]) + linear_to_db(maxf(w, 1e-4)), w > 0.001, rng)
@@ -569,10 +574,10 @@ func _apply_light() -> void:
 	if _base.is_empty():
 		return
 	var dim := float(level.dim)
-	var flash := _flash * _flash * FLASH_GAIN
+	var flash := _flash * _flash * FLASH_GAIN * (1.0 - under)
 	var lk: Dictionary = daylight.look() if daylight else {}
-	var sky: Vector3 = lk.get("sky", _base.sky)
-	var ground: Vector3 = lk.get("ground", _base.ground)
+	var sky: Vector3 = (lk.get("sky", _base.sky) as Vector3) * lerpf(1.0, UNDER_SKY, under)
+	var ground: Vector3 = (lk.get("ground", _base.ground) as Vector3) * lerpf(1.0, UNDER_SKY, under)
 	RenderingServer.global_shader_parameter_set("bh_fog_density", float(lk.get("density", _base.fog)) * float(level.fog))
 	RenderingServer.global_shader_parameter_set("bh_hemi_sky", sky * (1.0 - dim) + (_base.sky as Vector3) * flash)
 	RenderingServer.global_shader_parameter_set("bh_hemi_ground", ground * (1.0 - dim) + (_base.ground as Vector3) * flash)
@@ -590,14 +595,16 @@ func _apply_light() -> void:
 		return
 	if slice.moon:
 		slice.moon.light_color = lk.get("sun", slice.moon.light_color)
-		slice.moon.light_energy = float(lk.get("sun_energy", _base.moon)) * (1.0 - dim) + float(_base.moon) * flash
+		slice.moon.light_energy = (float(lk.get("sun_energy", _base.moon)) * (1.0 - dim) + float(_base.moon) * flash) * (1.0 - under)
+		slice.moon.visible = under < 0.999
 	if daylight:
-		var fog: Vector3 = (lk.fog as Vector3) * (1.0 - 0.5 * dim)   # rain greys the haze down too
+		var fog: Vector3 = (lk.fog as Vector3) * (1.0 - 0.5 * dim) * (1.0 - under)   # rain greys the haze down too; none underground
 		RenderingServer.global_shader_parameter_set("bh_fog_color", fog)
 		if slice.env:
 			slice.env.background_color = Color(fog.x, fog.y, fog.z).linear_to_srgb()
+		var lamps_k := lerpf(float(lk.lamps), UNDER_LAMPS, under)
 		for l: Array in slice.lamps:
-			(l[0] as OmniLight3D).light_energy = float(l[1]) * float(lk.lamps)
+			(l[0] as OmniLight3D).light_energy = float(l[1]) * lamps_k * float(slice.area_dim.get(l[2] if l.size() > 2 else "", 1.0))
 
 
 func _play_thunder(kind: String) -> void:

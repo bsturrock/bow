@@ -79,6 +79,7 @@ var heal_rate := HEAL_RATE
 var sense := Sight.NEAR            # m: the dead this close are seen wherever he faces (Sight.NEAR)
 var glean := 0.0                   # m: spent arrows this close fly back (The Gleaning; 0 none)
 var locked := false                # held in place (at the shrine): no moving, turning, shooting or swinging
+var riding := false                # on the lift as it moves (Lift): held, and nothing can reach him
 var downed := 0.0                  # s left on the ground (Second Rising); untouchable meanwhile
 
 
@@ -340,7 +341,7 @@ func reload() -> float:
 ## Takes a blow from `from` (knocked back 5 m/s away from it). Returns true if it killed him. With Second
 ## Rising a killing blow knocks him down instead (`downed`; the buff is used up): Game sees `downed` start.
 func hurt(dmg: float, from := Vector3.INF) -> bool:
-	if not alive or god or downed > 0.0:
+	if not alive or god or downed > 0.0 or riding:
 		return false
 	hp -= dmg
 	last_hurt = 0.0

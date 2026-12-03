@@ -128,6 +128,11 @@ const CUES := {
 	"armor_clang": { "files": ["arrow/impact_metal/hit_metal_01"], "db": 2.0 },
 	"armor_pierce": { "files": ["arrow/impact_metal/hit_metal_01"], "db": -3.0, "pitch": 0.7 },
 	"armor_fall": { "files": ["armor/fall_01"], "db": 0.0, "synth": "clatter" },
+	# the lift (Lift): stand-ins till takes come
+	"lift_fit": { "files": ["lift/fit_01"], "db": -2.0, "synth": "clatter", "pitch": 0.7 },
+	"lift_clunk": { "files": ["lift/clunk_01"], "db": 0.0, "synth": "clatter", "pitch": 0.45, "jitter": 0.0 },
+	"lift_chain": { "files": ["lift/chain_01"], "db": -9.0, "synth": "ratchet", "pitch": 0.55 },
+	"door_dead": { "files": ["under/door_dead_01"], "db": -3.0, "synth": "wrong", "pitch": 0.6, "jitter": 0.0 },
 	# RIFT's beam (user's takes: "use all three laser_gun_shot sounds for rift"): in place of the bow's twang
 	# and the arrow's flight
 	"rift_shot": { "files": ["perks/rift_shot_01", "perks/rift_shot_02", "perks/rift_shot_03"], "db": -8.0 },

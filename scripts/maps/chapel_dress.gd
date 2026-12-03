@@ -9,8 +9,8 @@ extends RefCounted
 ## floor runs from the organ to the altar. In front, a communion rail, half of it broken; down the nave a few
 ## pews still standing, some tipped over, some in pieces, most gone to scraps (user: the full rows made
 ## walking hard); a chandelier still hanging and one come down; lanterns on the arcade, banners, a saint on a
-## plinth, an eagle lectern, rubble where the south aisle's roof came in. In the Lady chapel, a monk slumped
-## dead against the wall with the organ's crank handle across his knees.
+## plinth, an eagle lectern, rubble where the south aisle's roof came in. The organ's crank handle is down in the
+## Undercroft, across the knees of a dead priest in a cell (UnderDress; user, 2026-12-03).
 ##
 ## Static: MapBuilder pieces and colliders. What moves or lights (the cradle, orb, rings, the glowing inlays,
 ## the organ's pipes, the crank, the candles' flames) OdditronLook builds, from `quest.odditron`.
@@ -52,7 +52,6 @@ static func build(mb_: MapBuilder, key: String, o_: Vector2, at: Vector2) -> voi
 	d._saint(Vector2(9.2, 0.95))
 	d._rubble()
 	d._old_chancel()
-	d._lady_chapel()
 	d._votives(Vector2(7.2, 16.9))
 	mb_.quest.odditron.candles = d.candles
 
@@ -510,16 +509,17 @@ func _old_chancel() -> void:
 	_collide(26.85, 16.55, 28.3, 17.45, 0.9)
 
 
-## The Lady chapel: a monk dead against its north wall, the organ's crank handle across his knees (Odditron:
-## he took it out of the organ and got no further).
-func _lady_chapel() -> void:
-	var p := Vector3(29.6, 0, 0.55)
+## A dead cleric slumped against a north wall at `p` (building coordinates), the organ's crank handle across his
+## knees (Odditron: he took it out of the organ and got no further). `robe`, `hood`: his cloth; `collar`: a
+## priest's white band ("" none).
+func _dead_cleric(p: Vector3, robe: String, hood: String, collar := "") -> void:
 	var bone := "#ece3cc"
-	var robe := "#3a2e24"
 	# his habit, slumped: a heap of dark cloth against the wall, a hood fallen back
 	_ob(p + Vector3(0, 0.3, 0.1), Vector3(0.55, 0.6, 0.4), Vector3(-0.25, 0.1, 0), robe)
 	_ob(p + Vector3(0, 0.12, 0.5), Vector3(0.5, 0.2, 0.6), Vector3(0, 0.1, 0), robe)
-	_ob(p + Vector3(0, 0.66, -0.05), Vector3(0.36, 0.2, 0.2), Vector3(-0.4, 0.1, 0), "#2e241c")
+	_ob(p + Vector3(0, 0.66, -0.05), Vector3(0.36, 0.2, 0.2), Vector3(-0.4, 0.1, 0), hood)
+	if collar != "":
+		_ob(p + Vector3(0, 0.6, 0.08), Vector3(0.22, 0.04, 0.16), Vector3(-0.3, 0.1, 0), collar)
 	_ob(p + Vector3(0.02, 0.74, 0.05), Vector3(0.2, 0.22, 0.22), Vector3(0.35, 0.3, 0.15), bone)     # skull, nodded forward
 	_ob(p + Vector3(0.04, 0.63, 0.14), Vector3(0.14, 0.05, 0.12), Vector3(0.3, 0.3, 0.1), bone)      # jaw
 	for s: float in [-1.0, 1.0]:
@@ -528,10 +528,10 @@ func _lady_chapel() -> void:
 		_ob(p + Vector3(s * 0.2, 0.3, 0.55), Vector3(0.05, 0.05, 0.3), Vector3(0.3, s * 0.4, 0), bone)    # forearms, on his lap
 	_ob(p + Vector3(-0.5, 0.03, 0.4), Vector3(0.2, 0.05, 0.28), Vector3(0, 0.6, 0), "#4a2a1c")          # his prayer book, dropped
 	_ob(p + Vector3(-0.42, 0.035, 0.75), Vector3(0.02, 0.01, 0.3), Vector3(0, 0.9, 0), "#5a3a2a")       # a rosary's string
-	for k in 3:
-		_candle(p.x + 0.55 + 0.12 * k, p.z + 0.3 + 0.1 * (k % 2), 0.0, 0.04, 0.08 + 0.05 * k)
-	mb.box(R(p.x - 0.4, 0.15, p.x + 0.4, p.z + 1.35), 0.7, "prop", { "surface": "wood" })
-	mb.quest.odditron.handle = { "at": W(p.x, 0.36, p.z + 0.6), "rect": R(p.x - 0.4, 0.15, p.x + 0.4, p.z + 1.35) }
+	for k in 3:   # burnt down long ago
+		_round(p.x + 0.55 + 0.12 * k, p.z + 0.3 + 0.1 * (k % 2), 0.04, 0.08 + 0.05 * k, WAX[k], 0.0, "candle")
+	mb.box(R(p.x - 0.4, p.z - 0.4, p.x + 0.4, p.z + 1.35), 0.7, "prop", { "surface": "wood" })
+	mb.quest.odditron.handle = { "at": W(p.x, 0.36, p.z + 0.6), "rect": R(p.x - 0.4, p.z - 0.4, p.x + 0.4, p.z + 1.35) }
 
 
 ## A rack of votive candles by the west doors, a few still burning.

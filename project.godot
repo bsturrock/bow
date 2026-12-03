@@ -108,3 +108,11 @@ bh_hemi_ground={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
+bh_cut_y={
+"type": "float",
+"value": 10000.0
+}
+bh_floor_y={
+"type": "float",
+"value": -10000.0
+}

@@ -29,7 +29,8 @@ var anim_mats: Array = []      # [ShaderMaterial, kind]
 var lake: LakeGlow              # the light from under the lake (null: no lake)
 var moon: DirectionalLight3D
 var env: Environment
-var lamps: Array = []            # [OmniLight3D, its own energy]: lanterns, fires, room lights (Daylight turns them)
+var lamps: Array = []            # [OmniLight3D, its own energy, its area]: lanterns, fires, room lights (Daylight turns them)
+var area_dim := {}               # area -> x its lamps' energy (the Undercroft's torches, out while the lift's switching)
 var t := 0.0
 
 
@@ -216,7 +217,7 @@ func _build_lights() -> void:
 		o.omni_attenuation = l.decay
 		o.shadow_enabled = false
 		add_child(o)
-		lamps.append([o, float(l.intensity)])
+		lamps.append([o, float(l.intensity), String(l.get("area", ""))])
 
 
 ## Give an imported model (the hunter, an arrow) the slice's materials: surfaces named BH<n>.

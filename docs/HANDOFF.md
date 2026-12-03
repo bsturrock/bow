@@ -483,7 +483,7 @@ guide, not a rule.
   (`MapBuilder._stained`: a window's 5th field "glass" or "rose"; panes as `glass` pieces, lit a little,
   `Grey.glass`), the rose window over the reredos.
 - **The quest** (`scripts/odditron.gd`): E at the altar asleep: a dry click. The organ powers it; its crank
-  handle is gone, across the knees of a dead monk slumped in the Lady chapel. E takes it, E at the organ's
+  handle is gone, across the knees of a dead priest in a cell in the Undercroft (moved there 2026-12-03; see the lift). E takes it, E at the organ's
   socket fits it, then **hold E** to crank (7 s from empty; let go and it ebbs 4%/s; a bar over the prompt).
   Full: the organ's chord, the light runs down the channel cut in the floor (organ to dais, 2.4 s), and it
   wakes: the orb rises out of the talons, the rings turn, the broken circle gathers, candles light, veins of
@@ -593,6 +593,47 @@ guide, not a rule.
 - **Debug panel** (WORLD): "Organ handle", "Wake relic". **Demo:** `-- --odditron <dir>` plays it all through
   and shoots it (runs headless too). Tests: `tests/test_odditron.gd`.
 - **Not done:** the crypt stair in the Lady chapel is still only a mark; the hunter has no cranking pose.
+
+## The lift and the Undercroft (2026-12-03, built; not yet seen on screen)
+
+The user: "another room of the church that is basically a crank elevator (think dark souls) that goes to the
+dungeon. Its going to be broken so we need to find some parts to fix it. when its fixed, stand on it, e to
+lever and it goes down - I'd love a super clean lowering... legit just be another level underneath that doesn't
+require a loading screen... down here is where the dead priest and crank should be, in a cell. also a metal door
+that looks sort of alien that is locked - will need power from the mill eventually".
+
+- **The lift house** (`K`, 8 x 12 m, `assets/maps/hallowmere.json`): east of the chancel through a new doorway
+  in the chapel's east wall (its glass window there is gone). A 3 m shaft in its floor (`holes`, cut out of the
+  floor by `MapBuilder._floor`), the winch by its east wall (frame and beam: `MapBuilder._lift`; drum, gear,
+  cog, chains: `scripts/lift_look.gd`).
+- **Broken** (`scripts/lift.gd`): the winch's IRON COG lies on the mill's grinding floor, the LIFT CHAIN in the
+  inn's kitchen (`lift.parts` in the map; my picks). E takes each; E at the winch fits what he carries; E at the
+  winch or on the platform before then says what's missing.
+- **The ride**: E on the platform ("LOWER THE LIFT" / "RAISE THE LIFT"), 7 s rest to rest, eased. He's held
+  and can't be hurt. The view goes down with him (`IsoCamera.lift_y`). Two global clips in every BhMat
+  material: `bh_cut_y` (nothing above) sweeps down from far overhead through the lift house's roof and walls
+  and settles 2.4 m over his head as the floor goes; `bh_floor_y` (nothing below). The light goes underground
+  as he sinks (`Weather.under`: no sky fill or moon, black haze, no rain or wind, the torches as at night).
+- **Another level underneath, no load:** the Undercroft (`U`, `"under": true`) is built off the map to the
+  south (`lift.under` = 160 m on from the shaft, out of view of anything above ground; `MapLayout.bounds`
+  takes it in, `area_at` finds it off the grid). Half way down, inside the shaft where only its walls and the
+  platform show, he and the platform cross to the Undercroft's end of the shaft, with the view moved by the same
+  amount; the two shafts are built a depth apart so the two halves look the same. Below, the room is drawn
+  from its ceiling down as he comes through it (`bh_floor_y`), and its torches come up (`Slice.area_dim`). One
+  grid, one nav: nothing else had to know.
+- **The Undercroft** (`scripts/maps/under_dress.gd`): the lift well (east), a passage, three cells behind
+  iron bars (a new wall kind, `bars`: stops walkers, not eyes or arrows), the middle one's door wrenched open:
+  the dead priest against its back wall with the organ's crank handle (the Odditron quest's handle moved here
+  from the Lady chapel's monk), a skeleton in irons next door; the charnel (bones in niches, a table, barrels);
+  the antechamber, with the **sealed door** in its west wall: dark metal in a ribbed frame, seams barely
+  breathing light (no power), a ring of dead candles. E there: "SEALED · NO POWER", a dead clunk. Power from
+  the mill is for later. Torches in sconces, no ceiling lights, no roof.
+- **Zombies**: the Undercroft's outer walls give spawns like any building's, so waves go on down there;
+  zombies left above get lost and go back in the pot (Horde's LOST rule) to rise below. Ask the user.
+- **Sounds** (stand-ins till takes): `lift/fit_01`, `lift/clunk_01`, `lift/chain_01` (the rattle while it rides),
+  `under/door_dead_01`.
+- **Debug:** "Mend lift", "Ride lift". **Demo:** `-- --lift <dir>` (the parts, the ride in ten shots, the
+  Undercroft, back up; headless it plays through). Tests: `tests/test_lift.gd`.
 
 ## Next steps (the user's order, 2026-12-01)
 

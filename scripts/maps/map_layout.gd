@@ -9,6 +9,7 @@ const LAKE := "~"
 const WATER := "="
 const BOG := ","
 const FOREST := "#"
+const UNDER_MARGIN := 8.0        # m of nothing kept round an underground building inside the bounds
 
 var name := ""
 var cell := 4.0
@@ -102,8 +103,14 @@ func tile_rect(i: int, j: int) -> Rect2:
 	return Rect2(origin.x + i * cell, origin.y + j * cell, cell, cell)
 
 
+## The grid, and any building laid out off it (the Undercroft, under the chapel: `"under": true`) with
+## UNDER_MARGIN round it.
 func bounds() -> Rect2:
-	return Rect2(origin, Vector2(w, h) * cell)
+	var r := Rect2(origin, Vector2(w, h) * cell)
+	for key: String in buildings:
+		if buildings[key].get("under", false):
+			r = r.merge((buildings[key].rect as Rect2).grow(UNDER_MARGIN))
+	return r
 
 
 func is_area(c: String) -> bool:
@@ -113,7 +120,13 @@ func is_area(c: String) -> bool:
 ## The area (an outdoor area or a building) under a point, "" for water, bog or forest.
 func area_at(x: float, z: float) -> String:
 	var c := tile_at(x, z)
-	return c if is_area(c) else ""
+	if is_area(c):
+		return c
+	for key: String in buildings:   # off the grid (underground): its own rect
+		var b: Dictionary = buildings[key]
+		if b.get("under", false) and (b.rect as Rect2).has_point(Vector2(x, z)):
+			return key
+	return ""
 
 
 ## How the border between two tile kinds is built ("railing", "reeds"...), "" if it has no special kind.

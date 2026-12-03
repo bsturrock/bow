@@ -49,6 +49,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	b._crown_wall()
 	for key: String in l.buildings:
 		b._building(key)
+	b._lift()
 	b._dressing()
 	b._forest_edge()
 	b._gates()
@@ -335,14 +336,18 @@ func _building(key: String) -> void:
 	var foot := [rect.position.x, rect.end.x, rect.position.y, rect.end.y]
 	var rooms: Array = []
 	var look: Dictionary = b.get("look", {})
+	var holes: Array = []   # cut out of the floor (the lift's shaft)
+	for hr: Array in b.get("holes", []):
+		holes.append([o.x + float(hr[0]), o.y + float(hr[1]), o.x + float(hr[2]), o.y + float(hr[3])])
 	for rm: Array in b.rooms:
 		var rr := [o.x + float(rm[1]), o.x + float(rm[3]), o.y + float(rm[2]), o.y + float(rm[4])]
 		rooms.append(rr)
-		_floor(key, [rr[0], rr[2], rr[1], rr[3]], look)
+		_floor(key, [rr[0], rr[2], rr[1], rr[3]], look, holes)
 	occluders[key] = { "kind": "building", "name": b.name, "h": wh, "areas": [foot], "rooms": rooms }
 	roofs[key] = { "kind": "building", "h": wh, "rects": [foot] }
 	var rf: Dictionary = b.get("roof", {})
-	piece("roof", key, [foot[0], foot[2], foot[1], foot[3]], float(rf.get("rise", 0.25)), String(rf.get("color", "#3a3c40")), wh,
+	if not b.get("under", false):   # underground there's rock overhead, not a roof
+		piece("roof", key, [foot[0], foot[2], foot[1], foot[3]], float(rf.get("rise", 0.25)), String(rf.get("color", "#3a3c40")), wh,
 		{ "ridge": rf.get("ridge", "x"), "ov": float(rf.get("ov", 0.3)), "shingle": rf.get("shingle", "#2e2a28"),
 			"gable": look.get("wall", "#8a8478") })
 	var trim: String = look.get("trim", "#4a3a2a")
@@ -382,6 +387,8 @@ func _building(key: String) -> void:
 			round_piece("font", key, p.x, p.y, 0.5, 1.0, "#8a867c")
 	if b.has("odditron"):
 		ChapelDress.build(self, key, o, MapLayout._v2(b.odditron.at))   # the high altar and the church's insides
+	if b.get("dress", "") == "under":
+		UnderDress.dress(self, key, o)   # the Undercroft: cells, the dead priest, the sealed door
 	if b.has("wheel"):
 		var p := o + Vector2(float(b.wheel[0]), float(b.wheel[1]))
 		piece("wheel", key, [p.x - 0.6, p.y - 3.6, p.x + 0.6, p.y + 3.6], 7.2, "#4a3826", -3.0)
@@ -391,6 +398,9 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) ->
 	var kind: String = wall.kind
 	if kind == "arcade":
 		return  # just the columns
+	if kind == "bars":
+		_bars(key, o, wall, wh)
+		return
 	var look: Dictionary = look_ if not look_.is_empty() else layout.buildings[key].get("look", {})
 	var a := o + Vector2(float(wall.from[0]), float(wall.from[1]))
 	var c := o + Vector2(float(wall.to[0]), float(wall.to[1]))
@@ -455,6 +465,107 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) ->
 			_window(key, band, op, t, trim, ln)
 		cur = op.b
 	solid.call(cur, hi + t / 2.0, 0.0, h, h)
+
+
+## A row of iron bars (a cell's front), floor to ceiling, with gaps for doors: they stop walkers, not eyes or
+## arrows.
+func _bars(key: String, o: Vector2, wall: Dictionary, wh: float) -> void:
+	const IRON := "#2c2d31"
+	const GAP := 0.17
+	var a := o + MapLayout._v2(wall.from)
+	var c := o + MapLayout._v2(wall.to)
+	var vertical := is_equal_approx(a.x, c.x)
+	var lo := minf(a.y, c.y) if vertical else minf(a.x, c.x)
+	var hi := maxf(a.y, c.y) if vertical else maxf(a.x, c.x)
+	var e := a.x if vertical else a.y
+	var base := o.y if vertical else o.x
+	var ln := { "line": [1.0, e] if vertical else [2.0, e] }
+	var at := func(s0: float, s1: float, t: float) -> Array:
+		return [e - t, s0, e + t, s1] if vertical else [s0, e - t, s1, e + t]
+	var runs: Array = []
+	var cur := lo + WALL_T / 2.0 + 0.01   # from the walls at its ends, not into them
+	var gaps: Array = wall.gaps.duplicate()
+	gaps.sort_custom(func(p: Array, q: Array) -> bool: return float(p[0]) < float(q[0]))
+	for g: Array in gaps:
+		runs.append([cur, base + float(g[0])])
+		cur = base + float(g[1])
+	runs.append([cur, hi - WALL_T / 2.0 - 0.01])
+	for r: Array in runs:
+		var s0: float = r[0]
+		var s1: float = r[1]
+		if s1 - s0 < 0.05:
+			continue
+		box(at.call(s0, s1, 0.05), wh, "bars", { "noRay": true })
+		var s := s0 + 0.04
+		while s < s1 - 0.02:
+			var bar: Array = at.call(s - 0.022, s + 0.022, 0.022)
+			if not _in_wall(bar):   # none where a wall crosses the row
+				piece("rail", key, bar, wh - 0.01, IRON, 0.0, ln)
+			s += GAP
+		for y: float in [0.12, 2.1, wh - 0.12]:   # cross bands
+			piece("rail", key, at.call(s0, s1, 0.035), 0.06, IRON, y - 0.03, ln)
+
+
+## Whether a rect lies inside a building wall built so far.
+func _in_wall(r: Array) -> bool:
+	for c: Dictionary in colliders:
+		if c.kind == "building" and c.type == "box" and float(r[0]) < float(c.max[0]) and float(r[2]) > float(c.min[0]) 				and float(r[1]) < float(c.max[1]) and float(r[3]) > float(c.min[1]):
+			return true
+	return false
+
+
+## The lift (user, 2026-12-03: "a crank elevator (think dark souls) that goes to the dungeon"): the lift house's
+## winch frame and the beam the chain runs over, and where everything is for Lift and LiftLook. The platform,
+## chains, drum, the missing parts and the shafts move or come and go, so LiftLook builds them.
+func _lift() -> void:
+	var d: Dictionary = layout.data.get("lift", {})
+	if d.is_empty():
+		return
+	var up: Dictionary = layout.buildings[d.up]
+	var down: Dictionary = layout.buildings[d.down]
+	var at := MapLayout._v2(d.at)
+	var under := MapLayout._v2(d.under)
+	var half := float(d.half)
+	var o := Vector2(float(up.at[0]), float(up.at[1]))
+	var wr: Array = d.winch
+	var winch := [o.x + float(wr[0]), o.y + float(wr[1]), o.x + float(wr[2]), o.y + float(wr[3])]
+	const WOOD := "#4a3626"
+	const IRON := "#2a2b2f"
+	var g: String = d.up
+	var wh := float(up.wall_h)
+	# the winch's frame: two A-frames at either end of the drum, a sill between, and the pinion's bracket
+	var cx := (float(winch[0]) + float(winch[2])) / 2.0
+	for z: float in [float(winch[1]) + 0.25, float(winch[3]) - 0.25]:
+		for s: float in [-1.0, 1.0]:
+			obox(g, Vector3(cx + s * 0.32, 0.8, z), Vector3(0.16, 1.7, 0.16), Vector3(0, 0, s * 0.32), WOOD)
+		obox(g, Vector3(cx, 0.08, z), Vector3(1.3, 0.16, 0.22), Vector3.ZERO, WOOD)
+	obox(g, Vector3(cx, 0.1, (float(winch[1]) + float(winch[3])) / 2.0), Vector3(0.22, 0.2, float(winch[3]) - float(winch[1]) - 0.3), Vector3.ZERO, WOOD)
+	obox(g, Vector3(cx - 0.55, 0.9, float(winch[1]) + 0.25), Vector3(0.12, 0.5, 0.3), Vector3.ZERO, IRON)
+	box(winch, 1.6, "prop", { "surface": "wood" })
+	# the beam over the shaft, wall to wall, the pulley's hanger on it
+	var beam_y := wh - 0.55
+	piece("beam", g, [o.x + 0.0, at.y - 0.16, o.x + float(up.size[0]), at.y + 0.16], 0.32, WOOD, beam_y)
+	obox(g, Vector3(at.x, beam_y - 0.2, at.y), Vector3(0.12, 0.4, 0.36), Vector3.ZERO, IRON)
+	# the shaft's lip: an iron edge round the hole, standing a little proud of the flags
+	for e: Array in [[at.x - half - 0.08, at.y - half - 0.08, at.x + half + 0.08, at.y - half], [at.x - half - 0.08, at.y + half, at.x + half + 0.08, at.y + half + 0.08],
+			[at.x - half - 0.08, at.y - half, at.x - half, at.y + half], [at.x + half, at.y - half, at.x + half + 0.08, at.y + half]]:
+		piece("furn", g, e, 0.05, IRON)
+	quest.lift = {
+		"up": d.up, "down": d.down, "half": half, "under": under, "depth": float(d.get("depth", 10.0)),
+		"top": Vector3(at.x, 0, at.y), "bottom": Vector3(at.x + under.x, 0, at.y + under.y),
+		"rect": [at.x - half, at.y - half, at.x + half, at.y + half],
+		"winch": winch, "drum": Vector3(cx, 1.05, (float(winch[1]) + float(winch[3])) / 2.0), "pulley": Vector3(at.x, beam_y - 0.35, at.y),
+		"ceiling": float(down.wall_h), "wall_h": wh, "parts": {},
+	}
+	for id: String in d.parts:
+		var pd: Dictionary = d.parts[id]
+		var p := layout.to_world(String(pd.in), MapLayout._v2(pd.at))
+		quest.lift.parts[id] = { "name": pd.name, "at": Vector3(p.x, 0, p.y), "rect": [p.x - 0.45, p.y - 0.45, p.x + 0.45, p.y + 0.45] }
+	var dd: Dictionary = d.get("door", {})
+	if not dd.is_empty():
+		var dp := layout.to_world(String(d.down), MapLayout._v2(dd.at))
+		var w := float(dd.width)
+		quest.lift.door = { "at": Vector3(dp.x, 0, dp.y), "width": w, "h": float(dd.h), "rect": [dp.x - 0.3, dp.y - w / 2.0, dp.x + 0.6, dp.y + w / 2.0] }
 
 
 func _is_water_gap(key: String, vertical: bool, e: float, g0: float, g1: float) -> bool:
@@ -528,25 +639,30 @@ func _stained(key: String, band: Callable, op: Dictionary, ln: Dictionary) -> vo
 
 
 ## Planks (inn, mill) or flagstones (the chapel) over a room's floor.
-func _floor(key: String, r: Array, look: Dictionary) -> void:
-	piece("floor", key, r, 0.0, String(look.get("floor", "#4a3d2c")))
+func _floor(key: String, r: Array, look: Dictionary, holes := []) -> void:
+	for rc: Array in cut(r, holes):
+		piece("floor", key, rc, 0.0, String(look.get("floor", "#4a3d2c")))
 	var sc: String = look.get("floor_seam", "")
 	if sc == "":
 		return
+	var seams: Array = []
 	if look.get("floor_kind", "planks") == "flags":
 		var x: float = r[0] + 1.0
 		while x < r[2] - 0.05:
-			piece("floorseam", key, [x - 0.02, r[1], x + 0.02, r[3]], 0.0, sc)
+			seams.append([x - 0.02, r[1], x + 0.02, r[3]])
 			x += 1.0
 		var z: float = r[1] + 1.0
 		while z < r[3] - 0.05:
-			piece("floorseam", key, [r[0], z - 0.02, r[2], z + 0.02], 0.0, sc)
+			seams.append([r[0], z - 0.02, r[2], z + 0.02])
 			z += 1.0
 	else:
 		var z: float = r[1] + 0.45
 		while z < r[3] - 0.1:
-			piece("floorseam", key, [r[0], z - 0.0125, r[2], z + 0.0125], 0.0, sc)
+			seams.append([r[0], z - 0.0125, r[2], z + 0.0125])
 			z += 0.45
+	for sr: Array in seams:
+		for rc: Array in cut(sr, holes):
+			piece("floorseam", key, rc, 0.0, sc)
 
 
 ## The bell tower: its walls carried on up past the roof, and a spire.
@@ -1431,7 +1547,7 @@ func _lights() -> void:
 		for rm: Array in b.rooms:
 			var lo := l.to_world(key, Vector2(float(rm[1]), float(rm[2])))
 			var hi := l.to_world(key, Vector2(float(rm[3]), float(rm[4])))
-			if (hi.x - lo.x) * (hi.y - lo.y) < 30.0:
+			if (hi.x - lo.x) * (hi.y - lo.y) < 30.0 or not b.get("lit", true):
 				continue
 			var c := (lo + hi) / 2.0
 			lights.append({ "type": "point", "pos": [c.x, float(b.wall_h) - 0.6, c.y], "color": "ffcf9a",

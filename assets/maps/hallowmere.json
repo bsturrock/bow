@@ -9,9 +9,9 @@
     "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
     "==~~~~~~~~~~~~~~~~~CCCCCCCC~~~~~",
     "==LLLLLLLLLLLLLLLLLCCCCCCCC#####",
-    "==LLLLLLLLLLLLLLLLLCCCCCCCC#####",
-    "==LLLLLLLLLLLLLLLLLCCCCCCCC#####",
-    "==LLLLLLLLLLLLLLLLLCCCCCCCC#####",
+    "==LLLLLLLLLLLLLLLLLCCCCCCCCKK###",
+    "==LLLLLLLLLLLLLLLLLCCCCCCCCKK###",
+    "==LLLLLLLLLLLLLLLLLCCCCCCCCKK###",
     "==LLLLLLLLLLLLLLLLLCCCCCCCC#####",
     "==LLLLLLLLLLLLLLLLLGGGGGGGGGG###",
     "==LMMMMMMLL,,,,,,,,GGGGGGGGGG###",
@@ -82,6 +82,8 @@
       "step": "dry_grass"
     },
     "M": {"name": "Weir Mill", "short": "Mill", "color": "#c79a62", "kind": "building", "label": [-40, -27]},
+    "K": {"name": "Lift House", "short": "Lift", "color": "#9a8f80", "kind": "building", "label": [48, -38]},
+    "U": {"name": "The Undercroft", "short": "Undercroft", "color": "#6a6458", "kind": "building", "label": [34.5, 122]},
     "O": {
       "name": "The Orchard",
       "short": "Orchard",
@@ -192,7 +194,7 @@
           "windows": [[10.6, 1.2, 1.4, 4.2, "glass"], [13.6, 1.2, 1.4, 4.2, "glass"], [17, 2.0, 4.0, 5.1, "rose"],
             [20.4, 1.2, 1.4, 4.2, "glass"], [29, 1.0, 1.6, 3.4]]
         },
-        {"from": [32, 0], "to": [32, 24], "gaps": [], "kind": "outer", "windows": [[12, 2.0, 1.8, 4.6, "glass"]]},
+        {"from": [32, 0], "to": [32, 24], "gaps": [[9.5, 11.5]], "kind": "outer"},
         {
           "from": [0, 24],
           "to": [32, 24],
@@ -350,7 +352,80 @@
         "floor_kind": "planks"
       },
       "roof": {"ridge": "x", "rise": 2.2, "ov": 0.4, "color": "#5a4a32", "shingle": "#4a3c28"}
+    },
+    "K": {
+      "name": "Lift House",
+      "at": [44, -44],
+      "size": [8, 12],
+      "color": "#9a8f80",
+      "wall_h": 5.0,
+      "rooms": [["Lift house", 0, 0, 8, 12]],
+      "walls": [
+        {"from": [0, 0], "to": [8, 0], "gaps": [], "kind": "outer"},
+        {"from": [8, 0], "to": [8, 12], "gaps": [], "kind": "outer", "windows": [[2.5, 1.2, 1.4, 3.6, "glass"]]},
+        {"from": [0, 12], "to": [8, 12], "gaps": [], "kind": "outer", "windows": [[4, 1.0, 1.4, 3.4]]}
+      ],
+      "doors": {},
+      "holes": [[3.0, 5.0, 6.0, 8.0]],
+      "label_at": [4, 6],
+      "look": {
+        "wall": "#6e6a62",
+        "seam": "#5e5a54",
+        "trim": "#4a4844",
+        "floor": "#5a5a54",
+        "floor_seam": "#46463f",
+        "floor_kind": "flags"
+      },
+      "roof": {"ridge": "z", "rise": 2.0, "ov": 0.4, "color": "#3a3c40", "shingle": "#2e3034"}
+    },
+    "U": {
+      "name": "The Undercroft",
+      "at": [16.5, 112],
+      "size": [36, 20],
+      "color": "#6a6458",
+      "wall_h": 4.0,
+      "under": true,
+      "lit": false,
+      "dress": "under",
+      "rooms": [["Antechamber", 0, 0, 12, 20], ["Cells", 12, 0, 28, 8], ["Passage", 12, 8, 28, 12], ["Charnel", 12, 12, 28, 20], ["Lift well", 28, 0, 36, 20]],
+      "walls": [
+        {"from": [0, 0], "to": [36, 0], "gaps": [], "kind": "outer"},
+        {"from": [36, 0], "to": [36, 20], "gaps": [], "kind": "outer"},
+        {"from": [0, 20], "to": [36, 20], "gaps": [], "kind": "outer"},
+        {"from": [0, 0], "to": [0, 20], "gaps": [], "kind": "outer"},
+        {"from": [12, 0], "to": [12, 20], "gaps": [[8.5, 11.5]], "kind": "wall"},
+        {"from": [28, 0], "to": [28, 20], "gaps": [[8.5, 11.5]], "kind": "wall"},
+        {"from": [12, 8], "to": [28, 8], "gaps": [[18.5, 21.5]], "kind": "wall"},
+        {"from": [12, 12], "to": [28, 12], "gaps": [[18.5, 21.5]], "kind": "wall"},
+        {"from": [17.33, 0], "to": [17.33, 5], "gaps": [], "kind": "wall"},
+        {"from": [22.67, 0], "to": [22.67, 5], "gaps": [], "kind": "wall"},
+        {"from": [12, 5], "to": [28, 5], "gaps": [[19.4, 20.6]], "kind": "bars"}
+      ],
+      "doors": {},
+      "label_at": [18, 10],
+      "look": {
+        "wall": "#4a4640",
+        "seam": "#3c3934",
+        "trim": "#2e2b27",
+        "floor": "#3e3b36",
+        "floor_seam": "#2f2c28",
+        "floor_kind": "flags"
+      },
+      "roof": {"ridge": "x", "rise": 0.3, "ov": 0.0, "color": "#0a0a0b", "shingle": "#0a0a0b"}
     }
+  },
+  "lift": {
+    "up": "K",
+    "down": "U",
+    "at": [48.5, -37.5],
+    "half": 1.5,
+    "under": [0, 160],
+    "winch": [6.3, 4.2, 7.8, 8.8],
+    "parts": {
+      "cog": {"name": "IRON COG", "in": "M", "at": [21.0, 1.4]},
+      "chain": {"name": "LIFT CHAIN", "in": "I", "at": [18.2, 11.2]}
+    },
+    "door": {"at": [0.35, 10.0], "width": 3.0, "h": 3.2}
   },
   "borders": {
     "G|L": "railing",

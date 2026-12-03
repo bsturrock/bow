@@ -28,6 +28,8 @@ global uniform vec4 bh_hunter;
 global uniform vec2 bh_face;     // where the hunter faces (x, z), for his cone of vision (Sight)
 global uniform vec4 bh_cone;     // cos of the cone's half angle, the sense ring's radius, the dim outside, on
 global uniform float bh_room_dim; // how bright a room he can't see into is drawn (Occlusion)
+global uniform float bh_cut_y;   // the lift's ride (Lift): nothing above this is drawn...
+global uniform float bh_floor_y; // ...nor below this
 global uniform vec4 bh_quake;    // a gravity wave through the ground (Heaven's Wrath): x, z of its centre, its
                                  // radius now, how high it heaves (0: none)
 
@@ -96,6 +98,7 @@ void fragment() {
 	bool shadow_pass = distance(CAMERA_POSITION_WORLD, bh_cam_pos) > 0.05;
 	float depth = -VERTEX.z;
 	vec4 dk = shadow_pass ? vec4(0.0) : bh_dark_at(world_p);
+	if (!shadow_pass && (world_p.y > bh_cut_y || world_p.y < bh_floor_y)) discard;
 	// in a hidden room he's never been in (the dark map's A), what's in it isn't drawn, nor its shadow; it
 	// dissolves as the room hides (user, 2026-12-02: "don't render them unless we've been in the room")
 	float role = COLOR.a;   // MapMeshes: 1 the building itself, 0.5 its floor, 0.25 what's in it

@@ -16,14 +16,19 @@ func test_grid_is_32_by_32_of_known_tiles() -> String:
 			var c := m.tile(i, j)
 			if not (m.is_area(c) or c in [MapLayout.LAKE, MapLayout.WATER, MapLayout.BOG, MapLayout.FOREST]):
 				return "unknown tile '%s' at %d, %d" % [c, i, j]
-	if m.bounds() != Rect2(-64, -64, 128, 128):
+	# the grid's 128 m square, and the Undercroft off it to the south with room round it (Lift)
+	var u: Rect2 = m.buildings.U.rect
+	if m.bounds() != Rect2(-64, -64, 128, 128).merge(u.grow(MapLayout.UNDER_MARGIN)):
 		return "bounds %s" % m.bounds()
+	if u.position.y - MapLayout.UNDER_MARGIN < 64.0 + 30.0:
+		return "the Undercroft's in sight of the map's south edge: %s" % u
 	return ""
 
 
 func test_eight_areas_eight_gates() -> String:
 	var m := MapLayout.load_file(PATH)
-	if m.areas.size() != 8 or m.gates.size() != 8:
+	# eight in the ring, and the lift house and the Undercroft off the chapel (no gates of their own)
+	if m.areas.size() != 10 or m.gates.size() != 8:
 		return "%d areas, %d gates" % [m.areas.size(), m.gates.size()]
 	# a ring: every area has exactly two gates
 	var count := {}
@@ -31,6 +36,8 @@ func test_eight_areas_eight_gates() -> String:
 		for k: String in g.between:
 			count[k] = int(count.get(k, 0)) + 1
 	for k: String in m.areas:
+		if k in ["K", "U"]:
+			continue
 		if int(count.get(k, 0)) != 2:
 			return "%s has %d gates" % [k, int(count.get(k, 0))]
 	return ""

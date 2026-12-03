@@ -10,6 +10,7 @@ const SIZE := 18.6
 const LOOK_Y := 0.6
 
 var target := Vector3.ZERO      # ground point the view centres on
+var lift_y := 0.0               # how high the ground it centres on is (the lift's platform while it rides)
 var zoom := 1.0
 var shake := 0.0
 
@@ -48,7 +49,8 @@ func follow(dt: float, focus: Vector3, aim_point: Vector3, e: float) -> void:
 
 func _apply() -> void:
 	size = SIZE * zoom
-	look_at_from_position(target + view_dir() * DIST, target + Vector3(0, LOOK_Y, 0), Vector3.UP)
+	var t := target + Vector3(0, lift_y, 0)
+	look_at_from_position(t + view_dir() * DIST, t + Vector3(0, LOOK_Y, 0), Vector3.UP)
 
 
 ## The point under a screen position on the horizontal plane at height y.

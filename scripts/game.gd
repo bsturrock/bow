@@ -77,6 +77,11 @@ var workbench: Workbench        # in the smithy: where the bow's upgraded
 var fletcher: Fletcher          # at the camp: arrows made, for points
 var shrine: Shrine              # the orchard's shrine and its quest: the hunter's buffs
 var odditron: Odditron          # the chapel's altar and its organ: the bow's powers
+var lift: Lift                  # the lift from the lift house down to the Undercroft
+var lift_look: LiftLook
+var _ride_off := Vector3.ZERO   # where he stands on the platform as it rides
+var _chain_t := 0.0
+var _cut_set := Vector2(INF, INF)
 var _kills := 0                 # kills counted so far (Blood Tithe heals on new ones)
 var _wrath_t := 0.0             # Heaven's Wrath: s until it can strike again
 var gwave: GravityWave          # Heaven's Wrath's and Second Rising's wave: the ring, the heaving ground
@@ -167,6 +172,10 @@ func _ready() -> void:
 		if builder.quest.has("odditron"):
 			odditron = Odditron.new().setup(builder.quest, sfx)
 			add_child(odditron)
+		if builder.quest.has("lift"):
+			lift = Lift.new().setup(builder.quest, sfx)
+			lift.grid = slice.grid
+			add_child(lift)
 	horde.setup(slice.grid, slice.world.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
 	if gates:
 		gates.nav = horde.nav
@@ -206,6 +215,10 @@ func _ready() -> void:
 	if odditron:
 		odditron.look = OdditronLook.new().setup(builder.quest, fx, effects, sfx)
 		add_child(odditron.look)
+	if lift:
+		lift.on_grid_change = func(r: Rect2) -> void: horde.nav.rebuild_rect(r)
+		lift_look = LiftLook.new().setup(lift)
+		add_child(lift_look)
 	player = Player.new()
 	effects.bow = player.bow
 	effects.bow_tip = func() -> Vector3:
@@ -281,6 +294,9 @@ func _ready() -> void:
 	i = args.find("--odditron")
 	if i >= 0 and odditron:
 		_odditron_demo(args[i + 1] if i + 1 < args.size() else "res://compare/odditron")
+	i = args.find("--lift")
+	if i >= 0 and lift:
+		_lift_demo(args[i + 1] if i + 1 < args.size() else "res://compare/lift")
 	i = args.find("--shrine")
 	if i >= 0:
 		_shrine_demo(args[i + 1] if i + 1 < args.size() else "res://compare/shrine")
@@ -345,6 +361,10 @@ func _press_e() -> void:
 				combat.points -= int(q.cost)
 			(q.use as Callable).call()
 		return   # the crank's held, not pressed (_odditron_frame)
+	q = lift.near(player.pos) if lift else {}
+	if not q.is_empty():
+		(q.use as Callable).call()
+		return
 	if workbench and workbench.near(player.pos):
 		workbench.open = true
 		return
@@ -466,7 +486,7 @@ func spawn_zombie(variant: String, at: Vector3, base_hp: float, rising := true) 
 
 ## A zombie's blow lands: knocked back, shake, red flash; at 0 hp he goes down.
 func hurt_player(dmg: float, src: Zombie) -> void:
-	if not player.alive or player.downed > 0.0:
+	if not player.alive or player.downed > 0.0 or player.riding:
 		return
 	var died := player.hurt(dmg, src.pos)
 	if player.downed > 0.0:
@@ -639,6 +659,8 @@ func _process(delta: float) -> void:
 		_shrine_events()
 	if odditron:
 		_odditron_frame(dt)
+	if lift:
+		_lift_frame(dt)
 	rig.pose(dt, player)
 	sfx.arrow_events(arrows.update(dt, slice.grid))
 	waves.update(dt)
@@ -708,7 +730,8 @@ func _process(delta: float) -> void:
 		var sq := shrine.near(player.pos, player.buffs) if shrine and player.alive and q.is_empty() else {}
 		if sq.is_empty() and q.is_empty() and odditron and player.alive:
 			sq = odditron.near(player.pos, player.weapon, player.bow)
-		var g := gates.near(player.pos) if player.alive and q.is_empty() and sq.is_empty() else {}
+		var lq := lift.near(player.pos) if lift and player.alive and q.is_empty() and sq.is_empty() else {}
+		var g := gates.near(player.pos) if player.alive and q.is_empty() and sq.is_empty() and lq.is_empty() else {}
 		if String(g.get("lock", "")) != "":
 			g = {}
 		var at_bench := workbench != null and player.alive and workbench.near(player.pos)
@@ -728,6 +751,9 @@ func _process(delta: float) -> void:
 		elif not sq.is_empty():
 			hud.prompt = (String(sq.prompt) if sq.has("hold") else "E   %s" % sq.prompt) + ("   %d" % int(sq.cost) if sq.has("cost") else "")
 			hud.prompt_ok = not sq.has("cost") or combat.points >= int(sq.cost)
+		elif not lq.is_empty():
+			hud.prompt = "E   %s" % lq.prompt
+			hud.prompt_ok = bool(lq.ok)
 		else:
 			hud.prompt = "" if g.is_empty() else "E   %s   %d" % [String(g.name).to_upper(), int(g.cost)]
 			hud.prompt_ok = g.is_empty() or combat.points >= int(g.cost)
@@ -770,6 +796,69 @@ func _shrine_events() -> void:
 				hud.popup("THE SHRINE AWAKENS", false, Hud.HOLY)
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.3)
 	shrine.events.clear()
+
+
+## The lift this frame: him riding it (held on the deck, the view going down with him, crossing to the
+## Undercroft half way with the view kept on him exactly), the world cut away over his head and the room below
+## shown as he sinks into it, the light going underground, its chain's rattle, the news.
+func _lift_frame(dt: float) -> void:
+	lift.update(dt)
+	for e: Dictionary in lift.events:
+		match String(e.kind):
+			"took":
+				hud.popup(String(e.name), false, Hud.GOLD)
+			"fitted":
+				hud.popup("FITTED: %s" % ", ".join(e.names), false, Hud.GOLD)
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.15)
+			"fixed":
+				hud.popup("THE LIFT IS MENDED", false, Hud.GOLD)
+			"broken":
+				hud.popup("MISSING: %s" % ", ".join(e.missing), false, Color("#c96a4a"))
+			"door":
+				hud.popup("IT NEEDS POWER", false, Color("#6ae8ff"))
+			"start":
+				var s := lift.spot(lift.level)
+				var h := float(lift.data.half) - 0.45
+				_ride_off = Vector3(clampf(player.pos.x - s.x, -h, h), 0, clampf(player.pos.z - s.z, -h, h))
+				player.riding = true
+				player.locked = true
+				player.vel = Vector3.ZERO
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.2)
+			"landed":
+				player.riding = false
+				player.locked = false
+				player.pos.y = 0.0
+				cam.lift_y = 0.0
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.2)
+				if String(e.level) == "down":
+					hud.popup(String(builder.layout.buildings[lift.data.down].name).to_upper(), false, Color("#b9a4ff"))
+	lift.events.clear()
+	if lift.riding():
+		var p := lift.at() + _ride_off
+		var jump := Vector3(p.x - player.pos.x, 0, p.z - player.pos.z)
+		if jump.length() > 20.0:   # the switch half way: the view goes with him, to the metre
+			cam.target += jump
+			aim_point += jump
+		player.pos = p
+		player.vel = Vector3.ZERO
+		cam.lift_y = p.y
+		_chain_t -= dt
+		if _chain_t <= 0.0:
+			_chain_t = 0.22
+			sfx.play("lift_chain", p + Vector3(0, 2.0, 0))
+	var c := Vector2(lift.cut(), lift.floor_cut())
+	if c != _cut_set:
+		_cut_set = c
+		RenderingServer.global_shader_parameter_set("bh_cut_y", c.x)
+		RenderingServer.global_shader_parameter_set("bh_floor_y", c.y)
+	weather.under = lift.under()
+	slice.area_dim[String(lift.data.down)] = lift.reveal()
+	if slice.lake:
+		slice.lake.visible = lift.under() < 0.01
+	if slice.occlusion:
+		for id: String in lift.data.parts:
+			lift_look.known[id] = slice.occlusion.knows_at(lift.data.parts[id].at)
+	lift_look.update(dt)
 
 
 ## The Odditron this frame: the crank turned while E is held at it, where the bow is, the dark rooms, the news.
@@ -927,6 +1016,19 @@ func _build_debug() -> void:
 		debug.action("Wake relic", func() -> void:
 			if odditron.state != "awake":
 				odditron.wake())
+	if lift:
+		debug.action("Mend lift", func() -> void:
+			if not lift.fixed():
+				lift.mend())
+		debug.action("Ride lift", func() -> void:
+			if lift.riding():
+				return
+			if not lift.fixed():
+				lift.mend()
+			if not lift.on_platform(player.pos):
+				player.pos = lift.spot(lift.level)
+				cam.snap(player.pos)
+			lift.ride())
 	debug.action("Ragdolls", _dbg_ragdolls)
 	debug.action("Sink bodies", func() -> void:
 		for item: Variant in corpses.list:
@@ -1543,6 +1645,109 @@ func _smithy_demo(dir: String) -> void:
 ## `-- --odditron <dir>`: the chapel and its altar on Hallowmere, played through: the nave, the altar asleep,
 ## the organ, the dead monk and the handle, the handle fitted and the crank turned, the light running to the
 ## altar, the altar awake (by day and at night), the bow offered, the machine at work, its power, the bow back.
+## The lift played through: the parts found and fitted, the ride down (shots through the slice and the
+## switch), the Undercroft (the priest, the sealed door), and back up.
+func _lift_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.god = true
+	for g: Dictionary in gates.list:
+		if String(g.get("lock", "")) == "":
+			gates.open(g)
+	var q: Dictionary = lift.data
+	var go := func(p: Vector3, look: Vector3) -> void:
+		player.pos = p
+		cam.snap(player.pos)
+		script_target = p + look
+	var use := func() -> void:
+		var n := lift.near(player.pos)
+		print("  E: %s" % n.get("prompt", "(nothing)"))
+		if n.has("use"):
+			(n.use as Callable).call()
+	var top: Vector3 = q.top
+	var w: Array = q.winch
+	var at_winch := Vector3(float(w[0]) - 0.5, 0, (float(w[1]) + float(w[3])) / 2.0)
+	# the lift house first, broken
+	go.call(top + Vector3(-2.5, 0, 3.0), Vector3(2, 0, -2))
+	await _frames(20)
+	await _secs(0.8)
+	await _shot(out, "l_house_broken")
+	go.call(at_winch, Vector3(2, 0, 0))
+	await _secs(0.3)
+	use.call()
+	go.call(top, Vector3(0, 0, -3))
+	await _secs(0.3)
+	use.call()
+	# the parts, where they lie
+	for id: String in q.parts:
+		var at: Vector3 = q.parts[id].at
+		go.call(at + Vector3(0, 0, 1.2), Vector3(0, 0, -2))
+		await _frames(20)
+		await _secs(0.6)
+		await _shot(out, "l_part_%s" % id)
+		use.call()
+	go.call(at_winch, Vector3(2, 0, 0))
+	await _secs(0.3)
+	use.call()
+	await _secs(0.8)
+	await _shot(out, "l_winch_mended")
+	print("  fixed: %s" % lift.fixed())
+	# the ride down: shots through it
+	go.call(top + Vector3(-0.5, 0, 0.5), Vector3(0, 0, 3))
+	await _secs(0.6)
+	await _shot(out, "l_on_platform")
+	use.call()
+	var marks := [0.12, 0.25, 0.33, 0.4, 0.47, 0.53, 0.6, 0.72, 0.85, 0.97]
+	for k in marks.size():
+		while lift.riding() and lift.t < Lift.RIDE_T * float(marks[k]):
+			await get_tree().process_frame
+		await _shot(out, "l_down_%02d" % int(float(marks[k]) * 100.0))
+		print("  t %.2f frame %s y %.2f cut %.2f floor %.2f under %.2f" % [lift.t, lift.frame(), lift.y(), lift.cut(), lift.floor_cut(), lift.under()])
+	while lift.riding():
+		await get_tree().process_frame
+	await _secs(1.2)
+	await _shot(out, "l_landed")
+	print("  level %s at %s" % [lift.level, player.pos])
+	# the Undercroft: walk it so its rooms are known, the priest, the door
+	var o: Vector2 = builder.layout.to_world(String(q.down), Vector2.ZERO)
+	for p: Vector2 in [Vector2(30.0, 10.0), Vector2(20.0, 10.0), Vector2(20.0, 6.5), Vector2(20.0, 15.0), Vector2(6.0, 10.0)]:
+		go.call(Vector3(o.x + p.x, 0, o.y + p.y), Vector3(0, 0, -3))
+		await _frames(15)
+	go.call(Vector3(o.x + 20.0, 0, o.y + 6.2), Vector3(0, 0, -4))
+	await _secs(1.0)
+	await _shot(out, "l_priest")
+	if odditron:
+		var hr: Array = odditron.data.handle.rect
+		go.call(Vector3((float(hr[0]) + float(hr[2])) / 2.0, 0, float(hr[3]) + 0.5), Vector3(0, 0, -3))
+		await _secs(0.4)
+		print("  priest: %s" % odditron.near(player.pos, player.weapon, player.bow).get("prompt", "(nothing)"))
+	go.call(Vector3(o.x + 3.0, 0, o.y + 10.0), Vector3(-3, 0, 0))
+	await _secs(1.0)
+	await _shot(out, "l_door")
+	go.call(Vector3(o.x + 1.4, 0, o.y + 10.0), Vector3(-3, 0, 0))
+	await _secs(0.3)
+	use.call()
+	go.call(Vector3(o.x + 14.0, 0, o.y + 16.0), Vector3(3, 0, -2))
+	await _secs(1.0)
+	await _shot(out, "l_charnel")
+	# and back up
+	go.call(lift.spot("down"), Vector3(0, 0, 3))
+	await _secs(0.6)
+	use.call()
+	for k in 3:
+		while lift.riding() and lift.t < Lift.RIDE_T * (0.3 + 0.3 * k):
+			await get_tree().process_frame
+		await _shot(out, "l_up_%d" % k)
+	while lift.riding():
+		await get_tree().process_frame
+	await _secs(1.0)
+	await _shot(out, "l_back_up")
+	print("  level %s at %s" % [lift.level, player.pos])
+	get_tree().quit()
+
+
 func _odditron_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
