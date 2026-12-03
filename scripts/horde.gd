@@ -92,7 +92,7 @@ static func scrap_chance(r: int) -> float:
 ## and into the land"): the night wave of each cycle (Daylight.is_night) is all lake aliens (Zombie "lurker"),
 ## fewer than a wave's zombies (LAKE_COUNT), each bounding out of the lake onto its shore (lake_spots) with its
 ## eyes alight in the lake's colour; the lake itself (LakeGlow.frenzy) roaring all through it (Game).
-const LAKE_COUNT := 0.6
+const LAKE_COUNT := 1.0 / 3.0   # a third of a wave (user, 2026-12-03)
 const LAKE_ALIENS := 0.4         # of the lake round's dead, the lake aliens; the rest are the round's zombies,
                                  # up out of the ground as ever, their eyes lit (user, 2026-12-03)
 const LAKE_EYES := Color("#8ffff0")   # LakeGlow.COLOR
