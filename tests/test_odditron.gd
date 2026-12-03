@@ -40,7 +40,7 @@ func test_its_things_are_in_the_chapel() -> String:
 	for p: Vector3 in [q.cradle, q.organ.spindle]:
 		if l.area_at(p.x, p.z) != "C":
 			return "%s isn't in the chapel" % p
-	# the handle's down in the Undercroft, on the dead priest (user, 2026-12-03)
+	# the handle's down in the Undercroft, hidden in the charnel (user, 2026-12-03)
 	if l.area_at(q.handle.at.x, q.handle.at.z) != "U":
 		return "the handle's at %s, not in the Undercroft" % q.handle.at
 	# the altar at the nave's back, against the north wall (user)

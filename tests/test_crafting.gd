@@ -110,3 +110,14 @@ func test_register_in_the_lift_house() -> String:
 					return ""
 			return "nowhere to stand at the register"
 	return "no register"
+
+
+func test_handle_hidden_in_the_charnel_not_the_cell() -> String:
+	var h: Dictionary = b.quest.odditron.handle
+	var u := b.layout.to_world("U", Vector2.ZERO)
+	var at: Vector3 = h.at
+	if at.z - u.y < 12.0:
+		return "the handle's not in the charnel: %s" % at
+	if not b.full_grid().is_clear(at.x, at.z - 0.9, 0.3):
+		return "nowhere to stand before it"
+	return "" if Quests._to_rect(h.rect, Vector3(at.x, 0, at.z - 0.9)) < Odditron.REACH else "out of reach"

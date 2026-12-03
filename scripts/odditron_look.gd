@@ -313,7 +313,7 @@ func _build_handle() -> void:
 	handle.position = q.handle.at
 	add_child(handle)
 	_crank_mesh(handle)
-	handle.rotation = Vector3(PI / 2.0, 0.5, 0)   # lying across his knees
+	handle.rotation = q.handle.get("rot", Vector3(PI / 2.0, 0.5, 0))   # lying across a lap, or where it's hidden
 
 
 func _build_flames() -> void:

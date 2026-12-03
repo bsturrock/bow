@@ -516,8 +516,8 @@ func _old_chancel() -> void:
 
 ## A dead cleric slumped against a north wall at `p` (building coordinates), the organ's crank handle across his
 ## knees (Odditron: he took it out of the organ and got no further). `robe`, `hood`: his cloth; `collar`: a
-## priest's white band ("" none).
-func _dead_cleric(p: Vector3, robe: String, hood: String, collar := "") -> void:
+## priest's white band ("" none). `handle` false: not on him (Father Aldric hid it before they locked him up).
+func _dead_cleric(p: Vector3, robe: String, hood: String, collar := "", handle := true) -> void:
 	var bone := "#ece3cc"
 	# his habit, slumped: a heap of dark cloth against the wall, a hood fallen back
 	_ob(p + Vector3(0, 0.3, 0.1), Vector3(0.55, 0.6, 0.4), Vector3(-0.25, 0.1, 0), robe)
@@ -536,7 +536,8 @@ func _dead_cleric(p: Vector3, robe: String, hood: String, collar := "") -> void:
 	for k in 3:   # burnt down long ago
 		_round(p.x + 0.55 + 0.12 * k, p.z + 0.3 + 0.1 * (k % 2), 0.04, 0.08 + 0.05 * k, WAX[k], 0.0, "candle")
 	mb.box(R(p.x - 0.4, p.z - 0.4, p.x + 0.4, p.z + 1.35), 0.7, "prop", { "surface": "wood" })
-	mb.quest.odditron.handle = { "at": W(p.x, 0.36, p.z + 0.6), "rect": R(p.x - 0.4, p.z - 0.4, p.x + 0.4, p.z + 1.35) }
+	if handle:
+		mb.quest.odditron.handle = { "at": W(p.x, 0.36, p.z + 0.6), "rect": R(p.x - 0.4, p.z - 0.4, p.x + 0.4, p.z + 1.35) }
 
 
 ## A rack of votive candles by the west doors, a few still burning.

@@ -5,7 +5,7 @@ extends Node
 ## bow perk it doesn't have yet (Bow.PERKS), for points, dearer each time.
 ##
 ## It's dead to begin with: E at it only gets a dry click. Its power is the organ beside it: the organ's crank
-## handle is gone, and lies across the knees of the dead monk in the Lady chapel. Fitted back in its socket, the
+## handle is gone: Father Aldric hid it in the Undercroft's charnel (his journal, in his cell, says where). Fitted back in its socket, the
 ## crank is turned by holding E (HOLD: the organ's pipes fill with light; let go and it ebbs, slowly), and at
 ## full charge the organ sounds, the light runs along the channel in the floor to the altar, and it wakes.
 ## Awake, E with the bow in hand (Game takes the price): the bow leaves his hands and hangs over the altar, the
