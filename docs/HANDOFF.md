@@ -764,3 +764,5 @@ Earlier direction from the user (web roadmap):
 - Close aim: `Player.lead` under 2.5 m keeps his facing but pitches to the target (low aliens were shot over).
 - Lake aliens are four-legged water spiders: small body and head, long thin splayed legs (`SPLAY`), skeleton
   scale 1.2–1.32; hit boxes trimmed to the small body. Not yet seen rendered (the user's game was open).
+- The lake round is mixed (2026-12-03): `Horde.LAKE_ALIENS` (0.4) of picks are lurkers out of the water, the
+  rest the round's usual zombies from the ground spawns with cyan eyes. Lurkers light their own eyes in setup.

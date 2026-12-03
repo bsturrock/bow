@@ -225,8 +225,12 @@ func test_lake_aliens() -> String:
 	for r in range(1, 9):
 		if Horde.lake_round(r):
 			night = r
-	if night == 0 or Horde.round_count(night) >= Horde.wave_count(night) or Horde.pick_variant(night) != "lurker":
-		return "the night wave isn't the lake's: wave %d, %d of %d" % [night, Horde.round_count(night), Horde.wave_count(night)]
+	var aliens := 0
+	for k in 400:
+		if Horde.pick_variant(night) == "lurker":
+			aliens += 1
+	if night == 0 or Horde.round_count(night) >= Horde.wave_count(night) or aliens < 120 or aliens > 200:
+		return "the night wave isn't the lake's: wave %d, %d of %d, %d/400 aliens" % [night, Horde.round_count(night), Horde.wave_count(night), aliens]
 	var h := _horde([])
 	h.set_lake([[-20.0, -10.0, -10.0, 10.0]])
 	if h.lake_spots.is_empty():

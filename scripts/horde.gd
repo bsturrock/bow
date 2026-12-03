@@ -93,7 +93,8 @@ static func scrap_chance(r: int) -> float:
 ## fewer than a wave's zombies (LAKE_COUNT), each bounding out of the lake onto its shore (lake_spots) with its
 ## eyes alight in the lake's colour; the lake itself (LakeGlow.frenzy) roaring all through it (Game).
 const LAKE_COUNT := 0.6
-const LAKE_MIX := { "lurker": 1.0 }
+const LAKE_ALIENS := 0.4         # of the lake round's dead, the lake aliens; the rest are the round's zombies,
+                                 # up out of the ground as ever, their eyes lit (user, 2026-12-03)
 const LAKE_EYES := Color("#8ffff0")   # LakeGlow.COLOR
 var lake_spots: Array = []      # [water: Vector3 (under the surface), shore: Vector3] where they come out (set_lake)
 
@@ -108,7 +109,9 @@ static func round_count(r: int) -> int:
 
 
 static func pick_variant(r: int) -> String:
-	var mix := LAKE_MIX if lake_round(r) else wave_mix(r)
+	if lake_round(r) and randf() < LAKE_ALIENS:
+		return "lurker"
+	var mix := wave_mix(r)
 	var total := 0.0
 	for k in mix:
 		total += float(mix[k])
@@ -208,6 +211,8 @@ func _spawn_on_land(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 			return null
 	var at := Vector3(s.x + randf_range(-0.4, 0.4), 0, s.y + randf_range(-0.4, 0.4))
 	var z := spawn_at(variant, at, base_hp, true, hunter)
+	if lake_round(round) and not z.quad:   # (an alien lights its own)
+		z.light_eyes(LAKE_EYES)
 	if variant == "knight":
 		Armor.dress(z, "plate", Armor.PARTS, base_hp)
 	elif variant in ["walker", "jogger", "brute"] and randf() < scrap_chance(round):
