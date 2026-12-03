@@ -65,6 +65,16 @@ const LINES := {
 		[9.4, "Brother Anselm screams at the bars for it. Let him scream."],
 		[14.0, "God forgive me. I helped them carry it up from the lake."],
 	] },
+	# the gaoler's register on the desk in the lift house (user, 2026-12-03: "a list of prisoners and reasons for
+	# imprisonment... somewhere in the church"): who's in which cell below, and why. Father Aldric's entry is
+	# what sends him down for the crank.
+	"register_cells": { "file": "monk/register_1", "who": "Register of the penitents' cells", "end": 24.0, "text_only": true, "subs": [
+		[0.0, "First cell. Walter Crane, ferryman. Spoke against the relic in the square."],
+		[5.0, "Second cell. Father Aldric. Took the handle from the organ."],
+		[9.6, "He will not give it up, nor say where it lies. Held below until he does."],
+		[15.2, "Third cell. Brother Edmund. For his own protection."],
+		[19.6, "Bread and water at prime. Do not open the cells after dark."],
+	] },
 	# the shrine's quest (Shrine.LINES; the user's, 2026-12-02): the heart back in, the bells' energy come, up
 	# to it awake for the first time, the first gift
 	"shrine_heart": { "file": "ranger/shrine_heart", "who": "Ranger", "end": 7.76, "subs": [

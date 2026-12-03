@@ -92,3 +92,21 @@ func test_one_torch_left_below() -> String:
 		if String(l.get("area", "")) == "U":
 			n += 1
 	return "" if n == 1 else "%d torches lit below" % n
+
+
+func test_register_in_the_lift_house() -> String:
+	for j: Dictionary in b.quest.get("journals", []):
+		if j.line == "register_cells":
+			var p: Vector2 = j.at
+			var r: Array = j.rect
+			if b.layout.area_at(p.x, p.y) != "K":
+				return "register in %s" % b.layout.area_at(p.x, p.y)
+			var hole: Array = b.quest.lift.rect
+			if Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]).grow(1.0).intersects(Rect2(hole[0], hole[1], hole[2] - hole[0], hole[3] - hole[1])):
+				return "register by the shaft"
+			# somewhere to stand to read it (its south side, where the stool is, or beside it)
+			for s: Vector2 in [Vector2(p.x, r[3] + 0.5), Vector2(r[0] - 0.5, p.y), Vector2(r[2] + 0.5, p.y)]:
+				if b.full_grid().is_clear(s.x, s.y, 0.3):
+					return ""
+			return "nowhere to stand at the register"
+	return "no register"

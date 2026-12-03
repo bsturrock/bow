@@ -703,3 +703,9 @@ Earlier direction from the user (web roadmap):
   (`journal_priest`: locked below by the brothers; he took the organ's handle so the thing on the altar would
   sleep; he helped carry it up from the lake). Both are text only (`text_only` in Dialogue.LINES) until the
   user records them: `assets/audio/voice/monk/journal_3.wav`, `priest/journal_1.wav`; set `end` to the take.
+- **The gaoler's register** (user, 2026-12-03: "how would the player know that the crank is in the dungeon"): a
+  desk against the lift house's north wall with the register open on it (`register_cells`, text only till the
+  user records `monk/register_1`): first cell Walter Crane, ferryman, spoke against the relic; second cell
+  Father Aldric, took the handle from the organ, won't give it up, held below till he does; third cell Brother
+  Edmund, for his own protection; "do not open the cells after dark". The chain of hints: the organ's notebook
+  (it has a crank) → the register (Aldric took it, he's below) → Aldric's own journal in his cell (why).
