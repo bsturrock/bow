@@ -702,10 +702,10 @@ Earlier direction from the user (web roadmap):
   of the crank, the light runs from the pipes to the altar), and Father Aldric's journal in the straw of his cell
   (`journal_priest`: locked below by the brothers; he took the organ's handle so the thing on the altar would
   sleep, and hid it in the rain barrel by his door, the end cottage by the market stalls; he helped carry it up from the lake).
-  user records them: `assets/audio/voice/monk/journal_3.wav`, `priest/journal_1.wav`; set `end` to the take.
+  The user's takes: `assets/audio/voice/monk/journal_3.wav`, `priest/journal_1.wav`.
 - **The gaoler's register** (user, 2026-12-03: "how would the player know that the crank is in the dungeon"): a
-  desk against the lift house's north wall with the register open on it (`register_cells`, text only till the
-  user records `monk/register_1`): first cell Walter Crane, ferryman, spoke against the relic; second cell
+  desk against the lift house's north wall with the register open on it (`register_cells`, the user's take
+  `monk/register_1`): first cell Walter Crane, ferryman, spoke against the relic; second cell
   Father Aldric, "defacing the organ"; third cell Brother
   Edmund, for his own protection; "do not open the cells after dark". The chain of hints: the organ's notebook
   (it has a crank) → the register (Aldric took it, he's below) → Aldric's own journal in his cell (why).
