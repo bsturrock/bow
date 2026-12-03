@@ -62,7 +62,7 @@ const LINES := {
 		[0.0, "They have locked me below with the bones."],
 		[3.4, "I took the handle from the organ before vespers,"],
 		[6.6, "and the thing upon the altar sleeps."],
-		[9.4, "I hid it in the charnel, behind the skulls on the lowest shelf, where no brother would care to look."],
+		[9.4, "I hid it in the bone room down here, behind the skulls on the lowest shelf, where no brother would care to look."],
 		[15.6, "Brother Anselm screams at the bars for it. Let him scream."],
 		[20.2, "God forgive me. I helped them carry it up from the lake."],
 	] },
