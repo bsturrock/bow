@@ -26,6 +26,7 @@ const LEAP_R := 5.5             # m: a lake alien springs at him from within thi
 const LEAP_T := 0.5             # s in the air
 const LEAP_SPEED := 9.0         # m/s across the ground in a leap
 const LEAP_UP := 0.9            # m: the top of the arc
+const SPLAY := 1.15             # rad its legs stand out from its body (a water spider's)
 const EMERGE_T := 0.85          # s: out of the water in one bound onto the shore
 # crawlers (spec): slower, lower, bite from closer, same damage
 const CRAWL_SPEED := { "knight": 0.9, "walker": 0.9, "brute": 0.95, "hulk": 1.0, "jogger": 1.2, "runner": 1.4 }
@@ -49,7 +50,7 @@ const VARIANTS := {
 	# a maw of teeth, long angular limbs; "they aren't zombies they are lake aliens, should move quadrupedally,
 	# they are weak but fast and jump", "jump out of the water and into the land"): on all fours on the zombie's
 	# own skeleton (so arrows and ragdolls work as ever), their own body (_alien_look), leaping at him (LEAP_*)
-	"lurker": { "speed": [4.4, 5.2], "hp": 0.45, "dmg": 8.0, "scale": [1.0, 1.12], "lean": 0.0, "arms": null,
+	"lurker": { "speed": [4.4, 5.2], "hp": 0.45, "dmg": 8.0, "scale": [1.2, 1.32], "lean": 0.0, "arms": null,
 		"walks": [], "attacks": [], "quad": true },
 	"hulk": { "speed": [1.6, 2.0], "hp": 7.0, "dmg": 40.0, "scale": [1.62, 1.7], "lean": 0.3, "arms": -0.9,
 		"walks": ["walk_c"], "attacks": ["attack_b"] },
@@ -281,7 +282,7 @@ func light_eyes(c: Color) -> void:
 	for s: float in [-1.0, 1.0]:
 		var at := Vector3(s * h.x * 0.4, h.y * (0.25 if helm else 0.2), h.z * (1.27 if helm else 1.02))
 		if quad:   # over the maw, wide set
-			at = Vector3(s * h.x * 0.85, h.y * 0.7, h.z * 1.42)
+			at = Vector3(s * h.x * 0.55, h.y * 0.45, h.z * 1.0)   # (h is its hit box: _alien_look)
 		var e := MeshInstance3D.new()
 		e.mesh = dot
 		e.material_override = hot
@@ -663,14 +664,15 @@ func _quad(dt: float, along: float, sp: float) -> Vector3:
 	q[idx.torso] = _e(1.45 - hurt - bite * 0.2, s * 0.05 * moving, c * 0.06 * moving)
 	q[idx.head] = _e(-1.25 + bite * 0.35 + sin(t * 2.3 + seed_) * 0.08, sin(t * 1.1 + seed_) * 0.2, 0)
 	# diagonal pairs: front left with back right
-	q[idx.armUL] = _e(-1.6 + s * sw - air_k * 0.7 - bite * 0.3, 0, 0.55)
-	q[idx.armLL] = _e(-0.7 - maxf(0.0, -s) * 0.6 * moving, 0, 0)
-	q[idx.armUR] = _e(-1.6 - s * sw - air_k * 0.7 - bite * 0.3, 0, -0.55)
-	q[idx.armLR] = _e(-0.7 - maxf(0.0, s) * 0.6 * moving, 0, 0)
-	q[idx.legUL] = _e(-1.25 - s * sw + air_k * 0.6, 0, 0.5)
-	q[idx.legLL] = _e(1.1 + maxf(0.0, s) * 0.5 * moving, 0, 0)
-	q[idx.legUR] = _e(-1.25 + s * sw + air_k * 0.6, 0, -0.5)
-	q[idx.legLR] = _e(1.1 + maxf(0.0, -s) * 0.5 * moving, 0, 0)
+	# splayed out wide like a water spider's, the knees up over the body, the feet far out (SPLAY)
+	q[idx.armUL] = _e(-1.5 + s * sw - air_k * 0.7 - bite * 0.3, 0, SPLAY)
+	q[idx.armLL] = _e(-1.2 - maxf(0.0, -s) * 0.5 * moving, 0, -0.9)
+	q[idx.armUR] = _e(-1.5 - s * sw - air_k * 0.7 - bite * 0.3, 0, -SPLAY)
+	q[idx.armLR] = _e(-1.2 - maxf(0.0, s) * 0.5 * moving, 0, 0.9)
+	q[idx.legUL] = _e(-1.6 - s * sw + air_k * 0.6, 0, -SPLAY)
+	q[idx.legLL] = _e(1.2 + maxf(0.0, s) * 0.5 * moving, 0, 0.9)
+	q[idx.legUR] = _e(-1.6 + s * sw + air_k * 0.6, 0, SPLAY)
+	q[idx.legLR] = _e(1.2 + maxf(0.0, -s) * 0.5 * moving, 0, -0.9)
 	var h := _stand_height()
 	return Vector3(0, h + absf(s) * 0.03 * moving + hop, 0)
 
@@ -721,6 +723,11 @@ func _alien_look() -> void:
 		var p: String = parts[i]
 		if not _alien_cache.has(p):
 			_alien_cache[p] = _alien_part(p, half[i])
+		# its hit boxes as big as its body (the cursor and arrows find what they see)
+		if p == "torso":
+			half[i] = half[i] * Vector3(0.8, 0.8, 0.95)
+		elif p == "head":
+			half[i] = half[i] * Vector3(0.95, 0.8, 1.05)
 		m.mesh = _alien_cache[p]
 		m.material_override = Grey.mat("#ffffff", "", true)
 	# anything else on the look (hair, clothes) goes
@@ -729,33 +736,40 @@ func _alien_look() -> void:
 			(n as MeshInstance3D).mesh = null   # (not hidden: a body part may hang under it)
 
 
+## A water spider on four legs (user, 2026-12-03: "less body and more legs... sort of legged water spiders",
+## "4 legged"): a small hunched body under moss plates, a small head all maw, and four long thin legs, pink
+## below, banded moss above, a splayed pad at each foot.
 static func _alien_part(p: String, h: Vector3) -> ArrayMesh:
 	var sh := Shapes.new()
 	var st := Shapes.begin()
 	match p:
 		"torso":   # front (+z) is its belly once it's down on all fours; its back (-z) faces the sky
-			sh.ob(st, Vector3(0, h.y * 0.1, 0), h * 2.0 * Vector3(1.45, 1.15, 1.5), Vector3.ZERO, ALIEN_PINK)
-			sh.ob(st, Vector3(0, 0, h.z * 1.0), h * 2.0 * Vector3(1.1, 0.95, 0.6), Vector3.ZERO, ALIEN_DEEP)
-			for k in 4:   # plates down its back, and spikes off them
-				var y := h.y * (0.8 - k * 0.5)
-				sh.ob(st, Vector3(0, y, -h.z * 1.45), Vector3(h.x * 3.0 - k * 0.05, h.y * 0.6, h.z * 0.9), Vector3(0.35, 0, 0), ALIEN_MOSS)
-				for sx: float in [-1.0, 0.0, 1.0]:
-					sh.ob(st, Vector3(sx * h.x * 0.9, y, -h.z * 2.1), Vector3(0.06, 0.06, 0.2 + 0.08 * (1.0 - absf(sx))), Vector3(0.6, sx * 0.4, 0), ALIEN_MOSS)
-		"head":   # a wedge of a head, a maw at its front ringed with teeth
-			sh.ob(st, Vector3(0, h.y * 0.05, h.z * 0.1), h * 2.0 * Vector3(1.45, 1.1, 1.35), Vector3.ZERO, ALIEN_PINK)
-			sh.ob(st, Vector3(0, h.y * 0.95, -h.z * 0.1), h * 2.0 * Vector3(1.55, 0.4, 1.25), Vector3(-0.15, 0, 0), ALIEN_MOSS)
-			sh.ob(st, Vector3(0, -h.y * 0.25, h.z * 1.45), Vector3(h.x * 2.2, h.y * 1.3, 0.04), Vector3.ZERO, "#2a1018")
-			for k in 9:   # teeth round the maw, pointing in, longer below
-				var a := TAU * k / 9.0
-				var at := Vector3(cos(a) * h.x * 0.95, -h.y * 0.25 + sin(a) * h.y * 0.62, h.z * 1.5)
-				sh.ob(st, at, Vector3(0.035, 0.035, 0.14 + 0.06 * maxf(0.0, -sin(a))), Vector3(sin(a) * 0.6, -cos(a) * 0.6, 0), ALIEN_BONE)
+			sh.ob(st, Vector3(0, h.y * 0.1, -h.z * 0.1), h * 2.0 * Vector3(0.75, 0.75, 0.85), Vector3.ZERO, ALIEN_PINK)
+			sh.ob(st, Vector3(0, h.y * 0.1, h.z * 0.45), h * 2.0 * Vector3(0.55, 0.6, 0.4), Vector3.ZERO, ALIEN_DEEP)
+			for k in 3:   # plates down its back, a spike off each
+				var y := h.y * (0.55 - k * 0.45)
+				sh.ob(st, Vector3(0, y, -h.z * 0.95), Vector3(h.x * 1.7 - k * 0.04, h.y * 0.5, h.z * 0.6), Vector3(0.35, 0, 0), ALIEN_MOSS)
+				sh.ob(st, Vector3(0, y, -h.z * 1.45), Vector3(0.05, 0.05, 0.16), Vector3(0.6, 0, 0), ALIEN_MOSS)
+		"head":   # small, mostly maw, ringed with teeth
+			sh.ob(st, Vector3(0, 0, h.z * 0.1), h * 2.0 * Vector3(0.9, 0.75, 0.9), Vector3.ZERO, ALIEN_PINK)
+			sh.ob(st, Vector3(0, h.y * 0.6, -h.z * 0.05), h * 2.0 * Vector3(1.0, 0.3, 0.85), Vector3(-0.15, 0, 0), ALIEN_MOSS)
+			sh.ob(st, Vector3(0, -h.y * 0.1, h.z * 1.0), Vector3(h.x * 1.4, h.y * 0.95, 0.04), Vector3.ZERO, "#2a1018")
+			for k in 8:
+				var a := TAU * k / 8.0
+				var at := Vector3(cos(a) * h.x * 0.6, -h.y * 0.1 + sin(a) * h.y * 0.42, h.z * 1.05)
+				sh.ob(st, at, Vector3(0.028, 0.028, 0.11 + 0.05 * maxf(0.0, -sin(a))), Vector3(sin(a) * 0.6, -cos(a) * 0.6, 0), ALIEN_BONE)
 		_:
-			var lower := p.contains("L") and (p.ends_with("LL") or p.ends_with("LR")) and p.length() == 5
-			sh.ob(st, Vector3.ZERO, h * 2.0 * Vector3(0.85, 1.0, 0.85), Vector3.ZERO, ALIEN_PINK)
-			sh.ob(st, Vector3(0, h.y * 0.1, -h.z * 0.55), h * 2.0 * Vector3(0.95, 0.8, 0.45), Vector3.ZERO, ALIEN_MOSS)
-			if lower:   # claws off the end
+			var lower := p.ends_with("LL") or p.ends_with("LR")
+			var w := h * 2.0 * Vector3(0.38, 1.0, 0.38)
+			if lower:   # tapering to the foot, its pad splayed flat on the water
+				sh.ob(st, Vector3(0, h.y * 0.35, 0), Vector3(w.x, h.y * 0.7, w.z), Vector3.ZERO, ALIEN_PINK)
+				sh.ob(st, Vector3(0, -h.y * 0.4, 0), Vector3(w.x * 0.6, h.y * 0.9, w.z * 0.6), Vector3.ZERO, ALIEN_DEEP)
 				for k in 3:
-					sh.ob(st, Vector3((k - 1) * h.x * 0.6, -h.y * 1.05, h.z * 0.4), Vector3(0.03, 0.16, 0.03), Vector3(0.5, (k - 1) * 0.3, 0), ALIEN_DEEP)
+					sh.ob(st, Vector3((k - 1) * 0.05, -h.y * 0.95, 0.02), Vector3(0.025, 0.03, 0.13), Vector3(0, (k - 1) * 0.5, 0), ALIEN_DEEP)
+			else:   # banded: pink, a moss band, a knob of a joint
+				sh.ob(st, Vector3.ZERO, w, Vector3.ZERO, ALIEN_PINK)
+				sh.ob(st, Vector3(0, h.y * 0.2, 0), w * Vector3(1.25, 0.3, 1.25), Vector3.ZERO, ALIEN_MOSS)
+				sh.ob(st, Vector3(0, -h.y * 0.95, 0), Vector3(w.x * 1.35, w.x * 1.35, w.z * 1.35), Vector3.ZERO, ALIEN_DEEP)
 	var mesh := st.commit()
 	sh.free_root()
 	return mesh

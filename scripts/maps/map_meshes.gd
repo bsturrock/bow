@@ -24,6 +24,7 @@ var occ_tops := {}              # occluder id -> its tallest piece
 var roof_nodes := {}            # roof id -> { node, mat }
 var lake_mat: ShaderMaterial
 var lake_rects: Array = []      # the lake's water, [x0, z0, x1, z1] each (LakeGlow)
+var water_rects: Array = []     # all of it, lake, river and bog (floating, sinking, the lake aliens)
 
 var _buckets := {}              # key -> { st: SurfaceTool, mat, occ }
 var _role := ROLE_CONTENTS      # the piece being built's (ROLE_*), on every vertex _tri writes
@@ -65,6 +66,7 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 	if kind == "water":
 		var st := _bucket("water|" + String(p.group), Grey.water(String(p.group)))
 		_quad(st, p.rect, -0.08, Color.WHITE)
+		water_rects.append(p.rect)
 		if p.group == "lake":
 			lake_mat = Grey.water("lake")
 			lake_rects.append(p.rect)

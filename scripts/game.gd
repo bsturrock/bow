@@ -182,8 +182,8 @@ func _ready() -> void:
 			crafting = Crafting.new().setup(builder.quest, sfx)
 			add_child(crafting)
 	horde.setup(slice.grid, slice.world.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
-	if slice.map_meshes and not slice.map_meshes.lake_rects.is_empty():
-		horde.set_lake(slice.map_meshes.lake_rects)   # the lake aliens come out of the water
+	if slice.map_meshes and not slice.map_meshes.water_rects.is_empty():
+		horde.set_lake(slice.map_meshes.water_rects)   # the lake aliens come out of the water: lake, river, bog
 	Ragdoll.on_splash = func(at: Vector3, power: float) -> void:
 		_splash(at, power)
 	if gates:
@@ -271,6 +271,8 @@ func _ready() -> void:
 	i = args.find("--acid")
 	if i >= 0:
 		_acid_demo(args[i + 1] if i + 1 < args.size() else "res://compare/acid")
+	if args.has("--lake-probe"):
+		_lake_probe()
 	i = args.find("--lurker")
 	if i >= 0:
 		_lurker_demo(args[i + 1] if i + 1 < args.size() else "res://compare/lurker")
@@ -2816,6 +2818,40 @@ func _acid_demo(dir: String) -> void:
 		effects.roll = randf   # (once it's landed)
 		await _shot_at(out, "a2_melt_%d" % k, s5 + Vector3(0.8, 0.8, 0))
 	print("acid: corroding ", e.acid > 0.0, " melted ", not is_instance_valid(f) or not f.alive)
+	get_tree().quit()
+
+
+## Headless check of the lake round on the real map: wave 7 from the square, what spawns and where.
+func _lake_probe() -> void:
+	scripted = true
+	player.max_hp = 1e9
+	player.hp = 1e9
+	player.pos = Vector3(4, 0, 20)
+	print("lake spots ", horde.lake_spots.size(), " lake_round(7) ", Horde.lake_round(7), " count ", Horde.round_count(7))
+	await _secs(0.5)
+	_dbg_kill_all()
+	horde.to_spawn = 0
+	horde.start_wave(7)
+	horde.nav.update(player.pos.x, player.pos.z)
+	var reach := 0
+	for sp: Array in horde.lake_spots:
+		if horde.nav.dist_at((sp[1] as Vector3).x, (sp[1] as Vector3).z) < Nav.FAR:
+			reach += 1
+	for sp: Array in horde.lake_spots.slice(0, 6):
+		var l: Vector3 = sp[1]
+		var c := horde.nav.cell_of(l.x, l.z)
+		print("spot ", l, " cell ", c, " blocked ", horde.nav.blocked[c] if c >= 0 else -1, " dist ", horde.nav.dist[c] if c >= 0 else -1, " area ", slice.built.layout.area_at(l.x, l.z))
+	print("player cell ", horde.nav.cell_of(player.pos.x, player.pos.z), " d ", horde.nav.dist_at(player.pos.x, player.pos.z), " bounds ", horde.grid.bounds)
+	print("hold ", horde.hold, " reachable spots ", reach, " direct spawn ", horde.spawn("lurker", 50.0, player.pos))
+	for k in 12:
+		await _secs(1.0)
+		var near := INF
+		var kinds := {}
+		for z: Zombie in horde.zombies:
+			if z.alive:
+				near = minf(near, z.pos.distance_to(player.pos))
+				kinds[z.variant] = int(kinds.get(z.variant, 0)) + 1
+		print("t ", k + 1, " state ", horde.state, " round ", horde.round, " to_spawn ", horde.to_spawn, " alive ", kinds, " nearest %.1f" % near)
 	get_tree().quit()
 
 

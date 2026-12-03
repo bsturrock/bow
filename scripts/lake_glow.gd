@@ -58,7 +58,6 @@ var _hum: AudioStreamPlayer3D
 var frenzy := 0.0               # the lake round (Horde.lake_round): 0..1, eased toward frenzy_to; the lake
 var frenzy_to := 0.0            # aglow and humming loud all through it, surges one after another (user: "the
 var _clock := 0.0               # lake is glowing and humming like crazy")
-var _fhum: AudioStreamPlayer3D
 
 
 static func wet(p: Vector3, inset := 0.0) -> bool:
@@ -134,8 +133,6 @@ func surge() -> void:
 	if rects.is_empty() or t >= 0.0:
 		return
 	t = 0.0
-	if sfx:
-		_hum = sfx.play("lake_hum", centre)
 
 
 ## How bright the surge is now, 0..1 (Slice adds it to the water's own glow).
@@ -152,7 +149,7 @@ func update(dt: float) -> void:
 		return
 	_clock += dt
 	frenzy = move_toward(frenzy, frenzy_to, dt / 4.0)
-	_frenzy_hum()
+	_hum_frame()
 	if t < 0.0:
 		wait -= dt * (1.0 + 8.0 * frenzy)   # in the frenzy, one surge after another
 		if wait <= 0.0:
@@ -165,30 +162,45 @@ func update(dt: float) -> void:
 	var ring := clampf(t / RING_T, 0.0, 1.2)
 	var ring_a := sin(clampf(t / RING_T, 0.0, 1.0) * PI) * 0.9
 	_apply(lv, ring, ring_a)
-	if _hum and is_instance_valid(_hum) and _hum.playing:
-		_hum.volume_db = linear_to_db(maxf(0.001, lv)) + float(Sfx.CUES.lake_hum.db) - _hum_falloff()
 	if t >= SURGE_T:
 		t = -1.0
 		_apply(0.0, 0.0, 0.0)
-		if _hum and is_instance_valid(_hum) and _hum.stream == _hum_stream():
-			_hum.stop()
-		_hum = null
 		_next()
 
 
-## The frenzy's own hum, held under everything and heard much further off than a surge's.
-func _frenzy_hum() -> void:
+## The hum (user, 2026-12-03: "the hum is not a perfect loop"): one player of the lake's own, looping, never
+## restarted (Sfx's shared players get taken by the next sound, which cut it and started it over), its
+## volume following the surge, and in the frenzy held loud; always fading with his distance from the water.
+func _hum_frame() -> void:
 	if sfx == null:
 		return
-	if frenzy <= 0.01:
-		if _fhum and is_instance_valid(_fhum):
-			_fhum.stop()
-		_fhum = null
+	var surge_k := 0.0
+	if t >= 0.0:
+		var k := t / SURGE_T
+		surge_k = smoothstep(0.0, 0.25, k) * (1.0 - smoothstep(0.55, 1.0, k))
+	var loud := maxf(surge_k, frenzy * 1.6)
+	if loud <= 0.005:
+		if _hum and _hum.playing:
+			_hum.stop()
 		return
-	if _fhum == null or not is_instance_valid(_fhum) or not _fhum.playing:
-		_fhum = sfx.play("lake_hum", centre)
-	if _fhum:
-		_fhum.volume_db = linear_to_db(maxf(0.001, frenzy)) + float(Sfx.CUES.lake_hum.db) + 4.0 - _hum_falloff() * (1.0 - 0.75 * frenzy)
+	if _hum == null:
+		_hum = AudioStreamPlayer3D.new()
+		_hum.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+		_hum.panning_strength = 0.5
+		_hum.stream = _hum_stream()
+		_hum.pitch_scale = float(Sfx.CUES.lake_hum.get("pitch", 1.0))
+		add_child(_hum)
+		_hum.global_position = centre
+	if _hum.stream == null:
+		return
+	if _hum.stream is AudioStreamWAV and (_hum.stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_DISABLED:
+		(_hum.stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+		(_hum.stream as AudioStreamWAV).loop_end = (_hum.stream as AudioStreamWAV).data.size() / 2
+	if not _hum.playing:
+		_hum.play()
+	# loud by the water, quiet from across the village (user: "louder depending on how close to the lake you
+	# are - should be pretty quiet from spawn")
+	_hum.volume_db = linear_to_db(loud) + float(Sfx.CUES.lake_hum.db) - _hum_falloff()
 
 
 ## Heard near the water only: the falloff from the hunter Sfx gives everything, three times over.

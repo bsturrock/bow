@@ -123,7 +123,7 @@ const CUES := {
 	"odd_wake": { "files": ["odditron/wake_01"], "db": -1.0, "synth": "power", "jitter": 0.0 },
 	# the lake's surge (LakeGlow): a deep hum, near the water only, rising and falling with the light
 	"lurker_splash": { "files": ["lake/splash_01"], "db": -4.0, "synth": "vines_fall", "pitch": 0.6 },   # a lake alien out of the water (stand-in)
-	"lake_hum": { "files": ["lake/hum_01"], "db": -6.0, "synth": "hum", "jitter": 0.0, "pitch": 0.7 },
+	"lake_hum": { "files": ["lake/hum_01"], "db": -6.0, "synth": "drone", "jitter": 0.0, "pitch": 0.7 },
 	"odd_hum": { "files": ["odditron/hum_loop_01"], "db": -8.0, "synth": "hum", "jitter": 0.0 },
 	"odd_take": { "files": ["odditron/take_01"], "db": -2.0, "synth": "engulf" },
 	"odd_work": { "files": ["odditron/work_01"], "db": -3.0, "synth": "whirr" },

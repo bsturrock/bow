@@ -41,6 +41,7 @@ static func make(name: String) -> AudioStreamWAV:
 		"bell_high": return _wav(bell(349.0, 3.5))
 		"click": return _wav(_click())
 		"hum": return _wav(_hum(), true)
+		"drone": return _wav(_drone(), true)
 		"power": return _wav(_power())
 		"candle": return _wav(_whoomp(0.5, 900.0))
 		"answer": return _wav(_echo(_answer(), 0.38, 0.5, 5))
@@ -208,6 +209,21 @@ static func _wheeze() -> PackedFloat32Array:
 static func _hum() -> PackedFloat32Array:
 	var b := _buf(2.0)
 	var parts := [[55.0, 0.7], [110.0, 0.5], [110.5, 0.35], [165.0, 0.22], [220.0, 0.12], [330.5, 0.08], [440.0, 0.04]]
+	for i in b.size():
+		var t := float(i) / RATE
+		var s := 0.0
+		for p: Array in parts:
+			s += float(p[1]) * sin(TAU * float(p[0]) * t)
+		b[i] = s
+	return b
+
+
+## The lake's drone (user, 2026-12-03: "having it drone a bit would be better, its pretty tiring on the ears to
+## have pumping the whole time"): low and steady, a root, its fifth and octaves, no two partials close enough to
+## beat; every partial a whole number of cycles in the 4 s, so the loop has no seam.
+static func _drone() -> PackedFloat32Array:
+	var b := _buf(4.0)
+	var parts := [[55.0, 0.8], [82.5, 0.3], [110.0, 0.45], [165.0, 0.16], [220.0, 0.07], [330.0, 0.03]]
 	for i in b.size():
 		var t := float(i) / RATE
 		var s := 0.0

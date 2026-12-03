@@ -189,6 +189,10 @@ func spawn_at(variant: String, at: Vector3, base_hp: float, rising := true, face
 func spawn(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 	if variant == "lurker" and not lake_spots.is_empty():
 		return _spawn_from_lake(variant, base_hp, hunter)
+	return _spawn_on_land(variant, base_hp, hunter)
+
+
+func _spawn_on_land(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 	var cands: Array = []
 	for s in spawns:
 		var d := Vector2(s.x - hunter.x, s.y - hunter.z).length()
@@ -254,7 +258,7 @@ func _spawn_from_lake(variant: String, base_hp: float, hunter: Vector3) -> Zombi
 			continue
 		cands.append([Vector2(l.x - hunter.x, l.z - hunter.z).length(), s])
 	if cands.is_empty():
-		return null
+		return _spawn_on_land(variant, base_hp, hunter)   # no water he can be reached from: out of the ground instead
 	cands.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var s: Array = cands[randi() % mini(8, cands.size())][1]
 	var z := spawn_at(variant, s[1], base_hp, false, hunter)

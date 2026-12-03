@@ -121,7 +121,12 @@ func test_aim_dir_lifts_for_drop() -> String:
 
 func test_aim_dir_close_uses_facing() -> String:
 	var d := Player.aim_dir(Vector3(0, 1.2, 0), Vector3(1, 1.15, 1), PI / 2.0, 41.76, 11.0, 0.0)
-	return "" if d.distance_to(Vector3(1, -0.02, 0).normalized()) < 1e-4 else "dir %s" % d
+	if absf(d.z) > 1e-4 or d.x < 0.99:
+		return "not his facing: %s" % d
+	# something low at his feet (a lake alien): shot at, down, not over it
+	var low := Player.aim_dir(Vector3(0, 1.2, 0), Vector3(1.5, 0.35, 0), PI / 2.0, 41.76, 11.0, 0.0)
+	var at_dist := Vector3(0, 1.2, 0) + low * (1.5 / low.x)
+	return "" if absf(at_dist.y - 0.35) < 0.1 else "low target: passes at %.2f m up" % at_dist.y
 
 
 ## The bow: he turns to the mouse only when he means it (aiming, shooting); walking, he faces the way he goes.

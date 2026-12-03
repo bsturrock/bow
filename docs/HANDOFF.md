@@ -753,3 +753,14 @@ Earlier direction from the user (web roadmap):
   floats. First touch calls `Ragdoll.on_splash` (Game `_splash`: spray and `lurker_splash`). No blood pool on water.
 - An arrow coming down on the water goes into `Arrows.sinking`: slows, tips level, sinks, shrinks out (`SINK_T`),
   lost. Its hit sound is `hit_water` (synth stand-in, no file yet).
+
+## Lake round fixes (2026-12-03, after the first playtest)
+- Nothing spawned: every lake shore spot was behind unopened gates (Nav FAR). Now `LakeGlow.water` and the alien
+  spots cover all water (`MapMeshes.water_rects`: lake, river, bog); with no reachable water a lurker comes up
+  at a normal spawn point (`Horde._spawn_on_land`). `--lake-probe` logs wave 7 spawning headless.
+- The hum: LakeGlow owns a looping player (`_hum_frame`), never restarted (Sfx's pooled players got stolen,
+  which cut and restarted it); a steady `drone` synth (no beating partials, 4 s whole-cycle loop) instead of
+  the pulsing `hum`; full distance falloff, so it's quiet away from the water.
+- Close aim: `Player.lead` under 2.5 m keeps his facing but pitches to the target (low aliens were shot over).
+- Lake aliens are four-legged water spiders: small body and head, long thin splayed legs (`SPLAY`), skeleton
+  scale 1.2–1.32; hit boxes trimmed to the small body. Not yet seen rendered (the user's game was open).

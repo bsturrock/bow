@@ -319,7 +319,10 @@ static func lead(origin: Vector3, target: Vector3, facing_: float, speed: float,
 	var flat := Vector2(to.x, to.z).length()
 	var dir: Vector3
 	if flat < 2.5:
-		dir = Vector3(sin(facing_), -0.02, cos(facing_))
+		# close: his facing, but tipped down (or up) to what he's aiming at, so a low thing at his feet (a lake
+		# alien) is shot at, not over (user, 2026-12-03: "I can't really target the aliens up close")
+		var pitch := clampf(atan2(to.y, maxf(flat, 0.6)), -1.1, 0.6)
+		dir = Vector3(sin(facing_) * cos(pitch), sin(pitch) - 0.02, cos(facing_) * cos(pitch))
 	else:
 		var l := to.length()
 		var t := minf(l, range_) / speed
