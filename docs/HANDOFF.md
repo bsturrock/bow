@@ -567,6 +567,16 @@ guide, not a rule.
   - **ACID's odds are RIME's** (user, 2026-12-03): one roll a hit, melted under 25% (as frozen), corroding
     under 75% (as slowed), else nothing (`Effects.acid`). Off armour it can corrode but not melt.
   - CHAIN (a kill launches an arrow from the body) still parked: "something there but not sure yet".
+- **The lake surges** (`scripts/lake_glow.gd`, user 2026-12-03: "does the lake glow sometimes from the ufo"
+  -> yes): every 60-150 s by day, half that at night, and when the Odditron wakes, light comes up from the
+  lake's middle and rolls out as a ring to the shore (an additive overlay on the lake's water quads,
+  `MapMeshes.lake_rects`), a cold shore light, the water's own glow raised, a deep hum near the water only
+  (`lake_hum`, the hum synth at 0.7 pitch; take `lake/hum_01`). Debug: "Lake surge". Nothing's under there
+  yet.
+- **Pause menu** (`scripts/pause_menu.gd`, user 2026-12-03): Esc (after the workbench and the debug panel
+  have had it) pauses the tree: resume, master volume, the controls, restart, quit.
+- **Fixed:** the slung bow's glow (BowAura) stuck out through his chest: the slung mesh lies another way
+  (limbs along Y), so its aura is turned to it (`Game.SLUNG_FRAME`).
 - **Fixed:** zombies hidden by line of sight couldn't be hit (`Hitbox.ray_parts` skipped meshes not visible
   in the tree; now only a hidden part is skipped).
 - **Its name** (`scripts/bow_names.gd`): a new one each power, built from its powers' words, church words and

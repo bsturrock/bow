@@ -25,6 +25,7 @@ var player: Player
 var rig: HunterRig
 var arrows: Arrows
 var waves: GravWaves            # GRAVITON's
+var pause_menu: PauseMenu       # Esc
 var sfx: Sfx
 var music: Music                # quiet background tracks, crossfading round
 var weather: Weather            # rain, moving a step each wave (ambience for now)
@@ -190,6 +191,8 @@ func _ready() -> void:
 	arrows.on_beam_end = _beam_end
 	arrows.seek = _seek
 	arrows.next_target = _next_target
+	pause_menu = PauseMenu.new()
+	add_child(pause_menu)
 	waves = GravWaves.new()
 	waves.zombies = horde.zombies
 	waves.corpses = func() -> Array: return corpses.list
@@ -433,6 +436,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_ESCAPE:
 				if debug.visible:
 					_show_debug(false)
+				elif pause_menu:
+					pause_menu.show_menu()
+					get_viewport().set_input_as_handled()
 			KEY_1:
 				player.select(0)
 			KEY_2:
