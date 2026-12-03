@@ -22,6 +22,16 @@ var pooled := false
 var pins: Array = []            # { id, part, local, anchor, t, joint }
 var pin_ids := 0
 var on_pool: Callable           # func(x, z, r) when it settles: a blood pool under the torso
+## In the lake (user, 2026-12-03: "zombies that get shot and fall into the water bob and then float"): a part
+## over the water leaves the ground plane and the water holds it up, about FLOAT_DEPTH under its centre, a
+## plunge, a bob or two, then lolling on the swell, drifting, slowed by the water.
+const FLOAT_DEPTH := 0.05       # m: its centre this far under the surface at rest
+const BUOY := 2.2               # how hard the water pushes up per m under (in g)
+const WATER_DRAG := 2.5         # 1/s
+const WATER_SPIN := 1.6         # 1/s
+static var on_splash: Callable  # func(at: Vector3, power: float): the body hits the water (Game)
+var wet := false
+var _bob := randf() * TAU
 var _mat: PhysicsMaterial
 
 
@@ -36,7 +46,7 @@ func build(parts_in: Array, scale: float, vel: Vector3, world_mat: PhysicsMateri
 		var size := Vector3(def.size[0], def.size[1], def.size[2]) * scale
 		var b := RigidBody3D.new()
 		b.collision_layer = PhysicsWorld.LAYER_BODY
-		b.collision_mask = PhysicsWorld.LAYER_WORLD | PhysicsWorld.LAYER_BODY
+		b.collision_mask = PhysicsWorld.LAYER_WORLD | PhysicsWorld.LAYER_BODY | PhysicsWorld.LAYER_GROUND
 		b.mass = float(def.get("mass", 1.0)) * scale * scale
 		b.linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 		b.angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
@@ -233,6 +243,42 @@ func _physics_process(dt: float) -> void:
 			b.apply_impulse(dv * b.mass * dt * 6.0, w - b.global_position)
 	for b: RigidBody3D in bodies():
 		_cap(b)
+	if not LakeGlow.water.is_empty():
+		_float(dt)
+
+
+func _float(dt: float) -> void:
+	var g := GRAVITY
+	var any := false
+	for p: Dictionary in parts:
+		if p.destroyed or p.body == null or not is_instance_valid(p.body):
+			continue
+		var b: RigidBody3D = p.body
+		var at := b.global_position
+		var in_water := LakeGlow.wet(at, 0.15)
+		var mask := PhysicsWorld.LAYER_WORLD | PhysicsWorld.LAYER_BODY | (0 if in_water else PhysicsWorld.LAYER_GROUND)
+		if b.collision_mask != mask:
+			b.collision_mask = mask
+		if not in_water:
+			continue
+		any = true
+		var surf := LakeGlow.SURFACE + sin(age * 1.4 + _bob + at.x * 0.6) * 0.035
+		var under := surf - FLOAT_DEPTH - at.y
+		if under > -0.3:
+			var k := clampf(under / 0.25 + 1.0, 0.0, 3.0)   # 1 at rest depth: as much as gravity
+			var v := b.linear_velocity
+			b.apply_central_force(Vector3(0, b.mass * g * BUOY * k * 0.5, 0))
+			b.apply_central_force(-Vector3(v.x, v.y * 1.6, v.z) * b.mass * WATER_DRAG)
+			b.apply_torque(-b.angular_velocity * b.mass * WATER_SPIN * 0.05)
+			b.sleeping = false
+		if at.y < -1.2:   # (never through the bed)
+			b.linear_velocity.y = maxf(b.linear_velocity.y, 0.0)
+	if any and not wet:
+		wet = true
+		var m := main()
+		if not m.is_empty() and on_splash.is_valid():
+			on_splash.call(Vector3((m.body as Node3D).global_position.x, LakeGlow.SURFACE, (m.body as Node3D).global_position.z),
+				clampf(-(m.body as RigidBody3D).linear_velocity.y / 6.0, 0.3, 1.0))
 
 
 func _process(dt: float) -> void:
@@ -250,6 +296,8 @@ func _process(dt: float) -> void:
 		var mb: RigidBody3D = m.body
 		if mb.global_position.y < 0.9:
 			pooled = true
+			if LakeGlow.wet(mb.global_position):
+				return   # (no pool on the water)
 			var sz: Vector3 = m.half * 2.0
 			var r := minf(1.5, maxf(sz.x, maxf(sz.y, sz.z)) * 1.25) * randf_range(0.8, 1.3)
 			if on_pool.is_valid():

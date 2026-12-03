@@ -16,6 +16,7 @@ const CUES := {
 	"hit_flesh": { "files": ["arrow/impact_zombie/hit_zombie_01"], "db": 2.0 },
 	# hit_wood_01 cut at 0.4 s: it struck again 0.45 s in (heard as an echo). hit_wood_02 and _04 ring
 	# (a 775 Hz tone, a 2.1 kHz squeak on the hit: user, "sounds terrible"), so they're out
+	"hit_water": { "files": ["arrow/impact_water/water_01"], "db": -8.0, "synth": "hiss", "pitch": 1.8 },   # (synth stand-in)
 	"hit_wood": { "files": ["arrow/impact_wood/wood_01"], "db": -4.0 },
 	"hit_stone": { "files": ["arrow/impact_stone/hit_stone_01"], "db": -1.0 },
 	"hit_metal": { "files": ["arrow/impact_metal/hit_metal_01"], "db": -2.0 },

@@ -39,6 +39,11 @@ void fragment() {
 }
 """
 
+## The lake's water for anything that wants to know if a point's in it (Ragdoll floats, Arrows sink): set by
+## Slice with the map (empty: no lake).
+static var water: Array = []
+const SURFACE := -0.08          # the water's surface (MapMeshes draws it there)
+
 var rects: Array = []           # [x0, z0, x1, z1] the lake's water
 var centre := Vector3.ZERO
 var radius := 10.0
@@ -54,6 +59,13 @@ var frenzy := 0.0               # the lake round (Horde.lake_round): 0..1, eased
 var frenzy_to := 0.0            # aglow and humming loud all through it, surges one after another (user: "the
 var _clock := 0.0               # lake is glowing and humming like crazy")
 var _fhum: AudioStreamPlayer3D
+
+
+static func wet(p: Vector3, inset := 0.0) -> bool:
+	for r: Array in water:
+		if p.x > float(r[0]) + inset and p.x < float(r[2]) - inset and p.z > float(r[1]) + inset and p.z < float(r[3]) - inset:
+			return true
+	return false
 
 
 func setup(rects_: Array) -> LakeGlow:

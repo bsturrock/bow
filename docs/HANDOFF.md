@@ -745,3 +745,11 @@ Earlier direction from the user (web roadmap):
   pulsing, surges back to back, a louder far-carrying hum (`_frenzy_hum`), brighter light.
 - `--lurker [dir]` frames of them (sight off, so none are hidden).
 - `Player.refill()` (quiver and cells full) on every workbench rank (`_bench_upgrade`) and Odditron gift.
+
+## Water: floating bodies, sinking arrows (2026-12-03)
+- `LakeGlow.water` (static, the lake's rects, set by Slice) and `LakeGlow.wet(p)`; surface at `LakeGlow.SURFACE`.
+- The ground plane has its own layer (`PhysicsWorld.LAYER_GROUND`); a ragdoll part over the lake drops it from
+  its mask and `Ragdoll._float` holds it up (buoyancy by depth, water drag, a swell bob): it plunges, bobs,
+  floats. First touch calls `Ragdoll.on_splash` (Game `_splash`: spray and `lurker_splash`). No blood pool on water.
+- An arrow coming down on the water goes into `Arrows.sinking`: slows, tips level, sinks, shrinks out (`SINK_T`),
+  lost. Its hit sound is `hit_water` (synth stand-in, no file yet).

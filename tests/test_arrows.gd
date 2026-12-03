@@ -161,3 +161,29 @@ func test_no_pickup_high_up() -> String:
 	var n := a.stuck.size()
 	_done(a)
 	return "" if n == 1 and got == 0 else "stuck %d got %d" % [n, got]
+
+
+## Into the lake (2026-12-03): an arrow coming down on the water doesn't stick; it sinks out of sight and is gone.
+func test_sinks_in_the_lake() -> String:
+	var keep := LakeGlow.water
+	LakeGlow.water = [[-50.0, 2.0, 50.0, 60.0]]
+	var ar := _arrows()
+	ar.fire(Vector3(0, 1.2, 0), Vector3(0, -0.1, 1).normalized(), { "speed": 40.0, "power": 0.5, "range": 20.0 })
+	var surf := ""
+	var deepest := 0.0
+	for i in 240:
+		for e: Dictionary in ar.update(1.0 / 60.0, null):
+			if e.kind == "stick":
+				surf = e.surface
+		for s: Dictionary in ar.sinking:
+			deepest = minf(deepest, (s.node as Node3D).position.y)
+	LakeGlow.water = keep
+	var out := ""
+	if surf != "water":
+		out = "landed on %s" % surf
+	elif deepest > -0.3:
+		out = "didn't sink (%.2f)" % deepest
+	elif not ar.sinking.is_empty() or not ar.stuck.is_empty():
+		out = "still there"
+	_done(ar)
+	return out

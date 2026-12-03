@@ -203,7 +203,7 @@ static func fall(z: Zombie, part: String, dir := Vector3.ZERO) -> void:
 	var gt := node.global_transform
 	var b := RigidBody3D.new()
 	b.collision_layer = PhysicsWorld.LAYER_BODY
-	b.collision_mask = PhysicsWorld.LAYER_WORLD
+	b.collision_mask = PhysicsWorld.LAYER_WORLD | PhysicsWorld.LAYER_GROUND
 	b.mass = 0.6 if pc.kind == "scrap" else 1.4
 	var aabb := AABB()
 	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", false, false):

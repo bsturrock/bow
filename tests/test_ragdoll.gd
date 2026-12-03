@@ -225,3 +225,38 @@ func test_a_thrown_zombie_lands_and_gets_up() -> String:
 	z2.queue_free()
 	_free(wc)
 	return out
+
+
+## In the lake (2026-12-03): a body that falls on the water goes through where the ground would be, comes back
+## up and floats there, bobbing, under the surface but not sunk; one on land beside it lies on the ground.
+func test_floats_in_the_lake() -> String:
+	var keep := LakeGlow.water
+	LakeGlow.water = [[-5.0, -5.0, 5.0, 5.0]]
+	var wc := _world()
+	var c: Corpses = wc[1]
+	var z := _zombie(Vector3(0, 0, 0), c)
+	var rd := z.die(Vector3.ZERO, 0.0)
+	z.queue_free()
+	var low := INF
+	var ys: Array = []
+	for i in 360:
+		await _tree().physics_frame
+		var y := (rd.part("torso").body as Node3D).global_position.y
+		low = minf(low, y)
+		if i >= 240:
+			ys.append(y)
+	LakeGlow.water = keep
+	var lo: float = ys.min()
+	var hi: float = ys.max()
+	var out := ""
+	if low > -0.05:
+		out = "never went in (lowest %.2f)" % low
+	elif lo < -0.6 or hi > 0.25:
+		out = "not floating: %.2f..%.2f" % [lo, hi]
+	elif hi - lo < 0.01:
+		out = "dead still on the water (%.3f)" % (hi - lo)
+	elif not rd.wet:
+		out = "never wet"
+	_free(wc)
+	rd.queue_free()
+	return out

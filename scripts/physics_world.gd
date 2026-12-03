@@ -6,6 +6,7 @@ extends Node3D
 
 const LAYER_WORLD := 1
 const LAYER_BODY := 2
+const LAYER_GROUND := 4         # the ground plane alone: a body over the lake leaves it (Ragdoll, floating)
 const ROOF_T := 0.8             # roof slab thickness
 const EAVE := 0.4               # slabs reach this far past the room so they lie over the wall tops (no seam)
 const FRICTION := 0.6           # web physics.js contact material
@@ -24,6 +25,7 @@ func _init() -> void:
 ## colliders: meta.colliders; roofs: meta.roofs ({ key: { kind, h?, rects: [[x0, x1, z0, z1]...] } }).
 func build(colliders: Array, roofs: Dictionary = {}) -> PhysicsWorld:
 	ground = _static("ground")
+	ground.collision_layer = LAYER_GROUND
 	var plane := CollisionShape3D.new()
 	plane.shape = WorldBoundaryShape3D.new()
 	ground.add_child(plane)

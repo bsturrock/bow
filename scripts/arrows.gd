@@ -45,6 +45,10 @@ var flying: Array = []          # { node, trail, pos, vel, v0, power, dmg, range
 var stuck: Array = []           # { node, at, recoverable, live, riding? (in a body part), pin? { ragdoll, id } }
 var collecting: Array = []      # { node, t, from }
 var wobbles: Array = []         # { node, q, t }
+## Into the lake (user, 2026-12-03: "arrows sink"): an arrow that comes down on the water doesn't stick: it
+## goes under, slowing, tipping toward level, drifting down and out of sight, lost (SINK_T).
+var sinking: Array = []         # { node, v: Vector3, t }
+const SINK_T := 2.2
 var glints: MultiMeshInstance3D
 var glint_mat: ShaderMaterial
 var glint_t := 0.0
@@ -485,6 +489,13 @@ func update(dt: float, grid: WorldGrid) -> Array:
 				_kill(i, true)
 			else:
 				_orient(a)
+		elif best.kind == "ground" and LakeGlow.wet(best.point) and not a.explosive:
+			# into the water: under it goes
+			var node: Node3D = a.node
+			node.position = best.point
+			sinking.append({ "node": node, "v": v * 0.12, "t": 0.0 })
+			events.append({ "kind": "stick", "surface": "water", "point": best.point, "on": "water", "node": node })
+			_kill(i, false)
 		else:
 			var ground: bool = best.kind == "ground"
 			var depth: float = 0.22 + 0.25 * a.power if ground else 0.16 + 0.22 * a.power
@@ -498,6 +509,25 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			if on_land.is_valid():
 				on_land.call(rec, a, surf)
 
+	for i in range(sinking.size() - 1, -1, -1):
+		var s: Dictionary = sinking[i]
+		var node := s.node as Node3D
+		s.t = float(s.t) + dt
+		if not is_instance_valid(node) or float(s.t) > SINK_T:
+			if is_instance_valid(node):
+				node.queue_free()
+			sinking.remove_at(i)
+			continue
+		var sv: Vector3 = s.v
+		sv = sv * exp(-dt * 2.5) + Vector3(0, -0.35, 0) * dt * 2.5   # slowing to a steady sink
+		s.v = sv
+		node.position += sv * dt
+		# tipping toward level as it goes
+		var fwd := node.quaternion * Vector3.BACK
+		var flat := Vector3(fwd.x, fwd.y * 0.2, fwd.z)
+		if flat.length() > 0.01:
+			node.quaternion = node.quaternion.slerp(Quaternion(Vector3.BACK, flat.normalized()), 1.0 - exp(-dt * 1.5))
+		node.scale = Vector3.ONE * clampf((SINK_T - float(s.t)) / 0.6, 0.0, 1.0)
 	for i in range(wobbles.size() - 1, -1, -1):
 		var w: Dictionary = wobbles[i]
 		if not is_instance_valid(w.node):

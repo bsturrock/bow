@@ -184,6 +184,8 @@ func _ready() -> void:
 	horde.setup(slice.grid, slice.world.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
 	if slice.map_meshes and not slice.map_meshes.lake_rects.is_empty():
 		horde.set_lake(slice.map_meshes.lake_rects)   # the lake aliens come out of the water
+	Ragdoll.on_splash = func(at: Vector3, power: float) -> void:
+		_splash(at, power)
 	if gates:
 		gates.nav = horde.nav
 		slice.occlusion.rebuild_sight()  # shut doors stop the eye
@@ -1430,6 +1432,17 @@ func _aim_arrow(d: Vector3, middle: bool, origin: Vector3, shot: Dictionary) -> 
 	return Player.scatter(d, float(shot.spread))
 
 
+## Spray off the water at `at`, `power` 0..1 (a body falling in, a lake alien out); `glow`: lit cyan bits in it.
+func _splash(at: Vector3, power: float, glow := false) -> void:
+	if fx == null:
+		return
+	for k in int(8 + 18 * power):
+		var v := Vector3(randf_range(-1.4, 1.4), randf_range(1.5, 4.5) * (0.5 + 0.5 * power), randf_range(-1.4, 1.4))
+		fx.spawn(at + Vector3(randf_range(-0.4, 0.4), 0.05, randf_range(-0.4, 0.4)), v, randf_range(0.04, 0.09),
+			randf_range(0.5, 0.9), Color("#8ffff0") if glow and k % 3 == 0 else Color("#cfe8ec"), 9.0, 0.5)
+	sfx.play("lurker_splash", at, -6.0 * (1.0 - power))
+
+
 func _update_zombies(dt: float) -> void:
 	horde.update(dt, { "player": player, "grid": slice.grid, "hurt_player": hurt_player })
 	if slice.lake:
@@ -1441,13 +1454,8 @@ func _update_zombies(dt: float) -> void:
 			daylight.wave_started(e.round)
 			if round_sting.stream:
 				round_sting.play()
-		elif e.kind == "splash" and fx:
-			# a lake alien bursting out of the water
-			for k in 26:
-				var v := Vector3(randf_range(-1.6, 1.6), randf_range(2.0, 4.5), randf_range(-1.6, 1.6))
-				fx.spawn(e.at + Vector3(randf_range(-0.4, 0.4), 0.05, randf_range(-0.4, 0.4)), v, randf_range(0.04, 0.09),
-					randf_range(0.5, 0.9), Color("#cfe8ec") if k % 3 else Color("#8ffff0"), 9.0, 0.5)
-			sfx.play("lurker_splash", e.at)
+		elif e.kind == "splash":
+			_splash(e.at, 1.0, true)   # a lake alien bursting out of the water
 		elif e.kind == "wave_end":
 			hud.popup("WAVE CLEARED", false, Hud.GOLD)
 			daylight.wave_ended(e.round)
