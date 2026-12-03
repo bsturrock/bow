@@ -84,8 +84,9 @@ func _measure() -> void:
 	if p == null:
 		return
 	for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", false, false):
-		if mi.mesh:
-			belly = minf(belly, (mi.transform * mi.mesh.get_aabb()).position.y)
+		if mi.mesh and mi.get_parent() == p:
+			# in the aura's own frame: the slung bow's mesh lies another way (Game._bow_look turns the aura to it)
+			belly = minf(belly, (transform.affine_inverse() * mi.transform * mi.mesh.get_aabb()).position.y)
 	belly = clampf(belly, -0.08, 0.0)
 
 
@@ -191,7 +192,8 @@ func _build_shell() -> void:
 			g.material_override = m
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var grow := 1.04 if k == 0 else 1.16
-			g.transform = mi.transform * Transform3D(Basis().scaled(Vector3(grow, grow, 1.02)), Vector3.ZERO)
+			# the copy sits on the mesh as it is in the parent, whichever way the aura itself is turned
+			g.transform = transform.affine_inverse() * mi.transform * Transform3D(Basis().scaled(Vector3(grow, grow, 1.02)), Vector3.ZERO)
 			add_child(g)
 			_shell.append([m, 0.55 if k == 0 else 0.22])
 

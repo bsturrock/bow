@@ -1022,6 +1022,12 @@ func _bench_panel() -> Dictionary:
 
 
 ## The bow's looks from its powers (BowAura: on it in his hands and slung on his back) and its name on the HUD.
+## The slung bow's mesh lies with its limbs along Y and its belly to -Z (the held bow's: limbs along Z, belly
+## to +Y), 0.63 m a limb to the held one's 0.67: the aura on it is turned and shrunk to match (user: "the bow
+## on the back is wrong": its veins and rings stuck out through his chest).
+const SLUNG_FRAME := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -0.93), Vector3(0, 0.93, 0)), Vector3.ZERO)
+
+
 func _bow_look() -> void:
 	var title := String(player.bow.get("title", ""))
 	for n: Node3D in [rig.bow, rig.slung]:
@@ -1030,6 +1036,8 @@ func _bow_look() -> void:
 		var aura := n.get_node_or_null("BowAura") as BowAura
 		if aura == null:
 			aura = BowAura.new().setup(fx)
+			if n == rig.slung:
+				aura.transform = SLUNG_FRAME
 			n.add_child(aura)
 		aura.set_perks(player.bow.get("perks", []), hash(title))
 	hud.bow_title = title
