@@ -22,6 +22,11 @@ const DODGE := 0.5              # the blow still lands this far past reach
 # the limp are lopsided: widening them makes the planted foot skate)
 const WALKS := { "walk_a": [2.4, 1.0], "walk_b": [2.4, 1.0], "walk_c": [2.0, 1.35] }
 const LIFT := 0.02              # soles rest this far above the ground
+const LEAP_R := 5.5             # m: a lake alien springs at him from within this
+const LEAP_T := 0.5             # s in the air
+const LEAP_SPEED := 9.0         # m/s across the ground in a leap
+const LEAP_UP := 0.9            # m: the top of the arc
+const EMERGE_T := 0.85          # s: out of the water in one bound onto the shore
 # crawlers (spec): slower, lower, bite from closer, same damage
 const CRAWL_SPEED := { "knight": 0.9, "walker": 0.9, "brute": 0.95, "hulk": 1.0, "jogger": 1.2, "runner": 1.4 }
 const BITE := 1.1
@@ -40,6 +45,12 @@ const VARIANTS := {
 	# a knight (user, 2026-12-02): a big one in full plate (Armor), slow and heavy-handed
 	"knight": { "speed": [1.0, 1.3], "hp": 3.0, "dmg": 30.0, "scale": [1.28, 1.34], "lean": 0.18, "arms": -1.2,
 		"walks": ["walk_c"], "attacks": ["attack_b"] },
+	# the lake round's lake aliens (user, 2026-12-03, a concept sheet: low-poly, pink and moss, a carapace of plates,
+	# a maw of teeth, long angular limbs; "they aren't zombies they are lake aliens, should move quadrupedally,
+	# they are weak but fast and jump", "jump out of the water and into the land"): on all fours on the zombie's
+	# own skeleton (so arrows and ragdolls work as ever), their own body (_alien_look), leaping at him (LEAP_*)
+	"lurker": { "speed": [4.4, 5.2], "hp": 0.45, "dmg": 8.0, "scale": [1.0, 1.12], "lean": 0.0, "arms": null,
+		"walks": [], "attacks": [], "quad": true },
 	"hulk": { "speed": [1.6, 2.0], "hp": 7.0, "dmg": 40.0, "scale": [1.62, 1.7], "lean": 0.3, "arms": -0.9,
 		"walks": ["walk_c"], "attacks": ["attack_b"] },
 }
@@ -116,6 +127,14 @@ var corpse: Ragdoll             # its body once it's down
 var defs_by := {}               # part name -> rig def (size, mass, cone, twist, flags)
 var off := {}                   # part name -> true once it has come off (severed or destroyed)
 var crawler := false
+var quad := false               # on all fours (the lake aliens)
+var leap_t := -1.0              # s into a leap, -1 not leaping
+var leap_cd := 1.0              # s before it can leap again
+var leap_dir := Vector2.ZERO
+var hop := 0.0                  # m off the ground (a leap, the bound out of the water)
+var quad_phase := 0.0
+var emerge := {}                # { from, to } the bound out of the water, t its s
+var emerge_t := -1.0
 var crawl_k := 0.0              # 0 standing .. 1 down on the ground
 var crawl_phase := 0.0
 var _stand_q: Array[Quaternion] = []
@@ -218,6 +237,13 @@ func setup(look_: Node3D, defs: Array, clips_: ZombieClips, variant_: String, ba
 	else:
 		for i in parts.size():
 			q_idle[i] = Quaternion.IDENTITY
+	quad = bool(V.get("quad", false))
+	if quad:
+		atk_len = 0.45
+		atk_hit = 0.2
+		atk_rate = 1.0
+		leap_cd = randf_range(0.5, 1.5)
+		_alien_look()
 	pos = at
 	if face_to != at:
 		facing = atan2(face_to.x - at.x, face_to.z - at.z)
@@ -227,6 +253,47 @@ func setup(look_: Node3D, defs: Array, clips_: ZombieClips, variant_: String, ba
 	_animate(0.0)
 	_sync()
 	return self
+
+
+## Eyes alight (the lake round, Horde): two hot points of `c` on the face, through a helm's slit if it wears
+## one, and a soft halo round each.
+func light_eyes(c: Color) -> void:
+	var head := mesh_of("head")
+	if head == null:
+		return
+	var h: Vector3 = half[idx.head]
+	var helm := armor.has("head") if "armor" in self else false
+	var hot := StandardMaterial3D.new()
+	hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hot.albedo_color = Color(c.r * 3.0, c.g * 3.0, c.b * 3.0)
+	hot.disable_fog = true
+	var halo := StandardMaterial3D.new()
+	halo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	halo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	halo.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	halo.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	halo.disable_fog = true
+	halo.albedo_color = Color(c.r, c.g, c.b, 0.45)
+	var dot := BoxMesh.new()
+	dot.size = Vector3(0.04, 0.028, 0.012)
+	var glow := QuadMesh.new()
+	glow.size = Vector2(0.16, 0.16)
+	for s: float in [-1.0, 1.0]:
+		var at := Vector3(s * h.x * 0.4, h.y * (0.25 if helm else 0.2), h.z * (1.27 if helm else 1.02))
+		if quad:   # over the maw, wide set
+			at = Vector3(s * h.x * 0.85, h.y * 0.7, h.z * 1.42)
+		var e := MeshInstance3D.new()
+		e.mesh = dot
+		e.material_override = hot
+		e.position = at
+		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		head.add_child(e)
+		var g := MeshInstance3D.new()
+		g.mesh = glow
+		g.material_override = halo
+		g.position = at + Vector3(0, 0, 0.02)
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		head.add_child(g)
 
 
 ## Dead: its body is a ragdoll now and this node can go.
@@ -241,6 +308,9 @@ func update(dt: float, ctx: Dictionary) -> void:
 	t += dt
 	var grid: WorldGrid = ctx.grid
 	if not alive:
+		return
+	if emerge_t >= 0.0:
+		_update_emerge(dt)
 		return
 	if rise > 0.0:
 		_update_rise(dt)
@@ -307,7 +377,26 @@ func update(dt: float, ctx: Dictionary) -> void:
 	stagger = maxf(0.0, stagger - dt)
 	var cold := Effects.CHILL_SLOW if chill > 0.0 else 1.0   # Rime: chilled zombies wade
 	var sp := speed * cold * (0.1 if stagger > 0.0 or (crawler and crawl_k < 1.0) else 1.0) * (0.0 if dist < reach * 0.85 else 1.0)
-	_move_toward(dx, dz, sp, 6.0, dt, grid)
+	var accel := 6.0
+	if quad:
+		leap_cd -= dt
+		if leap_t < 0.0 and leap_cd <= 0.0 and pl.alive and dist > 1.8 and dist < LEAP_R and stagger <= 0.0 \
+				and not grid.wall_between(pos.x, pos.z, pl.pos.x, pl.pos.z):
+			leap_t = 0.0
+			leap_dir = Vector2(tx, tz)
+		if leap_t >= 0.0:
+			leap_t += dt
+			hop = sin(clampf(leap_t / LEAP_T, 0.0, 1.0) * PI) * LEAP_UP
+			if leap_t >= LEAP_T:
+				leap_t = -1.0
+				hop = 0.0
+				leap_cd = randf_range(1.8, 3.2)
+			else:
+				dx = leap_dir.x
+				dz = leap_dir.y
+				sp = LEAP_SPEED
+				accel = 30.0
+	_move_toward(dx, dz, sp, accel, dt, grid)
 	var f := steer_dir if dist > 4.0 else Vector2(tx, tz)
 	facing = lerp_angle(facing, atan2(f.x, f.y), 1.0 - exp(-dt * 6.0))
 
@@ -522,6 +611,9 @@ func _sync() -> void:
 func _animate(dt: float) -> void:
 	var along := step.x * sin(facing) + step.y * cos(facing)
 	var sp := step.length() / dt if dt > 0.0 else 0.0
+	if quad:
+		_apply(_quad(dt, along, sp))
+		return
 	var hip: Vector3
 	if walk != "":
 		hip = _walk_clip(dt, along, sp)
@@ -554,6 +646,119 @@ func _animate(dt: float) -> void:
 			hc = hip.lerp(hc, k)
 		hip = hc
 	_apply(hip)
+
+
+## The lake alien on all fours: body level and low, the back legs (its legs) and the front (its arms) planted
+## under it like a spider's, trotting in diagonal pairs, the head thrust out on its neck; the bite snaps the
+## maw forward; in a leap the limbs stretch out fore and aft.
+func _quad(dt: float, along: float, sp: float) -> Vector3:
+	quad_phase += along * TAU / (1.1 * body_scale)
+	var s := sin(quad_phase)
+	var c := cos(quad_phase)
+	var moving := clampf(sp / 1.5, 0.0, 1.0)
+	var air_k := sin(clampf(leap_t / LEAP_T, 0.0, 1.0) * PI) if leap_t >= 0.0 else 0.0
+	var bite := sin(clampf(atk / atk_len, 0.0, 1.0) * PI) if atk >= 0.0 else 0.0
+	var hurt := stagger * 0.6
+	var sw := 0.42 * moving * (1.0 - air_k)
+	q[idx.torso] = _e(1.45 - hurt - bite * 0.2, s * 0.05 * moving, c * 0.06 * moving)
+	q[idx.head] = _e(-1.25 + bite * 0.35 + sin(t * 2.3 + seed_) * 0.08, sin(t * 1.1 + seed_) * 0.2, 0)
+	# diagonal pairs: front left with back right
+	q[idx.armUL] = _e(-1.6 + s * sw - air_k * 0.7 - bite * 0.3, 0, 0.55)
+	q[idx.armLL] = _e(-0.7 - maxf(0.0, -s) * 0.6 * moving, 0, 0)
+	q[idx.armUR] = _e(-1.6 - s * sw - air_k * 0.7 - bite * 0.3, 0, -0.55)
+	q[idx.armLR] = _e(-0.7 - maxf(0.0, s) * 0.6 * moving, 0, 0)
+	q[idx.legUL] = _e(-1.25 - s * sw + air_k * 0.6, 0, 0.5)
+	q[idx.legLL] = _e(1.1 + maxf(0.0, s) * 0.5 * moving, 0, 0)
+	q[idx.legUR] = _e(-1.25 + s * sw + air_k * 0.6, 0, -0.5)
+	q[idx.legLR] = _e(1.1 + maxf(0.0, -s) * 0.5 * moving, 0, 0)
+	var h := _stand_height()
+	return Vector3(0, h + absf(s) * 0.03 * moving + hop, 0)
+
+
+## Out of the lake: under the water at `from`, one bound onto the shore at `to` (Horde).
+func emerge_from(from: Vector3, to: Vector3) -> void:
+	emerge = { "from": from, "to": to }
+	emerge_t = 0.0
+	pos = from
+	facing = atan2(to.x - from.x, to.z - from.z)
+	_sync()
+
+
+func _update_emerge(dt: float) -> void:
+	emerge_t += dt
+	var k := clampf(emerge_t / EMERGE_T, 0.0, 1.0)
+	var a: Vector3 = emerge.from
+	var b: Vector3 = emerge.to
+	var e := k * k * (3.0 - 2.0 * k)
+	pos = Vector3(lerpf(a.x, b.x, e), 0.0, lerpf(a.z, b.z, e))
+	hop = a.y * (1.0 - k) + sin(k * PI) * 1.5
+	leap_t = k * LEAP_T * 0.9   # stretched out, as in a leap
+	step = Vector2.ZERO
+	_apply(_quad(dt, 0.0, 0.0))
+	if k >= 1.0:
+		emerge_t = -1.0
+		leap_t = -1.0
+		hop = 0.0
+		pos = b
+	_sync()
+
+
+const ALIEN_PINK := "#c4687e"
+const ALIEN_DEEP := "#6a2f4e"
+const ALIEN_MOSS := "#9c9a4c"
+const ALIEN_BONE := "#e2d6bc"
+static var _alien_cache := {}   # part -> ArrayMesh
+
+
+## Its own body over the zombie's parts, each the size of the part it replaces (so the hits are where it
+## looks): a hunched pink body under moss-green plates and spikes along its back, a maw of teeth, long
+## angular limbs pink below and moss above, claws.
+func _alien_look() -> void:
+	for i in parts.size():
+		var m := meshes[i]
+		if m == null:
+			continue
+		var p: String = parts[i]
+		if not _alien_cache.has(p):
+			_alien_cache[p] = _alien_part(p, half[i])
+		m.mesh = _alien_cache[p]
+		m.material_override = Grey.mat("#ffffff", "", true)
+	# anything else on the look (hair, clothes) goes
+	for n in look.find_children("*", "MeshInstance3D", true, false):
+		if not meshes.has(n):
+			(n as MeshInstance3D).mesh = null   # (not hidden: a body part may hang under it)
+
+
+static func _alien_part(p: String, h: Vector3) -> ArrayMesh:
+	var sh := Shapes.new()
+	var st := Shapes.begin()
+	match p:
+		"torso":   # front (+z) is its belly once it's down on all fours; its back (-z) faces the sky
+			sh.ob(st, Vector3(0, h.y * 0.1, 0), h * 2.0 * Vector3(1.45, 1.15, 1.5), Vector3.ZERO, ALIEN_PINK)
+			sh.ob(st, Vector3(0, 0, h.z * 1.0), h * 2.0 * Vector3(1.1, 0.95, 0.6), Vector3.ZERO, ALIEN_DEEP)
+			for k in 4:   # plates down its back, and spikes off them
+				var y := h.y * (0.8 - k * 0.5)
+				sh.ob(st, Vector3(0, y, -h.z * 1.45), Vector3(h.x * 3.0 - k * 0.05, h.y * 0.6, h.z * 0.9), Vector3(0.35, 0, 0), ALIEN_MOSS)
+				for sx: float in [-1.0, 0.0, 1.0]:
+					sh.ob(st, Vector3(sx * h.x * 0.9, y, -h.z * 2.1), Vector3(0.06, 0.06, 0.2 + 0.08 * (1.0 - absf(sx))), Vector3(0.6, sx * 0.4, 0), ALIEN_MOSS)
+		"head":   # a wedge of a head, a maw at its front ringed with teeth
+			sh.ob(st, Vector3(0, h.y * 0.05, h.z * 0.1), h * 2.0 * Vector3(1.45, 1.1, 1.35), Vector3.ZERO, ALIEN_PINK)
+			sh.ob(st, Vector3(0, h.y * 0.95, -h.z * 0.1), h * 2.0 * Vector3(1.55, 0.4, 1.25), Vector3(-0.15, 0, 0), ALIEN_MOSS)
+			sh.ob(st, Vector3(0, -h.y * 0.25, h.z * 1.45), Vector3(h.x * 2.2, h.y * 1.3, 0.04), Vector3.ZERO, "#2a1018")
+			for k in 9:   # teeth round the maw, pointing in, longer below
+				var a := TAU * k / 9.0
+				var at := Vector3(cos(a) * h.x * 0.95, -h.y * 0.25 + sin(a) * h.y * 0.62, h.z * 1.5)
+				sh.ob(st, at, Vector3(0.035, 0.035, 0.14 + 0.06 * maxf(0.0, -sin(a))), Vector3(sin(a) * 0.6, -cos(a) * 0.6, 0), ALIEN_BONE)
+		_:
+			var lower := p.contains("L") and (p.ends_with("LL") or p.ends_with("LR")) and p.length() == 5
+			sh.ob(st, Vector3.ZERO, h * 2.0 * Vector3(0.85, 1.0, 0.85), Vector3.ZERO, ALIEN_PINK)
+			sh.ob(st, Vector3(0, h.y * 0.1, -h.z * 0.55), h * 2.0 * Vector3(0.95, 0.8, 0.45), Vector3.ZERO, ALIEN_MOSS)
+			if lower:   # claws off the end
+				for k in 3:
+					sh.ob(st, Vector3((k - 1) * h.x * 0.6, -h.y * 1.05, h.z * 0.4), Vector3(0.03, 0.16, 0.03), Vector3(0.5, (k - 1) * 0.3, 0), ALIEN_DEEP)
+	var mesh := st.commit()
+	sh.free_root()
+	return mesh
 
 
 ## Belly down, head up, hauling itself along hand over hand, the legs (or what's left) dragging; the

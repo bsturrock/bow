@@ -182,6 +182,8 @@ func _ready() -> void:
 			crafting = Crafting.new().setup(builder.quest, sfx)
 			add_child(crafting)
 	horde.setup(slice.grid, slice.world.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
+	if slice.map_meshes and not slice.map_meshes.lake_rects.is_empty():
+		horde.set_lake(slice.map_meshes.lake_rects)   # the lake aliens come out of the water
 	if gates:
 		gates.nav = horde.nav
 		slice.occlusion.rebuild_sight()  # shut doors stop the eye
@@ -267,6 +269,9 @@ func _ready() -> void:
 	i = args.find("--acid")
 	if i >= 0:
 		_acid_demo(args[i + 1] if i + 1 < args.size() else "res://compare/acid")
+	i = args.find("--lurker")
+	if i >= 0:
+		_lurker_demo(args[i + 1] if i + 1 < args.size() else "res://compare/lurker")
 	i = args.find("--perks")
 	if i >= 0:
 		_perks_demo(args[i + 1] if i + 1 < args.size() else "res://compare/perks")
@@ -724,7 +729,7 @@ func _process(delta: float) -> void:
 		hud.roll = odditron.showing()
 	if not hud.roll.is_empty() and hud.roll.settled:
 		hud.roll.name = String(player.bow.get("title", ""))
-	var through := 1.0 - float(horde.left()) / maxf(1.0, float(Horde.wave_count(horde.round)))
+	var through := 1.0 - float(horde.left()) / maxf(1.0, float(Horde.round_count(horde.round)))
 	hud.dial = Daylight.wheel(horde.round, horde.state == "active", through)
 	hud.sky_t = daylight.t
 	hud.phase = daylight.phase()
@@ -944,6 +949,7 @@ func _odditron_frame(dt: float) -> void:
 				# its name's over the altar already (Hud.roll): no popup on top of it. A new name for the bow, and
 				# its new looks, on it in the machine now and in his hands when it's back
 				Bow.grant_perk(player.bow, String(e.id))
+				player.refill()   # (user, 2026-12-03: "each workbench upgrade + odditron should refill max ammo")
 				_rename_bow()
 				_bow_look()
 				lk.dress_copy(player.bow.perks, hash(String(player.bow.title)), fx)
@@ -1145,13 +1151,12 @@ func _bench_upgrade(key: String) -> void:
 	if player.weapon != "bow":
 		return   # only the bow upgrades so far (the panel says so)
 	var desc := Bow.rank_desc(player.bow, key)
-	var before := int(player.bow.quiver)
 	var r := Workbench.upgrade(player.bow, key, combat.points)
 	if r.error != "":
 		hud.popup(String(r.error), false, Color("#c96a4a"))
 		return
 	combat.points -= int(r.spent)
-	player.ammo += maxi(0, int(player.bow.quiver) - before)
+	player.refill()
 	hud.popup("%s %d · %s" % [String(Bow.STATS[key].name).to_upper(), Bow.rank_of(player.bow, key), desc.to_upper()], false, Hud.GOLD)
 	_upgrade_strikes()
 
@@ -1427,6 +1432,8 @@ func _aim_arrow(d: Vector3, middle: bool, origin: Vector3, shot: Dictionary) -> 
 
 func _update_zombies(dt: float) -> void:
 	horde.update(dt, { "player": player, "grid": slice.grid, "hurt_player": hurt_player })
+	if slice.lake:
+		slice.lake.frenzy_to = 1.0 if horde.state == "active" and Horde.lake_round(horde.round) else 0.0
 	for e: Dictionary in horde.events:
 		if e.kind == "wave_start":
 			hud.popup("WAVE %d" % e.round)
@@ -1434,6 +1441,13 @@ func _update_zombies(dt: float) -> void:
 			daylight.wave_started(e.round)
 			if round_sting.stream:
 				round_sting.play()
+		elif e.kind == "splash" and fx:
+			# a lake alien bursting out of the water
+			for k in 26:
+				var v := Vector3(randf_range(-1.6, 1.6), randf_range(2.0, 4.5), randf_range(-1.6, 1.6))
+				fx.spawn(e.at + Vector3(randf_range(-0.4, 0.4), 0.05, randf_range(-0.4, 0.4)), v, randf_range(0.04, 0.09),
+					randf_range(0.5, 0.9), Color("#cfe8ec") if k % 3 else Color("#8ffff0"), 9.0, 0.5)
+			sfx.play("lurker_splash", e.at)
 		elif e.kind == "wave_end":
 			hud.popup("WAVE CLEARED", false, Hud.GOLD)
 			daylight.wave_ended(e.round)
@@ -2794,6 +2808,56 @@ func _acid_demo(dir: String) -> void:
 		effects.roll = randf   # (once it's landed)
 		await _shot_at(out, "a2_melt_%d" % k, s5 + Vector3(0.8, 0.8, 0))
 	print("acid: corroding ", e.acid > 0.0, " melted ", not is_instance_valid(f) or not f.alive)
+	get_tree().quit()
+
+
+## The lake aliens (frames for a look at them): one standing, one trotting, one bounding out of the water.
+func _lurker_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.max_hp = 1e9
+	player.hp = 1e9
+	daylight.set_time(1.0)
+	var spot: Array = horde.lake_spots[0]
+	var best := INF
+	for s: Array in horde.lake_spots:
+		var d := (s[1] as Vector3).distance_to(Vector3(-8, 0, -40))
+		if d < best:
+			best = d
+			spot = s
+	var shore: Vector3 = spot[1]
+	var away := (shore - Vector3((spot[0] as Vector3).x, 0, (spot[0] as Vector3).z)).normalized()
+	player.pos = shore + away * 4.0
+	cam.zoom = 0.3
+	script_target = shore
+	sight.on = false   # all of them shown, wherever he looks
+	cam.snap(player.pos)
+	await _secs(0.5)
+	var a := spawn_zombie("lurker", shore + away * 3.0 + away.cross(Vector3.UP) * 1.5, 100.0, false)
+	a.speed = 0.0
+	a.light_eyes(Horde.LAKE_EYES)
+	await _secs(0.6)
+	await _shot_at(out, "l1_standing", a.pos + Vector3(0, 0.5, 0))
+	var vis := 0
+	for m in a.meshes:
+		if m and (m as MeshInstance3D).is_visible_in_tree():
+			vis += 1
+	var b := spawn_zombie("lurker", shore + away.cross(Vector3.UP) * -3.0, 100.0, false)
+	b.light_eyes(Horde.LAKE_EYES)
+	for k in 4:
+		await _secs(0.12)
+		await _shot_at(out, "l2_trot_%d" % k, b.pos + Vector3(0, 0.5, 0))
+	slice.lake.frenzy_to = 1.0
+	var c: Zombie = horde._spawn_from_lake("lurker", 100.0, player.pos)
+	for k in 5:
+		await _secs(0.17)
+		await _shot_at(out, "l3_emerge_%d" % k, c.pos + Vector3(0, 0.8, 0))
+	daylight.set_time(0.0)
+	await _secs(2.0)
+	await _shot_at(out, "l4_night", player.pos)
+	print("lurker demo done")
 	get_tree().quit()
 
 

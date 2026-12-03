@@ -233,6 +233,12 @@ func _move_toward(mv: Vector2, speed: float, accel: float, dt: float, grid: Worl
 	step = Vector2(pos.x - p0.x, pos.z - p0.z)
 
 
+## Full again: the quiver and RIFT's battery (a workbench rank, the Odditron's gift).
+func refill() -> void:
+	ammo = int(bow.quiver)
+	cells = float(Bow.CELLS)
+
+
 ## REAPER: `n` kills give back as many arrows, or cells on the battery (RIFT, GRAVITON), up to full.
 func reap(n: int) -> void:
 	if Bow.on_cells(bow) != "":

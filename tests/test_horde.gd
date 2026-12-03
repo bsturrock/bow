@@ -216,3 +216,66 @@ func test_lost_zombie_recycled() -> String:
 		out = "not put back in the pot: to_spawn %d zombies %d" % [h.to_spawn, h.zombies.size()]
 	h.queue_free()
 	return out
+
+
+## The lake round (2026-12-03): the night wave is lake aliens, fewer; one bounds out of the water onto the
+## shore, runs at him on all fours, leaps, bites, and an arrow through it finds its body.
+func test_lake_aliens() -> String:
+	var night := 0
+	for r in range(1, 9):
+		if Horde.lake_round(r):
+			night = r
+	if night == 0 or Horde.round_count(night) >= Horde.wave_count(night) or Horde.pick_variant(night) != "lurker":
+		return "the night wave isn't the lake's: wave %d, %d of %d" % [night, Horde.round_count(night), Horde.wave_count(night)]
+	var h := _horde([])
+	h.set_lake([[-20.0, -10.0, -10.0, 10.0]])
+	if h.lake_spots.is_empty():
+		h.free()
+		return "no shore spots"
+	var pl := Player.new()
+	pl.pos = Vector3(4, 0, 0)
+	var z := h.spawn("lurker", 60.0, pl.pos)
+	if z == null or not z.quad or z.emerge_t < 0.0:
+		h.free()
+		return "didn't come out of the water: %s" % [z]
+	var start: Vector3 = z.emerge.from
+	var hurt := [0.0]
+	var ctx := { "player": pl, "grid": h.grid, "hurt_player": func(d: float, _z: Zombie) -> void: hurt[0] += d }
+	var landed := false
+	var leapt := false
+	var err0 := ""
+	for i in 300:
+		ctx.nav = h.nav
+		ctx.others = h.zombies
+		z.update(DT, ctx)
+		if not landed and z.emerge_t < 0.0:
+			landed = true
+			if Vector2(z.pos.x, z.pos.z).distance_to(Vector2(start.x, start.z)) < 2.0:
+				err0 = "it didn't get out of the water"
+		if z.leap_t >= 0.0:
+			leapt = true
+	var err := err0
+	if err != "":
+		pass
+	elif not landed:
+		err = "never landed"
+	elif not leapt:
+		err = "never leapt (dist %.1f)" % z.dist
+	elif hurt[0] <= 0.0:
+		err = "never bit"
+	else:
+		var head := z.mesh_of("torso").global_position
+		var hit := z.ray(head + Vector3(0, 2, 0), head - Vector3(0, 2, 0))
+		if hit.is_empty():
+			err = "an arrow straight down through it found nothing"
+	h.free()
+	return err
+
+
+## A workbench rank or the Odditron's gift fills him up again (2026-12-03).
+func test_refill() -> String:
+	var p := Player.new()
+	p.ammo = 3
+	p.cells = 0.5
+	p.refill()
+	return "" if p.ammo == int(p.bow.quiver) and p.cells == float(Bow.CELLS) else "ammo %d, cells %.1f" % [p.ammo, p.cells]

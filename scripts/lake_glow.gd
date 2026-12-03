@@ -50,6 +50,10 @@ var roll: Callable = randf
 var _mat: ShaderMaterial
 var _light: OmniLight3D
 var _hum: AudioStreamPlayer3D
+var frenzy := 0.0               # the lake round (Horde.lake_round): 0..1, eased toward frenzy_to; the lake
+var frenzy_to := 0.0            # aglow and humming loud all through it, surges one after another (user: "the
+var _clock := 0.0               # lake is glowing and humming like crazy")
+var _fhum: AudioStreamPlayer3D
 
 
 func setup(rects_: Array) -> LakeGlow:
@@ -124,19 +128,25 @@ func surge() -> void:
 
 ## How bright the surge is now, 0..1 (Slice adds it to the water's own glow).
 func level() -> float:
+	var f := frenzy * (0.7 + 0.3 * (0.5 + 0.5 * sin(_clock * 1.9)) * (0.8 + 0.2 * sin(_clock * 5.3)))
 	if t < 0.0:
-		return 0.0
+		return f
 	var k := t / SURGE_T
-	return smoothstep(0.0, 0.25, k) * (1.0 - smoothstep(0.55, 1.0, k))
+	return maxf(f, smoothstep(0.0, 0.25, k) * (1.0 - smoothstep(0.55, 1.0, k)))
 
 
 func update(dt: float) -> void:
 	if rects.is_empty():
 		return
+	_clock += dt
+	frenzy = move_toward(frenzy, frenzy_to, dt / 4.0)
+	_frenzy_hum()
 	if t < 0.0:
-		wait -= dt
+		wait -= dt * (1.0 + 8.0 * frenzy)   # in the frenzy, one surge after another
 		if wait <= 0.0:
 			surge()
+		elif frenzy > 0.0:
+			_apply(level(), 0.0, 0.0)
 		return
 	t += dt
 	var lv := level()
@@ -152,6 +162,21 @@ func update(dt: float) -> void:
 			_hum.stop()
 		_hum = null
 		_next()
+
+
+## The frenzy's own hum, held under everything and heard much further off than a surge's.
+func _frenzy_hum() -> void:
+	if sfx == null:
+		return
+	if frenzy <= 0.01:
+		if _fhum and is_instance_valid(_fhum):
+			_fhum.stop()
+		_fhum = null
+		return
+	if _fhum == null or not is_instance_valid(_fhum) or not _fhum.playing:
+		_fhum = sfx.play("lake_hum", centre)
+	if _fhum:
+		_fhum.volume_db = linear_to_db(maxf(0.001, frenzy)) + float(Sfx.CUES.lake_hum.db) + 4.0 - _hum_falloff() * (1.0 - 0.75 * frenzy)
 
 
 ## Heard near the water only: the falloff from the hunter Sfx gives everything, three times over.
@@ -173,5 +198,5 @@ func _apply(core: float, ring: float, ring_a: float) -> void:
 	_mat.set_shader_parameter("core", core)
 	_mat.set_shader_parameter("ring", ring)
 	_mat.set_shader_parameter("ring_a", ring_a)
-	_light.light_energy = LIGHT * core
+	_light.light_energy = LIGHT * core * (1.0 + 1.5 * frenzy)
 	_light.visible = core > 0.01

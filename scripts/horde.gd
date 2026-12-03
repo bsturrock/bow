@@ -86,8 +86,29 @@ static func scrap_chance(r: int) -> float:
 	return clampf(0.06 * (r - 5), 0.0, 0.5)
 
 
+## The lake round (user, 2026-12-03: "the night round should be like zombie dogs rounds... the lake is glowing
+## and humming like crazy", eyes "the same cyan color... super bright"; then: "these alien things should be in
+## the night rounds, they aren't zombies they are lake aliens... weak but fast and jump", "jump out of the water
+## and into the land"): the night wave of each cycle (Daylight.is_night) is all lake aliens (Zombie "lurker"),
+## fewer than a wave's zombies (LAKE_COUNT), each bounding out of the lake onto its shore (lake_spots) with its
+## eyes alight in the lake's colour; the lake itself (LakeGlow.frenzy) roaring all through it (Game).
+const LAKE_COUNT := 0.6
+const LAKE_MIX := { "lurker": 1.0 }
+const LAKE_EYES := Color("#8ffff0")   # LakeGlow.COLOR
+var lake_spots: Array = []      # [water: Vector3 (under the surface), shore: Vector3] where they come out (set_lake)
+
+
+static func lake_round(r: int) -> bool:
+	return Daylight.is_night(r)
+
+
+## How many come in wave `r`: wave_count, fewer in the lake round.
+static func round_count(r: int) -> int:
+	return maxi(1, roundi(wave_count(r) * LAKE_COUNT)) if lake_round(r) else wave_count(r)
+
+
 static func pick_variant(r: int) -> String:
-	var mix := wave_mix(r)
+	var mix := LAKE_MIX if lake_round(r) else wave_mix(r)
 	var total := 0.0
 	for k in mix:
 		total += float(mix[k])
@@ -142,7 +163,7 @@ func call_next() -> bool:
 func start_wave(r: int) -> void:
 	round = r
 	state = "active"
-	to_spawn = wave_count(r)
+	to_spawn = round_count(r)
 	spawn_t = 1.5
 	events.append({ "kind": "wave_start", "round": r })
 
@@ -166,6 +187,8 @@ func spawn_at(variant: String, at: Vector3, base_hp: float, rising := true, face
 ## A zombie rising at a spawn point the hunter can be reached from, 11–48 m away, one of the ten
 ## nearest; null if none fits right now (or another is already standing on it).
 func spawn(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
+	if variant == "lurker" and not lake_spots.is_empty():
+		return _spawn_from_lake(variant, base_hp, hunter)
 	var cands: Array = []
 	for s in spawns:
 		var d := Vector2(s.x - hunter.x, s.y - hunter.z).length()
@@ -185,6 +208,59 @@ func spawn(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 		Armor.dress(z, "plate", Armor.PARTS, base_hp)
 	elif variant in ["walker", "jogger", "brute"] and randf() < scrap_chance(round):
 		Armor.dress(z, "scrap", Armor.scrap_parts(randf()), base_hp)
+	if z.quad:
+		z.light_eyes(LAKE_EYES)
+	return z
+
+
+## Where the lake's water meets land it can be walked from: along each water rect's edges every 2 m, a point
+## 1.4 m out in the water and one 1.6 m in on dry, clear ground.
+func set_lake(rects: Array) -> void:
+	lake_spots = []
+	var inside := func(x: float, z: float) -> bool:
+		for r: Array in rects:
+			if x > float(r[0]) and x < float(r[2]) and z > float(r[1]) and z < float(r[3]):
+				return true
+		return false
+	for r: Array in rects:
+		var x0 := float(r[0])
+		var z0 := float(r[1])
+		var x1 := float(r[2])
+		var z1 := float(r[3])
+		var edges := [[Vector2(x0, z0), Vector2(x1, z0), Vector2(0, -1)], [Vector2(x0, z1), Vector2(x1, z1), Vector2(0, 1)],
+			[Vector2(x0, z0), Vector2(x0, z1), Vector2(-1, 0)], [Vector2(x1, z0), Vector2(x1, z1), Vector2(1, 0)]]
+		for e: Array in edges:
+			var a: Vector2 = e[0]
+			var b: Vector2 = e[1]
+			var n: Vector2 = e[2]
+			var steps := maxi(1, int(a.distance_to(b) / 2.0))
+			for k in steps:
+				var p := a.lerp(b, (k + 0.5) / steps)
+				var land := p + n * 1.6
+				var water := p - n * 1.4
+				if inside.call(land.x, land.y) or not inside.call(water.x, water.y):
+					continue
+				if grid and not grid.is_clear(land.x, land.y, 0.5):
+					continue
+				lake_spots.append([Vector3(water.x, -0.7, water.y), Vector3(land.x, 0, land.y)])
+
+
+## A lake alien out of the water, at one of the shore spots nearest him that the dead can walk from.
+func _spawn_from_lake(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
+	var cands: Array = []
+	for s: Array in lake_spots:
+		var l: Vector3 = s[1]
+		if nav and nav.dist_at(l.x, l.z) >= Nav.FAR:
+			continue
+		cands.append([Vector2(l.x - hunter.x, l.z - hunter.z).length(), s])
+	if cands.is_empty():
+		return null
+	cands.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var s: Array = cands[randi() % mini(8, cands.size())][1]
+	var z := spawn_at(variant, s[1], base_hp, false, hunter)
+	z.emerge_from(s[0], s[1])
+	z.light_eyes(LAKE_EYES)
+	events.append({ "kind": "splash", "at": Vector3((s[0] as Vector3).x, 0.0, (s[0] as Vector3).z) })
 	return z
 
 

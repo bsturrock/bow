@@ -731,3 +731,17 @@ Earlier direction from the user (web roadmap):
   (`Daylight.ROUND_TURN` 180 s); the dawn wave starts dark and brightens to day the same way. A dusk or dawn
   wave over sooner finishes its turn in the following break (`TURN_TIME` 22 s). NIGHT FALLS and DAYBREAK pop
   up as the light passes half way, mid-wave.
+
+## The lake round, lake aliens, ammo refill (2026-12-03)
+- The night wave of each cycle (`Daylight.is_night`, `Horde.lake_round`) is the lake's: `Horde.round_count` is
+  0.6 of `wave_count`, and every one is a **lake alien** (`Zombie` variant `lurker`, `quad`): weak (0.45 hp),
+  fast (4.4–5.2 m/s), on all fours (`Zombie._quad`, diagonal trot on the humanoid skeleton so hits/ragdolls
+  still work), leaping at him from within `LEAP_R` (`leap_t`, `hop`). Its own body (`_alien_look`, cached per
+  part): pink limbs, moss plates and spikes on its back, a toothed maw; cyan eyes (`light_eyes`, LakeGlow colour).
+- They come out of the lake: `Horde.set_lake(lake_rects)` finds shore spots (water 1.4 m out, clear land 1.6 m
+  in); `_spawn_from_lake` picks one near him, `Zombie.emerge_from` bounds it from under the water onto the land
+  (`EMERGE_T`), and a `splash` event makes Game throw spray and play `lurker_splash` (synth stand-in).
+- `LakeGlow.frenzy` (eased to `frenzy_to`, set by Game while the lake round is active): glow held high and
+  pulsing, surges back to back, a louder far-carrying hum (`_frenzy_hum`), brighter light.
+- `--lurker [dir]` frames of them (sight off, so none are hidden).
+- `Player.refill()` (quiver and cells full) on every workbench rank (`_bench_upgrade`) and Odditron gift.
