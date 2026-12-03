@@ -715,3 +715,9 @@ Earlier direction from the user (web roadmap):
   east side by the inn, open to the south: a rack of rakes, scythe and fork, a barrow, sacks), which also holds a
   SHOVEL (Crafting `KEPT`: taken and kept, no use yet; "for later").
 - **The bow's glow** with more than one power pulses from one power's colour to the next (BowAura.CYCLE 1.6 s each).
+- **The door's power, shown not told** (user, 2026-12-03; `MapBuilder._power`, the map's `power`): in the mill's
+  wheel room an engine no millwright built (riveted iron drum, copper windings, brass caps, a dead dial: the
+  sealed door's metals), a pulley on the wheel's axle, the belt off and slack on the floor (a later quest:
+  put it back). A copper cable climbs from it, out the mill's north wall, along twelve wooden poles with
+  porcelain insulators by the lake shore and the chapel's south side, into the lift house's south wall, down
+  its face, across the floor and over the shaft's lip; below it comes out of the ceiling over the door.

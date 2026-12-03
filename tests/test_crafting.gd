@@ -121,3 +121,13 @@ func test_handle_hidden_out_in_the_world() -> String:
 		if b.full_grid().is_clear(s.x, s.z, 0.3) and Quests._to_rect(h.rect, s) < Odditron.REACH:
 			return ""
 	return "nowhere to stand and reach it"
+
+
+func test_power_line_from_the_mill_to_the_lift() -> String:
+	var p: Dictionary = b.quest.get("power", {})
+	if p.is_empty():
+		return "no power line"
+	var e: Vector3 = p.engine
+	if b.layout.area_at(e.x, e.z) != "M":
+		return "the engine's not in the mill"
+	return "" if int(p.poles) >= 8 else "too few poles"

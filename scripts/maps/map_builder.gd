@@ -52,6 +52,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	b._lift()
 	b._dressing()
 	b._crafting()   # after the dressing: a part lies on the groundskeeper's bench
+	b._power()
 	b._forest_edge()
 	b._gates()
 	b._lights()   # before spawns: lantern posts are in the way
@@ -970,6 +971,107 @@ func _shed(id: String, g: String, d: Dictionary) -> void:
 	piece("floor", g, r, 0.0, "#4a4238")
 	piece("roof", id, r, 1.2, "#4e4842", 2.5, { "ridge": "x" if r[2] - r[0] >= r[3] - r[1] else "z", "ov": 0.3,
 		"shingle": "#3e3a36", "gable": "#7a746a" })
+
+
+## The line from the mill to the sealed door (user, 2026-12-03: "some way to show that the power to that door
+## in the church basement is powered by the water mill"), shown not told: follow the wire. In the mill's wheel
+## room, an engine that no millwright built: a riveted iron drum on a plinth, copper windings, brass end caps and
+## a dead dial (the sealed door's metals), a pulley on the wheel's own axle, the belt between them off and lying
+## slack on the floor (later). From the engine a copper cable climbs to the rafters and out through the mill's
+## north wall, and runs on wooden poles with porcelain insulators along the lake shore and past the chapel's
+## south side to the lift house, in through its wall and down into the shaft; below, it comes out of the
+## Undercroft's ceiling over the door. The map's `power`: engine, axle, poles, into.
+func _power() -> void:
+	var d: Dictionary = layout.data.get("power", {})
+	if d.is_empty():
+		return
+	const COPPER := "#8a5232"
+	const IRON := "#2b2a28"
+	const EDGE := "#3d3a35"
+	const BRASS := "#8a7040"
+	const PORC := "#e0dcd0"
+	const POLE := "#4a3a2a"
+	var e := MapLayout._v2(d.engine)
+	var g := layout.area_at(e.x, e.y)
+	# the engine: plinth, drum along z, windings, end caps, a dial on a post
+	box([e.x - 0.7, e.y - 1.0, e.x + 0.7, e.y + 1.0], 1.4, "prop", { "surface": "metal" })
+	obox(g, Vector3(e.x, 0.15, e.y), Vector3(1.4, 0.3, 2.0), Vector3.ZERO, "#5a5650")
+	obox(g, Vector3(e.x, 0.8, e.y), Vector3(1.0, 1.0, 1.5), Vector3.ZERO, IRON)
+	for k in 5:
+		obox(g, Vector3(e.x, 0.8, e.y - 0.5 + k * 0.25), Vector3(1.06, 1.06, 0.09), Vector3.ZERO, COPPER)
+	for s: float in [-1.0, 1.0]:
+		obox(g, Vector3(e.x, 0.8, e.y + s * 0.8), Vector3(0.8, 0.8, 0.1), Vector3(0, 0, 0.785), BRASS)
+		for k in 8:
+			var a := TAU * k / 8.0
+			obox(g, Vector3(e.x + cos(a) * 0.42, 0.8 + sin(a) * 0.42, e.y + s * 0.77), Vector3(0.05, 0.05, 0.05), Vector3.ZERO, EDGE)
+	obox(g, Vector3(e.x, 0.8, e.y + 0.95), Vector3(0.12, 0.12, 0.25), Vector3.ZERO, EDGE)                 # its shaft
+	obox(g, Vector3(e.x, 0.8, e.y + 1.1), Vector3(0.5, 0.5, 0.1), Vector3(0, 0, 0.3), "#5a4430")         # its pulley
+	obox(g, Vector3(e.x + 0.6, 1.2, e.y - 0.9), Vector3(0.06, 1.2, 0.06), Vector3.ZERO, EDGE)            # the dial's post
+	obox(g, Vector3(e.x + 0.6, 1.85, e.y - 0.9), Vector3(0.3, 0.3, 0.07), Vector3.ZERO, BRASS)
+	obox(g, Vector3(e.x + 0.6, 1.85, e.y - 0.86), Vector3(0.22, 0.22, 0.01), Vector3.ZERO, "#2a2a24")
+	obox(g, Vector3(e.x + 0.58, 1.82, e.y - 0.85), Vector3(0.012, 0.1, 0.008), Vector3(0, 0, 0.6), "#b03a2a")
+	# the wheel's axle in through the west wall, a pulley on it over the race; the belt off, slack on the floor
+	var ax := Vector3(float(d.axle[0]), float(d.axle[2]), float(d.axle[1]))
+	var px := ax.x + 2.2   # short of the gantry over the race
+	obox(g, Vector3((ax.x + px) / 2.0, ax.y, ax.z), Vector3(px - ax.x, 0.22, 0.22), Vector3.ZERO, "#4a3826")
+	for k in 6:
+		obox(g, Vector3(px, ax.y, ax.z), Vector3(0.14, 1.3, 0.22), Vector3(TAU * k / 12.0, 0, 0), "#5a4430")
+	var bz: float = e.y + 1.6
+	for k in 9:   # the belt, a loose loop of leather on the boards
+		var a := TAU * k / 9.0
+		obox(g, Vector3(e.x + 0.9 + cos(a) * 0.45, 0.02, bz + sin(a) * 0.3), Vector3(0.14, 0.015, 0.35), Vector3(0, a + PI / 2.0, 0), "#3a2418")
+	# the cable: up from the engine to the rafters, north along them, out through the wall
+	var poles: Array = d.poles
+	var first := MapLayout._v2(poles[0])
+	var top := 3.3
+	_cable(g, Vector3(e.x, 1.3, e.y), Vector3(e.x, top, e.y), COPPER)
+	_cable(g, Vector3(e.x, top, e.y), Vector3(first.x, top, -24.0 + 0.3), COPPER)
+	# the poles, and the cable sagging between them
+	var prev := Vector3(first.x, top, -24.0)
+	for pp: Array in poles:
+		var p := MapLayout._v2(pp)
+		var pg := layout.area_at(p.x, p.y)
+		circle(p.x, p.y, 0.14, 4.0, "prop", { "surface": "wood" })
+		obox(pg, Vector3(p.x, 2.1, p.y), Vector3(0.2, 4.2, 0.2), Vector3(0, 0.3, 0), POLE)
+		obox(pg, Vector3(p.x, 3.95, p.y), Vector3(0.12, 0.12, 0.9), Vector3.ZERO, POLE)
+		for s: float in [-1.0, 1.0]:
+			obox(pg, Vector3(p.x, 4.07, p.y + s * 0.35), Vector3(0.09, 0.12, 0.09), Vector3.ZERO, PORC)
+		var at := Vector3(p.x, 4.15, p.y + 0.35)
+		_sag(pg, prev, at, COPPER)
+		prev = at
+	# in through the lift house's south wall, down its inside face, along the floor and over the shaft's lip
+	var into := MapLayout._v2(d.into)
+	var kg := layout.area_at(into.x, into.y)
+	_sag(kg, prev, Vector3(into.x, 4.4, into.y + 0.4), COPPER)
+	_cable(kg, Vector3(into.x, 4.4, into.y), Vector3(into.x, 0.04, into.y), COPPER)
+	for k in 4:
+		obox(kg, Vector3(into.x, 0.6 + k * 1.0, into.y + 0.04), Vector3(0.1, 0.1, 0.1), Vector3.ZERO, PORC)
+	var lip: float = float(quest.lift.rect[3]) if quest.has("lift") else into.y - 3.0
+	_cable(kg, Vector3(into.x, 0.04, into.y), Vector3(into.x, 0.04, lip), COPPER)
+	quest.power = { "engine": Vector3(e.x, 0, e.y), "poles": poles.size() }
+
+
+## A straight run of cable from a to b (a thin box along it).
+func _cable(g: String, a: Vector3, b: Vector3, col: String) -> void:
+	var dvec := b - a
+	var l := dvec.length()
+	if l < 0.01:
+		return
+	var yaw := atan2(dvec.x, dvec.z)
+	var pitch := -atan2(dvec.y, Vector2(dvec.x, dvec.z).length())
+	obox(g, (a + b) / 2.0, Vector3(0.045, 0.045, l + 0.02), Vector3(pitch, yaw, 0), col)
+
+
+## A span of cable from a to b sagging under its own weight.
+func _sag(g: String, a: Vector3, b: Vector3, col: String) -> void:
+	var n := 6
+	var dip := 0.04 * a.distance_to(b)
+	var prev := a
+	for i in range(1, n + 1):
+		var t := float(i) / n
+		var p := a.lerp(b, t) - Vector3(0, dip * 4.0 * t * (1.0 - t), 0)
+		_cable(g, prev, p, col)
+		prev = p
 
 
 ## The village tool shed (user, 2026-12-03: "a tool shed somewhere that has a shovel (for later) and a piece"):
