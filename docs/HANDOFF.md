@@ -440,6 +440,12 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
   | GPU | 0.40 | 0.39 |
   | Draw calls | ~990 | ~940 |
 
+  - **Rerun 2026-12-02 on the new CPU and cooler** (Ryzen 7 5700X, same GPU and window): 60/36 averaged
+    8.90 ms (112 fps), worst 16.1, process 5.94 (zombies 2.98), physics 0.31, render 0.85, other 1.79, GPU 0.46,
+    gore+fx 0.12; 30/20 averaged 5.51 ms (181 fps), worst 30.5 (one spike, nothing in the game's sections),
+    process 3.39 (zombies 1.29), other 1.33. Slower than the 12-01 numbers on the old CPU, even though
+    throttling may have inflated those: the game has grown since (weather, line of sight, daylight, the
+    shrine). Not looked into yet; still CPU-bound with lots of headroom.
   - The game is CPU-bound with lots of headroom: the GPU is idle for 95% of the frame.
   - Draw calls hardly change with the horde size, so they come from the slice. A full-size map
     multiplies them, which belongs in the map stage's scale check.
