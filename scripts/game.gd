@@ -347,6 +347,8 @@ func _press_e() -> void:
 	if not q.is_empty():
 		(q.use as Callable).call()
 		return
+	if shrine:
+		shrine.round = horde.round
 	q = shrine.near(player.pos, player.buffs) if shrine else {}
 	if not q.is_empty():
 		if q.has("cost"):
@@ -739,6 +741,8 @@ func _process(delta: float) -> void:
 	hud.melee_hot = player.alive and player.weapon != "bow" and not Melee.targets(player.pos, player.facing, zombies, null, player.melee).is_empty()
 	if gates:
 		var q := quests.near(player.pos) if quests and player.alive else {}
+		if shrine:
+			shrine.round = horde.round
 		var sq := shrine.near(player.pos, player.buffs) if shrine and player.alive and q.is_empty() else {}
 		if sq.is_empty() and q.is_empty() and odditron and player.alive:
 			sq = odditron.near(player.pos, player.weapon, player.bow)

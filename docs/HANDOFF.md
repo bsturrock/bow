@@ -721,3 +721,8 @@ Earlier direction from the user (web roadmap):
   put it back). A copper cable climbs from it, out the mill's north wall, along twelve wooden poles with
   porcelain insulators by the lake shore and the chapel's south side, into the lift house's south wall, down
   its face, across the floor and over the shaft's lip; below it comes out of the ceiling over the door.
+- **Balance after an 18-round playtest** (user, 2026-12-03): GRAVITON's wave does `Bow.WAVE_DMG` 0.3x the bow's
+  damage to each zombie it passes (it was the full body hit, through armour, to all of them: knights fell in two
+  at round 18; "because graviton is aoe the damage should be less than single target arrows"). The Odditron
+  costs 5000, +3000 each after (was 2500 + 1500). The shrine gives one gift a round (`Shrine.bought_round`:
+  "IT IS SILENT · RETURN NEXT ROUND"). Debug perk toggles don't stack damage: `Bow.rebuild` starts from scratch.

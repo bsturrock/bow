@@ -23,8 +23,8 @@ const FLOW_T := 2.4             # s: the light running from the organ to the alt
 const TAKE_T := 0.8             # s: the bow flying from his hands to over the altar
 const WORK_T := 3.6             # s: the machine at work, the perks cycling over it
 const RETURN_T := 0.45          # s: back to his hands
-const PRICE := 2500             # the first power; each after it dearer by STEP
-const STEP := 1500
+const PRICE := 5000             # the first power; each after it dearer by STEP (user, 2026-12-03: "pack a punch
+const STEP := 3000              # cost needs to go up"; was 2500 + 1500): 5000, 8000, 11000
 const MAX_PERKS := 3            # powers a bow can hold (user)
 ## Now and then it takes the bow's element and gives another in its place (user, 2026-12-02: "RIME -> ACID",
 ## rare): a power still bought, the bow's count the same.

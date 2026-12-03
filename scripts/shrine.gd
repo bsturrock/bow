@@ -43,6 +43,9 @@ var cell_taken := false
 var cuts := 0
 var vines_cleared := false      # cut through: the shed's door shows, and E opens it
 var bought := 0                 # gifts given: the price climbs
+var round := 0                  # the wave now (Game sets it)
+var bought_round := -1          # the wave of the last gift: one a round (user, 2026-12-03: "personal buffs should be
+                                # limited to one per round")
 var use_t := -1.0               # s into a use, -1 none
 var offer: Array = []           # the buffs on the cards
 var shown: Array = []           # what each card shows now (cycling until it settles)
@@ -123,6 +126,8 @@ func near(pos: Vector3, held: Array = []) -> Dictionary:
 		"awake":
 			if Buffs.offer(held, 1, roll).is_empty():
 				return { "prompt": "IT HAS NOTHING MORE TO GIVE", "use": click }
+			if bought_round == round:
+				return { "prompt": "IT IS SILENT  ·  RETURN NEXT ROUND", "use": click }
 			return { "prompt": "STAND IN JUDGEMENT", "cost": Buffs.price(bought), "use": begin.bind(held) }
 	return { "prompt": "TOUCH THE SHRINE", "use": click }
 
@@ -260,6 +265,7 @@ func begin(held: Array) -> void:
 	if offer.is_empty() or use_t >= 0.0:
 		return
 	bought += 1
+	bought_round = round
 	use_t = 0.0
 	picked = ""
 	shown = []

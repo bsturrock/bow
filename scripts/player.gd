@@ -276,6 +276,7 @@ func _fire() -> Dictionary:
 	if wave:
 		# GRAVITON: a wave of gravity, no arrow (GravWaves)
 		shot.wave = true
+		shot.dmg = float(shot.get("dmg", 0.0)) * Bow.WAVE_DMG
 		shot.color = Bow.PERKS.graviton.color
 		shot.power = maxf(float(bow.power), GravWaves.POWER)
 	if infinite_ammo:

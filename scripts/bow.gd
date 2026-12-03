@@ -117,6 +117,9 @@ const HOMING_CONE := 0.45       # rad either side of its flight (0.6 couldn't mi
 const HOMING_TURN := 6.0        # rad/s it can bend (8 was too strong: user, -25%)
 const CONVERGE_DMG := 0.5       # x the bow's damage, each of TRINITY's three
 const BEAM_SPEED := 3.2         # x the bow's launch speed, whatever the draw
+const WAVE_DMG := 0.3           # GRAVITON: x the bow's damage to each zombie its wave passes through (user, 2026-12-03:
+                                # "extremely busted... 2 shotting knights in round 18"; "because graviton is aoe the
+                                # damage should be less than single target arrows"): it hits all of them, armour or not
 const BEAM_POWER := 0.3         # + impact (at least 0.84: limbs come off), up to 1
 const BEAM_SPREAD := 0.15       # x the spread
 ## RIFT runs on a battery, not arrows (user: "if you manage your shooting you basically have infinite ammo but

@@ -234,6 +234,11 @@ func test_its_gifts() -> String:
 	_run(s, 1.5)
 	if err == "" and (pl.buffs != [want] or s.use_t >= 0.0):
 		err = "picked %s, holds %s" % [want, pl.buffs]
+	# one a round: silent till the next
+	n = s.near(_front(), pl.buffs)
+	if err == "" and (n.has("cost") or not String(n.get("prompt", "")).contains("NEXT ROUND")):
+		err = "a second gift the same round: %s" % [n.get("prompt")]
+	s.round += 1
 	n = s.near(_front(), pl.buffs)
 	if err == "" and int(n.get("cost", 0)) != Buffs.PRICE0 + Buffs.PRICE_STEP:
 		err = "the second costs %s" % [n.get("cost")]
