@@ -498,8 +498,8 @@ guide, not a rule.
   random"): `scripts/bow_aura.gd`, a child of the rig's bow, the slung bow and the copy in the machine. Per
   power, in its colour: a pulsing vein down both limbs, a gyroscope ring round the grip, orbiting motes, and its
   own particles (embers rise, frost falls, sparks, gold, streaks, sparks and smoke). With any power: crystals
-  on the tips, a halo round the whole bow (broken arcs, a sunburst or two counter-turning bead rings, picked at
-  random), a light. Its looks are seeded from the bow's name, so they change only when it's powered again.
+  on the tips, the bow's own mesh again in light over it (a glowing shell), a light. (A halo round the whole
+  bow was tried: "too much", user; `_build_halo` is kept but unused.) Its looks are seeded from the bow's name, so they change only when it's powered again.
 - **Its name** (`scripts/bow_names.gd`): a new one each power, built from its powers' words, church words and
   a few alien ones ("Cindermourn, Impaling Absolution of Brimstone"). In `bow.title`; shown over the weapon
   slots in the newest power's colour, under the landed power at the altar, as a popup when it's taken back,

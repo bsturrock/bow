@@ -68,10 +68,10 @@ func set_perks(ids: Array, seed_ := 0) -> void:
 		_build_ring(i)
 		_build_motes(i)
 	_build_tips()
-	_build_halo()
+	_build_shell()
 	_light = OmniLight3D.new()
 	_light.light_color = _mix()
-	_light.light_energy = 1.4
+	_light.light_energy = 1.8
 	_light.light_specular = 0.0
 	_light.omni_range = 2.6
 	_light.shadow_enabled = false
@@ -125,9 +125,9 @@ func _build_vein(i: int) -> void:
 	for side: float in [-1.0, 1.0]:
 		var n := 10
 		for k in n:
-			_shapes.tube(st, _limb(float(k) / n, side, x), _limb(float(k + 1) / n, side, x), 0.013, Color.WHITE, 5)
+			_shapes.tube(st, _limb(float(k) / n, side, x), _limb(float(k + 1) / n, side, x), 0.02, Color.WHITE, 6)
 	var c: Color = colors[i]
-	var m := _shapes.glow_mat(c.to_html(false), c.to_html(false), 3.0)
+	var m := _shapes.glow_mat(c.to_html(false), c.to_html(false), 4.5)
 	_mesh(st, m)
 	_veins.append(m)
 
@@ -171,6 +171,31 @@ func _build_tips() -> void:
 
 ## A halo standing round the whole bow, in the bow's plane: broken arcs (two more for each power held), each
 ## in one of its colours, turning slowly; a thin whole ring inside them.
+## The bow itself aglow: its own meshes again, a shade bigger, in light (its powers' colours mixed), breathing.
+var _shell: Array = []          # StandardMaterial3D
+
+
+func _build_shell() -> void:
+	_shell = []
+	var p := get_parent() as Node3D
+	if p == null:
+		return
+	for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", false, false):
+		if mi.mesh == null or mi.get_parent() != p:
+			continue
+		for k in 2:   # a tight bright skin and a wider soft one
+			var g := MeshInstance3D.new()
+			g.mesh = mi.mesh
+			var c := _mix().lightened(0.25) if k == 0 else _mix()
+			var m := _add(c, 0.55 if k == 0 else 0.22)
+			g.material_override = m
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var grow := 1.04 if k == 0 else 1.16
+			g.transform = mi.transform * Transform3D(Basis().scaled(Vector3(grow, grow, 1.02)), Vector3.ZERO)
+			add_child(g)
+			_shell.append([m, 0.55 if k == 0 else 0.22])
+
+
 func _build_halo() -> void:
 	_halo = Node3D.new()
 	_halo.position = Vector3(0, 0.12, 0)
@@ -222,7 +247,7 @@ func _process(dt: float) -> void:
 	_t += dt
 	# pulses running from the grip out to the tips
 	for i in _veins.size():
-		(_veins[i] as ShaderMaterial).set_shader_parameter("emissive_intensity", 2.2 + 1.6 * maxf(0.0, sin(_t * 4.0 - i * 2.1)))
+		(_veins[i] as ShaderMaterial).set_shader_parameter("emissive_intensity", 3.5 + 2.5 * maxf(0.0, sin(_t * 4.0 - i * 2.1)))
 	for r: Array in _rings:
 		(r[0] as Node3D).rotate(r[1], float(r[2]) * dt)
 	for m: Array in _motes:
@@ -232,11 +257,14 @@ func _process(dt: float) -> void:
 		(m[0] as Node3D).rotate_y(dt * 3.0)
 	if _halo:
 		_halo.rotate_x(dt * 0.35)
+	for sh: Array in _shell:
+		var m: StandardMaterial3D = sh[0]
+		m.albedo_color.a = float(sh[1]) * (0.75 + 0.25 * sin(_t * 3.0))
 	for t: Node3D in _tips:
 		t.rotate_z(dt * 2.0)
 		t.scale = Vector3.ONE * (1.0 + 0.15 * sin(_t * 5.0))
 	if _light:
-		_light.light_energy = 1.2 + 0.4 * sin(_t * 3.0)
+		_light.light_energy = 1.6 + 0.5 * sin(_t * 3.0)
 	_particles(dt)
 
 
