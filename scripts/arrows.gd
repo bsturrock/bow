@@ -148,10 +148,10 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 		"ricochet": int(shot.get("ricochet", 0)),
 	}
 	if shot.get("small", false):
-		# TRINITY's lesser arrows
-		(a.node as Node3D).scale = Vector3.ONE * 0.7
+		# TRINITY's lesser arrows: thinner, and half as long again (user)
+		(a.node as Node3D).scale = Vector3(0.7, 0.7, 0.35)
 		if glow:
-			glow.scale = Vector3.ONE * 0.7
+			glow.scale = Vector3(0.7, 0.7, 0.35)
 	if shot.has("curve"):
 		# TRINITY: on a curve to the mark (quadratic: from here, out past `curve.via`, to `curve.to`), then on
 		# straight as it leaves it

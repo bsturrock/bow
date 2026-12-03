@@ -105,8 +105,8 @@ const PERKS := {
 }
 const RICOCHET_R := 9.0         # m: how far off an arrow finds the next zombie
 const HOMING_R := 14.0          # m ahead it looks
-const HOMING_CONE := 0.6        # rad either side of its flight
-const HOMING_TURN := 8.0        # rad/s it can bend: an arrow's in the air a quarter second
+const HOMING_CONE := 0.45       # rad either side of its flight (0.6 couldn't miss: user, -25%)
+const HOMING_TURN := 6.0        # rad/s it can bend (8 was too strong: user, -25%)
 const CONVERGE_DMG := 0.5       # x the bow's damage, each of TRINITY's three
 const BEAM_SPEED := 3.2         # x the bow's launch speed, whatever the draw
 const BEAM_POWER := 0.3         # + impact (at least 0.84: limbs come off), up to 1
