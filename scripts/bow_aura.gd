@@ -3,8 +3,8 @@ extends Node3D
 ## What the Odditron's powers do to the bow's looks. A child of a bow model (its frame: the limbs along z, tips
 ## at z ±0.66 and y 0.24 where the string is, the grip at the origin). Simple now (user, 2026-12-03: "simplify
 ## the bow effect visuals a bit? no motes, same bow model just glowing bright, colored by effect. particles
-## coming off would be cool"): the bow itself glowing in its powers' colours (its own meshes again in light,
-## breathing), each power's own breath of particles off the limbs (EMBER embers rising, RIME frost falling,
+## coming off would be cool"): the bow itself glowing in its power's colour (its own meshes again in light,
+## breathing; with more than one, pulsing from one colour to the next), each power's own breath of particles off the limbs (EMBER embers rising, RIME frost falling,
 ## LIVEWIRE sparks, ...), and a little light on him. (The veins, gyroscope rings, motes and tip crystals went.)
 
 const TIP := Vector3(0, 0.24, 0.66)
@@ -79,6 +79,19 @@ func _measure() -> void:
 			# in the aura's own frame: the slung bow's mesh lies another way (Game._bow_look turns the aura to it)
 			belly = minf(belly, (transform.affine_inverse() * mi.transform * mi.mesh.get_aabb()).position.y)
 	belly = clampf(belly, -0.08, 0.0)
+
+
+const CYCLE := 1.6             # s on each power's colour (held, then eased into the next)
+
+
+## The glow's colour now: its one power's, or stepping round them all.
+func _now_color() -> Color:
+	if colors.size() <= 1:
+		return _mix()
+	var u := _t / CYCLE
+	var i := int(u) % colors.size()
+	var f := smoothstep(0.55, 1.0, u - floorf(u))
+	return (colors[i] as Color).lerp(colors[(i + 1) % colors.size()], f)
 
 
 func _mix() -> Color:
@@ -187,7 +200,7 @@ func _build_shell() -> void:
 			# the copy sits on the mesh as it is in the parent, whichever way the aura itself is turned
 			g.transform = transform.affine_inverse() * mi.transform * Transform3D(Basis().scaled(Vector3(grow, grow, 1.02)), Vector3.ZERO)
 			add_child(g)
-			_shell.append([m, a])
+			_shell.append([m, a, k])
 
 
 ## A glow over another thing's meshes (the nocked arrow): its own meshes again, a shade bigger, in light.
@@ -278,14 +291,19 @@ func _process(dt: float) -> void:
 		(m[0] as Node3D).rotate_y(dt * 3.0)
 	if _halo:
 		_halo.rotate_x(dt * 0.35)
+	# more than one power: the glow pulses from one's colour to the next (user, 2026-12-03: "multiple buffs, the
+	# bow pulses between colors?"), each held a moment, then a breath across to the next
+	var now := _now_color()
 	for sh: Array in _shell:
 		var m: StandardMaterial3D = sh[0]
-		m.albedo_color.a = float(sh[1]) * (0.75 + 0.25 * sin(_t * 3.0))
+		var c := now.lightened(0.35) if int(sh[2]) == 0 else now
+		m.albedo_color = Color(c.r, c.g, c.b, float(sh[1]) * (0.75 + 0.25 * sin(_t * 3.0)))
 	for t: Node3D in _tips:
 		t.rotate_z(dt * 2.0)
 		t.scale = Vector3.ONE * (1.0 + 0.15 * sin(_t * 5.0))
 	if _light:
 		_light.light_energy = 1.6 + 0.5 * sin(_t * 3.0)
+		_light.light_color = now
 	_particles(dt)
 
 
