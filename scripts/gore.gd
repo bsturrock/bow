@@ -290,7 +290,7 @@ func pool(x: float, z: float, r: float, kind := "zombie") -> void:
 	if r < 0.08:
 		return
 	var i := decal(x, z, 0.05, randf() * TAU, 1.0, kind)
-	pools.append({ "i": i, "x": x, "z": z, "r": r, "t": 0.0, "dur": randf_range(5.0, 9.0), "ang": randf() * TAU, "y": 0.012 })
+	pools.append({ "i": i, "x": x, "z": z, "r": r, "t": 0.0, "dur": randf_range(5.0, 9.0), "ang": randf() * TAU, "y": 0.0135 })   # over the paths (0.012), under the stains (0.015+)
 
 
 # ------------------------------------------------------------------ spurts and wounds
