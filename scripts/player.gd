@@ -52,6 +52,7 @@ var fire_buffer := 0.0
 var trigger := false               # LMB held (the pose keeps the bow up)
 var ammo := 30
 var infinite_ammo := false      # debug: shots don't use arrows up
+var cells := float(Bow.CELLS)   # RIFT's battery, in beams (Bow.CELLS full)
 var god := false                # debug: blows don't land
 var aim_point := Vector3.ZERO
 var events: Array = []             # this frame: "creak", "pant", "nock", "twang", "dryfire", "swing"
@@ -179,12 +180,13 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 	since_shot += dt
 	last_hurt += dt
 	fire_buffer = maxf(0.0, fire_buffer - dt)
+	cells = minf(float(Bow.CELLS), cells + dt / Bow.CELL_T)
 	var shot := {}
 	if is_melee:
 		shot = _update_melee(dt)
 	elif alive and switch_t <= 0.0 and cool <= 0.0 and (trigger or fire_buffer > 0.0):
 		fire_buffer = 0.0
-		if ammo > 0:
+		if (cells >= 1.0) if bool(bow.get("beam", false)) else (ammo > 0):
 			shot = _fire()
 		elif since_dry > 0.35:
 			events.append("dryfire")
@@ -247,12 +249,26 @@ func _fire() -> Dictionary:
 	var cols := Bow.perk_colors(bow)
 	if not cols.is_empty():
 		shot.color = cols[-1]
-	if not infinite_ammo:
+		shot.colors = cols   # the arrow glows in them all (Arrows._glow)
+	var beam := bool(bow.get("beam", false))
+	if beam:
+		# RIFT: a beam of light, straight and near instant, harder, true; no arrow spent (none left behind)
+		shot.beam = true
+		shot.color = Bow.PERKS.rift.color
+		shot.speed = float(bow.speed) * Bow.BEAM_SPEED
+		shot.dmg = float(bow.dmg) * Bow.BEAM_DMG
+		shot.power = clampf(float(bow.power) + Bow.BEAM_POWER, 0.84, 1.0)
+		shot.range = INF
+	if infinite_ammo:
+		pass
+	elif beam:
+		cells -= 1.0
+	else:
 		ammo -= 1
 	cool = float(bow.cooldown)
 	cool_max = cool
 	since_shot = 0.0
-	shot.spread = spread
+	shot.spread = spread * (Bow.BEAM_SPREAD if beam else 1.0)
 	aim = maxf(0.0, aim - 0.35)  # the release jolts the aim; it re-settles while nocking
 	events.append("twang")
 	return shot

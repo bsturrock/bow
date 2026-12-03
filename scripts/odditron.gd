@@ -76,6 +76,19 @@ static func open_perks(bow: Dictionary) -> Array:
 	return Bow.PERKS.keys().filter(func(id: String) -> bool: return not Bow.has_perk(bow, id) and Bow.conflict_with(bow, id) == "")
 
 
+## One of `open` for a roll r (0..1), by each perk's `weight` (1 unless set: RIFT is rare, user).
+static func pick(open: Array, r: float) -> String:
+	var total := 0.0
+	for id: String in open:
+		total += float(Bow.PERKS[id].get("weight", 1.0))
+	var x := r * total
+	for id: String in open:
+		x -= float(Bow.PERKS[id].get("weight", 1.0))
+		if x < 0.0:
+			return id
+	return open[-1]
+
+
 ## What E does where he stands: { prompt, use: Callable, cost? } or { prompt, hold: true } at the crank, or {}.
 ## `weapon`: what's in his hands; `bow`: the bow (for what it can still be given).
 func near(pos: Vector3, weapon: String, bow: Dictionary) -> Dictionary:
@@ -192,7 +205,7 @@ func begin(bow: Dictionary) -> void:
 	var open := open_perks(bow)
 	if open.is_empty():
 		return
-	perk = open[mini(int(float(roll.call()) * open.size()), open.size() - 1)]
+	perk = pick(open, float(roll.call()))
 	shown = ""
 	bought += 1
 	use = "take"

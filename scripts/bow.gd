@@ -63,7 +63,7 @@ const PERKS := {
 		"desc": "Every release looses a fan of three arrows. Costs one." },
 	"lance": { "name": "LANCE", "color": "#c9ecff", "add": { "pierce": 3 },
 		"desc": "Arrows punch clean through three bodies and keep going." },
-	"powder": { "name": "POWDER KEG", "color": "#ff5a2a", "set": { "explosive": true },
+	"powder": { "name": "POWDER KEG", "color": "#ff5a2a", "excl": "head", "set": { "explosive": true },
 		"desc": "Arrows stick, hiss for a moment, then blow everything near them apart." },
 	"livewire": { "name": "LIVEWIRE", "color": "#6fb8ff", "set": { "shock": true },
 		"desc": "Hits arc lightning through up to four more zombies and lock them up." },
@@ -71,7 +71,21 @@ const PERKS := {
 		"desc": "Sets zombies ablaze. Burning ones light up whoever they touch." },
 	"rime": { "name": "RIME", "color": "#9ff0ff", "excl": "element", "set": { "chill": true },
 		"desc": "Chills and slows. Three hits freeze solid; frozen ones shatter." },
+	# user, 2026-12-02: "turns arrows into lasers... no arc, really fast, high impact, high accuracy... a light
+	# beam basically". Player._fire makes the shot a beam (BEAM_*), Arrows flies it straight and leaves nothing.
+	# Rare (user): `weight` against the others' 1 in the Odditron's roll. Not with POWDER KEG (user: a beam doesn't stick, so there's nothing to go off): one or the other ("head").
+	"rift": { "name": "RIFT", "color": "#c77dff", "excl": "head", "weight": 0.25, "set": { "beam": true },
+		"desc": "Arrows become beams of light: dead straight, near instant, they hit like a hammer and cost no arrows." },
 }
+const BEAM_SPEED := 3.2         # x the bow's launch speed, whatever the draw
+const BEAM_DMG := 1.6           # x damage
+const BEAM_POWER := 0.3         # + impact (at least 0.84: limbs come off), up to 1
+const BEAM_SPREAD := 0.15       # x the spread
+## RIFT runs on a battery, not arrows (user: "if you manage your shooting you basically have infinite ammo but
+## if you shoot a lot quickly you have to wait a bit"): CELLS beams full, one back every CELL_T s. At the bare
+## bow's 0.9 s a shot it all but keeps up; a fast bow (Shoot speed) or a held trigger drains it.
+const CELLS := 10
+const CELL_T := 1.0
 
 
 static func create() -> Dictionary:
@@ -97,6 +111,7 @@ static func create() -> Dictionary:
 		"shock": false,     # hits arc lightning on
 		"burn": false,      # hits set zombies alight
 		"chill": false,     # hits chill, three freeze
+		"beam": false,      # arrows are beams of light (RIFT)
 		"perks": [],        # perk ids, in the order they were granted
 		"ranks": {},        # workbench stat -> ranks bought
 	}

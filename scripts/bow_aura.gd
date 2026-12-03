@@ -196,6 +196,33 @@ func _build_shell() -> void:
 			_shell.append([m, 0.55 if k == 0 else 0.22])
 
 
+## A glow over another thing's meshes (the nocked arrow): its own meshes again, a shade bigger, in light.
+## Replaces any glow it had; no colours: none.
+static func glow_over(target: Node3D, colors: Array) -> void:
+	var old := target.get_node_or_null("PowerGlow")
+	if old:
+		target.remove_child(old)
+		old.queue_free()
+	if colors.is_empty():
+		return
+	var mix := Color(0, 0, 0)
+	for c: Color in colors:
+		mix += c
+	mix /= colors.size()
+	var holder := Node3D.new()
+	holder.name = "PowerGlow"
+	for mi: MeshInstance3D in target.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		var g := MeshInstance3D.new()
+		g.mesh = mi.mesh
+		g.material_override = _add(mix.lightened(0.2), 0.5)
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.transform = target.global_transform.affine_inverse() * mi.global_transform * Transform3D(Basis().scaled(Vector3.ONE * 1.15), Vector3.ZERO) if target.is_inside_tree() else mi.transform
+		holder.add_child(g)
+	target.add_child(holder)
+
+
 func _build_halo() -> void:
 	_halo = Node3D.new()
 	_halo.position = Vector3(0, 0.12, 0)

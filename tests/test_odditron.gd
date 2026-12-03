@@ -151,3 +151,42 @@ func test_the_aura_shows_each_power() -> String:
 	ok = ok and not a.visible
 	bow.free()
 	return "" if ok else "aura parts wrong"
+
+
+func test_rift_beams_fly_straight_and_free() -> String:
+	var p := Player.new()
+	Bow.grant_perk(p.bow, "rift")
+	var plain := Bow.create()
+	var ammo := p.ammo
+	var shot := p._fire()
+	if not shot.get("beam", false) or p.ammo != ammo or absf(p.cells - (Bow.CELLS - 1)) > 0.01:
+		return "not a battery beam: %s, ammo %d -> %d, cells %.1f" % [shot.get("beam"), ammo, p.ammo, p.cells]
+	if float(shot.speed) < float(plain.speed) * 3.0 or float(shot.power) < 0.84 or float(shot.dmg) <= float(plain.dmg):
+		return "beam too weak: %s" % shot
+	var ar := Arrows.new()
+	ar.bounds = Rect2(-500, -500, 1000, 1000)
+	var a := ar.fire(Vector3(0, 1.4, 0), Vector3(0, 0, -1), shot)
+	for k in 10:
+		ar.update(1.0 / 60.0, null)
+	var drop := 1.4 - float(a.pos.y)
+	var far := -float(a.pos.z)
+	ar.free()
+	return "" if absf(drop) < 0.001 and far > 25.0 else "arced %.3f m, went %.1f m" % [drop, far]
+
+
+func test_rift_and_powder_dont_mix() -> String:
+	var bow := Bow.create()
+	Bow.grant_perk(bow, "powder")
+	if "rift" in Odditron.open_perks(bow):
+		return "rift offered with powder"
+	Bow.grant_perk(bow, "rift")
+	return "" if not Bow.has_perk(bow, "powder") and not bool(bow.explosive) else "both held: %s" % [bow.perks]
+
+
+func test_rift_is_rare() -> String:
+	var open := Odditron.open_perks(Bow.create())
+	var n := {}
+	for k in 1000:
+		var id := Odditron.pick(open, (k + 0.5) / 1000.0)
+		n[id] = int(n.get(id, 0)) + 1
+	return "" if int(n.get("rift", 0)) < int(n.get("lance", 0)) * 0.4 and int(n.get("rift", 0)) > 0 else "rolls: %s" % n

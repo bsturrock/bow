@@ -116,7 +116,7 @@ func _arrow_zombie(a: Dictionary, z: Zombie, part: String, point: Vector3, norma
 	if pierce:
 		a.pierce -= 1
 	if z.hp <= 0.0:
-		var res := kill(z, part, point, dir, power, { "arrow": a, "no_pin": pierce or lodge, "normal": normal, "lodge": lodge })
+		var res := kill(z, part, point, dir, power, { "arrow": a, "no_pin": pierce or lodge or bool(a.get("beam", false)), "normal": normal, "lodge": lodge })
 		return "pierce" if pierce else res
 	add_points(POINTS.hit)
 	z.hurt(dir, power)

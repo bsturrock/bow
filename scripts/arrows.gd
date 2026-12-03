@@ -9,6 +9,7 @@ extends Node3D
 ## dead, and goes when the body sinks; pulling a pinning arrow out of the wall drops the body.
 
 const GRAVITY := 4.5            # light: flat-ish trajectory
+const BEAM_LEN := 9.0           # m of light behind a RIFT beam's head
 const FAN := 0.21               # SPLINTERSHOT's fan, rad edge to edge: 6° either side (the web's 10° was too wide)
 const MAX_STUCK := 240
 const PICKUP_HEIGHT := 2.6      # arrows stuck higher than this (up a trunk) are out of reach
@@ -35,6 +36,9 @@ void fragment() {
 var arrow_mesh: Mesh
 var arrow_mat: Material
 var trail_mesh: ArrayMesh
+var beam_mesh: ArrayMesh
+## A beam (RIFT) has ended against something: func(point: Vector3, color: Color) (Game: a flash, sparks).
+var on_beam_end: Callable
 var trail_mat: Material
 var _trail_mats := {}           # perk colour -> trail material
 var flying: Array = []          # { node, trail, pos, vel, v0, power, dmg, range, pierce, ignore, age, travel, since, bounces, recoverable }
@@ -62,6 +66,7 @@ func _init() -> void:
 		b.size = Vector3(0.03, 0.03, 0.97)
 		arrow_mesh = b
 	trail_mesh = _box(Vector3(0.035, 0.035, 1.0), Vector3(0, 0, -0.5))
+	beam_mesh = _box(Vector3(0.11, 0.11, 1.0), Vector3(0, 0, -0.5))
 	if not trail_mat:
 		trail_mat = BhMat.make(BhMat.info({ "kind": "basic", "color": "#fff6e0", "opacity": 0.4, "transparent": true,
 			"depthWrite": false, "flat": false }), false, false, false, [])
@@ -121,7 +126,9 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 	trail.material_override = _trail_for(String(shot.get("color", "")))
 	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(trail)
+	var glow := _glow(shot.get("colors", []))
 	var a := {
+		"glow": glow,
 		"node": _new_arrow_node(), "trail": trail, "pos": origin, "vel": dir.normalized() * float(shot.speed),
 		"power": float(shot.power), "dmg": float(shot.get("dmg", 0.0)), "head": float(shot.get("head", Combat.DMG_MULT.head)),
 		"range": float(shot.get("range", INF)),
@@ -129,7 +136,18 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 		"v0": float(shot.speed), "since": 0.0,
 		"explosive": bool(shot.get("explosive", false)),
 		"burn": bool(shot.get("burn", false)), "chill": bool(shot.get("chill", false)), "shock": bool(shot.get("shock", false)),
+		"beam": bool(shot.get("beam", false)),
 	}
+	if a.beam:
+		# RIFT: no shaft, just light: a long bright beam with a hot core
+		(a.node as Node3D).visible = false
+		trail.mesh = beam_mesh
+		trail.material_override = _glow_mat(Color(String(shot.get("color", "#c77dff"))), 0.85)
+		var core := MeshInstance3D.new()
+		core.mesh = trail_mesh
+		core.material_override = _glow_mat(Color(1, 0.95, 1), 0.9)
+		core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		trail.add_child(core)
 	_orient(a)
 	flying.append(a)
 	return a
@@ -153,6 +171,45 @@ func volley(origin: Vector3, dir: Vector3, shot: Dictionary, aim := Callable()) 
 	return out
 
 
+## A powered bow's arrow in flight (user: "the arrows get the same glow? No particles"): a skin of light over
+## the shaft in its powers' colours mixed, the head brighter in the newest's. Gone when it lands. null: plain.
+func _glow(colors: Array) -> Node3D:
+	if colors.is_empty():
+		return null
+	var mix := Color(0, 0, 0)
+	for c: String in colors:
+		mix += Color(c)
+	mix /= colors.size()
+	var g := Node3D.new()
+	for part: Array in [[Vector3(0.075, 0.075, 1.0), Vector3.ZERO, mix, 0.45], [Vector3(0.14, 0.14, 0.2), Vector3(0, 0, 0.45), Color(String(colors[-1])).lightened(0.2), 0.8]]:
+		var mi := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = part[0]
+		mi.mesh = b
+		mi.position = part[1]
+		mi.material_override = _glow_mat(part[2], part[3])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.add_child(mi)
+	add_child(g)
+	return g
+
+
+var _glow_mats := {}
+
+
+func _glow_mat(c: Color, a: float) -> Material:
+	var key := "%s/%s" % [c.to_html(), a]
+	if not _glow_mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.disable_fog = true
+		m.albedo_color = Color(c.r, c.g, c.b, a)
+		_glow_mats[key] = m
+	return _glow_mats[key]
+
+
 ## A perked bow's arrows trail its newest perk's colour (web trailFor).
 func _trail_for(color: String) -> Material:
 	if color == "":
@@ -168,6 +225,8 @@ func _trail_for(color: String) -> Material:
 ## off stone "become very long and look unrealistic": the streak used to keep its full length, flipped the
 ## new way, behind an arrow going a third as fast).
 static func trail_len(a: Dictionary) -> float:
+	if a.get("beam", false):
+		return BEAM_LEN
 	var k := minf(1.0, (a.vel as Vector3).length() / maxf(1.0, float(a.v0)))
 	return (1.5 + 4.0 * a.power * a.power) * k * k
 
@@ -182,6 +241,9 @@ func _orient(a: Dictionary) -> void:
 	trail.position = a.pos - dir * 0.85
 	trail.quaternion = q
 	trail.scale = Vector3(1, 1, maxf(0.01, minf(a.since, trail_len(a))))
+	if a.get("glow"):
+		(a.glow as Node3D).position = a.pos
+		(a.glow as Node3D).quaternion = q
 
 
 ## Advance arrows in flight. Returns what landed this frame:
@@ -198,7 +260,9 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			_kill(i, true)
 			continue
 		var v: Vector3 = a.vel
-		if a.travel > a.range:
+		if a.beam:
+			pass   # light: no arc, never runs out of steam
+		elif a.travel > a.range:
 			# out of steam: bleeds speed and drops out of the air
 			var k := exp(-dt * 1.6)
 			v.x *= k
@@ -247,6 +311,9 @@ func update(dt: float, grid: WorldGrid) -> Array:
 				a.vel = v * (0.9 if res == "pierce" else 0.55)
 				_orient(a)
 				continue
+			if a.beam and res == "stick" and not a.explosive:
+				_beam_end(i, best.point)
+				continue
 			var rec: Dictionary
 			if res == "pinned":
 				rec = _stick_to(a, a.pin_point, dir, 0.28)
@@ -256,6 +323,11 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			_kill(i, false)
 			if on_land.is_valid():
 				on_land.call(rec, a, "flesh")
+		elif a.beam and not a.explosive:
+			# light against the world: it ends there, scorching (no arrow to stick)
+			var surf0: String = floor_surface.call(best.point) if best.kind == "ground" else grid.surface(best.collider)
+			events.append({ "kind": "bounce", "surface": surf0, "point": best.point, "on": "world" })
+			_beam_end(i, best.point)
 		elif (best.kind == "rock" or best.kind == "stone") and not a.explosive:
 			a.bounces += 1
 			var n: Vector3 = best.normal
@@ -298,9 +370,18 @@ func update(dt: float, grid: WorldGrid) -> Array:
 	return events
 
 
+func _beam_end(i: int, point: Vector3) -> void:
+	if on_beam_end.is_valid():
+		var m := flying[i].trail.material_override as StandardMaterial3D
+		on_beam_end.call(point, Color(m.albedo_color, 1.0) if m else Color("#c77dff"))
+	_kill(i, true)
+
+
 func _kill(i: int, remove_mesh: bool) -> void:
 	var a: Dictionary = flying[i]
 	a.trail.queue_free()
+	if a.get("glow"):
+		a.glow.queue_free()
 	if remove_mesh:
 		a.node.queue_free()
 	flying.remove_at(i)
@@ -443,6 +524,8 @@ func clear() -> void:
 	for a in flying:
 		a.node.queue_free()
 		a.trail.queue_free()
+		if a.get("glow"):
+			a.glow.queue_free()
 	for r in stuck:
 		_unpin(r)
 		if is_instance_valid(r.node):

@@ -400,8 +400,8 @@ func update(dt: float) -> void:
 		if bl.t >= bl.life:
 			bolts.remove_at(i)
 	_draw_bolts()
-	_trails(dt)
-	_motes(dt)
+	# no element sparks off arrows, nor motes off the bow: the arrow's glow and the bow's own (BowAura) instead
+	# (user: "might get too busy with stacked powers")
 
 
 func _statuses(z: Zombie, dt: float) -> void:

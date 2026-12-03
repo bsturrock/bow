@@ -268,9 +268,23 @@ func _draw_hud() -> void:
 		ammo_col = Color("#ff5a44")
 	elif pl.ammo <= 5:
 		ammo_col = Color("#ffb347")
-	_text(Vector2(18, 120), "ARROWS", 10, Color(INK, 0.65))
-	_text(Vector2(80, 122), str(pl.ammo), 22, ammo_col, true)
-	_text(Vector2(84 + font_bold.get_string_size(str(pl.ammo), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, 121), "/ %d" % int(pl.bow.quiver), 14, Color(INK, 0.55))
+	if bool(pl.bow.get("beam", false)) and pl.weapon == "bow":
+		# RIFT's battery: a cell a beam, filling back up
+		var rc := Color(String(Bow.PERKS.rift.color))
+		_text(Vector2(18, 120), "RIFT", 10, Color(rc, 0.85))
+		for cell in Bow.CELLS:
+			var f := clampf(pl.cells - cell, 0.0, 1.0)
+			var r := Rect2(Vector2(58 + cell * 15, 108), Vector2(11, 16))
+			c.draw_rect(r, Color(0, 0, 0, 0.45))
+			if f > 0.0:
+				var full := f >= 1.0
+				c.draw_rect(Rect2(r.position + Vector2(0, r.size.y * (1.0 - f)), Vector2(r.size.x, r.size.y * f)),
+					Color(rc.lightened(0.25) if full else rc, 1.0 if full else 0.55))
+			c.draw_rect(r, Color(rc, 0.6), false, 1.0)
+	else:
+		_text(Vector2(18, 120), "ARROWS", 10, Color(INK, 0.65))
+		_text(Vector2(80, 122), str(pl.ammo), 22, ammo_col, true)
+		_text(Vector2(84 + font_bold.get_string_size(str(pl.ammo), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, 121), "/ %d" % int(pl.bow.quiver), 14, Color(INK, 0.55))
 	# wave number and what's coming, top centre
 	var vs0 := c.size
 	if wave > 0:
@@ -663,6 +677,8 @@ func _draw_cross() -> void:
 	if oor:
 		_text(m + Vector2(0, r + 15), "OUT OF RANGE", 9, Color("#ff9a4a"), true, HORIZONTAL_ALIGNMENT_CENTER, 3)
 	var at := "EMPTY" if pl.ammo == 0 else str(pl.ammo) if pl.ammo <= 5 else ""
+	if bool(pl.bow.get("beam", false)):
+		at = "CHARGING" if pl.cells < 1.0 else ""
 	if at != "":
 		_text(m + Vector2(0, r + (28 if oor else 16)), at, 10, Color("#ff5a44") if pl.ammo == 0 else GOLD, true, HORIZONTAL_ALIGNMENT_CENTER, 3)
 

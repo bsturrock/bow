@@ -185,6 +185,7 @@ func _ready() -> void:
 	add_child(effects)
 	combat.effects = effects
 	arrows.on_land = bombs.arm
+	arrows.on_beam_end = _beam_end
 	if shrine:
 		shrine.look = ShrineLook.new().setup(builder.quest, shrine.order, fx, effects, sfx)
 		add_child(shrine.look)
@@ -811,7 +812,7 @@ func _build_debug() -> void:
 	# the user's Mixamo Pro Longbow Pack over his whole body, or the old procedural body (to compare)
 	debug.toggle("Mixamo anims", func() -> bool: return rig.use_clips and rig.clips != null, func(on: bool) -> void: rig.use_clips = on)
 	# until the Odditron and the tool bench are in the world, the bow is built here
-	debug.heading("BOW PERKS", "ember / rime: one", 3)
+	debug.heading("BOW PERKS", "ember / rime: one; powder / rift: one", 3)
 	for id: String in Bow.PERKS:
 		debug.toggle(String(Bow.PERKS[id].name).capitalize(), func() -> bool: return Bow.has_perk(player.bow, id), _set_perk.bind(id))
 	debug.heading("WORKBENCH", "free here")
@@ -975,7 +976,20 @@ func _bow_look() -> void:
 		aura.set_perks(player.bow.get("perks", []), hash(title))
 	hud.bow_title = title
 	var ps: Array = player.bow.get("perks", [])
+	if rig.nocked:
+		BowAura.glow_over(rig.nocked, ps.map(func(id: String) -> Color: return Color(String(Bow.PERKS[id].color))))
 	hud.bow_title_color = Color(String(Bow.PERKS[ps[-1]].color)) if not ps.is_empty() else Hud.GOLD
+
+
+## A RIFT beam has ended against something: a hard flash of its light and a spray of sparks.
+func _beam_end(point: Vector3, color: Color) -> void:
+	if fx == null:
+		return
+	fx.flash(point + Vector3(0, 0.2, 0), color, 3.0, 0.18, 6.0)
+	for k in 14:
+		var d := Gore.rand_dir()
+		fx.spawn(point, d * randf_range(2.0, 6.0) + Vector3(0, 1.0, 0), randf_range(0.03, 0.06), randf_range(0.12, 0.3),
+			color.lightened(0.3) if k % 3 == 0 else color, 4.0, 3.0)
 
 
 ## A new name for the bow, from its powers (BowNames): each time it's given one.
@@ -1535,6 +1549,36 @@ func _odditron_demo(dir: String) -> void:
 	script_input = { "aim_down": true }
 	await _secs(1.5)
 	await _shot(out, "o_arm_night")
+	# an arrow off it, in flight (its glow, no sparks)
+	for k in 2:
+		script_input = { "aim_down": true, "fire_pressed": true }
+		await _secs(0.07 + 0.05 * k)
+		await _shot(out, "o_arrow_%d" % k)
+		script_input = { "aim_down": true }
+		await _secs(1.2)
+	daylight.set_time(0.5)
+	script_input = { "aim_down": true, "fire_pressed": true }
+	await _secs(0.09)
+	await _shot(out, "o_arrow_day")
+	script_input = {}
+	# RIFT: beams, and the battery draining under a fast trigger
+	player.bow.perks = ["rift", "livewire"]
+	Bow.rebuild(player.bow)
+	_rename_bow()
+	_bow_look()
+	player.bow.cooldown = 0.25
+	go.call(spot, Vector3(3, 0, -3))
+	script_input = { "aim_down": true }
+	await _secs(1.2)
+	for k in 7:
+		script_input = { "aim_down": true, "fire_pressed": true }
+		await _secs(0.03 if k % 3 == 0 else 0.26)
+		if k % 3 == 0:
+			await _shot(out, "o_rift_%d" % k)
+	script_input = { "aim_down": true }
+	await _secs(0.2)
+	await _shot(out, "o_rift_battery")
+	print("  rift: %s, cells %.1f" % [player.bow.title, player.cells])
 	script_input = {}
 	cam.zoom = 1.0
 	daylight.set_time(0.0)
