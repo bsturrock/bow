@@ -83,7 +83,8 @@ const PERKS := {
 	# user, 2026-12-02: "turns arrows into lasers... no arc, really fast, high impact, high accuracy... a light
 	# beam basically". Player._fire makes the shot a beam (BEAM_*), Arrows flies it straight and leaves nothing.
 	# Rare (user): `weight` against the others' 1 in the Odditron's roll. Not with POWDER KEG (user: a beam doesn't stick, so there's nothing to go off): one or the other ("head").
-	"rift": { "name": "RIFT", "color": "#c77dff", "excl": "head", "weight": 0.25, "set": { "beam": true },
+	"rift": { "name": "RIFT", "color": "#dc1430",   # crimson (user, 2026-12-03; was violet)
+		 "excl": "head", "weight": 0.25, "set": { "beam": true },
 		"desc": "Arrows become beams of light: dead straight, near instant, they hit like a hammer and cost no arrows." },
 	# The powers to go with the elements (user, 2026-12-02: "more buffs that can go with elements so we will
 	# have diversity"). HOMING: arrows bend toward the nearest zombie ahead (Arrows.update, `seek`); beams don't

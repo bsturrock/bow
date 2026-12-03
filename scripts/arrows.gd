@@ -165,7 +165,7 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 		# RIFT: no shaft, just light: a long bright beam with a hot core
 		(a.node as Node3D).visible = false
 		trail.mesh = beam_mesh
-		trail.material_override = _glow_mat(Color(String(shot.get("color", "#c77dff"))), 0.85)
+		trail.material_override = _glow_mat(Color(String(shot.get("color", "#dc1430"))), 0.85)
 		var core := MeshInstance3D.new()
 		core.mesh = trail_mesh
 		core.material_override = _glow_mat(Color(1, 0.95, 1), 0.9)
@@ -431,7 +431,7 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			if (res == "stick" or res == "deflect") and _ricochet(a, hit.target, best.point, v):
 				if a.beam and on_beam_end.is_valid():
 					var bm := a.trail.material_override as StandardMaterial3D
-					on_beam_end.call(best.point, Color(bm.albedo_color, 1.0) if bm else Color("#c77dff"))
+					on_beam_end.call(best.point, Color(bm.albedo_color, 1.0) if bm else Color("#dc1430"))
 				_orient(a)
 				continue
 			if res == "pierce" or res == "pass":
@@ -537,7 +537,7 @@ func _ricochet(a: Dictionary, from: Object, point: Vector3, v: Vector3) -> bool:
 func _beam_end(i: int, point: Vector3) -> void:
 	if on_beam_end.is_valid():
 		var m := flying[i].trail.material_override as StandardMaterial3D
-		on_beam_end.call(point, Color(m.albedo_color, 1.0) if m else Color("#c77dff"))
+		on_beam_end.call(point, Color(m.albedo_color, 1.0) if m else Color("#dc1430"))
 	_kill(i, true)
 
 

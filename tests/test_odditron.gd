@@ -146,10 +146,14 @@ func test_names_change_each_time() -> String:
 
 func test_the_aura_shows_each_power() -> String:
 	var bow := Node3D.new()
+	var limb := MeshInstance3D.new()
+	limb.mesh = BoxMesh.new()
+	bow.add_child(limb)
 	var a := BowAura.new()
 	bow.add_child(a)
 	a.set_perks(["ember", "livewire"], 7)
-	var ok := a._veins.size() == 2 and a._rings.size() >= 2 and not a._motes.is_empty() and a.visible
+	# just the bow aglow and its light (user, 2026-12-03: "no motes, same bow model just glowing bright")
+	var ok := not a._shell.is_empty() and a._light != null and a._motes.is_empty() and a._rings.is_empty() and a._veins.is_empty() and a.visible
 	a.set_perks([], 7)
 	ok = ok and not a.visible
 	bow.free()

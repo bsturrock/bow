@@ -1,15 +1,11 @@
 class_name BowAura
 extends Node3D
-## What the Odditron's powers do to the bow's looks (user, 2026-12-02: "visibly glow and look alien and super
-## cool... reflecting what buffs they have"; "floating particles, halos, rings etc"). A child of a bow model
-## (its frame: the limbs along z, tips at z ±0.66 and y 0.24 where the string is, the grip at the origin).
-## Each power it holds (up to three) brings its own colour into all of it:
-## - a vein of light down both limbs, pulses running out from the grip to the tips;
-## - a ring turning round the grip, each on its own tilt, like a gyroscope;
-## - motes circling the bow, and its own breath of particles (EMBER embers rising, RIME frost falling,
-##   LIVEWIRE sparks, SPLINTERSHOT gold, LANCE pale streaks, POWDER KEG sparks and smoke);
-## and with any power at all: crystals on the limb tips, a broken halo standing round the whole bow (more of
-## its arcs the more it holds), and a little light on him.
+## What the Odditron's powers do to the bow's looks. A child of a bow model (its frame: the limbs along z, tips
+## at z ±0.66 and y 0.24 where the string is, the grip at the origin). Simple now (user, 2026-12-03: "simplify
+## the bow effect visuals a bit? no motes, same bow model just glowing bright, colored by effect. particles
+## coming off would be cool"): the bow itself glowing in its powers' colours (its own meshes again in light,
+## breathing), each power's own breath of particles off the limbs (EMBER embers rising, RIME frost falling,
+## LIVEWIRE sparks, ...), and a little light on him. (The veins, gyroscope rings, motes and tip crystals went.)
 
 const TIP := Vector3(0, 0.24, 0.66)
 const SPIN := [1.7, -2.3, 2.9]
@@ -63,11 +59,6 @@ func set_perks(ids: Array, seed_ := 0) -> void:
 	if perks.is_empty():
 		return
 	_measure()
-	for i in perks.size():
-		_build_vein(i)
-		_build_ring(i)
-		_build_motes(i)
-	_build_tips()
 	_build_shell()
 	_light = OmniLight3D.new()
 	_light.light_color = _mix()
@@ -184,18 +175,19 @@ func _build_shell() -> void:
 	for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", false, false):
 		if mi.mesh == null or mi.get_parent() != p:
 			continue
-		for k in 2:   # a tight bright skin and a wider soft one
+		for k in 3:   # a tight bright skin, a wider one, a soft bloom
 			var g := MeshInstance3D.new()
 			g.mesh = mi.mesh
-			var c := _mix().lightened(0.25) if k == 0 else _mix()
-			var m := _add(c, 0.55 if k == 0 else 0.22)
+			var c := _mix().lightened(0.35) if k == 0 else _mix()
+			var a: float = [0.95, 0.5, 0.2][k]
+			var m := _add(c, a)
 			g.material_override = m
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var grow := 1.04 if k == 0 else 1.16
+			var grow: float = [1.03, 1.12, 1.3][k]
 			# the copy sits on the mesh as it is in the parent, whichever way the aura itself is turned
 			g.transform = transform.affine_inverse() * mi.transform * Transform3D(Basis().scaled(Vector3(grow, grow, 1.02)), Vector3.ZERO)
 			add_child(g)
-			_shell.append([m, 0.55 if k == 0 else 0.22])
+			_shell.append([m, a])
 
 
 ## A glow over another thing's meshes (the nocked arrow): its own meshes again, a shade bigger, in light.
@@ -301,7 +293,7 @@ func _process(dt: float) -> void:
 func _particles(dt: float) -> void:
 	if fx == null:
 		return
-	_emit += dt * 26.0
+	_emit += dt * 34.0
 	while _emit >= 1.0:
 		_emit -= 1.0
 		var i := randi() % perks.size()
