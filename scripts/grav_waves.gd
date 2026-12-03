@@ -12,6 +12,10 @@ const W0 := 0.6                 # m either side of its line at the release
 const W1 := 2.8                 # and at RANGE
 const BODY := 0.35              # a zombie's reach into it
 const POWER := 0.9              # impact: it throws what it kills
+const FAR := 0.25               # its strength (damage, shove) at RANGE, of the release's
+const SLOW := 0.35              # and its speed there (user, 2026-12-03: "disappates strength and speed as it gets
+                                # farther away - completely disappates at a certain distance or when it hits a wall")
+const DIE_T := 0.25             # s to fade where it breaks on a wall
 const SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
@@ -79,6 +83,15 @@ static func half_width(d: float) -> float:
 	return lerpf(W0, W1, clampf(d / RANGE, 0.0, 1.0))
 
 
+## Its strength `d` m out, 1 at the bow to FAR at RANGE.
+static func strength(d: float) -> float:
+	return lerpf(1.0, FAR, clampf(d / RANGE, 0.0, 1.0))
+
+
+static func speed_at(d: float) -> float:
+	return SPEED * lerpf(1.0, SLOW, clampf(d / RANGE, 0.0, 1.0))
+
+
 ## A release: one wave, or a fan of `shot.shots` (SPLINTERSHOT) Arrows.FAN wide.
 func volley(origin: Vector3, dir: Vector3, shot: Dictionary) -> Dictionary:
 	var n := maxi(1, int(shot.get("shots", 1)))
@@ -96,8 +109,8 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary) -> Dictionary:
 	flat = flat.normalized() if flat.length() > 1e-4 else Vector3.FORWARD
 	var c := Color(String(shot.get("color", "#8f7dff")))
 	var nodes: Array = []
-	# a bright front and two fainter echoes behind it
-	for layer: Array in [[0.0, 1.0], [0.7, 0.45], [1.4, 0.2]]:
+	# one band (user, 2026-12-03: "maybe just one wave"; it had two fainter echoes behind it)
+	for layer: Array in [[0.0, 1.0]]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = _mesh
 		mi.material_override = _mat(c, layer[1])
@@ -113,7 +126,7 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary) -> Dictionary:
 
 func _place(w: Dictionary) -> void:
 	var basis := Basis.looking_at(-w.dir, Vector3.UP)   # the band's +z (its bow) along the wave's way
-	var fade := 1.0 - smoothstep(RANGE * 0.7, RANGE, float(w.d))
+	var fade := (1.0 - smoothstep(RANGE * 0.6, RANGE, float(w.d))) * (float(w.die) / DIE_T if w.has("die") else 1.0)
 	for mi: MeshInstance3D in w.nodes:
 		var d := maxf(0.0, float(w.d) - float(mi.get_meta("lag")))
 		var hw := half_width(d)
@@ -134,10 +147,27 @@ static func swept(origin: Vector3, dir: Vector3, d0: float, d1: float, at: Vecto
 func update(dt: float) -> void:
 	for i in range(flying.size() - 1, -1, -1):
 		var w: Dictionary = flying[i]
+		if w.has("die"):
+			# broken on a wall: fading where it stopped, hitting nothing more
+			w.die = float(w.die) - dt
+			_place(w)
+			if float(w.die) <= 0.0:
+				_drop(i)
+			continue
 		var d0: float = w.d
-		w.d = minf(RANGE, d0 + SPEED * dt)
+		w.d = minf(RANGE, d0 + speed_at(d0) * dt)
 		var o: Vector3 = w.origin
 		var dir: Vector3 = w.dir
+		if grid:
+			var a := o + dir * d0
+			var hit := grid.ray_segment(Vector3(a.x, 0.5, a.z), Vector3(o.x, 0.5, o.z) + dir * float(w.d))
+			if grid.wall_between(a.x, a.z, o.x + dir.x * float(w.d), o.z + dir.z * float(w.d)):
+				# up against a wall: it goes no farther than the wall
+				var stop := float(w.d)
+				if not hit.is_empty() and String(hit.collider.kind) in ["building", "stone"]:
+					stop = d0 + (float(w.d) - d0) * float(hit.t)
+				w.d = stop
+				w.die = DIE_T
 		for item: Variant in zombies:
 			if not is_instance_valid(item):
 				continue
@@ -150,7 +180,11 @@ func update(dt: float) -> void:
 				continue
 			w.hit.append(z)
 			if combat:
-				combat.wave_hit(w.shot, z, dir)
+				var k := strength((z.pos - o).dot(dir))
+				var s: Dictionary = (w.shot as Dictionary).duplicate()
+				s.dmg = float(s.get("dmg", 0.0)) * k
+				s.power = float(s.get("power", POWER)) * k
+				combat.wave_hit(s, z, dir)
 		if corpses.is_valid():
 			for rd: Variant in corpses.call():
 				if not is_instance_valid(rd) or w.hit.has(rd):
@@ -163,7 +197,8 @@ func update(dt: float) -> void:
 				if swept(o, dir, d0, w.d, at, 0.6):
 					w.hit.append(rd)
 					r.wake()
-					r.add_velocity(dir * 5.0 + Vector3(0, 2.5, 0))
+					var k := strength((at - o).dot(dir))
+					r.add_velocity((dir * 5.0 + Vector3(0, 2.5, 0)) * k)
 		if fx and randf() < 0.9:
 			# dust thrown up along its front
 			for k in 3:
@@ -173,9 +208,13 @@ func update(dt: float) -> void:
 					randf_range(0.3, 0.6), Color(0.45, 0.42, 0.5, 0.5) if k > 0 else Color(String(w.shot.get("color", "#8f7dff"))), 2.0, 2.0)
 		_place(w)
 		if w.d >= RANGE:
-			for mi: Node in w.nodes:
-				mi.queue_free()
-			flying.remove_at(i)
+			_drop(i)
+
+
+func _drop(i: int) -> void:
+	for mi: Node in flying[i].nodes:
+		mi.queue_free()
+	flying.remove_at(i)
 
 
 func clear() -> void:

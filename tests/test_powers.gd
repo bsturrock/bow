@@ -240,3 +240,46 @@ func test_graviton_wave_goes_through_a_line() -> String:
 	for z: Zombie in line:
 		z.free()
 	return "" if hit == [true, true, true, true, false, false] and gone else "hit %s, done %s" % [hit, gone]
+
+
+func test_graviton_weakens_and_slows_with_distance() -> String:
+	if absf(GravWaves.strength(0.0) - 1.0) > 0.01 or absf(GravWaves.strength(GravWaves.RANGE) - GravWaves.FAR) > 0.01:
+		return "strength %.2f .. %.2f" % [GravWaves.strength(0.0), GravWaves.strength(GravWaves.RANGE)]
+	if GravWaves.speed_at(GravWaves.RANGE) >= GravWaves.speed_at(0.0) * 0.5:
+		return "no slower far out"
+	var gw := GravWaves.new()
+	var w := gw.fire(Vector3.ZERO, Vector3(0, 0, -1), { "dmg": 50.0 })
+	var t := 0.0
+	while not gw.flying.is_empty() and t < 5.0:
+		gw.update(1.0 / 60.0)
+		t += 1.0 / 60.0
+	gw.free()
+	# a constant SPEED would take RANGE / SPEED s; slowing, it takes longer, but it still ends
+	return "" if t > GravWaves.RANGE / GravWaves.SPEED * 1.3 and t < 5.0 else "took %.2f s" % t
+
+
+func test_graviton_breaks_on_a_wall() -> String:
+	var root := Node3D.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(root)
+	var gw := GravWaves.new()
+	root.add_child(gw)
+	gw.grid = WorldGrid.new([{ "type": "box", "min": [-4.0, -6.0], "max": [4.0, -5.6], "h": 3.0, "kind": "building" }])
+	var near := Zombie.new()
+	near.pos = Vector3(0, 0, -3)
+	var far := Zombie.new()
+	far.pos = Vector3(0, 0, -9)   # behind the wall
+	for z: Zombie in [near, far]:
+		z.alive = true
+		z.hp = 1000.0
+		z.max_hp = 1000.0
+	gw.zombies = [near, far]
+	var w := gw.fire(Vector3.ZERO, Vector3(0, 0, -1), { "dmg": 50.0 })
+	for k in 120:
+		gw.update(1.0 / 60.0)
+	var hit := [w.hit.has(near), w.hit.has(far)]
+	var gone := gw.flying.is_empty()
+	var stopped := float(w.d)
+	root.free()
+	near.free()
+	far.free()
+	return "" if hit == [true, false] and gone and stopped < 6.0 else "hit %s, gone %s, stopped at %.1f m" % [hit, gone, stopped]
