@@ -38,11 +38,14 @@ var on_grid_change: Callable    # (rect: Rect2) the nav's to rebuild there
 var _hole := {}                 # the collider over the empty shaft up top
 
 
-func setup(quest: Dictionary, sfx_: Sfx) -> Lift:
+## `broken`: whether it starts wanting its parts (the map's `lift.broken`; user, 2026-12-03: "for now lets just
+## keep the elevator working and we'll do the quest later", so it starts mended and the parts aren't out).
+func setup(quest: Dictionary, sfx_: Sfx, broken: Variant = null) -> Lift:
 	data = quest.get("lift", {})
 	sfx = sfx_
+	var b: bool = bool(data.get("broken", true)) if broken == null else bool(broken)
 	for id: String in data.get("parts", {}):
-		parts[id] = "lying"
+		parts[id] = "lying" if b else "fitted"
 	return self
 
 

@@ -11,7 +11,14 @@ func setup() -> void:
 
 
 func _lift() -> Lift:
-	return Lift.new().setup(b.quest, null)
+	return Lift.new().setup(b.quest, null, true)
+
+
+func test_works_from_the_start_for_now() -> String:
+	var lf := Lift.new().setup(b.quest, null)
+	var ok := lf.fixed() and String(lf.near(lf.data.top).get("prompt", "")) == "LOWER THE LIFT"
+	lf.free()
+	return "" if ok else "broken at the start"
 
 
 func test_its_places() -> String:

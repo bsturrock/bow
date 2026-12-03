@@ -606,7 +606,7 @@ that looks sort of alien that is locked - will need power from the mill eventual
   in the chapel's east wall (its glass window there is gone). A 3 m shaft in its floor (`holes`, cut out of the
   floor by `MapBuilder._floor`), the winch by its east wall (frame and beam: `MapBuilder._lift`; drum, gear,
   cog, chains: `scripts/lift_look.gd`).
-- **Broken** (`scripts/lift.gd`): the winch's IRON COG lies on the mill's grinding floor, the LIFT CHAIN in the
+- **Broken** (`scripts/lift.gd`; off for now, user 2026-12-03: "keep the elevator working and we'll do the quest later": the map's `lift.broken` is false, so it starts mended and the parts aren't out): the winch's IRON COG lies on the mill's grinding floor, the LIFT CHAIN in the
   inn's kitchen (`lift.parts` in the map; my picks). E takes each; E at the winch fits what he carries; E at the
   winch or on the platform before then says what's missing.
 - **The ride**: E on the platform ("LOWER THE LIFT" / "RAISE THE LIFT"), 7 s rest to rest, eased. He's held

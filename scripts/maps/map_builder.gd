@@ -555,7 +555,7 @@ func _lift() -> void:
 		"top": Vector3(at.x, 0, at.y), "bottom": Vector3(at.x + under.x, 0, at.y + under.y),
 		"rect": [at.x - half, at.y - half, at.x + half, at.y + half],
 		"winch": winch, "drum": Vector3(cx, 1.05, (float(winch[1]) + float(winch[3])) / 2.0), "pulley": Vector3(at.x, beam_y - 0.35, at.y),
-		"ceiling": float(down.wall_h), "wall_h": wh, "parts": {},
+		"ceiling": float(down.wall_h), "wall_h": wh, "parts": {}, "broken": bool(d.get("broken", true)),
 	}
 	for id: String in d.parts:
 		var pd: Dictionary = d.parts[id]
