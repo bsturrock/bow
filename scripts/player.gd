@@ -256,7 +256,6 @@ func _fire() -> Dictionary:
 		shot.beam = true
 		shot.color = Bow.PERKS.rift.color
 		shot.speed = float(bow.speed) * Bow.BEAM_SPEED
-		shot.dmg = float(bow.dmg) * Bow.BEAM_DMG
 		shot.power = clampf(float(bow.power) + Bow.BEAM_POWER, 0.84, 1.0)
 		shot.range = INF
 	if infinite_ammo:

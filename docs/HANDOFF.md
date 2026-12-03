@@ -500,12 +500,14 @@ guide, not a rule.
   own particles (embers rise, frost falls, sparks, gold, streaks, sparks and smoke). With any power: crystals
   on the tips, the bow's own mesh again in light over it (a glowing shell), a light. (A halo round the whole
   bow was tried: "too much", user; `_build_halo` is kept but unused.) Its looks are seeded from the bow's name, so they change only when it's powered again.
+- **Damage:** every power multiplies the bow's damage the same, x1.3 each (`Bow.PERK_DMG`; user: "all buffs
+  should give the same damage multiplier"), so three is x2.2.
 - **Arrows off a powered bow** (user): a glow over the shaft in its powers' colours mixed and a brighter head
   in the newest's (`Arrows._glow`), the streak in the newest's colour; the nocked arrow glows too
   (`BowAura.glow_over`). No element sparks off arrows and no motes off the bow any more (Effects `_trails`,
   `_motes` kept, uncalled): "might get too busy with stacked powers".
 - **RIFT** (user: "turns arrows into lasers... a light beam basically"): `Bow.PERKS.rift`, violet. The shot is
-  a beam (`Player._fire`, `Bow.BEAM_*`): x3.2 speed whatever the draw, x1.6 damage, +0.3 impact (at least
+  a beam (`Player._fire`, `Bow.BEAM_*`): x3.2 speed whatever the draw, +0.3 impact (at least
   0.84), x0.15 spread, no arc and no range limit (`Arrows`: no shaft, a 9 m beam with a hot core; it ends
   against what it hits with a flash and sparks, `Game._beam_end`, never sticks or pins). No arrows: a battery
   (`player.cells`, `Bow.CELLS` 10, one back every `CELL_T` 1 s), shown in place of the arrow count; the

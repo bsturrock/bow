@@ -161,7 +161,7 @@ func test_rift_beams_fly_straight_and_free() -> String:
 	var shot := p._fire()
 	if not shot.get("beam", false) or p.ammo != ammo or absf(p.cells - (Bow.CELLS - 1)) > 0.01:
 		return "not a battery beam: %s, ammo %d -> %d, cells %.1f" % [shot.get("beam"), ammo, p.ammo, p.cells]
-	if float(shot.speed) < float(plain.speed) * 3.0 or float(shot.power) < 0.84 or float(shot.dmg) <= float(plain.dmg):
+	if float(shot.speed) < float(plain.speed) * 3.0 or float(shot.power) < 0.84 or absf(float(shot.dmg) - float(plain.dmg) * Bow.PERK_DMG) > 0.01:
 		return "beam too weak: %s" % shot
 	var ar := Arrows.new()
 	ar.bounds = Rect2(-500, -500, 1000, 1000)
@@ -190,3 +190,16 @@ func test_rift_is_rare() -> String:
 		var id := Odditron.pick(open, (k + 0.5) / 1000.0)
 		n[id] = int(n.get(id, 0)) + 1
 	return "" if int(n.get("rift", 0)) < int(n.get("lance", 0)) * 0.4 and int(n.get("rift", 0)) > 0 else "rolls: %s" % n
+
+
+func test_every_power_the_same_damage() -> String:
+	var base := float(Bow.create().dmg)
+	for id: String in Bow.PERKS:
+		var b := Bow.create()
+		Bow.grant_perk(b, id)
+		if absf(float(b.dmg) - base * Bow.PERK_DMG) > 0.01:
+			return "%s: %.1f" % [id, b.dmg]
+	var b3 := Bow.create()
+	for id: String in ["splinter", "lance", "ember"]:
+		Bow.grant_perk(b3, id)
+	return "" if absf(float(b3.dmg) - base * pow(Bow.PERK_DMG, 3)) < 0.01 else "three: %.1f" % b3.dmg

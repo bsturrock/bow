@@ -55,6 +55,10 @@ const STATS := {
 	] },
 }
 
+## Each power, whichever it is, multiplies the bow's damage by the same (user, 2026-12-02: "all buffs should
+## give the same damage multiplier"): x1.3 for one, x1.69 two, x2.2 three.
+const PERK_DMG := 1.3
+
 ## Perks (web PERKS, granted by the Odditron there; the debug panel here). Stat perks change the bow;
 ## effect perks set a flag the arrows carry and Effects acts on. Perks sharing an `excl` group
 ## replace each other.
@@ -78,7 +82,6 @@ const PERKS := {
 		"desc": "Arrows become beams of light: dead straight, near instant, they hit like a hammer and cost no arrows." },
 }
 const BEAM_SPEED := 3.2         # x the bow's launch speed, whatever the draw
-const BEAM_DMG := 1.6           # x damage
 const BEAM_POWER := 0.3         # + impact (at least 0.84: limbs come off), up to 1
 const BEAM_SPREAD := 0.15       # x the spread
 ## RIFT runs on a battery, not arrows (user: "if you manage your shooting you basically have infinite ammo but
@@ -127,6 +130,7 @@ static func rebuild(b: Dictionary) -> void:
 			_apply(fresh, STATS[key].ranks[i])
 	for id: String in fresh.perks:
 		_apply(fresh, PERKS[id])
+	fresh.dmg = float(fresh.dmg) * pow(PERK_DMG, fresh.perks.size())
 	b.merge(fresh, true)
 
 

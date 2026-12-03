@@ -1562,7 +1562,7 @@ func _odditron_demo(dir: String) -> void:
 	await _shot(out, "o_arrow_day")
 	script_input = {}
 	# RIFT: beams, and the battery draining under a fast trigger
-	player.bow.perks = ["rift", "livewire"]
+	player.bow.perks = ["rift"]
 	Bow.rebuild(player.bow)
 	_rename_bow()
 	_bow_look()
@@ -1578,6 +1578,19 @@ func _odditron_demo(dir: String) -> void:
 	script_input = { "aim_down": true }
 	await _secs(0.2)
 	await _shot(out, "o_rift_battery")
+	for k in 4:   # the RIFT bow up close, each way, standing and drawn
+		go.call(spot, [Vector3(3, 0, -3), Vector3(-3, 0, 3), Vector3(3, 0, 1), Vector3(-1, 0, -3)][k])
+		script_input = { "aim_down": k != 1 }
+		await _secs(1.0)
+		await _shot(out, "o_riftbow_%d" % k)
+	daylight.set_time(0.0)
+	go.call(spot, Vector3(3, 0, -3))
+	script_input = { "aim_down": true }
+	await _secs(1.2)
+	await _shot(out, "o_riftbow_night")
+	script_input = { "aim_down": true, "fire_pressed": true }
+	await _secs(0.03)
+	await _shot(out, "o_rift_night")
 	print("  rift: %s, cells %.1f" % [player.bow.title, player.cells])
 	script_input = {}
 	cam.zoom = 1.0
