@@ -80,6 +80,7 @@ var odditron: Odditron          # the chapel's altar and its organ: the bow's po
 var lift: Lift                  # the lift from the lift house down to the Undercroft
 var lift_look: LiftLook
 var crafting: Crafting           # the millwright's bench and what it makes (the belt lantern)
+var _flame_t := 0.0
 var _ride_off := Vector3.ZERO   # where he stands on the platform as it rides
 var _chain_t := 0.0
 var _cut_set := Vector2(INF, INF)
@@ -893,6 +894,11 @@ func _crafting_frame(dt: float) -> void:
 			crafting.known[id] = slice.occlusion.knows_at(crafting.data.parts[id].at)
 	crafting.update(dt)
 	rig.set_lantern(player.lantern and player.alive)
+	if rig.lantern:
+		_flame_t += dt
+		var l := rig.lantern.get_node_or_null("Light") as OmniLight3D
+		if l:
+			l.light_energy = Crafting.LIGHT * Crafting.flicker(_flame_t)
 
 
 ## The Odditron this frame: the crank turned while E is held at it, where the bow is, the dark rooms, the news.

@@ -238,8 +238,11 @@ var under := 0.0                # 0 above ground, 1 underground (Lift): no sky, 
 const UNDER_SKY := 0.025        # x the sky's and ground's fill underground: black past the torches (user: "the
                                 # area under the church should have less light sources, requiring the lantern...")
 var night_vision := 0.0         # Saint Lucy's Eyes (Buffs "lucy"), eased in: a cold fill that lifts the dark
-const NV_FILL := Vector3(0.05, 0.085, 0.06)   # added to the sky's fill at full dark (green-grey, a little)
-const NV_GROUND := Vector3(0.012, 0.02, 0.014)
+# added to the sky's and ground's fill at full dark, after the weather's dimming (user, 2026-12-03: "much
+# stronger - not that helpful currently in the basement"): about a grey dusk, a little green; the haze thinned too
+const NV_FILL := Vector3(0.26, 0.36, 0.28)
+const NV_GROUND := Vector3(0.09, 0.12, 0.095)
+const NV_FOG := 0.3             # x the fog's density at full dark
 const UNDER_LAMPS := 1.4        # the lamps' energy x there (night's)
 
 
@@ -582,13 +585,12 @@ func _apply_light() -> void:
 	var lk: Dictionary = daylight.look() if daylight else {}
 	var sky: Vector3 = (lk.get("sky", _base.sky) as Vector3) * lerpf(1.0, UNDER_SKY, under)
 	var ground: Vector3 = (lk.get("ground", _base.ground) as Vector3) * lerpf(1.0, UNDER_SKY, under)
-	if night_vision > 0.0:   # the darker it is, the more it lifts; by day it does nothing
-		var dark := 1.0 - clampf((sky.x + sky.y + sky.z) / 3.0 * (1.0 - dim) / 0.25, 0.0, 1.0)
-		sky += NV_FILL * night_vision * dark
-		ground += NV_GROUND * night_vision * dark
-	RenderingServer.global_shader_parameter_set("bh_fog_density", float(lk.get("density", _base.fog)) * float(level.fog))
-	RenderingServer.global_shader_parameter_set("bh_hemi_sky", sky * (1.0 - dim) + (_base.sky as Vector3) * flash)
-	RenderingServer.global_shader_parameter_set("bh_hemi_ground", ground * (1.0 - dim) + (_base.ground as Vector3) * flash)
+	var nv := 0.0   # the darker it is, the more Saint Lucy's Eyes lift it; by day nothing
+	if night_vision > 0.0:
+		nv = night_vision * (1.0 - clampf((sky.x + sky.y + sky.z) / 3.0 * (1.0 - dim) / 0.25, 0.0, 1.0))
+	RenderingServer.global_shader_parameter_set("bh_fog_density", float(lk.get("density", _base.fog)) * float(level.fog) * lerpf(1.0, NV_FOG, nv))
+	RenderingServer.global_shader_parameter_set("bh_hemi_sky", sky * (1.0 - dim) + NV_FILL * nv + (_base.sky as Vector3) * flash)
+	RenderingServer.global_shader_parameter_set("bh_hemi_ground", ground * (1.0 - dim) + NV_GROUND * nv + (_base.ground as Vector3) * flash)
 	# the rain itself, lit like what it falls through: dim at night and in a storm, thinner the heavier it falls
 	var light := clampf(float(lk.get("sun_energy", _base.get("moon", 1.0))) * (1.0 - dim) / DAY_SUN, 0.0, 1.0)
 	var k := lerpf(RAIN_DARK, 1.0, light) + flash

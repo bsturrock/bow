@@ -16,6 +16,7 @@ const REACH := 1.0
 const RECIPES := {
 	"lantern": { "name": "BELT LANTERN", "parts": ["lamp", "glass", "oil"] },
 }
+const LIGHT := 2.4               # the belt lantern's light (flicker() scales it)
 const TIN := "#6a6a64"
 const TIN_DARK := "#3a3a36"
 
@@ -160,6 +161,13 @@ func update(_dt: float) -> void:
 	_show()
 
 
+## A flame's flicker at time `t` (s): about 1, a slow breath and a quicker waver, now and then a gutter.
+static func flicker(t: float) -> float:
+	var f := 1.0 + 0.05 * sin(t * 2.3) + 0.04 * sin(t * 7.9 + 1.3) + 0.025 * sin(t * 17.3 + 0.4)
+	var gut := maxf(0.0, sin(t * 0.61) * sin(t * 1.37) - 0.8)   # a dip every so often
+	return f - gut * 0.6
+
+
 ## The lantern as it hangs at the belt (HunterRig.lantern): the lamp with its glass in, alight, and its light.
 static func belt_lantern() -> Node3D:
 	var root := Node3D.new()
@@ -180,9 +188,11 @@ static func belt_lantern() -> Node3D:
 	l.name = "Light"
 	l.position = Vector3(0, 0.12, 0)
 	l.light_color = Color("#ffc27a")
-	l.light_energy = 1.7
-	l.omni_range = 7.5
-	l.omni_attenuation = 1.3
+	# wide and even rather than hot at his hip (user, 2026-12-03: "need lantern brighter - not on player but
+	# wider effect on environment, with a subtle flicker"): a long range, a flat falloff
+	l.light_energy = LIGHT
+	l.omni_range = 14.0
+	l.omni_attenuation = 0.55
 	l.light_specular = 0.0
 	l.shadow_enabled = false
 	root.add_child(l)
