@@ -14,11 +14,23 @@ func _lift() -> Lift:
 	return Lift.new().setup(b.quest, null, true)
 
 
-func test_works_from_the_start_for_now() -> String:
+func test_broken_at_the_start() -> String:
 	var lf := Lift.new().setup(b.quest, null)
-	var ok := lf.fixed() and String(lf.near(lf.data.top).get("prompt", "")) == "LOWER THE LIFT"
+	var ok := not lf.fixed() and String(lf.near(lf.data.top).get("prompt", "")) == "THE LIFT IS BROKEN"
 	lf.free()
-	return "" if ok else "broken at the start"
+	return "" if ok else "works at the start"
+
+
+func test_chain_and_shovel_in_the_tool_shed() -> String:
+	var r: Array = b.quest.get("toolshed", {}).get("rect", [])
+	if r.is_empty():
+		return "no tool shed"
+	for p: Vector3 in [b.quest.lift.parts.chain.at, b.quest.crafting.parts.shovel.at]:
+		if p.x < float(r[0]) or p.x > float(r[2]) or p.z < float(r[1]) or p.z > float(r[3]):
+			return "%s not in the shed" % p
+	if b.layout.area_at(b.quest.lift.parts.cog.at.x, b.quest.lift.parts.cog.at.z) != "M":
+		return "the cog's not in the mill"
+	return ""
 
 
 func test_its_places() -> String:

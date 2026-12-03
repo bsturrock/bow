@@ -16,6 +16,8 @@ const REACH := 1.0
 const RECIPES := {
 	"lantern": { "name": "BELT LANTERN", "parts": ["lamp", "glass", "oil"] },
 }
+## Things he takes and keeps that no recipe wants (yet): the tool shed's shovel (user, 2026-12-03: "for later").
+const KEPT := ["shovel"]
 const LIGHT := 2.4               # the belt lantern's light (flicker() scales it)
 const TIN := "#6a6a64"
 const TIN_DARK := "#3a3a36"
@@ -123,6 +125,11 @@ func _build_items() -> void:
 		match id:
 			"lamp":   # a tin lamp, its cage empty of glass, its ring on top
 				_lamp_body(st, false)
+			"shovel":   # leant in the corner: an ash shaft, a D grip, an iron blade on the ground
+				var lean := Vector3(0, 0, 0.18)
+				shapes.ob(st, Vector3(0.12, 0.75, 0), Vector3(0.035, 1.1, 0.035), lean, "#8a6a42")
+				shapes.ob(st, Vector3(0.22, 1.33, 0), Vector3(0.03, 0.03, 0.14), lean, "#6a4a30")
+				shapes.ob(st, Vector3(0.0, 0.14, 0), Vector3(0.05, 0.28, 0.22), lean, "#5a5c62")
 			"glass":   # a glass chimney on its side
 				var g := Shapes.begin()
 				shapes.tube(g, Vector3(-0.09, 0.05, 0), Vector3(0.09, 0.05, 0), 0.05, Color("#cfe6e0"), 10)

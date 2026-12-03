@@ -709,3 +709,9 @@ Earlier direction from the user (web roadmap):
   Father Aldric, "defacing the organ"; third cell Brother
   Edmund, for his own protection; "do not open the cells after dark". The chain of hints: the organ's notebook
   (it has a crank) → the register (Aldric took it, he's below) → Aldric's own journal in his cell (why).
+
+- **The lift is broken again** (user, 2026-12-03: "lets do the broken elevator now"; the map's `lift.broken` true):
+  the IRON COG on the mill's grinding floor, the LIFT CHAIN in the new **tool shed** (`_toolshed`, the village's
+  east side by the inn, open to the south: a rack of rakes, scythe and fork, a barrow, sacks), which also holds a
+  SHOVEL (Crafting `KEPT`: taken and kept, no use yet; "for later").
+- **The bow's glow** with more than one power pulses from one power's colour to the next (BowAura.CYCLE 1.6 s each).

@@ -627,7 +627,7 @@ func _lift() -> void:
 	}
 	for id: String in d.parts:
 		var pd: Dictionary = d.parts[id]
-		var p := layout.to_world(String(pd.in), MapLayout._v2(pd.at))
+		var p: Vector2 = MapLayout._v2(pd.world) if pd.has("world") else layout.to_world(String(pd.in), MapLayout._v2(pd.at))
 		quest.lift.parts[id] = { "name": pd.name, "at": Vector3(p.x, 0, p.y), "rect": [p.x - 0.45, p.y - 0.45, p.x + 0.45, p.y + 0.45] }
 	var dd: Dictionary = d.get("door", {})
 	if not dd.is_empty():
@@ -853,6 +853,8 @@ func _dressing() -> void:
 				piece("roof", "charnel", r, 1.4, "#3a3c40", 3.0, { "ridge": "x", "ov": 0.3, "shingle": "#2e3034", "gable": "#6c677c" })
 			"shed":
 				_shed("shed%d" % n, g, d)
+			"toolshed":
+				_toolshed(g, d)
 			"smithy":
 				_smithy(g, d)
 			"cart":
@@ -968,6 +970,40 @@ func _shed(id: String, g: String, d: Dictionary) -> void:
 	piece("floor", g, r, 0.0, "#4a4238")
 	piece("roof", id, r, 1.2, "#4e4842", 2.5, { "ridge": "x" if r[2] - r[0] >= r[3] - r[1] else "z", "ov": 0.3,
 		"shingle": "#3e3a36", "gable": "#7a746a" })
+
+
+## The village tool shed (user, 2026-12-03: "a tool shed somewhere that has a shovel (for later) and a piece"):
+## open to the square on its south side, by the inn. The parish kept its heavy gear here: on the back wall a
+## rack of rakes, a scythe and a pitchfork; a spare coil of the lift's chain on the floor under it (Lift's
+## LIFT CHAIN); the shovel leant in the west corner (Crafting's SHOVEL, for later); a barrow, sacks.
+func _toolshed(g: String, d: Dictionary) -> void:
+	_shed("toolshed", g, d)
+	var r := _floats(d.rect)
+	var wood := "#7a5a3a"
+	var iron := "#4a4b50"
+	var bz: float = r[1] + WALL_T + 0.06
+	# the rack: a rail on the back wall and the long tools hung on it
+	obox(g, Vector3((r[0] + r[2]) / 2.0, 1.7, bz), Vector3(r[2] - r[0] - 0.6, 0.08, 0.06), Vector3.ZERO, "#5a4030")
+	var x: float = r[0] + 1.6
+	for t: String in ["rake", "scythe", "fork", "rake"]:
+		obox(g, Vector3(x, 1.05, bz + 0.04), Vector3(0.04, 1.6, 0.04), Vector3(0, 0, 0.04), wood)
+		match t:
+			"rake":
+				obox(g, Vector3(x, 1.86, bz + 0.05), Vector3(0.42, 0.05, 0.05), Vector3.ZERO, iron)
+				for k in 6:
+					obox(g, Vector3(x - 0.18 + k * 0.072, 1.78, bz + 0.06), Vector3(0.015, 0.12, 0.015), Vector3.ZERO, iron)
+			"scythe":
+				obox(g, Vector3(x + 0.28, 1.85, bz + 0.06), Vector3(0.6, 0.06, 0.012), Vector3(0, 0, -0.25), "#8a8c92")
+			"fork":
+				for k in 3:
+					obox(g, Vector3(x - 0.07 + k * 0.07, 1.95, bz + 0.05), Vector3(0.015, 0.22, 0.015), Vector3.ZERO, iron)
+		x += 0.75
+	# a barrow in the east corner, tipped up; sacks by the opening
+	obox(g, Vector3(r[2] - 0.8, 0.35, r[1] + 1.7), Vector3(0.7, 0.5, 1.0), Vector3(0, 0.3, 0.3), "#6a4e34")
+	box([r[2] - 1.3, r[1] + 1.1, r[2] - 0.25, r[1] + 2.3], 0.8, "prop", { "surface": "wood" })
+	for k in 2:
+		round_piece("sack", g, r[2] - 0.5 - k * 0.5, r[3] - 0.7, 0.24, 0.5 - k * 0.1, "#8a7a5a")
+	quest.toolshed = { "rect": r }
 
 
 ## The smithy (user, 2026-12-02: the first quest unlocks its anvil): a closed stone forge-house standing in
