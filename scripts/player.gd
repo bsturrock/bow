@@ -288,6 +288,11 @@ func _volley_gap() -> float:
 	return cd * Bow.BARRAGE_GAP
 
 
+## Whether the next release is OVERLOAD's charged one (the arrow on the string glows: HunterRig).
+func overload_next() -> bool:
+	return bool(bow.get("overload", false)) and (shots_n + 1) % Bow.OVERLOAD_EVERY == 0
+
+
 ## One arrow's (or fan's, beam's, wave's) worth of the bow as it is now: what flies, not what it costs.
 func _shot() -> Dictionary:
 	shots_n += 1

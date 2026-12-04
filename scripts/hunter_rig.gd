@@ -30,6 +30,7 @@ var vib := 0.0         # string vibration after a release, 1 -> 0
 var bow: Node3D
 var nocked: Node3D
 var machete: Node3D
+var orb: Node3D               # OVERLOAD's charge on the nocked arrow's head (Player.overload_next)
 var hammer: Node3D             # the sledgehammer, in his right hand while he swings it (Player.hammer_t)
 var slung: Node3D
 var bow_away := false           # in the Odditron: not in his hands, not on his back
@@ -208,6 +209,46 @@ func pose(dt: float, pl: Player) -> void:
 		var t: Node3D = P["torso"]
 		t.position = (_snap.hip as Vector3).lerp(t.position, k)
 	_hammer_pose(pl)
+	_overload_orb(pl)
+
+
+## The nocked arrow's head a ball of light when the next release is OVERLOAD's: a hot core, a halo, a light,
+## breathing.
+func _overload_orb(pl: Player) -> void:
+	var on := nocked != null and nocked.visible and pl.alive and pl.overload_next()
+	if on and orb == null:
+		orb = Node3D.new()
+		orb.position = Vector3(0, 0, -0.95)
+		for part: Array in [[0.075, Color(1, 1, 0.92), 1.0], [0.16, Color("#fff36a"), 0.35]]:
+			var mi := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = part[0]
+			sm.height = float(part[0]) * 2.0
+			sm.radial_segments = 12
+			sm.rings = 6
+			mi.mesh = sm
+			var m := StandardMaterial3D.new()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			m.disable_fog = true
+			m.albedo_color = Color(part[1].r, part[1].g, part[1].b, part[2])
+			mi.material_override = m
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			orb.add_child(mi)
+		var l := OmniLight3D.new()
+		l.light_color = Color("#fff0a0")
+		l.light_energy = 1.6
+		l.omni_range = 3.5
+		l.light_specular = 0.0
+		l.shadow_enabled = false
+		orb.add_child(l)
+		nocked.add_child(orb)
+	if orb:
+		orb.visible = on
+		if on:
+			var b := 1.0 + 0.12 * sin(Time.get_ticks_msec() * 0.012)
+			orb.scale = Vector3.ONE * b
 
 
 ## The sledgehammer in the machete's grip (its +y out of the fist): an ash haft held near its end, the iron head

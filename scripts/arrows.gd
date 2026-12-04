@@ -163,12 +163,21 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 	if a.overload and glow:   # OVERLOAD's charged shot: a bigger arrow, white-hot, lighting the ground as it goes
 		(a.node as Node3D).scale = Vector3(1.35, 1.35, 1.2)
 		for part: Array in [[Vector3(0.05, 0.05, 1.15), Vector3.ZERO, Color(1, 1, 0.92), 0.95],
-				[Vector3(0.26, 0.26, 1.4), Vector3(0, 0, -0.1), Color("#fff36a"), 0.3],
-				[Vector3(0.22, 0.22, 0.22), Vector3(0, 0, 0.5), Color(1, 1, 0.85), 0.9]]:
+				[Vector3(0.2, 0.2, 1.2), Vector3(0, 0, -0.1), Color("#fff36a"), 0.25],
+				[0.12, Vector3(0, 0, 0.55), Color(1, 1, 0.9), 1.0],      # the head: a ball of light
+				[0.26, Vector3(0, 0, 0.55), Color("#fff36a"), 0.35]]:
 			var mi := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = part[0]
-			mi.mesh = bm
+			if part[0] is float:
+				var sm := SphereMesh.new()
+				sm.radius = part[0]
+				sm.height = float(part[0]) * 2.0
+				sm.radial_segments = 12
+				sm.rings = 6
+				mi.mesh = sm
+			else:
+				var bm := BoxMesh.new()
+				bm.size = part[0]
+				mi.mesh = bm
 			mi.position = part[1]
 			mi.material_override = _glow_mat(part[2], part[3])
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
