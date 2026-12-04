@@ -29,11 +29,13 @@ func test_eight_areas_eight_gates() -> String:
 	var m := MapLayout.load_file(PATH)
 	# eight in the ring, and the lift house and the Undercroft off the chapel and the floodgate house off the
 	# orchard (no gates of their own)
-	if m.areas.size() != 11 or m.gates.size() != 8:
+	# (and the floodgate house's barred back door onto the shore: a short cut, no part of the ring)
+	var paid := m.gates.filter(func(g: Dictionary) -> bool: return String(g.get("lock", "")) == "")
+	if m.areas.size() != 11 or paid.size() != 8 or m.gates.size() != 9:
 		return "%d areas, %d gates" % [m.areas.size(), m.gates.size()]
 	# a ring: every area has exactly two gates
 	var count := {}
-	for g: Dictionary in m.gates:
+	for g: Dictionary in paid:
 		for k: String in g.between:
 			count[k] = int(count.get(k, 0)) + 1
 	for k: String in m.areas:
@@ -82,7 +84,7 @@ func test_doors_line_up_with_gates() -> String:
 			if m.door_world(key, int(id)).distance_to(g.at) > 0.01:
 				return "%s door %s at %s, gate at %s" % [key, id, m.door_world(key, int(id)), g.at]
 			doors += 1
-	return "" if doors == 6 else "%d building doors" % doors
+	return "" if doors == 7 else "%d building doors" % doors
 
 
 func test_start_is_in_the_camp() -> String:

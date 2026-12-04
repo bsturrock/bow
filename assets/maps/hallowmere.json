@@ -169,6 +169,17 @@
       "cost": 1500,
       "at": [12, -39.5],
       "axis": "z"
+    },
+    {
+      "id": 9,
+      "between": ["W", "L"],
+      "name": "Back door",
+      "style": "door",
+      "cost": 0,
+      "lock": "bar",
+      "needs": [6, 8],
+      "at": [-22.2, -20],
+      "axis": "x"
     }
   ],
   "buildings": {
@@ -389,12 +400,12 @@
       "wall_h": 3.2,
       "rooms": [["Gate room", 0, 0, 8, 12]],
       "walls": [
-        {"from": [0, 0], "to": [8, 0], "gaps": [], "kind": "outer", "windows": [[2, 1.0, 1.0, 2.2]]},
+        {"from": [0, 0], "to": [8, 0], "gaps": [[1.0, 2.6]], "kind": "outer", "windows": [[6, 1.0, 1.0, 2.2]]},
         {"from": [8, 0], "to": [8, 12], "gaps": [[4, 8]], "kind": "outer"},
         {"from": [0, 12], "to": [8, 12], "gaps": [[1.0, 2.6]], "kind": "outer", "windows": [[6, 1.0, 1.0, 2.2]]},
         {"from": [0, 0], "to": [0, 12], "gaps": [[4, 8]], "kind": "outer", "windows": [[10, 1.0, 1.0, 2.2]]}
       ],
-      "doors": {},
+      "doors": {"9": [1.8, 0]},
       "holes": [[0, 4, 4.2, 8], [4.2, 0.3, 8, 11.7]],
       "water": [[-0.4, 4, 4.2, 8]],
       "bridges": [{"kind": "footbridge", "rect": [1.0, 4, 3.0, 8]}],
@@ -476,6 +487,7 @@
     "gatehouse": {"building": "W", "gate": 4.1, "wheel": [3.4, 8.7], "handle": [4.6, 10.7]},
     "key": {"in": "U", "at": [15.1, 4.55]},
     "stone": [-50.6, -13.3],
+    "hatch": [21.85, 10],
     "log": [[-54.5, 3.9, -12.9], [-52.2, 4.2, -13.6]]
   },
   "crafting": {

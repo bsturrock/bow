@@ -39,7 +39,7 @@ func setup(quest: Dictionary, gates_: Gates, dialogue_: Dialogue, sfx_: Sfx) -> 
 	for g: Dictionary in gates.list:
 		if int(g.id) == id:
 			door = g
-		if String(g.get("lock", "")) == "latch":
+		if String(g.get("lock", "")) in ["latch", "bar"]:
 			latched.append(g)
 	return self
 
@@ -64,12 +64,33 @@ func _process(dt: float) -> void:
 func near(pos: Vector3) -> Dictionary:
 	for g: Dictionary in latched:
 		if not g.open and is_same(gates.near(pos), g):
+			if String(g.lock) == "bar":
+				return _bar(g, pos)
 			return { "prompt": "OPEN THE %s" % String(g.name).to_upper(), "use": open_latched.bind(g) }
 	if not cart.is_empty() and not has_key and _to_rect(cart.rect, pos) < CART_REACH:
 		return { "prompt": "SEARCH THE CART", "use": search_cart }
 	if not door.is_empty() and not opened and is_same(gates.near(pos), door):
 		return { "prompt": "UNLOCK THE SMITHY" if has_key else "TRY THE SMITHY DOOR", "use": use_door }
 	return {}
+
+
+## A door barred on the inside (the floodgate house's back door, user 2026-12-04: "so we don't have to run
+## around every time"): it joins two areas, so it's only a short cut: lifted from inside, and only once the
+## far side's been reached the long way (one of its `needs` gates bought). From outside it doesn't give.
+func _bar(g: Dictionary, pos: Vector3) -> Dictionary:
+	var r: Array = g.get("inside", [])
+	var rattle := func() -> void:
+		var c: Dictionary = g.collider
+		_sound("lift_clunk", Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, 1.2, (float(c.min[1]) + float(c.max[1])) / 2.0))
+	if r.is_empty() or not (pos.x > float(r[0]) and pos.x < float(r[2]) and pos.z > float(r[1]) and pos.z < float(r[3])):
+		return { "prompt": "BARRED FROM INSIDE", "use": rattle }
+	var ok := false
+	for h: Dictionary in gates.list:
+		if (g.get("needs", []) as Array).has(float(h.id)) or (g.get("needs", []) as Array).has(int(h.id)):
+			ok = ok or bool(h.open)
+	if not ok:
+		return { "prompt": "BARRED  ·  OPENS ONTO THE LAKE SHORE, NOT YET REACHED", "use": rattle }
+	return { "prompt": "LIFT THE BAR", "use": open_latched.bind(g) }
 
 
 ## A door only latched (the tool shed's): it opens.

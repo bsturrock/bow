@@ -1365,6 +1365,9 @@ func _mill() -> void:
 		quest.odditron.handle = { "at": Vector3(hp.x, -POND_DEEP + 0.06, hp.y), "rect": [hp.x - 0.35, hp.y - 0.35, hp.x + 0.35, hp.y + 0.35],
 			"rot": Vector3(PI / 2.0, 0.9, 0), "pond": true }
 	var st := MapLayout._v2(d.stone)
+	# the wheel's hatch (user, 2026-12-04: the floodgate gave the crank and the power both): a board across the race
+	# at the sluice walk's upstream edge, its lever on the walk; shut, the race spills past and the wheel stands
+	var hl := o + MapLayout._v2(d.get("hatch", [21.85, 10]))
 	var la: Array = d.log[0]
 	var lb: Array = d.log[1]
 	var kd: Dictionary = d.get("key", {})
@@ -1377,6 +1380,8 @@ func _mill() -> void:
 			"race": [go.y + float(gr[1]), go.y + float(gr[3])], "wheel": Vector3(hw.x, 1.55, hw.y),
 			"rect": [hw.x - 0.5, hw.y - 0.5, hw.x + 0.5, hw.y + 0.5] },
 		"pond": quest.get("pond", {}),
+		"hatch": { "at": Vector3(hl.x, 0, hl.y), "board_x": hl.x + 0.25, "race": [o.y + float(race[1]), o.y + float(race[3])],
+			"rect": [hl.x - 0.45, hl.y - 0.6, hl.x + 0.25, hl.y + 0.6] },
 		"key": {} if k == Vector2.INF else { "at": Vector3(k.x, 0.02, k.y), "rect": [k.x - 0.3, k.y - 0.3, k.x + 0.3, k.y + 0.3] },
 		"stone": { "at": Vector3(st.x, 0.3, st.y), "rect": [st.x - 0.4, st.y - 0.6, st.x + 1.2, st.y + 0.6] },
 		"log": { "a": Vector3(float(la[0]), float(la[1]), float(la[2])), "b": Vector3(float(lb[0]), float(lb[1]), float(lb[2])) },
@@ -1440,18 +1445,19 @@ func _gatehouse_dress(g: String, o: Vector2, wh: float, size: Array) -> void:
 	# inside, the north side of the race: the ferry pole leant in the north-west corner, its iron shoe up
 	obox(g, Vector3(o.x + 0.35, 1.7, o.y + 0.5), Vector3(0.07, 3.4, 0.07), Vector3(0.12, 0, -0.08), "#6a5236")
 	obox(g, Vector3(o.x + 0.5, 3.35, o.y + 0.7), Vector3(0.09, 0.2, 0.09), Vector3(0.12, 0, -0.08), IRON)
-	# his oilskin on a peg on the north wall, the hat on the peg beside it
-	obox(g, Vector3(o.x + 1.4, 2.0, o.y + 0.22), Vector3(0.05, 0.05, 0.16), Vector3.ZERO, WOOD)
-	obox(g, Vector3(o.x + 1.4, 1.45, o.y + 0.3), Vector3(0.6, 1.05, 0.14), Vector3(0, 0, 0.04), "#4a4a2a")
-	obox(g, Vector3(o.x + 1.4, 1.95, o.y + 0.32), Vector3(0.3, 0.1, 0.16), Vector3.ZERO, "#3e3e24")
-	obox(g, Vector3(o.x + 2.0, 2.0, o.y + 0.22), Vector3(0.05, 0.05, 0.16), Vector3.ZERO, WOOD)
-	obox(g, Vector3(o.x + 2.0, 1.95, o.y + 0.36), Vector3(0.36, 0.04, 0.36), Vector3.ZERO, "#3e3e24")
-	obox(g, Vector3(o.x + 2.0, 2.03, o.y + 0.36), Vector3(0.2, 0.12, 0.2), Vector3.ZERO, "#3e3e24")
+	# his oilskin on a peg on the west wall over his pallet, the hat on the peg beside it (the north wall has its
+	# back door now: user, 2026-12-04, "so we don't have to run around every time")
+	obox(g, Vector3(o.x + 0.22, 2.0, o.y + 1.7), Vector3(0.16, 0.05, 0.05), Vector3.ZERO, WOOD)
+	obox(g, Vector3(o.x + 0.3, 1.45, o.y + 1.7), Vector3(0.14, 1.05, 0.6), Vector3(0.04, 0, 0), "#4a4a2a")
+	obox(g, Vector3(o.x + 0.32, 1.95, o.y + 1.7), Vector3(0.16, 0.1, 0.3), Vector3.ZERO, "#3e3e24")
+	obox(g, Vector3(o.x + 0.22, 2.0, o.y + 2.4), Vector3(0.16, 0.05, 0.05), Vector3.ZERO, WOOD)
+	obox(g, Vector3(o.x + 0.36, 1.95, o.y + 2.4), Vector3(0.36, 0.04, 0.36), Vector3.ZERO, "#3e3e24")
+	obox(g, Vector3(o.x + 0.36, 2.03, o.y + 2.4), Vector3(0.2, 0.12, 0.2), Vector3.ZERO, "#3e3e24")
 	# the toll board: a dark board, its rows of chalked marks (no words)
-	obox(g, Vector3(o.x + 3.1, 1.6, o.y + 0.2), Vector3(0.9, 0.7, 0.04), Vector3.ZERO, "#2a2620")
+	obox(g, Vector3(o.x + 3.45, 1.6, o.y + 0.2), Vector3(0.9, 0.7, 0.04), Vector3.ZERO, "#2a2620")
 	for r in 4:
 		for k in 1 + (r * 3) % 5:
-			obox(g, Vector3(o.x + 2.78 + k * 0.08, 1.82 - r * 0.15, o.y + 0.23), Vector3(0.012, 0.09, 0.01), Vector3(0, 0, 0.1), "#b8b0a0")
+			obox(g, Vector3(o.x + 3.13 + k * 0.08, 1.82 - r * 0.15, o.y + 0.23), Vector3(0.012, 0.09, 0.01), Vector3(0, 0, 0.1), "#b8b0a0")
 	# a stool by the window, a coil of rope on the boards
 	circle(o.x + 3.4, o.y + 1.0, 0.22, 0.5, "prop", { "surface": "wood" })
 	round_piece("stool", g, o.x + 3.4, o.y + 1.0, 0.22, 0.5, WOOD)
@@ -2740,6 +2746,10 @@ func _gates() -> void:
 		gate.collider = { "type": "box", "min": [r[0], r[1]], "max": [r[2], r[3]], "h": h,
 			"kind": "building" if door else "gate", "surface": "wood" }
 		gate.rect = r
+		if door and String(g.get("lock", "")) == "bar":
+			# barred on the inside (the floodgate house's back door): lifted from within only (Quests)
+			var br: Rect2 = layout.buildings[g.building].rect
+			gate.inside = [br.position.x, br.position.y, br.end.x, br.end.y]
 		gates.append(gate)
 	gates.append_array(_late_gates)
 

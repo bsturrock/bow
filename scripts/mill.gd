@@ -14,7 +14,11 @@ extends Node3D
 ##  - a LOG jammed across the wheel's paddles outside, up against the mill's west wall, out of reach: shot with
 ##    the bow, it breaks free and drops into the race.
 ##  - the BELT, lying off on the boards by the engine: E at the engine loops it on.
-## Any order. With the race running and nothing in its way the wheel turns (jammed, it strains and rocks, and
+##  - the HATCH onto the wheel: a board across the race at the sluice walk, its lever on the walk (user,
+##    2026-12-04: opening the floodgate drained the pond for the crank AND started the power, "not ideal").
+##    The floodgate only fills the race (it spills past the wheel); the lever turns it onto the wheel, and does
+##    nothing while the race is dry, so the power always comes on here or later, never from the floodgate.
+## Any order (the hatch after the floodgate). With the race running and nothing in its way the wheel turns (jammed, it strains and rocks, and
 ## groans); with the belt on too the engine runs, its dial swings up, and the power runs along the cable: to
 ## the organ in the chapel (Odditron.powered: without it the organ's pipes won't fill past a third) and down to
 ## the Undercroft's sealed door (Lift.powered: it gets power, but something bars it from within: user, it's
@@ -74,6 +78,7 @@ var sluice_open := false
 var stone_out := false
 var log_out := false
 var belted := false
+var hatch_open := false
 var events: Array = []
 var sfx: Sfx
 var fx: Fx
@@ -100,6 +105,9 @@ var wheel_n: Node3D
 var pulley_n: Node3D
 var engine_pulley_n: Node3D
 var gate_n: Node3D
+var hatch_n: Node3D             # the board across the race
+var lever_n: Node3D             # its lever (pivot at the foot)
+var _hatch := 0.0               # 0 shut .. 1 up
 var handwheel_n: Node3D
 var chain_n: Node3D
 var key_n: Node3D
@@ -131,7 +139,7 @@ func setup(quest: Dictionary, sfx_: Sfx, fx_: Fx = null, look := true) -> Mill:
 
 
 func turning() -> bool:
-	return sluice_open and stone_out and log_out
+	return sluice_open and hatch_open and stone_out and log_out
 
 
 func powered() -> bool:
@@ -159,6 +167,11 @@ func near(pos: Vector3) -> Dictionary:
 		if has_shovel.call():
 			return { "prompt": "PRISE OUT THE STONE", "use": prise, "ok": true }
 		return { "prompt": "A STONE IS WEDGED IN THE PULLEY", "use": wedged, "ok": false }
+	var ht: Dictionary = data.get("hatch", {})
+	if not hatch_open and not ht.is_empty() and Quests._to_rect(ht.rect, pos) < REACH:
+		if sluice_open:
+			return { "prompt": "PULL THE LEVER  ·  WATER ONTO THE WHEEL", "use": open_hatch, "ok": true }
+		return { "prompt": "THE RACE IS DRY", "use": dry, "ok": false }
 	if not belted and Quests._to_rect(data.engine_rect, pos) < REACH:
 		return { "prompt": "LOOP ON THE BELT", "use": fit_belt, "ok": true }
 	return {}
@@ -187,6 +200,21 @@ func open_sluice() -> void:
 		chain_n.visible = false
 	_sound("sluice_open", data.sluice.at)
 	events.append({ "kind": "sluice" })
+	_check()
+
+
+## The lever, the race dry under it: it moves, and nothing comes.
+func dry() -> void:
+	_sound("lift_clunk", data.hatch.at)
+	events.append({ "kind": "dry" })
+
+
+func open_hatch() -> void:
+	if hatch_open or not sluice_open:
+		return
+	hatch_open = true
+	_sound("sluice_open", data.hatch.at)
+	events.append({ "kind": "hatch" })
 	_check()
 
 
@@ -275,6 +303,7 @@ func run() -> void:
 	key_taken = true
 	has_key = false
 	sluice_open = true
+	hatch_open = true
 	stone_out = true
 	log_out = true
 	belted = true
@@ -308,7 +337,7 @@ func update(dt: float) -> void:
 		spin = move_toward(spin, TURN, SPIN_UP * dt)
 	else:
 		spin = 0.0
-		if sluice_open:
+		if sluice_open and hatch_open:
 			_strain_t -= dt
 			if _strain_t <= 0.0:
 				_strain_t = STRAIN_EVERY
@@ -324,6 +353,10 @@ func update(dt: float) -> void:
 		if _rock_t > 1.6:
 			_rock_t = -1.0
 	_gate = move_toward(_gate, 1.0 if sluice_open else 0.0, dt / GATE_T)
+	_hatch = move_toward(_hatch, 1.0 if hatch_open else 0.0, dt / 1.2)
+	if hatch_n:
+		hatch_n.position.y = _hatch * 0.9
+		lever_n.rotation.z = lerpf(0.55, -0.55, _hatch)
 	if sluice_open and _drain < 1.0:
 		_drain = move_toward(_drain, 1.0, dt / DRAIN_T)
 		if _drain >= 1.0:
@@ -602,6 +635,7 @@ func _build() -> void:
 		shapes.ob(st, Vector3(gx - 0.06, -0.2 + k * 0.32, (race[0] + race[1]) / 2.0), Vector3(0.03, 0.05, race[1] - race[0] - 0.4), Vector3.ZERO, "#3e3020")
 	shapes.ob(st, Vector3(gx, 1.6, (race[0] + race[1]) / 2.0), Vector3(0.06, 1.6, 0.06), Vector3.ZERO, IRON)   # its rack
 	shapes.mesh(st, _vc(), gate_n)
+	_build_hatch()
 	handwheel_n = _node(hwp)
 	st = Shapes.begin()
 	shapes.ring(st, Vector3.ZERO, Vector3(0, 1, 0), 0.28, 0.34, 0.04, Color(IRON), 16)
@@ -675,3 +709,38 @@ func _build() -> void:
 	glow.visible = false
 	add_child(glow)
 	shapes.free_root()
+
+
+## The wheel's hatch: a plank board across the race at the sluice walk's upstream edge (it rises), two iron
+## guides either side of it, and the lever on the walk beside it, a long ash pole in an iron quadrant.
+func _build_hatch() -> void:
+	var h: Dictionary = data.get("hatch", {})
+	if h.is_empty():
+		return
+	var bx: float = h.board_x
+	var r: Array = h.race
+	var mz := (float(r[0]) + float(r[1])) / 2.0
+	var wz := float(r[1]) - float(r[0])
+	var st := Shapes.begin()
+	for z: float in [float(r[0]) + 0.08, float(r[1]) - 0.08]:
+		shapes.ob(st, Vector3(bx, 0.35, z), Vector3(0.16, 1.5, 0.1), Vector3.ZERO, IRON)
+	shapes.ob(st, Vector3(bx, 1.12, mz), Vector3(0.14, 0.1, wz), Vector3.ZERO, WOOD)   # the beam over it
+	shapes.mesh(st, _vc(), self)
+	hatch_n = _node(Vector3.ZERO)
+	st = Shapes.begin()
+	shapes.ob(st, Vector3(bx, -0.25, mz), Vector3(0.08, 0.7, wz - 0.24), Vector3.ZERO, WOOD_LIT)
+	for k in 3:
+		shapes.ob(st, Vector3(bx + 0.05, -0.45 + k * 0.22, mz), Vector3(0.02, 0.04, wz - 0.24), Vector3.ZERO, "#3e3020")
+	shapes.tube(st, Vector3(bx, 0.1, mz), Vector3(bx, 1.05, mz), 0.025, Color(IRON), 6)   # its rod, up through the beam
+	shapes.mesh(st, _vc(), hatch_n)
+	var at: Vector3 = h.at
+	st = Shapes.begin()
+	shapes.ob(st, at + Vector3(0, 0.25, 0), Vector3(0.3, 0.5, 0.22), Vector3.ZERO, "#3a2c1e")   # its block
+	shapes.ring(st, at + Vector3(0, 0.5, 0), Vector3(0, 0, 1), 0.36, 0.42, 0.03, Color(IRON), 12)   # the quadrant
+	shapes.mesh(st, _vc(), self)
+	lever_n = _node(at + Vector3(0, 0.5, 0))
+	st = Shapes.begin()
+	shapes.tube(st, Vector3.ZERO, Vector3(0, 1.0, 0), 0.03, Color("#8a7050"), 6)
+	shapes.ob(st, Vector3(0, 1.02, 0), Vector3(0.07, 0.12, 0.07), Vector3.ZERO, "#3a2418")   # a leather grip
+	shapes.mesh(st, _vc(), lever_n)
+	lever_n.rotation.z = 0.55

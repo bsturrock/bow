@@ -1060,6 +1060,10 @@ func _mill_frame(dt: float) -> void:
 				hud.popup("THE FLOODGATE OPENS", false, Hud.GOLD)
 			"drained":
 				hud.popup("THE POND RUNS DRY", false, Hud.GOLD)
+			"dry":
+				hud.popup("NOTHING COMES  ·  THE RACE IS DRY", false, Color("#c96a4a"))
+			"hatch":
+				hud.popup("THE RACE TURNS ONTO THE WHEEL", false, Hud.GOLD)
 			"strain":
 				if player.pos.distance_to(mill.data.wheel) < 20.0:
 					cam.shake = minf(MAX_SHAKE, cam.shake + 0.05)

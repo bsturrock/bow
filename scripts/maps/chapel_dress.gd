@@ -242,12 +242,14 @@ func _organ() -> void:
 	for x: float in [22.05, 25.55]:
 		_box(x - 0.2, 0.15, x + 0.2, 1.2, 3.6, "#4a3222", 1.25)
 		_ob(Vector3(x, 5.0, 0.675), Vector3(0.26, 0.26, 0.26), Vector3(0.6, 0.785, 0.6), GOLD_DIM)
-	# the organist's notebook, dropped open on the floor by the organ's west tower (Dialogue journal_organ; off the
-	# keydesk, where he plays)
-	_ob(Vector3(21.2, 0.02, 2.45), Vector3(0.3, 0.03, 0.22), Vector3(0, 0.5, 0), "#3a2418")
+	# the organist's notebook, dropped open on the floor out in front of the organ's west tower (Dialogue
+	# journal_organ): well off the crank and the keydesk (user, 2026-12-04: "journal + play/touch + add crank is
+	# too much for one object": by the crank, it took E there and the handle couldn't be fitted)
+	var nb := Vector3(21.6, 0.02, 4.1)
+	_ob(nb, Vector3(0.3, 0.03, 0.22), Vector3(0, 0.5, 0), "#3a2418")
 	for s: float in [-1.0, 1.0]:
-		_ob(Vector3(21.2, 0.04, 2.45) + Basis(Vector3.UP, 0.5) * Vector3(s * 0.07, 0, 0), Vector3(0.13, 0.01, 0.2), Vector3(0, 0.5, -s * 0.06), "#e8dfc6")
-	mb._journal("journal_organ", Vector2(o.x + 21.2, o.y + 2.45), R(21.0, 2.25, 21.4, 2.65))
+		_ob(nb + Vector3(0, 0.02, 0) + Basis(Vector3.UP, 0.5) * Vector3(s * 0.07, 0, 0), Vector3(0.13, 0.01, 0.2), Vector3(0, 0.5, -s * 0.06), "#e8dfc6")
+	mb._journal("journal_organ", Vector2(o.x + nb.x, o.y + nb.z), R(nb.x - 0.2, nb.z - 0.2, nb.x + 0.2, nb.z + 0.2))
 	# the keydesk: two manuals, a music desk, carved panels in the case below
 	_box(23.0, 1.45, 25.2, 1.85, 0.1, "#3a281a", 0.72)
 	_box(23.05, 1.5, 25.15, 1.82, 0.025, "#d8cfb4", 0.82)

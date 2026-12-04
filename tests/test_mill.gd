@@ -61,6 +61,7 @@ func test_runs_only_with_all_four() -> String:
 	if not m.sluice_open or m.turning() or m.spin != 0.0:
 		m.free()
 		return "sluice alone: open %s turning %s" % [m.sluice_open, m.turning()]
+	var at_hatch := Vector3((float(q.hatch.rect[0]) + float(q.hatch.rect[2])) / 2.0, 0, (float(q.hatch.rect[1]) + float(q.hatch.rect[3])) / 2.0)
 	# the stone: not by hand
 	var at_stone := Vector3(float(q.stone.rect[2]) + 0.2, 0, q.stone.at.z)
 	var n := m.near(at_stone)
@@ -83,6 +84,10 @@ func test_runs_only_with_all_four() -> String:
 	if not m.shot(mid + Vector3(0.5, 0, 0.5), mid - Vector3(0.5, 0, 0.5)):
 		m.free()
 		return "an arrow through it missed"
+	if m.turning():
+		m.free()
+		return "turning without the hatch up"
+	(m.near(at_hatch).use as Callable).call()
 	if not m.turning() or m.powered():
 		m.free()
 		return "turning %s powered %s without the belt" % [m.turning(), m.powered()]
@@ -128,6 +133,7 @@ func test_log_stays_on_the_wheel_while_it_strains() -> String:
 	var m := Mill.new().setup(b.quest, null, null, true)
 	m.has_key = true
 	m.open_sluice()
+	m.open_hatch()
 	var mid: Vector3 = ((m.data.log.a as Vector3) + (m.data.log.b as Vector3)) / 2.0
 	var worst := 0.0
 	for i in 600:
@@ -203,3 +209,75 @@ func test_the_log_can_be_shot_from_the_ground() -> String:
 		p = p1
 	m.free()
 	return "" if hit else "an arrow loosed at the log from the ground missed it"
+
+
+## The floodgate never starts the power (user, 2026-12-04: it "turns on the power and also gives you the crank -
+## not ideal"): the hatch's lever does nothing on a dry race, and with all else done the floodgate alone
+## doesn't turn the wheel; the lever does.
+func test_the_floodgate_never_powers_it() -> String:
+	var m := _mill()
+	var h: Dictionary = m.data.hatch
+	var at := Vector3((float(h.rect[0]) + float(h.rect[2])) / 2.0, 0, (float(h.rect[1]) + float(h.rect[3])) / 2.0)
+	var out := ""
+	var n := m.near(at)
+	if bool(n.get("ok", true)):
+		out = "the lever works on a dry race: %s" % n
+	else:
+		(n.use as Callable).call()
+		m.stone_out = true
+		m.log_out = true
+		m.belted = true
+		m.has_key = true
+		m.open_sluice()
+		if m.hatch_open or m.turning() or m.powered():
+			out = "the floodgate powered it (hatch %s)" % m.hatch_open
+		else:
+			(m.near(at).use as Callable).call()
+			if not m.powered():
+				out = "the lever didn't power it"
+	var stand := false
+	for dx in range(-6, 7):
+		for dz in range(-6, 7):
+			var p := at + Vector3(dx * 0.2, 0, dz * 0.2)
+			stand = stand or (Quests._to_rect(h.rect, p) < Mill.REACH and b.full_grid().is_clear(p.x, p.z, 0.3))
+	if out == "" and not stand:
+		out = "nowhere to stand at the lever: %s" % at
+	m.free()
+	return out
+
+
+## The floodgate house's back door (2026-12-04): barred, lifted only from inside, and only once the lake shore's
+## been reached the long way (it mustn't be a way round the paid doors).
+func test_the_back_door_is_only_a_short_cut() -> String:
+	var gs := Gates.new().setup(b.gates, b.full_grid(), false)
+	var qs := Quests.new().setup(b.quest, gs, null, null)
+	var g: Dictionary = {}
+	for x: Dictionary in gs.list:
+		if int(x.id) == 9:
+			g = x
+	var out := ""
+	if g.is_empty():
+		out = "no back door"
+	else:
+		var c: Dictionary = g.collider
+		var mx := (float(c.min[0]) + float(c.max[0])) / 2.0
+		var inside := Vector3(mx, 0, float(c.max[1]) + 0.5)
+		var outside := Vector3(mx, 0, float(c.min[1]) - 0.5)
+		if String(qs.near(outside).get("prompt", "")) != "BARRED FROM INSIDE":
+			out = "from outside: %s" % qs.near(outside)
+		elif String(qs.near(inside).get("prompt", "")) == "LIFT THE BAR":
+			out = "lifts before the shore's reached"
+		else:
+			for x: Dictionary in gs.list:
+				if int(x.id) == 8:
+					gs.open(x)
+			var n := qs.near(inside)
+			if String(n.get("prompt", "")) != "LIFT THE BAR":
+				out = "won't lift once reached: %s" % n
+			else:
+				(n.use as Callable).call()
+				if not g.open:
+					out = "didn't open"
+	qs.free()
+	gs.free()
+	return out

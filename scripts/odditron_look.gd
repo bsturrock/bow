@@ -42,6 +42,7 @@ var pipes: Array = []           # [glow node, fill offset]
 var pipe_mat: ShaderMaterial
 var crank: Node3D
 var handle: Node3D
+var glint: Node3D               # its glint in the pond's mud (user, 2026-12-04: "very hard to see where it is")
 var flames: Array = []          # [node, lit at (s after waking), base scale]
 var beam: MeshInstance3D
 var beam_mat: StandardMaterial3D
@@ -450,6 +451,25 @@ func _build_handle() -> void:
 	add_child(handle)
 	_crank_mesh(handle)
 	handle.rotation = q.handle.get("rot", Vector3(PI / 2.0, 0.5, 0))   # lying across a lap, or where it's hidden
+	if q.handle.get("pond", false):
+		# in the mud: bigger than life (read from the game's height), a wet glint flashing off its iron now and then,
+		# and a faint cold light on the mud round it
+		handle.scale = Vector3.ONE * 1.6
+		glint = Node3D.new()
+		glint.position = q.handle.at + Vector3(0, 0.12, 0)
+		add_child(glint)
+		var gs := Shapes.begin()
+		shapes.ob(gs, Vector3.ZERO, Vector3(0.5, 0.025, 0.025), Vector3.ZERO, "#ffffff")
+		shapes.ob(gs, Vector3.ZERO, Vector3(0.025, 0.025, 0.5), Vector3.ZERO, "#ffffff")
+		shapes.ob(gs, Vector3.ZERO, Vector3(0.08, 0.08, 0.08), Vector3(0.6, 0.785, 0), "#ffffff")
+		var gm := shapes.mesh(gs, shapes.glow_mat("#cfe6ff", "#e8f4ff", 3.0), glint)
+		gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var gl := OmniLight3D.new()
+		gl.light_color = Color("#bcd8ff")
+		gl.light_energy = 0.8
+		gl.omni_range = 2.2
+		gl.position = Vector3(0, 0.4, 0)
+		glint.add_child(gl)
 
 
 func _build_flames() -> void:
@@ -590,6 +610,9 @@ static func _rel(n: Node3D, top: Node3D) -> Transform3D:
 
 # ------------------------------------------------------------------ what Odditron tells it
 func handle_taken() -> void:
+	if glint:
+		glint.queue_free()
+		glint = null
 	if handle:
 		handle.queue_free()
 		handle = null
@@ -686,6 +709,12 @@ func _process(dt: float) -> void:
 	nave.visible = known
 	if handle:
 		handle.visible = handle_known and not bool(q.handle.get("hidden", false))
+		if glint:
+			glint.visible = handle.visible
+			var f := fmod(_t, 1.9) / 0.35   # a flash every 1.9 s, a dim gleam between
+			var k := 0.35 + (sin(f * PI) if f < 1.0 else 0.0) * 1.1
+			glint.scale = Vector3.ONE * k
+			glint.rotation.y = _t * 0.6
 	_organ(dt)
 	_flow(dt)
 	_machine(dt)
