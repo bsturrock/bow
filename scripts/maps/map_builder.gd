@@ -880,7 +880,9 @@ func _dressing() -> void:
 				box(_floats(d.rect), 1.8, "prop", { "noRay": true, "surface": "wood" })
 				piece("netrack", g, _floats(d.rect), 1.8, "#a7b7bd")
 			"ruin":
-				_ruin(g, _floats(d.rect), String(d.get("door", "s")))
+				_ruin(g, _floats(d.rect), String(d.get("door", "s")), String(d.get("wall", "#6e6c66")), float(d.get("h", 1.0)))
+				if bool(d.get("burnt", false)):
+					_burnt(g, _floats(d.rect))
 			"cottage":
 				var r := _floats(d.rect)
 				box(r, 2.6, "building")
@@ -900,6 +902,10 @@ func _dressing() -> void:
 				_shed("shed%d" % n, g, d)
 			"toolshed":
 				_toolshed(g, d)
+			"house":
+				_house(g, d, n)
+			"square":
+				_square_dress(g)
 			"smithy":
 				_smithy(g, d)
 			"cart":
@@ -977,7 +983,7 @@ func _dressing() -> void:
 
 
 ## Knee-high walls round a rect, a gap in the middle of one side.
-func _ruin(g: String, r: Array, door: String) -> void:
+func _ruin(g: String, r: Array, door: String, col := "#6e6c66", h := 1.0) -> void:
 	var t := 0.4
 	var sides := {
 		"n": [r[0], r[1], r[2], r[1] + t], "s": [r[0], r[3] - t, r[2], r[3]],
@@ -991,8 +997,26 @@ func _ruin(g: String, r: Array, door: String) -> void:
 			var mid: float = (s[0] + s[2]) / 2.0 if horiz else (s[1] + s[3]) / 2.0
 			parts = cut(s, [[mid - 0.9, s[1] - 1, mid + 0.9, s[3] + 1]] if horiz else [[s[0] - 1, mid - 0.9, s[2] + 1, mid + 0.9]])
 		for p: Array in parts:
-			box(p, 1.0, "stone")
-			piece("wall", g, p, 1.0, "#6e6c66")
+			box(p, h, "stone")
+			piece("wall", g, p, h, col)
+
+
+## A house burnt out (the square's): inside its broken walls, ash on the floor, the roof's beams fallen in charred
+## across it, its chimney stack still standing at the back, scorched black up the stone.
+func _burnt(g: String, r: Array) -> void:
+	var c := Vector2((r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0)
+	piece("floor", g, [r[0] + 0.4, r[1] + 0.4, r[2] - 0.4, r[3] - 0.4], 0.0, "#2a2622")
+	for k in 6:
+		var a := rng.randf_range(-0.6, 0.6) + (PI / 2.0 if k % 2 == 0 else 0.0)
+		var p := Vector3(c.x + rng.randf_range(-1.6, 1.6), 0.12 + 0.12 * (k % 3), c.y + rng.randf_range(-1.4, 1.4))
+		obox(g, p, Vector3(3.2, 0.2, 0.22), Vector3(0, a, rng.randf_range(-0.25, 0.25)), ["#1a1614", "#241e1a", "#2e2620"][k % 3])
+	for k in 5:
+		obox(g, Vector3(c.x + rng.randf_range(-2.0, 2.0), 0.03, c.y + rng.randf_range(-1.8, 1.8)), Vector3(0.7, 0.05, 0.5),
+			Vector3(0, rng.randf() * TAU, 0), "#4a4642")
+	var st := Vector2(r[0] + 0.75, c.y + 1.2)
+	box([st.x - 0.45, st.y - 0.45, st.x + 0.45, st.y + 0.45], 3.6, "stone")
+	obox(g, Vector3(st.x, 1.8, st.y), Vector3(0.9, 3.6, 0.9), Vector3.ZERO, "#3a3632")
+	obox(g, Vector3(st.x, 3.66, st.y), Vector3(1.0, 0.12, 1.0), Vector3.ZERO, "#2a2622")
 
 
 ## An open-fronted shed: walls on three sides, a roof, and one room to go dark.
@@ -1400,6 +1424,215 @@ func _sag(g: String, a: Vector3, b: Vector3, col: String) -> void:
 		var p := a.lerp(b, t) - Vector3(0, dip * 4.0 * t * (1.0 - t), 0)
 		_cable(g, prev, p, col)
 		prev = p
+
+
+## A house round the square (user, 2026-12-04: "tons of buildings on the west side that have no features or
+## character"): shut up, not entered, but a face to the square (`face`: e / w / n / s) with a door, its step and
+## ring, shuttered windows (a shutter hanging, one gone), a sill box, a trade sign on a bracket over the door,
+## and for `timber` a frame of dark beams over pale plaster; a chimney up through the roof. `storey`: its eaves'
+## height. Every piece drops with it (Occlusion: its occluder).
+func _house(g: String, d: Dictionary, n: int) -> void:
+	var r := _floats(d.rect)
+	var h := float(d.get("storey", 2.6))
+	var wall: String = d.get("wall", "#7a6a52")
+	var id := "house%d" % n
+	box(r, h, "building")
+	piece("block", g, r, h, wall)
+	occluders[id] = { "kind": "building", "name": String(d.get("name", "HOUSE")).to_upper(), "h": h, "areas": [[r[0], r[2], r[1], r[3]]], "rooms": [] }
+	roofs[id] = { "kind": "building", "h": h, "rects": [[r[0], r[2], r[1], r[3]]] }
+	var ridge := "z" if r[3] - r[1] > r[2] - r[0] else "x"
+	piece("roof", id, r, float(d.get("roof_h", 1.7)), String(d.get("roof", "#6e5a34")), h,
+		{ "ridge": ridge, "ov": 0.35, "shingle": String(d.get("shingle", "#58482a")), "gable": wall })
+	var occ := { "occ": id }
+	var face: String = d.get("face", "e")
+	# the face's frame: `along` across it, `out` away from the wall, `e0` the face's plane, `a0`..`a1` its span
+	var out := { "e": Vector3(1, 0, 0), "w": Vector3(-1, 0, 0), "n": Vector3(0, 0, -1), "s": Vector3(0, 0, 1) }[face] as Vector3
+	var along := Vector3(0, 0, 1) if face == "e" or face == "w" else Vector3(1, 0, 0)
+	var plane: float = { "e": r[2], "w": r[0], "n": r[1], "s": r[3] }[face]
+	var a0: float = r[1] if along.z > 0.5 else r[0]
+	var a1: float = r[3] if along.z > 0.5 else r[2]
+	var yaw := atan2(out.x, out.z)
+	var at := func(u: float, y: float, o: float) -> Vector3:
+		return along * u + Vector3(0, y, 0) + out * o + (Vector3(plane, 0, 0) if out.x != 0.0 else Vector3(0, 0, plane))
+	# (sizes as written: out of the wall, up, across it; turned to the face, across is the box's x)
+	var put := func(u: float, y: float, o: float, size: Vector3, col: String, roll := 0.0) -> void:
+		obox(id, at.call(u, y, o), Vector3(size.z, size.y, size.x), Vector3(0, yaw, roll), col, occ)
+	var dark := "#3a2a1c"
+	var mid := (a0 + a1) / 2.0
+	var door_u := mid + float(d.get("door_off", 0.0))
+	if bool(d.get("timber", false)):
+		# its frame: a sill beam, a rail at the floor between storeys, studs, braces in the end bays
+		put.call(mid, 0.12, 0.03, Vector3(0.24, 0.24, a1 - a0), dark)
+		put.call(mid, h - 0.1, 0.03, Vector3(0.24, 0.2, a1 - a0), dark)
+		if h > 3.0:
+			put.call(mid, h * 0.5, 0.03, Vector3(0.24, 0.18, a1 - a0), dark)
+		var u := a0 + 0.1
+		while u <= a1 - 0.05:
+			if absf(u - door_u) > 0.75:
+				put.call(u, h / 2.0, 0.03, Vector3(0.14, h, 0.16), dark)
+			u += 1.0
+		for s: float in [-1.0, 1.0]:
+			var bu := (a0 + 0.6) if s < 0 else (a1 - 0.6)
+			var hy := h * (0.25 if h > 3.0 else 0.5)
+			put.call(bu, hy, 0.035, Vector3(0.12, minf(h, 3.0) * 0.55, 0.12), dark, s * 0.6)
+	# the door: planks in a frame, a stone step, an iron ring
+	put.call(door_u, 1.05, 0.04, Vector3(0.12, 2.15, 1.25), dark)
+	put.call(door_u, 1.0, 0.055, Vector3(0.06, 1.95, 0.95), String(d.get("door", "#5a4030")))
+	for k in 3:
+		put.call(door_u - 0.3 + k * 0.3, 1.0, 0.09, Vector3(0.01, 1.9, 0.02), "#3e2c1e")
+	put.call(door_u + 0.3, 1.0, 0.1, Vector3(0.03, 0.1, 0.1), "#2e2f33")
+	put.call(door_u, 0.06, 0.35, Vector3(0.5, 0.12, 1.3), "#6a675e")
+	# windows either side of the door (two storeys: over it too), shuttered
+	var wins: Array = [[door_u - 1.6, 1.3], [door_u + 1.6, 1.3]]
+	if h > 3.0:
+		wins.append_array([[door_u - 1.4, h * 0.5 + 0.8], [door_u + 1.4, h * 0.5 + 0.8], [door_u, h * 0.5 + 0.85]])
+	for i in wins.size():
+		var wu: float = wins[i][0]
+		var wy: float = wins[i][1]
+		if wu < a0 + 0.5 or wu > a1 - 0.5:
+			continue
+		put.call(wu, wy, 0.04, Vector3(0.1, 0.85, 0.75), dark)
+		put.call(wu, wy, 0.05, Vector3(0.04, 0.7, 0.6), "#20262a")
+		put.call(wu, wy, 0.08, Vector3(0.03, 0.7, 0.04), dark)                       # its mullion
+		put.call(wu, wy - 0.48, 0.1, Vector3(0.2, 0.06, 0.85), dark)                 # the sill
+		var sh: String = d.get("shutter", "#4a5a4a")
+		match (i + n) % 3:
+			0:   # both open against the wall
+				put.call(wu - 0.62, wy, 0.06, Vector3(0.04, 0.75, 0.38), sh)
+				put.call(wu + 0.62, wy, 0.06, Vector3(0.04, 0.75, 0.38), sh)
+			1:   # one hanging off a hinge, one gone
+				put.call(wu - 0.55, wy - 0.12, 0.12, Vector3(0.04, 0.75, 0.38), sh, 0.5)
+			2:   # shut
+				put.call(wu - 0.16, wy, 0.1, Vector3(0.04, 0.72, 0.31), sh)
+				put.call(wu + 0.16, wy, 0.1, Vector3(0.04, 0.72, 0.31), sh)
+		if i == 0 and bool(d.get("flowers", false)):   # a box under the sill, its flowers long dead
+			put.call(wu, wy - 0.62, 0.2, Vector3(0.22, 0.2, 0.7), "#5a4030")
+			for k in 5:
+				put.call(wu - 0.25 + k * 0.12, wy - 0.45, 0.2, Vector3(0.05, 0.12, 0.05), ["#6a5a3a", "#7a4a3a", "#5a5a3a"][k % 3])
+	# the trade sign: a bracket over the door, a board, its picture (bread, a candle, a barrel, a spindle)
+	var sign: String = d.get("sign", "")
+	if sign != "":
+		var sy := minf(h - 0.25, 2.55)
+		put.call(door_u + 0.9, sy, 0.45, Vector3(0.05, 0.05, 0.9), "#2e2f33")
+		put.call(door_u + 1.2, sy - 0.42, 0.75, Vector3(0.62, 0.62, 0.05), "#6a5236", 0.0)
+		var pc: String = { "bread": "#c8964a", "candle": "#e8dcb8", "barrel": "#7a5a3a", "spindle": "#c8b48a" }.get(sign, "#c8b48a")
+		match sign:
+			"bread":
+				put.call(door_u + 1.2, sy - 0.42, 0.79, Vector3(0.36, 0.18, 0.03), pc)
+				for k in 3:
+					put.call(door_u + 1.08 + k * 0.12, sy - 0.36, 0.81, Vector3(0.03, 0.08, 0.02), "#8a5a2a", 0.6)
+			"candle":
+				put.call(door_u + 1.2, sy - 0.48, 0.79, Vector3(0.1, 0.32, 0.03), pc)
+				put.call(door_u + 1.2, sy - 0.24, 0.8, Vector3(0.06, 0.1, 0.03), "#e8a040")
+			"barrel":
+				put.call(door_u + 1.2, sy - 0.42, 0.79, Vector3(0.3, 0.36, 0.03), pc)
+				for k in 2:
+					put.call(door_u + 1.2, sy - 0.54 + k * 0.24, 0.81, Vector3(0.32, 0.03, 0.02), "#2e2f33")
+			"spindle":
+				put.call(door_u + 1.2, sy - 0.42, 0.79, Vector3(0.05, 0.4, 0.03), "#6a4a30")
+				put.call(door_u + 1.2, sy - 0.42, 0.8, Vector3(0.18, 0.16, 0.03), pc)
+	# the chimney, up through the roof at one end
+	var cu: float = a0 + 0.9 if bool(d.get("chimney_start", true)) else a1 - 0.9
+	var cbase := at.call(cu, 0.0, -0.6) as Vector3
+	var rh := float(d.get("roof_h", 1.7))
+	obox(id, Vector3(cbase.x, h + rh * 0.55, cbase.z), Vector3(0.7, rh * 1.1 + 0.6, 0.7), Vector3.ZERO, String(d.get("chimney", "#6a6458")), occ)
+	obox(id, Vector3(cbase.x, h + rh * 1.1 + 0.33, cbase.z), Vector3(0.82, 0.12, 0.82), Vector3.ZERO, "#4a4640", occ)
+
+
+## The square's things (user, 2026-12-04: "town square... all need love"): a stone market cross on its steps, the
+## well given a winch (posts, a crossbar, a little roof, a rope and bucket), a trough, the notice board with its
+## papers, crows on the gibbet's beam, goods left on the stalls (crates of turnips and apples, bolts of cloth,
+## pots), a spilled basket, hay by the cart, a woodpile and chopping block, a washing line still hung out.
+func _square_dress(g: String) -> void:
+	var wood := "#6a4a30"
+	var dark := "#3a2a1c"
+	var stone := "#8a8478"
+	# the market cross
+	var mc := Vector2(0.0, 16.5)
+	circle(mc.x, mc.y, 1.15, 0.5, "stone")
+	round_piece("step", g, mc.x, mc.y, 1.15, 0.25, "#7a756a")
+	round_piece("step", g, mc.x, mc.y, 0.8, 0.25, stone)
+	pieces[-1].y0 = 0.25
+	obox(g, Vector3(mc.x, 0.5 + 1.25, mc.y), Vector3(0.28, 2.5, 0.28), Vector3.ZERO, stone)
+	obox(g, Vector3(mc.x, 2.75, mc.y), Vector3(0.9, 0.22, 0.22), Vector3.ZERO, stone)
+	obox(g, Vector3(mc.x, 3.15, mc.y), Vector3(0.22, 0.6, 0.22), Vector3.ZERO, stone)
+	obox(g, Vector3(mc.x, 0.55, mc.y + 0.5), Vector3(0.5, 0.06, 0.3), Vector3(0, 0.3, 0), "#5a3a2a")   # a dropped cloth
+	# the well's winch
+	var wl := Vector2(-4.0, 22.0)
+	for s: float in [-1.0, 1.0]:
+		obox(g, Vector3(wl.x + s * 1.0, 1.15, wl.y), Vector3(0.16, 2.3, 0.16), Vector3.ZERO, dark)
+	obox(g, Vector3(wl.x, 1.75, wl.y), Vector3(2.1, 0.12, 0.12), Vector3.ZERO, wood)                       # the windlass
+	obox(g, Vector3(wl.x + 1.2, 1.6, wl.y), Vector3(0.06, 0.4, 0.06), Vector3(0, 0, 0.4), "#2e2f33")      # its crank
+	for s: float in [-1.0, 1.0]:
+		obox(g, Vector3(wl.x, 2.45, wl.y + s * 0.45), Vector3(2.4, 0.05, 1.0), Vector3(s * 0.5, 0, 0), "#4e4842")   # the little roof
+	obox(g, Vector3(wl.x + 0.2, 1.3, wl.y), Vector3(0.025, 0.9, 0.025), Vector3.ZERO, "#8a7450")         # the rope
+	round_piece("bucket", g, wl.x + 0.75, wl.y + 0.85, 0.17, 0.3, "#5a4430")
+	pieces[-1].y0 = 1.0
+	# a trough by it
+	var tr := [-2.0, 24.6, 0.2, 25.3]
+	box(tr, 0.55, "stone")
+	piece("trough", g, tr, 0.55, "#6a675e")
+	piece("water", g, [tr[0] + 0.1, tr[1] + 0.1, tr[2] - 0.1, tr[3] - 0.1], 0.0, "#2a3a3a", 0.48)
+	# the notice board, by the gibbet: two posts, a board, a little roof, papers
+	var nb := Vector2(3.8, 12.2)
+	circle(nb.x, nb.y, 0.5, 2.0, "prop", { "surface": "wood" })
+	for s: float in [-1.0, 1.0]:
+		obox(g, Vector3(nb.x + s * 0.75, 1.0, nb.y), Vector3(0.12, 2.0, 0.12), Vector3.ZERO, dark)
+	obox(g, Vector3(nb.x, 1.45, nb.y + 0.02), Vector3(1.5, 0.9, 0.06), Vector3.ZERO, "#5a4030")
+	obox(g, Vector3(nb.x, 2.05, nb.y + 0.1), Vector3(1.8, 0.05, 0.4), Vector3(0.35, 0, 0), "#4e4842")
+	for p: Array in [[-0.45, 1.6, 0.1], [0.05, 1.5, -0.08], [0.45, 1.62, 0.05], [-0.2, 1.22, 0.12], [0.35, 1.2, -0.1]]:
+		obox(g, Vector3(nb.x + float(p[0]), float(p[1]), nb.y + 0.06), Vector3(0.32, 0.38, 0.01), Vector3(0, 0, float(p[2])), "#e0d6bc")
+	# crows on the gibbet's beam
+	for c: Array in [[6.6, 0.5], [7.5, -0.3], [8.2, 1.1]]:
+		var cp := Vector3(float(c[0]), 5.42, 16.0)
+		obox(g, cp, Vector3(0.22, 0.12, 0.1), Vector3(0, float(c[1]), 0.2), "#141416")
+		obox(g, cp + Vector3(0.12, 0.08, 0), Vector3(0.08, 0.08, 0.08), Vector3(0, float(c[1]), 0), "#141416")
+	# goods left on the stalls: turnips, apples, cloth, pots
+	var stalls := [[-4.25, 29.0, "turnips"], [1.75, 29.0, "cloth"], [7.75, 29.0, "apples"]]
+	for st: Array in stalls:
+		var sx := float(st[0])
+		var sz := float(st[1])
+		match String(st[2]):
+			"turnips", "apples":
+				var col := "#c8b8c8" if st[2] == "turnips" else "#8a2a1e"
+				for k in 2:
+					var cx := sx - 0.8 + k * 1.2
+					obox(g, Vector3(cx, 1.12, sz), Vector3(0.7, 0.24, 0.5), Vector3(0, 0.1 * k, 0), "#6b5236")
+					for j in 6:
+						obox(g, Vector3(cx - 0.22 + (j % 3) * 0.22, 1.27, sz - 0.1 + (j / 3) * 0.2), Vector3(0.12, 0.1, 0.12), Vector3(0, j, 0), col)
+			"cloth":
+				for k in 3:
+					obox(g, Vector3(sx - 0.9 + k * 0.7, 1.12, sz), Vector3(0.5, 0.22, 0.6), Vector3(0, 0.2 * (k - 1), 0), ["#6a3a4a", "#3a4a6a", "#8a7a4a"][k])
+				for k in 3:
+					round_piece("pot", g, sx + 1.3 - k * 0.3, sz + 0.75, 0.14, 0.3, "#8a5a3a")
+	# a basket spilled in front of the apples, its apples rolled off
+	obox(g, Vector3(9.2, 0.18, 31.0), Vector3(0.5, 0.36, 0.4), Vector3(0, 0.4, 1.3), "#a8884a")
+	for k in 7:
+		obox(g, Vector3(9.6 + k * 0.28, 0.06, 31.2 + sin(k * 1.7) * 0.5), Vector3(0.12, 0.11, 0.12), Vector3(0, k, 0), "#8a2a1e")
+	# hay by the cart
+	for hb: Array in [[-8.6, 11.6, 0.2], [-7.6, 11.1, -0.3], [-8.1, 11.4, 0.0]]:
+		var y := 0.75 if float(hb[2]) == 0.0 else 0.25
+		var p := Vector3(float(hb[0]), y, float(hb[1]))
+		obox(g, p, Vector3(0.9, 0.5, 0.5), Vector3(0, float(hb[2]), 0), "#b8a050")
+	box([-9.2, 10.7, -7.1, 12.0], 0.9, "prop", { "surface": "wood" })
+	# a woodpile against the end house, a chopping block with the axe in it
+	var wp := [-13.9, 31.0, -13.2, 33.6]
+	box(wp, 1.1, "prop", { "surface": "wood" })
+	for k in 12:
+		var lz: float = wp[1] + 0.25 + (k % 6) * 0.42
+		var ly := 0.18 + (k / 6) * 0.32
+		obox(g, Vector3(-13.55, ly, lz), Vector3(0.6, 0.3, 0.3), Vector3(0, 0, 0), ["#7a5a3a", "#6a4a30", "#8a6a42"][k % 3])
+	round_piece("block", g, -12.4, 30.2, 0.3, 0.55, "#6a4a30")
+	circle(-12.4, 30.2, 0.3, 0.55, "prop", { "surface": "wood" })
+	obox(g, Vector3(-12.3, 0.85, 30.2), Vector3(0.04, 0.6, 0.04), Vector3(0, 0, -0.4), "#6a4a30")
+	obox(g, Vector3(-12.45, 0.6, 30.2), Vector3(0.18, 0.12, 0.03), Vector3(0, 0, -0.4), "#7a7c82")
+	# a washing line hung between two poles in front of the houses, the washing still on it
+	for pz: float in [23.4, 27.4]:
+		round_piece("pole", g, -12.6, pz, 0.05, 2.2, dark)
+		circle(-12.6, pz, 0.08, 2.2, "prop", { "surface": "wood" })
+	obox(g, Vector3(-12.6, 2.05, 25.4), Vector3(0.015, 0.015, 4.0), Vector3.ZERO, "#8a7a5a")
+	for k in 5:
+		obox(g, Vector3(-12.6, 1.72, 23.9 + k * 0.72), Vector3(0.02, 0.62, 0.5), Vector3(0, 0, 0.05 * (k % 2)), ["#d8d0bc", "#8a6a5a", "#c8c0a8", "#5a6a7a", "#d8d0bc"][k])
 
 
 ## The village tool shed (user, 2026-12-03: "a tool shed somewhere that has a shovel (for later)"; 2026-12-04:
