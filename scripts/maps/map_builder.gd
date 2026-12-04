@@ -712,6 +712,22 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) ->
 						var off := side * (t / 2.0 + 0.008)
 						piece("wall", key, band.call(s0, s1, off - 0.01, off + 0.01), 0.06, seam, y - 0.03, ln_body)
 				y += 0.5
+			# ashlar: the upright joints between blocks, `joints` m apart, staggered course by course (on the world's
+			# grid, so a bricked-up doorway's blocks line up with the wall's: Gates._bricks)
+			var jl := float(look.get("joints", 0.0))
+			if jl > 0.0:
+				var crs := floori(y0 / 0.5)
+				while crs * 0.5 < y1 - 0.01:
+					var cy0 := maxf(crs * 0.5, y0)
+					var cy1 := minf(crs * 0.5 + 0.5, y1 - 0.003)   # (a hair under the wall's top: not flush with a wall meeting it)
+					var st := jl * 0.5 * float(crs % 2)
+					var sj := ceilf((s0 + 0.2 - st) / jl) * jl + st
+					while sj < s1 - 0.2:
+						for side: float in [-1.0, 1.0]:
+							var off := side * (t / 2.0 + 0.008)
+							piece("wall", key, band.call(sj - 0.01, sj + 0.01, off - 0.01, off + 0.01), cy1 - cy0, seam, cy0, ln_body)
+						sj += jl
+					crs += 1
 	var cur := lo - t / 2.0       # reach past the wall's own ends so corners close
 	for op: Dictionary in opens:
 		solid.call(cur, op.a, 0.0, h, h)
@@ -740,7 +756,7 @@ func _bricked(key: String, vertical: bool, e: float, a: float, b: float, t: floa
 	var r := [e - t / 2.0 + 0.02, a, e + t / 2.0 - 0.02, b] if vertical else [a, e - t / 2.0 + 0.02, b, e + t / 2.0 - 0.02]
 	_late_gates.append({ "id": id, "between": [key, key], "name": "Bricked-up doorway", "style": "bricks", "cost": 0, "lock": "bricks",
 		"at": Vector2(e, (a + b) / 2.0) if vertical else Vector2((a + b) / 2.0, e), "axis": "z" if vertical else "x", "width": b - a,
-		"building": key, "rect": r, "thick": t,
+		"building": key, "rect": r, "thick": t, "look": layout.buildings[key].get("look", {}),
 		"collider": { "type": "box", "min": [r[0], r[1]], "max": [r[2], r[3]], "h": 2.4, "kind": "building", "surface": "stone" } })
 	quest.bricks.append(id)
 

@@ -138,7 +138,7 @@ func _straw(x: float, z: float) -> void:
 
 ## The charnel: bones shelved in niches along the south wall, a long table, barrels.
 func _charnel() -> void:
-	for x0: float in [13.0, 17.4, 22.6]:
+	for x0: float in [12.4, 16.6, 23.4]:   # (between the second and third, the old passage's bricked doorway)
 		var w := 4.0
 		_box(x0, 19.45, x0 + w, 19.85, 2.6, ROCK_DARK)
 		for y: float in [0.5, 1.3, 2.1]:

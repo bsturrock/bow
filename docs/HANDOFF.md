@@ -815,15 +815,20 @@ don't touch it.
   through `Slice.area_dim`). No prompt anywhere says there's a cellar till he's at its doors.
 - Demo: `-- --cellar <dir>` (the inn's rooms, yard, fence, round the back, down, the cellar, the pipe dark, with the
   lantern, powered, back up). Tests: `tests/test_cellar.gd`.
-- **The old passage** (user: "a section of wall in the cellar, that if you have the sledge hammer, you can interact
-  with (no prompt) ... hidden passage to the church dungeon (needs sledgehammer on the other side too)"): the cellar
-  now lies (off the map) just west of the Undercroft, at (-7.5, 120). A timbered tunnel, building `P` "The Old
-  Passage" (x 10.5..16.5, z 127.8..130.2, `posts: false`, dressed by `InnDress.passage`), runs from the brewhouse's
-  east wall to the Undercroft antechamber's west wall (south of the sealed bulkhead), bricked up at both ends. A gap
-  marked `[a, b, "bricked"]` in a wall (`MapBuilder._bricked`) has no door frame; its infill is a late gate
-  (`BRICKS` 105, 106; style and lock "bricks"; `quest.bricks`), drawn by `Gates._bricks`. **No prompt**:
-  `Quests.wall_near` / `hit_wall`, called from `Game._press_e`. Without the sledgehammer, E knocks (hit_stone, a
-  puff); with it, the wall comes down, its middle flying as bricks away from him that settle as rubble (dust, shake).
+- **Underground lies under what's over it** (user): the lift's `under` offset, (0, +160), holds for all of it. The
+  Undercroft (U) was already under the chapel and lift house; the cellar (D) is now under the inn, at (30, 160), its
+  stair rising west toward the doors outside the inn's west wall; **the old passage** (`P`, x 37.3..39.7,
+  z 132..160, 28 m, room for more down there) runs north-south under the graveyard from the Undercroft's charnel
+  (south wall, between the ossuary shelves) to the cellar's north wall (east of the stores). Test:
+  `test_underground_lies_under_what_is_over_it`.
+- **One stone for all three** (user): D, P and U share the Undercroft's look with `"joints": 1.0` (ashlar: upright
+  joints 1 m apart, staggered course by course on the world's grid, `MapBuilder._wall`).
+- **The bricked-up ends** (user: "if you have the sledge hammer, you can interact with (no prompt) ... (needs
+  sledgehammer on the other side too)"): a gap `[a, b, "bricked"]` (`MapBuilder._bricked`) has no frame; its infill
+  is a late gate (`BRICKS` 105, 106; style and lock "bricks"; `quest.bricks`) built by `Gates._bricks` in the same
+  stone, blocks and courses as the wall, so it doesn't show. `Quests.wall_near` / `hit_wall` from `Game._press_e`:
+  without the sledgehammer E knocks (hit_stone, a puff); with it the wall comes down, its middle flying away from
+  him as pieces of block that settle as rubble (dust, shake). Nothing is said either way.
 - Underground light and `Cellar.below` now go by **where he is** (`Game._underground`: an `under` building), not by
   which way he came down, so he can go down the lift and come up the cellar stair or the other way. The lift can be
   **called** (CALL THE LIFT) from the end it isn't at (`Lift.call_lift`, about 4 s of chain).

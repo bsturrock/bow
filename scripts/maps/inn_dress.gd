@@ -64,8 +64,8 @@ static func cellar(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d._brewhouse()
 
 
-## The old passage from the cellar to the Undercroft: the brewer's way to sell to the church (or the church's to
-## drink unseen), shored with timber, bricked up at both ends when the church fell out with the inn. A cask they
+## The old passage under the graveyard, from the cellar's north wall to the Undercroft's charnel: the brewer's way to
+## sell to the church (or the church's to drink unseen), shored with timber, walled up at both ends when the church fell out with the inn. A cask they
 ## never fetched, a lantern gone cold, a crate stove in, rat bones, a candle stub in a niche, a puddle.
 static func passage(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	var d := InnDress.new()
@@ -78,28 +78,33 @@ static func passage(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 
 func _passage() -> void:
 	const PROP := "#4a3a28"
-	for x: float in [1.1, 3.0, 4.9]:   # the props: a post against each wall, a corbel on each, a sill under
-		for z: float in [0.24, 2.16]:
-			_box(x - 0.08, z - 0.07, x + 0.08, z + 0.07, 2.3, PROP)
-			_ob(Vector3(x, 2.25, z + (0.06 if z < 1.0 else -0.06)), Vector3(0.18, 0.1, 0.26), Vector3.ZERO, "#3e3022")
-		_box(x - 0.1, 0.16, x + 0.1, 2.24, 0.04, "#3e3022")
-	_cask(Vector3(4.15, 0.36, 0.72), PI / 2.0 + 0.2, 0.75, 0.34, "#5a4030")
-	_collide(3.7, 0.3, 4.6, 1.12, 0.7)
+	var n := 8
+	for k in n:   # the props every 3.5 m: a post against each wall, a corbel on each, a sill across the floor
+		var z := 1.9 + k * 3.5
+		for x: float in [0.24, 2.16]:
+			_box(x - 0.07, z - 0.08, x + 0.07, z + 0.08, 2.3, PROP)
+			_ob(Vector3(x + (0.06 if x < 1.0 else -0.06), 2.25, z), Vector3(0.26, 0.1, 0.18), Vector3.ZERO, "#3e3022")
+		_box(0.16, z - 0.1, 2.24, z + 0.1, 0.04, "#3e3022")
+	# a cask they never fetched, on its side against the east wall
+	_cask(Vector3(1.7, 0.36, 20.4), 0.15, 0.75, 0.34, "#5a4030")
+	_collide(1.28, 19.95, 2.25, 20.85, 0.7)
 	# a crate stove in, its boards about
-	_box(1.7, 1.55, 2.3, 2.12, 0.42, "#6a5236")
-	_box(1.74, 1.59, 2.26, 2.08, 0.02, "#241c14", 0.41)
-	_ob(Vector3(2.55, 0.03, 1.5), Vector3(0.6, 0.03, 0.1), Vector3(0, 0.7, 0), "#6a5236")
-	_ob(Vector3(2.35, 0.03, 1.25), Vector3(0.5, 0.03, 0.1), Vector3(0, -0.3, 0), "#6a5236")
-	_collide(1.65, 1.5, 2.35, 2.16, 0.45)
+	_box(0.18, 8.7, 0.75, 9.3, 0.42, "#6a5236")
+	_box(0.22, 8.74, 0.71, 9.26, 0.02, "#241c14", 0.41)
+	_ob(Vector3(1.0, 0.03, 9.6), Vector3(0.1, 0.03, 0.6), Vector3(0, 0.7, 0), "#6a5236")
+	_ob(Vector3(1.25, 0.03, 9.2), Vector3(0.1, 0.03, 0.5), Vector3(0, -0.3, 0), "#6a5236")
+	_collide(0.15, 8.65, 0.8, 9.35, 0.45)
 	# the lantern, on its side, cold
-	_ob(Vector3(3.6, 0.08, 1.7), Vector3(0.16, 0.16, 0.14), Vector3(0, 0.4, PI / 2.0), "#3a3a36")
-	_ob(Vector3(3.6, 0.08, 1.7), Vector3(0.1, 0.12, 0.1), Vector3(0, 0.4, PI / 2.0), "#5a6058")
-	# rat bones, a candle stub in a niche in the north wall, a puddle where it seeps
+	_ob(Vector3(1.4, 0.08, 14.2), Vector3(0.16, 0.16, 0.14), Vector3(0, 0.4, PI / 2.0), "#3a3a36")
+	_ob(Vector3(1.4, 0.08, 14.2), Vector3(0.1, 0.12, 0.1), Vector3(0, 0.4, PI / 2.0), "#5a6058")
+	# rat bones, a candle stub in a niche in the west wall, a puddle where it seeps, a rope coiled
 	for k in 5:
-		_ob(Vector3(0.7 + k * 0.05, 0.015, 1.2 + rng.randf_range(-0.08, 0.08)), Vector3(0.09, 0.015, 0.015), Vector3(0, rng.randf() * PI, 0), BONE)
-	_box(2.85, 0.1, 3.15, 0.16, 0.02, "#2a241e", 1.4)
-	_round(3.0, 0.13, 0.025, 0.06, "#d8ceb2", 1.42)
-	_box(4.6, 1.3, 5.7, 2.0, 0.004, "#2c3236", 0.01)
+		_ob(Vector3(1.0 + rng.randf_range(-0.08, 0.08), 0.015, 4.6 + k * 0.05), Vector3(0.015, 0.015, 0.09), Vector3(0, rng.randf() * PI, 0), BONE)
+	_box(0.1, 16.8, 0.16, 17.1, 0.02, "#2a241e", 1.4)
+	_round(0.13, 16.95, 0.025, 0.06, "#d8ceb2", 1.42)
+	_box(0.6, 23.6, 1.9, 25.2, 0.004, "#2c3236", 0.01)
+	for k in 3:
+		_round(1.85, 11.6, 0.22 - k * 0.04, 0.04, "#8a7a5a", k * 0.04)
 
 
 # --- small things ---------------------------------------------------------------------------------------------
@@ -851,8 +856,8 @@ func _cellar_casks() -> void:
 
 ## Shelves on the north wall east of the stair: crocks, jars, cheeses, a side of bacon and hams on hooks.
 func _cellar_stores() -> void:
-	var x0 := 5.8
-	var x1 := 10.6
+	var x0 := 5.4   # (to the stair's east; past it, the bricked-up doorway in the north wall)
+	var x1 := 7.3
 	for x: float in [x0, (x0 + x1) / 2.0, x1]:
 		_box(x - 0.04, 0.15, x + 0.04, 0.62, 2.3, WOOD_DARK)
 	for y: float in [0.6, 1.2, 1.8]:
@@ -876,8 +881,8 @@ func _cellar_stores() -> void:
 				x += 0.22
 	_collide(x0 - 0.05, 0.15, x1 + 0.05, 0.65, 2.3)
 	_box(x0, 0.95, x1, 1.05, 0.08, WOOD_DARK, 2.55)
-	for k in 4:   # hams on hooks from the beam
-		var hx := x0 + 0.6 + k * 1.15
+	for k in 2:   # hams on hooks from the beam
+		var hx := x0 + 0.5 + k * 0.9
 		_ob(Vector3(hx, 2.42, 1.0), Vector3(0.02, 0.22, 0.02), Vector3.ZERO, IRON)
 		_ob(Vector3(hx, 2.05, 1.0), Vector3(0.24, 0.5, 0.2), Vector3(0, 0.3 * k, 0.08), ["#7a3a2a", "#8a4a30"][k % 2])
 

@@ -85,8 +85,8 @@
     "M": {"name": "Weir Mill", "short": "Mill", "color": "#c79a62", "kind": "building", "label": [-40, -27]},
     "K": {"name": "Lift House", "short": "Lift", "color": "#9a8f80", "kind": "building", "label": [48, -38]},
     "U": {"name": "The Undercroft", "short": "Undercroft", "color": "#6a6458", "kind": "building", "label": [34.5, 122]},
-    "D": {"name": "The Cellar", "short": "Cellar", "color": "#7a5a3a", "kind": "building", "label": [1.5, 126]},
-    "P": {"name": "The Old Passage", "short": "Passage", "color": "#5a4c3c", "kind": "building", "label": [13.5, 129]},
+    "D": {"name": "The Cellar", "short": "Cellar", "color": "#7a5a3a", "kind": "building", "label": [39, 166]},
+    "P": {"name": "The Old Passage", "short": "Passage", "color": "#5a4c3c", "kind": "building", "label": [38.5, 146]},
     "W": {"name": "Floodgate House", "short": "Floodgate", "color": "#8a7a62", "kind": "building", "label": [-20, -14]},
     "O": {
       "name": "The Orchard",
@@ -436,8 +436,8 @@
       "walls": [
         {"from": [0, 0], "to": [36, 0], "gaps": [], "kind": "outer"},
         {"from": [36, 0], "to": [36, 20], "gaps": [], "kind": "outer"},
-        {"from": [0, 20], "to": [36, 20], "gaps": [], "kind": "outer"},
-        {"from": [0, 0], "to": [0, 20], "gaps": [[16, 18, "bricked"]], "kind": "outer"},
+        {"from": [0, 20], "to": [36, 20], "gaps": [[21, 23, "bricked"]], "kind": "outer"},
+        {"from": [0, 0], "to": [0, 20], "gaps": [], "kind": "outer"},
         {"from": [12, 0], "to": [12, 20], "gaps": [[8.5, 11.5]], "kind": "wall"},
         {"from": [28, 0], "to": [28, 20], "gaps": [[8.5, 11.5]], "kind": "wall"},
         {"from": [12, 8], "to": [28, 8], "gaps": [[18.5, 21.5]], "kind": "wall"},
@@ -451,6 +451,7 @@
       "look": {
         "wall": "#4a4640",
         "seam": "#3c3934",
+        "joints": 1.0,
         "trim": "#2e2b27",
         "floor": "#3e3b36",
         "floor_seam": "#2f2c28",
@@ -461,7 +462,7 @@
     },
     "D": {
       "name": "The Cellar",
-      "at": [-7.5, 120],
+      "at": [30, 160],
       "size": [18, 12],
       "color": "#7a5a3a",
       "wall_h": 3.0,
@@ -470,16 +471,17 @@
       "dress": "cellar",
       "rooms": [["Cask cellar", 0, 0, 11, 12], ["Brewhouse", 11, 0, 18, 12]],
       "walls": [
-        {"from": [0, 0], "to": [18, 0], "gaps": [], "kind": "outer"},
-        {"from": [18, 0], "to": [18, 12], "gaps": [[8, 10, "bricked"]], "kind": "outer"},
+        {"from": [0, 0], "to": [18, 0], "gaps": [[7.5, 9.5, "bricked"]], "kind": "outer"},
+        {"from": [18, 0], "to": [18, 12], "gaps": [], "kind": "outer"},
         {"from": [0, 12], "to": [18, 12], "gaps": [], "kind": "outer"},
         {"from": [0, 0], "to": [0, 12], "gaps": [], "kind": "outer"},
         {"from": [11, 0], "to": [11, 12], "gaps": [[4.2, 7.8]], "kind": "wall"}
       ],
       "doors": {},
       "look": {
-        "wall": "#5e4a3a",
-        "seam": "#4c3c2e",
+        "wall": "#4a4640",
+        "seam": "#3c3934",
+        "joints": 1.0,
         "trim": "#33261a",
         "floor": "#4a4238",
         "floor_seam": "#38322a",
@@ -490,23 +492,24 @@
     },
     "P": {
       "name": "The Old Passage",
-      "at": [10.5, 127.8],
-      "size": [6, 2.4],
+      "at": [37.3, 132],
+      "size": [2.4, 28],
       "color": "#5a4c3c",
       "wall_h": 2.6,
       "under": true,
       "lit": false,
       "posts": false,
       "dress": "passage",
-      "rooms": [["Passage", 0, 0, 6, 2.4]],
+      "rooms": [["Passage", 0, 0, 2.4, 28]],
       "walls": [
-        {"from": [0.15, 0], "to": [5.85, 0], "gaps": [], "kind": "wall"},
-        {"from": [0.15, 2.4], "to": [5.85, 2.4], "gaps": [], "kind": "wall"}
+        {"from": [0, 0.15], "to": [0, 27.85], "gaps": [], "kind": "wall"},
+        {"from": [2.4, 0.15], "to": [2.4, 27.85], "gaps": [], "kind": "wall"}
       ],
       "doors": {},
       "look": {
-        "wall": "#4e4438",
-        "seam": "#3e3529",
+        "wall": "#4a4640",
+        "seam": "#3c3934",
+        "joints": 1.0,
         "trim": "#2a2018",
         "floor": "#3a342c",
         "floor_seam": "#2c2721",

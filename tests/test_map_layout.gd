@@ -16,9 +16,13 @@ func test_grid_is_32_by_32_of_known_tiles() -> String:
 			var c := m.tile(i, j)
 			if not (m.is_area(c) or c in [MapLayout.LAKE, MapLayout.WATER, MapLayout.BOG, MapLayout.FOREST]):
 				return "unknown tile '%s' at %d, %d" % [c, i, j]
-	# the grid's 128 m square, and the Undercroft off it to the south with room round it (Lift)
+	# the grid's 128 m square, and what's underground (the Undercroft, the cellar, the passage) off it to the south
+	# with room round it (Lift)
 	var u: Rect2 = m.buildings.U.rect
-	if m.bounds() != Rect2(-64, -64, 128, 128).merge(u.grow(MapLayout.UNDER_MARGIN)):
+	var want := Rect2(-64, -64, 128, 128)
+	for k: String in ["U", "D", "P"]:
+		want = want.merge((m.buildings[k].rect as Rect2).grow(MapLayout.UNDER_MARGIN))
+	if m.bounds() != want:
 		return "bounds %s" % m.bounds()
 	if u.position.y - MapLayout.UNDER_MARGIN < 64.0 + 30.0:
 		return "the Undercroft's in sight of the map's south edge: %s" % u

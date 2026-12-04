@@ -2169,10 +2169,9 @@ func _cellar_demo(dir: String) -> void:
 	var uw: Dictionary = quests.bricks.filter(func(x: Dictionary) -> bool: return x.building == "U")[0]
 	var ba: Vector2 = bw.at
 	var ua: Vector2 = uw.at
-	player.pos = Vector3(ba.x - 0.8, 0, ba.y)
-	player.facing = 0.0
+	player.pos = Vector3(ba.x, 0, ba.y + 0.8)
 	player.lantern = true
-	cam.snap(player.pos + Vector3(-1.5, 0, -1.5))
+	cam.snap(player.pos + Vector3(-1.0, 0, -1.0))
 	await _secs(0.6)
 	print("at the bricks: prompt '%s'" % hud.prompt)
 	await _shot(out, "p_bricked")
@@ -2186,22 +2185,23 @@ func _cellar_demo(dir: String) -> void:
 	await _secs(1.8)
 	await _shot(out, "p_broken")
 	player.lantern = true
-	player.pos = Vector3(ba.x + 3.2, 0, ba.y)
+	player.pos = Vector3(ba.x, 0, ba.y - 9.0)
 	cam.snap(player.pos)
 	await _secs(0.6)
 	print("in the passage: %s, under %.1f" % [builder.layout.area_at(player.pos.x, player.pos.z), weather.under])
 	await _shot(out, "p_passage")
-	player.pos = Vector3(ua.x - 0.8, 0, ua.y)
+	player.pos = Vector3(ua.x, 0, ua.y + 0.8)
+	cam.snap(player.pos)
 	await _secs(0.3)
 	_press_e()
 	await _secs(2.0)
 	await _shot(out, "p_through")
-	player.pos = Vector3(ua.x + 2.5, 0, ua.y)
+	player.pos = Vector3(ua.x, 0, ua.y - 2.5)
 	cam.snap(player.pos)
 	await _secs(0.6)
 	await _shot(out, "p_undercroft_side")
 	player.lantern = false
-	player.pos = Vector3(ua.x + 2.5, 0, ua.y - 4.0)
+	player.pos = Vector3(ua.x - 6.0, 0, ua.y - 5.0)
 	cam.snap(player.pos)
 	await _secs(0.6)
 	await _shot(out, "p_undercroft_far")

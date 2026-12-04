@@ -87,6 +87,20 @@ func test_pipe_glows_only_with_the_mill_running() -> String:
 	return err
 
 
+## Underground is laid out under what's over it (the lift's `under`: the same x, z + 160): the cellar under the
+## inn, the Undercroft under the chapel, the passage under the graveyard.
+func test_underground_lies_under_what_is_over_it() -> String:
+	var off: Vector2 = MapLayout._v2(b.layout.data.lift.under)
+	for pair: Array in [["D", "I"], ["U", "C"], ["P", "G"]]:
+		var r: Rect2 = b.layout.buildings[pair[0]].rect
+		for p: Vector2 in [r.get_center()]:
+			var up := p - off
+			var a := b.layout.area_at(up.x, up.y)
+			if a != pair[1] and not (pair[0] == "U" and a == "K") and not (pair[0] == "P" and a in ["C", "I"]):
+				return "%s at %s is under '%s'" % [pair[0], p, a]
+	return ""
+
+
 func test_inn_sits_against_the_graveyard() -> String:
 	var r: Rect2 = b.layout.buildings["I"].rect
 	if r.position.y > 0.01:
@@ -138,10 +152,15 @@ func test_the_old_passage_is_bricked_at_both_ends() -> String:
 		ins.sort()
 		if ins != ["D", "U"]:
 			err = "bricked ends in %s" % [ins]
-		for g: Dictionary in q.bricks:   # each opens onto the passage
+		for g: Dictionary in q.bricks:   # each between its own room and the passage
 			var at: Vector2 = g.at
-			if b.layout.area_at(at.x + 0.6 * (1.0 if g.building == "D" else -1.0), at.y) != "P":
-				err = "%s's bricks don't open onto the passage" % g.building
+			var n := Vector2(1, 0) if String(g.axis) == "z" else Vector2(0, 1)
+			var sides := [b.layout.area_at((at + n * 0.6).x, (at + n * 0.6).y), b.layout.area_at((at - n * 0.6).x, (at - n * 0.6).y)]
+			sides.sort()
+			var want := [String(g.building), "P"]
+			want.sort()
+			if sides != want:
+				err = "%s's bricks between %s" % [g.building, sides]
 		if err == "" and _walks_through(q.gates.grid):
 			err = "through before the walls are broken"
 		if err == "":
@@ -160,7 +179,7 @@ func test_no_prompt_a_knock_without_the_hammer_and_it_breaks_with() -> String:
 	var q := _quests()
 	var g: Dictionary = q.bricks.filter(func(x: Dictionary) -> bool: return x.building == "D")[0]
 	var at: Vector2 = g.at
-	var stand := Vector3(at.x - 0.6, 0, at.y)   # in the brewhouse, facing it
+	var stand := Vector3(at.x, 0, at.y + 0.6)   # in the cellar, facing the north wall
 	var err := ""
 	if not q.near(stand).is_empty():
 		err = "a prompt at the wall: %s" % q.near(stand)
@@ -173,7 +192,7 @@ func test_no_prompt_a_knock_without_the_hammer_and_it_breaks_with() -> String:
 		else:
 			q.has_tool = true
 			q.hit_wall(g, stand)
-			if not g.open or String(q.events[-1].kind) != "broke" or float(g.push) != 1.0:
+			if not g.open or String(q.events[-1].kind) != "broke" or (q.events[-1].push as Vector3).z >= 0.0:   # away from him, north
 				err = "with the hammer: open %s, push %s" % [g.open, g.get("push")]
 			elif not q.wall_near(stand).is_empty():
 				err = "still near a wall once it's down"

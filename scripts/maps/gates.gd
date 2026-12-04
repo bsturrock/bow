@@ -9,8 +9,6 @@ extends Node3D
 const REACH := 1.2              # m from the gate's collider to the hunter: right up to it
 const OPEN_T := 0.8             # seconds the block takes to drop away
 const BRICK_T := 1.6            # seconds a broken wall's bricks take to fly and settle
-const BRICK := ["#6a4a3a", "#5e3f31", "#76523f", "#553a2e", "#644437"]
-const MORTAR := "#3a3129"
 
 signal opened(gate: Dictionary)
 
@@ -142,9 +140,10 @@ func _cell(g: Dictionary) -> Node3D:
 	return root
 
 
-## A bricked-up doorway: courses of brick on a bed of mortar, filling the gap to the head of the old door ("Wall").
-## Broken (Quests.smash_wall, which sets `push`, the side they go to: +1 or -1 along the wall's normal), it's gone
-## and its middle flies through as chunks that tumble and settle as rubble ("Chunks"); ragged bricks stay in the
+## A bricked-up doorway: walled up in the same stone as the wall it's in, the same blocks on the same courses
+## (MapBuilder: `joints` m long, 0.5 m high, staggered on the world's grid), so it doesn't show ("Wall").
+## Broken (Quests.hit_wall, which sets `push`, the side it goes to: +1 or -1 along the wall's normal), its middle
+## flies through as pieces of block that tumble and settle as rubble ("Chunks"); ragged blocks stay in the
 ## jambs and under the head ("Broken").
 func _bricks(g: Dictionary) -> Node3D:
 	var root := Node3D.new()
@@ -153,7 +152,13 @@ func _bricks(g: Dictionary) -> Node3D:
 	var e := (float(r[0]) + float(r[2])) / 2.0 if vert else (float(r[1]) + float(r[3])) / 2.0
 	var a := float(r[1]) if vert else float(r[0])
 	var b := float(r[3]) if vert else float(r[2])
-	var t := float(g.get("thick", 0.3)) - 0.04
+	var look: Dictionary = g.get("look", {})
+	var wall_c := String(look.get("wall", "#4a4640"))
+	var seam_c := String(look.get("seam", "#3c3934"))
+	var jl := float(look.get("joints", 1.0))
+	if jl <= 0.0:
+		jl = 1.0
+	var t := float(g.get("thick", 0.3))
 	var top := 2.39
 	var at := func(s_: float, y: float, n: float) -> Vector3:
 		return Vector3(e + n, y, s_) if vert else Vector3(s_, y, e + n)
@@ -171,55 +176,68 @@ func _bricks(g: Dictionary) -> Node3D:
 	root.add_child(broken)
 	var st := Shapes.begin()
 	var bst := Shapes.begin()
-	sh.ob(st, at.call((a + b) / 2.0, top / 2.0, 0.0), sz.call(b - a, top, t), Vector3.ZERO, MORTAR)
-	var course := 0.2
-	var blen := 0.42
 	var w := b - a
 	var mid := (a + b) / 2.0
-	var rows := int(round(top / course))
+	var shade := func(k: float) -> String: return "#" + Color(wall_c).darkened(k).to_html(false)
+	# whole: the stone, its course lines and its joints, as the wall round it has them
+	sh.ob(st, at.call(mid, top / 2.0, 0.0), sz.call(w, top, t), Vector3.ZERO, wall_c)
 	var chunks: Array = []
-	for k in rows:
-		var y := k * course + course / 2.0
-		var s0 := a - (blen / 2.0 if k % 2 == 1 else 0.0)
-		# the hole: narrower at the top, a ragged line down each side
-		var hole := w * (0.42 if k < rows - 2 else 0.3) + rng.randf_range(-0.12, 0.12)
-		var s := s0
-		while s < b - 0.01:
-			var lo := maxf(s + 0.01, a + 0.005)
-			var hi := minf(s + blen - 0.01, b - 0.005)
-			if hi - lo > 0.05:
-				var c := String(BRICK[rng.randi() % BRICK.size()])
-				var cs := (lo + hi) / 2.0
-				for side: float in [-1.0, 1.0]:
-					sh.ob(st, at.call(cs, y, side * (t / 2.0 + 0.006)), sz.call(hi - lo, course - 0.025, 0.014), Vector3.ZERO, c)
-				if absf(cs - mid) > hole / 2.0 or k >= rows - 1:   # stays when broken
-					sh.ob(bst, at.call(cs, y, 0.0), sz.call(hi - lo, course - 0.02, t + 0.01), Vector3.ZERO, c)
-				elif chunks.size() < 40:
-					chunks.append({ "p": at.call(cs, y, 0.0), "size": sz.call(hi - lo, course - 0.02, t * rng.randf_range(0.5, 1.0)),
-						"c": c, "ax": Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized(),
+	var c := 0
+	while c * 0.5 < top:
+		var cy0 := c * 0.5
+		var cy1 := minf(cy0 + 0.5, top)
+		var stg := jl * 0.5 * float(c % 2)
+		for side: float in [-1.0, 1.0]:
+			var off := side * (t / 2.0 + 0.008)
+			if c > 0:
+				sh.ob(st, at.call(mid, cy0, off), sz.call(w, 0.06, 0.02), Vector3.ZERO, seam_c)
+			var sj := ceilf((a + 0.02 - stg) / jl) * jl + stg
+			while sj < b - 0.02:
+				sh.ob(st, at.call(sj, (cy0 + cy1) / 2.0, off), sz.call(0.02, cy1 - cy0, 0.02), Vector3.ZERO, seam_c)
+				sj += jl
+		# broken: ragged jambs (narrower toward the head, the top course whole), the rest flies
+		var hole := 0.0 if c >= 4 else w * (0.62 if c < 3 else 0.4) + rng.randf_range(-0.18, 0.18)
+		var h0 := mid - hole / 2.0 + rng.randf_range(-0.1, 0.1)
+		var h1 := h0 + hole
+		for span: Array in [[a, h0], [h1, b]]:
+			if hole <= 0.0 and span[0] == h1:
+				continue
+			var s0: float = span[0] if hole > 0.0 else a
+			var s1: float = span[1] if hole > 0.0 else b
+			if s1 - s0 > 0.03:
+				sh.ob(bst, at.call((s0 + s1) / 2.0, (cy0 + cy1) / 2.0, 0.0), sz.call(s1 - s0, cy1 - cy0 - 0.02, t), Vector3.ZERO, wall_c)
+		if hole > 0.0:
+			var s := h0
+			while s < h1 - 0.05 and chunks.size() < 48:
+				var l := minf(rng.randf_range(0.22, 0.45), h1 - s)
+				for half in 2:   # two pieces deep: one each side's face
+					chunks.append({ "p": at.call(s + l / 2.0, cy0 + 0.13 + 0.24 * half, 0.0), "size": sz.call(l - 0.02, 0.22, t * rng.randf_range(0.5, 0.95)),
+						"c": shade.call(rng.randf_range(0.0, 0.25)),
+						"ax": Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized(),
 						"spin": rng.randf_range(3.0, 9.0), "v": rng.randf_range(1.2, 3.6), "side": rng.randf_range(-0.9, 0.9), "up": rng.randf_range(0.0, 2.2) })
-			s += blen
+				s += l
+		c += 1
 	sh.mesh(st, Grey.mat("#ffffff", "", true), wall)
 	sh.mesh(bst, Grey.mat("#ffffff", "", true), broken)
-	# rubble at the foot of the hole on both sides: low heaps of broken brick and mortar dust
+	# grit at the foot of the hole on both sides
 	var rst := Shapes.begin()
 	for side: float in [-1.0, 1.0]:
 		for k in 7:
-			var p: Vector3 = at.call(mid + rng.randf_range(-w * 0.35, w * 0.35), 0.05, side * rng.randf_range(0.2, 0.9))
-			sh.ob(rst, p, sz.call(rng.randf_range(0.12, 0.3), rng.randf_range(0.06, 0.12), rng.randf_range(0.1, 0.25)),
-				Vector3(rng.randf() * 0.3, rng.randf() * TAU, rng.randf() * 0.3), String(BRICK[k % BRICK.size()]))
-		sh.ob(rst, at.call(mid, 0.012, side * 0.5), sz.call(w * 0.8, 0.02, 0.9), Vector3.ZERO, "#4a4038")
+			var p: Vector3 = at.call(mid + rng.randf_range(-w * 0.35, w * 0.35), 0.05, side * rng.randf_range(0.25, 0.9))
+			sh.ob(rst, p, sz.call(rng.randf_range(0.1, 0.25), rng.randf_range(0.05, 0.1), rng.randf_range(0.1, 0.22)),
+				Vector3(rng.randf() * 0.3, rng.randf() * TAU, rng.randf() * 0.3), shade.call(0.1 + 0.05 * (k % 3)))
+		sh.ob(rst, at.call(mid, 0.012, side * 0.55), sz.call(w * 0.8, 0.02, 0.8), Vector3.ZERO, shade.call(0.3))
 	sh.mesh(rst, Grey.mat("#ffffff", "", true), broken)
 	var cn := Node3D.new()
 	cn.name = "Chunks"
 	cn.visible = false
 	root.add_child(cn)
-	for c: Dictionary in chunks:
+	for ch: Dictionary in chunks:
 		var cst := Shapes.begin()
-		sh.ob(cst, Vector3.ZERO, c.size, Vector3.ZERO, String(c.c))
+		sh.ob(cst, Vector3.ZERO, ch.size, Vector3.ZERO, String(ch.c))
 		var mi := sh.mesh(cst, Grey.mat("#ffffff", "", true), cn)
-		mi.position = c.p
-		c.node = mi
+		mi.position = ch.p
+		ch.node = mi
 	sh.free_root()
 	g.chunks = chunks
 	g.normal = Vector3(1, 0, 0) if vert else Vector3(0, 0, 1)
