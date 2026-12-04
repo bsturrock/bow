@@ -2645,7 +2645,7 @@ func _glade(g: String, d: Dictionary) -> void:
 		for s: float in [-0.6, 0.6]:
 			obox(g, Vector3(bx, 0.19, bz + s), Vector3(0.36, 0.38, 0.22), Vector3.ZERO, "#6a665c")
 	# the fire bowl: a ring of stones, the ash, the ends of sticks
-	var fb := Vector2(c.x + 0.1, c.y)
+	var fb := Vector2(c.x + 1.0, c.y)
 	circle(fb.x, fb.y, 0.5, 0.35, "stone")
 	for k in 8:
 		var a := TAU * k / 8.0
