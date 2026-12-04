@@ -13,19 +13,28 @@ extends Node3D
 const POINTS_KILL := 60
 const BURN_T := 4.0             # seconds a zombie burns (topped up by every new flame)
 const BURN_TICK := 0.25
-const SPREAD_EVERY := 0.5       # a burning one may light whoever it touches this often
 const CHILL_T := 3.5
 const CHILL_SLOW := 0.45        # chilled zombies wade (Zombie reads this)
 const FREEZE_T := 2.6
 const STUN_T := 0.9             # lightning locks one up this long
 # each status is a roll per hit, not every hit, but none of them rare (user, 2026-12-01): RIME slows more
 # often than it freezes; LIVEWIRE arcs more often than it locks one up
-# (all about a third down, user 2026-12-04: "late game they trigger so much in certain combos")
-const IGNITE_CHANCE := 0.3
-const FREEZE_CHANCE := 0.15     # RIME rolls once: frozen solid under this,
-const SLOW_CHANCE := 0.35       # slowed for the next this much, nothing past that
-const ARC_CHANCE := 0.42        # LIVEWIRE arcs on from the hit...
-const STUN_CHANCE := 0.25       # ...and each one it touches is locked up on its own roll
+# Each power rolls once a hit (user, 2026-12-04: "all minor effects for ember/rime/acid/livewire should be 25%,
+# all major should be 15%"): its major under MAJOR, its minor under MAJOR + MINOR, nothing past that.
+#   EMBER: catches fire / catches fire and FLARES flames out of it at the nearest, setting them alight
+#   RIME: slowed / frozen      LIVEWIRE: arcs on / arcs on and locks up, it and whoever the arc reaches
+#   ACID: corrodes / melts
+# (A burning zombie no longer lights whoever it touches: user, same day.)
+const MAJOR := 0.15
+const MINOR := 0.25
+const IGNITE_CHANCE := MAJOR + MINOR   # EMBER: alight at all (flaring under MAJOR)
+const FREEZE_CHANCE := MAJOR    # RIME: frozen solid under this,
+const SLOW_CHANCE := MINOR      # slowed for the next this much, nothing past that
+const ARC_CHANCE := MAJOR + MINOR   # LIVEWIRE: arcs on at all...
+const STUN_CHANCE := MAJOR      # ...and under this locks up the one hit and all it arcs to
+const FLARES := 3               # EMBER's major: up to this many flames out of it,
+const FLARE_REACH := 7.0        # at the nearest this close (not through walls),
+const FLARE_T := 0.45           # s each takes to get there
 const EXPLODE_CHANCE := 0.3     # a POWDER KEG arrow is explosive this often (rolled as it's loosed: Player)
 const PYRE_T := 4.0
 # ACID (user): hits corrode (damage over a few seconds, topped up by each hit) and now and then melt one
@@ -64,6 +73,7 @@ var _crust_mat: Material
 var _shell_mat: Material
 var _mote_t := 0.0
 var roll: Callable = randf      # the dice (tests load them)
+var flames: Array = []          # EMBER's flares in flight: { a, z, t, dmg }
 var _blast_took := {}           # which elements took on someone in the blast going off (after_blast)
 
 
@@ -98,8 +108,8 @@ func _init() -> void:
 func pre_hit(a: Dictionary, z: Zombie) -> void:
 	if not z.alive:
 		return
-	if a.get("burn", false) and roll.call() < IGNITE_CHANCE:
-		ignite(z, float(a.dmg))
+	if a.get("burn", false):
+		ember(z, float(a.dmg))
 	if a.get("chill", false):
 		rime(z)
 	if a.get("acid", false):
@@ -142,12 +152,75 @@ func melt(z: Zombie) -> void:
 func post_hit(a: Dictionary, z: Zombie, point: Vector3) -> void:
 	if not a.get("shock", false):
 		return
-	var locked: bool = z.alive and roll.call() < STUN_CHANCE
-	if locked:
+	var r: float = roll.call()
+	if r >= ARC_CHANCE:
+		return
+	var locked := r < STUN_CHANCE
+	if locked and z.alive:
 		stun(z, STUN_T)
-	var arced: bool = roll.call() < ARC_CHANCE and chain(point, z, a, float(a.dmg), 4, 6.0, false) > 0
-	if (locked or arced) and combat:
+	chain(point, z, a, float(a.dmg), 4, 6.0, false, locked)
+	if combat:
 		combat._sound("zap", point)
+
+
+## EMBER's roll for one zombie hit for `dmg`: alight, alight and flaring (`flare`: false where it's
+## reached second-hand, by the arc or the blast, so one flare doesn't set off another), or nothing.
+func ember(z: Zombie, dmg: float, quiet := false, flare := true) -> void:
+	var r: float = roll.call()
+	if r >= IGNITE_CHANCE:
+		return
+	ignite(z, dmg, quiet)
+	if r < MAJOR and flare:
+		flare_from(z, dmg)
+
+
+## EMBER's major: flames leap out of it in arcs at the nearest (up to FLARES), each setting its mark alight
+## where it lands.
+func flare_from(z: Zombie, dmg: float) -> void:
+	var torso := z.mesh_of("torso")
+	var from := torso.global_position if torso else z.pos + Vector3(0, 1.1, 0)
+	var near: Array = []
+	for item: Variant in zombies:
+		if not is_instance_valid(item):
+			continue
+		var o := item as Zombie
+		if o == z or not o.alive or o.rise > 0.0:
+			continue
+		var d := Vector2(o.pos.x - z.pos.x, o.pos.z - z.pos.z).length()
+		if d < FLARE_REACH and not (grid and grid.wall_between(z.pos.x, z.pos.z, o.pos.x, o.pos.z)):
+			near.append([d, o])
+	near.sort_custom(func(p: Array, q: Array) -> bool: return float(p[0]) < float(q[0]))
+	for k in mini(FLARES, near.size()):
+		flames.append({ "a": from, "z": near[k][1], "t": 0.0, "dmg": dmg })
+	if not near.is_empty() and combat:
+		combat._sound("ignite", from)
+
+
+## The flares in flight: up and over in an arc, trailing fire; landed, the one it was at catches.
+func _flames(dt: float) -> void:
+	for i in range(flames.size() - 1, -1, -1):
+		var f: Dictionary = flames[i]
+		f.t = float(f.t) + dt
+		var z: Zombie = f.z if is_instance_valid(f.z) else null
+		if z == null or not z.alive:
+			flames.remove_at(i)
+			continue
+		var torso := z.mesh_of("torso")
+		var to := torso.global_position if torso else z.pos + Vector3(0, 1.1, 0)
+		var k := clampf(float(f.t) / FLARE_T, 0.0, 1.0)
+		var a: Vector3 = f.a
+		var p := a.lerp(to, k) + Vector3(0, sin(k * PI) * (0.6 + 0.12 * a.distance_to(to)), 0)
+		if fx:
+			var cols := fx.palette("fire")
+			for _n in 3:
+				fx.spawn(p + Vector3(randf_range(-0.06, 0.06), randf_range(-0.06, 0.06), randf_range(-0.06, 0.06)),
+					Vector3(randf_range(-0.3, 0.3), randf_range(0.2, 0.8), randf_range(-0.3, 0.3)), randf_range(0.06, 0.13),
+					randf_range(0.18, 0.35), cols[randi() % cols.size()], -1.0, 2.0)
+		if k >= 1.0:
+			ignite(z, float(f.dmg))
+			if fx:
+				fx.burst(to, 16, { "speed": 3.0, "up": 1.5, "colors": "fire", "size": [0.05, 0.12], "life": [0.2, 0.5], "drag": 3.0 })
+			flames.remove_at(i)
 
 
 ## RIME's roll for one zombie: frozen solid, slowed, or nothing.
@@ -179,9 +252,10 @@ func on_kill(z: Zombie, rd: Ragdoll, dir: Vector3) -> void:
 ## An explosive arrow's other perks, for each zombie the blast reaches (before its damage). Quietly:
 ## after_blast makes one sound for the lot.
 func blast_hit(z: Zombie, perks: Dictionary, dmg: float) -> void:
-	if perks.get("burn", false) and roll.call() < IGNITE_CHANCE:
-		ignite(z, dmg, true)
-		_blast_took.burn = true
+	if perks.get("burn", false):
+		ember(z, dmg, true, false)
+		if z.burn > 0.0:
+			_blast_took.burn = true
 	if perks.get("chill", false):
 		rime(z, true)
 		if z.chill > 0.0:
@@ -190,8 +264,10 @@ func blast_hit(z: Zombie, perks: Dictionary, dmg: float) -> void:
 
 ## ...and once it's gone off: lightning out of it, and one sound for the fire or frost it set on anyone.
 func after_blast(at: Vector3, perks: Dictionary, dmg: float, reach: float) -> void:
-	if perks.get("shock", false) and roll.call() < ARC_CHANCE:
-		chain(at, null, perks, dmg, 5, reach + 3.0)
+	if perks.get("shock", false):
+		var r: float = roll.call()
+		if r < ARC_CHANCE:
+			chain(at, null, perks, dmg, 5, reach + 3.0, true, r < STUN_CHANCE)
 	if _blast_took.get("burn", false) and combat:
 		combat._sound("ignite", at)
 	if perks.get("chill", false):
@@ -319,7 +395,8 @@ func shatter(rd: Ragdoll, dir: Vector3, frozen: bool) -> void:
 # ------------------------------------------------------------------ lightning
 ## Arc from `from` through up to `hops` zombies, each within `reach` of the last and in sight of it.
 ## `first` (the one the arrow hit) is skipped. Returns how many it reached.
-func chain(from: Vector3, first: Zombie, perks: Dictionary, dmg: float, hops: int, reach: float, sound := true) -> int:
+## `lock`: LIVEWIRE's major, every one it reaches locked up.
+func chain(from: Vector3, first: Zombie, perks: Dictionary, dmg: float, hops: int, reach: float, sound := true, lock := false) -> int:
 	var hit: Array = [first] if first else []
 	var last := from
 	var n := 0
@@ -344,11 +421,11 @@ func chain(from: Vector3, first: Zombie, perks: Dictionary, dmg: float, hops: in
 		bolt(last, to)
 		if fx:
 			fx.burst(to, 14, { "speed": 4.0, "up": 1.0, "colors": "zap", "size": [0.03, 0.07], "life": [0.15, 0.35], "drag": 4.0 })
-		if perks.get("burn", false) and roll.call() < IGNITE_CHANCE:
-			ignite(best, dmg)
+		if perks.get("burn", false):
+			ember(best, dmg, false, false)
 		if perks.get("chill", false):
 			rime(best)
-		if roll.call() < STUN_CHANCE:
+		if lock:
 			stun(best, STUN_T)
 		var dir := Vector3(to.x - last.x, 0.0, to.z - last.z)
 		dir = dir.normalized() if dir.length() > 1e-4 else Vector3.FORWARD
@@ -454,6 +531,7 @@ func update(dt: float) -> void:
 	# element sparks off arrows again (user, 2026-12-04: "give buffed arrows some trailing particles that are
 	# colors related to the buff"), kept thin so stacked powers don't get busy; still no motes off the bow
 	_trails(dt)
+	_flames(dt)
 
 
 func _statuses(z: Zombie, dt: float) -> void:
@@ -496,17 +574,6 @@ func _statuses(z: Zombie, dt: float) -> void:
 			z.burn_tick -= BURN_TICK
 			if combat and combat.hurt(z, z.burn_dps * BURN_TICK, Vector3.UP, 0.2, { "points": POINTS_KILL, "quiet": true }):
 				return
-		z.spread_t += dt
-		if z.spread_t >= SPREAD_EVERY:
-			z.spread_t = 0.0
-			for item: Variant in zombies:
-				if not is_instance_valid(item):
-					continue
-				var o := item as Zombie
-				if o == z or not o.alive or o.burn > 0.0:
-					continue
-				if Vector2(o.pos.x - z.pos.x, o.pos.z - z.pos.z).length() < z.radius + o.radius + 0.45 and randf() < 0.4:
-					ignite(o, z.burn_dps * 2.0)
 	if z.frozen > 0.0:
 		z.frozen -= dt
 		if z.frozen <= 0.0:

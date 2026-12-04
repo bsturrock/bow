@@ -230,15 +230,22 @@ func test_ember_burns_spreads_and_keeps_burning() -> String:
 	var a := _zombie(sc, Vector3.ZERO, 200.0)
 	var b := _zombie(sc, Vector3(0.9, 0, 0), 5000.0)   # touching it
 	var far := _zombie(sc, Vector3(6, 0, 0), 5000.0)
+	ef.roll = func() -> float: return Effects.MAJOR + 0.05   # the minor: alight, no flare
 	ef.pre_hit({ "burn": true, "dmg": 45.0 }, a)
 	_run(sc, 2.0)
 	# 10 + 0.28 * 45 = 22.6 a second
 	if absf((a.max_hp - a.hp) - 45.2) > 6.0:
 		return "burned %.1f in 2 s" % (a.max_hp - a.hp)
-	if b.burn <= 0.0:
-		return "it didn't spread to the one touching it"
-	if far.burn > 0.0:
-		return "it spread 6 m"
+	if b.burn > 0.0:
+		return "it spread to the one touching it (2026-12-04: no more)"
+	# the major: flames out of it at the nearest, alight where they land
+	ef.roll = func() -> float: return 0.05
+	ef.pre_hit({ "burn": true, "dmg": 45.0 }, a)
+	if ef.flames.size() != 2:
+		return "%d flares at 2 near" % ef.flames.size()
+	_run(sc, Effects.FLARE_T + 0.2)
+	if b.burn <= 0.0 or far.burn <= 0.0:
+		return "the flares didn't light them: %s %s" % [b.burn, far.burn]
 	if (sc.fx as Fx).n == 0:
 		return "no flames"
 	# burning to death is quiet (no KILL popup) but pays; the body keeps burning
