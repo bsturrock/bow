@@ -223,7 +223,12 @@ func _reeds(b: MapBuilder, p: Dictionary) -> void:
 const BED_DEPTH := { "river": 1.0, "lake": 2.4 }
 const BED := { "river": "#2c3226", "lake": "#1c2420" }
 const BANK := "#2e2a22"
+## Where the lake takes in shallower water (the river's mouth) its bed climbs to meet that bed over this many
+## metres, instead of dropping away under a wall; the surfaces blend over the same band (Grey._clear_water).
+const MOUTH_RAMP := 6.0
+const MOUTHS_MAX := 8
 var _beds: Array = []           # [rect, group]
+var mouths: Array = []          # Vector4(x0, z0, x1, z1): lake edges meeting the river
 
 
 func _depth_at(x: float, z: float) -> float:
@@ -244,7 +249,6 @@ func _bed_meshes() -> void:
 		var z0 := float(r[1])
 		var x1 := float(r[2])
 		var z1 := float(r[3])
-		# each edge in half-metre steps: a bank down from whatever's beyond it (ground: 0) to this bed
 		for e: Array in [[Vector2(x0, z0), Vector2(x1, z0), Vector2(0, -1)], [Vector2(x0, z1), Vector2(x1, z1), Vector2(0, 1)],
 				[Vector2(x0, z0), Vector2(x0, z1), Vector2(-1, 0)], [Vector2(x1, z0), Vector2(x1, z1), Vector2(1, 0)]]:
 			var a: Vector2 = e[0]
@@ -252,16 +256,58 @@ func _bed_meshes() -> void:
 			var out: Vector2 = e[2]
 			var len_ := a.distance_to(b)
 			var n := maxi(1, ceili(len_ / 0.5))
+			var run_from := Vector2.INF
 			for k in n:
 				var p0 := a.lerp(b, float(k) / n)
 				var p1 := a.lerp(b, float(k + 1) / n)
 				var mid := (p0 + p1) / 2.0 + out * 0.05
 				var top := -_depth_at(mid.x, mid.y)
+				var mouth := top < -0.01 and top > -deep + 0.01
+				if mouth and run_from == Vector2.INF:
+					run_from = p0
+				if not mouth and run_from != Vector2.INF:
+					_mouth(run_from, p0)
+					run_from = Vector2.INF
 				if top <= -deep + 0.01:
 					continue
 				var inward := Vector3(-out.x, 0, -out.y)
+				if mouth:
+					_ramp(st, p0, p1, inward, top, -deep, Color(_bed_color_at(mid.x, mid.y)), Color(BED[bd[1]]))
+					continue
 				_quad_toward(st, inward, Color(BANK), Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y),
 					Vector3(p1.x, -deep, p1.y), Vector3(p0.x, -deep, p0.y))
+			if run_from != Vector2.INF:
+				_mouth(run_from, b)
+	Grey.set_mouths(mouths)
+
+
+func _bed_color_at(x: float, z: float) -> String:
+	for bd: Array in _beds:
+		var r: Array = bd[0]
+		if x > float(r[0]) and x < float(r[2]) and z > float(r[1]) and z < float(r[3]):
+			return BED[bd[1]]
+	return BANK
+
+
+func _mouth(a: Vector2, b: Vector2) -> void:
+	if mouths.size() < MOUTHS_MAX:
+		mouths.append(Vector4(a.x, a.y, b.x, b.y))
+
+
+func _ramp(st: SurfaceTool, p0: Vector2, p1: Vector2, inward: Vector3, top: float, bottom: float, c0: Color, c1: Color) -> void:
+	var steps := 6
+	var d := Vector2(inward.x, inward.z) * MOUTH_RAMP
+	for k in steps:
+		var u0 := float(k) / steps
+		var u1 := float(k + 1) / steps
+		var y0 := lerpf(top, bottom, smoothstep(0.0, 1.0, u0))
+		var y1 := lerpf(top, bottom, smoothstep(0.0, 1.0, u1))
+		var q0 := p0 + d * u0
+		var q1 := p1 + d * u0
+		var q2 := p1 + d * u1
+		var q3 := p0 + d * u1
+		_quad_toward(st, Vector3.UP, c0.lerp(c1, (u0 + u1) / 2.0), Vector3(q0.x, y0, q0.y), Vector3(q1.x, y0, q1.y),
+			Vector3(q2.x, y1, q2.y), Vector3(q3.x, y1, q3.y))
 
 
 ## An orchard tree: a trunk with a little lean forking into three or four limbs, and a crown of lumps round

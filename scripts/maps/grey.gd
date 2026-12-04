@@ -31,6 +31,17 @@ static func glass(color: String, cut := true) -> ShaderMaterial:
 
 
 ## A water surface: the lake's teal glow (it breathes in Slice), the river darker, the bog murky.
+## Where the lake meets the river (MapMeshes.mouths): both waters blend to the same look along it.
+static func set_mouths(mouths: Array) -> void:
+	for kind: String in ["lake", "river"]:
+		var m := water(kind)
+		var arr: Array = mouths.duplicate()
+		while arr.size() < 8:
+			arr.append(Vector4.ZERO)
+		m.set_shader_parameter("mouths", arr)
+		m.set_shader_parameter("mouth_n", mini(mouths.size(), 8))
+
+
 static func water(kind: String) -> ShaderMaterial:
 	var key := "water|" + kind
 	if not _mats.has(key):
@@ -107,9 +118,21 @@ void fragment() {
 static func _clear_water(m: ShaderMaterial, kind: String) -> void:
 	var code: String = m.shader.code
 	var river := kind == "river"
+	var other := Color("#0f2c33" if river else "#1a4448").srgb_to_linear()
+	var other_em := Color.BLACK if river else Color("#0b3a3e").srgb_to_linear() * 0.2
 	var body := """	{
 		vec2 q = world_p.xz;
 		float t = TIME;
+		float md = 1e6;
+		for (int i = 0; i < mouth_n; i++) {
+			vec2 a0 = mouths[i].xy;
+			vec2 ab = mouths[i].zw - a0;
+			float h = clamp(dot(q - a0, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0);
+			md = min(md, length(q - a0 - ab * h));
+		}
+		md += (bog_noise(q * 0.35) - 0.5) * 3.0 + (bog_noise(q * 1.3 + 5.0) - 0.5) * 0.8;
+		mouth_k = 0.5 * (1.0 - smoothstep(0.0, MOUTH_R, md));
+		base = mix(base, OTHER, mouth_k);""".replace("OTHER", "vec3(%f, %f, %f)" % [other.r, other.g, other.b]) + """
 		vec2 fd = COLOR.rg * 2.0 - 1.0;
 		if (length(fd) < 0.5) fd = vec2(0.0, 1.0);
 		fd = normalize(fd);
@@ -129,9 +152,11 @@ static func _clear_water(m: ShaderMaterial, kind: String) -> void:
 		NORMAL = n;
 		bog_sheen = smoothstep(0.66, 0.92, s1 * 0.6 + s2 * 0.4);
 		a = clamp(a * (0.85 + 0.35 * s1) + bog_sheen * 0.15, 0.0, 1.0);
+		a = mix(a, OTHER_A, mouth_k);
 		GLOW
 	}
 	ALBEDO = base;"""
+	body = body.replace("OTHER_A", "0.84" if river else "0.62").replace("MOUTH_R", "%.1f" % MapMeshes.MOUTH_RAMP)
 	if river:
 		body = body.replace("SPEED", "0.55").replace("TILT", "1.3").replace("GLOW", "")
 	else:
@@ -168,13 +193,16 @@ static func _clear_water(m: ShaderMaterial, kind: String) -> void:
 uniform vec3 glow_at = vec3(0.0);
 uniform float glow_r = 14.0;
 uniform float glow_yaw = 0.5;
+uniform vec4 mouths[8];
+uniform int mouth_n = 0;
 
 void fragment() {
 	float bog_sheen = 0.0;
-	float glow_k = 1.0;"""],
+	float glow_k = 1.0;
+	float mouth_k = 0.0;"""],
 		["ALBEDO = base;", body],
 		["EMISSION = base * mix(bh_hemi_ground, bh_hemi_sky, w) / PI + emissive * emissive_intensity;",
-			"EMISSION = base * mix(bh_hemi_ground, bh_hemi_sky, w) / PI + emissive * emissive_intensity * glow_k + bh_hemi_sky * bog_sheen * %s;" % ("0.09" if river else "0.04")],
+			"EMISSION = base * mix(bh_hemi_ground, bh_hemi_sky, w) / PI + mix(emissive * emissive_intensity * glow_k, vec3(%f, %f, %f), mouth_k) + bh_hemi_sky * bog_sheen * %s;" % [other_em.r, other_em.g, other_em.b, "0.09" if river else "0.04"]],
 		["DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / (PI * PI);",
 			"""DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / (PI * PI);
 	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * pow(max(dot(reflect(-LIGHT, NORMAL), VIEW), 0.0), 40.0) * 0.02;"""],
