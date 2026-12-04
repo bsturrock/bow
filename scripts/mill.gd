@@ -31,6 +31,7 @@ const GATE_UP := 1.3            # m the sluice gate winds up
 const GATE_T := 2.2             # s it takes
 const DRAIN_T := 6.0            # s: the pond behind the floodgate running out through it once it's up
 const POND_COL := Color("#26363a")
+const POND_FULL := 0.09         # the pond's level behind the shut gate (the race below it sits at -0.08)
 const LOG_R := 0.5              # m: an arrow this close to the log's line hits it
 const SPARK_SPEED := 22.0       # m/s: the power running along the cable when it comes on
 const WOOD := "#4a3826"
@@ -223,7 +224,7 @@ func _build_pond() -> void:
 	pond_n.mesh = pm
 	pond_n.material_override = pond_mat
 	pond_n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pond_n.position = Vector3((float(r[0]) + float(r[2])) / 2.0, -0.06, (float(r[1]) + float(r[3])) / 2.0)
+	pond_n.position = Vector3((float(r[0]) + float(r[2])) / 2.0, POND_FULL, (float(r[1]) + float(r[3])) / 2.0)
 	add_child(pond_n)
 
 
@@ -319,7 +320,8 @@ func update(dt: float) -> void:
 			events.append({ "kind": "drained" })
 	if pond_n:
 		var pd: Dictionary = data.pond
-		pond_n.position.y = lerpf(-0.06, -float(pd.deep) + 0.02, _drain * _drain)
+		# brim-full behind the shut gate, a hand over the race's level (held back, and it shows), then down to the mud
+		pond_n.position.y = lerpf(POND_FULL, -float(pd.deep) + 0.02, 1.0 - (1.0 - _drain) * (1.0 - _drain))
 		pond_n.visible = _drain < 1.0
 		pond_mat.albedo_color.a = lerpf(0.94, 0.3, _drain)
 	if flow_mat:
@@ -369,13 +371,31 @@ func _fall_log(dt: float) -> void:
 
 ## White water: through the sluice once it's open, and churned up by the wheel turning.
 func _water(dt: float) -> void:
-	if fx == null or not sluice_open:
+	if fx == null:
 		return
-	var race: Array = data.race
-	if randf() < 0.6 * _gate:
-		var out_x: float = data.sluice.out_x   # where the race comes out from under the sluice walk
-		fx.spawn(Vector3(out_x - 0.1, 0.0, randf_range(race[0] + 0.3, race[1] - 0.3)), Vector3(-randf_range(1.5, 3.0), randf_range(0.2, 0.7), 0),
-			randf_range(0.06, 0.12), randf_range(0.4, 0.8), Color(0.85, 0.9, 0.92, 0.6), 4.0, 1.5)
+	var race: Array = data.sluice.get("race", data.race)
+	var out_x: float = data.sluice.out_x   # just downstream of the floodgate
+	var foam := Color(0.85, 0.9, 0.92, 0.6)
+	if not sluice_open:
+		# shut, it holds the pond back: only a thin leak under the gate's foot, a spurt now and then
+		if randf() < 0.12 and hunter.distance_to(data.sluice.at) < 25.0:
+			fx.spawn(Vector3(out_x, 0.0, randf_range(race[0] + 0.6, race[1] - 0.6)), Vector3(-randf_range(0.6, 1.2), randf_range(0.05, 0.2), 0),
+				randf_range(0.03, 0.05), randf_range(0.3, 0.5), foam, 4.0, 1.5)
+		return
+	# open: the pond's head bursts out under the gate, white and loud, easing as the pond runs down
+	var head := 1.0 - 0.6 * _drain
+	for k in 2:
+		if randf() < 0.9 * _gate * head:
+			fx.spawn(Vector3(out_x - 0.1, randf_range(0.0, 0.3), randf_range(race[0] + 0.2, race[1] - 0.2)), Vector3(-randf_range(2.5, 4.5), randf_range(0.3, 1.2), randf_range(-0.3, 0.3)),
+				randf_range(0.07, 0.14), randf_range(0.5, 0.9), foam, 4.0, 1.5)
+	# the pond: draining, its surface runs to the gate (flecks drawn in toward it)
+	var pd: Dictionary = data.get("pond", {})
+	if not pd.is_empty() and _drain < 1.0 and randf() < 0.5:
+		var r: Array = pd.rect
+		var p := Vector3(randf_range(float(r[0]) + 0.3, float(r[2]) - 0.3), (pond_n.position.y if pond_n else 0.0) + 0.03, randf_range(float(r[1]) + 0.3, float(r[3]) - 0.3))
+		var to := Vector3(data.sluice.gate_x, p.y, (race[0] + race[1]) / 2.0) - p
+		fx.spawn(p, to.normalized() * randf_range(0.8, 1.6), randf_range(0.04, 0.07), randf_range(0.8, 1.4), Color(0.7, 0.78, 0.8, 0.5), 0.0, 0.5)
+	race = data.race
 	if spin > 0.1 and randf() < 0.7:
 		var w: Vector3 = data.wheel
 		fx.spawn(Vector3(w.x + randf_range(-0.5, 0.5), 0.05, randf_range(race[0] + 0.3, race[1] - 0.3)), Vector3(randf_range(-1.0, 1.0), randf_range(1.0, 2.2), 0),
@@ -608,7 +628,9 @@ func _build() -> void:
 	# the race's running water: a sheet over it, its whole length, under the decks
 	var mb := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	var rx: Array = data.race_x
+	# (from the floodgate all the way down to the wheel: the water's run through the house and the channel
+	# outside reads as one, user: "make sure the gatehouse has water through it correctly")
+	var rx: Array = [float(data.race_x[0]), maxf(float(data.race_x[1]), gx)]
 	pm.size = Vector2(float(rx[1]) - float(rx[0]), float(race[1]) - float(race[0]))
 	mb.mesh = pm
 	mb.position = Vector3((float(rx[0]) + float(rx[1])) / 2.0, -0.07, (float(race[0]) + float(race[1])) / 2.0)

@@ -205,6 +205,13 @@ func _tiles() -> void:
 
 ## An area's ground in 2 m squares from its palette, and tufts of grass off the paths.
 func _ground(area: String, r: Array) -> void:
+	if _pits.is_empty():
+		_pits = [[]]   # (looked for once: [[]] marks "none")
+		for key: String in layout.buildings:
+			var b: Dictionary = layout.buildings[key]
+			if b.has("pit"):
+				var o := MapLayout._v2(b.at)
+				_pits.append([o.x + float(b.pit[0]), o.y + float(b.pit[1]), o.x + float(b.pit[2]), o.y + float(b.pit[3])])
 	var a: Dictionary = layout.areas[area]
 	var floor: Array = a.get("floor", [a.color])
 	var grass: Array = a.get("grass", [])
@@ -213,6 +220,9 @@ func _ground(area: String, r: Array) -> void:
 		var z: float = r[1]
 		while z < r[3] - 0.01:
 			var k := absi(int(hash(Vector2i(int(x * 2.0), int(z * 2.0))))) % floor.size()
+			if _in_pit(x + 1.0, z + 1.0):   # (a wheel pit: water, not ground)
+				z += 2.0
+				continue
 			piece("ground", area, [x, z, x + 2.0, z + 2.0], 0.0, String(floor[k]))
 			if not grass.is_empty() and rng.randf() < 0.55:
 				var gx := x + rng.randf_range(0.2, 1.8)
@@ -222,6 +232,16 @@ func _ground(area: String, r: Array) -> void:
 						"h": rng.randf_range(0.25, 0.5), "color": grass[rng.randi() % grass.size()], "y0": 0.0 })
 			z += 2.0
 		x += 2.0
+
+
+var _pits: Array = []            # rects of ground dug out for a building's wheel pit (`pit`)
+
+
+func _in_pit(x: float, z: float) -> bool:
+	for r: Array in _pits:
+		if not r.is_empty() and x > float(r[0]) and x < float(r[2]) and z > float(r[1]) and z < float(r[3]):
+			return true
+	return false
 
 
 ## A point on the dirt path (a route segment's middle) in outdoor area `key`, [] if none.
@@ -381,6 +401,14 @@ func _building(key: String) -> void:
 		piece("water", "river", r, 0.0, "")
 	if b.has("pond"):
 		_pond(key, o, b.pond)
+	if b.has("pit"):
+		# the wheel's pit outside the wall: wide enough for the wheel's sweep, water in it, lined with stone
+		var pr: Array = b.pit
+		var r := [o.x + float(pr[0]), o.y + float(pr[1]), o.x + float(pr[2]), o.y + float(pr[3])]
+		box(r, WATER_H, "water", { "noRay": true, "noPhysics": true, "surface": "river" })
+		piece("water", "river", r, 0.0, "")
+		for e: Array in [[r[0], r[1], r[2], r[1] + 0.25], [r[0], r[3] - 0.25, r[2], r[3]], [r[0], r[1], r[0] + 0.25, r[3]]]:
+			piece("furn", key, e, 0.25, "#6a655a", -0.1)
 	for m: Dictionary in b.get("marks", []):
 		var p := o + Vector2(float(m.at[0]), float(m.at[1]))
 		if m.kind == "altar":
@@ -1210,6 +1238,12 @@ func _gatehouse_dress(g: String, o: Vector2, wh: float, size: Array) -> void:
 	for k in 3:
 		round_piece("rope", g, o.x + 0.9, o.y + 3.0, 0.28 - k * 0.05, 0.05, "#7a6a4a")
 		pieces[-1].y0 = 0.05 * k
+	# the weir boards across the east gap, where the bog runs in: stop-logs between two posts, a lip the bog
+	# tops into the pond (it's fed from there; the gate on the other side lets it out)
+	for s: float in [4.0, 8.0]:
+		obox(g, Vector3(o.x + w + 0.05, 0.25, o.y + s), Vector3(0.22, 1.1, 0.22), Vector3.ZERO, WOOD)
+	for k in 3:
+		obox(g, Vector3(o.x + w + 0.05, -0.35 + k * 0.17, o.y + 6.0), Vector3(0.12, 0.15, 4.0), Vector3(0.02 * (k - 1), 0, 0), "#5a4632" if k % 2 else WOOD)
 	# his straw pallet along the west wall (he slept by the gate), a blanket on it
 	box([o.x + 0.1, o.y + 1.2, o.x + 0.9, o.y + 3.2], 0.25, "prop", { "surface": "wood" })
 	obox(g, Vector3(o.x + 0.5, 0.1, o.y + 2.2), Vector3(0.8, 0.2, 2.0), Vector3.ZERO, "#8a7a4a")

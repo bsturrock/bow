@@ -344,6 +344,7 @@
       "water": [[-2.4, 8, 26.4, 12]],
       "marks": [{"name": "loft ladder", "at": [21, 17.5], "kind": "up"}],
       "wheel": [-1.6, 10],
+      "pit": [-4, 6, 0, 14],
       "look": {
         "wall": "#7a6a52",
         "seam": "#5e5040",
