@@ -423,9 +423,9 @@
     "broken": true,
     "winch": [6.3, 4.2, 7.8, 8.8],
     "parts": {
-      "cog": {"name": "IRON COG", "in": "M", "at": [21.0, 1.4]},
-      "chain": {"name": "LIFT CHAIN", "world": [23.0, 12.95]}
+      "cog": {"name": "IRON COG", "held": "gaoler"}
     },
+    "gaoler": {"beat": [40.0, -30.0], "r": 26.0},
     "door": {"at": [0.35, 10.0], "width": 3.0, "h": 3.2}
   },
   "power": {

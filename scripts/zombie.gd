@@ -53,6 +53,9 @@ const VARIANTS := {
 	# own skeleton (so arrows and ragdolls work as ever), their own body (_alien_look), leaping at him (LEAP_*)
 	"lurker": { "speed": [2.2, 2.8], "hp": 0.45, "dmg": 20.0, "scale": [1.2, 1.32], "lean": 0.0, "arms": null,
 		"walks": [], "attacks": [], "quad": true },
+	# the gaoler (Gaoler): a walker in hood and jerkin, lantern and keys, the lift's cog on him
+	"gaoler": { "speed": [0.95, 1.3], "hp": 1.5, "dmg": 40.0, "scale": [1.06, 1.1], "lean": 0.15, "arms": -1.3,
+		"walks": ["walk_a", "walk_b"], "attacks": ["attack_a", "attack_b"] },
 	"hulk": { "speed": [1.6, 2.0], "hp": 7.0, "dmg": 80.0, "scale": [1.62, 1.7], "lean": 0.3, "arms": -0.9,
 		"walks": ["walk_c"], "attacks": ["attack_b"] },
 }

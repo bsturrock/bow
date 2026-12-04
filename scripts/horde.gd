@@ -35,6 +35,9 @@ var to_spawn := 0
 var spawn_t := 0.0
 var nav_t := 0.0
 var events: Array = []          # { kind: "wave_start", round } | { kind: "wave_end", round }
+var gaoler_wanted := false      # the lift's cog is still on him (Game sets it from Lift.held)
+var gaoler_beat := {}           # { beat: Vector2, r } where he rises (the map's lift.gaoler)
+var gaoler: Zombie = null       # him, while he's up
 
 
 ## A wave's zombies, the classic round-based solo curve (user, 2026-12-03: "is zombie count scaling the same as
@@ -94,7 +97,7 @@ static func wave_mix(r: int) -> Dictionary:
 ## wave 11 to +50% at wave 30. Not runners: they already sprint near the hunter's own pace.
 const PACE_STEP := 0.025
 const PACE_CAP := 1.5
-const PACED := ["walker", "jogger", "brute", "knight", "hulk"]
+const PACED := ["walker", "jogger", "brute", "knight", "hulk", "gaoler"]
 
 
 static func pace(r: int) -> float:
@@ -248,6 +251,35 @@ func _spawn_on_land(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 	return z
 
 
+## Whether the gaoler should rise next: a dark round, the cog still on him, and he isn't up already.
+func gaoler_due() -> bool:
+	return gaoler_wanted and not gaoler_beat.is_empty() and Gaoler.walks_in(round) 		and not (is_instance_valid(gaoler) and gaoler.alive)
+
+
+## The gaoler, at a spawn point on his beat the hunter can be reached from (not too near him; any distance
+## off: he walks the beat, not to the hunter); false if none fits now.
+func _spawn_gaoler(hunter: Vector3) -> bool:
+	var beat: Vector2 = gaoler_beat.beat
+	var cands: Array = []
+	for s in spawns:
+		if s.distance_to(beat) > float(gaoler_beat.r):
+			continue
+		if Vector2(s.x - hunter.x, s.y - hunter.z).length() < SPAWN_MIN or nav.dist_at(s.x, s.y) >= Nav.FAR:
+			continue
+		if float(nav.dist_at(s.x, s.y)) * nav.cell > LOST_PATH * 0.8:   # (he'd only be lost and recycled)
+			continue
+		cands.append(s)
+	if cands.is_empty():
+		return false
+	var s: Vector2 = cands[randi() % cands.size()]
+	var z := spawn_at("gaoler", Vector3(s.x + randf_range(-0.4, 0.4), 0, s.y + randf_range(-0.4, 0.4)), wave_hp(round), true, hunter)
+	z.speed *= pace(round)
+	Gaoler.dress(z)
+	gaoler = z
+	events.append({ "kind": "gaoler", "at": z.pos })
+	return true
+
+
 ## Where the lake's water meets land it can be walked from: along each water rect's edges every 2 m, a point
 ## 1.4 m out in the water and one 1.6 m in on dry, clear ground.
 func set_lake(rects: Array) -> void:
@@ -327,7 +359,10 @@ func _update_waves(dt: float, pl: Player) -> void:
 		return
 	spawn_t -= dt
 	if to_spawn > 0 and spawn_t <= 0.0 and alive_count() < max_alive(round):
-		if spawn(pick_variant(round), wave_hp(round), pl.pos):
+		if gaoler_due() and _spawn_gaoler(pl.pos):
+			to_spawn -= 1
+			spawn_t = spawn_gap(round) * randf_range(0.6, 1.3)
+		elif spawn(pick_variant(round), wave_hp(round), pl.pos):
 			to_spawn -= 1
 			spawn_t = spawn_gap(round) * randf_range(0.6, 1.3)
 		else:

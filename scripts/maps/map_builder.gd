@@ -629,8 +629,14 @@ func _lift() -> void:
 	}
 	for id: String in d.parts:
 		var pd: Dictionary = d.parts[id]
+		if pd.has("held"):   # carried by one of the dead (the gaoler: Lift.drop puts it down where he falls)
+			quest.lift.parts[id] = { "name": pd.name, "held": String(pd.held), "at": Vector3.ZERO, "rect": [1e6, 1e6, 1e6, 1e6] }
+			continue
 		var p: Vector2 = MapLayout._v2(pd.world) if pd.has("world") else layout.to_world(String(pd.in), MapLayout._v2(pd.at))
 		quest.lift.parts[id] = { "name": pd.name, "at": Vector3(p.x, 0, p.y), "rect": [p.x - 0.45, p.y - 0.45, p.x + 0.45, p.y + 0.45] }
+	var gd: Dictionary = d.get("gaoler", {})
+	if not gd.is_empty():
+		quest.lift.gaoler = { "beat": MapLayout._v2(gd.beat), "r": float(gd.r) }
 	var dd: Dictionary = d.get("door", {})
 	if not dd.is_empty():
 		var dp := layout.to_world(String(d.down), MapLayout._v2(dd.at))

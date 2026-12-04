@@ -238,7 +238,7 @@ func apply() -> void:
 	platform.position = p
 	var fixed := lift.fixed()
 	cog.visible = lift.parts.get("cog", "") == "fitted"
-	drum_chain.visible = lift.parts.get("chain", "") == "fitted"
+	drum_chain.visible = lift.parts.get("chain", "fitted") == "fitted"   # (the chain's no longer a part: always on)
 	# the chain from the ring: to the pulley up top; below, to the ceiling at rest, or on up the shaft (cut away)
 	var from := p + Vector3(0, RING_Y, 0)
 	var to: float
@@ -246,10 +246,11 @@ func apply() -> void:
 		to = (q.pulley as Vector3).y
 	else:
 		to = float(q.ceiling) + (lift.depth() if lift.upper_shaft() else 0.0)
-	top_chain.visible = lift.parts.get("chain", "") == "fitted" and to > from.y + 0.05
+	top_chain.visible = lift.parts.get("chain", "fitted") == "fitted" and to > from.y + 0.05
 	top_chain.position = from
 	top_chain.scale = Vector3(1, maxf(0.01, to - from.y), 1)
 	shaft_down.visible = lift.upper_shaft()
 	lantern.visible = fixed or lift.level == "down"
 	for id: String in items:
 		(items[id] as Node3D).visible = lift.parts[id] == "lying" and bool(known.get(id, true))
+		(items[id] as Node3D).position = q.parts[id].at   # (a dropped part goes down where its bearer fell)

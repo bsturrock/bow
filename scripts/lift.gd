@@ -29,7 +29,7 @@ const LEAVE := 3.5              # m down by when everything above ground is gone
 const SINK_FLOOR := -4.0        # bh_floor_y when he's landed (all of the room shown)
 
 var data := {}                  # MapBuilder.quest.lift
-var parts := {}                 # id -> "lying" | "carried" | "fitted"
+var parts := {}                 # id -> "held" (one of the dead has it) | "lying" | "carried" | "fitted"
 var level := "up"               # where the platform is: "up" (the lift house) or "down" (the Undercroft)
 var t := -1.0                   # s into a ride, -1 at rest
 var going := "down"
@@ -48,8 +48,25 @@ func setup(quest: Dictionary, sfx_: Sfx, broken: Variant = null) -> Lift:
 	sfx = sfx_
 	var b: bool = bool(data.get("broken", true)) if broken == null else bool(broken)
 	for id: String in data.get("parts", {}):
-		parts[id] = "lying" if b else "fitted"
+		parts[id] = ("held" if data.parts[id].has("held") else "lying") if b else "fitted"
 	return self
+
+
+## The one who held part `id` is down at `at`: it lies there now, to be taken.
+func drop(id: String, at: Vector3) -> void:
+	if parts.get(id, "") != "held":
+		return
+	var p: Dictionary = data.parts[id]
+	p.at = Vector3(at.x, 0, at.z)
+	p.rect = [at.x - 0.45, at.z - 0.45, at.x + 0.45, at.z + 0.45]
+	parts[id] = "lying"
+	_sound("armor_fall", p.at)
+	events.append({ "kind": "dropped", "id": id, "name": p.name })
+
+
+## Whether one of the dead still carries a part (the gaoler walks the dark rounds till it's taken off him).
+func held() -> bool:
+	return parts.values().has("held")
 
 
 func fixed() -> bool:
@@ -90,7 +107,7 @@ func near(pos: Vector3) -> Dictionary:
 		var c := carrying()
 		if not c.is_empty():
 			return { "prompt": "FIT THE %s" % " AND THE ".join(c.map(func(id: String) -> String: return String(data.parts[id].name))), "use": fit, "ok": true }
-		return { "prompt": "THE WINCH IS BROKEN", "use": broken, "ok": false }
+		return { "prompt": "THE WINCH IS MISSING A PART", "use": broken, "ok": false }
 	if on_platform(pos):
 		if not fixed():
 			return { "prompt": "THE LIFT IS BROKEN", "use": broken, "ok": false }

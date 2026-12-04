@@ -85,6 +85,9 @@ var crafting: Crafting           # the millwright's bench and what it makes (the
 var _flame_t := 0.0
 var _ride_off := Vector3.ZERO   # where he stands on the platform as it rides
 var _chain_t := 0.0
+var _jangle_t := 0.0            # s to the gaoler's keys' next jangle
+var _gaoler_at := Vector3.INF   # where he last stood on his feet (the cog drops there)
+var _gaoler_lost := false       # about to be recycled as lost
 var _cut_set := Vector2(INF, INF)
 var _kills := 0                 # kills counted so far (Blood Tithe heals on new ones)
 var _wrath_t := 0.0             # Heaven's Wrath: s until it can strike again
@@ -234,6 +237,7 @@ func _ready() -> void:
 		lift.on_grid_change = func(r: Rect2) -> void: horde.nav.rebuild_rect(r)
 		lift_look = LiftLook.new().setup(lift)
 		add_child(lift_look)
+		horde.gaoler_beat = lift.data.get("gaoler", {})
 	if mill:
 		mill.fx = fx
 	player = Player.new()
@@ -860,11 +864,14 @@ func _shrine_events() -> void:
 ## Undercroft half way with the view kept on him exactly), the world cut away over his head and the room below
 ## shown as he sinks into it, the light going underground, its chain's rattle, the news.
 func _lift_frame(dt: float) -> void:
+	_gaoler_frame(dt)
 	lift.update(dt)
 	for e: Dictionary in lift.events:
 		match String(e.kind):
 			"took":
 				hud.popup(String(e.name), false, Hud.GOLD)
+			"dropped":
+				hud.popup("SOMETHING FELL FROM HIM", false, Hud.GOLD)
 			"fitted":
 				hud.popup("FITTED: %s" % ", ".join(e.names), false, Hud.GOLD)
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.15)
@@ -919,6 +926,34 @@ func _lift_frame(dt: float) -> void:
 		for id: String in lift.data.parts:
 			lift_look.known[id] = slice.occlusion.knows_at(lift.data.parts[id].at)
 	lift_look.update(dt)
+
+
+## The gaoler (Gaoler): whether the horde should raise him, his keys jangling as he walks, and the cog down
+## where he fell once he's dead. Lost and recycled (freed on his feet), he keeps it, and rises again.
+func _gaoler_frame(dt: float) -> void:
+	horde.gaoler_wanted = lift.held()
+	var g := horde.gaoler
+	if g == null:
+		return
+	if not is_instance_valid(g):
+		# gone between frames: recycled as lost (he keeps it and rises again), or blown apart (it drops)
+		if not _gaoler_lost and _gaoler_at != Vector3.INF:
+			lift.drop("cog", _gaoler_at)
+		horde.gaoler = null
+		_gaoler_at = Vector3.INF
+		return
+	_gaoler_lost = g.lost > Horde.LOST_T - 0.5
+	if g.alive:
+		if g.rise <= 0.0 and slice.grid.is_clear(g.pos.x, g.pos.z, 0.3):
+			_gaoler_at = g.pos
+		_jangle_t -= dt
+		if _jangle_t <= 0.0 and g.rise <= 0.0:
+			_jangle_t = randf_range(Gaoler.JANGLE_EVERY[0], Gaoler.JANGLE_EVERY[1])
+			sfx.play("keys_jangle", g.pos + Vector3(0, 0.9, 0))
+		return
+	lift.drop("cog", _gaoler_at if _gaoler_at != Vector3.INF else g.pos)
+	horde.gaoler = null
+	_gaoler_at = Vector3.INF
 
 
 ## The bench and the lantern's parts this frame: what happened, the parts shown once their rooms are known,

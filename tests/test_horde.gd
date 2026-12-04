@@ -283,3 +283,35 @@ func test_refill() -> String:
 	p.cells = 0.5
 	p.refill()
 	return "" if p.ammo == int(p.bow.quiver) and p.cells == float(Bow.CELLS) else "ammo %d, cells %.1f" % [p.ammo, p.cells]
+
+
+## The gaoler (2026-12-03): in a dark round, with the cog still on him, he rises first, on his beat (not the
+## spawn nearer the hunter), dressed (lantern lit, keys); not by day, not once it's off him, not twice at once.
+func test_gaoler_rises_on_his_beat_in_the_dark() -> String:
+	var h := _horde([[15, 0, "v"], [-30, 0, "v"]])
+	h.gaoler_beat = { "beat": Vector2(-30, 0), "r": 6.0 }
+	h.gaoler_wanted = true
+	var pl := Player.new()
+	var out := ""
+	h.start_wave(1)   # day: no
+	if h.gaoler_due():
+		out = "due by day"
+	h.start_wave(6)   # dusk
+	if out == "" and not h.gaoler_due():
+		out = "not due at dusk"
+	h.spawn_t = 0.0
+	_run(h, pl, DT)
+	var g := h.gaoler
+	if out == "" and (g == null or g.variant != "gaoler" or Vector2(g.pos.x, g.pos.z).distance_to(Vector2(-30, 0)) > 1.0):
+		out = "not on his beat: %s" % (g.pos if g else "none")
+	if out == "" and (g.find_child("Gaoler_light", true, false) == null or g.find_child("Gaoler_jerkin", true, false) == null):
+		out = "not dressed"
+	if out == "" and h.gaoler_due():
+		out = "due while he's up"
+	if out == "":
+		h.gaoler_wanted = false
+		g.alive = false
+		if h.gaoler_due():
+			out = "due once the cog's off him"
+	h.queue_free()
+	return out

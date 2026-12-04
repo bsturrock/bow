@@ -21,16 +21,18 @@ func test_broken_at_the_start() -> String:
 	return "" if ok else "works at the start"
 
 
-func test_chain_and_shovel_in_the_tool_shed() -> String:
-	var r: Array = b.quest.get("toolshed", {}).get("rect", [])
-	if r.is_empty():
-		return "no tool shed"
-	for p: Vector3 in [b.quest.lift.parts.chain.at, b.quest.crafting.parts.shovel.at]:
-		if p.x < float(r[0]) or p.x > float(r[2]) or p.z < float(r[1]) or p.z > float(r[3]):
-			return "%s not in the shed" % p
-	if b.layout.area_at(b.quest.lift.parts.cog.at.x, b.quest.lift.parts.cog.at.z) != "M":
-		return "the cog's not in the mill"
-	return ""
+func test_the_gaoler_has_the_cog() -> String:
+	var q: Dictionary = b.quest.lift
+	if q.parts.keys() != ["cog"] or String(q.parts.cog.get("held", "")) != "gaoler":
+		return "parts: %s" % q.parts
+	if not q.has("gaoler") or b.layout.area_at((q.gaoler.beat as Vector2).x, (q.gaoler.beat as Vector2).y) == "":
+		return "no beat"
+	var lf := _lift()
+	var ok: bool = lf.held() and lf.parts.cog == "held" and lf.near(Vector3.ZERO).is_empty()
+	lf.drop("cog", Vector3(40, 0, -30))
+	ok = ok and not lf.held() and String(lf.near(Vector3(40, 0, -30)).get("prompt", "")) == "TAKE THE IRON COG"
+	lf.free()
+	return "" if ok else "not held, or not dropped"
 
 
 func test_its_places() -> String:
@@ -51,6 +53,7 @@ func test_its_places() -> String:
 
 func test_broken_till_both_parts_fitted() -> String:
 	var lf := _lift()
+	lf.drop("cog", Vector3(40, 0, -30))   # (off the gaoler)
 	var top: Vector3 = lf.data.top
 	if lf.near(top).get("ok", true) or lf.fixed():
 		return "rides unmended: %s" % lf.near(top)
@@ -62,7 +65,7 @@ func test_broken_till_both_parts_fitted() -> String:
 		if not String(n.get("prompt", "")).begins_with("TAKE"):
 			return "at the %s: %s" % [id, n]
 		(n.use as Callable).call()
-		if id == lf.parts.keys()[0]:
+		if id == lf.parts.keys()[0] and lf.parts.size() > 1:
 			(lf.near(at_winch).use as Callable).call()   # fit the first alone
 			if lf.fixed():
 				lf.free()
