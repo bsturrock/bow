@@ -269,7 +269,7 @@ func _fire() -> Dictionary:
 	cool = float(bow.cooldown)
 	cool_max = cool
 	since_shot = 0.0
-	if int(bow.get("barrage", 0)) > 1 and not wave:
+	if int(bow.get("barrage", 0)) > 1:   # (GRAVITON too: a volley of waves on one cell)
 		volley_left = int(bow.barrage) - 1
 		volley_t = _volley_gap()
 	aim = maxf(0.0, aim - 0.35)  # the release jolts the aim; it re-settles while nocking

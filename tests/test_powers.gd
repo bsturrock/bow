@@ -364,3 +364,35 @@ func test_deadeye_grows_with_distance() -> String:
 	var mid := Combat.deadeye(a, Vector3(14, 1, 0))
 	var far := Combat.deadeye(a, Vector3(40, 1, 0))
 	return "" if near == 1.0 and mid > 1.4 and mid < 2.0 and far == Bow.DEADEYE_MAX else "%.2f %.2f %.2f" % [near, mid, far]
+
+
+func test_barrage_with_graviton_looses_waves_on_one_cell() -> String:
+	var p := Player.new()
+	p.bow = Bow.create()
+	Bow.grant_perk(p.bow, "graviton")
+	Bow.grant_perk(p.bow, "barrage")
+	var grid := WorldGrid.new([])
+	var waves := 0
+	for k in 90:
+		var s: Dictionary = p.update(1.0 / 60.0, { "fire_down": k == 0, "fire_pressed": k == 0 }, grid)
+		if s.get("wave", false):
+			waves += 1
+	return "" if waves == 3 and absf(p.cells - (float(Bow.CELLS) - 1.0)) < 0.01 + 1.5 / Bow.CELL_T else "%d waves, cells %.2f" % [waves, p.cells]
+
+
+func test_barrage_with_trinity_and_splintershot() -> String:
+	for pk: String in ["trinity", "splinter"]:
+		var p := Player.new()
+		p.bow = Bow.create()
+		Bow.grant_perk(p.bow, pk)
+		Bow.grant_perk(p.bow, "barrage")
+		p.ammo = 10
+		var grid := WorldGrid.new([])
+		var got := 0
+		for k in 90:
+			var s: Dictionary = p.update(1.0 / 60.0, { "fire_down": k == 0, "fire_pressed": k == 0 }, grid)
+			if not s.is_empty() and (bool(s.get("converge", false)) if pk == "trinity" else int(s.get("shots", 1)) == 3):
+				got += 1
+		if got != 3 or p.ammo != 9:
+			return "%s: %d releases for %d arrows" % [pk, got, 10 - p.ammo]
+	return ""
