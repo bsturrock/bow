@@ -121,8 +121,9 @@ static func scrap_chance(r: int) -> float:
 ## fewer than a wave's zombies (LAKE_COUNT), each bounding out of the lake onto its shore (lake_spots) with its
 ## eyes alight in the lake's colour; the lake itself (LakeGlow.frenzy) roaring all through it (Game).
 const LAKE_COUNT := 1.0 / 3.0   # a third of a wave (user, 2026-12-03)
-const LAKE_ALIENS := 0.4         # of the lake round's dead, the lake aliens; the rest are the round's zombies,
-                                 # up out of the ground as ever, their eyes lit (user, 2026-12-03)
+## No lake aliens any more (user, 2026-12-04: "remove the alien spawns... I don't love them"): the lake round's
+## dead are the round's zombies, up out of the ground, their eyes lit. (The lurker itself is kept, unspawned.)
+const LAKE_ALIENS := 0.0
 const LAKE_STRONG := 2.0          # the lake round's zombies: twice the health and the bite (user, 2026-12-03)
 const LAKE_FAST := 1.3            # and a bit quicker (user, 2026-12-03)
 const LAKE_EYES := Color("#8ffff0")   # LakeGlow.COLOR
@@ -139,7 +140,7 @@ static func round_count(r: int) -> int:
 
 
 static func pick_variant(r: int) -> String:
-	if lake_round(r) and randf() < LAKE_ALIENS:
+	if lake_round(r) and LAKE_ALIENS > 0.0 and randf() < LAKE_ALIENS:
 		return "lurker"
 	var mix := wave_mix(r)
 	var total := 0.0
