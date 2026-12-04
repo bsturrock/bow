@@ -113,9 +113,9 @@ func test_buildings_have_their_rooms_and_roofs() -> String:
 
 
 func test_doors_are_shut_walls_until_bought() -> String:
-	# a shut door stops the eye like the wall round it (rooms behind it stay dark)
+	# a shut door stops the eye like the wall round it (rooms behind it stay dark); a cell's barred door doesn't
 	for g: Dictionary in b.gates:
-		if g.building != "" and g.collider.kind != "building":
+		if g.building != "" and g.collider.kind != ("bars" if g.style == "cell" else "building"):
 			return "gate %d's door is a %s" % [g.id, g.collider.kind]
 	return ""
 

@@ -4,9 +4,9 @@ extends Node3D
 ##
 ## Four things stand between the race and the cable:
 ##  - the SLUICE, shut and chained: its handwheel is on the sluice walk at the race's upstream end, a chain and a
-##    padlock round it. Its key was Walter Crane's, the ferryman who kept the weir: it lies in the
-##    straw of his cell under the church (the first cell; the gaoler's register names him),
-##    just inside the bars, in reach through them. With it, E unlocks the chain and winds the gate up; the race runs.
+##    padlock round it. Its key was Walter Crane's, the ferryman who kept the weir: it's still on
+##    his body in his cell under the church (the first cell; the gaoler's register names him), behind a padlocked
+##    door the sledgehammer breaks (Quests). With it, E unlocks the chain and winds the gate up; the race runs.
 ##  - a STONE wedged in the pulley on the wheel's axle inside the wheel room, reached from the gantry over the
 ##    race. Bare hands can't shift it; with the tool shed's shovel (Crafting's, kept "for later") he prises it out.
 ##  - a LOG jammed across the wheel's paddles outside, up against the mill's west wall, out of reach: shot with
@@ -154,7 +154,7 @@ func near(pos: Vector3) -> Dictionary:
 		return {}
 	var k: Dictionary = data.get("key", {})
 	if not k.is_empty() and not key_taken and Quests._to_rect(k.rect, pos) < REACH:
-		return { "prompt": "TAKE THE KEY", "use": take_key, "ok": true }
+		return { "prompt": "TAKE THE FERRYMAN'S KEY" if String(k.get("on", "")) == "ferryman" else "TAKE THE KEY", "use": take_key, "ok": true }
 	if not sluice_open and Quests._to_rect(data.sluice.rect, pos) < REACH:
 		if has_key or k.is_empty():
 			return { "prompt": "UNLOCK THE FLOODGATE", "use": open_sluice, "ok": true }

@@ -745,6 +745,8 @@ func _process(delta: float) -> void:
 		_crafting_frame(dt)
 	if mill:
 		_mill_frame(dt)
+	if quests:
+		_quests_frame()
 	weather.night_vision = move_toward(weather.night_vision, 1.0 if player.buffs.has("lucy") else 0.0, dt * 0.8)
 	rig.pose(dt, player)
 	if mill and not mill.log_out:
@@ -1070,6 +1072,22 @@ func _crafting_frame(dt: float) -> void:
 		var l := rig.lantern.get_node_or_null("Light") as OmniLight3D
 		if l:
 			l.light_energy = Crafting.LIGHT * Crafting.flicker(_flame_t)
+
+
+## The sledgehammer shows once seen; its pick-up and the ferryman's padlock, said.
+func _quests_frame() -> void:
+	if slice.occlusion and not quests.tool.is_empty() and not quests.tool_known:
+		quests.tool_known = slice.occlusion.knows_at(quests.tool.at)
+	for e: Dictionary in quests.events:
+		match String(e.kind):
+			"tool":
+				hud.popup("A " + String(e.name), false, Hud.GOLD)
+			"padlocked":
+				hud.popup("PADLOCKED  ·  IT MIGHT BREAK", false, Color("#c96a4a"))
+			"smashed":
+				hud.popup("THE PADLOCK GIVES", false, Hud.GOLD)
+				fx.burst(e.at, 18, { "colors": "spark", "speed": 4.0, "up": 1.5, "size": [0.03, 0.07], "life": [0.2, 0.5], "grav": 9.0 })
+	quests.events.clear()
 
 
 ## The mill this frame: its wheel, the news, and its power to the organ and the sealed door.
@@ -1969,6 +1987,8 @@ func _look_demo(spots: Array) -> void:
 	horde.timer = INF
 	player.god = true
 	sight.on = false
+	if quests:
+		quests.tool_known = true
 	for g: Dictionary in gates.list:
 		if String(g.get("lock", "")) == "":
 			gates.open(g)

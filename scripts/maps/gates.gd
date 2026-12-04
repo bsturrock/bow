@@ -34,6 +34,8 @@ func setup(gates_: Array, grid_: WorldGrid, with_bodies := true) -> Gates:
 
 
 func _block(g: Dictionary) -> Node3D:
+	if g.style == "cell":
+		return _cell(g)
 	var root := Node3D.new()
 	var c: Dictionary = g.collider
 	var lo := Vector3(float(c.min[0]), 0, float(c.min[1]))
@@ -88,6 +90,48 @@ func _block(g: Dictionary) -> Node3D:
 	label.no_depth_test = true
 	label.position = Vector3((lo.x + hi.x) / 2.0, 3.4, (lo.z + hi.z) / 2.0)
 	label.visible = String(g.get("lock", "")) == ""
+	root.add_child(label)
+	g.label = label
+	return root
+
+
+## A barred cell door (along x), hung from `hinge`: uprights, three bands, a hasp and a padlock (its child
+## "Lock", which Quests drops when it's smashed). It swings in on the hinge as it opens (_process).
+func _cell(g: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.position = g.hinge
+	var w := float(g.width)
+	var h := float(g.collider.h) - 0.1
+	var parts: Array = []
+	var x := 0.08
+	while x < w - 0.04:
+		parts.append([Vector3(x, h / 2.0, 0), Vector3(0.045, h, 0.045), "#2a2b2f"])
+		x += 0.17
+	for y: float in [0.12, 1.05, h - 0.06]:
+		parts.append([Vector3(w / 2.0, y, 0), Vector3(w - 0.04, 0.06, 0.06), "#2a2b2f"])
+	parts.append([Vector3(w - 0.08, 1.05, 0.06), Vector3(0.12, 0.16, 0.04), "#3a3836"])   # the hasp
+	for p: Array in parts:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = p[1]
+		mi.mesh = bm
+		mi.position = p[0]
+		mi.material_override = Grey.mat(String(p[2]))
+		root.add_child(mi)
+	var lock := Node3D.new()
+	lock.name = "Lock"
+	lock.position = Vector3(w - 0.08, 0.95, 0.11)
+	for p: Array in [[Vector3(0, 0, 0), Vector3(0.12, 0.13, 0.06), "#5a4a32"], [Vector3(0, 0.1, 0), Vector3(0.09, 0.08, 0.025), "#3a3836"]]:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = p[1]
+		mi.mesh = bm
+		mi.position = p[0]
+		mi.material_override = Grey.mat(String(p[2]))
+		lock.add_child(mi)
+	root.add_child(lock)
+	var label := Label3D.new()
+	label.visible = false
 	root.add_child(label)
 	g.label = label
 	return root
@@ -206,6 +250,9 @@ func _process(dt: float) -> void:
 			continue
 		g.anim = minf(1.0, g.anim + dt / OPEN_T)
 		var n: Node3D = g.node
+		if g.style == "cell":   # swings in on its hinge, and stays
+			n.rotation.y = 1.5 * (1.0 - pow(1.0 - float(g.anim), 3.0))
+			continue
 		var e: float = g.anim * g.anim
 		n.position.y = -e * float(g.collider.h)
 		if g.anim >= 1.0:

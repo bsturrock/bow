@@ -26,6 +26,11 @@ var say_id := ""                # the line waiting for its sound effect to end
 var _say_t := 0.0
 var _then: Array = []           # [s to go, Callable]: what happens when a sound before it ends
 var latched: Array = []         # doors only latched (the tool shed's): E opens them
+var cell := {}                  # the ferryman's cell door (lock "cell"): the sledgehammer breaks its padlock
+var tool := {}                  # { name, at: Vector3, yaw, rect }: where the sledgehammer lies this game
+var has_tool := false
+var tool_known := false         # Game: the hunter's seen where it lies (it shows from then on)
+var tool_n: Node3D
 
 
 ## `quest` as MapBuilder.quest has it; Gates already set up with the builder's gates.
@@ -35,16 +40,49 @@ func setup(quest: Dictionary, gates_: Gates, dialogue_: Dialogue, sfx_: Sfx) -> 
 	sfx = sfx_
 	cart = quest.get("cart", {})
 	var id := int(quest.get("smithy", {}).get("door", -1))
+	var cq: Dictionary = quest.get("cell", {})
 	for g: Dictionary in gates.list:
 		if int(g.id) == id:
 			door = g
 		if String(g.get("lock", "")) in ["latch", "bar"]:
 			latched.append(g)
+		if not cq.is_empty() and int(g.id) == int(cq.door):
+			cell = g
+	if not cq.is_empty():
+		var spots: Array = cq.spots
+		place_tool(String(cq.tool), spots[randi() % spots.size()])
 	return self
+
+
+## Lay the sledgehammer at `spot` ([Vector3, yaw]).
+func place_tool(tool_name: String, spot: Array) -> void:
+	var at: Vector3 = spot[0]
+	tool = { "name": tool_name, "at": at, "yaw": float(spot[1]), "rect": [at.x - 0.5, at.z - 0.5, at.x + 0.5, at.z + 0.5] }
+	if tool_n:
+		tool_n.position = at
+		tool_n.rotation.y = tool.yaw
+
+
+func _ready() -> void:
+	if tool.is_empty():
+		return
+	tool_n = Node3D.new()
+	add_child(tool_n)
+	tool_n.position = tool.at
+	tool_n.rotation.y = tool.yaw
+	var st := Shapes.begin()
+	var shapes := Shapes.new()
+	shapes.ob(st, Vector3(0, 0.035, 0), Vector3(0.9, 0.05, 0.05), Vector3.ZERO, "#5a4630")        # the haft
+	shapes.ob(st, Vector3(0.48, 0.07, 0), Vector3(0.12, 0.12, 0.26), Vector3.ZERO, "#3a3a3c")    # the head
+	shapes.ob(st, Vector3(0.48, 0.07, 0), Vector3(0.14, 0.1, 0.06), Vector3.ZERO, "#2a2b2f")
+	shapes.mesh(st, Grey.mat("#ffffff", "", true), tool_n)
+	tool_n.visible = false
 
 
 func _process(dt: float) -> void:
 	_rattle_t = maxf(0.0, _rattle_t - dt)
+	if tool_n:
+		tool_n.visible = tool_known and not has_tool
 	for i in range(_then.size() - 1, -1, -1):
 		_then[i][0] -= dt
 		if _then[i][0] <= 0.0:
@@ -66,6 +104,12 @@ func near(pos: Vector3) -> Dictionary:
 			if String(g.lock) == "bar":
 				return _bar(g, pos)
 			return { "prompt": "OPEN THE %s" % String(g.name).to_upper(), "use": open_latched.bind(g) }
+	if not tool.is_empty() and not has_tool and _to_rect(tool.rect, pos) < CART_REACH:
+		return { "prompt": "TAKE THE %s" % tool.name, "use": take_tool }
+	if not cell.is_empty() and not cell.open and is_same(gates.near(pos), cell):
+		if has_tool:
+			return { "prompt": "SMASH THE PADLOCK", "use": smash_cell }
+		return { "prompt": "PADLOCKED  ·  THE LOCK IS RUSTED", "use": rattle_cell }
 	if not cart.is_empty() and not has_key and _to_rect(cart.rect, pos) < CART_REACH:
 		return { "prompt": "SEARCH THE CART", "use": search_cart }
 	if not door.is_empty() and not opened and is_same(gates.near(pos), door):
@@ -98,6 +142,42 @@ func open_latched(g: Dictionary) -> void:
 	var c: Dictionary = g.collider
 	_sound("door_open", Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, 1.2, (float(c.min[1]) + float(c.max[1])) / 2.0))
 	gates.open(g)
+
+
+func take_tool() -> void:
+	if has_tool:
+		return
+	has_tool = true
+	if tool_n:
+		tool_n.visible = false
+	_sound("key_pickup", tool.at)
+	events.append({ "kind": "tool", "name": tool.name })
+
+
+func rattle_cell() -> void:
+	if _rattle_t > 0.0:
+		return
+	_rattle_t = RATTLE_EVERY
+	_sound("door_try_locked", _gate_mid(cell))
+	events.append({ "kind": "padlocked" })
+
+
+## Two blows and the rusted padlock gives: it drops, and the door swings in.
+func smash_cell() -> void:
+	if cell.is_empty() or cell.open:
+		return
+	var at := _gate_mid(cell)
+	_sound("lock_break", at)
+	var lk: Node3D = (cell.node as Node).get_node_or_null("Lock") if cell.has("node") else null
+	if lk:
+		lk.visible = false
+	gates.open(cell)
+	events.append({ "kind": "smashed", "at": at })
+
+
+func _gate_mid(g: Dictionary) -> Vector3:
+	var c: Dictionary = g.collider
+	return Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, 1.0, (float(c.min[1]) + float(c.max[1])) / 2.0)
 
 
 ## The cart: the key, its clink, and the Ranger's line.

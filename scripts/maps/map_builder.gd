@@ -17,7 +17,8 @@ const FOREST_GROUND := "#1b2a1e"
 const BLOCKED := ["#", "~", "=", ","]
 const SMITHY_DOOR := 101        # the smithy's locked door, a gate of its own (Quests opens it; paid gates are 1-8)
 const SHED_DOOR := 103          # the tool shed's latched door (Quests: E just opens it)
-const VINES_DOOR := 102         # the vines over the groundskeeper's shed door (the machete cuts them: Shrine)
+const VINES_DOOR := 102
+const CELL_DOOR := 104          # the ferryman's cell under the church, padlocked (Quests: the sledgehammer breaks it)         # the vines over the groundskeeper's shed door (the machete cuts them: Shrine)
 
 var layout: MapLayout
 var colliders: Array = []
@@ -990,6 +991,7 @@ func _door_frame(key: String, vertical: bool, e: float, g0: float, g1: float, h:
 		return
 	var t := 0.2
 	var post := 0.22
+	var wood: String = (layout.buildings.get(key, {}) as Dictionary).get("look", {}).get("frame", "#9a7448")
 	# a centimetre proud of the wall's ends, which would otherwise lie flush with the posts' faces and flicker
 	var along := [[g0 - post, g0 + 0.01], [g1 - 0.01, g1 + post], [g0 - post, g1 + post]]
 	for k in 3:
@@ -997,9 +999,9 @@ func _door_frame(key: String, vertical: bool, e: float, g0: float, g1: float, h:
 		var s1: float = along[k][1]
 		var r := [e - t, s0, e + t, s1] if vertical else [s0, e - t, s1, e + t]
 		if k < 2:
-			piece("doorpost", key, r, h, "#9a7448")
+			piece("doorpost", key, r, h, wood)
 		else:
-			piece("doorpost", key, r, 0.22, "#9a7448", h - 0.22)
+			piece("doorpost", key, r, 0.22, wood, h - 0.22)
 	if outside:
 		var r := [e - 0.7, g0, e + 0.7, g1] if vertical else [g0, e - 0.7, g1, e + 0.7]
 		piece("threshold", key, r, 0.04, "#b9ae96")
@@ -1360,7 +1362,7 @@ func _pipe(pts2: Array, w: float) -> Array:
 
 ## The mill's quest. The map's `mill`: the sluice's handwheel on the sluice walk, the stone wedged in the pulley
 ## inside, the log jammed over the wheel outside (its two ends, y up), and the sluice's key (`in` a building,
-## `at` in it: the ferryman's, in the straw of his cell under the church, in reach through the bars). Mill makes
+## `at` in it: on the ferryman's body in his cell under the church, `on`: whose). Mill makes
 ## and runs it all.
 func _mill() -> void:
 	var d: Dictionary = layout.data.get("mill", {})
@@ -1404,7 +1406,8 @@ func _mill() -> void:
 		"pond": quest.get("pond", {}),
 		"hatch": { "at": Vector3(hl.x, 0, hl.y), "board_x": hl.x + 0.25, "race": [o.y + float(race[1]), o.y + float(race[3])],
 			"rect": [hl.x - 0.45, hl.y - 0.6, hl.x + 0.25, hl.y + 0.6] },
-		"key": {} if k == Vector2.INF else { "at": Vector3(k.x, 0.02, k.y), "rect": [k.x - 0.3, k.y - 0.3, k.x + 0.3, k.y + 0.3] },
+		"key": {} if k == Vector2.INF else { "at": Vector3(k.x, 0.32 if kd.has("on") else 0.02, k.y), "rect": [k.x - 0.3, k.y - 0.3, k.x + 0.3, k.y + 0.3],
+			"on": String(kd.get("on", "")) },
 		"stone": { "at": Vector3(st.x, 0.3, st.y), "rect": [st.x - 0.4, st.y - 0.6, st.x + 1.2, st.y + 0.6] },
 		"log": { "a": Vector3(float(la[0]), float(la[1]), float(la[2])), "b": Vector3(float(lb[0]), float(lb[1]), float(lb[2])) },
 		"engine": quest.power.engine, "engine_rect": [quest.power.engine.x - 0.8, quest.power.engine.z - 1.1, quest.power.engine.x + 0.8, quest.power.engine.z + 1.8],

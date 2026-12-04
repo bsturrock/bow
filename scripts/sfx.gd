@@ -76,6 +76,7 @@ const CUES := {
 	"step_wood": { "files": ["footsteps/wood/wood_01", "footsteps/wood/wood_02", "footsteps/wood/wood_03"], "db": -20.0 },
 	# doors and keys: a locked door tried, a key picked up, a key turned in a lock, a door creaking open
 	"door_try_locked": { "files": ["doors/try_locked_01"], "db": 0.0 },
+	"lock_break": { "files": ["arrow/impact_metal/hit_metal_01", "arrow/impact_metal/hit_metal_03"], "db": 2.0, "pitch": 0.75 },
 	"key_pickup": { "files": ["pickups/key_01"], "db": -2.0 },
 	"keys_jangle": { "files": ["gaoler/keys_jangle_01", "gaoler/keys_jangle_02", "gaoler/keys_jangle_03"], "db": -8.0, "synth": "keys", "takes": 4 },   # the gaoler's ring of keys
 	"key_unlock": { "files": ["doors/key_unlock_01"], "db": 0.0 },
