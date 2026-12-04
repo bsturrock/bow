@@ -1,6 +1,6 @@
 extends RefCounted
-## Armour on zombies (Armor, 2026-12-02): how much scrap one wears, glancing and punching through, ACID and
-## RIFT on it, pieces falling off, and knights in the full harness.
+## Armour on zombies (Armor): how much scrap one wears, glancing and punching through, ACID and RIFT on it,
+## pieces falling off, and knights in the full harness.
 
 
 func _zombie(parts: Array) -> Zombie:

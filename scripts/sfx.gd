@@ -2,14 +2,14 @@ class_name Sfx
 extends Node3D
 ## Game sound effects (ElevenLabs-generated, assets/audio/sfx). One pool of 3D players; each cue picks
 ## a random take (never the same take twice in a row) with a little pitch jitter. The iso camera sits
-## 60 m out, so distance falloff is done by hand from the hunter rather than from the listener.
-## Game calls shoot() on release, arrow_events() with Arrows.update()'s events, listen() per frame and
-## step() as each of the hunter's feet comes down (HunterRig.stepped).
+## 60 m out, so distance falloff is done by hand from the hunter rather than from the listener. Game
+## calls shoot on release, arrow_events with Arrows.update's events, listen per frame and step as each
+## of the hunter's feet comes down (HunterRig.stepped).
 
 const DIR := "res://assets/audio/sfx/"
 const CUES := {
 	"shoot": { "files": ["arrow/shoot/bow_shoot_05", "arrow/shoot/bow_shoot_06", "arrow/shoot/bow_shoot_07",
-		"arrow/shoot/bow_shoot_08"], "db": -8.0 },   # up 4 dB (user: "bring up bow sounds a bit")
+		"arrow/shoot/bow_shoot_08"], "db": -8.0 },   # up 4 dB
 	# the arrow_whoosh MP3s started 0.12-0.28 s in and ran on after the arrow had landed (heard as a late
 	# landing): trimmed to start on release (WAV), and cut off when the arrow lands (arrow_events)
 	"flight": { "files": ["arrow/fly/flight_01", "arrow/fly/flight_02", "arrow/fly/flight_03", "arrow/fly/flight_04"], "db": -19.0 },
@@ -20,7 +20,7 @@ const CUES := {
 	"hit_wood": { "files": ["arrow/impact_wood/wood_01"], "db": -4.0 },
 	"hit_stone": { "files": ["arrow/impact_stone/hit_stone_01"], "db": -1.0 },
 	"hit_metal": { "files": ["arrow/impact_metal/hit_metal_01"], "db": -2.0 },
-	# an arrow into packed dirt (it was the wood thunk pitched down, echo and all)
+	# an arrow into packed dirt
 	"hit_earth": { "files": ["arrow/impact_earth/hit_earth_01", "arrow/impact_earth/hit_earth_02",
 		"arrow/impact_earth/hit_earth_03", "arrow/impact_earth/hit_earth_04"], "db": -4.0 },
 	"machete_swing": { "files": ["melee/machete_swing_02"], "db": -6.0 },
@@ -30,8 +30,7 @@ const CUES := {
 	"head_burst": { "files": ["gore/head_burst_01", "gore/head_burst_02"], "db": 0.0 },
 	# explosive arrows: the fuse once it lodges; a body bursting from inside, or a charge in the ground/wall
 	"fuse": { "files": ["explosive/fuse_01", "explosive/fuse_02"], "db": 6.0 },
-	# a backup explosion (the user's four layers, tried and reverted 2026-12-01; LAYERED_BLASTS, the debug
-	# panel's 4-layer blast), all at once: in a body a wet burst, a firecracker crack, a grenade boom and a
+	# a backup explosion, all at once: in a body a wet burst, a firecracker crack, a grenade boom and a
 	# gunpowder blast; in the ground or a wall the three dry ones. Each layer put back to the level it came
 	# in at, the lot 4 dB down so four together don't slam the limiter.
 	"blast_layers": { "files": ["explosive/boom/boom_wet_01"], "db": -4.1, "bus": "Blast", "falloff": 0.5,
@@ -41,16 +40,15 @@ const CUES := {
 	"boom_fire": { "files": ["explosive/boom/boom_fire_01"], "db": -4.4, "bus": "Blast", "falloff": 0.5 },
 	"boom_grenade": { "files": ["explosive/boom/boom_grenade_01"], "db": -4.3, "bus": "Blast", "falloff": 0.5 },
 	"boom_powder": { "files": ["explosive/boom/boom_powder_01"], "db": -8.2, "bus": "Blast", "falloff": 0.5 },
-	# blasts carry: half the usual fall-off with distance, and the body up for weight (user: muffled, "like
-	# it's far away", after the shelf and the softer crack). The body and ground takes are cut to start on
-	# their main hit (blast_flesh_* built up for 0.15 s: the splat trailed the crack)
+	# blasts carry: half the usual fall-off with distance, and the body up for weight. The body and ground
+	# takes are cut to start on their main hit (blast_flesh_* built up for 0.15 s: the splat trailed the
+	# crack)
 	"blast": { "files": ["explosive/ground_01", "explosive/ground_02"], "db": 3.0, "bus": "Blast",
 		"with": ["explosion", "explosion_sub", "blast_wet"], "falloff": 0.5 },
-	# a body bursting is the same explosion with the wet splat on top (it was built on the splat, a low
-	# thump 5 dB over the debris: body blasts came out deeper than the rest, user)
+	# a body bursting is the same explosion with the wet splat on top
 	"blast_wet": { "files": ["explosive/flesh_01", "explosive/flesh_02"], "db": -6.0, "bus": "Blast", "falloff": 0.5 },
-	# the firecracker layer under every blast: down and a touch lower in pitch, so it pops less (user: "too
-	# poppy"), but not so low it goes dull (0.88 was)
+	# the firecracker layer under every blast: down and a touch lower in pitch, so it pops less, but not so
+	# low it goes dull (0.88 was)
 	"explosion": { "files": ["explosive/cracker_01", "explosive/cracker_02", "explosive/cracker_03", "explosive/cracker_04"], "db": -3.0, "bus": "Blast",
 		"pitch": 0.94, "falloff": 0.5 },
 	"blast_ground": { "files": ["explosive/ground_01", "explosive/ground_02"], "db": 3.0, "bus": "Blast", "with": ["explosion", "explosion_sub"],
@@ -63,7 +61,7 @@ const CUES := {
 	"ignite": { "files": ["perks/ignite_01", "perks/ignite_02", "perks/ignite_03", "perks/ignite_04"], "db": -2.0 },
 	"freeze": { "files": ["perks/freeze_01", "perks/freeze_02", "perks/freeze_03", "perks/freeze_04"], "db": 4.0 },
 	"shatter": { "files": ["perks/shatter_01", "perks/shatter_02", "perks/shatter_03", "perks/shatter_04"], "db": 3.0 },
-	# LIVEWIRE arcing or locking one up: the first round's short arc zaps (the user's pick of three rounds)
+	# LIVEWIRE arcing or locking one up: the first round's short arc zaps
 	"zap": { "files": ["perks/zap_01", "perks/zap_02", "perks/zap_03", "perks/zap_04"], "db": 1.0 },
 	# the zombies' voices (Voices; the user's takes, trimmed and levelled): a groan now and then, an
 	# aggressive snarl when one swings or gets very close
@@ -78,24 +76,21 @@ const CUES := {
 	"step_stone": { "files": ["footsteps/stone/stone_01", "footsteps/stone/stone_02", "footsteps/stone/stone_03"], "db": -20.0 },
 	"step_tile": { "files": ["footsteps/tile/tile_01", "footsteps/tile/tile_02", "footsteps/tile/tile_03"], "db": -20.0 },
 	"step_wood": { "files": ["footsteps/wood/wood_01", "footsteps/wood/wood_02", "footsteps/wood/wood_03"], "db": -20.0 },
-	# doors and keys (the user's takes; first for the smithy quest, Quests, and kept apart for reuse): a
-	# locked door tried, a key picked up, a key turned in a lock, a door creaking open
+	# doors and keys: a locked door tried, a key picked up, a key turned in a lock, a door creaking open
 	"door_try_locked": { "files": ["doors/try_locked_01"], "db": 0.0 },
 	"key_pickup": { "files": ["pickups/key_01"], "db": -2.0 },
-	"keys_jangle": { "files": ["gaoler/keys_jangle_01", "gaoler/keys_jangle_02", "gaoler/keys_jangle_03"], "db": -8.0, "synth": "keys", "takes": 4 },   # the gaoler's ring of keys (the user's takes, 2026-12-04; Tones' synth if they go missing)
-	# (2026-12-04: was the key pickup's one clink, every ~0.7 s: "like repeating footsteps but its not footsteps")
+	"keys_jangle": { "files": ["gaoler/keys_jangle_01", "gaoler/keys_jangle_02", "gaoler/keys_jangle_03"], "db": -8.0, "synth": "keys", "takes": 4 },   # the gaoler's ring of keys
 	"key_unlock": { "files": ["doors/key_unlock_01"], "db": 0.0 },
 	"door_open": { "files": ["doors/open_01"], "db": -1.0 },
-	# the workbench: a rank bought (the user's take, "Three heavy, percuss…" #3: four heavy strikes, 2 s;
-	# trimmed and peak-normalised by tools/sfx/tidy_takes.gd, RMS -27 dB like the doors), with the user's
-	# chime on the first strike ("stylized upgrade chi…" #4, 0.6 s). The chime is a note, so it keeps its
-	# pitch; 3 dB down, as it's denser than the strikes (RMS -21)
+	# the workbench: a rank bought, with the user's chime on the first strike ("stylized upgrade chi…"
+	# #4, 0.6 s). The chime is a note, so it keeps its pitch; 3 dB down, as it's denser than the strikes
+	# (RMS -21)
 	"upgrade": { "files": ["workbench/upgrade_01"], "db": 0.0, "with": "upgrade_chime" },
 	"upgrade_chime": { "files": ["workbench/upgrade_chime_01"], "db": -3.0, "jitter": 0.0 },
 	# the shrine's quest and its gifts (Shrine; spec 2026-12-02-shrine-buffs-design): ElevenLabs takes (names
-	# approved by the user, 2026-12-02; flow "Bowhunter shrine sounds", the other three takes of each there),
-	# trimmed and levelled by tools/sfx/tidy_takes.gd. "falloff" 0: heard across the map, from the shrine's
-	# way. "synth": the stand-in (Tones) if a file goes missing
+	# approved by the user; flow "Bowhunter shrine sounds", the other three takes of each there), trimmed and
+	# levelled by tools/sfx/tidy_takes.gd. "falloff" 0: heard across the map, from the shrine's way. "synth":
+	# the stand-in (Tones) if a file goes missing
 	"shrine_click": { "files": ["shrine/click_01"], "db": -6.0, "synth": "click" },
 	"shrine_power": { "files": ["shrine/power_on_01"], "db": -1.0, "synth": "power" },
 	"candle_light": { "files": ["shrine/candle_01", "shrine/candle_02", "shrine/candle_03"], "db": -8.0, "synth": "candle" },
@@ -117,7 +112,7 @@ const CUES := {
 	"cell_pulse": { "files": ["shed/cell_pulse_01"], "db": -10.0, "synth": "cell_pulse" },
 	# the Odditron on the chapel's altar and the organ that powers it (Odditron): the names wait on the user's
 	# approval, so for now each plays its synthesised stand-in (Tones). The handle's pickup and fitting are the
-	# key's sounds (the user's)
+	# key's sounds
 	"odd_dead": { "files": ["odditron/dead_01"], "db": -6.0, "synth": "click" },
 	"organ_dead": { "files": ["odditron/organ_dead_01"], "db": -4.0, "synth": "wheeze" },
 	"crank_turn": { "files": ["odditron/crank_ratchet_01"], "db": -8.0, "synth": "ratchet" },
@@ -149,8 +144,7 @@ const CUES := {
 	"wheel_creak": { "files": ["mill/creak_01"], "db": -12.0, "synth": "ratchet", "pitch": 0.25 },
 	"mill_run": { "files": ["mill/run_01"], "db": -14.0, "synth": "hum", "jitter": 0.0, "pitch": 0.6 },
 	"power_on": { "files": ["mill/power_on_01"], "db": -2.0, "synth": "power", "jitter": 0.0 },
-	# RIFT's beam (user's takes: "use all three laser_gun_shot sounds for rift"): in place of the bow's twang
-	# and the arrow's flight
+	# RIFT's beam: in place of the bow's twang and the arrow's flight
 	"rift_shot": { "files": ["perks/rift_shot_01", "perks/rift_shot_02", "perks/rift_shot_03"], "db": -8.0 },
 	# GRAVITON's wave going out (a stand-in, the gravity shockwave's synth, till there's a take)
 	"graviton": { "files": ["perks/graviton_01"], "db": -4.0, "synth": "shockwave", "falloff": 0.5 },
@@ -177,7 +171,7 @@ const LAYERED_BLASTS := { "blast": "blast_layers", "blast_ground": "blast_ground
 const POOL := 24
 const PITCH_JITTER := 0.07      # each play a little higher or lower; a cue's "jitter" overrides (0: a note)
 const BLAST_BUS := "Blast"      # cues with "bus": "Blast" play through a high shelf
-const BLAST_SHELF_HZ := 4500.0  # some top end off the blasts (user: "take some high end off"); -9 dB from
+const BLAST_SHELF_HZ := 4500.0  # some top end off the blasts; -9 dB from
 const BLAST_SHELF_DB := -4.0    # 2.5 kHz was too much: muffled, far away
 const BLAST_LOW_HZ := 180.0     # and the bottom up (user: "needs way more low end"; +6 was then a bit much,
 const BLAST_LOW_DB := 3.0       # "more medium")
@@ -257,8 +251,7 @@ static func _bus(name_: String, send: String, effects: Array) -> void:
 		AudioServer.add_bus_effect(i, e)
 
 
-## The blast bus: some top end off (user: "take some high end off"), the bottom and the mids up (user: more
-## low end, then "a bit less low end ... and more medium"). The sub bus: only the rumble of what goes
+## The blast bus: some top end off, the bottom and the mids up. The sub bus: only the rumble of what goes
 ## through it.
 static func _blast_fx(base: String) -> Array:
 	if base == SUB_BUS:
@@ -330,8 +323,7 @@ func play(cue: String, at: Vector3, db := 0.0, parent: Node3D = null) -> AudioSt
 
 
 ## Bow release: the string, then the arrow's whoosh riding the arrow (Arrows.fire's returned entry). A
-## perked arrow sounds like any other: its element is heard only when a status takes (Effects; user,
-## 2026-12-01: no element sounds in flight or on landing, "just on effect when they happen").
+## perked arrow sounds like any other: its element is heard only when a status takes (Effects).
 func shoot(origin: Vector3, arrow: Dictionary = {}) -> void:
 	if arrow.get("beam", false):
 		play("rift_shot", origin)   # light: no twang, nothing whistling through the air
@@ -341,7 +333,7 @@ func shoot(origin: Vector3, arrow: Dictionary = {}) -> void:
 	play("flight", origin, 0.0, node if node and is_instance_valid(node) else null)
 
 
-## Arrows.update() events -> impact cues, keyed on surface (flesh, wood, stone, metal, earth). An arrow
+## Arrows.update events -> impact cues, keyed on surface (flesh, wood, stone, metal, earth). An arrow
 ## that stops (`node` in the event) takes its flight sound down with it.
 func arrow_events(events: Array) -> void:
 	var now := Time.get_ticks_msec()

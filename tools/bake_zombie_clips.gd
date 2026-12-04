@@ -1,7 +1,7 @@
 extends SceneTree
 ## Bakes the Mixamo zombie clips (assets/src/mixamo — licensed source files, kept out of git) onto the
 ## box zombie rig and writes assets/anims/zombie_clips.json for ZombieClips.
-##   godot --headless --path . -s res://tools/bake_zombie_clips.gd
+##   godot --headless --path. -s res://tools/bake_zombie_clips.gd
 ## Walk loops are made in place (forward travel removed). Each frame also stores how fast the planted
 ## sole sweeps backward under the box rig's own legs, so playback can advance by distance travelled
 ## and keep that foot still; `speed` is its average. Attacks are cut to the window around the blow,

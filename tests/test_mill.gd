@@ -1,6 +1,6 @@
 extends RefCounted
-## The Weir Mill's quest (2026-12-03): the sluice, the stone (the shovel), the log (the bow), the belt; the power
-## to the organ and the sealed door.
+## The Weir Mill's quest: the sluice, the stone (the shovel), the log (the bow), the belt; the power to the organ
+## and the sealed door.
 
 const PATH := "res://assets/maps/hallowmere.json"
 
@@ -127,8 +127,8 @@ func test_door_barred_when_powered() -> String:
 	return "" if ok else "door: %s" % n
 
 
-## Straining against it, the log shudders where it's jammed (it jumped to the world's origin: user, 2026-12-03,
-## "the wheel is catching on something still" with no log to be seen).
+## Straining against it, the log shudders where it's jammed (it jumped to the world's origin: user, "the wheel
+## is catching on something still" with no log to be seen).
 func test_log_stays_on_the_wheel_while_it_strains() -> String:
 	var m := Mill.new().setup(b.quest, null, null, true)
 	m.has_key = true
@@ -143,8 +143,8 @@ func test_log_stays_on_the_wheel_while_it_strains() -> String:
 	return "" if worst < 0.5 else "the log strayed %.1f m off the wheel" % worst
 
 
-## The floodgate (2026-12-03): opened, the pond behind it drains, and only then can the handle in its mud be
-## reached (Odditron.handle_reachable).
+## The floodgate: opened, the pond behind it drains, and only then can the handle in its mud be reached
+## (Odditron.handle_reachable).
 func test_pond_drains_and_shows_the_handle() -> String:
 	var m := Mill.new().setup(b.quest, null, null, false)
 	var od := Odditron.new().setup(b.quest, null)
@@ -184,9 +184,8 @@ func test_floodgate_house_reached_on_foot() -> String:
 	return ""
 
 
-## The log up on the wheel can be shot from the ground (2026-12-04: "no way to hit the log"): a ray onto it from
-## above (the camera's) finds it, and an arrow from the bow at chest height loosed at that point, falling as
-## arrows do, breaks it free.
+## The log up on the wheel can be shot from the ground: a ray onto it from above (the camera's) finds it, and an
+## arrow from the bow at chest height loosed at that point, falling as arrows do, breaks it free.
 func test_the_log_can_be_shot_from_the_ground() -> String:
 	var m := _mill()
 	var a: Vector3 = m.data.log.a
@@ -211,9 +210,8 @@ func test_the_log_can_be_shot_from_the_ground() -> String:
 	return "" if hit else "an arrow loosed at the log from the ground missed it"
 
 
-## The floodgate never starts the power (user, 2026-12-04: it "turns on the power and also gives you the crank -
-## not ideal"): the hatch's lever does nothing on a dry race, and with all else done the floodgate alone
-## doesn't turn the wheel; the lever does.
+## The floodgate never starts the power: the hatch's lever does nothing on a dry race, and with all else done
+## the floodgate alone doesn't turn the wheel; the lever does.
 func test_the_floodgate_never_powers_it() -> String:
 	var m := _mill()
 	var h: Dictionary = m.data.hatch
@@ -246,8 +244,8 @@ func test_the_floodgate_never_powers_it() -> String:
 	return out
 
 
-## The floodgate house's back door (2026-12-04): barred, lifted only from inside, and only once the lake shore's
-## been reached the long way (it mustn't be a way round the paid doors).
+## The floodgate house's back door: barred, lifted only from inside, and only once the lake shore's been reached
+## the long way (it mustn't be a way round the paid doors).
 func test_the_back_door_is_only_a_short_cut() -> String:
 	var gs := Gates.new().setup(b.gates, b.full_grid(), false)
 	var qs := Quests.new().setup(b.quest, gs, null, null)

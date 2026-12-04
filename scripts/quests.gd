@@ -1,12 +1,11 @@
 class_name Quests
 extends Node
-## The village's first quest (user, 2026-12-02): unlocking the smithy, where the anvil is. Its doors are
-## locked: trying them rattles the latch and the Ranger says so. The key is with the smith, pinned under
-## his cart, overturned in the square: searching it, the key clinks and he says what he's found. Back at
-## the doors with it, the key turns, and as it finishes the doors creak open. Each line waits for its sound effect to
-## finish, and at least SAY_GAP (user: the line after the sound, "at least a second"), and each is said
-## once: the doors tried again only rattle (user: lines "only the first time"). Game asks near()
-## what E does where the hunter stands, and calls its `use`.
+## The village's first quest: unlocking the smithy, where the anvil is. Its doors are locked: trying them rattles the
+## latch and the Ranger says so. The key is with the smith, pinned under his cart, overturned in the square:
+## searching it, the key clinks and he says what he's found. Back at the doors with it, the key turns, and as it
+## finishes the doors creak open. Each line waits for its sound effect to finish, and at least SAY_GAP, and each is
+## said once: the doors tried again only rattle. Game asks near what E does where the hunter stands, and calls its
+## `use`.
 
 const CART_REACH := 1.0         # m from the cart's box: right up to it, like the doors (Gates.REACH)
 const RATTLE_EVERY := 1.2       # s: E mashed at a locked door rattles it this often at most

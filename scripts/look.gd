@@ -1,7 +1,7 @@
 extends Node3D
-## Look test: Hallowmere village-to-church slice, exported from the web game, rendered to match it.
-## WASD move (screen-relative), Shift sprint, C toggles today's camera / isometric, wheel zooms iso.
-## `godot --path . res://look.tscn -- --shots <dir>` saves the six comparison views (both cameras) and quits.
+## Look test: Hallowmere village-to-church slice, exported from the web game, rendered to match it. WASD move
+## (screen-relative), Shift sprint, C toggles today's camera / isometric, wheel zooms iso.
+## `godot --path. res://look.tscn -- --shots <dir>` saves the six comparison views (both cameras) and quits.
 
 const VIEWS := {
 	"square": Vector2(4, 18), "oak": Vector2(10, 15), "door": Vector2(-15, -38),

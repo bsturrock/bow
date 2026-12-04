@@ -3,12 +3,11 @@ extends Node3D
 ## What a perked arrow does beyond damage (web perks.js Effects). Statuses on zombies, each a roll per hit
 ## (the web game's were every hit): EMBER sets them alight (it ticks, and spreads to whoever they touch),
 ## RIME slows them (they wade at 45%) or, less often, freezes them solid for a while, LIVEWIRE locks them
-## up and arcs on to the next ones. Lightning drawn as
-## flickering strands, bodies that keep burning or shatter when they drop, element sparks off arrows in
-## flight and motes off a perked bow. A miss does nothing but land (the web game left fire and frost on
-## the ground; the user didn't want area effects from a missed arrow).
-## Combat calls pre_hit / post_hit / on_kill and blast_hit / after_blast; Game calls update() each frame.
-## Damage goes through Combat.hurt, so kills pay and count like any other.
+## up and arcs on to the next ones. Lightning drawn as flickering strands, bodies that keep burning or
+## shatter when they drop, element sparks off arrows in flight and motes off a perked bow. A miss does
+## nothing but land (the web game left fire and frost on the ground; the user didn't want area effects
+## from a missed arrow). Combat calls pre_hit / post_hit / on_kill and blast_hit / after_blast; Game calls
+## update each frame. Damage goes through Combat.hurt, so kills pay and count like any other.
 
 const POINTS_KILL := 60
 const BURN_T := 4.0             # seconds a zombie burns (topped up by every new flame)
@@ -17,12 +16,11 @@ const CHILL_T := 3.5
 const CHILL_SLOW := 0.45        # chilled zombies wade (Zombie reads this)
 const FREEZE_T := 2.6
 const STUN_T := 0.9             # lightning locks one up this long
-# each status is a roll per hit, not every hit, but none of them rare (user, 2026-12-01): RIME slows more
-# often than it freezes; LIVEWIRE arcs more often than it locks one up
-# Each power rolls once a hit (user, 2026-12-04: "all minor effects for ember/rime/acid/livewire should be 25%,
-# all major should be 15%"): its major under MAJOR, its minor under MAJOR + MINOR, nothing past that.
+# each status is a roll per hit, not every hit, but none of them rare: RIME slows more often than it freezes;
+# LIVEWIRE arcs more often than it locks one up Each power rolls once a hit: its major under MAJOR, its minor
+# under MAJOR + MINOR, nothing past that.
 #   EMBER: catches fire / catches fire and FLARES flames out of it at the nearest, setting them alight
-#   RIME: slowed / frozen      LIVEWIRE: arcs on / arcs on and locks up, it and whoever the arc reaches
+#   RIME: slowed / frozen LIVEWIRE: arcs on / arcs on and locks up, it and whoever the arc reaches
 #   ACID: corrodes / melts
 # (A burning zombie no longer lights whoever it touches: user, same day.)
 const MAJOR := 0.15
@@ -37,13 +35,13 @@ const FLARE_REACH := 7.0        # at the nearest this close (not through walls),
 const FLARE_T := 0.45           # s each takes to get there
 const EXPLODE_CHANCE := 0.3     # a POWDER KEG arrow is explosive this often (rolled as it's loosed: Player)
 const PYRE_T := 4.0
-# ACID (user): hits corrode (damage over a few seconds, topped up by each hit) and now and then melt one
+# ACID: hits corrode (damage over a few seconds, topped up by each hit) and now and then melt one
 # outright, likelier on the wounded; it eats armour (Armor) far faster than arrows do
 const ACID_T := 3.0
 const ACID_DPS := 0.3           # x the arrow's damage, a second
 const ACID_TICK := 0.3
-# ACID rolls as RIME does (user, 2026-12-03: "acid dot and melt happen at the same rate as rime slow + freeze"):
-# melted under MELT_CHANCE (as frozen), corroding under that plus CORRODE_CHANCE (as slowed), nothing past that
+# ACID rolls as RIME does: melted under MELT_CHANCE (as frozen), corroding under that plus CORRODE_CHANCE (as
+# slowed), nothing past that
 const MELT_CHANCE := FREEZE_CHANCE
 const CORRODE_CHANCE := SLOW_CHANCE
 const MELT_T := 1.5
@@ -102,7 +100,6 @@ func _init() -> void:
 		"opacity": 0.6, "transparent": true, "depthWrite": false }), false, false, false, [])
 
 
-# ------------------------------------------------------------------ arrow hooks
 ## Before damage: statuses go on first, so a killing blow burns or shatters the body. Each is a roll;
 ## one that takes is heard at the zombie (the arrow's hit carries a softer touch of its element anyway).
 func pre_hit(a: Dictionary, z: Zombie) -> void:
@@ -249,8 +246,8 @@ func on_kill(z: Zombie, rd: Ragdoll, dir: Vector3) -> void:
 	z.acid = 0.0
 
 
-## An explosive arrow's other perks, for each zombie the blast reaches (before its damage). Quietly:
-## after_blast makes one sound for the lot.
+## An explosive arrow's other perks, for each zombie the blast reaches. Quietly: after_blast makes
+## one sound for the lot.
 func blast_hit(z: Zombie, perks: Dictionary, dmg: float) -> void:
 	if perks.get("burn", false):
 		ember(z, dmg, true, false)
@@ -278,7 +275,6 @@ func after_blast(at: Vector3, perks: Dictionary, dmg: float, reach: float) -> vo
 	_blast_took.clear()
 
 
-# ------------------------------------------------------------------ statuses
 func ignite(z: Zombie, dmg: float, quiet := false) -> void:
 	if not z.alive:
 		return
@@ -392,7 +388,6 @@ func shatter(rd: Ragdoll, dir: Vector3, frozen: bool) -> void:
 			combat.popup("SHATTERED")
 
 
-# ------------------------------------------------------------------ lightning
 ## Arc from `from` through up to `hops` zombies, each within `reach` of the last and in sight of it.
 ## `first` (the one the arrow hit) is skipped. Returns how many it reached.
 ## `lock`: LIVEWIRE's major, every one it reaches locked up.
@@ -507,7 +502,6 @@ func _draw_bolts() -> void:
 	bolt_mm.visible_instance_count = n
 
 
-# ------------------------------------------------------------------ per frame
 func update(dt: float) -> void:
 	for item: Variant in zombies:
 		if not is_instance_valid(item):
@@ -528,8 +522,7 @@ func update(dt: float) -> void:
 		if bl.t >= bl.life:
 			bolts.remove_at(i)
 	_draw_bolts()
-	# element sparks off arrows again (user, 2026-12-04: "give buffed arrows some trailing particles that are
-	# colors related to the buff"), kept thin so stacked powers don't get busy; still no motes off the bow
+	# element sparks off arrows again, kept thin so stacked powers don't get busy; still no motes off the bow
 	_trails(dt)
 	_flames(dt)
 

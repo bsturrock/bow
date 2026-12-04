@@ -1,9 +1,9 @@
 class_name FrameTimer
 extends Node
 ## Where each frame's CPU time goes before rendering, timed from the engine's own frame signals:
-##   physics  this frame's first physics_frame -> process_frame: physics scripts, navigation and the
+##   physics this frame's first physics_frame -> process_frame: physics scripts, navigation and the
 ##            Jolt step, for every tick the frame ran (0 on frames without a tick)
-##   process  process_frame -> RenderingServer.frame_pre_draw: every _process, animation, tweens,
+##   process process_frame -> RenderingServer.frame_pre_draw: every _process, animation, tweens,
 ##            deferred calls
 ## The renderer's CPU and GPU sides come from RenderingServer's viewport measurements instead.
 ## Performance.TIME_PROCESS and TIME_PHYSICS_PROCESS can't be used for this: they hold the slowest

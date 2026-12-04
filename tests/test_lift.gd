@@ -1,5 +1,5 @@
 extends RefCounted
-## The lift down to the Undercroft (2026-12-03): broken till its parts are found, the ride, the switch half way.
+## The lift down to the Undercroft: broken till its parts are found, the ride, the switch half way.
 
 const PATH := "res://assets/maps/hallowmere.json"
 
@@ -167,8 +167,8 @@ func test_sealed_door() -> String:
 	return "" if not n.is_empty() and not bool(n.ok) and String(n.prompt).contains("POWER") else "door: %s" % n
 
 
-## The gaoler's hand bell (2026-12-04): it hangs on the gibbet's post (Crafting's part), and the lift house's
-## hook takes it only carried; hung, it rings once a round; and rung, the gaoler walks the next round for sure.
+## The gaoler's hand bell: it hangs on the gibbet's post (Crafting's part), and the lift house's hook takes it
+## only carried; hung, it rings once a round; and rung, the gaoler walks the next round for sure.
 func test_the_gaolers_hand_bell() -> String:
 	var hb := HandBell.new().setup(b.quest, null)
 	var c := Crafting.new().setup(b.quest, null)

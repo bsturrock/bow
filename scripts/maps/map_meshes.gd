@@ -264,8 +264,8 @@ func _bed_meshes() -> void:
 					Vector3(p1.x, -deep, p1.y), Vector3(p0.x, -deep, p0.y))
 
 
-## An orchard tree (user, 2026-12-04: "better looking trees, taller trees... not all identical"): a trunk with a
-## little lean forking into three or four limbs, and a crown of lumps round their ends; each its own (`seed`).
+## An orchard tree: a trunk with a little lean forking into three or four limbs, and a crown of lumps round
+## their ends; each its own (`seed`).
 ## `style`: apple (broad, red fruit), pear (tall and narrow, yellow), plum (small, dark, purple), dead (bare
 ## limbs), young (a sapling on its stake).
 func _fruit_tree(p: Dictionary) -> void:
@@ -392,7 +392,6 @@ func _finish() -> void:
 			roof_nodes[key.substr(5)].node = mi
 
 
-# ------------------------------------------------------------------ roofs
 ## A quad facing `want` (corners in order round it, either way): flips the order if need be.
 func _quad_toward(st: SurfaceTool, want: Vector3, c: Color, a: Vector3, b: Vector3, d: Vector3, e: Vector3) -> void:
 	var n := (b - a).cross(d - a)
@@ -469,7 +468,6 @@ func _spire(st: SurfaceTool, r: Array, y: float, h: float, col: Color) -> void:
 		_tri_toward(st, want, col.darkened(0.08 * i), a, b, tip)
 
 
-# ------------------------------------------------------------------ geometry
 func _tri(st: SurfaceTool, n: Vector3, c: Color, a: Vector3, b: Vector3, d: Vector3) -> void:
 	st.set_normal(n)
 	c.a = _role

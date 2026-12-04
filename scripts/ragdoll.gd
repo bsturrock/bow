@@ -22,9 +22,8 @@ var pooled := false
 var pins: Array = []            # { id, part, local, anchor, t, joint }
 var pin_ids := 0
 var on_pool: Callable           # func(x, z, r) when it settles: a blood pool under the torso
-## In the lake (user, 2026-12-03: "zombies that get shot and fall into the water bob and then float"): a part
-## over the water leaves the ground plane and the water holds it up, about FLOAT_DEPTH under its centre, a
-## plunge, a bob or two, then lolling on the swell, drifting, slowed by the water.
+## In the lake: a part over the water leaves the ground plane and the water holds it up, about FLOAT_DEPTH
+## under its centre, a plunge, a bob or two, then lolling on the swell, drifting, slowed by the water.
 const FLOAT_DEPTH := 0.05       # m: its centre this far under the surface at rest
 const BUOY := 2.2               # how hard the water pushes up per m under (in g)
 const WATER_DRAG := 2.5         # 1/s

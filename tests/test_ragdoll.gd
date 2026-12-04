@@ -227,8 +227,8 @@ func test_a_thrown_zombie_lands_and_gets_up() -> String:
 	return out
 
 
-## In the lake (2026-12-03): a body that falls on the water goes through where the ground would be, comes back
-## up and floats there, bobbing, under the surface but not sunk; one on land beside it lies on the ground.
+## In the lake: a body that falls on the water goes through where the ground would be, comes back up and
+## floats there, bobbing, under the surface but not sunk; one on land beside it lies on the ground.
 func test_floats_in_the_lake() -> String:
 	var keep := LakeGlow.water
 	LakeGlow.water = [[-5.0, -5.0, 5.0, 5.0]]

@@ -1,25 +1,21 @@
 class_name Odditron
 extends Node
-## The Odditron on the chapel's high altar (user, 2026-12-02): an alien machine the monks took in and dressed as
-## a relic. It takes the weapon in his hands (the bow only, for now: user) and gives it a power at random, a
-## bow perk it doesn't have yet (Bow.PERKS), for points, dearer each time.
+## The Odditron on the chapel's high altar: an alien machine the monks took in and dressed as a relic. It takes the weapon in his hands (the bow
+## only, for now) and gives it a power at random, a bow perk it doesn't have yet (Bow.PERKS), for points, dearer each time.
 ##
-## It's dead to begin with: E at it only gets a dry click. Its power is the organ beside it: the organ's crank
-## handle is gone: Father Aldric threw it in the floodgate pond (his journal: "in the water, where the wheel drinks"). Fitted back in its socket, the
-## crank is turned by holding E (HOLD: the organ's pipes fill with light; let go and it ebbs, slowly), and at
-## full charge the organ is ready to be played (the hymn, below), and played right the light runs along the
-## channel in the floor to the altar, and it wakes.
-## But the pipes only fill a third of the way till the Weir Mill's running and its power comes along the cable
-## to the organ (Mill; `powered`, which Game sets).
-## Awake, E with the bow in hand (Game takes the price): the bow leaves his hands and hangs over the altar, the
-## machine works on it while the perks cycle over it (he fights on with the machete), it lands on one, and E
-## takes the bow back with its new power.
+## It's dead to begin with: E at it only gets a dry click. Its power is the organ beside it: the organ's crank handle is gone: Father Aldric threw it
+## in the floodgate pond (his journal: "in the water, where the wheel drinks"). Fitted back in its socket, the crank is turned by holding E (HOLD:
+## the organ's pipes fill with light; let go and it ebbs, slowly), and at full charge the organ is ready to be played (the hymn, below), and played
+## right the light runs along the channel in the floor to the altar, and it wakes. But the pipes only fill a third of the way till the Weir Mill's
+## running and its power comes along the cable to the organ (Mill; `powered`, which Game sets). Awake, E with the bow in hand (Game takes the price):
+## the bow leaves his hands and hangs over the altar, the machine works on it while the perks cycle over it (he fights on with the machete), it lands
+## on one, and E takes the bow back with its new power.
 ##
-## Game asks near() what E does where he stands ({ prompt, use?, cost?, hold? }), calls crank() each frame with
-## whether E is held there, and reads `events` ({ kind }: "click", "handle", "fitted", "charged", "awake",
-## "take", "granted", "ready", "returned") each frame, then clears them. `look` (null in tests) shows it all.
+## Game asks near what E does where he stands ({ prompt, use?, cost?, hold? }), calls crank each frame with whether E is held there, and reads
+## `events` ({ kind }: "click", "handle", "fitted", "charged", "awake", "take", "granted", "ready", "returned") each frame, then clears them. `look`
+## (null in tests) shows it all.
 
-const REACH := 1.0              # m: right up to a thing (user: no hand-holding)
+const REACH := 1.0              # m: right up to a thing
 const CRANK_T := 7.0            # s of cranking from empty to full
 const EBB := 0.04               # of the charge a second, let go
 const FLOW_T := 2.4             # s: the light running from the organ to the altar
@@ -28,12 +24,12 @@ const WORK_T := 3.6             # s: the machine at work, the perks cycling over
 const RETURN_T := 0.45          # s: back to his hands
 const PRICE := 5000             # the first power; each after it dearer by STEP (user, 2026-12-03: "pack a punch
 const STEP := 3000              # cost needs to go up"; was 2500 + 1500): 5000, 8000, 11000
-const MAX_PERKS := 3            # powers a bow can hold (user)
-## Now and then it takes the bow's element and gives another in its place (user, 2026-12-02: "RIME -> ACID",
-## rare): a power still bought, the bow's count the same.
+const MAX_PERKS := 3            # powers a bow can hold
+## Now and then it takes the bow's element and gives another in its place: a power still bought, the bow's
+## count the same.
 const SWAP_CHANCE := 1.0 / 6.0
-## Without the mill's power (Mill: user, 2026-12-03, its next step) the crank fills the pipes this far and no
-## farther: they flicker, wheeze and won't hold more.
+## Without the mill's power (Mill: user, its next step) the crank fills the pipes this far and no farther:
+## they flicker, wheeze and won't hold more.
 const STARVED := 0.3
 const STARVE_EVERY := 2.5       # s between its wheezes, cranked against the limit
 
@@ -60,13 +56,13 @@ var _ratchet := 0.0             # s to the crank's next click
 var powered := true             # the mill's running (Game sets it from Mill; tests leave it on)
 var handle_reachable: Callable = func() -> bool: return true   # Game: the pond it's in has drained (Mill.drained)
 var _starve_t := 0.0
-## The hymn (user, 2026-12-03): cranked full, the organ's ready; its keyboard is played (E at it opens the
-## keys: Game, HUD), six keys on a pentatonic scale (NOTES), and the hymn is three of them in order, read from
-## the chapel's three windows door end to altar, each window's glass showing a rank of pipes long to short with
-## its note's pipe in gold (OdditronLook). `order`: random each game. The right three: the light runs and it
-## wakes. Three played and not the hymn: it sounds sour and the charge is gone (crank again). Judged after the
-## three, not note by note, so it can't be found a key at a time; no zombies for it (user, 2026-12-03: not "a
-## zombie farming strat"). Ready, the charge ebbs on its own (READY_T); cranking keeps it up.
+## The hymn: cranked full, the organ's ready; its keyboard is played (E at it opens the keys: Game, HUD), six
+## keys on a pentatonic scale (NOTES), and the hymn is three of them in order, read from the chapel's three
+## windows door end to altar, each window's glass showing a rank of pipes long to short with its note's pipe in
+## gold (OdditronLook). `order`: random each game. The right three: the light runs and it wakes. Three played
+## and not the hymn: it sounds sour and the charge is gone (crank again). Judged after the three, not note by
+## note, so it can't be found a key at a time; no zombies for it. Ready, the charge ebbs on its own (READY_T);
+## cranking keeps it up.
 const NOTES := [1.0, 9.0 / 8.0, 5.0 / 4.0, 3.0 / 2.0, 5.0 / 3.0, 2.0]   # C D E G A C': pitch against the take's
 const READY_T := 40.0           # s for a full, ready charge to run out uncranked
 var order: Array = []           # the windows' notes (indices into NOTES), door end to altar
@@ -168,7 +164,7 @@ static func open_perks(bow: Dictionary) -> Array:
 	return Bow.PERKS.keys().filter(func(id: String) -> bool: return not Bow.has_perk(bow, id) and Bow.conflict_with(bow, id) == "")
 
 
-## One of `open` for a roll r (0..1), by each perk's `weight` (1 unless set: RIFT is rare, user).
+## One of `open` for a roll r (0..1), by each perk's `weight` (1 unless set: RIFT is rare).
 static func pick(open: Array, r: float) -> String:
 	var total := 0.0
 	for id: String in open:
@@ -212,7 +208,7 @@ func near(pos: Vector3, weapon: String, bow: Dictionary) -> Dictionary:
 	if state != "awake":
 		return { "prompt": "TOUCH THE RELIC", "use": click }
 	if weapon != "bow":
-		return { "prompt": "IT WANTS THE BOW", "use": click }   # only the bow for now (user)
+		return { "prompt": "IT WANTS THE BOW", "use": click }   # only the bow for now
 	if open_perks(bow).is_empty():
 		return { "prompt": "IT HAS NOTHING MORE TO GIVE", "use": click }
 	return { "prompt": "OFFER THE BOW", "cost": price(bought), "use": begin.bind(bow) }

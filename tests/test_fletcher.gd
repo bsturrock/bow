@@ -1,6 +1,6 @@
 extends RefCounted
-## The fletcher's table at the camp (user: "a craft arrows option at camp that costs like 750"): it's built
-## by the camp, E there fills the quiver for its price, not with a full quiver or short of points.
+## The fletcher's table at the camp: it's built by the camp, E there fills the quiver for its price, not
+## with a full quiver or short of points.
 
 func test_the_camp_has_a_fletcher() -> String:
 	var b := MapBuilder.build(MapLayout.load_file("res://assets/maps/hallowmere.json"))

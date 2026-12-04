@@ -2,26 +2,25 @@ class_name Weather
 extends Node3D
 ## Rain, as ambience for now (no gameplay effects yet): clear, drizzle, rain or storm, a step at a time
 ## from wave to wave (Game, next_state) or set from the debug panel, easing in over EASE s. Streaks fall
-## round the view and stop at roofs; the scene dims and the fog thickens a little. Sound in layers (user:
-## "dynamically adding wind, syncing lightning with thunder gives more flexibility"): a rain bed (a
-## looping background layer) per state crossfading with the rain, a wind bed on its own level that gusts
-## (and slants the rain with it), and lightning as strikes, each a flash and its thunder: close is a
-## bright flash and a crack at once, near a lesser flash and a boom a moment after, distant a flicker and
-## a long roll later. All of it quieter and muffled indoors (the "Rain" bus). Any rain makes the paths
-## mud (Slice.raining).
+## round the view and stop at roofs; the scene dims and the fog thickens a little. Sound in layers: a
+## rain bed (a looping background layer) per state crossfading with the rain, a wind bed on its own level
+## that gusts (and slants the rain with it), and lightning as strikes, each a flash and its thunder:
+## close is a bright flash and a crack at once, near a lesser flash and a boom a moment after, distant a
+## flicker and a long roll later. All of it quieter and muffled indoors (the "Rain" bus). Any rain makes
+## the paths mud (Slice.raining).
 
 const STATES := {
 	"clear": { "rain": 0.0, "dim": 0.0, "fog": 1.0, "wind": 0.0 },
 	"drizzle": { "rain": 0.2, "dim": 0.2, "fog": 1.15, "wind": 0.0 },
 	"rain": { "rain": 0.6, "dim": 0.4, "fog": 1.35, "wind": 0.3 },
-	"storm": { "rain": 1.0, "dim": 0.58, "fog": 1.6, "wind": 1.0 },   # darker (user), so the flashes tell
+	"storm": { "rain": 1.0, "dim": 0.58, "fog": 1.6, "wind": 1.0 },   # darker, so the flashes tell
 }
 const ORDER := ["clear", "drizzle", "rain", "storm"]   # the weather only moves a step along this a wave
-## The user's rules (2026-12-02): the first wave is clear; each wave the weather most likely holds, but once it
-## has held SETTLED waves it more likely changes; and it never rains for good. HOLD is the chance it holds into
-## the next wave, [before SETTLED, after]: clear holds a little longer, so sunny spells aren't just a gap
-## between rainy ones. Over a long game: clear about 38% of waves, drizzle 41, rain 18, storm 4 (a storm
-## comes in about a quarter of 15-wave games).
+## The user's rules: the first wave is clear; each wave the weather most likely holds, but once it has held
+## SETTLED waves it more likely changes; and it never rains for good. HOLD is the chance it holds into the next
+## wave, [before SETTLED, after]: clear holds a little longer, so sunny spells aren't just a gap between rainy
+## ones. Over a long game: clear about 38% of waves, drizzle 41, rain 18, storm 4 (a storm comes in about a
+## quarter of 15-wave games).
 const HOLD := { "clear": [0.75, 0.4], "drizzle": [0.6, 0.3], "rain": [0.6, 0.3], "storm": [0.6, 0.3] }
 const SETTLED := 3
 ## A rainy spell builds, then clears: a change from drizzle or rain goes wetter WETTER[0] of the time for its
@@ -38,19 +37,18 @@ const SPAN := 20.0              # half the square the rain falls over, round the
 const TOP := 7.0                # m above the ground it starts: low enough to read as falling in the world, not
                                 # over it (the camera looks down at 30°, so a drop 10 m up shows 17 m off)
 const SPLASHES := 3             # specks thrown up where each drop lands (on the ground or a roof): big and
-                                # bright enough to read on grass and dirt, not only on dark ground (user)
+                                # bright enough to read on grass and dirt, not only on dark ground
 const DAY_SUN := 1.49           # Daylight's sun by day: the rain's full brightness
 const FLASH_GAIN := 5.0         # how bright the lightning lights the scene at its brightest
 const RAIN_LAYER := 1 << 19     # the rain's own render layer: the heightmap it lands on doesn't see it
 const SIM_FPS := 120            # the rain's steps a second: at the default 30 a drop moved 0.5 m a step and sank
                                 # under the ground before it splashed (its specks hidden under the ground;
-                                # only off the map's edge, with no ground drawn, did they show: user)
+                                # only off the map's edge, with no ground drawn, did they show)
 const HIT_ABOVE := 0.15         # a drop lands this far above what it meets, so its splash starts above it
 const HEIGHT_CELL := 2.0        # m: the heightmap the rain lands on moves (and redraws) in steps this big
-# splashes by what they land on (user: "reduce the splash a lot on grass and dirt", "no splashes indoors"):
-# a full splash on stone, boards and anything standing on the ground; on grass, dirt and mud a rare, small,
-# faint one; inside a building none, roof or floor; on water a ripple (user). The splash shader reads a map
-# of what's where (bake_splash_map).
+# splashes by what they land on: a full splash on stone, boards and anything standing on the ground; on
+# grass, dirt and mud a rare, small, faint one; inside a building none, roof or floor; on water a ripple.
+# The splash shader reads a map of what's where (bake_splash_map).
 const HARD_FLOORS := ["stone", "tile", "wood"]
 const SPLASH_CELL := 1.0        # m, the splash map's cells
 const SOFT_KEEP := 0.1          # the share of specks kept on soft ground
@@ -183,16 +181,14 @@ const INDOOR_RAIN := 0.2        # inside, the rain shown thins to this (the stre
                                 # outside it, between it and the camera)
 const DIR := "res://assets/audio/weather/"
 const BUS := "Rain"
-# the rain under each state, and its gain: the takes come in at -44 (the user's drizzle), -49.5 (steady
-# rain) and -25 (the user's heavy rain) dB RMS; these bring them to about -48, -42 and -36. 6 dB down
-# after a playtest: arrows into zombies were lost under the rain (user: "effect > ambiance", "just lower
-# the rain across the board"); the wind with it, the thunder as it was
+# the rain under each state, and its gain: the takes come in at -44, -49.5 (steady rain) and -25 dB RMS;
+# these bring them to about -48, -42 and -36. 6 dB down after a playtest: arrows into zombies were lost
+# under the rain; the wind with it, the thunder as it was
 const BEDS := { "drizzle": ["drizzle", -4.0], "rain": ["rain", 7.5], "storm": ["heavy_rain", -11.0] }
 const WIND := ["wind", -17.0]   # the user's wind (-21 dB RMS) at full gust: about -38
 const SLANT := 0.35             # how far a full gust slants the rain
 const GUSTS := Vector2(0.55, 1.0)         # the wind breathes between these, a new aim every 1.5-4 s
-# lightning: a strike is a flash and its thunder (the user's takes, four a kind, each at -26 dB RMS)
-# (user: thunder too quiet: up 6 dB; flashes bright by distance, the close ones flickering)
+# lightning: a strike is a flash and its thunder
 const STRIKES := {
 	"close": { "db": 10.0, "delay": [0.0, 0.15], "flash": 1.0, "flicker": true },
 	"near": { "db": 5.0, "delay": [0.4, 1.0], "flash": 0.6, "flicker": true },
@@ -227,7 +223,7 @@ var _rolls: Array = []          # thunder still to come: { t, strike }
 var _flickers: Array = []       # second pulses of a flash still to come: { t, flash }
 var ground: GPUParticlesCollisionBox3D   # under the rain, following the view: where drops land
 var heights: GPUParticlesCollisionHeightField3D   # what's under the rain, seen from above
-var splash_mat: ShaderMaterial  # the splashes' (SPLASH_SHADER), its map set in setup()
+var splash_mat: ShaderMaterial  # the splashes' (SPLASH_SHADER), its map set in setup
 var streak_mat: StandardMaterial3D   # the drops' (lit to the scene: _apply_light)
 var speck_mat: ShaderMaterial
 var ripple_mat: ShaderMaterial
@@ -238,8 +234,8 @@ var under := 0.0                # 0 above ground, 1 underground (Lift): no sky, 
 const UNDER_SKY := 0.025        # x the sky's and ground's fill underground: black past the torches (user: "the
                                 # area under the church should have less light sources, requiring the lantern...")
 var night_vision := 0.0         # Saint Lucy's Eyes (Buffs "lucy"), eased in: a cold fill that lifts the dark
-# added to the sky's and ground's fill at full dark, after the weather's dimming (user, 2026-12-03: "much
-# stronger - not that helpful currently in the basement"): about a grey dusk, a little green; the haze thinned too
+# added to the sky's and ground's fill at full dark, after the weather's dimming: about a grey dusk, a little
+# green; the haze thinned too
 const NV_FILL := Vector3(0.26, 0.36, 0.28)
 const NV_GROUND := Vector3(0.09, 0.12, 0.095)
 const NV_FOG := 0.3             # x the fog's density at full dark
@@ -440,7 +436,7 @@ func _build_drops() -> void:
 	heights.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_512
 	heights.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
 	# not follow_camera: the camera sits 52 m back from what it looks at, so that would map ground off screen;
-	# update() keeps it on the view, snapped so it only redraws when the view crosses a cell
+	# update keeps it on the view, snapped so it only redraws when the view crosses a cell
 	heights.heightfield_mask = 0xFFFFF & ~RAIN_LAYER   # what it sees: all but the rain (cull_mask is which
 	                                                    # particles it stops, and that must include the rain)
 	add_child(heights)

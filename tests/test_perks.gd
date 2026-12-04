@@ -156,7 +156,7 @@ func test_workbench_ranks_level_and_price() -> String:
 	return ""
 
 
-## A maxed bow kills a wave 3 zombie with one hit to the torso or a limb (user: it didn't, at 135).
+## A maxed bow kills a wave 3 zombie with one hit to the torso or a limb.
 func test_maxed_damage_one_shots_wave_3() -> String:
 	var b := Bow.create()
 	for i in Bow.MAX_RANK:
@@ -198,7 +198,7 @@ func test_perks_replace_their_element_and_drop_cleanly() -> String:
 	Bow.drop_perk(b, "splinter")
 	if int(b.shots) != 1 or Bow.has_perk(b, "splinter"):
 		return "splinter stayed (shots %d)" % int(b.shots)
-	# LIVEWIRE is an element too now (user): it took RIME's place
+	# LIVEWIRE is an element too now: it took RIME's place
 	if Bow.perk_colors(b) != [Bow.PERKS.livewire.color] or b.chill:
 		return "colours %s chill %s" % [Bow.perk_colors(b), b.chill]
 	if Bow.grant_perk(b, "acid") != "livewire" or b.shock or not b.acid:

@@ -17,7 +17,7 @@ const BENCH_ROW0 := 160.0       # its first stat row's text line, from the panel
 const CARD := Vector2(210, 270)  # the shrine's cards, px
 const CARD_GAP := 28.0
 const HOLY := Color("#6ae8ff")   # the shrine's light
-## a weapon's level as a colour (user): white at 1, green at 10, blue at 20, magenta at 30
+## a weapon's level as a colour: white at 1, green at 10, blue at 20, magenta at 30
 const LEVEL_COLORS := [[1, Color("#f1ead8")], [10, Color("#6fd36b")], [20, Color("#5aa8ff")], [30, Color("#e05ae0")]]
 const STARS := [Vector2(-0.62, -0.3), Vector2(-0.3, -0.72), Vector2(0.05, -0.42), Vector2(0.38, -0.78),
 	Vector2(0.66, -0.36), Vector2(-0.12, -0.16), Vector2(0.3, -0.14)]   # on the dome, x its radius
@@ -162,7 +162,7 @@ func popup(text: String, big := true, color := Color("#ff3b2a")) -> void:
 		pops.pop_front()
 
 
-## +N beside the points (web .ptpop).
+## +N beside the points (web.ptpop).
 func add_points(n: int) -> void:
 	pt_pops.append({ "n": n, "t": 0.0 })
 	while pt_pops.size() > 5:
@@ -205,7 +205,7 @@ func update(dt: float, player: Player, cam: Camera3D, aim_point: Vector3, mouse_
 	var d := maxf(2.5, Vector2(aim_point.x - pl.pos.x, aim_point.z - pl.pos.z).length())
 	var s0 := cam.unproject_position(aim_point)
 	var s1 := cam.unproject_position(aim_point + Vector3(d * tan(pl.spread), 0, 0))
-	var rt := minf(72.0, maxf(28.0, s0.distance_to(s1)))   # aiming no longer tightens it (user): the hip's
+	var rt := minf(72.0, maxf(28.0, s0.distance_to(s1)))   # aiming no longer tightens it: the hip's
 	cross_r = rt if cross_r < 0.0 else cross_r + (rt - cross_r) * 0.35
 	oor = pl.alive and d > pl.shot_range
 	vignette_mat.set_shader_parameter("amount", 0.0)
@@ -361,10 +361,10 @@ func _draw_hud() -> void:
 		_draw_cross()
 
 
-## web #dead overlay: dim the world, YOU DIED, the run's stats, how to go again.
-## The time of day, top right (user: "a rotating sun/moon"): a dome of sky over the horizon with the sun and
-## the moon on a wheel behind it that turns once a day and a night (Daylight.wheel: the sun crosses over
-## the day's waves, the moon over the night's), the sky's colour following the light, stars at night.
+## web #dead overlay: dim the world, YOU DIED, the run's stats, how to go again. The time of day, top right:
+## a dome of sky over the horizon with the sun and the moon on a wheel behind it that turns once a day and a
+## night (Daylight.wheel: the sun crosses over the day's waves, the moon over the night's), the sky's colour
+## following the light, stars at night.
 func _draw_dial(vs: Vector2) -> void:
 	var c := canvas
 	var o := Vector2(vs.x - 24.0 - DIAL_R, 16.0 + DIAL_R)   # the hub, on the horizon
@@ -531,8 +531,8 @@ func card_at(p: Vector2) -> int:
 	return -1
 
 
-## A weapon's level as a colour (user): white at level 1, green at 10, blue at 20, magenta at 30 (gold is
-## kept for the powers, later).
+## A weapon's level as a colour: white at level 1, green at 10, blue at 20, magenta at 30 (gold is kept
+## for the powers, later).
 static func level_color(lv: int) -> Color:
 	for i in range(LEVEL_COLORS.size() - 1):
 		var a: Array = LEVEL_COLORS[i]
@@ -542,10 +542,10 @@ static func level_color(lv: int) -> Color:
 	return LEVEL_COLORS.back()[1]
 
 
-## Where the workbench's panel sits: right of centre, its header and its rows.
-## The organ's keyboard, low in the middle (user, 2026-12-03): over each of its six keys the pipe it sounds,
-## long to short as in the windows' glass, so a window's gold pipe is a key; a key lights, and its pipe with
-## it, as it's played. 1-6 or a click plays; it shuts if he's hit or steps away (Game).
+## Where the workbench's panel sits: right of centre, its header and its rows. The organ's keyboard, low in
+## the middle: over each of its six keys the pipe it sounds, long to short as in the windows' glass, so a
+## window's gold pipe is a key; a key lights, and its pipe with it, as it's played. 1-6 or a click plays; it
+## shuts if he's hit or steps away (Game).
 const KEY_W := 46.0
 const KEY_H := 92.0
 
@@ -714,7 +714,7 @@ func _draw_cross() -> void:
 		c.draw_circle(mouse, 3.4, Color(0, 0, 0, 0.4))
 		c.draw_circle(mouse, 2.6, Color("#ff3b2a") if melee_hot else Color.WHITE)
 		return
-	var e := 0.0   # the hip brackets always: aiming no longer settles the shot (user)
+	var e := 0.0   # the hip brackets always: aiming no longer settles the shot
 	var locked := false
 	var reloading := pl.cool > 0.0
 	var alpha := 0.7 if reloading else 1.0

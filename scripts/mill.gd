@@ -1,8 +1,6 @@
 class_name Mill
 extends Node3D
-## The Weir Mill's wheel, and the power it makes (user, 2026-12-03: the Odditron's next step is the mill
-## running: "the sluice but also the wheel is jammed, we have to remove a stone or something blocking the wheel
-## inside, and then there is one outside that has to be shot with the bow").
+## The Weir Mill's wheel, and the power it makes.
 ##
 ## Four things stand between the race and the cable:
 ##  - the SLUICE, shut and chained: its handwheel is on the sluice walk at the race's upstream end, a chain and a
@@ -19,10 +17,9 @@ extends Node3D
 ##    The floodgate only fills the race (it spills past the wheel); the lever turns it onto the wheel, and does
 ##    nothing while the race is dry, so the power always comes on here or later, never from the floodgate.
 ## Any order (the hatch after the floodgate). With the race running and nothing in its way the wheel turns (jammed, it strains and rocks, and
-## groans); with the belt on too the engine runs, its dial swings up, and the power runs along the cable: to
-## the organ in the chapel (Odditron.powered: without it the organ's pipes won't fill past a third) and down to
-## the Undercroft's sealed door (Lift.powered: it gets power, but something bars it from within: user, it's
-## the insane brother's, for later).
+## groans); with the belt on too the engine runs, its dial swings up, and the power runs along the cable: to the organ in the chapel
+## (Odditron.powered: without it the organ's pipes won't fill past a third) and down to the Undercroft's sealed door (Lift.powered: it gets
+## power, but something bars it from within: user, it's the insane brother's, for later).
 ##
 ## `near` gives the prompt here ({ prompt, use, ok }); `shot(p0, p1)` is an arrow's step through the air (Game);
 ## `events` ({ kind }): "key", "chained", "sluice", "strain", "wedged", "stone", "log", "belt", "turning", "powered".
@@ -43,9 +40,9 @@ const WOOD_LIT := "#6a5236"
 const IRON := "#2b2a28"
 const STONE := "#77736a"
 const LEATHER := "#3a2418"
-## The race running (user, 2026-12-03: "the water in general should look like it's flowing once it's open"):
-## a sheet over the race's still water, under the decks, its streaks and glints running downstream (-x) to the
-## wheel, `flow` 0 (shut: nothing) to 1. World x/z drive it, so it lines up whatever size the sheet is.
+## The race running: a sheet over the race's still water, under the decks, its streaks and glints running
+## downstream (-x) to the wheel, `flow` 0 (shut: nothing) to 1. World x/z drive it, so it lines up whatever
+## size the sheet is.
 const FLOW_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
@@ -87,7 +84,7 @@ var hunter := Vector3.ZERO      # where he is (sounds near him only)
 
 var angle := 0.0                # the wheel's
 var spin := 0.0                 # rad/s
-var _gate := 0.0                # 0 shut .. 1 up
+var _gate := 0.0                # 0 shut.. 1 up
 var _strain_t := 0.0
 var _rock_t := -1.0             # s into a strain's rocking (-1: still)
 var _was_turning := false
@@ -107,7 +104,7 @@ var engine_pulley_n: Node3D
 var gate_n: Node3D
 var hatch_n: Node3D             # the board across the race
 var lever_n: Node3D             # its lever (pivot at the foot)
-var _hatch := 0.0               # 0 shut .. 1 up
+var _hatch := 0.0               # 0 shut.. 1 up
 var pipe_glow: Array = []       # [mat, m along the line from the engine, weight]: the pipes' glass slots
 var _flow_d := -1.0             # m out from the engine the light's reached (-1: dark)
 var handwheel_n: Node3D
@@ -124,7 +121,7 @@ var flow_mat: ShaderMaterial
 var pond_n: MeshInstance3D      # the pond's water (the floodgate house's; drains)
 var dry_mat: StandardMaterial3D # the race's bed, near dry while the floodgate's shut (the water filling it once it opens)
 var pond_mat: StandardMaterial3D
-var _drain := 0.0               # 0 full .. 1 drained
+var _drain := 0.0               # 0 full.. 1 drained
 
 
 func setup(quest: Dictionary, sfx_: Sfx, fx_: Fx = null, look := true) -> Mill:
@@ -153,7 +150,6 @@ func drained() -> bool:
 	return _drain >= 1.0
 
 
-# ------------------------------------------------------------------ what's here
 func near(pos: Vector3) -> Dictionary:
 	if data.is_empty():
 		return {}
@@ -163,7 +159,7 @@ func near(pos: Vector3) -> Dictionary:
 	if not sluice_open and Quests._to_rect(data.sluice.rect, pos) < REACH:
 		if has_key or k.is_empty():
 			return { "prompt": "UNLOCK THE FLOODGATE", "use": open_sluice, "ok": true }
-		# whose lock it is (user, 2026-12-03: the one hint, and no more: a crane, for Walter Crane in the register)
+		# whose lock it is
 		return { "prompt": "CHAINED SHUT  ·  A CRANE IS STAMPED ON THE LOCK", "use": chained, "ok": false }
 	if not stone_out and Quests._to_rect(data.stone.rect, pos) < REACH:
 		if has_shovel.call():
@@ -330,7 +326,6 @@ func _check() -> void:
 		events.append({ "kind": "powered" })
 
 
-# ------------------------------------------------------------------ each frame
 func update(dt: float) -> void:
 	if data.is_empty():
 		return
@@ -523,7 +518,6 @@ static func _seg_seg(p1: Vector3, q1: Vector3, p2: Vector3, q2: Vector3) -> floa
 	return (c[0] as Vector3).distance_to(c[1])
 
 
-# ------------------------------------------------------------------ its looks
 func _vc() -> ShaderMaterial:
 	return Grey.mat("#ffffff", "", true)
 
@@ -575,7 +569,7 @@ func _build() -> void:
 	shapes.ob(st, Vector3(0.12, 0.12, 0.08), Vector3(0.3, 0.3, 0.3), Vector3(0.1, 1.1, 0.5), "#8a867c")
 	shapes.mesh(st, _vc(), stone_n)
 	# the log jammed across the paddles outside: a pale, weathered trunk (not the wheel's brown: it has to read
-	# against it, user: "idk if I can see the log on the wheel"), stubs of branches with leaves still on them
+	# against it), stubs of branches with leaves still on them
 	var la: Vector3 = data.log.a
 	var lb: Vector3 = data.log.b
 	log_n = _node((la + lb) / 2.0 + Vector3(0, 0.12, 0))
@@ -679,7 +673,7 @@ func _build() -> void:
 	var mb := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	# (from the floodgate all the way down to the wheel: the water's run through the house and the channel
-	# outside reads as one, user: "make sure the gatehouse has water through it correctly")
+	# outside reads as one)
 	var rx: Array = [float(data.race_x[0]), maxf(float(data.race_x[1]), gx)]
 	pm.size = Vector2(float(rx[1]) - float(rx[0]), float(race[1]) - float(race[0]))
 	mb.mesh = pm
@@ -690,8 +684,8 @@ func _build() -> void:
 	mb.material_override = flow_mat
 	mb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mb)
-	# the race starved (user, 2026-12-03: "how does the floodgate stop the waterwheel"): with the gate shut
-	# nothing comes down it, so it's a muddy bed with a puddle or two, not water; it fills as the gate opens
+	# the race starved: with the gate shut nothing comes down it, so it's a muddy bed with a puddle or two,
+	# not water; it fills as the gate opens
 	var dry := MeshInstance3D.new()
 	var dm := PlaneMesh.new()
 	dm.size = pm.size
@@ -780,8 +774,7 @@ func _build_pipes() -> void:
 			pipe_glow.append([m, d_start, w])
 
 
-## Powered (user, 2026-12-04: "so we can see the blue stuff going through the pipes once the water wheel starts
-## working"): the light runs out from the engine along every pipe, then pulses keep running down them.
+## Powered: the light runs out from the engine along every pipe, then pulses keep running down them.
 func _pipes(dt: float) -> void:
 	if pipe_glow.is_empty():
 		return

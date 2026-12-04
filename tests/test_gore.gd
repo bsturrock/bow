@@ -159,8 +159,8 @@ func test_wound_sticks_to_the_part() -> String:
 	return out
 
 
-## Walls stop it (user, 2026-12-02: "gore goes through walls at times"): a burst against a wall 1.5 m
-## off leaves no droplet, gib or stain beyond it, and a pool by the wall is cut short of it.
+## Walls stop it: a burst against a wall 1.5 m off leaves no droplet, gib or stain beyond it, and a
+## pool by the wall is cut short of it.
 func test_walls_stop_droplets_gibs_and_stains() -> String:
 	var g := _gore()
 	g.grid = WorldGrid.new([{ "type": "box", "min": [-12.0, 1.5], "max": [12.0, 1.8], "h": 3.0, "kind": "building" }])
@@ -197,7 +197,7 @@ func test_walls_stop_droplets_gibs_and_stains() -> String:
 
 
 ## On the water no stain lands: a cloud spreads in it and thins away; on the boards over it, a stain as on the
-## ground (user, 2026-12-03: "gore lands on the water which shouldn't happen... should maybe stain the water").
+## ground.
 func test_blood_on_water_clouds() -> String:
 	var keep_w := LakeGlow.water
 	var keep_d := LakeGlow.dry

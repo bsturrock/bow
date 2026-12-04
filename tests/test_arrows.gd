@@ -163,7 +163,7 @@ func test_no_pickup_high_up() -> String:
 	return "" if n == 1 and got == 0 else "stuck %d got %d" % [n, got]
 
 
-## Into the lake (2026-12-03): an arrow coming down on the water doesn't stick; it sinks out of sight and is gone.
+## Into the lake: an arrow coming down on the water doesn't stick; it sinks out of sight and is gone.
 func test_sinks_in_the_lake() -> String:
 	var keep := LakeGlow.water
 	LakeGlow.water = [[-50.0, 2.0, 50.0, 60.0]]

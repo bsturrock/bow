@@ -9,8 +9,7 @@ const WALK := 3.2               # was 2.5 (web); the user found it plodding. The
 const SPRINT := 5.6
 const FACE_SHOT := 1.2          # s after a shot he keeps facing where he shot, bow up
 ## The spread, x the bow's hipSpread: from the hip, and settled into an aim (over aimTime). Aiming tightens it
-## a little, not the 5x it once did (user, 2026-12-02: "reintroduce some more spread when hipfiring ...
-## aiming does reduce spread a bit but not nearly as much before")
+## a little, not the 5x it once did
 const HIP_SPREAD := 1.5
 const AIM_SPREAD := 0.85
 const RADIUS := 0.4
@@ -58,7 +57,7 @@ var god := false                # debug: blows don't land
 var aim_point := Vector3.ZERO
 var events: Array = []             # this frame: "creak", "pant", "nock", "twang", "dryfire", "swing"
 var deliberate := false            # facing the mouse: aiming, shooting or just shot (or the blade out); else
-                                   # he faces the way he walks (user: "rely on wasd for general movement")
+                                   # he faces the way he walks
 # weapons: slot 1 the bow, slot 2 the machete (in hand from the start until pickups exist)
 var slots := ["bow", "machete"]
 var slot := 0
@@ -257,7 +256,7 @@ func _fire() -> Dictionary:
 		"range": shot_range,
 		"pierce": int(bow.pierce),
 		"shots": int(bow.get("shots", 1)),   # a fan of them (SPLINTERSHOT), for one arrow
-		# POWDER KEG goes off on a roll, not every arrow (user: "too strong"); the rest fly as ordinary arrows
+		# POWDER KEG goes off on a roll, not every arrow; the rest fly as ordinary arrows
 		"explosive": bool(bow.get("explosive", false)) and randf() < Effects.EXPLODE_CHANCE,
 		"burn": bool(bow.get("burn", false)),
 		"chill": bool(bow.get("chill", false)),
@@ -321,7 +320,7 @@ static func lead(origin: Vector3, target: Vector3, facing_: float, speed: float,
 	var dir: Vector3
 	if flat < 2.5:
 		# close: his facing, but tipped down (or up) to what he's aiming at, so a low thing at his feet (a lake
-		# alien) is shot at, not over (user, 2026-12-03: "I can't really target the aliens up close")
+		# alien) is shot at, not over
 		var pitch := clampf(atan2(to.y, maxf(flat, 0.6)), -1.1, 1.0)   # (up to the log on the mill wheel, close under it)
 		dir = Vector3(sin(facing_) * cos(pitch), sin(pitch) - 0.02, cos(facing_) * cos(pitch))
 	else:

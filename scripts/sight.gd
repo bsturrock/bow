@@ -8,16 +8,16 @@ extends RefCounted
 ## shadow); it still groans. The dead are always drawn. `fade` dissolves them in and out over FADE_T,
 ## else they pop. Game also hands the cone to Occlusion (rooms) and the shaders (the dim outside it).
 
-const CONE := 120.0             # degrees, centred where he faces (user)
-const NEAR := 2.0               # m: this close he senses one, cone or not (user)
+const CONE := 120.0             # degrees, centred where he faces
+const NEAR := 2.0               # m: this close he senses one, cone or not
 const MARGIN := 6.0             # degrees past the cone's edge one already seen stays seen (no flicker)
-const DIM := 0.6                # outside the cone, everything is drawn this bright (user: "a little"; 0.7 hardly read)
+const DIM := 0.6                # outside the cone, everything is drawn this bright
 const FADE_T := 0.25            # s to dissolve in or out
 const LOOK_EVERY := 0.1         # s between one zombie's sight lines (they're the cost)
 
 var occlusion: Occlusion        # what stops the eye (null: nothing does)
 var on := true                  # off: every zombie drawn, no cone (debug)
-var fade := true                # dissolve in and out; false: pop (the user wants to try both)
+var fade := true                # dissolve in and out; false: pop
 var near := NEAR                # m: the sense ring for zombies (The Vigil widens it; the shaders' stays NEAR)
 
 

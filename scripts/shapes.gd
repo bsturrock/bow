@@ -63,7 +63,7 @@ func ring(st: SurfaceTool, c: Vector3, ax: Vector3, r0: float, r1: float, thick:
 			mm._quad_toward(st, -(d0 + d1), col.darkened(0.35), f + d0 * r0, b + d0 * r0, b + d1 * r0, f + d1 * r0)
 
 
-## A surface turned about the vertical through `base` from a profile [[r, y], ...], each step's outside
+## A surface turned about the vertical through `base` from a profile [[r, y],...], each step's outside
 ## facing away from the axis (or down, inside a bell).
 func lathe(st: SurfaceTool, base: Vector3, prof: Array, col: Color, n := 14) -> void:
 	for k in prof.size() - 1:

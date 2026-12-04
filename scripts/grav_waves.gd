@@ -1,10 +1,9 @@
 class_name GravWaves
 extends Node3D
-## GRAVITON's waves (user, 2026-12-03: "shoots gravity waves that go through all enemies... no arrow, but does
-## damage to all zombies it hits"). A wave leaves the bow along the ground, a bowed band of warped light
-## widening as it goes (W0 to W1 across RANGE), and hits every living zombie it sweeps over once (Combat.wave_hit:
-## the bow's damage, the bow's element, a hard shove), and flings the bodies on the ground. It passes through
-## them all; a wall between the bow and one keeps that one out of it.
+## GRAVITON's waves. A wave leaves the bow along the ground, a bowed band of warped light widening as it goes (W0
+## to W1 across RANGE), and hits every living zombie it sweeps over once (Combat.wave_hit: the bow's damage, the
+## bow's element, a hard shove), and flings the bodies on the ground. It passes through them all; a wall between
+## the bow and one keeps that one out of it.
 
 const SPEED := 24.0             # m/s
 const RANGE := 15.0             # m
@@ -33,7 +32,7 @@ void fragment() {
 
 var flying: Array = []          # { nodes: [MeshInstance3D], origin, dir (flat), d, hit: [], shot }
 var zombies: Array = []         # Horde's
-var corpses: Callable           # func() -> Array of Ragdoll (null: none)
+var corpses: Callable           # func -> Array of Ragdoll (null: none)
 var grid: WorldGrid
 var combat: Combat
 var fx: Fx
@@ -109,7 +108,7 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary) -> Dictionary:
 	flat = flat.normalized() if flat.length() > 1e-4 else Vector3.FORWARD
 	var c := Color(String(shot.get("color", "#8f7dff")))
 	var nodes: Array = []
-	# one band (user, 2026-12-03: "maybe just one wave"; it had two fainter echoes behind it)
+	# one band
 	for layer: Array in [[0.0, 1.0]]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = _mesh

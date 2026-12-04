@@ -1,17 +1,16 @@
 class_name Dialogue
 extends Node
-## Spoken lines (the user's, in the Ranger's voice) and their subtitles: one at a time, not positional, on
-## a "Voice" bus of their own; the HUD shows `sub` under `who`. LINES: id -> the take, who says it, and its
-## subtitles, each from the moment it's said (s into the take: its transcript's word times, less the
-## lead-in tidy_takes trimmed) until the next is, the last until END_HOLD after the line's `end`. Game
-## calls update() each frame.
+## Spoken lines and their subtitles: one at a time, not positional, on a "Voice" bus of their own; the HUD
+## shows `sub` under `who`. LINES: id -> the take, who says it, and its subtitles, each from the moment
+## it's said (s into the take: its transcript's word times, less the lead-in tidy_takes trimmed) until the
+## next is, the last until END_HOLD after the line's `end`. Game calls update each frame.
 
 const DIR := "res://assets/audio/voice/"
 const BUS := "Voice"
 const DB := 0.0
 const END_HOLD := 1.2
 const LINES := {
-	# Hallowmere, as the hunter arrives (Game._intro; user: "what could play on the start of this map")
+	# Hallowmere, as the hunter arrives (Game._intro)
 	"hallowmere_intro": { "file": "ranger/hallowmere_intro", "who": "Ranger", "end": 11.6, "subs": [
 		[2.04, "Not a soul on the road."],
 		[4.34, "No smoke from the chimneys."],
@@ -33,8 +32,8 @@ const LINES := {
 		[1.06, "There we are."],
 		[4.02, "Let's see what the old smith left behind."],
 	] },
-	# the Ranger, more of him (the user's takes, 2026-12-04; Barks says them)
-	# his hand bell rung and, a beat after, his keys answer far off (Game)
+	# the Ranger, more of him his hand bell rung and, a beat after, his keys
+	# answer far off (Game)
 	"gaoler_bell": { "file": "ranger/gaoler_bell", "who": "Ranger", "end": 4.19, "subs": [
 		[0.02, "Keys?"],
 		[1.1, "Oh, bloody hell, someone's still on duty."],
@@ -115,8 +114,8 @@ const LINES := {
 	"combat_q6": { "file": "ranger/combat_q6", "who": "Ranger", "end": 3.2, "subs": [
 		[0.07, "There better be a bloody good ale waiting for me in heaven."],
 	] },
-	# the monks' journals (the user's lines, 2026-12-02): the one by the shrine (its three steps), and the one
-	# in the chapel's vestry (why the heart was taken out)
+	# the monks' journals: the one by the shrine (its three steps), and the one in the chapel's vestry (why
+	# the heart was taken out)
 	"journal_shrine": { "file": "monk/journal_1", "who": "Monk's journal", "end": 17.64, "subs": [
 		[0.04, "The Lord will not bestow His gifts upon those who merely ask."],
 		[6.62, "First, His heart must be returned,"],
@@ -131,11 +130,9 @@ const LINES := {
 		[15.74, "I've had the groundskeeper remove the heart."],
 		[19.3, "I don't know what to do."],
 	] },
-	# the organ and the priest (the user's takes, 2026-12-03).
-	# The organist's notebook on the organ's keydesk: the organ wakes the thing on the altar, by a crank. And
-	# Father Aldric's, by him in his cell under the church: why he's there, and why he has the crank.
-	# (2026-12-03: the hymn's line added, "when the hymn is sung as the windows tell it": its timing is a guess
-	# past the old take's end, till the line's recorded)
+	# the organ and the priest. The organist's notebook on the organ's keydesk: the organ wakes the thing on
+	# the altar, by a crank. And Father Aldric's, by him in his cell under the church: why he's there, and why
+	# he has the crank.
 	"journal_organ": { "file": "monk/journal_3", "who": "Organist's notebook", "end": 16.4, "retake": true, "subs": [
 		[0.08, "Brother Anselm says the Lord stirs only when the organ sings."],
 		[5.0, "Forty turns of the crank before matins,"],
@@ -147,18 +144,16 @@ const LINES := {
 		[0.0, "They have locked me below with the bones."],
 		[3.14, "I took the handle from the organ before vespers,"],
 		[6.2, "and the thing upon the altar sleeps."],
-		[9.12, "I threw it in the water, where the wheel drinks, when they came to grab me."],   # (2026-12-03; to be re-recorded)
+		[9.12, "I threw it in the water, where the wheel drinks, when they came to grab me."],
 		[12.56, "Let them tear the church apart looking."],
 		[15.72, "Brother Anselm screams at the bars for it."],
 		[19.22, "Let him scream."],
 		[21.06, "God forgive me."],
 		[22.78, "I helped them carry it up from the lake."],
 	] },
-	# the gaoler's register on the desk in the lift house (user, 2026-12-03: "a list of prisoners and reasons for
-	# imprisonment... somewhere in the church"): who's in which cell below, and why. Father Aldric's entry is
-	# what sends him down for the crank.
-	# the deed on Walter Crane's desk in the floodgate house (user, 2026-12-04: "a desk should have some
-	# documentation that says the building is owned by" him): read, not spoken
+	# the gaoler's register on the desk in the lift house: who's in which cell below, and why. Father Aldric's
+	# entry is what sends him down for the crank. the deed on Walter Crane's desk in the floodgate house: read,
+	# not spoken
 	"deed_floodgate": { "file": "text/deed_floodgate", "who": "A deed, on Walter Crane's desk", "end": 14.0, "text_only": true, "subs": [
 		[0.0, "Be it known that the weir house and floodgate at Hallowmere"],
 		[3.6, "are held of the parish by Walter Crane, ferryman,"],
@@ -166,9 +161,8 @@ const LINES := {
 		[9.6, "and to render one penny at Michaelmas."],
 		[12.0, "Witness: Aldric, priest."],
 	] },
-	# Walter Crane's note, hidden under the straw of his pallet in the floodgate house (user, 2026-12-04: "Ansem
-	# ... is forcing him to keep the floodgate open, skepticism about the artifact (religious angle, demonic)"):
-	# why he chained his own gate shut, and so why he's in the first cell with its key. Read, not spoken.
+	# Walter Crane's note, hidden under the straw of his pallet in the floodgate house: why he chained his own
+	# gate shut, and so why he's in the first cell with its key. Read, not spoken.
 	"note_ferryman": { "file": "text/note_ferryman", "who": "A note, hidden in the straw", "end": 42.3, "text_only": true, "subs": [
 		[0.0, "Brother Anselm came again tonight. The gate is to stand open,"],
 		[4.4, "day and night, so the wheel turns for his Lord."],
@@ -188,8 +182,8 @@ const LINES := {
 		[16.18, "Bread and water at prime."],
 		[18.5, "Do not open the cells after dark."],
 	] },
-	# the shrine's quest (Shrine.LINES; the user's, 2026-12-02): the heart back in, the bells' energy come, up
-	# to it awake for the first time, the first gift
+	# the shrine's quest (Shrine.LINES; the user's): the heart back in, the bells' energy come, up to it awake
+	# for the first time, the first gift
 	"shrine_heart": { "file": "ranger/shrine_heart", "who": "Ranger", "end": 7.76, "subs": [
 		[0.26, "Stone and metal should not move of their own accord."],
 		[4.64, "I fear the brothers mistook something else for God."],

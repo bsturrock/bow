@@ -175,7 +175,7 @@ func _build_map() -> void:
 		r.mats.append(rn.mat)
 	if map_meshes.lake_mat:
 		anim_mats.append([map_meshes.lake_mat, "lake"])
-	LakeGlow.water = map_meshes.water_rects   # (user, 2026-12-03: the bog and the river count as water too)
+	LakeGlow.water = map_meshes.water_rects
 	LakeGlow.dry = map_meshes.deck_rects      # but not the boards over it
 	if map_meshes.lake_mat and map_meshes.crash != Vector3.INF:
 		map_meshes.lake_mat.set_shader_parameter("glow_at", map_meshes.crash)
@@ -278,7 +278,6 @@ func space_at(p: Vector3) -> String:
 	return "hall" if floor_surface(p) == "stone" else ""
 
 
-# ------------------------------------------------------------------ per frame
 func update(dt: float, hunter_pos: Vector3) -> void:
 	t += dt
 	occlusion.update(dt, hunter_pos, to_cam)
@@ -308,7 +307,7 @@ func _update_roofs(dt: float, hp: Vector3) -> void:
 		var r: Dictionary = roofs[id]
 		var inside := occlusion.roof_off(id)
 		for rc in ([] if occlusion.occ.has(id) else r.rects):
-			# zones are grid cells (lower edge included, like the web's floor()); building rooms are open rects
+			# zones are grid cells (lower edge included, like the web's floor); building rooms are open rects
 			var lo: bool = r.kind == "zone"
 			if (hp.x >= rc[0] if lo else hp.x > rc[0]) and hp.x < rc[1] and (hp.z >= rc[2] if lo else hp.z > rc[2]) and hp.z < rc[3]:
 				inside = true

@@ -12,7 +12,6 @@ func _qnear(a: Quaternion, b: Quaternion) -> bool:
 	return absf(a.dot(b)) > 1.0 - 1e-5
 
 
-# ------------------------------------------------------------------ Retarget
 func test_rest_pose_gives_fix() -> String:
 	var rest := Basis(Vector3(0.3, 1, 0.2).normalized(), 0.9)  # Mixamo bone axes are arbitrary
 	var fx := Retarget.fix(Vector3.DOWN, Vector3.RIGHT)
@@ -72,7 +71,6 @@ func test_hip_height_drops_with_bent_knees() -> String:
 	return "" if absf(h - want) < EPS else "got %f want %f" % [h, want]
 
 
-# ------------------------------------------------------------------ ZombieClips
 ## Two parts (torso, legUL), 4 frames: legUL swings ±0.2 rad about X, torso still, hip y bobs.
 func _clips(loop: bool) -> ZombieClips:
 	var frames: Array = []

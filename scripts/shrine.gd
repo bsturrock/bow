@@ -1,20 +1,17 @@
 class_name Shrine
 extends Node
-## The shrine in the orchard and its quest (user, 2026-12-02; spec 2026-12-02-shrine-buffs-design). Dormant,
-## E at it only clicks. Its heart, the power cell, is in the groundskeeper's shed in the graveyard, its door
-## choked with vines the machete cuts away (`strike`); then E opens the door (user: it drops like the others). Put back, the candles light, the wheel turns and three symbols light in
-## a random order: the bells' (the sun the church's, the water the lake's, the earth the graveyard's). Rung
-## in that order, each answers from the shrine; a wrong one answers discordant and starts it over. The third
-## sends its energy arcing to the shrine, which wakes. Then E there, for points (each gift dearer: Buffs.price):
-## he's held, two cards cycle and settle on two buffs he doesn't hold; he picks one, and the light takes him.
-## The two monks' journals (by the shrine, in the vestry) play their lines; the Ranger has his say (LINES) as
-## the heart goes in, when the bells' energy wakes it, coming up to it awake, and after the first gift.
+## The shrine in the orchard and its quest. Dormant, E at it only clicks. Its heart, the power cell, is in the groundskeeper's shed in the graveyard, its door choked with vines the
+## machete cuts away (`strike`); then E opens the door. Put back, the candles light, the wheel turns and three symbols light in a random order: the bells' (the sun the church's, the
+## water the lake's, the earth the graveyard's). Rung in that order, each answers from the shrine; a wrong one answers discordant and starts it over. The third sends its energy
+## arcing to the shrine, which wakes. Then E there, for points (each gift dearer: Buffs.price): he's held, two cards cycle and settle on two buffs he doesn't hold; he picks one, and
+## the light takes him. The two monks' journals (by the shrine, in the vestry) play their lines; the Ranger has his say (LINES) as the heart goes in, when the bells' energy wakes it,
+## coming up to it awake, and after the first gift.
 ##
-## Game asks near() what E does where he stands ({ prompt, use, cost? }), calls strike() on machete blows,
-## calls notice() each frame with where he is, and reads `events` ({ kind }: "click", "cell", "powered", "answer", "wrong", "arc", "awake", "use", "chosen",
-## "done", "vines_cut", "vines") each frame, then clears them. `look` (null in tests) does the showing.
+## Game asks near what E does where he stands ({ prompt, use, cost? }), calls strike on machete blows, calls notice each frame with where he is, and reads `events` ({ kind }:
+## "click", "cell", "powered", "answer", "wrong", "arc", "awake", "use", "chosen", "done", "vines_cut", "vines") each frame, then clears them. `look` (null in tests) does the
+## showing.
 
-const REACH := 1.0              # m: right up to a thing (user: no hand-holding)
+const REACH := 1.0              # m: right up to a thing
 const CUT_REACH := 1.8          # m from the vines a machete blow lands
 const CUTS := 3                 # blows through the vines
 const RING_EVERY := 1.6         # s: a bell can't be rung faster than this
@@ -25,7 +22,7 @@ const ENGULF_T := 1.2           # s of light round him once he's chosen
 const BELL_CUES := { "sun": "bell_sun", "water": "bell_water", "earth": "bell_earth" }
 const SAY_GAP := 1.0            # s: the least a line waits after the sound it follows starts (as Quests)
 const SAY_MAX := 2.0            # s: and the most (its long sounds, the power and the waking, 6 and 8 s, held
-                                # the lines back too long: user)
+                                # the lines back too long)
 const NOTICE := 4.0             # m from the awake shrine he has his say about it, the first time
 const LINES := { "powered": "shrine_heart", "awake": "shrine_bells", "near": "shrine_awake", "gift": "shrine_first_buff" }
 

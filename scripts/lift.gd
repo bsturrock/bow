@@ -1,30 +1,26 @@
 class_name Lift
 extends Node
-## The lift from the chapel down to the Undercroft (user, 2026-12-03: "a crank elevator (think dark souls)
-## that goes to the dungeon. Its going to be broken so we need to find some parts to fix it. when its fixed,
-## stand on it, e to lever and it goes down... would love it to legit just be another level underneath that
-## doesn't require a loading screen").
+## The lift from the chapel down to the Undercroft.
 ##
-## Broken: the winch's cog and its chain are gone. The cog lies on the mill's grinding floor, the chain in the
-## inn's kitchen (MapBuilder._lift, the map's `lift.parts`). E takes one; E at the winch fits what he carries.
-## Mended, E on the platform rides it: down from the lift house into its shaft, the world above sliced away
-## over his head (BhMat `bh_cut_y`) and the light going to the dark below; half way down, out of sight in the
-## shaft, the platform and he cross into the Undercroft (built off to the south of the map, `under` metres
-## from the shaft, so nothing above ground ever needs moving), where the shaft comes down through the ceiling
-## and the room below is shown from its ceiling down as he sinks into it (`bh_floor_y`). E on it below rides
-## it back up the same way. No load, no fade: one shaft, two ends.
+## Broken: the winch's cog and its chain are gone. The cog lies on the mill's grinding floor, the chain in the inn's
+## kitchen (MapBuilder._lift, the map's `lift.parts`). E takes one; E at the winch fits what he carries. Mended, E on
+## the platform rides it: down from the lift house into its shaft, the world above sliced away over his head (BhMat
+## `bh_cut_y`) and the light going to the dark below; half way down, out of sight in the shaft, the platform and he
+## cross into the Undercroft (built off to the south of the map, `under` metres from the shaft, so nothing above ground
+## ever needs moving), where the shaft comes down through the ceiling and the room below is shown from its ceiling down
+## as he sinks into it (`bh_floor_y`). E on it below rides it back up the same way. No load, no fade: one shaft, two
+## ends.
 ##
-## Down there, the sealed door: E gets nothing but a dead clunk till it has power (the mill: Mill, `powered`);
-## powered, its motor strains against something barring it from within, and something shifts behind it (user,
-## 2026-12-03: it's where the insane brother is, for later).
+## Down there, the sealed door: E gets nothing but a dead clunk till it has power (the mill: Mill, `powered`); powered,
+## its motor strains against something barring it from within, and something shifts behind it.
 ##
-## `near` gives the prompt here ({ prompt, use?, ok }); `events` ({ kind, ... }) tell Game what happened:
+## `near` gives the prompt here ({ prompt, use?, ok }); `events` ({ kind,... }) tell Game what happened:
 ## "took" { id, name }, "fitted" { names }, "fixed", "broken" { missing }, "start", "swap", "landed", "door", "barred".
 
 const REACH := 1.2
 const RIDE_T := 7.0             # s from rest to rest
 const CUT_HEAD := 2.4           # m over the platform the world is cut away while riding
-const SWEEP := 3.0              # how fast the cut comes down over the first metres (see cut())
+const SWEEP := 3.0              # how fast the cut comes down over the first metres (see cut)
 const LEAVE := 3.5              # m down by when everything above ground is gone
 const SINK_FLOOR := -4.0        # bh_floor_y when he's landed (all of the room shown)
 
@@ -96,7 +92,6 @@ func on_platform(pos: Vector3) -> bool:
 	return absf(pos.x - s.x) < h and absf(pos.z - s.z) < h
 
 
-# ------------------------------------------------------------------ what's here
 func near(pos: Vector3) -> Dictionary:
 	if data.is_empty() or riding():
 		return {}
@@ -157,16 +152,15 @@ func mend() -> void:
 	events.append({ "kind": "fixed" })
 
 
-# ------------------------------------------------------------------ the ride
 func ride() -> void:
 	if riding() or not fixed():
 		return
 	going = "down" if level == "up" else "up"
-	t = 0.0   # (no clank: user, 2026-12-03, "remove the chime... I like the chain wood sound")
+	t = 0.0   # (no clank: user, "remove the chime... I like the chain wood sound")
 	events.append({ "kind": "start" })
 
 
-## How far down the shaft it is, 0 (the lift house) to depth() (the Undercroft), eased at both ends.
+## How far down the shaft it is, 0 (the lift house) to depth (the Undercroft), eased at both ends.
 func d() -> float:
 	if not riding():
 		return 0.0 if level == "up" else depth()

@@ -1,15 +1,13 @@
 class_name Barks
 extends RefCounted
-## The Ranger's asides (the user's takes, 2026-12-04): things he says once, when something first happens, and
-## the quips he lets slip in a fight. A line that's due waits for the voice to be free (one at a time, never
-## over another) and is dropped if it can't be said within WAIT, so nothing's said long after its moment.
+## The Ranger's asides: things he says once, when something first happens, and the quips he lets slip in a
+## fight. A line that's due waits for the voice to be free (one at a time, never over another) and is dropped
+## if it can't be said within WAIT, so nothing's said long after its moment.
 ##
-## The combat quips (user: "randomly used and very sparingly"): on a kill, a small chance, never within
-## COMBAT_GAP of the last, each said once before any is said again; the two that speak of the night only in
-## the night rounds.
+## The combat quips: on a kill, a small chance, never within COMBAT_GAP of the last, each said once before any
+## is said again; the two that speak of the night only in the night rounds.
 ##
-## The Undercroft in the dark (user: "pacing of the basement lines in the darkness - maybe location gated, how
-## far into the basement the player goes"): `under_first` as he steps off the lift; then, without the lantern,
+## The Undercroft in the dark: `under_first` as he steps off the lift; then, without the lantern,
 ## `under_dark` once he's UNDER_DARK m from where he landed, and `under_dark_more` once he's UNDER_DARK_MORE m,
 ## at least UNDER_GAP s after the last.
 

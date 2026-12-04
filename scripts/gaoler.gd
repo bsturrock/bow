@@ -1,25 +1,25 @@
 class_name Gaoler
 extends RefCounted
-## The gaoler (user, 2026-12-03): the man who kept the penitents' cells under the chapel ("Do not open the cells
-## after dark": his register, in the lift house). He pulled the cog out of the lift's winch so nobody went down
-## to them, and he still has it. Turned, he walks only when he's called: the round after his hand bell's rung
-## in the lift house (HandBell, Horde.gaoler_called), rising
-## on his old beat round the lift house, the chapel and the graveyard (the map's `lift.gaoler`), every one of
-## them till the cog's been taken off him (Lift.held). Killed, it drops where he falls (Lift.drop).
+## The gaoler: the man who kept the penitents' cells under the chapel ("Do not open the cells after dark": his
+## register, in the lift house). He pulled the cog out of the lift's winch so nobody went down to them, and he
+## still has it. Turned, he walks only when he's called: the round after his hand bell's rung in the lift house
+## (HandBell, Horde.gaoler_called), rising on his old beat round the lift house, the chapel and the graveyard
+## (the map's `lift.gaoler`), every one of them till the cog's been taken off him (Lift.held). Killed, it drops
+## where he falls (Lift.drop).
 ##
 ## Picked out of a crowd by ear and by eye: the ring of keys on his belt jangles as he walks (Game, JANGLE_*),
 ## and a lit lantern hangs at his hip (the one moving light in the night round); a dark hood, a leather jerkin.
-## He doesn't hunt (user, 2026-12-04): he walks his beat (Zombie.patrol: the lift house, through the chapel,
-## round the graveyard), never swings, isn't counted in the wave, and at its end, still up, sinks away (keeping
-## the cog) till a round he walks again. Finding him is the work, not killing him.
+## He doesn't hunt: he walks his beat (Zombie.patrol: the lift house, through the chapel, round the graveyard),
+## never swings, isn't counted in the wave, and at its end, still up, sinks away (keeping the cog) till a round
+## he walks again. Finding him is the work, not killing him.
 
 const LIGHT := Color("#ffb860")
 const LEATHER := "#3b2a1c"
 const HOOD := "#1f1d1b"
 const IRON := "#3a3936"
 const BRASS := "#8a7444"
-## His keys as he walks (user, 2026-12-04: "sporadic key jingling as well not constant"): a shake now and then,
-## the gaps long and uneven, and sometimes a second hard on the first.
+## His keys as he walks: a shake now and then, the gaps long and uneven, and sometimes a second hard on the
+## first.
 const JANGLE_EVERY := [2.5, 7.5]     # s between shakes
 const JANGLE_AGAIN := 0.3            # the chance of another right after one (0.25 - 0.6 s)
 

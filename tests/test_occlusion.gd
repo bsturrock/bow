@@ -1,7 +1,7 @@
 extends RefCounted
 ## Walls lowering, rooms going dark, trees thinning out (Occlusion), and the Slice applying them.
 
-const TO_CAM := Vector3(0.6123724, 0.5, 0.6123724)   # IsoCamera.view_dir()
+const TO_CAM := Vector3(0.6123724, 0.5, 0.6123724)   # IsoCamera.view_dir
 
 
 ## A 6 × 6 m one-room house at the origin, walls 0.2 m thick on its edges; door: a 1 m gap in the

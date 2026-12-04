@@ -47,10 +47,9 @@ static func water(kind: String) -> ShaderMaterial:
 	return _mats[key]
 
 
-## The bog's water (user, 2026-12-04: "make the bog look more like water"): the game's own shader (its fog,
-## dark rooms and cone of sight kept), and on it peat-dark water whose colour drifts in slow broad patches,
-## a ripple run over it that catches the sun or the moon, and the sky caught in it in pale streaks where it
-## lies flattest.
+## The bog's water: the game's own shader (its fog, dark rooms and cone of sight kept), and on it peat-dark
+## water whose colour drifts in slow broad patches, a ripple run over it that catches the sun or the moon,
+## and the sky caught in it in pale streaks where it lies flattest.
 static func _bog_water(m: ShaderMaterial) -> void:
 	var code: String = m.shader.code
 	var parts := [
@@ -100,12 +99,9 @@ void fragment() {
 	m.shader = sh
 
 
-## The river and the lake (user, 2026-12-04: "river should be moving water, I'd love some translucency, plants
-## from the bottom. For the lake... translucency as well, but murkier because its deeper. For the glow from the
-## lake I really want it to come from some central object... the UFO crash landing inside it... some sort of
-## murky silhouette of some object at the bottom of the lake, even just barely"). Both see down to their beds
-## (MapMeshes: the bed and its banks under each). The river runs: streaks and a ripple carried along its flow
-## (the quad's vertex colour, MapMeshes), clearer where it's slack. The lake's slow and dark; its glow sits round
+## The river and the lake. Both see down to their beds (MapMeshes: the bed and its banks under each). The river
+## runs: streaks and a ripple carried along its flow (the quad's vertex colour, MapMeshes), clearer where it's
+## slack. The lake's slow and dark; its glow sits round
 ## `glow_at` (the crash), not over the whole of it, and in that glow a shape lies on the bottom: a darker disc,
 ## a dome on it, light spilling round its rim, broken by the murk so it never quite reads.
 static func _clear_water(m: ShaderMaterial, kind: String) -> void:

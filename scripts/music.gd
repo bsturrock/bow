@@ -1,8 +1,8 @@
 class_name Music
 extends Node
-## Quiet background music (the user's tracks, assets/audio/music): one after another and round again,
-## each crossfading into the next over FADE seconds (a single track crossfades into its own start). Not
-## positional, on its own "Music" bus, which sits low under the game, its top end down: ambience, not a score.
+## Quiet background music: one after another and round again, each crossfading into the next over FADE seconds
+## (a single track crossfades into its own start). Not positional, on its own "Music" bus, which sits low
+## under the game, its top end down: ambience, not a score.
 
 const DIR := "res://assets/audio/music/"
 const TRACKS := ["beneath_the_old_stones", "beneath_the_old_stones_2"]

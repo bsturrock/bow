@@ -1,11 +1,9 @@
 class_name HandBell
 extends Node3D
-## The gaoler's hand bell (user, 2026-12-04: "is there something we can do that would cause the gaoler to spawn
-## in the next round?" -> a bell, found elsewhere, "has to be rung in the lift house to work"). He rang it at
-## prime with the bread and water (his register). It hangs on a nail on the gibbet's post in the square (Crafting's
-## part "bell": E takes it); in the lift house an iron hook by his desk takes it (E: hang it), and from then on E
-## there rings it, once a round: if the cog's still on him, he walks the next round (Horde.gaoler_called), and
-## far off his keys answer. Off him, nobody answers.
+## The gaoler's hand bell. He rang it at prime with the bread and water (his register). It hangs on a nail on the
+## gibbet's post in the square (Crafting's part "bell": E takes it); in the lift house an iron hook by his desk
+## takes it (E: hang it), and from then on E there rings it, once a round: if the cog's still on him, he walks the
+## next round (Horde.gaoler_called), and far off his keys answer. Off him, nobody answers.
 ##
 ## `near` gives { prompt, use, ok }; `events` ({ kind }): "hung", "rung" { answered }.
 
@@ -68,7 +66,6 @@ func _process(dt: float) -> void:
 	bell_n.rotation.x = sin(_swing * 18.0) * 0.6 * _swing / 1.6
 
 
-# ------------------------------------------------------------------ its looks
 ## The iron hook on the wall (always there: an empty hook by the desk), and the bell, shown once hung.
 func _build() -> void:
 	var mat := Grey.mat("#ffffff", "", true)

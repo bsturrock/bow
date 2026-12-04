@@ -138,8 +138,8 @@ func test_unknown_rooms_hide_their_zombies() -> String:
 	return err
 
 
-## A room drawn dark (one he can't see into now) hides its zombies, even one he knows (user, 2026-12-02:
-## "rendered but darker than it actually is, no zombies"); lit again, they show.
+## A room drawn dark (one he can't see into now) hides its zombies, even one he knows; lit again, they
+## show.
 func test_dark_rooms_hide_their_zombies() -> String:
 	var occluders := { "b": { "kind": "building", "h": 3.0, "areas": [[0.0, 8.0, 0.0, 8.0]], "rooms": [[0.0, 8.0, 0.0, 8.0]] } }
 	var o := _occ([], occluders)

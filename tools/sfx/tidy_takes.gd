@@ -1,17 +1,16 @@
 extends SceneTree
-## Tidies generated sound takes for the game (no Python audio packages needed: Godot decodes MP3).
-## Each take loses the silence before it starts, is cut to its cue's length with a fade, mixed to mono,
-## peak-normalised to -1 dBFS like the rest of assets/audio/sfx, and saved as WAV.
+## Tidies generated sound takes for the game (no Python audio packages needed: Godot decodes MP3). Each take loses the
+## silence before it starts, is cut to its cue's length with a fade, mixed to mono, peak-normalised to -1 dBFS like the
+## rest of assets/audio/sfx, and saved as WAV.
 ##
-## Then a take much denser than its cue's others (RMS over the median + MATCH_DB) is turned down to
-## that, so the takes of one cue play at about the same loudness; or, with `@<dB>` after the cap, every
-## take is set to that RMS (turned down only: the peaks are already at -1 dBFS). With `~<fraction>`, the
-## take starts where it first reaches that fraction of its peak instead of LEAD: past a quiet build-up to
-## its main hit, so it lands with the layers it plays alongside.
+## Then a take much denser than its cue's others (RMS over the median + MATCH_DB) is turned down to that, so the takes of
+## one cue play at about the same loudness; or, with `@<dB>` after the cap, every take is set to that RMS (turned down
+## only: the peaks are already at -1 dBFS). With `~<fraction>`, the take starts where it first reaches that fraction of its
+## peak instead of LEAD: past a quiet build-up to its main hit, so it lands with the layers it plays alongside.
 ##
-##   godot --headless --path . -s res://tools/sfx/tidy_takes.gd -- <in dir> <out dir> <cue>=<max s>[~<lead>][@<RMS dB>] ...
-## Takes in <in dir> are named <cue>_<n>.mp3; they come out as <out dir>/<cue>_0<n>.wav. With <out dir>
-## "-" it only prints each take's length, peak, RMS and onset (to compare with the sounds in the game).
+##   godot --headless --path. -s res://tools/sfx/tidy_takes.gd -- <in dir> <out dir> <cue>=<max s>[~<lead>][@<RMS dB>]...
+## Takes in <in dir> are named <cue>_<n>.mp3; they come out as <out dir>/<cue>_0<n>.wav. With <out dir> "-" it only prints
+## each take's length, peak, RMS and onset (to compare with the sounds in the game).
 
 const LEAD := 0.02       # the take starts where it first reaches this fraction of its peak (-34 dB)
 const TAIL := 0.003      # and ends where it last reaches this one (-50 dB), if that's before its cap

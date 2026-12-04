@@ -51,13 +51,13 @@ func test_aim_settles_in_aim_time() -> String:
 	_run(pl, 0.55, { "aim_down": true })
 	if pl.aim < 1.0:
 		return "aim %f after 1.05 s" % pl.aim
-	# settled into an aim the spread's a little tighter than from the hip (user), the range full either way
+	# settled into an aim the spread's a little tighter than from the hip, the range full either way
 	if absf(pl.spread - 0.07 * Player.AIM_SPREAD) > 1e-4 or absf(pl.shot_range - 20.0) > 1e-4 or absf(pl.draw_k - 1.0) > 1e-4:
 		return "aimed spread %f range %f draw %f" % [pl.spread, pl.shot_range, pl.draw_k]
 	return ""
 
 
-## A shot from the hip spreads wider than an aimed one (user), with the bow's full range and speed all the same.
+## A shot from the hip spreads wider than an aimed one, with the bow's full range and speed all the same.
 func test_hip_values() -> String:
 	var pl := Player.new()
 	_run(pl, 0.1, {})

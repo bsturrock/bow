@@ -1,24 +1,21 @@
 class_name Crafting
 extends Node3D
-## Making things (user, 2026-12-03: "need to have a place where items can be built - the first will be the
-## lantern which requires a couple parts to be scavenged... crafting table doesn't need a massive quest to
-## unlock"). The bench is the millwright's, in the mill's office (MapBuilder._crafting): getting into the mill
-## is all it takes. The first thing it makes is the belt lantern, from the groundskeeper's OLD LAMP (on his
-## bench in the shed, its glass long gone) and LAMP GLASS (on the bar of the inn: the Drowned Lantern kept
-## spares for the lamp it's named for), and LAMP OIL (a stoppered flask in the corner of the fishermen's
-## ruined hostel by the lake: they trimmed their lamps there for the night fishing). E takes a part; E at the bench makes what he has the parts for, or
-## says what's wanting. Built, the lantern hangs at his belt for good (Player.lantern, HunterRig.lantern).
+## Making things. The bench is the millwright's, in the mill's office (MapBuilder._crafting): getting into the mill is all it takes. The first thing it
+## makes is the belt lantern, from the groundskeeper's OLD LAMP (on his bench in the shed, its glass long gone) and LAMP GLASS (on the bar of the inn:
+## the Drowned Lantern kept spares for the lamp it's named for), and LAMP OIL (a stoppered flask in the corner of the fishermen's ruined hostel by the
+## lake: they trimmed their lamps there for the night fishing). E takes a part; E at the bench makes what he has the parts for, or says what's wanting.
+## Built, the lantern hangs at his belt for good (Player.lantern, HunterRig.lantern).
 ##
-## `near` gives the prompt ({ prompt, use, ok }); `events` ({ kind, ... }): "took" { id, name }, "built" { id,
+## `near` gives the prompt ({ prompt, use, ok }); `events` ({ kind,... }): "took" { id, name }, "built" { id,
 ## name }, "wanting" { id, name, missing }.
 
 const REACH := 1.0
 const RECIPES := {
 	"lantern": { "name": "BELT LANTERN", "parts": ["lamp", "glass", "oil"] },
 }
-## Things he takes and keeps that no recipe wants (yet): the tool shed's shovel (user, 2026-12-03: "for later").
+## Things he takes and keeps that no recipe wants (yet): the tool shed's shovel.
 const KEPT := ["shovel", "bell"]   # (the gaoler's hand bell: HandBell hangs it in the lift house)
-const LIGHT := 2.4               # the belt lantern's light (flicker() scales it)
+const LIGHT := 2.4               # the belt lantern's light (flicker scales it)
 const TIN := "#6a6a64"
 const TIN_DARK := "#3a3a36"
 
@@ -111,7 +108,6 @@ func give_all() -> void:
 	_show()
 
 
-# ------------------------------------------------------------------ the parts' looks
 func _vc() -> ShaderMaterial:
 	return Grey.mat("#ffffff", "", true)
 
@@ -200,8 +196,7 @@ static func belt_lantern() -> Node3D:
 	l.name = "Light"
 	l.position = Vector3(0, 0.12, 0)
 	l.light_color = Color("#ffc27a")
-	# wide and even rather than hot at his hip (user, 2026-12-03: "need lantern brighter - not on player but
-	# wider effect on environment, with a subtle flicker"): a long range, a flat falloff
+	# wide and even rather than hot at his hip: a long range, a flat falloff
 	l.light_energy = LIGHT
 	l.omni_range = 14.0
 	l.omni_attenuation = 0.55

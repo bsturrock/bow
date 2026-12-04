@@ -1,11 +1,9 @@
 class_name BowAura
 extends Node3D
-## What the Odditron's powers do to the bow's looks. A child of a bow model (its frame: the limbs along z, tips
-## at z ±0.66 and y 0.24 where the string is, the grip at the origin). Simple now (user, 2026-12-03: "simplify
-## the bow effect visuals a bit? no motes, same bow model just glowing bright, colored by effect. particles
-## coming off would be cool"): the bow itself glowing in its power's colour (its own meshes again in light,
-## breathing; with more than one, pulsing from one colour to the next), each power's own breath of particles off the limbs (EMBER embers rising, RIME frost falling,
-## LIVEWIRE sparks, ...), and a little light on him. (The veins, gyroscope rings, motes and tip crystals went.)
+## What the Odditron's powers do to the bow's looks. A child of a bow model (its frame: the limbs along z, tips at z ±0.66 and y 0.24 where the string is, the grip
+## at the origin). Simple now: the bow itself glowing in its power's colour (its own meshes again in light, breathing; with more than one, pulsing from one colour
+## to the next), each power's own breath of particles off the limbs (EMBER embers rising, RIME frost falling, LIVEWIRE sparks,...), and a little light on him. (The
+## veins, gyroscope rings, motes and tip crystals went.)
 
 const TIP := Vector3(0, 0.24, 0.66)
 const SPIN := [1.7, -2.3, 2.9]
@@ -23,7 +21,7 @@ var _shapes := Shapes.new()
 var _t := 0.0
 var _emit := 0.0
 var belly := -0.03              # the grip's belly, y (set from the bow's own mesh)
-var rng := RandomNumberGenerator.new()   # its looks roll anew with each name (user: "can also be kind of random")
+var rng := RandomNumberGenerator.new()   # its looks roll anew with each name
 var style := 0                  # the halo: 0 broken arcs, 1 a sunburst of spikes, 2 two rings of beads turning against each other
 
 
@@ -291,8 +289,8 @@ func _process(dt: float) -> void:
 		(m[0] as Node3D).rotate_y(dt * 3.0)
 	if _halo:
 		_halo.rotate_x(dt * 0.35)
-	# more than one power: the glow pulses from one's colour to the next (user, 2026-12-03: "multiple buffs, the
-	# bow pulses between colors?"), each held a moment, then a breath across to the next
+	# more than one power: the glow pulses from one's colour to the next, each held a moment, then a breath
+	# across to the next
 	var now := _now_color()
 	for sh: Array in _shell:
 		var m: StandardMaterial3D = sh[0]

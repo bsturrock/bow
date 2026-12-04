@@ -137,8 +137,8 @@ func test_the_draw_reaches_back_to_the_quiver() -> String:
 	return ""
 
 
-## The machete walks on the clips too (user, 2026-12-04), switching to it crossfades, and its right arm is
-## the cut's: wound up mid-swing it's not where the clips alone would have it.
+## The machete walks on the clips too, switching to it crossfades, and its right arm is the cut's: wound
+## up mid-swing it's not where the clips alone would have it.
 func test_the_machete_walks_on_the_clips() -> String:
 	var rig := _rig()
 	var pl := Player.new()
@@ -159,9 +159,9 @@ func test_the_machete_walks_on_the_clips() -> String:
 	return out
 
 
-## Standing idle, the bow is down at his side (user, 2026-12-02): gripped through his hanging fist, so running
-## ahead and back alongside him, its front end dipped and its belly facing down ("facing down in idle -
-## consider where the bow is being gripped"); no arrow on it, the string slack. Raised, the arrow's back on.
+## Standing idle, the bow is down at his side: gripped through his hanging fist, so running ahead and back
+## alongside him, its front end dipped and its belly facing down ("facing down in idle - consider where the
+## bow is being gripped"); no arrow on it, the string slack. Raised, the arrow's back on.
 func test_the_bow_down_lies_alongside_him_empty() -> String:
 	var rig := _rig()
 	var pl := Player.new()
@@ -171,7 +171,7 @@ func test_the_bow_down_lies_alongside_him_empty() -> String:
 	var tq: Quaternion = (rig.P.torso as Node3D).quaternion
 	var b := Basis(tq.inverse() * rig.anim.last_hand * rig.anim.bow_in_hand)
 	var out := ""
-	# the string up and rolled out to his left (+x), clear of the forearm over the fist (user: it went through his arm)
+	# the string up and rolled out to his left (+x), clear of the forearm over the fist
 	if b.z.z < 0.8 or b.z.y > -0.2 or absf(b.z.x) > 0.3 or b.y.y < 0.5 or b.y.x < 0.4:
 		out = "down at his side the bow runs %s, its string to %s (his frame)" % [b.z, b.y]
 	if out == "" and rig.draw_vis > 0.02:
@@ -185,8 +185,8 @@ func test_the_bow_down_lies_alongside_him_empty() -> String:
 	return out
 
 
-## Running and sprinting, a foot landing never jolts the hips up (user: "it's jerky when feet land on the jog
-## and sprint"): the hips rise and fall smoothly, at most HIP_RISE.
+## Running and sprinting, a foot landing never jolts the hips up: the hips rise and fall smoothly, at most
+## HIP_RISE.
 func test_landings_dont_jolt_the_hips() -> String:
 	for c: Array in [[3.2, false], [5.6, true]]:
 		var rig := _rig()
@@ -209,7 +209,7 @@ func test_landings_dont_jolt_the_hips() -> String:
 	return ""
 
 
-## The sprint plays the user's Fast Run (2026-12-02), not the run quickened; his 3.2 is still the run.
+## The sprint plays the user's Fast Run, not the run quickened; his 3.2 is still the run.
 func test_the_sprint_plays_the_fast_run() -> String:
 	for c: Array in [[3.2, false, 0.0], [5.6, true, 1.0]]:
 		var rig := _rig()

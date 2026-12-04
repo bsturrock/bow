@@ -13,9 +13,8 @@ const SPAWN_MAX := 48.0
 const LOST_PATH := 64.0         # m of path from the hunter
 const LOST_T := 8.0             # seconds that far before a zombie is recycled
 const NAV_EVERY := 0.25
-## The first waves are easy (user, 2026-12-02: "1-10 should be basically easy mode - numbers increase but not
-## too much difficulty - it's really farming and opening up the map"): more zombies each wave, but they stay
-## soft, slow and few at a time; the climb starts after.
+## The first waves are easy: more zombies each wave, but they stay soft, slow and few at a time; the climb
+## starts after.
 const EASY := 10
 
 var zombies: Array = []         # Zombie, alive and dead (bodies stay until they've sunk)
@@ -45,22 +44,20 @@ var gaoler_called := false      # his hand bell's been rung (HandBell): he walks
 var roll: Callable = randf      # the dice (tests load them)
 
 
-## A wave's zombies, the classic round-based solo curve (user, 2026-12-03: "is zombie count scaling the same as
-## what nazi zombies does... LOTS of zombies"): 6, 8, 13, 18, then 24 x r/5 to wave 9, 24 x 0.15r after
-## (wave 10: 36, 15: 54, 18: 65, 20: 72). It was 6 + 3(r-1) + (r-1)^2/4, the same to wave 8 but twice as many
-## by 18 (129).
+## A wave's zombies, the classic round-based solo curve: 6, 8, 13, 18, then 24 x r/5 to wave 9, 24 x 0.15r
+## after (wave 10: 36, 15: 54, 18: 65, 20: 72). It was 6 + 3(r-1) + (r-1)^2/4, the same to wave 8 but twice as
+## many by 18 (129).
 static func wave_count(r: int) -> int:
 	if r <= 4:
 		return [6, 8, 13, 18][maxi(r, 1) - 1]
 	return roundi(24.0 * (r / 5.0 if r < 10 else 0.15 * r))
 
 
-## A wave's zombie health (x a type's `hp`): 60, +6 a wave to 114 at wave 10 (EASY), then x1.13 a wave
-## (wave 15: 210, 20: 387, 30: 1313). It was 90 +25 a wave (315 at wave 10, x1.08 after): four shots and more
-## by wave 10 with upgrades (user). Now the plain bow takes two torso shots to wave 6, three after; a damage
-## rank two to wave 10, three ranks one.
-## Past wave 20, x1.195 a wave (user, 2026-12-03: a triple-perked bow one-shot wave 30): 387 at 20, ~2300 at 30
-## (it was 1313), so a body shot from the best bow no longer kills one outright.
+## A wave's zombie health (x a type's `hp`): 60, +6 a wave to 114 at wave 10 (EASY), then x1.13 a wave (wave
+## 15: 210, 20: 387, 30: 1313). It was 90 +25 a wave (315 at wave 10, x1.08 after): four shots and more by wave
+## 10 with upgrades. Now the plain bow takes two torso shots to wave 6, three after; a damage rank two to wave
+## 10, three ranks one. Past wave 20, x1.195 a wave: 387 at 20, ~2300 at 30, so a body shot from the best bow
+## no longer kills one outright.
 const LATE := 20
 const LATE_GROWTH := 1.195
 
@@ -81,9 +78,9 @@ static func spawn_gap(r: int) -> float:
 	return 2.2 - 0.06 * r if r <= EASY else maxf(0.5, 1.6 - 0.1 * (r - EASY))
 
 
-## Slow walkers only at first; faster, tougher and bigger types blend in as rounds climb (user, 2026-12-02:
-## "sprinters etc scale too quick", the first ten "easy mode"): through the easy waves walkers and a few
-## joggers (from wave 5, about 1 in 4 by wave 10); sprinters (runners) and brutes from wave 11, hulks 15.
+## Slow walkers only at first; faster, tougher and bigger types blend in as rounds climb: through the easy
+## waves walkers and a few joggers (from wave 5, about 1 in 4 by wave 10); sprinters (runners) and brutes
+## from wave 11, hulks 15.
 static func wave_mix(r: int) -> Dictionary:
 	var hard := r - EASY
 	return {
@@ -92,14 +89,13 @@ static func wave_mix(r: int) -> Dictionary:
 		"runner": minf(0.35, 0.05 * hard) if hard > 0 else 0.0,
 		"brute": minf(0.2, 0.04 * hard) if hard > 0 else 0.0,
 		"hulk": minf(0.1, 0.02 * (hard - 4)) if hard > 4 else 0.0,
-		# knights (user): rare, from wave 12
+		# knights: rare, from wave 12
 		"knight": minf(0.08, 0.015 * (hard - 1)) if hard > 1 else 0.0,
 	}
 
 
-## Past the easy waves the shamblers quicken (user, 2026-12-03: "increase walker zombie speed... every round...
-## up to a cap... starting in round 10", after round 30 felt easy on a triple-buffed bow): +2.5% a wave from
-## wave 11 to +50% at wave 30. Not runners: they already sprint near the hunter's own pace.
+## Past the easy waves the shamblers quicken: +2.5% a wave from wave 11 to +50% at wave 30. Not runners: they
+## already sprint near the hunter's own pace.
 const PACE_STEP := 0.025
 const PACE_CAP := 1.5
 const PACED := ["walker", "jogger", "brute", "knight", "hulk", "gaoler"]
@@ -109,23 +105,20 @@ static func pace(r: int) -> float:
 	return minf(PACE_CAP, 1.0 + PACE_STEP * maxi(0, r - EASY))
 
 
-## Scrap on ordinary zombies (user): none through wave 5, then more of them wear some each wave, to half.
+## Scrap on ordinary zombies: none through wave 5, then more of them wear some each wave, to half.
 static func scrap_chance(r: int) -> float:
 	return clampf(0.06 * (r - 5), 0.0, 0.5)
 
 
-## The lake round (user, 2026-12-03: "the night round should be like zombie dogs rounds... the lake is glowing
-## and humming like crazy", eyes "the same cyan color... super bright"; then: "these alien things should be in
-## the night rounds, they aren't zombies they are lake aliens... weak but fast and jump", "jump out of the water
-## and into the land"): the night wave of each cycle (Daylight.is_night) is all lake aliens (Zombie "lurker"),
-## fewer than a wave's zombies (LAKE_COUNT), each bounding out of the lake onto its shore (lake_spots) with its
-## eyes alight in the lake's colour; the lake itself (LakeGlow.frenzy) roaring all through it (Game).
-const LAKE_COUNT := 1.0 / 3.0   # a third of a wave (user, 2026-12-03)
-## No lake aliens any more (user, 2026-12-04: "remove the alien spawns... I don't love them"): the lake round's
-## dead are the round's zombies, up out of the ground, their eyes lit. (The lurker itself is kept, unspawned.)
+## The lake round: the night wave of each cycle (Daylight.is_night) is all lake aliens (Zombie "lurker"), fewer
+## than a wave's zombies (LAKE_COUNT), each bounding out of the lake onto its shore (lake_spots) with its eyes
+## alight in the lake's colour; the lake itself (LakeGlow.frenzy) roaring all through it (Game).
+const LAKE_COUNT := 1.0 / 3.0   # a third of a wave
+## No lake aliens any more: the lake round's dead are the round's zombies, up out of the ground, their eyes
+## lit. (The lurker itself is kept, unspawned.)
 const LAKE_ALIENS := 0.0
-const LAKE_STRONG := 2.0          # the lake round's zombies: twice the health and the bite (user, 2026-12-03)
-const LAKE_FAST := 1.3            # and a bit quicker (user, 2026-12-03)
+const LAKE_STRONG := 2.0          # the lake round's zombies: twice the health and the bite
+const LAKE_FAST := 1.3            # and a bit quicker
 const LAKE_EYES := Color("#8ffff0")   # LakeGlow.COLOR
 var lake_spots: Array = []      # [water: Vector3 (under the surface), shore: Vector3] where they come out (set_lake)
 
@@ -200,14 +193,14 @@ func start_wave(r: int) -> void:
 	state = "active"
 	to_spawn = round_count(r)
 	spawn_t = 1.5
-	gaoler_walks = gaoler_called   # (user, 2026-12-04: "shouldn't appear until the bell rings")
+	gaoler_walks = gaoler_called
 	gaoler_called = false
 	events.append({ "kind": "wave_start", "round": r })
 
 
 func _end_wave() -> void:
 	if is_instance_valid(gaoler) and gaoler.alive:
-		gaoler.fade_out()   # (user: "if not killed and round ends he sort of fades away until he respawns")
+		gaoler.fade_out()
 	state = "break"
 	timer = BREAK
 	events.append({ "kind": "wave_end", "round": round })
@@ -369,8 +362,8 @@ func update(dt: float, ctx: Dictionary) -> void:
 		z.update(dt, ctx)
 		if z.gone():
 			if z == gaoler:
-				# (user, 2026-12-04: "kept respawning after I killed him and never dropped the cog"): killed (even
-				# as he sank away) he says so here, where he fell, and Game drops the cog there; sunk, he keeps it
+				# killed (even as he sank away) he says so here, where he fell, and Game drops the cog there;
+				# sunk, he keeps it
 				if not z.alive:
 					events.append({ "kind": "gaoler_killed", "at": z.pos })
 					gaoler_walks = false   # (and not again this round)

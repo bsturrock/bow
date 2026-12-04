@@ -1,10 +1,9 @@
 class_name Fletcher
 extends RefCounted
-## The fletcher's table at the camp (user, 2026-12-02: "a craft arrows option at camp that costs like 750"): E
-## there fills the quiver, for points. Game asks near() and calls craft().
+## The fletcher's table at the camp: E there fills the quiver, for points. Game asks near and calls craft.
 
 const COST := 750
-const REACH := 1.0              # m from the table: right up to it (user: no hand-holding)
+const REACH := 1.0              # m from the table: right up to it
 
 var table: Array = []           # [x0, z0, x1, z1]
 

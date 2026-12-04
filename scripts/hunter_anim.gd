@@ -1,19 +1,17 @@
 class_name HunterAnim
 extends RefCounted
-## The hunter's whole body from the user's Mixamo Pro Longbow Pack (tools/bake_hunter_clips.gd), played as
-## made: side-on, the bow arm pointing ahead, the body facing the mouse (user: "full body animation but
-## facing direction dictated by the mouse, which decides if it's forward walk or sideways/backwards").
+## The hunter's whole body from the user's Mixamo Pro Longbow Pack (tools/bake_hunter_clips.gd), played as made: side-on, the bow
+## arm pointing ahead, the body facing the mouse.
 ##
-## Locomotion: four sets of four directional loops (walk, jog, run, aim walk), the two either side of the way
-## he goes (against where he faces) blended, each turned the last few degrees to go his way. Not aiming he
-## faces the way he walks (Player.deliberate), so that's mostly the loop ahead, and those are the user's plain
-## upright clips (UPRIGHT; the pack's were "too crouched"), whole, arms and all, the bow carried in the left
-## fist (_carry): walk, jog, run (his 3.2) and sprint (the user's Fast Run), by speed. Aiming, the aim walks, their legs going over
-## to the runs' as he goes faster (right-click barely slows him now). Standing, the upright idle (the pack's
-## idle's arms) or the aim hold. All loops share one phase (each starts as the left foot comes down),
-## moved on by however fast the planted sole sweeps under him on the legs as posed, so it stays put; strides
-## widen a little when he's faster than the clips. The hips sit so the lower sole is on the ground.
-## Over that, the upper body (torso, head, arms): the draw as he reloads, the recoil just after a shot.
+## Locomotion: four sets of four directional loops (walk, jog, run, aim walk), the two either side of the way he goes (against
+## where he faces) blended, each turned the last few degrees to go his way. Not aiming he faces the way he walks
+## (Player.deliberate), so that's mostly the loop ahead, and those are the user's plain upright clips (UPRIGHT; the pack's were
+## "too crouched"), whole, arms and all, the bow carried in the left fist (_carry): walk, jog, run (his 3.2) and sprint, by speed.
+## Aiming, the aim walks, their legs going over to the runs' as he goes faster (right-click barely slows him now). Standing, the
+## upright idle (the pack's idle's arms) or the aim hold. All loops share one phase (each starts as the left foot comes down),
+## moved on by however fast the planted sole sweeps under him on the legs as posed, so it stays put; strides widen a little when
+## he's faster than the clips. The hips sit so the lower sole is on the ground. Over that, the upper body (torso, head, arms): the
+## draw as he reloads, the recoil just after a shot.
 ## `update` returns each part's orientation in the rig's frame (+z ahead) and the hip pivot's place.
 
 const SETS := {
@@ -32,7 +30,7 @@ const UPRIGHT := { "walk": "upright_jog", "jog": "upright_jog", "run": "upright_
 const UPPER := ["torso", "head", "armUL", "armLL", "armUR", "armLR", "handL"]
 const ARMS := ["armUL", "armLL", "armUR", "armLR", "handL"]
 const BOW_CARRY := 0.5          # rad the bow carried at his side dips its front end (_carry)
-const BOW_CARRY_OUT := 0.7      # rad it rolls its string out from on top, clear of his forearm (user: through his arm)
+const BOW_CARRY_OUT := 0.7      # rad it rolls its string out from on top, clear of his forearm
 const BOW_SWING := 0.4          # and how much of the forearm's swing it follows
 ## How the bow sits in the left hand: at full draw (the aim hold) upright, its string toward him (+y back
 ## along the arrow), its belly to his left
@@ -59,12 +57,12 @@ var rest := {}                  # part -> rest position under its parent (meta.r
 var parents := {}               # part -> parent ("" the torso)
 var leg := 0.88
 var phase := 0.0                # 0..1 round every loop together
-var move_w := 0.0               # 0 standing .. 1 on the move
-var aim_w := 0.0                # 0 bow down .. 1 aiming
-var jog_w := 0.0                # 0 walking .. 1 jogging
-var run_w := 0.0                # 0 walking or jogging .. 1 running
-var sprint_w := 0.0             # of the running, 0 the run .. 1 the sprint
-var aim_run := 0.0              # aiming: 0 the aim walks' legs .. 1 the runs'
+var move_w := 0.0               # 0 standing.. 1 on the move
+var aim_w := 0.0                # 0 bow down.. 1 aiming
+var jog_w := 0.0                # 0 walking.. 1 jogging
+var run_w := 0.0                # 0 walking or jogging.. 1 running
+var sprint_w := 0.0             # of the running, 0 the run.. 1 the sprint
+var aim_run := 0.0              # aiming: 0 the aim walks' legs.. 1 the runs'
 var sets := SETS.duplicate(true)
 var idle := "idle"
 var dir := 0.0                  # the way he last moved against where he faces (rad, 0 ahead, + his left)
@@ -115,8 +113,8 @@ func sample(name: String, t: float, stride := 1.0, yaw := 0.0) -> Dictionary:
 
 
 ## The bow carried in his left hand as a hanging hand grips it: through the fist, so running ahead and back,
-## its front end dipped, its string on top and its belly facing down, alongside him (user: "facing down in
-## idle - consider where the bow is being gripped", "more parallel with body"), swinging with the forearm.
+## its front end dipped, its string on top and its belly facing down, alongside him, swinging with the
+## forearm.
 func _carry(pose: Dictionary) -> void:
 	if not pose.has("handL"):
 		return

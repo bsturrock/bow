@@ -1,9 +1,8 @@
 class_name BowNames
 extends RefCounted
-## A name for the bow each time the Odditron gives it a power (user, 2026-12-02: "a very cool unique name that
-## changes each time... related to the specific buff or combination of buffs or... random, cool sounding,
-## religious thematic"). Built from its powers: the newest gives the name's root, the others its colour, over a
-## church's words and a few that came from somewhere else (the machine's). Never the same as the last.
+## A name for the bow each time the Odditron gives it a power. Built from its powers: the newest gives the
+## name's root, the others its colour, over a church's words and a few that came from somewhere else (the
+## machine's). Never the same as the last.
 
 ## per perk: a compound's root, adjectives, and a "... of the" tail
 const WORDS := {

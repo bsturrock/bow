@@ -1,15 +1,14 @@
 class_name Armor
 extends RefCounted
-## Armour on zombies, piece by piece (user, 2026-12-02): on the head, the torso, and the limbs' upper and lower
-## halves, each its own piece with its own strength. An arrow into an armoured part glances off (a clang,
-## sparks; it still chips the piece) unless it's hard enough to punch through (the bow's impact: Velocity,
-## RIFT), and then the body takes some of it. A piece that's taken all it can falls off with a clatter, and
-## that part is bare from then on. The worse a piece gets the darker and looser it hangs.
-## Two kinds: SCRAP (junk: buckets, a barrel lid, sheet metal) on ordinary zombies, a random amount of it
-## ("some only a helmet, some a couple pieces, some a bunch": user), and PLATE, knights' full harness,
-## tougher and harder to punch through ("knights are always done up fully": user).
-## ACID eats it (Effects), blasts batter it (Combat.blast), the machete knocks it about (Combat.melee_strike).
-## Data on the zombie: `z.armor` = { part: { kind, hp, max, node } }.
+## Armour on zombies, piece by piece: on the head, the torso, and the limbs' upper and lower halves, each its
+## own piece with its own strength. An arrow into an armoured part glances off (a clang, sparks; it still chips
+## the piece) unless it's hard enough to punch through (the bow's impact: Velocity, RIFT), and then the body
+## takes some of it. A piece that's taken all it can falls off with a clatter, and that part is bare from then
+## on. The worse a piece gets the darker and looser it hangs. Two kinds: SCRAP (junk: buckets, a barrel lid,
+## sheet metal) on ordinary zombies, a random amount of it ("some only a helmet, some a couple pieces, some a
+## bunch"), and PLATE, knights' full harness, tougher and harder to punch through ("knights are always done up
+## fully"). ACID eats it (Effects), blasts batter it (Combat.blast), the machete knocks it about
+## (Combat.melee_strike). Data on the zombie: `z.armor` = { part: { kind, hp, max, node } }.
 
 const PARTS := ["head", "torso", "armUL", "armUR", "armLL", "armLR", "legUL", "legUR", "legLL", "legLR"]
 const KINDS := {

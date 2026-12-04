@@ -1,6 +1,6 @@
 extends RefCounted
-## The Odditron on the chapel's altar (2026-12-02): where its things are, the handle, the organ's crank, waking,
-## and giving the bow a power it doesn't have, the bow only.
+## The Odditron on the chapel's altar: where its things are, the handle, the organ's crank, waking, and giving
+## the bow a power it doesn't have, the bow only.
 
 const PATH := "res://assets/maps/hallowmere.json"
 
@@ -40,10 +40,10 @@ func test_its_things_are_in_the_chapel() -> String:
 	for p: Vector3 in [q.cradle, q.organ.spindle]:
 		if l.area_at(p.x, p.z) != "C":
 			return "%s isn't in the chapel" % p
-	# the handle's in the floodgate house's pond, "where the wheel drinks" (user, 2026-12-03)
+	# the handle's in the floodgate house's pond, "where the wheel drinks"
 	if l.area_at(q.handle.at.x, q.handle.at.z) != "W":
 		return "the handle's at %s, not in the floodgate house" % q.handle.at
-	# the altar at the nave's back, against the north wall (user)
+	# the altar at the nave's back, against the north wall
 	var c: Vector3 = q.cradle
 	if c.z > -48.0:
 		return "the altar's at z %.1f, not the north wall" % c.z
@@ -102,7 +102,7 @@ func test_it_gives_the_bow_a_power_it_lacks() -> String:
 	var altar := Vector3(o.data.front.x, 0, o.data.front.y)
 	var bow := Bow.create()
 	if o.near(altar, "machete", bow).has("cost"):
-		return "it took the machete"   # only the bow for now (user)
+		return "it took the machete"   # only the bow for now
 	var n := o.near(altar, "bow", bow)
 	if int(n.get("cost", 0)) != Odditron.PRICE:
 		return "first price %s" % n
@@ -155,7 +155,7 @@ func test_the_aura_shows_each_power() -> String:
 	var a := BowAura.new()
 	bow.add_child(a)
 	a.set_perks(["ember", "livewire"], 7)
-	# just the bow aglow and its light (user, 2026-12-03: "no motes, same bow model just glowing bright")
+	# just the bow aglow and its light
 	var ok := not a._shell.is_empty() and a._light != null and a._motes.is_empty() and a._rings.is_empty() and a._veins.is_empty() and a.visible
 	a.set_perks([], 7)
 	ok = ok and not a.visible
@@ -259,9 +259,9 @@ func test_unseen_zombies_still_take_arrows() -> String:
 	return "" if not r.is_empty() and r2.is_empty() else "hidden zombie hit %s, hidden part hit %s" % [not r.is_empty(), not r2.is_empty()]
 
 
-## The hymn (2026-12-03): three of the six notes, random each game, one per window; cranked full the organ's
-## ready, E at the keyboard opens it; three keys played and not the hymn: sour, the charge gone, crank again;
-## the hymn: it wakes. Uncranked, a ready organ runs down.
+## The hymn: three of the six notes, random each game, one per window; cranked full the organ's ready, E at
+## the keyboard opens it; three keys played and not the hymn: sour, the charge gone, crank again; the hymn:
+## it wakes. Uncranked, a ready organ runs down.
 func test_the_hymn() -> String:
 	var o := Odditron.new().setup(b.quest, null, 7)
 	if o.order.size() != 3 or q_unique(o.order).size() != 3:

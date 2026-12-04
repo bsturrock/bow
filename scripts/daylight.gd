@@ -1,18 +1,17 @@
 class_name Daylight
 extends Node
-## Day and night (user, 2026-12-02; the three after day made dusk, night, dawn 2026-12-03: "dusk round =>
-## night round => dawn round"): waves 1-5 are day, 6 dusk, 7 night, 8 dawn, then round again (day 9-13, dusk
+## Day and night: waves 1-5 are day, 6 dusk, 7 night, 8 dawn, then round again (day 9-13, dusk
 ## 14...). The dusk wave begins in daylight and darkens all through it, as dark as night ROUND_TURN s in
 ## ("during dusk it gets darker throughout, maybe as dark as night after 3 min"); the dawn wave begins in the
 ## dark and lightens to day the same way. A dusk or dawn wave over sooner finishes its turn in the break
-## after (TURN_TIME); a wave called early (N) hurries what's left. Only the light
-## changes, not the fight; the belt torch comes later.
+## after (TURN_TIME); a wave called early (N) hurries what's left. Only the light changes, not the fight; the
+## belt torch comes later.
 ##
-## The look at each hour is set against today's (the web's moonlit Hallowmere, the slice's globals):
-## sky fill 0.45, ground bounce 0.02, moon 0.90 (luminance). The user: day brighter, "rain is sort of the
-## current darkness" (so day under rain, Weather's 0.4 dim, comes out about today), and night "darker with
-## light sources actually being helpful": the lanterns and fires burn brighter at night and are turned
-## down by day. Weather dims on top of this (Weather._apply_light).
+## The look at each hour is set against today's (the web's moonlit Hallowmere, the slice's globals): sky fill
+## 0.45, ground bounce 0.02, moon 0.90 (luminance). The user: day brighter, "rain is sort of the current
+## darkness" (so day under rain, Weather's 0.4 dim, comes out about today), and night "darker with light
+## sources actually being helpful": the lanterns and fires burn brighter at night and are turned down by day.
+## Weather dims on top of this (Weather._apply_light).
 
 const DAY_WAVES := 5
 const NIGHT_WAVES := 3

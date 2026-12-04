@@ -151,7 +151,7 @@ static func _style(bg: Color, edge: Color) -> StyleBoxFlat:
 	return s
 
 
-## An on/off button: lit while get() is true; a click calls set(not get()).
+## An on/off button: lit while get is true; a click calls set(not get).
 func toggle(text: String, get_fn: Callable, set_fn: Callable) -> Button:
 	var b := _button(text)
 	b.toggle_mode = true
@@ -169,7 +169,7 @@ func action(text: String, fn: Callable) -> Button:
 	return b
 
 
-## A button whose text follows the game (`text_fn` is asked again on refresh()); a click calls `fn`.
+## A button whose text follows the game (`text_fn` is asked again on refresh); a click calls `fn`.
 func live_action(text_fn: Callable, fn: Callable) -> Button:
 	var b := _button(String(text_fn.call()))
 	b.pressed.connect(fn)

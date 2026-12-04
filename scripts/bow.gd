@@ -4,13 +4,11 @@ extends RefCounted
 ## and perks. It is always rebuilt from scratch (base, then bench tiers, then perks) so everything
 ## stacks predictably, and rebuilt in place, so whoever holds the Dictionary sees the change.
 
-## The workbench in the smithy (user, 2026-12-02): each upgrade buys one rank of one stat, six ranks each,
-## so a bow is level 0 to 30 (MAX_LEVEL); each rank sets its stats outright. The price goes by the bow's
-## level, not the stat (COST_FIRST, then COST_STEP more each time), so every route to 30 costs the same
-## and the choice is the order. Steady growth: the perks (powers) are the big spikes (user).
-## Every line is meant to matter (user, 2026-12-02: "if you aren't building damage all the way up you are
-## wasting your time and even then it doesn't help that much"): each rank a step you feel, each line its own
-## way of killing faster.
+## The workbench in the smithy: each upgrade buys one rank of one stat, six ranks each, so a bow is level 0
+## to 30 (MAX_LEVEL); each rank sets its stats outright. The price goes by the bow's level, not the stat
+## (COST_FIRST, then COST_STEP more each time), so every route to 30 costs the same and the choice is the
+## order. Steady growth: the perks (powers) are the big spikes. Every line is meant to matter: each rank a
+## step you feel, each line its own way of killing faster.
 ##   Damage: 45 -> 70, 100, 140, 190, 260, 350 (x7.8), about +40% a rank. Against Horde.wave_hp (easy to wave
 ##   10: 60 to 114): one rank kills in two torso shots to wave 10, two in one to wave 7, three in one to 10;
 ##   maxed, one to the torso at wave 15 and two at wave 20.
@@ -20,7 +18,7 @@ extends RefCounted
 ##   harder, x2.6 -> x4.6 (a maxed damage bow's headshot one-shots to wave 30).
 ##   Shoot speed: 0.9 s a shot -> 0.32 (x2.8 the shots).
 ##   Quiver: 50 -> 175 arrows and a wider pickup.
-const NAME := "Longbow"         # what the workbench calls it (user)
+const NAME := "Longbow"         # what the workbench calls it
 const MAX_RANK := 6
 const MAX_LEVEL := 30
 const COST_FIRST := 500         # user: "500 to start", and more each time
@@ -55,15 +53,14 @@ const STATS := {
 	] },
 }
 
-## Each power, whichever it is, multiplies the bow's damage by the same (user, 2026-12-02: "all buffs should
-## give the same damage multiplier"): x1.3 for one, x1.69 two, x2.2 three.
+## Each power, whichever it is, multiplies the bow's damage by the same: x1.3 for one, x1.69 two, x2.2
+## three.
 const PERK_DMG := 1.3
 
-## The elements, EMBER, RIME, LIVEWIRE and ACID (`excl: "element"`), are one to a bow (user, 2026-12-02): the
-## bow's one colour and what its hits do; the rest go with any of them.
-## Perks (web PERKS, granted by the Odditron there; the debug panel here). Stat perks change the bow;
-## effect perks set a flag the arrows carry and Effects acts on. Perks sharing an `excl` group
-## replace each other.
+## The elements, EMBER, RIME, LIVEWIRE and ACID (`excl: "element"`), are one to a bow: the bow's one colour
+## and what its hits do; the rest go with any of them. Perks (web PERKS, granted by the Odditron there; the
+## debug panel here). Stat perks change the bow; effect perks set a flag the arrows carry and Effects acts
+## on. Perks sharing an `excl` group replace each other.
 const PERKS := {
 	"splinter": { "name": "SPLINTERSHOT", "weight": 0.5, "color": "#ffd36b", "excl": "volley", "min": { "shots": 3 },
 		"desc": "Every release looses a fan of three arrows. Costs one." },
@@ -77,38 +74,35 @@ const PERKS := {
 		"desc": "Sets zombies ablaze. Burning ones light up whoever they touch." },
 	"rime": { "name": "RIME", "color": "#9ff0ff", "excl": "element", "set": { "chill": true },
 		"desc": "Chills and slows. Three hits freeze solid; frozen ones shatter." },
-	# ACID (user, 2026-12-02): eats armour off, and now and then melts a zombie where it stands (Effects).
+	# ACID: eats armour off, and now and then melts a zombie where it stands (Effects).
 	"acid": { "name": "ACID", "color": "#9dff3a", "excl": "element", "set": { "acid": true },
 		"desc": "Hits corrode: armour melts away, and now and then a zombie melts where it stands." },
-	# user, 2026-12-02: "turns arrows into lasers... no arc, really fast, high impact, high accuracy... a light
-	# beam basically". Player._fire makes the shot a beam (BEAM_*), Arrows flies it straight and leaves nothing.
+	# user, 2026-12-02: "turns arrows into lasers... no arc, really fast, high impact, high accuracy... a light beam basically". Player._fire
+	# makes the shot a beam (BEAM_*), Arrows flies it straight and leaves nothing.
 	# `weight` in the Odditron's roll (user, 2026-12-04: "four elements should be most common, then splintershot/lance/
-	# powderkeg/homing/ricochet are rarer, reaper/rift/graviton are rarest"): the elements 1, those (and TRINITY) 0.5,
-	# REAPER, RIFT and GRAVITON 0.2. Not with POWDER KEG (user: a beam doesn't stick, so there's nothing to go off): one or the other ("head").
-	"rift": { "name": "RIFT", "color": "#dc1430",   # crimson (user, 2026-12-03; was violet)
+	# powderkeg/homing/ricochet are rarer, reaper/rift/graviton are rarest"): the elements 1, those (and TRINITY) 0.5, REAPER, RIFT and
+	# GRAVITON 0.2. Not with POWDER KEG: one or the other ("head").
+	"rift": { "name": "RIFT", "color": "#dc1430",   # crimson
 		 "excl": "head", "weight": 0.2, "set": { "beam": true },
 		"desc": "Arrows become beams of light: dead straight, near instant, they hit like a hammer and cost no arrows." },
-	# The powers to go with the elements (user, 2026-12-02: "more buffs that can go with elements so we will
-	# have diversity"). HOMING: arrows bend toward the nearest zombie ahead (Arrows.update, `seek`); beams don't
-	# bend, they're drawn to it at the release (Game._aim_arrow).
+	# The powers to go with the elements. HOMING: arrows bend toward the nearest zombie ahead (Arrows.update,
+	# `seek`); beams don't bend, they're drawn to it at the release (Game._aim_arrow).
 	"homing": { "name": "HOMING", "weight": 0.5, "color": "#ff5fd2", "set": { "homing": true },
 		"desc": "Arrows bend in flight toward the nearest zombie ahead. Beams find their mark." },
 	# RICOCHET: an arrow that would stop in a zombie (or glance off its armour) springs off to the next one
 	# near, RICOCHETS times.
 	"ricochet": { "name": "RICOCHET", "weight": 0.5, "color": "#3dffc4", "set": { "ricochet": 2 },
 		"desc": "Arrows that stop in a zombie spring off into the next one near. Twice." },
-	# REAPER (user): every kill gives back an arrow, or a cell of RIFT's battery (Game._reap).
+	# REAPER: every kill gives back an arrow, or a cell of RIFT's battery (Game._reap).
 	"reaper": { "name": "REAPER", "weight": 0.2, "color": "#e0204a", "set": { "reaper": true },
 		"desc": "Every kill gives back an arrow (or a cell, with RIFT)." },
-	# TRINITY (user, 2026-12-02: "three smaller arrows that arc out and then converge on the crosshairs... more
-	# single target damage while split shot is for groups... Maybe three", each 0.5x): one or the other with
-	# SPLINTERSHOT ("volley"). Arrows.volley flies them on curves to the mark; beams fly straight from apart.
+	# TRINITY: one or the other with SPLINTERSHOT ("volley"). Arrows.volley flies them on curves to the mark;
+	# beams fly straight from apart.
 	"trinity": { "name": "TRINITY", "weight": 0.5, "color": "#fff1c4", "excl": "volley", "set": { "converge": true },
 		"desc": "Three lesser arrows fly wide and meet on the mark, half damage each. Costs one." },
-	# GRAVITON (user, 2026-12-03: "doesn't shoot arrows now it shoots gravity waves that go through all enemies...
-	# no arrow, but does damage to all zombies it hits. incompatible with rift/homing/powderkeg"). Player._fire
-	# makes the shot a wave, GravWaves flies it. Runs on the battery as RIFT does (no arrows to spend). `not`:
-	# the perks it won't go with, either way round. Rare, as RIFT is: it changes the whole bow.
+	# GRAVITON. Player._fire makes the shot a wave, GravWaves flies it. Runs on the battery as RIFT does (no
+	# arrows to spend). `not`: the perks it won't go with, either way round. Rare, as RIFT is: it changes the
+	# whole bow.
 	"graviton": { "name": "GRAVITON", "color": "#8f7dff", "weight": 0.2, "not": ["rift", "homing", "powder"],
 		"set": { "wave": true },
 		"desc": "No arrows: each release is a wave of gravity through every zombie in its path. Runs on a battery." },
@@ -126,9 +120,8 @@ const WAVE_DMG := 0.3           # GRAVITON: x the bow's damage to each zombie it
                                 # damage should be less than single target arrows"): it hits all of them, armour or not
 const BEAM_POWER := 0.3         # + impact (at least 0.84: limbs come off), up to 1
 const BEAM_SPREAD := 0.15       # x the spread
-## RIFT runs on a battery, not arrows (user: "if you manage your shooting you basically have infinite ammo but
-## if you shoot a lot quickly you have to wait a bit"): CELLS beams full, one back every CELL_T s. At the bare
-## bow's 0.9 s a shot it all but keeps up; a fast bow (Shoot speed) or a held trigger drains it.
+## RIFT runs on a battery, not arrows: CELLS beams full, one back every CELL_T s. At the bare bow's 0.9 s a
+## shot it all but keeps up; a fast bow (Shoot speed) or a held trigger drains it.
 const CELLS := 10
 const CELL_T := 1.0
 
@@ -145,8 +138,8 @@ static func create() -> Dictionary:
 		"hipRange": 11.0,   # m before an arrow runs out of steam and dives
 		"aimRange": 20.0,
 		"hipDraw": 0.72,    # fraction of launch speed from a hip shot
-		"aimSlow": 0.7,     # move speed multiplier while aiming (0.5 once, then 0.85: "slow down aimed walking ...
-		                    # shouldn't slow you down as much as before", user)
+		"aimSlow": 0.7,     # move speed multiplier while aiming (0.5 once, then 0.85: "slow down aimed walking...
+		                    # shouldn't slow you down as much as before")
 		"quiver": 50,       # arrows carried (web 20; the user wants 50: 30 ran out too fast)
 		"pickup": 1.7,      # walk-over pickup radius, m
 		"shots": 1,         # arrows per release
@@ -242,7 +235,7 @@ static func rank_desc(b: Dictionary, key: String) -> String:
 		"damage":
 			d = "%d -> %d" % [roundi(float(b.dmg)), roundi(float(s.dmg))]
 		"velocity":
-			d = "%d -> %d m/s" % [roundi(float(b.speed)), roundi(float(s.speed))]   # impact rises with it (user: "implied")
+			d = "%d -> %d m/s" % [roundi(float(b.speed)), roundi(float(s.speed))]   # impact rises with it
 			var k := rank_of(b, key)
 			var was := 0 if k == 0 else int(STATS[key].ranks[k - 1].set.get("pierce", 0))
 			if int(s.get("pierce", 0)) > was:

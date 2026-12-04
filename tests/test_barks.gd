@@ -1,6 +1,6 @@
 extends RefCounted
-## The Ranger's asides (2026-12-04): once only, never over another line, dropped if they can't be said in time;
-## the fight quips rare; the dark lines below by how far in he's gone, not with the lantern.
+## The Ranger's asides: once only, never over another line, dropped if they can't be said in time; the fight
+## quips rare; the dark lines below by how far in he's gone, not with the lantern.
 
 
 func _barks() -> Barks:

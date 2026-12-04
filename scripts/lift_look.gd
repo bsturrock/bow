@@ -55,7 +55,6 @@ func _vc() -> ShaderMaterial:
 	return Grey.mat("#ffffff", "", true)
 
 
-# ------------------------------------------------------------------ building
 func _build_platform() -> void:
 	platform = Node3D.new()
 	add_child(platform)
@@ -216,7 +215,6 @@ func _build_door() -> void:
 	shapes.mesh(st, door_mat, n)
 
 
-# ------------------------------------------------------------------ each frame
 func update(dt: float) -> void:
 	if q.is_empty():
 		return
@@ -227,7 +225,7 @@ func update(dt: float) -> void:
 		_spin = move_toward(_spin, 0.0, dt * 4.0)
 	drum.rotate_z(_spin * dt)
 	cog.rotate_z(-_spin * dt * 2.6)
-	if door_mat:   # no power: dark (user, 2026-12-03: "its glowing now but it's not even powered up yet")
+	if door_mat:   # no power: dark
 		door_mat.set_shader_parameter("emissive_intensity", 0.0)
 	apply()
 

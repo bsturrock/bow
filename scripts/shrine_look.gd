@@ -35,7 +35,7 @@ var cell_mat: ShaderMaterial
 var shed_cell: Node3D           # on the shed's bench
 var shed_mat: ShaderMaterial
 var shed_light: OmniLight3D
-var shed_known := false         # he knows the shed's room (Game, each frame): till then no cell, no glow (user)
+var shed_known := false         # he knows the shed's room (Game, each frame): till then no cell, no glow
 var _shed_taken := false
 var symbols: Array = []         # [node, mat, glow now, glow wanted]
 var flames: Array = []          # [node, lit at (s into power-on, -1 never), base scale]
@@ -77,7 +77,6 @@ func _exit_tree() -> void:
 	shapes.free_root()
 
 
-# ------------------------------------------------------------------ building
 func _glow_mat(color: String, emissive: String, k: float) -> ShaderMaterial:
 	return shapes.glow_mat(color, emissive, k)
 
@@ -263,7 +262,7 @@ func _build_shed_cell() -> void:
 	shed_cell.rotation.y = PI / 2.0 + 0.25   # lying along the bench
 	shed_light = _light(at + Vector3(0, 0.6, 0.6), Color(GLOW), 6.0)
 	# hidden till he knows the room: its glow lit the ground through the walls, and showed over them as
-	# they dropped, before he'd been in (user, 2026-12-02)
+	# they dropped, before he'd been in
 	shed_cell.visible = false
 	shed_light.visible = false
 
@@ -322,7 +321,6 @@ func _build_beam() -> void:
 	add_child(beam)
 
 
-# ------------------------------------------------------------------ what Shrine tells it
 func power_on(_order: Array) -> void:
 	state = "powered"
 	power_t = 0.0
@@ -425,7 +423,6 @@ func engulf() -> void:
 		fx.flash(hunter + Vector3(0, 1.0, 0), Color(GLOW), 9.0, 1.0, 10.0)
 
 
-# ------------------------------------------------------------------ per frame
 func _process(dt: float) -> void:
 	_t += dt
 	if q.has("shrine"):

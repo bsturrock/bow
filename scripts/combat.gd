@@ -8,15 +8,14 @@ extends RefCounted
 
 const POINTS := { "hit": 10, "kill": 60, "head": 100 }
 const DMG_MULT := { "head": 2.6, "vital": 1.0, "limb": 0.55 }
-## How often a hard headshot kill bursts the head (user, 2026-12-04: "a headshot animation that doesn't explode
-## the head? we lose arrows with the head explosion (but it looks really cool and allows for multiple headshots
-## if you line them up"): otherwise the arrow lodges in the skull (there to be taken back) and the head snaps
-## back, blood out of it. An arrow that's burst one head bursts every head after it, so a lined-up row still goes.
+## How often a hard headshot kill bursts the head: otherwise the arrow lodges in the skull (there to be taken
+## back) and the head snaps back, blood out of it. An arrow that's burst one head bursts every head after it, so a
+## lined-up row still goes.
 const HEAD_BURST := 0.4
 const PIN_REACH := 3.6          # a wall or tree this far behind a strong kill shot takes the body
 const BLAST_R := 2.5            # explosive arrow (spec: smaller than the web's 4.2)
 const HOST_MULT := 1.5          # the one it's lodged in takes the blast's centre damage this many times over,
-                                # not a certain kill (user: "shouldn't one shot always, especially higher rounds")
+                                # not a certain kill
 
 var points := 0
 var stats := { "kills": 0, "heads": 0, "limbs": 0, "pinned": 0, "earned": 0 }
@@ -353,7 +352,7 @@ func kill(z: Zombie, part: String, point: Vector3, dir: Vector3, power: float, o
 ## centre, 35% at the edge); survivors are thrown back and can lose legs (crawlers) and arms; bodies on
 ## the ground are flung. `perks` are the arrow's others (burn, chill, shock: Effects). Returns the kills.
 func blast(at: Vector3, dmg: float, host: Object, zombies: Array, corpses: Corpses, surface := "earth", perks := {}) -> int:
-	# one shake for the blast, and a light one: the heads it bursts add none (user: "very jarring")
+	# one shake for the blast, and a light one: the heads it bursts add none
 	_shake(0.35)
 	var host_zombie := host is Zombie and is_instance_valid(host) and (host as Zombie).alive
 	var inside := host_zombie or (host is Ragdoll and is_instance_valid(host) and (host as Ragdoll).sinking <= 0.0)

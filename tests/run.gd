@@ -1,8 +1,8 @@
 extends SceneTree
-## Headless test runner: `godot --headless --path . -s res://tests/run.gd [-- name_filter]`
-## Loads every res://tests/test_*.gd, calls each method named test_*; a test fails by returning a
-## non-empty String. Exit code = number of failures. A test may `await` (e.g. physics frames); run with
-## `--fixed-fps 60` so simulated time doesn't wait on the wall clock. Optional setup() / teardown() run
+## Headless test runner: `godot --headless --path. -s res://tests/run.gd [-- name_filter]` Loads every
+## res://tests/test_*.gd, calls each method named test_*; a test fails by returning a non-empty String.
+## Exit code = number of failures. A test may `await` (e.g. physics frames); run with
+## `--fixed-fps 60` so simulated time doesn't wait on the wall clock. Optional setup / teardown run
 ## once per file around its tests.
 
 ## Counts script errors: a test typed `-> String` that crashes returns "" (its type's default), which

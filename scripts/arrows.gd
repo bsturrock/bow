@@ -45,8 +45,8 @@ var flying: Array = []          # { node, trail, pos, vel, v0, power, dmg, range
 var stuck: Array = []           # { node, at, recoverable, live, riding? (in a body part), pin? { ragdoll, id } }
 var collecting: Array = []      # { node, t, from }
 var wobbles: Array = []         # { node, q, t }
-## Into the lake (user, 2026-12-03: "arrows sink"): an arrow that comes down on the water doesn't stick: it
-## goes under, slowing, tipping toward level, drifting down and out of sight, lost (SINK_T).
+## Into the lake: an arrow that comes down on the water doesn't stick: it goes under, slowing, tipping
+## toward level, drifting down and out of sight, lost (SINK_T).
 var sinking: Array = []         # { node, v: Vector3, t }
 const SINK_T := 2.2
 var glints: MultiMeshInstance3D
@@ -153,7 +153,7 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 		"small": bool(shot.get("small", false)),
 	}
 	if shot.get("small", false):
-		# TRINITY's lesser arrows: thinner, and half as long again (user)
+		# TRINITY's lesser arrows: thinner, and half as long again
 		(a.node as Node3D).scale = Vector3(0.7, 0.7, 0.35)
 		if glow:
 			glow.scale = Vector3(0.7, 0.7, 0.35)
@@ -205,14 +205,13 @@ const CONVERGE_SPREAD := 0.3    # TRINITY: how far out the arrows swing, x the d
 const CONVERGE_MIN := 3.0       # m: nearer than this, straight at it
 
 
-## TRINITY (user: "three smaller arrows that arc out and then converge on the crosshairs"): three lesser arrows
-## (Bow.CONVERGE_DMG each) out left, right and over, curving in to meet on `to` (the mark: a Vector3, or null for
-## the shot's range along `dir`), then flying on as one would. Costs one arrow: only the middle (the left)
-## comes back. Beams don't bend: they start apart and meet there straight. `track`: the zombie part the mark is
-## on, if it is: the mark moves with it (the first to land staggers it; the others still meet on it). Returns
-## the first.
+## TRINITY: three lesser arrows (Bow.CONVERGE_DMG each) out left, right and over, curving in to meet on `to` (the
+## mark: a Vector3, or null for the shot's range along `dir`), then flying on as one would. Costs one arrow: only
+## the middle (the left) comes back. Beams don't bend: they start apart and meet there straight. `track`: the
+## zombie part the mark is on, if it is: the mark moves with it (the first to land staggers it; the others still
+## meet on it). Returns the first.
 func converge(origin: Vector3, dir: Vector3, shot: Dictionary, to = null, track: Node3D = null) -> Dictionary:
-	var reach := 40.0   # they meet on the crosshair wherever it is, a hip shot's range or not (user)
+	var reach := 40.0   # they meet on the crosshair wherever it is, a hip shot's range or not
 	var mark: Vector3 = to if to is Vector3 else origin + dir.normalized() * reach
 	var flat := mark - origin
 	var dist := flat.length()
@@ -267,8 +266,8 @@ static func _bez_len(p0: Vector3, p1: Vector3, p2: Vector3) -> float:
 	return maxf(l, 0.01)
 
 
-## A powered bow's arrow in flight (user: "the arrows get the same glow? No particles"): a skin of light over
-## the shaft in its powers' colours mixed, the head brighter in the newest's. Gone when it lands. null: plain.
+## A powered bow's arrow in flight: a skin of light over the shaft in its powers' colours mixed, the head
+## brighter in the newest's. Gone when it lands. null: plain.
 func _glow(colors: Array) -> Node3D:
 	if colors.is_empty():
 		return null
@@ -317,12 +316,9 @@ func _trail_for(color: String) -> Material:
 
 
 ## How long an arrow's streak is: up to 1.5 + 4 power² m at its launch speed, shrinking with the square of
-## what speed it has left, and never longer than it has flown since launch or its last bounce (user: arrows
-## off stone "become very long and look unrealistic": the streak used to keep its full length, flipped the
-## new way, behind an arrow going a third as fast).
+## what speed it has left, and never longer than it has flown since launch or its last bounce.
 static func trail_len(a: Dictionary) -> float:
-	# TRINITY's lesser arrows keep short whatever else the bow has (user, 2026-12-03: "trinity should always
-	# keep the arrows short even if other buffs are on there"): their streak or beam a third as long
+	# TRINITY's lesser arrows keep short whatever else the bow has: their streak or beam a third as long
 	var short := SMALL_TRAIL if a.get("small", false) else 1.0
 	if a.get("beam", false):
 		return BEAM_LEN * short

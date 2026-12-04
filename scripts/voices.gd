@@ -1,8 +1,8 @@
 class_name Voices
 extends RefCounted
-## The zombies' voices (the user's takes, assets/audio/sfx/zombie/voice): now and then a groan from one
-## in earshot, and an aggressive snarl when one starts a swing or gets very close. Spaced out (a gap
-## between any two starting, a cap on how many at once) so a horde doesn't drown the fight.
+## The zombies' voices: now and then a groan from one in earshot, and an aggressive snarl when one
+## starts a swing or gets very close. Spaced out (a gap between any two starting, a cap on how many at
+## once) so a horde doesn't drown the fight.
 
 const EARSHOT := 26.0           # m: further off, it keeps quiet
 const GROAN_EVERY := Vector2(6.0, 16.0)   # s, each zombie, between groans

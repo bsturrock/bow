@@ -1,5 +1,5 @@
 extends RefCounted
-## The pause menu (2026-12-03): Esc stops the tree and opens it; Esc or Resume closes it.
+## The pause menu: Esc stops the tree and opens it; Esc or Resume closes it.
 
 
 func test_pauses_and_resumes() -> String:

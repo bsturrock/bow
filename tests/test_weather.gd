@@ -220,9 +220,8 @@ func test_the_wind_gusts_on_its_own() -> String:
 	return err
 
 
-## The splash map (user: much less splash on grass and dirt, none indoors, ripples on water): hard floors
-## red, every building (cottages and sheds too, and a margin past the walls) green, water blue; each pixel
-## where its ground is.
+## The splash map: hard floors red, every building (cottages and sheds too, and a margin past the walls)
+## green, water blue; each pixel where its ground is.
 func test_the_splash_map_knows_the_floor() -> String:
 	var b := MapBuilder.build(MapLayout.load_file("res://assets/maps/hallowmere.json"))
 	var sl := Slice.new()

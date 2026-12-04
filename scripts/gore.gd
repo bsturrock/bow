@@ -2,10 +2,9 @@ class_name Gore
 extends Node3D
 ## Blood and bits (web gore.js): droplets flung from wounds that leave stains where they land, ground
 ## decals and streaks, pools that spread under bodies, gibs that bounce and drip, arterial spurts that
-## pulse from stumps and follow them, and wound marks stuck on body parts. Droplets, decals and gibs
-## are three MultiMeshes with fixed capacities; decals and gibs wrap around and reuse the oldest.
-## Game calls update(dt) with the game's (slow-motion) dt.
-## With `grid` set, walls stop it (user, 2026-12-02: "gore goes through walls"): each droplet and gib
+## pulse from stumps and follow them, and wound marks stuck on body parts. Droplets, decals and gibs are
+## three MultiMeshes with fixed capacities; decals and gibs wrap around and reuse the oldest. Game calls
+## update(dt) with the game's (slow-motion) dt. With `grid` set, walls stop it: each droplet and gib
 ## looks once, as it's flung, for the wall in its way (`_wall_dist`) and stops there (a gib bounces off);
 ## stains are cut short of walls, and a burst's streaks aren't thrown past one.
 
@@ -69,9 +68,8 @@ var _fan := PackedFloat32Array()   # while a burst flings: how far each way roun
 var _fan_at := Vector3.INF
 
 
-## Blood on the water (user, 2026-12-03: "gore lands on the water which shouldn't happen... should maybe stain
-## the water but not land like its ground"): no stain on it as on the ground; a cloud of red in it that spreads
-## and thins away. { i (slot), x, z, r, t, dur, col }.
+## Blood on the water: no stain on it as on the ground; a cloud of red in it that spreads and thins away. { i
+## (slot), x, z, r, t, dur, col }.
 const MAXW := 96
 const WATER_Y := -0.065         # just over the water's surface (-0.08)
 const CLOUD_SHADER := """
@@ -199,7 +197,6 @@ static func rand_dir() -> Vector3:
 	return Vector3(r * cos(t), u, r * sin(t))
 
 
-# ------------------------------------------------------------------ droplets
 func drop(pos: Vector3, vel: Vector3, size: float, life: float, kind: String) -> void:
 	if p_n >= MAXP:
 		return
@@ -279,7 +276,6 @@ func gibs(point: Vector3, dir: Vector3, n: int, speed: float, kind := "zombie") 
 	gibs_mm.visible_instance_count = g_count
 
 
-# ------------------------------------------------------------------ decals
 ## A stain on the ground: radius r, stretched along `angle` (radians from +z toward +x). Returns its slot.
 func decal(x: float, z: float, r: float, angle := NAN, stretch := 1.0, kind := "zombie") -> int:
 	if LakeGlow.wet(Vector3(x, 0, z)):
@@ -354,7 +350,6 @@ func pool(x: float, z: float, r: float, kind := "zombie") -> void:
 	pools.append({ "i": i, "x": x, "z": z, "r": r, "t": 0.0, "dur": randf_range(5.0, 9.0), "ang": randf() * TAU, "y": 0.0135 })   # over the paths (0.012), under the stains (0.015+)
 
 
-# ------------------------------------------------------------------ spurts and wounds
 ## Pulsing arterial spray from `local` on `obj` (a stump), along `local_dir` in obj's frame; follows it.
 func spurt(obj: Node3D, local: Vector3, local_dir: Vector3, dur: float, rate: float, strength: float, kind := "zombie") -> void:
 	var d := local_dir.normalized() if local_dir.length() > 1e-5 else Vector3.UP
@@ -382,7 +377,6 @@ func wound(mesh: Node3D, world_point: Vector3, world_normal: Vector3, kind := "z
 	return w
 
 
-# ------------------------------------------------------------------ walls
 ## How far (x) something flung from `pos` at `vel` gets across the ground before a wall, if one is in
 ## reach (else INF), and that wall's normal (y, z, w: unused when INF). Looked at once, as it's flung.
 func _wall_dist(pos: Vector3, vel: Vector3, life: float, lands := true) -> Vector4:
@@ -466,7 +460,6 @@ func _room(x: float, z: float, want: float) -> float:
 	return best
 
 
-# ------------------------------------------------------------------ update
 func update(dt: float) -> void:
 	_update_clouds(dt)
 	_update_drops(dt)

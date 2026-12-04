@@ -1,15 +1,12 @@
 class_name UnderDress
 extends ChapelDress
-## The Undercroft (user, 2026-12-03): under the chapel, reached by the lift. "Down here is where the dead priest
-## and crank should be, in a cell. Also a metal door that looks sort of alien that is locked - will need power
-## from the mill eventually."
+## The Undercroft: under the chapel, reached by the lift. "Down here is where the dead priest and crank should be, in a cell. Also a metal door that looks sort of
+## alien that is locked - will need power from the mill eventually."
 ##
-## Five rooms: the lift well (east), a passage west from it, three cells off the passage's north side behind
-## iron bars (the middle one's door hangs open: the priest is in there, slumped against the back wall with the
-## his journal by him says where he hid the organ's crank handle: in the rain barrel by his door), the charnel south of it (bones shelved in niches, a table, barrels),
-## and the antechamber (west), where the sealed door stands in the far wall: dark metal that isn't iron, seams
-## that should glow (LiftLook lights them, faintly: no power). Torches in sconces, lit (someone still comes
-## down?). Coordinates are the building's own.
+## Five rooms: the lift well (east), a passage west from it, three cells off the passage's north side behind iron bars (the middle one's door hangs open: the priest is
+## in there, slumped against the back wall with the his journal by him says where he hid the organ's crank handle: in the rain barrel by his door), the charnel south
+## of it (bones shelved in niches, a table, barrels), and the antechamber (west), where the sealed door stands in the far wall: dark metal that isn't iron, seams that
+## should glow (LiftLook lights them, faintly: no power). Torches in sconces, lit (someone still comes down?). Coordinates are the building's own.
 
 const ROCK := "#3a3632"
 const ROCK_DARK := "#2a2724"
@@ -37,8 +34,8 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 
 ## A torch in an iron sconce on a wall at (x, z), its flame at y; `n` the way the wall faces (into the room).
 ## `lit` false: burnt down to a black stub, no flame, no light (user, 2026-12-03: "the area under the church
-## should have less light sources, requiring the player to have the lantern, night vision..."). Only the
-## lift well's torch still burns.
+## should have less light sources, requiring the player to have the lantern, night vision..."). Only the lift
+## well's torch still burns.
 func _torch(x: float, z: float, n: Vector2, y := 2.1, lit := false) -> void:
 	_ob(Vector3(x, y - 0.25, z), Vector3(0.1, 0.3, 0.1), Vector3.ZERO, IRON)
 	_ob(Vector3(x + n.x * 0.12, y - 0.1, z + n.y * 0.12), Vector3(0.06, 0.06, 0.24), Vector3(0, atan2(n.x, n.y), 0), IRON)
@@ -134,10 +131,9 @@ func _antechamber() -> void:
 	var dz := 10.0
 	var half := 1.5
 	var h := 3.2
-	# (user, 2026-12-03: "less alien than we currently have it, but out of place and interesting"): a riveted
-	# iron bulkhead door like nothing a mason ever made, set in a frame of the same, a ship's handwheel on it,
-	# a brass dial with its needle on nothing, and a copper cable in porcelain cleats running from it up the wall
-	# and off through the ceiling north, toward the mill. Dark till there's power.
+	# a riveted iron bulkhead door like nothing a mason ever made, set in a frame of the same, a ship's handwheel
+	# on it, a brass dial with its needle on nothing, and a copper cable in porcelain cleats running from it up
+	# the wall and off through the ceiling north, toward the mill. Dark till there's power.
 	for s: float in [-1.0, 1.0]:
 		_ob(Vector3(0.45, h / 2.0 + 0.1, dz + s * (half + 0.3)), Vector3(0.6, h + 0.2, 0.55), Vector3.ZERO, METAL_EDGE)
 		for k in 7:   # rivets down each jamb

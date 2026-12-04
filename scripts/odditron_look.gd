@@ -42,7 +42,7 @@ var pipes: Array = []           # [glow node, fill offset]
 var pipe_mat: ShaderMaterial
 var crank: Node3D
 var handle: Node3D
-var glint: Node3D               # its glint in the pond's mud (user, 2026-12-04: "very hard to see where it is")
+var glint: Node3D               # its glint in the pond's mud
 var flames: Array = []          # [node, lit at (s after waking), base scale]
 var beam: MeshInstance3D
 var beam_mat: StandardMaterial3D
@@ -120,11 +120,10 @@ func sour() -> void:
 	_sour = 1.0
 
 
-## One of the hymn's windows (user, 2026-12-03: "look like stained glass windows", the note "in the windows"):
-## a ruby-and-gold border, a field of small panes in blue, green and amber with a broken one or two, and in the
-## upper half a roundel: a ruby ring round a blue disc, a rank of six organ pipes leaded into it, long to short
-## as the keys go low to high, the window's note's pipe in gold, the rest pale.
-## A small red boss low down. Lit from behind like the chapel's other glass; lead between every piece.
+## One of the hymn's windows: a ruby-and-gold border, a field of small panes in blue, green and amber with a
+## broken one or two, and in the upper half a roundel: a ruby ring round a blue disc, a rank of six organ pipes
+## leaded into it, long to short as the keys go low to high, the window's note's pipe in gold, the rest pale. A
+## small red boss low down. Lit from behind like the chapel's other glass; lead between every piece.
 const HYMN_FIELD := ["#1f3f8a", "#24356e", "#2a6a3a", "#b8862a", "#1f3f8a", "#5a2a7a"]
 const RUBY := "#8a1e24"
 const AMBER := "#c89a2a"
@@ -265,7 +264,6 @@ func _strip(st: SurfaceTool, a: Vector3, b: Vector3, w: float, t: float, col: St
 	shapes.ob(st, (a + b) / 2.0, Vector3(w, t, a.distance_to(b) + w * 0.5), Basis(x, y, z).get_euler(), col)
 
 
-# ------------------------------------------------------------------ building
 func _build_cradle() -> void:
 	var c: Vector3 = q.cradle
 	var root := _node(c)
@@ -608,7 +606,6 @@ static func _rel(n: Node3D, top: Node3D) -> Transform3D:
 	return t
 
 
-# ------------------------------------------------------------------ what Odditron tells it
 func handle_taken() -> void:
 	if glint:
 		glint.queue_free()
@@ -701,7 +698,6 @@ func returned() -> void:
 	aura_mat.albedo_color.a = 0.0
 
 
-# ------------------------------------------------------------------ per frame
 func _process(dt: float) -> void:
 	if q.is_empty():
 		return

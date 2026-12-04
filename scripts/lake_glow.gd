@@ -1,14 +1,13 @@
 class_name LakeGlow
 extends Node3D
-## Something under the lake (user, 2026-12-03: "does the lake glow sometimes from the ufo" -> yes): now and
-## then a surge of light comes up from the deep middle of the lake and rolls out across the water as a ring,
-## lighting the shore in a cold colour, with a low hum heard near the water. Rare by day, about twice as often
-## at night (`night`, Game), and once at once when the Odditron wakes (`surge()`, Game). It comes from the crash
-## on the lake's bed (the map's `lake_crash`, MapBuilder._water_dress), barely seen through the murk: the UFO is
-## the story's end (HANDOFF).
+## Something under the lake: now and then a surge of light comes up from the deep middle of the lake and rolls
+## out across the water as a ring, lighting the shore in a cold colour, with a low hum heard near the water.
+## Rare by day, about twice as often at night (`night`, Game), and once at once when the Odditron wakes
+## (`surge`, Game). It comes from the crash on the lake's bed (the map's `lake_crash`, MapBuilder._water_dress),
+## barely seen through the murk: the UFO is the story's end (HANDOFF).
 ##
 ## An overlay over the lake's own water quads (`rects`, MapMeshes.lake_rects) with an additive shader; Slice
-## raises the water's own breathing glow by `level()` too.
+## raises the water's own breathing glow by `level` too.
 
 const EVERY := Vector2(60.0, 150.0)   # s between surges by day (random in this range)
 const NIGHT_K := 0.5                  # x that at night
@@ -83,7 +82,7 @@ func setup(rects_: Array, at := Vector3.INF) -> LakeGlow:
 	if area > 0.0:
 		c /= area
 	centre = Vector3(c.x, 0.0, c.y)
-	if at != Vector3.INF:   # (user, 2026-12-04: the glow from the crash, not the whole lake)
+	if at != Vector3.INF:
 		centre = Vector3(at.x, 0.0, at.z)
 		c = Vector2(at.x, at.z)
 	radius = 1.0
@@ -177,9 +176,9 @@ func update(dt: float) -> void:
 		_next()
 
 
-## The hum (user, 2026-12-03: "the hum is not a perfect loop"): one player of the lake's own, looping, never
-## restarted (Sfx's shared players get taken by the next sound, which cut it and started it over), its
-## volume following the surge, and in the frenzy held loud; always fading with his distance from the water.
+## The hum: one player of the lake's own, looping, never restarted (Sfx's shared players get taken by the
+## next sound, which cut it and started it over), its volume following the surge, and in the frenzy held
+## loud; always fading with his distance from the water.
 func _hum_frame() -> void:
 	if sfx == null:
 		return
@@ -207,8 +206,7 @@ func _hum_frame() -> void:
 		(_hum.stream as AudioStreamWAV).loop_end = (_hum.stream as AudioStreamWAV).data.size() / 2
 	if not _hum.playing:
 		_hum.play()
-	# loud by the water, quiet from across the village (user: "louder depending on how close to the lake you
-	# are - should be pretty quiet from spawn")
+	# loud by the water, quiet from across the village
 	_hum.volume_db = linear_to_db(loud) + float(Sfx.CUES.lake_hum.db) - _hum_falloff()
 
 

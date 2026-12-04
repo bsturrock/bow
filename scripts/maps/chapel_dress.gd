@@ -1,20 +1,19 @@
 class_name ChapelDress
 extends RefCounted
-## The chapel's insides (user, 2026-12-02): ornate but run down. The north aisle is gone into the nave, so the
-## nave runs from the north wall to the south arcade, and at its back, against the north wall where the camera
-## looks, the high altar: a stepped dais, a stone altar dressed in red and gold, a carved reredos with saints in
-## its niches, and on the altar the Odditron, the alien machine the monks took in and dressed as a relic: a
-## dark cradle with three talons, the orb they hold, and a gilded sunburst behind it, a monstrance round a
-## thing that isn't a host. To its right the organ, whose crank charges it (Odditron); the channel cut in the
-## floor runs from the organ to the altar. In front, a communion rail, half of it broken; down the nave a few
-## pews still standing, some tipped over, some in pieces, most gone to scraps (user: the full rows made
-## walking hard); a chandelier still hanging and one come down; lanterns on the arcade, banners, a saint on a
-## plinth, an eagle lectern, rubble where the south aisle's roof came in. The organ's crank handle is down in the
-## Undercroft, across the knees of a dead priest in a cell (UnderDress; user, 2026-12-03).
+## The chapel's insides: ornate but run down. The north aisle is gone into the nave, so the nave runs from the
+## north wall to the south arcade, and at its back, against the north wall where the camera looks, the high
+## altar: a stepped dais, a stone altar dressed in red and gold, a carved reredos with saints in its niches, and
+## on the altar the Odditron, the alien machine the monks took in and dressed as a relic: a dark cradle with
+## three talons, the orb they hold, and a gilded sunburst behind it, a monstrance round a thing that isn't a
+## host. To its right the organ, whose crank charges it (Odditron); the channel cut in the floor runs from the
+## organ to the altar. In front, a communion rail, half of it broken; down the nave a few pews still standing,
+## some tipped over, some in pieces, most gone to scraps; a chandelier still hanging and one come down; lanterns
+## on the arcade, banners, a saint on a plinth, an eagle lectern, rubble where the south aisle's roof came in.
+## The organ's crank handle is down in the Undercroft, across the knees of a dead priest in a cell (UnderDress).
 ##
-## Static: MapBuilder pieces and colliders. What moves or lights (the cradle, orb, rings, the glowing inlays,
-## the organ's pipes, the crank, the candles' flames) OdditronLook builds, from `quest.odditron`.
-## Coordinates below are the building's own (x east, z south from its north-west corner).
+## Static: MapBuilder pieces and colliders. What moves or lights (the cradle, orb, rings, the glowing inlays, the
+## organ's pipes, the crank, the candles' flames) OdditronLook builds, from `quest.odditron`. Coordinates below
+## are the building's own (x east, z south from its north-west corner).
 
 const WOOD := "#5a4030"
 const WOOD_DARK := "#3e2a1c"
@@ -56,7 +55,6 @@ static func build(mb_: MapBuilder, key: String, o_: Vector2, at: Vector2) -> voi
 	mb_.quest.odditron.candles = d.candles
 
 
-# ------------------------------------------------------------------ helpers
 func W(x: float, y: float, z: float) -> Vector3:
 	return Vector3(o.x + x, y, o.y + z)
 
@@ -96,7 +94,7 @@ func _collide(x0: float, z0: float, x1: float, z1: float, h: float, kind := "pro
 
 
 ## A long thing lying turned (`yaw`, as Basis(UP, yaw) turns +x): boxes along it, a metre or so each, so what
-## stops the hunter follows it rather than the square round it (user, 2026-12-04: no invisible barriers).
+## stops the hunter follows it rather than the square round it.
 func _collide_along(c: Vector2, yaw: float, length: float, depth: float, h: float, kind := "prop") -> void:
 	var ax3 := Vector3.RIGHT.rotated(Vector3.UP, yaw)
 	var ax := Vector2(ax3.x, ax3.z)
@@ -126,7 +124,6 @@ func _pose(parts: Array, at: Vector3, b: Basis, col: Array, rest := true) -> voi
 		_ob(at + Vector3(0, lift, 0) + b * (p[0] as Vector3), p[1], eu, String(col[i % col.size()]))
 
 
-# ------------------------------------------------------------------ the high altar
 func _sanctuary(at: Vector2) -> void:
 	var cx := at.x                  # 17: the nave's middle
 	# the dais: two steps, wall to wall of the altar's bay
@@ -231,7 +228,6 @@ func _sanctuary(at: Vector2) -> void:
 	}
 
 
-# ------------------------------------------------------------------ the organ (its pipes and crank: OdditronLook)
 func _organ() -> void:
 	_box(21.95, 0.15, 25.65, 1.5, 0.12, "#2e1f14")
 	_box(22.0, 0.15, 25.6, 1.45, 1.25, WOOD_DARK)
@@ -243,8 +239,7 @@ func _organ() -> void:
 		_box(x - 0.2, 0.15, x + 0.2, 1.2, 3.6, "#4a3222", 1.25)
 		_ob(Vector3(x, 5.0, 0.675), Vector3(0.26, 0.26, 0.26), Vector3(0.6, 0.785, 0.6), GOLD_DIM)
 	# the organist's notebook, dropped open on the floor out in front of the organ's west tower (Dialogue
-	# journal_organ): well off the crank and the keydesk (user, 2026-12-04: "journal + play/touch + add crank is
-	# too much for one object": by the crank, it took E there and the handle couldn't be fitted)
+	# journal_organ): well off the crank and the keydesk
 	var nb := Vector3(21.6, 0.02, 4.1)
 	_ob(nb, Vector3(0.3, 0.03, 0.22), Vector3(0, 0.5, 0), "#3a2418")
 	for s: float in [-1.0, 1.0]:
@@ -295,7 +290,6 @@ func _organ() -> void:
 		"at": W(float(op[0]), (float(op[1]) + float(op[3])) / 2.0, 0.012), "w": float(op[2]), "h": float(op[3]) - float(op[1]) })
 
 
-# ------------------------------------------------------------------ the rail, the lectern
 func _rail() -> void:
 	var z0 := 4.35
 	var z1 := 4.5
@@ -335,7 +329,6 @@ func _lectern(p: Vector2) -> void:
 	mb.circle(o.x + p.x, o.y + p.y, 0.3, 1.5, "prop", { "surface": "wood" })
 
 
-# ------------------------------------------------------------------ pews, what's left of them
 ## A pew's parts, facing north (its back to the south), `l` long: [centre, size], centred on its seat's middle.
 static func _pew_parts(l: float, ends := [true, true]) -> Array:
 	var p: Array = [
@@ -354,13 +347,12 @@ static func _pew_parts(l: float, ends := [true, true]) -> Array:
 
 
 func _pews() -> void:
-	# (user, 2026-12-04: "a bit cramped by the organ and up front"): the front row back from the rail, the rows
-	# a little closer together
+	# the front row back from the rail, the rows a little closer together
 	var rows := [8.0, 9.55, 11.1, 12.65, 14.2, 15.75]
 	var blocks := [[9.6, 15.4], [18.6, 24.4]]
 	# what's become of each: up, tipped (over on its back), broken (half standing, half down), gone (scraps)
-	# (no "tipped" now: user, 2026-12-04, a pew on its back "looks walkable but is actually a barrier": gone to
-	# scraps instead, nothing to stop him)
+	# (no "tipped" now: user, a pew on its back "looks walkable but is actually a barrier": gone to scraps
+	# instead, nothing to stop him)
 	var fate := [["up", "gone", "gone", "up", "broken", "gone"], ["broken", "up", "gone", "gone", "up", "gone"]]
 	var woods := [WOOD_PEW, "#5c442e", "#6a5036"]
 	for bi in 2:
@@ -420,7 +412,6 @@ func _pews() -> void:
 		z = e + rng.randf_range(0.25, 0.8)
 
 
-# ------------------------------------------------------------------ light
 ## One iron chandelier still hanging over the aisle (half its candles lit: the room's light), one come down
 ## through the pews, its candles strewn.
 func _chandeliers() -> void:

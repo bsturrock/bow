@@ -108,7 +108,7 @@ func test_the_key_opens_the_smithy() -> String:
 	return err
 
 
-## Prompts only right up against the thing (user: no hand-holding): none from 2 m off the cart or the doors.
+## Prompts only right up against the thing: none from 2 m off the cart or the doors.
 func test_prompts_only_up_close() -> String:
 	var gates := _gates()
 	var q := Quests.new().setup(b.quest, gates, null, null)
@@ -221,7 +221,7 @@ func test_the_workbench_is_used_from_inside() -> String:
 	return ""
 
 
-## The workbench is the forge (user, 2026-12-02): the thing across from the door with the coals on it.
+## The workbench is the forge: the thing across from the door with the coals on it.
 func test_the_workbench_is_the_forge() -> String:
 	var r: Array = b.quest.smithy.rect
 	var bench: Array = b.quest.smithy.bench

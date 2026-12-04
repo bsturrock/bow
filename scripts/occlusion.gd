@@ -1,22 +1,19 @@
 class_name Occlusion
 extends RefCounted
-## Zomboid-style views into buildings (spec "Wall lowering and interior darkness"). Pure logic: Slice
-## applies the results to the meshes and paints the shared dark map the shaders read.
+## Zomboid-style views into buildings (spec "Wall lowering and interior darkness"). Pure logic: Slice applies the
+## results to the meshes and paints the shared dark map the shaders read.
 ##
-## Lowering: a ray runs from the hunter's hips toward the camera. Any occluder (a building, or an
-## indoor zone such as the church) whose footprint it crosses below the occluder's top is lowered:
-## roof off, and the walls in front of him (camera side) sliced to 1 m; those behind him stay whole.
-## It rises again once he's clear. Easing 0.15 s.
-## Darkness: each room of a lowered occluder (a building's rooms, a zone's 4 m cells) that the hunter
-## can't see into goes under a dark fog (BhMat). Sight lines run at chest height to points in the room; walls and high
-## stone stop them, furniture doesn't, doors and windows let them through. Easing 0.25 s.
-## Line of sight (spec 2026-12-02-line-of-sight-design): sight lines only count inside his cone of vision
-## (`face`, `cone_cos`) or the ring round him (`near`), so a room behind him goes dark when he turns from
-## its doorway; and a room he can see into from outside (within PEEK) opens its building like being in it.
-## But only a room he knows: one he's been in, or in a building whose door or gate has been opened
-## (`opened`; user: no seeing into the smithy before it's unlocked, the church before its gate is bought).
-## From outside, a room he doesn't know stays dark and shows none of the zombies in it.
-## Trees: canopies the ray passes through (between him and the camera) dither out to 30%.
+## Lowering: a ray runs from the hunter's hips toward the camera. Any occluder (a building, or an indoor zone such as
+## the church) whose footprint it crosses below the occluder's top is lowered: roof off, and the walls in front of him
+## (camera side) sliced to 1 m; those behind him stay whole. It rises again once he's clear. Easing 0.15 s. Darkness:
+## each room of a lowered occluder (a building's rooms, a zone's 4 m cells) that the hunter can't see into goes under
+## a dark fog (BhMat). Sight lines run at chest height to points in the room; walls and high stone stop them,
+## furniture doesn't, doors and windows let them through. Easing 0.25 s. Line of sight (spec
+## 2026-12-02-line-of-sight-design): sight lines only count inside his cone of vision (`face`, `cone_cos`) or the ring
+## round him (`near`), so a room behind him goes dark when he turns from its doorway; and a room he can see into from
+## outside (within PEEK) opens its building like being in it. But only a room he knows: one he's been in, or in a
+## building whose door or gate has been opened (`opened`). From outside, a room he doesn't know stays dark and shows
+## none of the zombies in it. Trees: canopies the ray passes through (between him and the camera) dither out to 30%.
 
 const FROM_Y := 0.6             # the ray leaves from his hips, so a wall he stands behind always drops
 const CUT := 0.35               # lowered walls in front of him drop to ankle height (the shader keeps those behind);
@@ -302,8 +299,7 @@ func in_occluder(p: Vector3, id: String) -> bool:
 
 
 ## Whether the hunter can see what's at p (a zombie) as far as rooms go: not if p is in a room he doesn't
-## know and he's outside its building, nor in a room drawn dark, one he can't see into now (user,
-## 2026-12-02: a room he's been in is "rendered but darker than it actually is, no zombies").
+## know and he's outside its building, nor in a room drawn dark, one he can't see into now.
 func sees_into(p: Vector2, hunter: Vector3) -> bool:
 	var q := Vector3(p.x, 0, p.y)
 	for r: Dictionary in rooms:
@@ -437,7 +433,7 @@ func roof_off(id: String) -> bool:
 	return occ.has(id) and _active(occ[id])
 
 
-## How dark a point is (0 lit .. 1 black), as the shaders will see it.
+## How dark a point is (0 lit.. 1 black), as the shaders will see it.
 func dark_at(x: float, z: float) -> float:
 	for r: Dictionary in rooms:
 		if occ[r.occ].lowered > 0.0 and _inside(Vector3(x, 0, z), r.rect):
@@ -446,8 +442,8 @@ func dark_at(x: float, z: float) -> float:
 
 
 ## Paint the dark map: R darkness, G room top / TOP_SCALE and A whether he's been in it (only then does
-## its fog show what's there: user, 2026-12-02) over each open room; B how faded the tree canopy over a
-## texel is. `img` is RGBA8, texel `texel` m, its (0, 0) corner at world `origin`.
+## its fog show what's there) over each open room; B how faded the tree canopy over a texel is. `img`
+## is RGBA8, texel `texel` m, its (0, 0) corner at world `origin`.
 func paint(img: Image, origin: Vector2, texel: float) -> void:
 	img.fill(Color(0, 0, 0, 0))
 	var bounds := Rect2i(0, 0, img.get_width(), img.get_height())

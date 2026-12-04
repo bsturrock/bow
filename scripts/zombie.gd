@@ -23,7 +23,7 @@ const DODGE := 0.5              # the blow still lands this far past reach
 const WALKS := { "walk_a": [2.4, 1.0], "walk_b": [2.4, 1.0], "walk_c": [2.0, 1.35] }
 const LIFT := 0.02              # soles rest this far above the ground
 const LEAP_R := 7.5             # m: a lake alien springs at him from within this (it closes mostly in leaps:
-const LEAP_T := 0.6             # s in the air                     user, "mostly jump lunge, not sprint")
+const LEAP_T := 0.6             # s in the air user, "mostly jump lunge, not sprint")
 const LEAP_SPEED := 9.0         # m/s across the ground in a leap
 const LEAP_UP := 0.9            # m: the top of the arc
 const SPLAY := 1.15             # rad its legs stand out from its body (a water spider's)
@@ -33,8 +33,8 @@ const CRAWL_SPEED := { "knight": 0.9, "walker": 0.9, "brute": 0.95, "hulk": 1.0,
 const BITE := 1.1
 const DOWN_T := 0.4             # seconds to drop to the ground once a leg goes
 const CRAWL_STRIDE := 0.55      # m per pull of the arms (scale 1)
-# hp multiplies the wave's base health. dmg: a blow (user, 2026-12-03, "2-3 hits is dead, with the perk maybe 4"):
-# the commons kill in 3 (100 hp) or 4 (Hallowed Flesh, 150), the big ones in 2 or 3, the hulk in 2 either way
+# hp multiplies the wave's base health. dmg: a blow: the commons kill in 3 (100 hp) or 4 (Hallowed Flesh, 150),
+# the big ones in 2 or 3, the hulk in 2 either way
 const VARIANTS := {
 	"walker": { "speed": [0.85, 1.35], "hp": 1.0, "dmg": 40.0, "scale": [0.9, 1.05], "lean": 0.2, "arms": -1.35,
 		"walks": ["walk_a", "walk_b", "walk_c"], "attacks": ["attack_a", "attack_b"] },
@@ -44,13 +44,11 @@ const VARIANTS := {
 		"walks": [], "attacks": ["attack_a"] },
 	"brute": { "speed": [1.2, 1.6], "hp": 3.0, "dmg": 55.0, "scale": [1.3, 1.36], "lean": 0.25, "arms": -1.2,
 		"walks": ["walk_c"], "attacks": ["attack_b"] },
-	# a knight (user, 2026-12-02): a big one in full plate (Armor), slow and heavy-handed
+	# a knight: a big one in full plate (Armor), slow and heavy-handed
 	"knight": { "speed": [1.0, 1.3], "hp": 3.0, "dmg": 65.0, "scale": [1.28, 1.34], "lean": 0.18, "arms": -1.2,
 		"walks": ["walk_c"], "attacks": ["attack_b"] },
-	# the lake round's lake aliens (user, 2026-12-03, a concept sheet: low-poly, pink and moss, a carapace of plates,
-	# a maw of teeth, long angular limbs; "they aren't zombies they are lake aliens, should move quadrupedally,
-	# they are weak but fast and jump", "jump out of the water and into the land"): on all fours on the zombie's
-	# own skeleton (so arrows and ragdolls work as ever), their own body (_alien_look), leaping at him (LEAP_*)
+	# the lake round's lake aliens: on all fours on the zombie's own skeleton (so arrows and ragdolls work as ever),
+	# their own body (_alien_look), leaping at him (LEAP_*)
 	"lurker": { "speed": [2.2, 2.8], "hp": 0.45, "dmg": 20.0, "scale": [1.2, 1.32], "lean": 0.0, "arms": null,
 		"walks": [], "attacks": [], "quad": true },
 	# the gaoler (Gaoler): a walker in hood and jerkin, lantern and keys, the lift's cog on him
@@ -149,7 +147,7 @@ var hop := 0.0                  # m off the ground (a leap, the bound out of the
 var quad_phase := 0.0
 var emerge := {}                # { from, to } the bound out of the water, t its s
 var emerge_t := -1.0
-var crawl_k := 0.0              # 0 standing .. 1 down on the ground
+var crawl_k := 0.0              # 0 standing.. 1 down on the ground
 var crawl_phase := 0.0
 var _stand_q: Array[Quaternion] = []
 # bow perk statuses (Effects keeps them): seconds left, and their bookkeeping
@@ -369,7 +367,6 @@ func _update_patrol(dt: float, grid: WorldGrid) -> void:
 	_sync()
 
 
-# ------------------------------------------------------------------ behaviour
 ## ctx: { player: Player, grid: WorldGrid, nav: Nav (or null), others: Array of Zombie,
 ##        hurt_player: Callable(dmg: float, src: Zombie) }
 func update(dt: float, ctx: Dictionary) -> void:
@@ -688,7 +685,6 @@ func _sync() -> void:
 	rotation.y = facing
 
 
-# ------------------------------------------------------------------ pose
 func _animate(dt: float) -> void:
 	var along := step.x * sin(facing) + step.y * cos(facing)
 	var sp := step.length() / dt if dt > 0.0 else 0.0
@@ -816,9 +812,8 @@ func _alien_look() -> void:
 			(n as MeshInstance3D).mesh = null   # (not hidden: a body part may hang under it)
 
 
-## A water spider on four legs (user, 2026-12-03: "less body and more legs... sort of legged water spiders",
-## "4 legged"): a small hunched body under moss plates, a small head all maw, and four long thin legs, pink
-## below, banded moss above, a splayed pad at each foot.
+## A water spider on four legs: a small hunched body under moss plates, a small head all maw, and four long
+## thin legs, pink below, banded moss above, a splayed pad at each foot.
 static func _alien_part(p: String, h: Vector3) -> ArrayMesh:
 	var sh := Shapes.new()
 	var st := Shapes.begin()
@@ -830,8 +825,8 @@ static func _alien_part(p: String, h: Vector3) -> ArrayMesh:
 				var y := h.y * (0.55 - k * 0.45)
 				sh.ob(st, Vector3(0, y, -h.z * 0.95), Vector3(h.x * 1.7 - k * 0.04, h.y * 0.5, h.z * 0.6), Vector3(0.35, 0, 0), ALIEN_MOSS)
 				sh.ob(st, Vector3(0, y, -h.z * 1.45), Vector3(0.05, 0.05, 0.16), Vector3(0.6, 0, 0), ALIEN_MOSS)
-			# no head (user, 2026-12-03: "no head, just body and like mouth on the body"): the maw is in the
-			# body's front end (+y, the way it goes once it's down), ringed with teeth
+			# no head: the maw is in the body's front end (+y, the way it goes once it's down), ringed with
+			# teeth
 			var mo := h.y * 0.86
 			sh.ob(st, Vector3(0, mo, -h.z * 0.05), Vector3(h.x * 1.0, 0.04, h.z * 1.0), Vector3.ZERO, "#2a1018")
 			for k in 9:
@@ -964,7 +959,6 @@ func _apply(hip: Vector3) -> void:
 	piv[idx.torso].position = hip
 
 
-# ------------------------------------------------------------------ hits
 ## First body part a segment touches: { t (0..1), point, normal, part } or {}.
 func ray(p0: Vector3, p1: Vector3) -> Dictionary:
 	return Hitbox.ray_parts(meshes, half, Array(parts), p0, p1)

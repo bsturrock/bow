@@ -1,7 +1,7 @@
 extends SceneTree
 ## Contact sheets of the baked zombie clips in the slice: six zombies per clip at evenly spaced
 ## phases, seen from the game's iso camera and from the side. Windowed (screenshots need a GPU):
-##   godot --path . --resolution 1280x800 -s res://tools/clip_view.gd -- --out <dir> [--stride 1.3]
+##   godot --path. --resolution 1280x800 -s res://tools/clip_view.gd -- --out <dir> [--stride 1.3]
 
 const CENTER := Vector3(4, 0, 18)
 const N := 6

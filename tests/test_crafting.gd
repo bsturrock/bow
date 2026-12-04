@@ -1,5 +1,5 @@
 extends RefCounted
-## The millwright's bench and the belt lantern (2026-12-03); Saint Lucy's Eyes; the journals below and at the organ.
+## The millwright's bench and the belt lantern; Saint Lucy's Eyes; the journals below and at the organ.
 
 const PATH := "res://assets/maps/hallowmere.json"
 
@@ -130,7 +130,7 @@ func test_power_line_from_the_mill_to_the_lift() -> String:
 	var e: Vector3 = p.engine
 	if b.layout.area_at(e.x, e.z) != "M":
 		return "the engine's not in the mill"
-	# pipes now, not poles (2026-12-04): one to the organ's foot in the chapel, one into the lake, a thin one down
+	# pipes now, not poles: one to the organ's foot in the chapel, one into the lake, a thin one down
 	var names: Array = (p.pipes as Array).map(func(l: Dictionary) -> String: return String(l.name))
 	if names != ["organ", "lake", "below"]:
 		return "pipes: %s" % [names]

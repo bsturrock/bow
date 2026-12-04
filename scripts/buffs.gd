@@ -1,10 +1,10 @@
 class_name Buffs
 extends RefCounted
-## The hunter's buffs (user, 2026-12-02; spec 2026-12-02-shrine-buffs-design): gifts of the shrine in the
-## orchard, his not the bow's (the bow's are its perks). He can hold any number, never one twice; each costs
-## more than the last. Player keeps the ids in `buffs`; `apply` sets his numbers from them, so granting and
-## taking are just a list change and a reapply. Heaven's Wrath, Second Rising and Blood Tithe act in Game
-## and Player (they react to blows and kills); The Vigil in Sight; The Gleaning in Arrows.
+## The hunter's buffs: gifts of the shrine in the orchard, his not the bow's (the bow's are its perks). He
+## can hold any number, never one twice; each costs more than the last. Player keeps the ids in `buffs`;
+## `apply` sets his numbers from them, so granting and taking are just a list change and a reapply. Heaven's
+## Wrath, Second Rising and Blood Tithe act in Game and Player (they react to blows and kills); The Vigil in
+## Sight; The Gleaning in Arrows.
 
 ## In the order the debug panel lists them. glyph: Glyphs.lines id.
 const LIST := {
@@ -17,10 +17,9 @@ const LIST := {
 	"quickened": { "name": "Quickened Blood", "desc": "Wounds close sooner and faster", "color": "#ff7a9a" },
 	"tithe": { "name": "Blood Tithe", "desc": "Each kill gives back 5 health", "color": "#d4884a" },
 	"lucy": { "name": "Saint Lucy's Eyes", "desc": "See in the dark: night and the deep places", "color": "#c8e8b0" },
-	# (was the bow's, user 2026-12-04: "the gambler should be a shrine personal buff not a weapon buff")
 	"gambler": { "name": "The Gambler", "desc": "Headshot kills in a row multiply their points, up to x5", "color": "#3fd68a" },
 }
-const PRICE0 := 1500            # the first gift (user: "costs money to use"; numbers mine)
+const PRICE0 := 1500            # the first gift
 const PRICE_STEP := 1000        # and each after costs this much more ("price goes up every time")
 const BASE_HP := 100.0
 const FLESH_HP := 150.0        # a common's 4th blow kills (3 without)
@@ -35,7 +34,7 @@ const HEAL_RATE := 100.0        # health a second (50)
 const TITHE := 5.0              # health back a kill
 const WRATH_R := 5.5            # m: Heaven's Wrath's gravity wave reaches this far
 const WRATH_STUN := 1.6         # s: what it can't throw (frozen) it stuns
-const WRATH_EVERY := 10.0       # s before it can come again (user: "needs a cooldown"; the HUD glyph fills back up)
+const WRATH_EVERY := 10.0       # s before it can come again
 const RISE_R := 6.0             # m: Second Rising's wave
 
 

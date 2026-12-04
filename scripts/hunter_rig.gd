@@ -1,16 +1,15 @@
 class_name HunterRig
 extends Node3D
-## The hunter's body: the web game's box rig (exported with its pivots) posed from Player state —
-## stride-matched gait (entities.js Actor.gait), legs turning toward travel while the torso aims,
-## bow arms from hip to cheek, the reload reach to the quiver, the drawn string and nocked arrow;
-## with the machete out the bow is slung on the back and the right arm cuts guard -> wind-up -> cut
+## The hunter's body: the web game's box rig (exported with its pivots) posed from Player state — stride-matched
+## gait (entities.js Actor.gait), legs turning toward travel while the torso aims, bow arms from hip to cheek,
+## the reload reach to the quiver, the drawn string and nocked arrow; with the machete out the bow is slung on
+## the back and the right arm cuts guard -> wind-up -> cut
 ## -> recover (entities.js meleePose). Dead, he topples over about his feet (ragdoll comes later).
-## With `clips` (the user's Mixamo Pro Longbow Pack, baked by tools/bake_hunter_clips.gd) and the bow in hand,
-## his whole body plays them instead (HunterAnim: side-on, facing the mouse, walk / run / aim walk by the way he
-## goes, the idle or the aim hold standing, the draw and the recoil over the upper body); the string and the
-## nocked arrow stay as they were. With the machete (user, 2026-12-04: "the same movement animations") the
-## clips carry him too, never aiming, the bow slung; only the right arm's the procedural cut (and the torso's
-## twist into it). Switching crossfades.
+## With `clips` and the bow in hand, his whole body plays them instead (HunterAnim: side-on, facing the mouse,
+## walk / run / aim walk by the way he goes, the idle or the aim hold standing, the draw and the recoil over the
+## upper body); the string and the nocked arrow stay as they were. With the machete the clips carry him too,
+## never aiming, the bow slung; only the right arm's the procedural cut (and the torso's twist into it).
+## Switching crossfades.
 
 const FADE_T := 0.25            # s to crossfade between the clips and the procedural body
 
@@ -23,7 +22,7 @@ var phase := 0.0
 var sw := 0.0
 var duty := 0.62
 var last_drop := 0.0
-var stepped := 0       # feet that came down in the last gait() (Game plays a footstep for each)
+var stepped := 0       # feet that came down in the last gait (Game plays a footstep for each)
 var leg_yaw := 0.0
 var aim_blend := 0.0
 var draw_vis := 0.5
@@ -83,7 +82,7 @@ func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = 
 		var mi := MeshInstance3D.new()
 		mi.mesh = string_mesh
 		# Lit by the scene's sky and ground fill (BhMat's hemi globals), so it dims with the hour and the
-		# weather: flat unshaded, it shone near-white at night (user, 2026-12-02: "far too white").
+		# weather: flat unshaded, it shone near-white at night.
 		var sh := Shader.new()
 		sh.code = STRING_SHADER
 		var m := ShaderMaterial.new()
@@ -241,7 +240,6 @@ func _pose_anim(dt: float, pl: Player) -> void:
 		bow.transform = _bow_rest
 		bow.global_basis = global_basis * Basis((p.handL as Quaternion) * anim.bow_in_hand)
 	# an arrow on the string only with the bow up (aiming, shooting): down at his side it's slack and empty
-	# (user: "when idle, no arrow in the bow")
 	var ready := pl.cool <= 0.0 and pl.ammo > 0 and anim.aim_w > 0.5
 	draw_vis += (((0.5 + 0.5 * pl.aim_ease) * anim.aim_w if ready else 0.0) - draw_vis) * (1.0 - exp(-dt * (10.0 if ready else 30.0)))
 	_set_draw(draw_vis, ready, dt)

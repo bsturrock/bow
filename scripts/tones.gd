@@ -225,9 +225,8 @@ static func _hum() -> PackedFloat32Array:
 	return b
 
 
-## The lake's drone (user, 2026-12-03: "having it drone a bit would be better, its pretty tiring on the ears to
-## have pumping the whole time"): low and steady, a root, its fifth and octaves, no two partials close enough to
-## beat; every partial a whole number of cycles in the 4 s, so the loop has no seam.
+## The lake's drone: low and steady, a root, its fifth and octaves, no two partials close enough to beat; every
+## partial a whole number of cycles in the 4 s, so the loop has no seam.
 static func _drone() -> PackedFloat32Array:
 	var b := _buf(4.0)
 	var parts := [[55.0, 0.8], [82.5, 0.3], [110.0, 0.45], [165.0, 0.16], [220.0, 0.07], [330.0, 0.03]]

@@ -137,7 +137,7 @@ func test_strong_head_kill_bursts_the_head() -> String:
 	res = cb.kill(z2, "head", _center(z2, "head"), Vector3(0, 0, 1), 0.4, { "arrow": { "ignore": [] } })
 	if res != "stick" or z2.corpse.part("head").destroyed:
 		return "a weak headshot burst it (%s)" % res
-	# (2026-12-04) the roll against it: the head stays on, the arrow in it; an arrow that's burst one bursts the next
+	# the roll against it: the head stays on, the arrow in it; an arrow that's burst one bursts the next
 	cb.roll = func() -> float: return 0.99
 	var z3 := _zombie(sc, Vector3(8, 0, 0))
 	res = cb.kill(z3, "head", _center(z3, "head"), Vector3(0, 0, 1), 0.9, { "arrow": { "ignore": [] } })

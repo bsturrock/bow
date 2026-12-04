@@ -88,7 +88,6 @@ static func _floats(a: Array) -> Array:
 	return a.map(func(v: Variant) -> float: return float(v))
 
 
-# ------------------------------------------------------------------ building blocks
 func box(r: Array, h: float, kind: String, extra := {}) -> Dictionary:
 	var c := { "type": "box", "min": [minf(r[0], r[2]), minf(r[1], r[3])], "max": [maxf(r[0], r[2]), maxf(r[1], r[3])],
 		"h": h, "kind": kind }
@@ -188,7 +187,6 @@ func _gate_cuts() -> Array:
 	return out
 
 
-# ------------------------------------------------------------------ tiles: forest, water, ground
 func _tiles() -> void:
 	var l := layout
 	for j in l.h:
@@ -292,7 +290,6 @@ func _paths() -> void:
 			"color": cols[i % cols.size()], "h": 0.0, "y0": 0.012 + 0.006 * (i % 2) })
 
 
-# ------------------------------------------------------------------ borders between areas
 func _borders() -> void:
 	var l := layout
 	var gate_cuts := _gate_cuts()
@@ -354,12 +351,11 @@ func _border_seg(kind: String, vertical: bool, e: float, s0: float, s1: float, a
 			pass   # (the bog's shores: _bog_dress)
 
 
-## The bog (user, 2026-12-04: "make the bog look more like water, reeds sticking out of the water etc, shoreline
-## less straight, mud leading up the townsquare"). Along each 4 m of its shore: wet mud spilled over the
-## edge both ways (out onto the ground a metre or three, into the water a little), puddles in it, a grassy
-## tussock or two standing out in the shallows, and reeds in clumps, thick at the margin and thinning out,
-## some with their brown heads, so the tiles' straight line is lost. Out in the open water, lone clumps,
-## tussocks, rafts of duckweed and lily pads. Where it meets the square the mud runs on up into it.
+## The bog. Along each 4 m of its shore: wet mud spilled over the edge both ways (out onto the ground a metre or
+## three, into the water a little), puddles in it, a grassy tussock or two standing out in the shallows, and
+## reeds in clumps, thick at the margin and thinning out, some with their brown heads, so the tiles' straight
+## line is lost. Out in the open water, lone clumps, tussocks, rafts of duckweed and lily pads. Where it meets
+## the square the mud runs on up into it.
 func _bog_dress() -> void:
 	var l := layout
 	var g := ","
@@ -436,10 +432,10 @@ func _bog_dress() -> void:
 		mud.call(p + Vector2(0.55, 0), 0.12, 0.3, 0.1, "#262019", 0.016)
 
 
-## Under the clear water (user, 2026-12-04: "plants from the bottom"; Grey._clear_water, MapMeshes' beds): in the
-## river, weed in clumps streaming downstream and stones on the bed; in the lake, the odd rock and taller weed,
-## and in the deep the crash (the map's `lake_crash`): a dark disc half sunk in the mud and tipped up, a dome on
-## it, a furrow ploughed behind it, plates torn off. Through the murk, by its own glow, it's barely there.
+## Under the clear water: in the river, weed in clumps streaming downstream and stones on the bed; in the lake,
+## the odd rock and taller weed, and in the deep the crash (the map's `lake_crash`): a dark disc half sunk in the
+## mud and tipped up, a dome on it, a furrow ploughed behind it, plates torn off. Through the murk, by its own
+## glow, it's barely there.
 func _water_dress() -> void:
 	var l := layout
 	var r2 := RandomNumberGenerator.new()
@@ -542,7 +538,6 @@ func _crown_wall() -> void:
 		piece("wall", "S", r, 1.2, "#6e6c66")
 
 
-# ------------------------------------------------------------------ buildings you walk through
 func _building(key: String) -> void:
 	var b: Dictionary = layout.buildings[key]
 	var o := Vector2(float(b.at[0]), float(b.at[1]))
@@ -639,7 +634,7 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) ->
 	var walled := kind == "outer" or kind == "wall"
 	# a building wall's own ends never show: corner posts, door posts and window trims cover them, or they
 	# meet the next piece flush inside it. Down through a lowered wall's open top those flush ends z-fought
-	# (specks blinking along its foot as the camera moved: user, 2026-12-02), so the shader leaves them out
+	# (specks blinking along its foot as the camera moved), so the shader leaves them out
 	var ln_body := { "line": ln.line, "ends_hidden": true } if walled else ln
 	var t := { "outer": WALL_T, "wall": WALL_T, "screen": 0.25, "rail": 0.1 }[kind] as float
 	var h := { "outer": wh, "wall": wh, "screen": 1.3, "rail": 1.0 }[kind] as float
@@ -731,10 +726,10 @@ func _bars(key: String, o: Vector2, wall: Dictionary, wh: float) -> void:
 			piece("rail", key, at.call(s0, s1, 0.035), 0.06, IRON, y - 0.03, ln)
 
 
-## The millwright's bench in the mill's office (user, 2026-12-03: "a place where items can be built"; Crafting):
-## a heavy bench against the east wall with a vise, a board of tools over it, a shelf of cogs and pins, a
-## stool; and where the parts lie (the map's `crafting`). The miller kept the wheel and the stones going himself,
-## so his is the one bench in the village that can make anything finer than a horseshoe.
+## The millwright's bench in the mill's office: a heavy bench against the east wall with a vise, a board of tools
+## over it, a shelf of cogs and pins, a stool; and where the parts lie (the map's `crafting`). The miller kept
+## the wheel and the stones going himself, so his is the one bench in the village that can make anything finer
+## than a horseshoe.
 func _crafting() -> void:
 	var d: Dictionary = layout.data.get("crafting", {})
 	if d.is_empty():
@@ -806,9 +801,9 @@ func _in_wall(r: Array) -> bool:
 	return false
 
 
-## The lift (user, 2026-12-03: "a crank elevator (think dark souls) that goes to the dungeon"): the lift house's
-## winch frame and the beam the chain runs over, and where everything is for Lift and LiftLook. The platform,
-## chains, drum, the missing parts and the shafts move or come and go, so LiftLook builds them.
+## The lift: the lift house's winch frame and the beam the chain runs over, and where everything is for Lift and
+## LiftLook. The platform, chains, drum, the missing parts and the shafts move or come and go, so LiftLook
+## builds them.
 func _lift() -> void:
 	var d: Dictionary = layout.data.get("lift", {})
 	if d.is_empty():
@@ -1033,7 +1028,6 @@ func _thing(key: String, o: Vector2, t: Dictionary) -> void:
 			piece(String(t.kind), key, [x0, z0, x1, z1], h, "#6b5236")
 
 
-# ------------------------------------------------------------------ outdoor dressing
 func _dressing() -> void:
 	var n := 0
 	for d: Dictionary in layout.data.get("dressing", []):
@@ -1145,9 +1139,8 @@ func _dressing() -> void:
 				round_piece("hive", g, float(d.at[0]), float(d.at[1]), 0.35, 0.8, "#b08a3a")
 			"butt":
 				# a rain barrel against a wall: staves, two iron hoops, a lid. `handle`: the organ's crank handle
-				# is in it, where Father Aldric hid it before they took him (user, 2026-12-03: "he would have
-				# hidden it before he was captured... or in a barrel somewhere random"), by his own door,
-				# the end cottage by the stalls (his journal says so). Out of sight inside: E at it finds it.
+				# is in it, where Father Aldric hid it before they took him, by his own door, the end cottage by
+				# the stalls (his journal says so). Out of sight inside: E at it finds it.
 				var bx := float(d.at[0])
 				var bz := float(d.at[1])
 				circle(bx, bz, 0.38, 1.0, "prop", { "surface": "wood" })
@@ -1161,7 +1154,7 @@ func _dressing() -> void:
 					quest.odditron.handle = { "at": Vector3(bx, 0.5, bz), "rect": [bx - 0.4, bz - 0.4, bx + 0.4, bz + 0.4], "hidden": true }
 			"jetty":
 				# its top 3 cm over y 0, where everyone walks, its depth under the waterline: standing 0.3 m
-				# tall, feet sank into it (user, 2026-12-02, at the water bell)
+				# tall, feet sank into it
 				piece("deck", g, _floats(d.rect), 0.3, "#6b5536", -0.27)
 			"deadtree":
 				round_piece("deadtree", g, float(d.at[0]), float(d.at[1]), 0.3, 3.0, "#3a3326")
@@ -1230,12 +1223,11 @@ func _shed(id: String, g: String, d: Dictionary) -> void:
 		"shingle": "#3e3a36", "gable": "#7a746a" })
 
 
-## The line from the mill to the sealed door (user, 2026-12-03: "some way to show that the power to that door
-## in the church basement is powered by the water mill"), shown not told: follow the wire. In the mill's wheel
-## room, an engine that no millwright built: a riveted iron drum on a plinth, copper windings, brass end caps and
-## a dead dial (the sealed door's metals), a pulley on the wheel's own axle, the belt between them off and lying
-## slack on the floor (later). From the engine the power runs in iron pipes in the ground
-## (no poles: user, 2026-12-04), lit blue once the wheel turns (Mill). The map's `power`: engine, axle, pipes.
+## The line from the mill to the sealed door, shown not told: follow the wire. In the mill's wheel room, an
+## engine that no millwright built: a riveted iron drum on a plinth, copper windings, brass end caps and a dead
+## dial (the sealed door's metals), a pulley on the wheel's own axle, the belt between them off and lying slack
+## on the floor (later). From the engine the power runs in iron pipes in the ground (no poles), lit blue once the
+## wheel turns (Mill). The map's `power`: engine, axle, pipes.
 func _power() -> void:
 	var d: Dictionary = layout.data.get("power", {})
 	if d.is_empty():
@@ -1277,12 +1269,11 @@ func _power() -> void:
 		for k in 9:   # the belt, a loose loop of leather on the boards
 			var a := TAU * k / 9.0
 			obox(g, Vector3(e.x + 0.9 + cos(a) * 0.45, 0.02, bz + sin(a) * 0.3), Vector3(0.14, 0.015, 0.35), Vector3(0, a + PI / 2.0, 0), "#3a2418")
-	# the pipes (user, 2026-12-04: "don't want the traditional power lines ... power running like pipes on/in the
-	# ground like we see in the chapel from the organ to the artifact"): out of the engine along the floor and
-	# through the loading doors, into the bog and out of it, over the graveyard and in at the chapel to the
-	# organ's foot; a fork into the lake (toward what's down there), and a thin one that ends at a grate in the
-	# ground short of the lift house (where it goes, down, isn't said). Iron, half sunk in a cut in the ground,
-	# a glass slot along its top: Mill lights it, blue, from the engine out, once the wheel turns.
+	# the pipes: out of the engine along the floor and through the loading doors, into the bog and out of it,
+	# over the graveyard and in at the chapel to the organ's foot; a fork into the lake (toward what's down
+	# there), and a thin one that ends at a grate in the ground short of the lift house (where it goes, down,
+	# isn't said). Iron, half sunk in a cut in the ground, a glass slot along its top: Mill lights it, blue, from
+	# the engine out, once the wheel turns.
 	var lines: Array = []
 	var main_pts: Array = []
 	for pd: Dictionary in d.get("pipes", []):
@@ -1368,12 +1359,10 @@ func _pipe(pts2: Array, w: float) -> Array:
 	return out
 
 
-## The mill's quest (user, 2026-12-03: the Odditron wants the mill running: "the sluice but also the wheel is
-## jammed, we have to remove a stone or something blocking the wheel inside, and then there is one outside that
-## has to be shot with the bow"). The map's `mill`: the sluice's handwheel on the sluice walk, the stone wedged
-## in the pulley inside, the log jammed over the wheel outside (its two ends, y up), and the sluice's key (`in` a
-## building, `at` in it: the ferryman's, in the straw of his cell under the church, in reach through the bars).
-## Mill makes and runs it all.
+## The mill's quest. The map's `mill`: the sluice's handwheel on the sluice walk, the stone wedged in the pulley
+## inside, the log jammed over the wheel outside (its two ends, y up), and the sluice's key (`in` a building,
+## `at` in it: the ferryman's, in the straw of his cell under the church, in reach through the bars). Mill makes
+## and runs it all.
 func _mill() -> void:
 	var d: Dictionary = layout.data.get("mill", {})
 	if d.is_empty() or not quest.has("power"):
@@ -1382,8 +1371,8 @@ func _mill() -> void:
 	var o := MapLayout._v2(mb.at)
 	var w := o + Vector2(float(mb.wheel[0]), float(mb.wheel[1]))
 	var race: Array = mb.water[0]
-	# the floodgate is in its own house upstream (user, 2026-12-03: Walter Crane's; "build a little building
-	# around it"): its gate across the race at `gate` (x in the house), the handwheel on the floor beside it
+	# the floodgate is in its own house upstream: its gate across the race at `gate` (x in the house), the
+	# handwheel on the floor beside it
 	var gh: Dictionary = d.gatehouse
 	var gb: Dictionary = layout.buildings[String(gh.building)]
 	var go := MapLayout._v2(gb.at)
@@ -1399,8 +1388,8 @@ func _mill() -> void:
 		quest.odditron.handle = { "at": Vector3(hp.x, -POND_DEEP + 0.06, hp.y), "rect": [hp.x - 0.35, hp.y - 0.35, hp.x + 0.35, hp.y + 0.35],
 			"rot": Vector3(PI / 2.0, 0.9, 0), "pond": true }
 	var st := MapLayout._v2(d.stone)
-	# the wheel's hatch (user, 2026-12-04: the floodgate gave the crank and the power both): a board across the race
-	# at the sluice walk's upstream edge, its lever on the walk; shut, the race spills past and the wheel stands
+	# the wheel's hatch: a board across the race at the sluice walk's upstream edge, its lever on the walk; shut,
+	# the race spills past and the wheel stands
 	var hl := o + MapLayout._v2(d.get("hatch", [21.85, 10]))
 	var la: Array = d.log[0]
 	var lb: Array = d.log[1]
@@ -1449,9 +1438,9 @@ func _pond(key: String, o: Vector2, pr: Array) -> void:
 	quest.pond = { "rect": r, "at": c, "deep": POND_DEEP }
 
 
-## Walter Crane's floodgate house (user, 2026-12-03: "brand the building with the picture of a crane"): never
-## his name, only his bird: a crane for a weathervane on the ridge and one carved over the door, and inside his
-## things, the ferryman's: his pole leant in the corner, his oilskin on its peg, the ferry's toll board, a stool.
+## Walter Crane's floodgate house: never his name, only his bird: a crane for a weathervane on the ridge and one
+## carved over the door, and inside his things, the ferryman's: his pole leant in the corner, his oilskin on its
+## peg, the ferry's toll board, a stool.
 func _gatehouse_dress(g: String, o: Vector2, wh: float, size: Array) -> void:
 	const WOOD := "#4a3826"
 	const IRON := "#2b2a28"
@@ -1481,7 +1470,7 @@ func _gatehouse_dress(g: String, o: Vector2, wh: float, size: Array) -> void:
 	obox(g, Vector3(o.x + 0.35, 1.7, o.y + 0.5), Vector3(0.07, 3.4, 0.07), Vector3(0.12, 0, -0.08), "#6a5236")
 	obox(g, Vector3(o.x + 0.5, 3.35, o.y + 0.7), Vector3(0.09, 0.2, 0.09), Vector3(0.12, 0, -0.08), IRON)
 	# his oilskin on a peg on the west wall over his pallet, the hat on the peg beside it (the north wall has its
-	# back door now: user, 2026-12-04, "so we don't have to run around every time")
+	# back door now: user, "so we don't have to run around every time")
 	obox(g, Vector3(o.x + 0.22, 2.0, o.y + 1.7), Vector3(0.16, 0.05, 0.05), Vector3.ZERO, WOOD)
 	obox(g, Vector3(o.x + 0.3, 1.45, o.y + 1.7), Vector3(0.14, 1.05, 0.6), Vector3(0.04, 0, 0), "#4a4a2a")
 	obox(g, Vector3(o.x + 0.32, 1.95, o.y + 1.7), Vector3(0.16, 0.1, 0.3), Vector3.ZERO, "#3e3e24")
@@ -1499,7 +1488,7 @@ func _gatehouse_dress(g: String, o: Vector2, wh: float, size: Array) -> void:
 	for k in 3:
 		round_piece("rope", g, o.x + 3.6, o.y + 3.3, 0.28 - k * 0.05, 0.05, "#7a6a4a")
 		pieces[-1].y0 = 0.05 * k
-	# (user, 2026-12-04: "more furniture etc") his table: a bowl, half a loaf gone hard, a jug, a candle stub
+	# his table: a bowl, half a loaf gone hard, a jug, a candle stub
 	var tb := Vector2(o.x + 3.4, o.y + 2.2)
 	box([tb.x - 0.4, tb.y - 0.32, tb.x + 0.4, tb.y + 0.32], 0.75, "prop", { "surface": "wood" })
 	obox(g, Vector3(tb.x, 0.72, tb.y), Vector3(0.8, 0.06, 0.64), Vector3.ZERO, "#5a4430")
@@ -1539,9 +1528,9 @@ func _gatehouse_dress(g: String, o: Vector2, wh: float, size: Array) -> void:
 	round_piece("barrel", g, o.x + 0.5, o.y + 11.4, 0.32, 0.85, "#5a4430")
 	obox(g, Vector3(o.x + 3.9, 2.1, o.y + 11.85), Vector3(0.04, 0.04, 0.2), Vector3.ZERO, IRON)
 	obox(g, Vector3(o.x + 3.9, 1.85, o.y + 11.75), Vector3(0.14, 0.22, 0.14), Vector3.ZERO, IRON)
-	# his desk by the gate, against the pond's kerb (user, 2026-12-04: "a desk should have some documentation that
-	# says the building is owned by" him): on it the deed, unrolled, its red seal; a ledger, an inkhorn and a
-	# quill, a candle in a dish, loose papers. A chair pulled out from it. (Dialogue deed_floodgate: E reads it.)
+	# his desk by the gate, against the pond's kerb: on it the deed, unrolled, its red seal; a ledger, an inkhorn
+	# and a quill, a candle in a dish, loose papers. A chair pulled out from it. (Dialogue deed_floodgate: E reads
+	# it.)
 	var dk := Vector2(o.x + 3.5, o.y + 11.5)
 	box([dk.x - 0.62, dk.y - 0.32, dk.x + 0.62, dk.y + 0.32], 0.8, "prop", { "surface": "wood" })
 	var desk := func(at: Vector3, size: Vector3, ry: float, col: String) -> void:   # (laid out along z, turned onto x)
@@ -1582,10 +1571,10 @@ func _gatehouse_dress(g: String, o: Vector2, wh: float, size: Array) -> void:
 		obox(g, tp + Vector3(0.36, 0, 0), Vector3(0.04, 0.22, 0.22), Vector3(0, 0.1 * k, 0), "#6a5636")
 
 
-## The mill dressed (user, 2026-12-03: "flesh out... the mill with decorations - not polish level but good enough
-## to get a feel"): hoppers over the stones and flour everywhere on the grinding floor, the sack hoist and a bin;
-## sacks, a beam scale and barrels in the store; the miller's desk in the office; the millwright's clutter in the
-## wheel room; firewood and a spent millstone outside. Clear of the doors, the walks and the quest's things.
+## The mill dressed: hoppers over the stones and flour everywhere on the grinding floor, the sack hoist and a
+## bin; sacks, a beam scale and barrels in the store; the miller's desk in the office; the millwright's clutter
+## in the wheel room; firewood and a spent millstone outside. Clear of the doors, the walks and the quest's
+## things.
 func _mill_dress(key: String) -> void:
 	var b: Dictionary = layout.buildings[key]
 	var o := MapLayout._v2(b.at)
@@ -1717,11 +1706,10 @@ func _sag(g: String, a: Vector3, b: Vector3, col: String) -> void:
 		prev = p
 
 
-## A house round the square (user, 2026-12-04: "tons of buildings on the west side that have no features or
-## character"): shut up, not entered, but a face to the square (`face`: e / w / n / s) with a door, its step and
-## ring, shuttered windows (a shutter hanging, one gone), a sill box, a trade sign on a bracket over the door,
-## and for `timber` a frame of dark beams over pale plaster; a chimney up through the roof. `storey`: its eaves'
-## height. Every piece drops with it (Occlusion: its occluder).
+## A house round the square: shut up, not entered, but a face to the square (`face`: e / w / n / s) with a door,
+## its step and ring, shuttered windows (a shutter hanging, one gone), a sill box, a trade sign on a bracket
+## over the door, and for `timber` a frame of dark beams over pale plaster; a chimney up through the roof.
+## `storey`: its eaves' height. Every piece drops with it (Occlusion: its occluder).
 func _house(g: String, d: Dictionary, n: int) -> void:
 	var r := _floats(d.rect)
 	var h := float(d.get("storey", 2.6))
@@ -1830,10 +1818,10 @@ func _house(g: String, d: Dictionary, n: int) -> void:
 	obox(id, Vector3(cbase.x, h + rh * 1.1 + 0.33, cbase.z), Vector3(0.82, 0.12, 0.82), Vector3.ZERO, "#4a4640", occ)
 
 
-## The square's things (user, 2026-12-04: "town square... all need love"): a stone market cross on its steps, the
-## well given a winch (posts, a crossbar, a little roof, a rope and bucket), a trough, the notice board with its
-## papers, crows on the gibbet's beam, goods left on the stalls (crates of turnips and apples, bolts of cloth,
-## pots), a spilled basket, hay by the cart, a woodpile and chopping block, a washing line still hung out.
+## The square's things: a stone market cross on its steps, the well given a winch (posts, a crossbar, a little
+## roof, a rope and bucket), a trough, the notice board with its papers, crows on the gibbet's beam, goods left
+## on the stalls (crates of turnips and apples, bolts of cloth, pots), a spilled basket, hay by the cart, a
+## woodpile and chopping block, a washing line still hung out.
 func _square_dress(g: String) -> void:
 	var wood := "#6a4a30"
 	var dark := "#3a2a1c"
@@ -1926,12 +1914,10 @@ func _square_dress(g: String) -> void:
 		obox(g, Vector3(-12.6, 1.72, 23.9 + k * 0.72), Vector3(0.02, 0.62, 0.5), Vector3(0, 0, 0.05 * (k % 2)), ["#d8d0bc", "#8a6a5a", "#c8c0a8", "#5a6a7a", "#d8d0bc"][k])
 
 
-## The village tool shed (user, 2026-12-03: "a tool shed somewhere that has a shovel (for later)"; 2026-12-04:
-## "too big for what it is, should be a door that is just openable, smaller building, random tool decoration"):
-## a small plank shed by the inn, its door on the square latched, not locked (Quests: E opens it). Inside, the
-## parish's tools: a rack of rakes, a scythe and a pitchfork on the back wall, a saw and a sickle on nails, a
-## hoe and a broom in the corner, a bucket, a coil of rope, a whetstone on a stool, sacks; the shovel leant in
-## the west corner (Crafting's SHOVEL).
+## The village tool shed: a small plank shed by the inn, its door on the square latched, not locked (Quests: E
+## opens it). Inside, the parish's tools: a rack of rakes, a scythe and a pitchfork on the back wall, a saw and
+## a sickle on nails, a hoe and a broom in the corner, a bucket, a coil of rope, a whetstone on a stool, sacks;
+## the shovel leant in the west corner (Crafting's SHOVEL).
 func _toolshed(g: String, d: Dictionary) -> void:
 	var id := "toolshed"
 	var r := _floats(d.rect)
@@ -2010,12 +1996,12 @@ func _toolshed(g: String, d: Dictionary) -> void:
 	quest.toolshed = { "rect": r, "door": SHED_DOOR }
 
 
-## The smithy (user, 2026-12-02: the first quest unlocks its anvil): a closed stone forge-house standing in
-## the village, its walls, door frame, windows, flagstones and roof made as a MapLayout building's are,
-## wide double doors (`door_w`, 2.6 m: no cramped bottleneck) in the `door` side, which the camera should
-## see (east or south). The door is a gate of its own, locked and costing nothing (Quests opens it with the
-## key). Inside: the forge and its hood on the far wall (the workbench), the anvil on a stump in the
-## middle, a quench barrel and a bench of tools; a lamp so it isn't black at night.
+## The smithy: a closed stone forge-house standing in the village, its walls, door frame, windows,
+## flagstones and roof made as a MapLayout building's are, wide double doors (`door_w`, 2.6 m: no cramped
+## bottleneck) in the `door` side, which the camera should see (east or south). The door is a gate of its
+## own, locked and costing nothing (Quests opens it with the key). Inside: the forge and its hood on the
+## far wall (the workbench), the anvil on a stump in the middle, a quench barrel and a bench of tools; a
+## lamp so it isn't black at night.
 func _smithy(g: String, d: Dictionary) -> void:
 	var id := "smithy"
 	var r := _floats(d.rect)   # x0, z0, x1, z1
@@ -2040,7 +2026,7 @@ func _smithy(g: String, d: Dictionary) -> void:
 	if side == "s":
 		walls.s.windows = [win.call(1.6), win.call(w - 1.6)]
 	if side != "n":
-		# the back wall too, so from inside he can see out that way (line of sight; user): one over the
+		# the back wall too, so from inside he can see out that way (line of sight): one over the
 		# bench, its sill above the bench top
 		walls.n.windows = [win.call(2.0), win.call(w / 2.0), win.call(w - 2.0)]
 	var foot := [r[0], r[2], r[1], r[3]]
@@ -2094,18 +2080,17 @@ func _smithy(g: String, d: Dictionary) -> void:
 	_smithy_sign(id, side, at, wh)
 	_late_lights.append({ "type": "point", "pos": [ax, wh - 0.6, fz], "color": "ffcf9a", "intensity": 4.0, "distance": 11.0,
 		"decay": 1.3, "area": id })
-	# the workbench (Workbench: where the bow's upgraded) is the forge (user, 2026-12-02, a screenshot of it:
-	# "was thinking this would be the workbench"); `bench_out` points from it into the room, `bench_front`
-	# is where he stands to use it
+	# the workbench (Workbench: where the bow's upgraded) is the forge; `bench_out` points from it into the
+	# room, `bench_front` is where he stands to use it
 	var out := Vector2(1, 0) if side == "e" else Vector2(-1, 0)
 	var front: Vector2 = Vector2((hearth[0] + hearth[2]) / 2.0, fz) + out * ((hearth[2] - hearth[0]) / 2.0 + 0.6)
 	quest.smithy = { "door": SMITHY_DOOR, "rect": r, "anvil": Vector2(ax, fz), "bench": hearth, "bench_out": out,
 		"bench_front": front }
 
 
-## The smithy's sign (user: an overhang sign "that makes it clear it's a smithy"): an iron bracket out from
-## the wall over the doors, a board on two short chains, and on both its faces an anvil with a hammer and
-## tongs crossed over it, in iron on pale wood. It belongs to the wall: it drops when that wall does.
+## The smithy's sign: an iron bracket out from the wall over the doors, a board on two short chains, and on
+## both its faces an anvil with a hammer and tongs crossed over it, in iron on pale wood. It belongs to the
+## wall: it drops when that wall does.
 func _smithy_sign(id: String, side: String, door: Vector2, wh: float) -> void:
 	var out := { "e": Vector3(1, 0, 0), "w": Vector3(-1, 0, 0), "s": Vector3(0, 0, 1), "n": Vector3(0, 0, -1) }[side] as Vector3
 	var yaw := { "e": 0.0, "w": PI, "s": -PI / 2.0, "n": PI / 2.0 }[side] as float
@@ -2191,8 +2176,8 @@ func _cart(g: String, d: Dictionary) -> void:
 	lie.call(Vector3(0.28, 0.05, 1.12), Vector3(0.44, 0.07, 0.07), 0.75)    # an arm, reaching out
 	lie.call(Vector3(-0.06, 0.05, 1.42), Vector3(0.4, 0.06, 0.06), 1.05)
 	lie.call(Vector3(-0.22, 0.03, 1.62), Vector3(0.16, 0.04, 0.14), 1.05)   # its hand
-	# dressed as the smith (user): a leather apron in tatters over the ribs, a rag of a linen sleeve, a boot
-	# out past the cart's end; his hammer just past his reach, tongs among the spilled iron
+	# dressed as the smith: a leather apron in tatters over the ribs, a rag of a linen sleeve, a boot out
+	# past the cart's end; his hammer just past his reach, tongs among the spilled iron
 	var wear := func(local: Vector3, size: Vector3, turn: float, col: String, roll := 0.0) -> void:
 		obox(g, Vector3(c.x, 0, c.y) + flat * local, size, Vector3(roll, yaw + turn, 0), col)
 	var leather := "#4a2e1c"
@@ -2232,11 +2217,11 @@ func _cart(g: String, d: Dictionary) -> void:
 	quest.cart = { "at": c, "rect": cb }
 
 
-## The old shrine (user, 2026-12-02; spec 2026-12-02-shrine-buffs-design): open-air, in a clearing at the
-## orchard's west edge, its back to the river and its face to the east, where the camera sees it. A flagstone
-## floor, a stepped plinth, the altar block with the machine in its face, candles all round, offerings, two
-## candle posts, and a stone lectern with the monk's journal open on it. What moves (the wheel, the gears,
-## the cell, the lit symbols, the flames) Shrine builds; the plates the symbols light on are here.
+## The old shrine: open-air, in a clearing at the orchard's west edge, its back to the river and its face to
+## the east, where the camera sees it. A flagstone floor, a stepped plinth, the altar block with the machine
+## in its face, candles all round, offerings, two candle posts, and a stone lectern with the monk's journal
+## open on it. What moves (the wheel, the gears, the cell, the lit symbols, the flames) Shrine builds; the
+## plates the symbols light on are here.
 func _shrine(g: String, d: Dictionary) -> void:
 	var c := Vector2(float(d.at[0]), float(d.at[1]))
 	# east-facing (u: out of the face, v: along it, +v the viewer's left)
@@ -2256,8 +2241,7 @@ func _shrine(g: String, d: Dictionary) -> void:
 	piece("altar", g, rr.call(-1.08, -1.18, 0.33, 1.18), 0.12, dark, 0.44)
 	piece("altar", g, rr.call(-1.15, -1.28, 0.42, 1.28), 0.2, dark, 2.3)
 	# an altarpiece rising from the back of the capstone, three bronze medallions in its face the symbols light
-	# on (Shrine builds them; left to right as he faces it): big, so they read from the camera (user: the
-	# small plates over the wheel were hard to see)
+	# on (Shrine builds them; left to right as he faces it): big, so they read from the camera
 	piece("altar", g, rr.call(-1.05, -1.35, -0.75, 1.35), 1.5, stone, 2.52)
 	piece("altar", g, rr.call(-1.1, -1.45, -0.7, 1.45), 0.15, dark, 4.02)
 	obox(g, at.call(-0.9, 4.42, 0.0), Vector3(0.3, 0.42, 0.42), Vector3(0.785, 0, 0), dark)   # a stone point on top
@@ -2378,7 +2362,7 @@ func _keeper_shed(g: String, d: Dictionary) -> void:
 			s += rng.randf_range(0.28, 0.5)
 	# inside: firewood stacked along the west wall, ends out; tools on the east wall; a bench against the back
 	# (north) wall with the cell on it, in plain view once the front walls drop (on the west wall the door
-	# frame, which stays up, hid it: user)
+	# frame, which stays up, hid it)
 	var timber := ["#6a4e32", "#5a4028", "#7a5a3a", "#4e3a26"]
 	for row in 4:
 		for k in 11:
@@ -2413,9 +2397,8 @@ func _keeper_shed(g: String, d: Dictionary) -> void:
 	quest.shed = { "rect": r, "door": VINES_DOOR, "vines": gr, "bench": bench, "cell": Vector3(bench[0] + 1.6, 0.85, bench[1] + 0.4) }
 
 
-## The fletcher's table at the camp (user, 2026-12-02: "a craft arrows option at camp"; Fletcher): shafts
-## laid out on it, fletched and headed, feathers, a glue pot, a knife; a bundle of raw shafts leant on it, a
-## stool.
+## The fletcher's table at the camp: shafts laid out on it, fletched and headed, feathers, a glue pot, a
+## knife; a bundle of raw shafts leant on it, a stool.
 func _fletcher(g: String, d: Dictionary) -> void:
 	var r := _floats(d.rect)
 	box(r, 0.8, "prop", { "surface": "wood" })
@@ -2534,12 +2517,11 @@ func _clear_tufts(r: Array) -> void:
 			and float(p.at[1]) > float(r[1]) and float(p.at[1]) < float(r[3])))
 
 
-## The orchard (user, 2026-12-04: "better looking trees, taller trees, less regimented (but still organized),
-## not all identical trees. maybe some land plotting or other things orchards would have"): three plots between
-## two cart tracks, each in staggered rows a little out of true. Apples in the north plot, pears and plums in the
-## middle, apples again in the south with a nursery of staked saplings in the north plot's east end. Here and
-## there one dead, one gone to a stump. Windfalls under the apples, ladders against a few, baskets left half
-## full, a stack of picking crates by a track, a barrow. Clear of the paths (the loop and the shrine's).
+## The orchard: three plots between two cart tracks, each in staggered rows a little out of true. Apples in the
+## north plot, pears and plums in the middle, apples again in the south with a nursery of staked saplings in the
+## north plot's east end. Here and there one dead, one gone to a stump. Windfalls under the apples, ladders
+## against a few, baskets left half full, a stack of picking crates by a track, a barrow. Clear of the paths (the
+## loop and the shrine's).
 func _orchard(g: String, d: Dictionary) -> void:
 	var r := _floats(d.rect)
 	var r2 := RandomNumberGenerator.new()
@@ -2643,11 +2625,10 @@ func _orchard(g: String, d: Dictionary) -> void:
 		obox(g, Vector3(wb.x - 0.7, 0.45, wb.y + s), Vector3(0.9, 0.05, 0.05), Vector3(0, 0, -0.2), "#5a4430")
 
 
-## The shrine's glade (user, 2026-12-04: "the shrine to be more out of the way, with a path leading to it,
-## tucked away in some trees, with a mini ritual / prayer area"): cut into the wood south of the orchard, shut
-## off from it by a screen of trees but for the gap the path comes through. The shrine at its west end, facing
-## east; before it a worn ring of earth, three kneeling stones, two stone benches, small standing stones round
-## it, a fire bowl with old ash, a cord strung with prayer rags, and a cairn of offered stones by the way in.
+## The shrine's glade: cut into the wood south of the orchard, shut off from it by a screen of trees but for
+## the gap the path comes through. The shrine at its west end, facing east; before it a worn ring of earth,
+## three kneeling stones, two stone benches, small standing stones round it, a fire bowl with old ash, a cord
+## strung with prayer rags, and a cairn of offered stones by the way in.
 func _glade(g: String, d: Dictionary) -> void:
 	var r := _floats(d.rect)
 	var sh := MapLayout._v2(d.shrine)
@@ -2753,8 +2734,8 @@ func _forest_edge() -> void:
 				var cr := rng.randf_range(1.4, 2.0)
 				var h := rng.randf_range(4.0, 6.0)
 				var col: String = ["#22351f", "#26391f", "#1f3220"][rng.randi() % 3]
-				# none whose canopy reaches a building: one by the inn grew through its north wall (user,
-				# 2026-12-02). Rolled first either way, so every other tree stays where it was.
+				# none whose canopy reaches a building: one by the inn grew through its north wall.
+				# Rolled first either way, so every other tree stays where it was.
 				if _crosses_building(Vector2(x, z), cr + 0.3):
 					continue
 				circle(x, z, 0.35, h, "tree")
@@ -2771,7 +2752,6 @@ func _crosses_building(c: Vector2, r: float) -> bool:
 	return false
 
 
-# ------------------------------------------------------------------ gates, spawns, lights
 func _gates() -> void:
 	for g: Dictionary in layout.gates:
 		var door: bool = g.building != ""

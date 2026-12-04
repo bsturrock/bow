@@ -84,8 +84,8 @@ func test_walkers_only_at_first() -> String:
 	return "" if seen.size() == 6 else "round 17 mix %s" % [seen.keys()]
 
 
-## The easy waves (user: "1-10 should be basically easy mode"): the plain bow kills in three torso shots at
-## most, a damage rank in two, three ranks in one.
+## The easy waves: the plain bow kills in three torso shots at most, a damage rank in two, three ranks in
+## one.
 func test_shots_to_kill_up_to_wave_10() -> String:
 	var most := { 0: 3, 1: 2, 2: 2, 3: 1 }
 	for ranks: int in most:
@@ -218,8 +218,8 @@ func test_lost_zombie_recycled() -> String:
 	return out
 
 
-## The lake round (2026-12-03): the night wave is lake aliens, fewer; one bounds out of the water onto the
-## shore, runs at him on all fours, leaps, bites, and an arrow through it finds its body.
+## The lake round: the night wave is lake aliens, fewer; one bounds out of the water onto the shore, runs
+## at him on all fours, leaps, bites, and an arrow through it finds its body.
 func test_lake_aliens() -> String:
 	var night := 0
 	for r in range(1, 9):
@@ -276,7 +276,7 @@ func test_lake_aliens() -> String:
 	return err
 
 
-## A workbench rank or the Odditron's gift fills him up again (2026-12-03).
+## A workbench rank or the Odditron's gift fills him up again.
 func test_refill() -> String:
 	var p := Player.new()
 	p.ammo = 3
@@ -285,9 +285,8 @@ func test_refill() -> String:
 	return "" if p.ammo == int(p.bow.quiver) and p.cells == float(Bow.CELLS) else "ammo %d, cells %.1f" % [p.ammo, p.cells]
 
 
-## The gaoler (2026-12-04): only the round after his bell is rung; with the cog still on him he
-## rises first, on his beat (not the spawn nearer the hunter), dressed (lantern lit, keys); not once it's off
-## him, not twice at once.
+## The gaoler: only the round after his bell is rung; with the cog still on him he rises first, on his beat
+## (not the spawn nearer the hunter), dressed (lantern lit, keys); not once it's off him, not twice at once.
 func test_gaoler_walks_only_when_called() -> String:
 	var h := _horde([[15, 0, "v"], [-30, 0, "v"]])
 	h.gaoler_beat = { "beat": Vector2(-30, 0), "r": 6.0 }
@@ -295,7 +294,7 @@ func test_gaoler_walks_only_when_called() -> String:
 	var pl := Player.new()
 	var out := ""
 	var walked: Array = []
-	for r in range(1, 7):   # (user, 2026-12-04: "shouldn't appear until the bell rings")
+	for r in range(1, 7):
 		h.start_wave(r)
 		walked.append(h.gaoler_due())
 	if walked.has(true):
@@ -322,9 +321,9 @@ func test_gaoler_walks_only_when_called() -> String:
 	return out
 
 
-## The gaoler doesn't hunt (2026-12-04): he walks his beat's points, not toward the hunter; he never hurts him
-## even stood beside him; the wave's count leaves him out and ends without him; and at its end, still up, he
-## sinks away and is gone.
+## The gaoler doesn't hunt: he walks his beat's points, not toward the hunter; he never hurts him even stood
+## beside him; the wave's count leaves him out and ends without him; and at its end, still up, he sinks away
+## and is gone.
 func test_gaoler_walks_his_beat_and_fades() -> String:
 	var h := _horde([[15, 0, "v"], [-30, 0, "v"]])
 	h.gaoler_beat = { "beat": Vector2(-30, 0), "r": 6.0, "patrol": [Vector2(-30, 10), Vector2(-20, 10)] }
@@ -375,8 +374,8 @@ func test_gaoler_walks_his_beat_and_fades() -> String:
 	return out
 
 
-## Killed, the gaoler says where (user, 2026-12-04: "kept respawning after I killed him and never dropped the
-## cog"): Horde's gaoler_killed, even shot down as he sinks away at a round's end; sunk, no such word.
+## Killed, the gaoler says where: Horde's gaoler_killed, even shot down as he sinks away at a round's end;
+## sunk, no such word.
 func test_gaoler_killed_says_where() -> String:
 	var out := ""
 	for sinking: bool in [false, true]:

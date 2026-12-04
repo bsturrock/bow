@@ -1,5 +1,5 @@
 extends RefCounted
-## The light under the lake (LakeGlow, 2026-12-03): it surges now and then, rolls out, and goes dark again.
+## The light under the lake (LakeGlow): it surges now and then, rolls out, and goes dark again.
 
 
 func test_surges_now_and_then() -> String:

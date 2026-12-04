@@ -35,7 +35,7 @@ var voices: Voices              # the zombies' groans and snarls
 var dialogue: Dialogue          # spoken lines and their subtitles (the Ranger's)
 var barks: Barks                # the Ranger's asides: said once when things first happen, and his fight quips
 var _kills_seen := 0            # combat.stats.kills as Barks last heard of it
-var round_sting: AudioStreamPlayer   # the sound a wave starts with (the user's)
+var round_sting: AudioStreamPlayer   # the sound a wave starts with
 var cam: IsoCamera
 var hud: Hud
 var aim_point := Vector3.ZERO
@@ -596,8 +596,8 @@ func hurt_player(dmg: float, src: Zombie) -> void:
 		player.locked = false
 
 
-## Heaven's Wrath: struck, a gravity wave bursts out of him and throws the dead round him up into the air
-## and back (user: "less electricity and more gravity/purple/shockwave"); then it needs WRATH_EVERY to come back.
+## Heaven's Wrath: struck, a gravity wave bursts out of him and throws the dead round him up into the air and
+## back; then it needs WRATH_EVERY to come back.
 func _wrath() -> void:
 	_wrath_t = Buffs.WRATH_EVERY
 	_gravity_wave(Buffs.WRATH_R, 1.0)
@@ -718,8 +718,8 @@ func _process(delta: float) -> void:
 		var origin := rig.bow_tip()
 		var dir := Player.lead(origin, aim_point, player.aim_yaw(), shot.speed, shot.range)
 		if aim_on_zombie and Vector2(aim_point.x - player.pos.x, aim_point.z - player.pos.z).length() < POINT_BLANK:
-			# point blank (user, 2026-12-03: "when they are right next to you you actually can't hit them"):
-			# the bow's tip can be in or past it already, so the arrow leaves from his middle, straight at it
+			# point blank: the bow's tip can be in or past it already, so the arrow leaves from his middle,
+			# straight at it
 			origin = Vector3(player.pos.x, origin.y, player.pos.z)
 			dir = (aim_point - origin).normalized()
 		if shot.get("wave", false):
@@ -773,7 +773,7 @@ func _process(delta: float) -> void:
 	gore.update(dt)
 	fx.update(dt)
 	t1 = _lap("gore+fx", t1)
-	cam.follow(dt, player.pos, aim_point, 0.0)   # aiming doesn't zoom or lean the view any more (user)
+	cam.follow(dt, player.pos, aim_point, 0.0)   # aiming doesn't zoom or lean the view any more
 	_update_sight(dt)
 	if slice.lake:
 		slice.lake.sfx = sfx
@@ -996,7 +996,7 @@ func _gaoler_frame(dt: float) -> void:
 						get_tree().create_timer(1.4).timeout.connect(func() -> void:
 							sfx.play("keys_jangle", player.pos + Vector3(14, 1, -10), -6.0)
 							hud.popup("SOMETHING ANSWERS", false, Color("#c9b07a"))
-							barks.once("gaoler_bell", 1.1))   # (after the keys: user, 2026-12-04)
+							barks.once("gaoler_bell", 1.1))   # (after the keys)
 					else:
 						get_tree().create_timer(1.4).timeout.connect(func() -> void:
 							hud.popup("NOBODY ANSWERS", false, Color(0.8, 0.8, 0.8)))
@@ -1183,7 +1183,7 @@ func _odditron_frame(dt: float) -> void:
 				# its name's over the altar already (Hud.roll): no popup on top of it. A new name for the bow, and
 				# its new looks, on it in the machine now and in his hands when it's back
 				Bow.grant_perk(player.bow, String(e.id))
-				player.refill()   # (user, 2026-12-03: "each workbench upgrade + odditron should refill max ammo")
+				player.refill()
 				_rename_bow()
 				_bow_look()
 				lk.dress_copy(player.bow.perks, hash(String(player.bow.title)), fx)
@@ -1210,8 +1210,8 @@ func _tithe() -> void:
 	_kills = k
 
 
-## REAPER (user: "kills refill arrows or RIFT's battery"): an arrow back for each kill, or a cell with RIFT,
-## its soul a few red motes flying from the body to his quiver.
+## REAPER: an arrow back for each kill, or a cell with RIFT, its soul a few red motes flying from the body
+## to his quiver.
 func _reap(n: int) -> void:
 	player.reap(n)
 	if fx == null:
@@ -1226,7 +1226,6 @@ func _reap(n: int) -> void:
 			fx.spawn(at + jitter, (d - jitter) / t, randf_range(0.07, 0.12), t, col.lightened(0.4) if j % 3 == 0 else col, 0.0, 0.0)
 
 
-# ------------------------------------------------------------------ debug panel
 func _build_debug() -> void:
 	debug = DebugPanel.new()
 	add_child(debug)
@@ -1240,7 +1239,7 @@ func _build_debug() -> void:
 	# the hour, round day, dusk, night (in the toggles' spare slot: a section of its own didn't fit)
 	debug.live_action(func() -> String: return "Time: " + daylight.phase().capitalize(), func() -> void:
 		daylight.set_time(0.5 if daylight.t > 0.75 else 0.0 if daylight.t > 0.25 else 1.0))
-	# line of sight on or off, and zombies fading in and out or popping (the user wants to try both)
+	# line of sight on or off, and zombies fading in and out or popping
 	debug.action("Lake surge", func() -> void:
 		if slice.lake:
 			slice.lake.surge())
@@ -1422,8 +1421,7 @@ func _bench_panel() -> Dictionary:
 
 ## The bow's looks from its powers (BowAura: on it in his hands and slung on his back) and its name on the HUD.
 ## The slung bow's mesh lies with its limbs along Y and its belly to -Z (the held bow's: limbs along Z, belly
-## to +Y), 0.63 m a limb to the held one's 0.67: the aura on it is turned and shrunk to match (user: "the bow
-## on the back is wrong": its veins and rings stuck out through his chest).
+## to +Y), 0.63 m a limb to the held one's 0.67: the aura on it is turned and shrunk to match.
 const SLUNG_FRAME := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -0.93), Vector3(0, 0.93, 0)), Vector3.ZERO)
 
 
@@ -1610,8 +1608,7 @@ func _aim(mouse: Vector2) -> Vector3:
 		return z.mesh_of("torso").global_transform.origin
 	aim_on_zombie = false
 	if mill and not mill.log_out:
-		# the log jammed up on the mill wheel (user, 2026-12-04: "no way to hit the log"): the cursor on it
-		# aims up at it, not along the ground
+		# the log jammed up on the mill wheel: the cursor on it aims up at it, not along the ground
 		var o := cam.project_ray_origin(mouse)
 		var on := mill.log_under(o, o + cam.project_ray_normal(mouse) * 200.0)
 		if on != Vector3.INF:
@@ -1731,7 +1728,6 @@ func _drain_combat() -> void:
 	combat.events.clear()
 
 
-# ------------------------------------------------------------------ scripted demo
 ## The debug panel open over a spawned crowd and a ragdoll test.
 func _debug_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
@@ -2375,7 +2371,7 @@ func _odditron_demo(dir: String) -> void:
 	go.call(front, Vector3(0, 0, -3))
 	await _secs(0.4)
 	await _shot(out, "o_full")
-	# the powered bow up close: standing and drawn, turned each way so the bow arm shows (user)
+	# the powered bow up close: standing and drawn, turned each way so the bow arm shows
 	var spot := Vector3(f.x - 3.0, 0, f.y + 7.0)
 	cam.zoom = 0.45   # in close, for these
 	for k in 4:
@@ -2722,9 +2718,9 @@ func _soak_shot() -> void:
 ## `-- --soak [secs] [area]`: every gate open, god mode, the hunter standing in an area (the camp by
 ## default) while waves come back to back. Each zombie that reaches him is cut down at once so more
 ## rise. At the end: where they rose, how long they took to reach him, and any that stopped getting
-## closer. Runs headless: godot --headless --fixed-fps 60 --path . -- --soak 90 V
-## With `shoot` after the area, he also fires at the nearest one every 0.35 s, the bow's perks changing
-## every 15 s through SOAK_PERKS (every effect under load, explosive with each element).
+## closer. Runs headless: godot --headless --fixed-fps 60 --path. -- --soak 90 V With `shoot` after the
+## area, he also fires at the nearest one every 0.35 s, the bow's perks changing every 15 s through
+## SOAK_PERKS (every effect under load, explosive with each element).
 const SOAK_PERKS := [["splinter", "lance", "livewire", "ember"], ["powder", "rime", "splinter"],
 	["livewire", "rime", "lance"], ["powder", "ember", "livewire"]]
 
