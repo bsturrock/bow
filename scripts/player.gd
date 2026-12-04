@@ -21,8 +21,9 @@ const STAMINA_DELAY := 1.0         # pause after sprinting before regen starts
 const STAMINA_RECOVER := 0.4       # exhausted: refill to this before sprinting again
 const GRAVITY := 4.5               # arrows (Arrows.GRAVITY)
 const FIRE_BUFFER := 0.25          # a click this long before the nock still fires
-const HEAL_DELAY := 4.0            # s after a blow before he starts to heal
-const HEAL_RATE := 5.0             # health a second
+const HEAL_DELAY := 8.0            # s after a blow before he starts to heal (user, 2026-12-03: "fast regen but
+                                   # after like 8 seconds of no hit")
+const HEAL_RATE := 50.0            # health a second: back to full in 2-3 s
 const DOWN_T := 2.0                # Second Rising: s on the ground, untouchable
 
 var bow: Dictionary
