@@ -20,12 +20,13 @@ const FREEZE_T := 2.6
 const STUN_T := 0.9             # lightning locks one up this long
 # each status is a roll per hit, not every hit, but none of them rare (user, 2026-12-01): RIME slows more
 # often than it freezes; LIVEWIRE arcs more often than it locks one up
-const IGNITE_CHANCE := 0.45
-const FREEZE_CHANCE := 0.25     # RIME rolls once: frozen solid under this,
-const SLOW_CHANCE := 0.5        # slowed for the next this much, nothing past that
-const ARC_CHANCE := 0.65        # LIVEWIRE arcs on from the hit...
-const STUN_CHANCE := 0.4        # ...and each one it touches is locked up on its own roll
-const EXPLODE_CHANCE := 0.45    # a POWDER KEG arrow is explosive this often (rolled as it's loosed: Player)
+# (all about a third down, user 2026-12-04: "late game they trigger so much in certain combos")
+const IGNITE_CHANCE := 0.3
+const FREEZE_CHANCE := 0.15     # RIME rolls once: frozen solid under this,
+const SLOW_CHANCE := 0.35       # slowed for the next this much, nothing past that
+const ARC_CHANCE := 0.42        # LIVEWIRE arcs on from the hit...
+const STUN_CHANCE := 0.25       # ...and each one it touches is locked up on its own roll
+const EXPLODE_CHANCE := 0.3     # a POWDER KEG arrow is explosive this often (rolled as it's loosed: Player)
 const PYRE_T := 4.0
 # ACID (user): hits corrode (damage over a few seconds, topped up by each hit) and now and then melt one
 # outright, likelier on the wounded; it eats armour (Armor) far faster than arrows do
@@ -450,8 +451,9 @@ func update(dt: float) -> void:
 		if bl.t >= bl.life:
 			bolts.remove_at(i)
 	_draw_bolts()
-	# no element sparks off arrows, nor motes off the bow: the arrow's glow and the bow's own (BowAura) instead
-	# (user: "might get too busy with stacked powers")
+	# element sparks off arrows again (user, 2026-12-04: "give buffed arrows some trailing particles that are
+	# colors related to the buff"), kept thin so stacked powers don't get busy; still no motes off the bow
+	_trails(dt)
 
 
 func _statuses(z: Zombie, dt: float) -> void:
@@ -594,15 +596,21 @@ func _trails(dt: float) -> void:
 	if arrows == null or fx == null:
 		return
 	for a: Dictionary in arrows.flying:
-		var nm := "fire" if a.get("burn", false) else ("ice" if a.get("chill", false) else ("zap" if a.get("shock", false) else ("spark" if a.get("explosive", false) else "")))
-		if nm == "":
+		# each of its powers' colours (stacked: one spark of one of them at a time, so no busier for more)
+		var kinds: Array = []
+		for k: Array in [["burn", "fire"], ["chill", "ice"], ["shock", "zap"], ["acid", "acid"], ["explosive", "spark"]]:
+			if a.get(k[0], false):
+				kinds.append(k[1])
+		if kinds.is_empty():
 			continue
-		var cols := fx.palette(nm)
 		var stp: Vector3 = a.vel * dt
-		for _k in mini(4, 1 + floori(stp.length() / 0.4)):
+		for _k in mini(3, 1 + floori(stp.length() / 0.6)):
+			var nm: String = kinds[randi() % kinds.size()]
+			var cols := fx.palette(nm)
 			var t := randf()
 			fx.spawn(a.pos - stp * t + Vector3(randf_range(-0.04, 0.04), randf_range(-0.04, 0.04), randf_range(-0.04, 0.04)),
-				Vector3(0, 0.6 if nm == "fire" else 0.0, 0), randf_range(0.03, 0.07), randf_range(0.12, 0.32), cols[randi() % cols.size()], 0.0, 2.0)
+				Vector3(0, 0.6 if nm == "fire" else (-0.3 if nm == "acid" else 0.0), 0), randf_range(0.03, 0.06), randf_range(0.12, 0.28),
+				cols[randi() % cols.size()], 0.0, 2.0)
 
 
 ## Tiny sparks drifting off a perked bow, in its perks' colours.

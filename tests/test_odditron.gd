@@ -223,7 +223,7 @@ func test_acid_corrodes_and_melts() -> String:
 	ef.roll = func() -> float: return 0.9   # RIME's odds: nothing past slow + freeze
 	ef.pre_hit({ "acid": true, "dmg": 50.0 }, z)
 	var ok := z.acid <= 0.0 and not z.melting
-	ef.roll = func() -> float: return 0.5   # corroding (as slowed)
+	ef.roll = func() -> float: return 0.3   # corroding (as slowed)
 	ef.pre_hit({ "acid": true, "dmg": 50.0 }, z)
 	ok = ok and z.acid > 0.0 and not z.melting
 	ef.roll = func() -> float: return 0.1   # melted (as frozen)
