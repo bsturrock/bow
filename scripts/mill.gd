@@ -1,0 +1,469 @@
+class_name Mill
+extends Node3D
+## The Weir Mill's wheel, and the power it makes (user, 2026-12-03: the Odditron's next step is the mill
+## running: "the sluice but also the wheel is jammed, we have to remove a stone or something blocking the wheel
+## inside, and then there is one outside that has to be shot with the bow").
+##
+## Four things stand between the race and the cable:
+##  - the SLUICE, shut: its handwheel is on the sluice walk at the race's upstream end. E there winds the gate up
+##    and the race runs.
+##  - a STONE wedged in the pulley on the wheel's axle inside the wheel room, reached from the gantry over the
+##    race. Bare hands can't shift it; with the tool shed's shovel (Crafting's, kept "for later") he prises it out.
+##  - a LOG jammed across the wheel's paddles outside, up against the mill's west wall, out of reach: shot with
+##    the bow, it breaks free and drops into the race.
+##  - the BELT, lying off on the boards by the engine: E at the engine loops it on.
+## Any order. With the race running and nothing in its way the wheel turns (jammed, it strains and rocks, and
+## groans); with the belt on too the engine runs, its dial swings up, and the power runs along the cable: to
+## the organ in the chapel (Odditron.powered: without it the organ's pipes won't fill past a third) and down to
+## the Undercroft's sealed door (Lift.powered: it gets power, but something bars it from within: user, it's
+## the insane brother's, for later).
+##
+## `near` gives the prompt here ({ prompt, use, ok }); `shot(p0, p1)` is an arrow's step through the air (Game);
+## `events` ({ kind }): "sluice", "strain", "wedged", "stone", "log", "belt", "turning", "powered".
+
+const REACH := 1.0
+const TURN := 0.55              # rad/s the wheel turns at, running
+const SPIN_UP := 0.25           # rad/s² it gets there at
+const STRAIN_EVERY := 3.2       # s between its groans, jammed with the race running
+const GATE_UP := 1.3            # m the sluice gate winds up
+const GATE_T := 2.2             # s it takes
+const LOG_R := 0.4              # m: an arrow this close to the log's line hits it
+const SPARK_SPEED := 22.0       # m/s: the power running along the cable when it comes on
+const WOOD := "#4a3826"
+const WOOD_LIT := "#6a5236"
+const IRON := "#2b2a28"
+const STONE := "#77736a"
+const LEATHER := "#3a2418"
+
+var data := {}                  # MapBuilder.quest.mill
+var sluice_open := false
+var stone_out := false
+var log_out := false
+var belted := false
+var events: Array = []
+var sfx: Sfx
+var fx: Fx
+var has_shovel: Callable = func() -> bool: return false   # Game: he carries the tool shed's shovel
+var hunter := Vector3.ZERO      # where he is (sounds near him only)
+
+var angle := 0.0                # the wheel's
+var spin := 0.0                 # rad/s
+var _gate := 0.0                # 0 shut .. 1 up
+var _strain_t := 0.0
+var _rock_t := -1.0             # s into a strain's rocking (-1: still)
+var _was_turning := false
+var _was_powered := false
+var _spark := -1.0              # m along the cable the power's front has run (-1: not running)
+var _cable_len := 0.0
+var _log_v := Vector3.ZERO
+var _log_t := -1.0              # s since it fell (-1: still jammed, or gone)
+var _run: AudioStreamPlayer3D   # the wheel and the engine running
+var _run_t := 0.0
+
+var shapes := Shapes.new()
+var wheel_n: Node3D
+var pulley_n: Node3D
+var engine_pulley_n: Node3D
+var gate_n: Node3D
+var handwheel_n: Node3D
+var stone_n: Node3D
+var log_n: Node3D
+var belt_off_n: Node3D
+var belt_on_n: Node3D
+var needle_n: Node3D
+var glow: OmniLight3D
+
+
+func setup(quest: Dictionary, sfx_: Sfx, fx_: Fx = null, look := true) -> Mill:
+	data = quest.get("mill", {})
+	sfx = sfx_
+	fx = fx_
+	if not data.is_empty():
+		var tops: Array = data.tops
+		for i in range(1, tops.size()):
+			_cable_len += (tops[i] as Vector3).distance_to(tops[i - 1])
+		if look:
+			_build()
+	return self
+
+
+func turning() -> bool:
+	return sluice_open and stone_out and log_out
+
+
+func powered() -> bool:
+	return turning() and belted
+
+
+# ------------------------------------------------------------------ what's here
+func near(pos: Vector3) -> Dictionary:
+	if data.is_empty():
+		return {}
+	if not sluice_open and Quests._to_rect(data.sluice.rect, pos) < REACH:
+		return { "prompt": "OPEN THE SLUICE", "use": open_sluice, "ok": true }
+	if not stone_out and Quests._to_rect(data.stone.rect, pos) < REACH:
+		if has_shovel.call():
+			return { "prompt": "PRISE OUT THE STONE", "use": prise, "ok": true }
+		return { "prompt": "A STONE IS WEDGED IN THE PULLEY", "use": wedged, "ok": false }
+	if not belted and Quests._to_rect(data.engine_rect, pos) < REACH:
+		return { "prompt": "LOOP ON THE BELT", "use": fit_belt, "ok": true }
+	return {}
+
+
+func open_sluice() -> void:
+	if sluice_open:
+		return
+	sluice_open = true
+	_sound("sluice_open", data.sluice.at)
+	events.append({ "kind": "sluice" })
+	_check()
+
+
+func wedged() -> void:
+	_sound("shrine_click", data.stone.at)
+	events.append({ "kind": "wedged" })
+
+
+func prise() -> void:
+	if stone_out or not has_shovel.call():
+		return
+	stone_out = true
+	_sound("stone_prise", data.stone.at)
+	if fx:
+		fx.burst(data.stone.at, 18, { "colors": "smoke", "speed": 2.0, "up": 1.0, "size": [0.03, 0.08], "life": [0.4, 0.9], "grav": 6.0 })
+	if stone_n:
+		stone_n.visible = false
+	events.append({ "kind": "stone" })
+	_check()
+
+
+## An arrow's step from p0 to p1: through the log, it breaks it free. True if it hit.
+func shot(p0: Vector3, p1: Vector3) -> bool:
+	if log_out or data.is_empty():
+		return false
+	var a: Vector3 = data.log.a
+	var b: Vector3 = data.log.b
+	var d := _seg_seg(p0, p1, a, b)
+	if d > LOG_R:
+		return false
+	log_out = true
+	_sound("log_break", (a + b) / 2.0)
+	if fx:
+		fx.burst((a + b) / 2.0, 30, { "colors": "leaf", "speed": 3.0, "up": 1.5, "size": [0.04, 0.1], "life": [0.6, 1.4], "grav": 5.0, "drag": 2.0 })
+	_log_v = Vector3(-1.2, 1.5, 0.6)
+	_log_t = 0.0
+	events.append({ "kind": "log" })
+	_check()
+	return true
+
+
+func fit_belt() -> void:
+	if belted:
+		return
+	belted = true
+	_sound("lift_fit", data.engine_pulley)
+	if belt_off_n:
+		belt_off_n.visible = false
+		belt_on_n.visible = true
+	events.append({ "kind": "belt" })
+	_check()
+
+
+## All done (debug).
+func run() -> void:
+	sluice_open = true
+	stone_out = true
+	log_out = true
+	belted = true
+	if stone_n:
+		stone_n.visible = false
+		log_n.visible = false
+		belt_off_n.visible = false
+		belt_on_n.visible = true
+	_check()
+
+
+func _check() -> void:
+	if turning() and not _was_turning:
+		_was_turning = true
+		events.append({ "kind": "turning" })
+	if powered() and not _was_powered:
+		_was_powered = true
+		_spark = 0.0
+		_sound("power_on", data.engine)
+		events.append({ "kind": "powered" })
+
+
+# ------------------------------------------------------------------ each frame
+func update(dt: float) -> void:
+	if data.is_empty():
+		return
+	# the wheel: up to speed running; jammed with the race on it, it strains against what holds it
+	if turning():
+		spin = move_toward(spin, TURN, SPIN_UP * dt)
+	else:
+		spin = 0.0
+		if sluice_open:
+			_strain_t -= dt
+			if _strain_t <= 0.0:
+				_strain_t = STRAIN_EVERY
+				_rock_t = 0.0
+				if hunter.distance_to(data.wheel) < 30.0:
+					_sound("wheel_strain", data.wheel)
+				events.append({ "kind": "strain" })
+	angle += spin * dt
+	var rock := 0.0
+	if _rock_t >= 0.0:
+		_rock_t += dt
+		rock = 0.06 * sin(_rock_t * 14.0) * exp(-_rock_t * 2.5)
+		if _rock_t > 1.6:
+			_rock_t = -1.0
+	_gate = move_toward(_gate, 1.0 if sluice_open else 0.0, dt / GATE_T)
+	if wheel_n:
+		wheel_n.rotation.x = angle + rock
+		pulley_n.rotation.x = angle * 5.4 + rock * 5.4
+		if belted:
+			engine_pulley_n.rotation.z = -angle * 14.0
+		gate_n.position.y = _gate * GATE_UP
+		handwheel_n.rotation.y = _gate * TAU * 3.0
+		needle_n.rotation.z = lerpf(0.6, -0.9, clampf(spin / TURN, 0.0, 1.0) if belted else 0.0)
+		glow.visible = powered()
+		if glow.visible:
+			glow.light_energy = 0.6 + 0.25 * sin(_run_t * 31.0) * sin(_run_t * 7.0)
+		if (log_n as Node3D).visible and _log_t < 0.0 and _rock_t >= 0.0:
+			log_n.position = Vector3(0, rock * 2.0, 0)   # the log shudders as the wheel strains on it
+	_fall_log(dt)
+	_water(dt)
+	_power_run(dt)
+	_sound_run(dt)
+
+
+## The log, shot free: off the wheel, into the race, floating off and gone.
+func _fall_log(dt: float) -> void:
+	if _log_t < 0.0 or log_n == null:
+		return
+	_log_t += dt
+	var p := log_n.position
+	if log_n.global_position.y > LakeGlow.SURFACE + 0.3:
+		_log_v.y -= 9.8 * dt
+		log_n.rotation.z += 2.0 * dt
+	else:
+		if _log_v.y < -1.0:
+			_sound("lurker_splash", log_n.global_position)
+			if fx:
+				fx.burst(log_n.global_position, 40, { "colors": "smoke", "speed": 3.0, "up": 3.0, "size": [0.06, 0.14], "life": [0.4, 0.9], "grav": 8.0 })
+		_log_v = Vector3(-0.8, 0, 0)
+		log_n.scale = Vector3.ONE * maxf(0.01, 1.0 - maxf(0.0, _log_t - 3.0) / 2.0)
+	log_n.position = p + _log_v * dt
+	if _log_t > 5.0:
+		log_n.visible = false
+		_log_t = -1.0
+
+
+## White water: through the sluice once it's open, and churned up by the wheel turning.
+func _water(dt: float) -> void:
+	if fx == null or not sluice_open:
+		return
+	var race: Array = data.race
+	if randf() < 0.6 * _gate:
+		var g: float = data.sluice.gate_x
+		fx.spawn(Vector3(g - 0.2, 0.05, randf_range(race[0] + 0.3, race[1] - 0.3)), Vector3(-randf_range(1.5, 3.0), randf_range(0.3, 1.0), 0),
+			randf_range(0.06, 0.12), randf_range(0.4, 0.8), Color(0.85, 0.9, 0.92, 0.6), 4.0, 1.5)
+	if spin > 0.1 and randf() < 0.7:
+		var w: Vector3 = data.wheel
+		fx.spawn(Vector3(w.x + randf_range(-0.5, 0.5), 0.05, randf_range(race[0] + 0.3, race[1] - 0.3)), Vector3(randf_range(-1.0, 1.0), randf_range(1.0, 2.2), 0),
+			randf_range(0.05, 0.11), randf_range(0.4, 0.7), Color(0.85, 0.9, 0.92, 0.6), 6.0, 1.5)
+
+
+## The power's front running along the cable from the engine, sparking at each insulator as it passes; then,
+## running, a spark now and then somewhere along it.
+func _power_run(dt: float) -> void:
+	if not powered():
+		return
+	var tops: Array = data.tops
+	var organ: Array = data.organ
+	if _spark >= 0.0:
+		var was := _spark
+		_spark += SPARK_SPEED * dt
+		var d := 0.0
+		for i in tops.size():
+			if i > 0:
+				d += (tops[i] as Vector3).distance_to(tops[i - 1])
+			if d > was and d <= _spark:
+				_zap(tops[i], 14)
+				if i == 10 and not organ.is_empty():   # (the branch to the chapel leaves here)
+					for p: Vector3 in organ:
+						_zap(p, 8)
+		if _spark > _cable_len:
+			_spark = -1.0
+	elif randf() < dt * 0.6 and fx:
+		_zap(tops[randi() % tops.size()], 5)
+
+
+func _zap(at: Vector3, n: int) -> void:
+	if fx == null:
+		return
+	for k in n:
+		fx.spawn(at, Gore.rand_dir() * randf_range(1.0, 3.5), randf_range(0.02, 0.05), randf_range(0.15, 0.4), Color(0.55, 0.9, 1.0), 6.0, 2.0)
+	if n > 6:
+		fx.flash(at, Color(0.55, 0.85, 1.0), 2.0, 0.25, 5.0)
+
+
+## Its running sound: the wheel's creak and the engine's hum, near the wheel room only.
+func _sound_run(dt: float) -> void:
+	_run_t += dt
+	if sfx == null or not turning():
+		if _run and _run.playing:
+			_run.stop()
+		return
+	if _run == null:
+		var l: Array = sfx.streams.get("mill_run", [])
+		if l.is_empty():
+			return
+		_run = AudioStreamPlayer3D.new()
+		_run.stream = l[0]
+		if _run.stream is AudioStreamWAV and (_run.stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_DISABLED:
+			(_run.stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+			(_run.stream as AudioStreamWAV).loop_end = (_run.stream as AudioStreamWAV).data.size() / 2
+		_run.unit_size = 4.0
+		_run.max_distance = 40.0
+		_run.pitch_scale = float(Sfx.CUES.mill_run.get("pitch", 1.0))
+		add_child(_run)
+		_run.global_position = (data.wheel as Vector3).lerp(data.engine, 0.5)
+	if not _run.playing:
+		_run.play()
+	_run.volume_db = float(Sfx.CUES.mill_run.db) + linear_to_db(maxf(0.01, spin / TURN)) + (0.0 if belted else -4.0)
+	if spin > 0.2 and fmod(_run_t, 1.4) < dt and hunter.distance_to(data.wheel) < 25.0:
+		_sound("wheel_creak", data.wheel)
+
+
+func _sound(cue: String, at: Vector3) -> void:
+	if sfx:
+		sfx.play(cue, at)
+
+
+## The closest two segments come (an arrow's step, the log).
+static func _seg_seg(p1: Vector3, q1: Vector3, p2: Vector3, q2: Vector3) -> float:
+	var c := Geometry3D.get_closest_points_between_segments(p1, q1, p2, q2)
+	return (c[0] as Vector3).distance_to(c[1])
+
+
+# ------------------------------------------------------------------ its looks
+func _vc() -> ShaderMaterial:
+	return Grey.mat("#ffffff", "", true)
+
+
+func _node(at: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.position = at
+	add_child(n)
+	return n
+
+
+func _build() -> void:
+	var r: float = data.radius
+	# the wheel: two rims, spokes to a hub, paddles between the rims; it turns about the axle (x)
+	wheel_n = _node(data.wheel)
+	var st := Shapes.begin()
+	for sx: float in [-0.45, 0.45]:
+		shapes.ring(st, Vector3(sx, 0, 0), Vector3(1, 0, 0), r - 0.3, r, 0.12, Color(WOOD), 32)
+		shapes.ring(st, Vector3(sx, 0, 0), Vector3(1, 0, 0), 1.0, 1.2, 0.1, Color(WOOD), 20)
+		for k in 8:
+			var a := TAU * k / 8.0
+			var dir := Vector3(0, cos(a), sin(a))
+			shapes.tube(st, Vector3(sx, 0, 0) + dir * 0.3, Vector3(sx, 0, 0) + dir * (r - 0.2), 0.06, Color(WOOD), 6)
+	for k in 16:
+		var a := TAU * (k + 0.5) / 16.0
+		shapes.ob(st, Vector3(0, cos(a), sin(a)) * (r - 0.3), Vector3(1.02, 0.75, 0.06), Vector3(a, 0, 0), WOOD_LIT if k % 2 == 0 else WOOD)
+	shapes.tube(st, Vector3(-0.65, 0, 0), Vector3(0.65, 0, 0), 0.32, Color("#3a2c1e"), 12)
+	shapes.mesh(st, _vc(), wheel_n)
+	# the axle from the wheel in through the wall to the pulley (still: a round bar shows no turning)
+	var ax: Vector3 = data.axle
+	var px: Vector3 = data.pulley
+	var w: Vector3 = data.wheel
+	var axle := _node(Vector3.ZERO)
+	st = Shapes.begin()
+	shapes.tube(st, Vector3(w.x, w.y, w.z), Vector3(px.x + 0.2, ax.y, ax.z), 0.12, Color(WOOD), 10)
+	shapes.mesh(st, _vc(), axle)
+	# the pulley on it, over the race: a rim and six spokes
+	pulley_n = _node(px)
+	st = Shapes.begin()
+	shapes.ring(st, Vector3.ZERO, Vector3(1, 0, 0), 0.5, 0.65, 0.22, Color("#5a4430"), 20)
+	for k in 6:
+		var a := TAU * k / 6.0
+		shapes.ob(st, Vector3(0, cos(a), sin(a)) * 0.3, Vector3(0.1, 0.55, 0.08), Vector3(a, 0, 0), "#5a4430")
+	shapes.mesh(st, _vc(), pulley_n)
+	# the stone wedged under it, against the race's wall
+	stone_n = _node(data.stone.at)
+	st = Shapes.begin()
+	shapes.ob(st, Vector3(0, 0, 0), Vector3(0.5, 0.42, 0.55), Vector3(0.3, 0.5, 0.2), STONE)
+	shapes.ob(st, Vector3(0.12, 0.12, 0.08), Vector3(0.3, 0.3, 0.3), Vector3(0.1, 1.1, 0.5), "#8a867c")
+	shapes.mesh(st, _vc(), stone_n)
+	# the log jammed across the paddles outside: a trunk, a few stubs of branches, a ragged end
+	var la: Vector3 = data.log.a
+	var lb: Vector3 = data.log.b
+	log_n = _node((la + lb) / 2.0)
+	st = Shapes.begin()
+	var half := (lb - la) / 2.0
+	shapes.tube(st, -half, half, 0.17, Color("#5a4632"), 9)
+	shapes.tube(st, -half * 0.3, -half * 0.3 + Vector3(0, 0.45, 0.2), 0.05, Color("#5a4632"), 6)
+	shapes.tube(st, half * 0.5, half * 0.5 + Vector3(0.1, -0.2, -0.4), 0.05, Color("#5a4632"), 6)
+	shapes.tube(st, -half, -half * 1.15 + Vector3(0, 0.05, 0), 0.12, Color("#6e5a40"), 7)
+	shapes.mesh(st, _vc(), log_n)
+	# the engine's pulley, on its shaft (z), and the dial's needle
+	engine_pulley_n = _node(data.engine_pulley)
+	st = Shapes.begin()
+	shapes.ring(st, Vector3.ZERO, Vector3(0, 0, 1), 0.06, 0.25, 0.1, Color("#5a4430"), 14)
+	shapes.ob(st, Vector3(0, 0.12, 0.06), Vector3(0.05, 0.14, 0.02), Vector3.ZERO, "#8a7040")   # a mark: it shows turning
+	shapes.mesh(st, _vc(), engine_pulley_n)
+	needle_n = _node(data.dial + Vector3(0, 0, 0.012))
+	st = Shapes.begin()
+	shapes.ob(st, Vector3(0, 0.05, 0), Vector3(0.012, 0.1, 0.008), Vector3.ZERO, "#b03a2a")
+	shapes.mesh(st, _vc(), needle_n)
+	# the belt: off, a loose loop on the boards; on, from the axle's pulley to the engine's
+	belt_off_n = _node(data.belt)
+	st = Shapes.begin()
+	for k in 9:
+		var a := TAU * k / 9.0
+		shapes.ob(st, Vector3(cos(a) * 0.45, 0, sin(a) * 0.3), Vector3(0.14, 0.015, 0.35), Vector3(0, a + PI / 2.0, 0), LEATHER)
+	shapes.mesh(st, _vc(), belt_off_n)
+	belt_on_n = _node(Vector3.ZERO)
+	st = Shapes.begin()
+	var ep: Vector3 = data.engine_pulley
+	shapes.tube(st, px + Vector3(0, 0.65, 0), ep + Vector3(0, 0.25, 0), 0.035, Color(LEATHER), 6)
+	shapes.tube(st, px + Vector3(0, -0.4, 0.45), ep + Vector3(0, -0.25, 0), 0.035, Color(LEATHER), 6)
+	shapes.mesh(st, _vc(), belt_on_n)
+	belt_on_n.visible = false
+	# the sluice: a frame across the race at its upstream end, the gate in it, a handwheel on the walk
+	var race: Array = data.race
+	var gx: float = data.sluice.gate_x
+	var frame := _node(Vector3.ZERO)
+	st = Shapes.begin()
+	for z: float in [race[0] + 0.1, race[1] - 0.1]:
+		shapes.ob(st, Vector3(gx, 1.0, z), Vector3(0.22, 2.8, 0.22), Vector3.ZERO, WOOD)
+	shapes.ob(st, Vector3(gx, 2.45, (race[0] + race[1]) / 2.0), Vector3(0.24, 0.24, race[1] - race[0]), Vector3.ZERO, WOOD)
+	shapes.ob(st, Vector3(gx - 0.35, 1.0, race[1] - 0.6), Vector3(0.12, 1.0, 0.12), Vector3.ZERO, IRON)   # the handwheel's post
+	shapes.mesh(st, _vc(), frame)
+	gate_n = _node(Vector3.ZERO)
+	st = Shapes.begin()
+	shapes.ob(st, Vector3(gx, 0.25, (race[0] + race[1]) / 2.0), Vector3(0.1, 1.3, race[1] - race[0] - 0.4), Vector3.ZERO, "#5a4632")
+	for k in 4:
+		shapes.ob(st, Vector3(gx - 0.06, -0.2 + k * 0.32, (race[0] + race[1]) / 2.0), Vector3(0.03, 0.05, race[1] - race[0] - 0.4), Vector3.ZERO, "#3e3020")
+	shapes.ob(st, Vector3(gx, 1.6, (race[0] + race[1]) / 2.0), Vector3(0.06, 1.6, 0.06), Vector3.ZERO, IRON)   # its rack
+	shapes.mesh(st, _vc(), gate_n)
+	handwheel_n = _node(Vector3(gx - 0.35, 1.55, race[1] - 0.6))
+	st = Shapes.begin()
+	shapes.ring(st, Vector3.ZERO, Vector3(0, 1, 0), 0.28, 0.34, 0.04, Color(IRON), 16)
+	for k in 3:
+		var a := TAU * k / 6.0
+		shapes.ob(st, Vector3.ZERO, Vector3(0.62, 0.03, 0.03), Vector3(0, a, 0), IRON)
+	shapes.mesh(st, _vc(), handwheel_n)
+	# a cold blue light at the engine while it's making power
+	glow = OmniLight3D.new()
+	glow.light_color = Color("#8fd8ff")
+	glow.omni_range = 4.0
+	glow.shadow_enabled = false
+	glow.position = data.engine + Vector3(0, 1.4, 0)
+	glow.visible = false
+	add_child(glow)
+	shapes.free_root()

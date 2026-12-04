@@ -53,6 +53,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	b._dressing()
 	b._crafting()   # after the dressing: a part lies on the groundskeeper's bench
 	b._power()
+	b._mill()
 	b._forest_edge()
 	b._gates()
 	b._lights()   # before spawns: lantern posts are in the way
@@ -391,7 +392,7 @@ func _building(key: String) -> void:
 		ChapelDress.build(self, key, o, MapLayout._v2(b.odditron.at))   # the high altar and the church's insides
 	if b.get("dress", "") == "under":
 		UnderDress.dress(self, key, o)   # the Undercroft: cells, the dead priest, the sealed door
-	if b.has("wheel"):
+	if b.has("wheel") and not layout.data.has("mill"):   # (with the mill's quest, Mill builds a wheel that turns)
 		var p := o + Vector2(float(b.wheel[0]), float(b.wheel[1]))
 		piece("wheel", key, [p.x - 0.6, p.y - 3.6, p.x + 0.6, p.y + 3.6], 7.2, "#4a3826", -3.0)
 
@@ -1005,21 +1006,23 @@ func _power() -> void:
 			var a := TAU * k / 8.0
 			obox(g, Vector3(e.x + cos(a) * 0.42, 0.8 + sin(a) * 0.42, e.y + s * 0.77), Vector3(0.05, 0.05, 0.05), Vector3.ZERO, EDGE)
 	obox(g, Vector3(e.x, 0.8, e.y + 0.95), Vector3(0.12, 0.12, 0.25), Vector3.ZERO, EDGE)                 # its shaft
-	obox(g, Vector3(e.x, 0.8, e.y + 1.1), Vector3(0.5, 0.5, 0.1), Vector3(0, 0, 0.3), "#5a4430")         # its pulley
 	obox(g, Vector3(e.x + 0.6, 1.2, e.y - 0.9), Vector3(0.06, 1.2, 0.06), Vector3.ZERO, EDGE)            # the dial's post
 	obox(g, Vector3(e.x + 0.6, 1.85, e.y - 0.9), Vector3(0.3, 0.3, 0.07), Vector3.ZERO, BRASS)
 	obox(g, Vector3(e.x + 0.6, 1.85, e.y - 0.86), Vector3(0.22, 0.22, 0.01), Vector3.ZERO, "#2a2a24")
-	obox(g, Vector3(e.x + 0.58, 1.82, e.y - 0.85), Vector3(0.012, 0.1, 0.008), Vector3(0, 0, 0.6), "#b03a2a")
-	# the wheel's axle in through the west wall, a pulley on it over the race; the belt off, slack on the floor
 	var ax := Vector3(float(d.axle[0]), float(d.axle[2]), float(d.axle[1]))
 	var px := ax.x + 2.2   # short of the gantry over the race
-	obox(g, Vector3((ax.x + px) / 2.0, ax.y, ax.z), Vector3(px - ax.x, 0.22, 0.22), Vector3.ZERO, "#4a3826")
-	for k in 6:
-		obox(g, Vector3(px, ax.y, ax.z), Vector3(0.14, 1.3, 0.22), Vector3(TAU * k / 12.0, 0, 0), "#5a4430")
-	var bz: float = e.y + 1.6
-	for k in 9:   # the belt, a loose loop of leather on the boards
-		var a := TAU * k / 9.0
-		obox(g, Vector3(e.x + 0.9 + cos(a) * 0.45, 0.02, bz + sin(a) * 0.3), Vector3(0.14, 0.015, 0.35), Vector3(0, a + PI / 2.0, 0), "#3a2418")
+	if not layout.data.has("mill"):
+		# (with the mill's quest these move: Mill turns them, and puts the belt on)
+		obox(g, Vector3(e.x, 0.8, e.y + 1.1), Vector3(0.5, 0.5, 0.1), Vector3(0, 0, 0.3), "#5a4430")         # its pulley
+		obox(g, Vector3(e.x + 0.58, 1.82, e.y - 0.85), Vector3(0.012, 0.1, 0.008), Vector3(0, 0, 0.6), "#b03a2a")
+		# the wheel's axle in through the west wall, a pulley on it over the race; the belt off, slack on the floor
+		obox(g, Vector3((ax.x + px) / 2.0, ax.y, ax.z), Vector3(px - ax.x, 0.22, 0.22), Vector3.ZERO, "#4a3826")
+		for k in 6:
+			obox(g, Vector3(px, ax.y, ax.z), Vector3(0.14, 1.3, 0.22), Vector3(TAU * k / 12.0, 0, 0), "#5a4430")
+		var bz: float = e.y + 1.6
+		for k in 9:   # the belt, a loose loop of leather on the boards
+			var a := TAU * k / 9.0
+			obox(g, Vector3(e.x + 0.9 + cos(a) * 0.45, 0.02, bz + sin(a) * 0.3), Vector3(0.14, 0.015, 0.35), Vector3(0, a + PI / 2.0, 0), "#3a2418")
 	# the cable: up from the engine to the rafters, north along them, out through the wall
 	var poles: Array = d.poles
 	var first := MapLayout._v2(poles[0])
@@ -1028,6 +1031,7 @@ func _power() -> void:
 	_cable(g, Vector3(e.x, top, e.y), Vector3(first.x, top, -24.0 + 0.3), COPPER)
 	# the poles, and the cable sagging between them
 	var prev := Vector3(first.x, top, -24.0)
+	var tops: Array = [Vector3(e.x, top, e.y)]   # where the power shows running along it (Mill's sparks)
 	for pp: Array in poles:
 		var p := MapLayout._v2(pp)
 		var pg := layout.area_at(p.x, p.y)
@@ -1039,6 +1043,7 @@ func _power() -> void:
 		var at := Vector3(p.x, 4.15, p.y + 0.35)
 		_sag(pg, prev, at, COPPER)
 		prev = at
+		tops.append(at)
 	# in through the lift house's south wall, down its inside face, along the floor and over the shaft's lip
 	var into := MapLayout._v2(d.into)
 	var kg := layout.area_at(into.x, into.y)
@@ -1048,7 +1053,58 @@ func _power() -> void:
 		obox(kg, Vector3(into.x, 0.6 + k * 1.0, into.y + 0.04), Vector3(0.1, 0.1, 0.1), Vector3.ZERO, PORC)
 	var lip: float = float(quest.lift.rect[3]) if quest.has("lift") else into.y - 3.0
 	_cable(kg, Vector3(into.x, 0.04, into.y), Vector3(into.x, 0.04, lip), COPPER)
-	quest.power = { "engine": Vector3(e.x, 0, e.y), "poles": poles.size() }
+	tops.append(Vector3(into.x, 4.4, into.y))
+	# a branch off the line into the chapel, to the organ (the map's `branch`: the pole it leaves, where it goes
+	# in through the south wall, and the organ's foot it runs to along the floor)
+	var organ := []
+	if d.has("branch"):
+		var bd: Dictionary = d.branch
+		var from := MapLayout._v2(poles[int(bd.pole)])
+		var wall := MapLayout._v2(bd.wall)
+		var to := MapLayout._v2(bd.to)
+		var cg := layout.area_at(wall.x, wall.y - 0.6)
+		var hang := Vector3(from.x, 4.15, from.y - 0.35)
+		obox(layout.area_at(from.x, from.y), Vector3(from.x, 4.07, from.y - 0.35), Vector3(0.09, 0.12, 0.09), Vector3.ZERO, PORC)
+		_sag(cg, hang, Vector3(wall.x, 4.6, wall.y + 0.3), COPPER)
+		_cable(cg, Vector3(wall.x, 4.6, wall.y - 0.35), Vector3(wall.x, 0.04, wall.y - 0.35), COPPER)
+		for k in 4:
+			obox(cg, Vector3(wall.x, 0.6 + k * 1.0, wall.y - 0.39), Vector3(0.1, 0.1, 0.1), Vector3.ZERO, PORC)
+		_cable(cg, Vector3(wall.x, 0.04, wall.y - 0.35), Vector3(wall.x, 0.04, to.y), COPPER)
+		_cable(cg, Vector3(wall.x, 0.04, to.y), Vector3(to.x, 0.04, to.y), COPPER)
+		_cable(cg, Vector3(to.x, 0.04, to.y), Vector3(to.x, 0.5, to.y), COPPER)
+		organ = [hang, Vector3(wall.x, 4.6, wall.y - 0.35), Vector3(wall.x, 0.04, wall.y - 0.35), Vector3(wall.x, 0.04, to.y), Vector3(to.x, 0.5, to.y)]
+	quest.power = { "engine": Vector3(e.x, 0, e.y), "poles": poles.size(), "tops": tops, "organ": organ,
+		"axle": ax, "pulley": Vector3(px, ax.y, ax.z), "engine_pulley": Vector3(e.x, 0.8, e.y + 1.1),
+		"dial": Vector3(e.x + 0.6, 1.85, e.y - 0.85), "belt": Vector3(e.x + 0.9, 0.02, e.y + 1.6) }
+
+
+## The mill's quest (user, 2026-12-03: the Odditron wants the mill running: "the sluice but also the wheel is
+## jammed, we have to remove a stone or something blocking the wheel inside, and then there is one outside that
+## has to be shot with the bow"). The map's `mill`: the sluice's handwheel on the sluice walk, the stone wedged
+## in the pulley inside, the log jammed over the wheel outside (its two ends, y up). Mill makes and runs it all.
+func _mill() -> void:
+	var d: Dictionary = layout.data.get("mill", {})
+	if d.is_empty() or not quest.has("power"):
+		return
+	var mb: Dictionary = layout.buildings.get(String(d.get("building", "M")), {})
+	var o := MapLayout._v2(mb.at)
+	var w := o + Vector2(float(mb.wheel[0]), float(mb.wheel[1]))
+	var race: Array = mb.water[0]
+	var s := MapLayout._v2(d.sluice)
+	var st := MapLayout._v2(d.stone)
+	var la: Array = d.log[0]
+	var lb: Array = d.log[1]
+	quest.mill = {
+		"wheel": Vector3(w.x, float(quest.power.axle.y), w.y), "radius": 3.5,
+		"race": [o.y + float(race[1]), o.y + float(race[3])],
+		"sluice": { "at": Vector3(s.x, 0, s.y), "gate_x": s.x + 0.75,
+			"rect": [s.x - 0.9, o.y + float(race[1]), s.x + 0.9, o.y + float(race[3])] },
+		"stone": { "at": Vector3(st.x, 0.3, st.y), "rect": [st.x - 0.4, st.y - 0.6, st.x + 1.2, st.y + 0.6] },
+		"log": { "a": Vector3(float(la[0]), float(la[1]), float(la[2])), "b": Vector3(float(lb[0]), float(lb[1]), float(lb[2])) },
+		"engine": quest.power.engine, "engine_rect": [quest.power.engine.x - 0.8, quest.power.engine.z - 1.1, quest.power.engine.x + 0.8, quest.power.engine.z + 1.8],
+		"axle": quest.power.axle, "pulley": quest.power.pulley, "engine_pulley": quest.power.engine_pulley,
+		"dial": quest.power.dial, "belt": quest.power.belt, "tops": quest.power.tops, "organ": quest.power.organ,
+	}
 
 
 ## A straight run of cable from a to b (a thin box along it).

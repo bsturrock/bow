@@ -14,10 +14,12 @@ extends Node
 ## and the room below is shown from its ceiling down as he sinks into it (`bh_floor_y`). E on it below rides
 ## it back up the same way. No load, no fade: one shaft, two ends.
 ##
-## Down there, the sealed door: E gets nothing but a dead clunk till it has power (the mill, later).
+## Down there, the sealed door: E gets nothing but a dead clunk till it has power (the mill: Mill, `powered`);
+## powered, its motor strains against something barring it from within, and something shifts behind it (user,
+## 2026-12-03: it's where the insane brother is, for later).
 ##
 ## `near` gives the prompt here ({ prompt, use?, ok }); `events` ({ kind, ... }) tell Game what happened:
-## "took" { id, name }, "fitted" { names }, "fixed", "broken" { missing }, "start", "swap", "landed", "door".
+## "took" { id, name }, "fitted" { names }, "fixed", "broken" { missing }, "start", "swap", "landed", "door", "barred".
 
 const REACH := 1.2
 const RIDE_T := 7.0             # s from rest to rest
@@ -35,6 +37,7 @@ var events: Array = []
 var sfx: Sfx
 var grid: WorldGrid             # the hole's collider while the platform's away below (null: none)
 var on_grid_change: Callable    # (rect: Rect2) the nav's to rebuild there
+var powered := false            # the mill's running (Game sets it from Mill)
 var _hole := {}                 # the collider over the empty shaft up top
 
 
@@ -94,7 +97,7 @@ func near(pos: Vector3) -> Dictionary:
 		return { "prompt": "LOWER THE LIFT" if level == "up" else "RAISE THE LIFT", "use": ride, "ok": true }
 	var door: Dictionary = data.get("door", {})
 	if not door.is_empty() and Quests._to_rect(door.rect, pos) < REACH + 0.6:
-		return { "prompt": "SEALED  ·  NO POWER", "use": try_door, "ok": false }
+		return { "prompt": "BARRED FROM WITHIN" if powered else "SEALED  ·  NO POWER", "use": try_door, "ok": false }
 	return {}
 
 
@@ -126,8 +129,8 @@ func broken() -> void:
 
 
 func try_door() -> void:
-	_sound("door_dead", data.door.at)
-	events.append({ "kind": "door" })
+	_sound("door_strain" if powered else "door_dead", data.door.at)
+	events.append({ "kind": "barred" if powered else "door" })
 
 
 ## All parts in (debug, demos).

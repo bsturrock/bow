@@ -80,6 +80,7 @@ var shrine: Shrine              # the orchard's shrine and its quest: the hunter
 var odditron: Odditron          # the chapel's altar and its organ: the bow's powers
 var lift: Lift                  # the lift from the lift house down to the Undercroft
 var lift_look: LiftLook
+var mill: Mill                  # the mill's wheel and the power it makes (the Odditron's, the sealed door's)
 var crafting: Crafting           # the millwright's bench and what it makes (the belt lantern)
 var _flame_t := 0.0
 var _ride_off := Vector3.ZERO   # where he stands on the platform as it rides
@@ -182,6 +183,10 @@ func _ready() -> void:
 		if builder.quest.has("crafting"):
 			crafting = Crafting.new().setup(builder.quest, sfx)
 			add_child(crafting)
+		if builder.quest.has("mill"):
+			mill = Mill.new().setup(builder.quest, sfx)
+			mill.has_shovel = func() -> bool: return crafting != null and crafting.parts.get("shovel", "") == "carried"
+			add_child(mill)
 	horde.setup(slice.grid, slice.world.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
 	if slice.map_meshes and not slice.map_meshes.water_rects.is_empty():
 		horde.set_lake(slice.map_meshes.water_rects)   # the lake aliens come out of the water: lake, river, bog
@@ -229,6 +234,8 @@ func _ready() -> void:
 		lift.on_grid_change = func(r: Rect2) -> void: horde.nav.rebuild_rect(r)
 		lift_look = LiftLook.new().setup(lift)
 		add_child(lift_look)
+	if mill:
+		mill.fx = fx
 	player = Player.new()
 	effects.bow = player.bow
 	effects.bow_tip = func() -> Vector3:
@@ -312,6 +319,9 @@ func _ready() -> void:
 	i = args.find("--lift")
 	if i >= 0 and lift:
 		_lift_demo(args[i + 1] if i + 1 < args.size() else "res://compare/lift")
+	i = args.find("--mill")
+	if i >= 0 and mill:
+		_mill_demo(args[i + 1] if i + 1 < args.size() else "res://compare/mill")
 	i = args.find("--shrine")
 	if i >= 0:
 		_shrine_demo(args[i + 1] if i + 1 < args.size() else "res://compare/shrine")
@@ -379,6 +389,10 @@ func _press_e() -> void:
 			(q.use as Callable).call()
 		return   # the crank's held, not pressed (_odditron_frame)
 	q = lift.near(player.pos) if lift else {}
+	if not q.is_empty():
+		(q.use as Callable).call()
+		return
+	q = mill.near(player.pos) if mill else {}
 	if not q.is_empty():
 		(q.use as Callable).call()
 		return
@@ -689,8 +703,16 @@ func _process(delta: float) -> void:
 		_lift_frame(dt)
 	if crafting:
 		_crafting_frame(dt)
+	if mill:
+		_mill_frame(dt)
 	weather.night_vision = move_toward(weather.night_vision, 1.0 if player.buffs.has("lucy") else 0.0, dt * 0.8)
 	rig.pose(dt, player)
+	if mill and not mill.log_out:
+		for a: Dictionary in arrows.flying:   # the log on the mill wheel: shot free
+			var p0: Vector3 = a.pos
+			if mill.shot(p0, p0 + (a.vel as Vector3) * dt * 1.5):
+				a.vel = (a.vel as Vector3) * 0.15
+				break
 	sfx.arrow_events(arrows.update(dt, slice.grid))
 	waves.update(dt)
 	for item: Variant in horde.zombies:   # armour coming off (Armor.fall): a clatter where it went
@@ -762,6 +784,8 @@ func _process(delta: float) -> void:
 		if sq.is_empty() and q.is_empty() and odditron and player.alive:
 			sq = odditron.near(player.pos, player.weapon, player.bow)
 		var lq := lift.near(player.pos) if lift and player.alive and q.is_empty() and sq.is_empty() else {}
+		if lq.is_empty() and mill and player.alive and q.is_empty() and sq.is_empty():
+			lq = mill.near(player.pos)
 		if lq.is_empty() and crafting and player.alive and q.is_empty() and sq.is_empty():
 			lq = crafting.near(player.pos)
 		var g := gates.near(player.pos) if player.alive and q.is_empty() and sq.is_empty() and lq.is_empty() else {}
@@ -849,6 +873,8 @@ func _lift_frame(dt: float) -> void:
 				hud.popup("MISSING: %s" % ", ".join(e.missing), false, Color("#c96a4a"))
 			"door":
 				hud.popup("IT NEEDS POWER", false, Color("#6ae8ff"))
+			"barred":
+				hud.popup("SOMETHING SHIFTS BEHIND IT", false, Color("#c96a4a"))
 			"start":
 				var s := lift.spot(lift.level)
 				var h := float(lift.data.half) - 0.45
@@ -920,6 +946,38 @@ func _crafting_frame(dt: float) -> void:
 			l.light_energy = Crafting.LIGHT * Crafting.flicker(_flame_t)
 
 
+## The mill this frame: its wheel, the news, and its power to the organ and the sealed door.
+func _mill_frame(dt: float) -> void:
+	mill.hunter = player.pos
+	mill.update(dt)
+	for e: Dictionary in mill.events:
+		match String(e.kind):
+			"sluice":
+				hud.popup("THE RACE RUNS", false, Hud.GOLD)
+			"strain":
+				if player.pos.distance_to(mill.data.wheel) < 20.0:
+					cam.shake = minf(MAX_SHAKE, cam.shake + 0.05)
+			"wedged":
+				hud.popup("IT WON'T BUDGE BY HAND", false, Color("#c96a4a"))
+			"stone":
+				hud.popup("THE STONE COMES FREE", false, Hud.GOLD)
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.1)
+			"log":
+				hud.popup("THE LOG BREAKS FREE", false, Hud.GOLD)
+			"belt":
+				hud.popup("THE BELT IS ON", false, Hud.GOLD)
+			"turning":
+				hud.popup("THE WHEEL TURNS", false, Hud.GOLD)
+			"powered":
+				hud.popup("THE ENGINE WAKES", false, Color("#6ae8ff"))
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.2)
+	mill.events.clear()
+	if odditron:
+		odditron.powered = mill.powered()
+	if lift:
+		lift.powered = mill.powered()
+
+
 ## The Odditron this frame: the crank turned while E is held at it, where the bow is, the dark rooms, the news.
 func _odditron_frame(dt: float) -> void:
 	var lk := odditron.look
@@ -942,6 +1000,8 @@ func _odditron_frame(dt: float) -> void:
 				hud.popup("IT FITS THE ORGAN", false, Hud.GOLD)
 			"charged":
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.25)
+			"starved":
+				hud.popup("IT NEEDS POWER", false, Color("#6ae8ff"))
 			"awake":
 				hud.popup("THE RELIC AWAKENS", false, Hud.HOLY)
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.3)
@@ -1081,6 +1141,10 @@ func _build_debug() -> void:
 			player.lantern = on
 			if on and crafting:
 				crafting.give_all())
+		if mill:
+			debug.action("Run mill", func() -> void:
+				if not mill.powered():
+					mill.run())
 		debug.action("Mend lift", func() -> void:
 			if not lift.fixed():
 				lift.mend())
@@ -1725,6 +1789,83 @@ func _smithy_demo(dir: String) -> void:
 ## altar, the altar awake (by day and at night), the bow offered, the machine at work, its power, the bow back.
 ## The lift played through: the parts found and fitted, the ride down (shots through the slice and the
 ## switch), the Undercroft (the priest, the sealed door), and back up.
+## `-- --mill <dir>`: the mill's quest played through: shots of the wheel jammed, the stone, the sluice, the log
+## shot free, the belt, and the power running.
+func _mill_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.god = true
+	sight.on = false
+	for g: Dictionary in gates.list:
+		if String(g.get("lock", "")) == "":
+			gates.open(g)
+	var q: Dictionary = mill.data
+	var go := func(p: Vector3, look: Vector3) -> void:
+		player.pos = p
+		cam.snap(player.pos)
+		script_target = p + look
+	var use := func() -> void:
+		var n := mill.near(player.pos)
+		print("  E at %s: %s" % [player.pos, n.get("prompt", "(nothing)")])
+		if n.has("use"):
+			(n.use as Callable).call()
+	var w: Vector3 = q.wheel
+	go.call(Vector3(w.x - 2.0, 0, w.z + 6.0), Vector3(0, 0, -3))
+	await _frames(20)
+	await _secs(0.8)
+	await _shot(out, "m_wheel_jammed")
+	var sr: Array = q.sluice.rect
+	go.call(Vector3((float(sr[0]) + float(sr[2])) / 2.0, 0, (float(sr[1]) + float(sr[3])) / 2.0), Vector3(-2, 0, 0))
+	await _secs(0.6)
+	await _shot(out, "m_sluice_shut")
+	use.call()
+	await _secs(2.6)
+	await _shot(out, "m_sluice_open")
+	var sp: Array = q.stone.rect
+	go.call(Vector3(float(sp[2]) + 0.3, 0, q.stone.at.z), Vector3(-2, 0, 0))
+	await _secs(0.6)
+	await _shot(out, "m_stone")
+	use.call()
+	crafting.parts["shovel"] = "carried"
+	use.call()
+	go.call(Vector3(q.engine.x + 1.2, 0, q.engine.z + 1.0), Vector3(-1, 0, 2))
+	await _secs(0.6)
+	await _shot(out, "m_engine_belt_off")
+	use.call()
+	# the log: from the shore by the wheel, shot
+	go.call(Vector3(w.x - 3.0, 0, w.z + 6.0), Vector3(0, 0, -3))
+	await _secs(0.8)
+	await _shot(out, "m_log")
+	var mid: Vector3 = ((q.log.a as Vector3) + (q.log.b as Vector3)) / 2.0
+	var from := player.pos + Vector3(0, 1.4, 0)
+	arrows.fire(from, (mid - from).normalized(), { "dmg": 10.0, "speed": 40.0, "power": 0.5 })
+	await _secs(0.25)
+	await _shot(out, "m_log_hit")
+	await _secs(1.2)
+	print("  log out %s turning %s powered %s" % [mill.log_out, mill.turning(), mill.powered()])
+	if not mill.log_out:
+		mill.shot(mid + Vector3(1, 0, 1), mid - Vector3(1, 0, 1))
+	await _secs(3.0)
+	await _shot(out, "m_wheel_turning")
+	go.call(Vector3(q.engine.x + 1.2, 0, q.engine.z + 1.0), Vector3(-1, 0, 2))
+	await _secs(1.0)
+	await _shot(out, "m_engine_running")
+	var tops: Array = q.tops
+	go.call(Vector3((tops[10] as Vector3).x, 0, (tops[10] as Vector3).z + 2.0), Vector3(0, 0, -3))
+	await _secs(0.5)
+	await _shot(out, "m_branch")
+	var org: Array = q.organ
+	if not org.is_empty():
+		var oa: Vector3 = org[4]
+		go.call(Vector3(oa.x - 1.0, 0, oa.z + 3.0), Vector3(0, 0, -3))
+		await _secs(0.8)
+		await _shot(out, "m_organ_cable")
+	print("mill: powered %s" % mill.powered())
+	get_tree().quit()
+
+
 func _lift_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)

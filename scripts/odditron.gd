@@ -8,6 +8,8 @@ extends Node
 ## handle is gone: Father Aldric hid it in the rain barrel by his door (the end cottage by the stalls) before they locked him below (his journal, in his cell, says where). Fitted back in its socket, the
 ## crank is turned by holding E (HOLD: the organ's pipes fill with light; let go and it ebbs, slowly), and at
 ## full charge the organ sounds, the light runs along the channel in the floor to the altar, and it wakes.
+## But the pipes only fill a third of the way till the Weir Mill's running and its power comes along the cable
+## to the organ (Mill; `powered`, which Game sets).
 ## Awake, E with the bow in hand (Game takes the price): the bow leaves his hands and hangs over the altar, the
 ## machine works on it while the perks cycle over it (he fights on with the machete), it lands on one, and E
 ## takes the bow back with its new power.
@@ -29,6 +31,10 @@ const MAX_PERKS := 3            # powers a bow can hold (user)
 ## Now and then it takes the bow's element and gives another in its place (user, 2026-12-02: "RIME -> ACID",
 ## rare): a power still bought, the bow's count the same.
 const SWAP_CHANCE := 1.0 / 6.0
+## Without the mill's power (Mill: user, 2026-12-03, its next step) the crank fills the pipes this far and no
+## farther: they flicker, wheeze and won't hold more.
+const STARVED := 0.3
+const STARVE_EVERY := 2.5       # s between its wheezes, cranked against the limit
 
 var data := {}                  # MapBuilder.quest.odditron
 var sfx: Sfx                    # null: no sounds (tests)
@@ -50,6 +56,8 @@ var roll: Callable = randf      # the dice (tests load them)
 var _tick := 0.0
 var _then: Array = []           # [s, Callable]
 var _ratchet := 0.0             # s to the crank's next click
+var powered := true             # the mill's running (Game sets it from Mill; tests leave it on)
+var _starve_t := 0.0
 
 
 func setup(quest: Dictionary, sfx_: Sfx) -> Odditron:
@@ -164,12 +172,19 @@ func fit() -> void:
 
 
 ## Each frame: `held` is E held at the crank. Turning, the charge climbs; let go, it ebbs. Full, it's done.
+## Unpowered (the mill's still) it climbs to STARVED and no higher.
 func crank(dt: float, held: bool) -> void:
 	cranking = held and state == "charging"
 	if state != "charging":
 		return
+	_starve_t -= dt
 	if cranking:
-		charge = minf(1.0, charge + dt / CRANK_T)
+		var top := 1.0 if powered else STARVED
+		charge = minf(top, charge + dt / CRANK_T)
+		if charge >= top and not powered and _starve_t <= 0.0:
+			_starve_t = STARVE_EVERY
+			_sound("organ_dead", data.organ.light)
+			events.append({ "kind": "starved" })
 		_ratchet -= dt
 		if _ratchet <= 0.0:
 			_ratchet = 0.32
