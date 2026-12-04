@@ -326,6 +326,9 @@ func _ready() -> void:
 	i = args.find("--lift")
 	if i >= 0 and lift:
 		_lift_demo(args[i + 1] if i + 1 < args.size() else "res://compare/lift")
+	i = args.find("--gaoler")
+	if i >= 0 and lift:
+		_gaoler_demo(args[i + 1] if i + 1 < args.size() else "res://compare/gaoler")
 	i = args.find("--mill")
 	if i >= 0 and mill:
 		_mill_demo(args[i + 1] if i + 1 < args.size() else "res://compare/mill")
@@ -1837,6 +1840,35 @@ func _smithy_demo(dir: String) -> void:
 ## switch), the Undercroft (the priest, the sealed door), and back up.
 ## `-- --mill <dir>`: the mill's quest played through: shots of the wheel jammed, the stone, the sluice, the log
 ## shot free, the belt, and the power running.
+## The gaoler: up close by day, then at night (his lantern the one light), killed, the cog where he fell.
+func _gaoler_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.god = true
+	sight.on = false
+	var beat: Vector2 = lift.data.gaoler.beat
+	player.pos = Vector3(beat.x, 0, beat.y)
+	cam.snap(player.pos)
+	script_target = player.pos + Vector3(0, 0, 3)
+	var z := horde.spawn_at("gaoler", player.pos + Vector3(1.5, 0, 2.0), 100.0, false, player.pos)
+	Gaoler.dress(z)
+	horde.gaoler = z
+	z.speed = 0.0
+	await _frames(20)
+	await _secs(1.0)
+	await _shot(out, "g_day")
+	daylight.set_time(0.0)
+	await _secs(1.0)
+	await _shot(out, "g_night")
+	combat.kill(z, "torso", z.pos + Vector3(0, 1.2, 0), Vector3(0, 0, 1), 0.5)
+	await _secs(1.5)
+	print("gaoler dead: cog %s at %s" % [lift.parts.get("cog", "?"), lift.data.parts.cog.at])
+	await _shot(out, "g_cog_dropped")
+	get_tree().quit()
+
+
 func _mill_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
@@ -1877,6 +1909,27 @@ func _mill_demo(dir: String) -> void:
 	use.call()
 	await _secs(2.6)
 	await _shot(out, "m_sluice_open")
+	await _secs(Mill.DRAIN_T)
+	var hd: Vector3 = odditron.data.handle.at if odditron else q.sluice.at
+	go.call(Vector3(hd.x - 0.9, 0, hd.z - 0.3), Vector3(2, 0, -1))
+	await _secs(0.6)
+	await _shot(out, "m_pond_drained")
+	print("  drained %s, handle: %s" % [mill.drained(), odditron.near(player.pos, "bow", player.bow).get("prompt", "(nothing)") if odditron else "-"])
+	# the house from the orchard, its crane over the door; inside, Crane's things
+	var hb: Vector2 = MapLayout._v2(builder.layout.buildings[String(q.sluice.house)].at)
+	go.call(Vector3(hb.x + 2.0, 0, hb.y + 15.0), Vector3(0, 0, -3))
+	await _secs(0.8)
+	await _shot(out, "m_house_outside")
+	go.call(Vector3(hb.x + 2.0, 0, hb.y + 2.5), Vector3(-1, 0, -2))
+	await _secs(0.8)
+	await _shot(out, "m_house_crane_things")
+	# the mill's rooms, dressed
+	var mo: Vector2 = MapLayout._v2(builder.layout.buildings.M.at)
+	for s: Array in [["m_grinding", Vector2(15.0, 5.0), Vector3(0, 0, -3)], ["m_sack_store", Vector2(13.0, 16.5), Vector3(-1, 0, 2)],
+			["m_office", Vector2(21.0, 15.5), Vector3(-1, 0, 2)], ["m_wheel_room", Vector2(5.0, 15.5), Vector3(-1, 0, 2)]]:
+		go.call(Vector3(mo.x + (s[1] as Vector2).x, 0, mo.y + (s[1] as Vector2).y), s[2])
+		await _secs(0.6)
+		await _shot(out, s[0])
 	var sp: Array = q.stone.rect
 	go.call(Vector3(float(sp[2]) + 0.3, 0, q.stone.at.z), Vector3(-2, 0, 0))
 	await _secs(0.6)

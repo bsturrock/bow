@@ -653,7 +653,7 @@ func _is_water_gap(key: String, vertical: bool, e: float, g0: float, g1: float) 
 		return false   # a building in the dressing (the smithy) carries no water
 	var bd: Dictionary = layout.buildings[key]
 	var o := Vector2(float(bd.at[0]), float(bd.at[1]))
-	for wr: Array in bd.get("water", []):
+	for wr: Array in bd.get("water", []) + ([bd.pond] if bd.has("pond") else []):
 		if Rect2(o.x + float(wr[0]), o.y + float(wr[1]), float(wr[2]) - float(wr[0]), float(wr[3]) - float(wr[1])).grow(0.01).has_point(p):
 			return true
 	return false

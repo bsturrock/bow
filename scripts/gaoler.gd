@@ -53,7 +53,8 @@ static func dress(z: Zombie) -> void:
 		# a hooded lantern on a hook at his left hip, lit
 		var lan := Node3D.new()
 		lan.name = "Gaoler_lantern"
-		lan.position = Vector3(-h.x * 1.15, -h.y * 1.15, h.z * 0.3)
+		lan.position = Vector3(-h.x * 1.2, -h.y * 1.15, h.z * 0.3)
+		lan.scale = Vector3.ONE * 1.7   # (read at the game's distance, not up close)
 		torso.add_child(lan)
 		var ls := Shapes.begin()
 		shapes.ob(ls, Vector3(0, 0.06, 0), Vector3(0.12, 0.02, 0.12), Vector3.ZERO, IRON)
@@ -71,8 +72,8 @@ static func dress(z: Zombie) -> void:
 		var light := OmniLight3D.new()
 		light.name = "Gaoler_light"
 		light.light_color = LIGHT
-		light.light_energy = 1.4
-		light.omni_range = 6.0
+		light.light_energy = 2.4
+		light.omni_range = 7.5
 		light.omni_attenuation = 1.6
 		light.position = Vector3(0, -0.03, 0)
 		lan.add_child(light)
