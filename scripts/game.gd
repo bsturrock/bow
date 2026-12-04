@@ -146,6 +146,7 @@ func _ready() -> void:
 	add_child(weather)
 	weather.setup(slice)
 	weather.space_at = slice.space_at
+	weather.heard = sfx.played
 	daylight = Daylight.new()
 	add_child(daylight)
 	weather.daylight = daylight
@@ -1569,6 +1570,7 @@ func _perf_frame(delta: float) -> void:
 		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 		int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0)])
 	lines.append("zombies %d · bodies %d · particles %d" % [horde.alive_count(), corpses.list.size(), fx.n + gore.p_n])
+	lines.append("sounds: " + ", ".join(PackedStringArray(sfx.played.slice(-6))))
 	debug.perf_label.text = "\n".join(lines)
 
 

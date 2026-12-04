@@ -205,7 +205,8 @@ var beds := {}                  # state -> Bed (its rain)
 var wind_bed: Bed
 var thunder := {}               # strike kind -> [AudioStream]
 var thunder_players: Array[AudioStreamPlayer] = []
-var events: Array = []          # { kind: "flash" | "thunder", strike } (tests read them)
+var events: Array = []
+var heard: Array = []           # the debug readout's sound log (Game hands it Sfx.played)          # { kind: "flash" | "thunder", strike } (tests read them)
 var gust := 1.0                 # the wind's breath now (GUSTS)
 var _gust_aim := 1.0
 var _gust_t := 0.0
@@ -597,6 +598,7 @@ func _apply_light() -> void:
 
 func _play_thunder(kind: String) -> void:
 	events.append({ "kind": "thunder", "strike": kind })
+	heard.append("thunder_" + kind)
 	var takes: Array = thunder.get(kind, [])
 	if takes.is_empty():
 		return
