@@ -15,9 +15,9 @@
     "==LLLLLLLLLLLLLLLLLCCCCCCCC#####",
     "==LLLLLLLLLLLLLLLLLGGGGGGGGGG###",
     "==LMMMMMMLL,,,,,,,,GGGGGGGGGG###",
-    "==LMMMMMMLL,,,,,,,,GGGGGGGGGG###",
-    "===MMMMMM==,,,,,,,,GGGGGGGGGG###",
-    "==OMMMMMMOO,,,,,,,,GGGGGGGGGG###",
+    "==LMMMMMMLWW,,,,,,,GGGGGGGGGG###",
+    "===MMMMMM=WW,,,,,,,GGGGGGGGGG###",
+    "==OMMMMMMOWW,,,,,,,GGGGGGGGGG###",
     "==OMMMMMMOO,,,,,,,,GGGGGGGGGG###",
     "==OOOOOOOOO,,,,,,,,GGGGGGGGGG###",
     "==OOOOOOOOO,,,,,,,,GGGGGGGGGG###",
@@ -84,6 +84,7 @@
     "M": {"name": "Weir Mill", "short": "Mill", "color": "#c79a62", "kind": "building", "label": [-40, -27]},
     "K": {"name": "Lift House", "short": "Lift", "color": "#9a8f80", "kind": "building", "label": [48, -38]},
     "U": {"name": "The Undercroft", "short": "Undercroft", "color": "#6a6458", "kind": "building", "label": [34.5, 122]},
+    "W": {"name": "Floodgate House", "short": "Floodgate", "color": "#8a7a62", "kind": "building", "label": [-20, -14]},
     "O": {
       "name": "The Orchard",
       "short": "Orchard",
@@ -378,6 +379,35 @@
       },
       "roof": {"ridge": "z", "rise": 2.0, "ov": 0.4, "color": "#3a3c40", "shingle": "#2e3034"}
     },
+    "W": {
+      "name": "Floodgate House",
+      "at": [-24, -20],
+      "size": [8, 12],
+      "color": "#8a7a62",
+      "wall_h": 3.2,
+      "rooms": [["Gate room", 0, 0, 8, 12]],
+      "walls": [
+        {"from": [0, 0], "to": [8, 0], "gaps": [], "kind": "outer", "windows": [[2, 1.0, 1.0, 2.2]]},
+        {"from": [8, 0], "to": [8, 12], "gaps": [[4, 8]], "kind": "outer"},
+        {"from": [0, 12], "to": [8, 12], "gaps": [[1.0, 2.6]], "kind": "outer", "windows": [[6, 1.0, 1.0, 2.2]]},
+        {"from": [0, 0], "to": [0, 12], "gaps": [[4, 8]], "kind": "outer", "windows": [[10, 1.0, 1.0, 2.2]]}
+      ],
+      "doors": {},
+      "holes": [[0, 4, 4.2, 8], [4.2, 0.3, 8, 11.7]],
+      "water": [[-0.4, 4, 4.2, 8]],
+      "bridges": [{"kind": "footbridge", "rect": [1.0, 4, 3.0, 8]}],
+      "pond": [4.2, 0.3, 8, 11.7],
+      "label_at": [2, 10],
+      "look": {
+        "wall": "#6e6250",
+        "seam": "#5a4f40",
+        "trim": "#3a2c1e",
+        "floor": "#55504a",
+        "floor_seam": "#45413c",
+        "floor_kind": "flags"
+      },
+      "roof": {"ridge": "x", "rise": 1.6, "ov": 0.4, "color": "#4a4236", "shingle": "#3a342a"}
+    },
     "U": {
       "name": "The Undercroft",
       "at": [16.5, 112],
@@ -438,7 +468,7 @@
   },
   "mill": {
     "building": "M",
-    "sluice": [-31.0, -14.0],
+    "gatehouse": {"building": "W", "gate": 4.1, "wheel": [3.4, 8.7], "handle": [4.6, 10.7]},
     "key": {"in": "U", "at": [15.1, 4.55]},
     "stone": [-50.6, -13.3],
     "log": [[-54.5, 3.9, -12.9], [-52.2, 4.2, -13.6]]
@@ -522,7 +552,7 @@
     {"kind": "cottage", "area": "V", "rect": [-20, 16, -14, 21.5]},
     {"kind": "cottage", "area": "V", "rect": [-20, 23, -14, 28.5]},
     {"kind": "cottage", "area": "V", "rect": [-20, 30, -14, 35.5]},
-    {"kind": "butt", "area": "V", "at": [-13.45, 34.6], "handle": true},
+    {"kind": "butt", "area": "V", "at": [-13.45, 34.6]},
     {"kind": "gibbet", "area": "V", "at": [6, 16]},
     {"kind": "toolshed", "area": "V", "name": "TOOL SHED", "rect": [20.5, 12.0, 25.5, 16.0], "open": "s"},
     {"kind": "well", "area": "V", "at": [-4, 22], "r": 1.15},

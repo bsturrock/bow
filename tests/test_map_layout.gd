@@ -27,8 +27,9 @@ func test_grid_is_32_by_32_of_known_tiles() -> String:
 
 func test_eight_areas_eight_gates() -> String:
 	var m := MapLayout.load_file(PATH)
-	# eight in the ring, and the lift house and the Undercroft off the chapel (no gates of their own)
-	if m.areas.size() != 10 or m.gates.size() != 8:
+	# eight in the ring, and the lift house and the Undercroft off the chapel and the floodgate house off the
+	# orchard (no gates of their own)
+	if m.areas.size() != 11 or m.gates.size() != 8:
 		return "%d areas, %d gates" % [m.areas.size(), m.gates.size()]
 	# a ring: every area has exactly two gates
 	var count := {}
@@ -36,7 +37,7 @@ func test_eight_areas_eight_gates() -> String:
 		for k: String in g.between:
 			count[k] = int(count.get(k, 0)) + 1
 	for k: String in m.areas:
-		if k in ["K", "U"]:
+		if k in ["K", "U", "W"]:
 			continue
 		if int(count.get(k, 0)) != 2:
 			return "%s has %d gates" % [k, int(count.get(k, 0))]

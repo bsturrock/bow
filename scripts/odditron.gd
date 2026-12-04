@@ -57,6 +57,7 @@ var _tick := 0.0
 var _then: Array = []           # [s, Callable]
 var _ratchet := 0.0             # s to the crank's next click
 var powered := true             # the mill's running (Game sets it from Mill; tests leave it on)
+var handle_reachable: Callable = func() -> bool: return true   # Game: the pond it's in has drained (Mill.drained)
 var _starve_t := 0.0
 
 
@@ -107,7 +108,7 @@ func near(pos: Vector3, weapon: String, bow: Dictionary) -> Dictionary:
 	if data.is_empty():
 		return {}
 	var h: Dictionary = data.get("handle", {})
-	if not h.is_empty() and not handle_taken and Quests._to_rect(h.rect, pos) < REACH:
+	if not h.is_empty() and not handle_taken and Quests._to_rect(h.rect, pos) < REACH and handle_reachable.call():
 		return { "prompt": "TAKE THE IRON HANDLE", "use": take_handle }
 	var og: Dictionary = data.get("organ", {})
 	if not og.is_empty() and Quests._to_rect(og.crank_use, pos) < REACH:

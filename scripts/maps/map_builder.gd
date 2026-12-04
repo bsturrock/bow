@@ -379,6 +379,8 @@ func _building(key: String) -> void:
 		for rc: Array in cut(r, bridges):
 			box(rc, WATER_H, "water", { "noRay": true, "noPhysics": true, "surface": "river" })
 		piece("water", "river", r, 0.0, "")
+	if b.has("pond"):
+		_pond(key, o, b.pond)
 	for m: Dictionary in b.get("marks", []):
 		var p := o + Vector2(float(m.at[0]), float(m.at[1]))
 		if m.kind == "altar":
@@ -1098,7 +1100,22 @@ func _mill() -> void:
 	var o := MapLayout._v2(mb.at)
 	var w := o + Vector2(float(mb.wheel[0]), float(mb.wheel[1]))
 	var race: Array = mb.water[0]
-	var s := MapLayout._v2(d.sluice)
+	# the floodgate is in its own house upstream (user, 2026-12-03: Walter Crane's; "build a little building
+	# around it"): its gate across the race at `gate` (x in the house), the handwheel on the floor beside it
+	var gh: Dictionary = d.gatehouse
+	var gb: Dictionary = layout.buildings[String(gh.building)]
+	var go := MapLayout._v2(gb.at)
+	var gr: Array = gb.water[0]
+	var gx := go.x + float(gh.gate)
+	var hw := go + MapLayout._v2(gh.wheel)
+	_gatehouse_dress(String(gh.building), go, float(gb.wall_h), gb.size)
+	_mill_dress(String(d.get("building", "M")))
+	if gh.has("handle") and quest.has("odditron"):
+		# the organ's crank handle, in the pond's mud (Father Aldric threw it "in the water, where the wheel
+		# drinks"): under the water till the floodgate opens and the pond drains (Odditron.handle_reachable)
+		var hp := go + MapLayout._v2(gh.handle)
+		quest.odditron.handle = { "at": Vector3(hp.x, -POND_DEEP + 0.06, hp.y), "rect": [hp.x - 0.35, hp.y - 0.35, hp.x + 0.35, hp.y + 0.35],
+			"rot": Vector3(PI / 2.0, 0.9, 0), "pond": true }
 	var st := MapLayout._v2(d.stone)
 	var la: Array = d.log[0]
 	var lb: Array = d.log[1]
@@ -1108,9 +1125,10 @@ func _mill() -> void:
 	quest.mill = {
 		"wheel": Vector3(w.x, float(quest.power.axle.y), w.y), "radius": 3.5,
 		"race": [o.y + float(race[1]), o.y + float(race[3])], "race_x": [o.x + float(race[0]), o.x + float(race[2])],
-		# the gate just upstream (east) of the sluice walk, off its boards; the race out from under them west
-		"sluice": { "at": Vector3(s.x, 0, s.y), "gate_x": s.x + 1.2, "out_x": s.x - 1.0,
-			"rect": [s.x - 0.9, o.y + float(race[1]), s.x + 0.9, o.y + float(race[3])] },
+		"sluice": { "at": Vector3(hw.x, 0, hw.y), "gate_x": gx, "out_x": gx - 0.3, "house": String(gh.building),
+			"race": [go.y + float(gr[1]), go.y + float(gr[3])], "wheel": Vector3(hw.x, 1.55, hw.y),
+			"rect": [hw.x - 0.5, hw.y - 0.5, hw.x + 0.5, hw.y + 0.5] },
+		"pond": quest.get("pond", {}),
 		"key": {} if k == Vector2.INF else { "at": Vector3(k.x, 0.02, k.y), "rect": [k.x - 0.3, k.y - 0.3, k.x + 0.3, k.y + 0.3] },
 		"stone": { "at": Vector3(st.x, 0.3, st.y), "rect": [st.x - 0.4, st.y - 0.6, st.x + 1.2, st.y + 0.6] },
 		"log": { "a": Vector3(float(la[0]), float(la[1]), float(la[2])), "b": Vector3(float(lb[0]), float(lb[1]), float(lb[2])) },
@@ -1119,6 +1137,206 @@ func _mill() -> void:
 		"dial": quest.power.dial, "belt": quest.power.belt, "tops": quest.power.tops, "organ": quest.power.organ,
 	}
 
+
+## The floodgate house's pond (the mill's head of water, behind its gate): a stone basin sunk into the floor,
+## mud at the bottom, its edge a low kerb. It stops walkers like water; the water in it is the Mill's own (it
+## drains when the floodgate opens), so none is drawn here.
+const POND_DEEP := 0.6
+const MUD := "#2f2a22"
+func _pond(key: String, o: Vector2, pr: Array) -> void:
+	var r := [o.x + float(pr[0]), o.y + float(pr[1]), o.x + float(pr[2]), o.y + float(pr[3])]
+	box(r, WATER_H, "water", { "noRay": true, "noPhysics": true, "surface": "river" })
+	var c := Vector3((r[0] + r[2]) / 2.0, 0, (r[1] + r[3]) / 2.0)
+	var w: float = r[2] - r[0]
+	var d: float = r[3] - r[1]
+	obox(key, c + Vector3(0, -POND_DEEP - 0.05, 0), Vector3(w, 0.1, d), Vector3.ZERO, MUD)
+	for k in 7:   # hummocks in the mud, and a sunk branch
+		var p := Vector3(r[0] + 0.4 + rng.randf() * (w - 0.8), -POND_DEEP, r[1] + 0.4 + rng.randf() * (d - 0.8))
+		obox(key, p, Vector3(0.5 + rng.randf() * 0.6, 0.1, 0.4 + rng.randf() * 0.5), Vector3(0, rng.randf() * TAU, 0), "#3a3328")
+	obox(key, c + Vector3(-0.3, -POND_DEEP + 0.06, -2.0), Vector3(0.08, 0.08, 1.8), Vector3(0, 0.6, 0.1), "#3a2c1e")
+	for e: Array in [[c + Vector3(0, -POND_DEEP / 2.0, -d / 2.0), Vector3(w, POND_DEEP, 0.12)], [c + Vector3(0, -POND_DEEP / 2.0, d / 2.0), Vector3(w, POND_DEEP, 0.12)],
+			[c + Vector3(-w / 2.0, -POND_DEEP / 2.0, 0), Vector3(0.12, POND_DEEP, d)], [c + Vector3(w / 2.0, -POND_DEEP / 2.0, 0), Vector3(0.12, POND_DEEP, d)]]:
+		obox(key, e[0], e[1], Vector3.ZERO, "#4a463e")   # the basin's stone sides
+	obox(key, Vector3(r[0] - 0.08, 0.07, c.z), Vector3(0.22, 0.14, d), Vector3.ZERO, "#6a655a")   # the kerb on the floor's side
+	quest.pond = { "rect": r, "at": c, "deep": POND_DEEP }
+
+
+## Walter Crane's floodgate house (user, 2026-12-03: "brand the building with the picture of a crane"): never
+## his name, only his bird: a crane for a weathervane on the ridge and one carved over the door, and inside his
+## things, the ferryman's: his pole leant in the corner, his oilskin on its peg, the ferry's toll board, a stool.
+func _gatehouse_dress(g: String, o: Vector2, wh: float, size: Array) -> void:
+	const WOOD := "#4a3826"
+	const IRON := "#2b2a28"
+	var w := float(size[0])
+	var dz := float(size[1])
+	var crane := func(at: Vector3, s: float, yaw: float, col: String) -> void:
+		# legs, body, tail, the neck up and the long bill, in flat profile (x along `yaw`)
+		var f := func(v: Vector3) -> Vector3: return at + v.rotated(Vector3.UP, yaw) * s
+		obox(g, f.call(Vector3(-0.04, 0.2, 0)), Vector3(0.025, 0.4, 0.025) * s, Vector3(0, yaw, 0.1), col)
+		obox(g, f.call(Vector3(0.05, 0.2, 0)), Vector3(0.025, 0.4, 0.025) * s, Vector3(0, yaw, -0.15), col)
+		obox(g, f.call(Vector3(0, 0.45, 0)), Vector3(0.34, 0.14, 0.03) * s, Vector3(0, yaw, -0.15), col)
+		obox(g, f.call(Vector3(-0.2, 0.42, 0)), Vector3(0.14, 0.06, 0.03) * s, Vector3(0, yaw, 0.5), col)
+		obox(g, f.call(Vector3(0.18, 0.62, 0)), Vector3(0.04, 0.32, 0.03) * s, Vector3(0, yaw, -0.25), col)
+		obox(g, f.call(Vector3(0.24, 0.78, 0)), Vector3(0.08, 0.06, 0.03) * s, Vector3(0, yaw, 0), col)
+		obox(g, f.call(Vector3(0.36, 0.77, 0)), Vector3(0.18, 0.02, 0.02) * s, Vector3(0, yaw, -0.08), col)
+	# the weathervane on the ridge (x), mid-roof: a post, the arms of the compass, the crane on top
+	var top := Vector3(o.x + w * 0.65, wh + 1.6, o.y + dz / 2.0)
+	obox(g, top + Vector3(0, 0.35, 0), Vector3(0.05, 0.7, 0.05), Vector3.ZERO, IRON)
+	obox(g, top + Vector3(0, 0.45, 0), Vector3(0.5, 0.03, 0.03), Vector3.ZERO, IRON)
+	obox(g, top + Vector3(0, 0.45, 0), Vector3(0.03, 0.03, 0.5), Vector3.ZERO, IRON)
+	crane.call(top + Vector3(0, 0.7, 0), 1.1, 0.4, IRON)
+	# carved over the door, on the south face: a board, the crane in relief on it
+	var door := Vector3(o.x + 1.8, 2.45, o.y + dz + 0.2)
+	obox(g, door + Vector3(0, 0.35, -0.04), Vector3(1.1, 0.75, 0.05), Vector3.ZERO, "#5a4632")
+	crane.call(door + Vector3(-0.1, 0.0, 0.0), 0.85, 0.0, "#2e2216")
+	# inside, the north side of the race: the ferry pole leant in the north-west corner, its iron shoe up
+	obox(g, Vector3(o.x + 0.35, 1.7, o.y + 0.5), Vector3(0.07, 3.4, 0.07), Vector3(0.12, 0, -0.08), "#6a5236")
+	obox(g, Vector3(o.x + 0.5, 3.35, o.y + 0.7), Vector3(0.09, 0.2, 0.09), Vector3(0.12, 0, -0.08), IRON)
+	# his oilskin on a peg on the north wall, the hat on the peg beside it
+	obox(g, Vector3(o.x + 1.4, 2.0, o.y + 0.22), Vector3(0.05, 0.05, 0.16), Vector3.ZERO, WOOD)
+	obox(g, Vector3(o.x + 1.4, 1.45, o.y + 0.3), Vector3(0.6, 1.05, 0.14), Vector3(0, 0, 0.04), "#4a4a2a")
+	obox(g, Vector3(o.x + 1.4, 1.95, o.y + 0.32), Vector3(0.3, 0.1, 0.16), Vector3.ZERO, "#3e3e24")
+	obox(g, Vector3(o.x + 2.0, 2.0, o.y + 0.22), Vector3(0.05, 0.05, 0.16), Vector3.ZERO, WOOD)
+	obox(g, Vector3(o.x + 2.0, 1.95, o.y + 0.36), Vector3(0.36, 0.04, 0.36), Vector3.ZERO, "#3e3e24")
+	obox(g, Vector3(o.x + 2.0, 2.03, o.y + 0.36), Vector3(0.2, 0.12, 0.2), Vector3.ZERO, "#3e3e24")
+	# the toll board: a dark board, its rows of chalked marks (no words)
+	obox(g, Vector3(o.x + 3.1, 1.6, o.y + 0.2), Vector3(0.9, 0.7, 0.04), Vector3.ZERO, "#2a2620")
+	for r in 4:
+		for k in 1 + (r * 3) % 5:
+			obox(g, Vector3(o.x + 2.78 + k * 0.08, 1.82 - r * 0.15, o.y + 0.23), Vector3(0.012, 0.09, 0.01), Vector3(0, 0, 0.1), "#b8b0a0")
+	# a stool by the window, a coil of rope on the boards
+	circle(o.x + 3.4, o.y + 1.0, 0.22, 0.5, "prop", { "surface": "wood" })
+	round_piece("stool", g, o.x + 3.4, o.y + 1.0, 0.22, 0.5, WOOD)
+	for k in 3:
+		round_piece("rope", g, o.x + 0.9, o.y + 3.0, 0.28 - k * 0.05, 0.05, "#7a6a4a")
+		pieces[-1].y0 = 0.05 * k
+	# his straw pallet along the west wall (he slept by the gate), a blanket on it
+	box([o.x + 0.1, o.y + 1.2, o.x + 0.9, o.y + 3.2], 0.25, "prop", { "surface": "wood" })
+	obox(g, Vector3(o.x + 0.5, 0.1, o.y + 2.2), Vector3(0.8, 0.2, 2.0), Vector3.ZERO, "#8a7a4a")
+	obox(g, Vector3(o.x + 0.52, 0.22, o.y + 2.6), Vector3(0.82, 0.05, 1.1), Vector3(0, 0.04, 0), "#5a3a2a")
+	# the south side: a net hung on the west wall, a barrel and a crate in the corners, a lantern on a hook
+	for k in 6:
+		obox(g, Vector3(o.x + 0.12, 1.1 + 0.18 * (k % 3), o.y + 9.2 + 0.4 * k), Vector3(0.03, 1.4 - 0.15 * (k % 2), 0.02), Vector3(0.3 * (k % 2 - 0.5), 0, 0), "#6a6450")
+	obox(g, Vector3(o.x + 0.12, 1.4, o.y + 10.3), Vector3(0.02, 0.02, 2.3), Vector3.ZERO, "#6a6450")
+	circle(o.x + 0.5, o.y + 11.4, 0.32, 0.9, "prop", { "surface": "wood" })
+	round_piece("barrel", g, o.x + 0.5, o.y + 11.4, 0.32, 0.85, "#5a4430")
+	box([o.x + 3.15, o.y + 11.3, o.x + 3.75, o.y + 11.8], 0.55, "prop", { "surface": "wood" })
+	obox(g, Vector3(o.x + 3.45, 0.27, o.y + 11.55), Vector3(0.6, 0.55, 0.5), Vector3(0, 0.1, 0), "#6a5236")
+	obox(g, Vector3(o.x + 3.9, 2.1, o.y + 11.85), Vector3(0.04, 0.04, 0.2), Vector3.ZERO, IRON)
+	obox(g, Vector3(o.x + 3.9, 1.85, o.y + 11.75), Vector3(0.14, 0.22, 0.14), Vector3.ZERO, IRON)
+
+
+## The mill dressed (user, 2026-12-03: "flesh out... the mill with decorations - not polish level but good enough
+## to get a feel"): hoppers over the stones and flour everywhere on the grinding floor, the sack hoist and a bin;
+## sacks, a beam scale and barrels in the store; the miller's desk in the office; the millwright's clutter in the
+## wheel room; firewood and a spent millstone outside. Clear of the doors, the walks and the quest's things.
+func _mill_dress(key: String) -> void:
+	var b: Dictionary = layout.buildings[key]
+	var o := MapLayout._v2(b.at)
+	var wh := float(b.wall_h)
+	const WOOD := "#5a4430"
+	const DARK := "#3a2c1e"
+	const FLOUR := "#c8c0a8"
+	const SACK := "#9a8a62"
+	const IRON := "#2b2a28"
+	var W := func(x: float, y: float, z: float) -> Vector3: return Vector3(o.x + x, y, o.y + z)
+	var sack := func(x: float, y: float, z: float, yaw: float) -> void:
+		obox(key, W.call(x, y + 0.2, z), Vector3(0.55, 0.4, 0.4), Vector3(0, yaw, 0), SACK)
+		obox(key, W.call(x, y + 0.42, z), Vector3(0.3, 0.08, 0.2), Vector3(0, yaw, 0), "#8a7a52")
+	var barrel := func(x: float, z: float) -> void:
+		circle(o.x + x, o.y + z, 0.34, 0.9, "prop", { "surface": "wood" })
+		round_piece("barrel", key, o.x + x, o.y + z, 0.34, 0.9, WOOD)
+		for hy: float in [0.18, 0.7]:
+			round_piece("hoop", key, o.x + x, o.y + z, 0.35, 0.05, IRON)
+			pieces[-1].y0 = hy
+	# grinding floor: over each stone a hopper hung from the beams, its chute to the eye; flour drifts round them
+	for m: Array in b.get("millstones", []):
+		var c: Vector3 = W.call(float(m[0]), 0.0, float(m[1]))
+		obox(key, c + Vector3(0, 2.15, 0), Vector3(0.9, 0.5, 0.9), Vector3.ZERO, WOOD)
+		obox(key, c + Vector3(0, 1.75, 0), Vector3(0.5, 0.35, 0.5), Vector3.ZERO, DARK)
+		obox(key, c + Vector3(0, 1.3, 0), Vector3(0.14, 0.6, 0.14), Vector3(0.15, 0, 0), WOOD)
+		for s: float in [-1.0, 1.0]:
+			obox(key, c + Vector3(s * 0.42, (2.4 + wh) / 2.0, 0), Vector3(0.05, wh - 2.4, 0.05), Vector3.ZERO, DARK)
+		for k in 5:
+			var a := TAU * k / 5.0 + 0.4
+			obox(key, c + Vector3(cos(a) * 1.45, 0.012, sin(a) * 1.3), Vector3(0.9, 0.01, 0.6), Vector3(0, a, 0), FLOUR)
+	obox(key, W.call(15.0, 0.012, 4.6), Vector3(2.4, 0.01, 1.0), Vector3(0, 0.2, 0), FLOUR)
+	# the sack hoist: a chain down from the beams at the east end, a hook, sacks piled under it
+	obox(key, W.call(22.6, (1.2 + wh) / 2.0, 6.4), Vector3(0.04, wh - 1.2, 0.04), Vector3.ZERO, IRON)
+	obox(key, W.call(22.6, 1.15, 6.4), Vector3(0.12, 0.14, 0.04), Vector3.ZERO, IRON)
+	box([o.x + 22.6, o.y + 6.6, o.x + 23.8, o.y + 7.8], 0.9, "prop", { "surface": "wood" })
+	for s: Array in [[22.95, 0.0, 6.95, 0.2], [23.5, 0.0, 7.0, -0.3], [23.2, 0.0, 7.5, 1.4], [23.2, 0.4, 7.15, 0.6]]:
+		sack.call(s[0], s[1], s[2], s[3])
+	# the flour bin by the wheel-room door, its lid propped; a barrow
+	box([o.x + 8.6, o.y + 6.3, o.x + 9.8, o.y + 7.4], 1.0, "prop", { "surface": "wood" })
+	obox(key, W.call(9.2, 0.45, 6.85), Vector3(1.2, 0.9, 1.1), Vector3.ZERO, WOOD)
+	obox(key, W.call(9.2, 0.9, 6.85), Vector3(1.1, 0.02, 1.0), Vector3.ZERO, FLOUR)
+	obox(key, W.call(9.2, 1.25, 7.4), Vector3(1.2, 0.7, 0.05), Vector3(-0.35, 0, 0), DARK)
+	circle(o.x + 15.6, o.y + 7.0, 0.45, 0.6, "prop", { "surface": "wood" })
+	obox(key, W.call(15.6, 0.45, 7.0), Vector3(0.7, 0.25, 1.0), Vector3(0, 1.3, 0.1), WOOD)
+	obox(key, W.call(15.2, 0.3, 6.6), Vector3(0.1, 0.36, 0.1), Vector3(0, 1.3, 0), IRON)
+	sack.call(15.6, 0.55, 7.0, 1.3)
+	# a shelf on the north wall: tins and a scoop
+	obox(key, W.call(22.0, 1.5, 0.2), Vector3(1.8, 0.05, 0.3), Vector3.ZERO, WOOD)
+	for k in 5:
+		round_piece("tin", key, o.x + 21.3 + k * 0.33, o.y + 0.2, 0.07, 0.14 + 0.04 * (k % 2), "#7a7c82")
+		pieces[-1].y0 = 1.53
+	# sack store: sacks stacked to the beams in the north-west corner, a beam scale, barrels by the door
+	box([o.x + 8.5, o.y + 18.4, o.x + 10.8, o.y + 19.8], 1.4, "prop", { "surface": "wood" })
+	for r in 3:
+		for k in 4 - r:
+			sack.call(8.9 + k * 0.55 + r * 0.25, r * 0.42, 19.0 + (k % 2) * 0.25, 0.1 * k)
+	box([o.x + 16.4, o.y + 18.6, o.x + 17.6, o.y + 19.6], 1.6, "prop", { "surface": "wood" })
+	obox(key, W.call(17.0, 0.75, 19.1), Vector3(0.1, 1.5, 0.1), Vector3.ZERO, DARK)
+	obox(key, W.call(17.0, 1.5, 19.1), Vector3(1.2, 0.06, 0.06), Vector3(0, 0, 0.08), IRON)
+	for s: float in [-1.0, 1.0]:
+		obox(key, W.call(17.0 + s * 0.55, 1.15, 19.1), Vector3(0.02, 0.7, 0.02), Vector3.ZERO, IRON)
+		obox(key, W.call(17.0 + s * 0.55, 0.8, 19.1), Vector3(0.36, 0.04, 0.36), Vector3.ZERO, "#7a6a42")
+	barrel.call(14.4, 19.4)
+	barrel.call(15.2, 19.45)
+	# office: the miller's desk and chair, the ledger open on it, an inkpot, a candle
+	box([o.x + 18.6, o.y + 18.7, o.x + 20.3, o.y + 19.7], 0.85, "prop", { "surface": "wood" })
+	obox(key, W.call(19.45, 0.78, 19.2), Vector3(1.7, 0.06, 1.0), Vector3.ZERO, WOOD)
+	for c: Vector2 in [Vector2(18.7, 18.8), Vector2(20.2, 18.8), Vector2(18.7, 19.6), Vector2(20.2, 19.6)]:
+		obox(key, W.call(c.x, 0.38, c.y), Vector3(0.07, 0.76, 0.07), Vector3.ZERO, DARK)
+	obox(key, W.call(19.3, 0.83, 19.1), Vector3(0.5, 0.03, 0.34), Vector3(0, 0.15, 0), "#d8ccb0")
+	obox(key, W.call(19.3, 0.84, 19.1), Vector3(0.02, 0.035, 0.34), Vector3(0, 0.15, 0), "#5a3a2a")
+	round_piece("inkpot", key, o.x + 19.9, o.y + 19.3, 0.04, 0.06, "#1a1a1c")
+	pieces[-1].y0 = 0.81
+	round_piece("candle", key, o.x + 18.9, o.y + 19.4, 0.04, 0.14, "#e8e0c8")
+	pieces[-1].y0 = 0.81
+	circle(o.x + 19.4, o.y + 18.2, 0.24, 0.5, "prop", { "surface": "wood" })
+	obox(key, W.call(19.4, 0.45, 18.2), Vector3(0.45, 0.06, 0.45), Vector3.ZERO, WOOD)
+	obox(key, W.call(19.4, 0.8, 17.98), Vector3(0.45, 0.6, 0.05), Vector3.ZERO, WOOD)
+	# wheel room: a tool rack on the north wall, a grease barrel, buckets, spare paddles leant on the west wall,
+	# crates and a coil of rope in the south half
+	obox(key, W.call(6.0, 1.6, 0.18), Vector3(1.8, 0.1, 0.06), Vector3.ZERO, WOOD)
+	for k in 5:
+		obox(key, W.call(5.3 + k * 0.35, 1.2, 0.24), Vector3(0.05, 0.8 - 0.1 * (k % 3), 0.04), Vector3(0, 0, 0.05 * (k - 2)), IRON if k % 2 == 0 else WOOD)
+	barrel.call(7.3, 1.0)
+	round_piece("grease", key, o.x + 7.3, o.y + 1.0, 0.3, 0.02, "#1a1814")
+	pieces[-1].y0 = 0.9
+	for c: Vector2 in [Vector2(0.7, 0.8), Vector2(1.25, 0.65)]:
+		round_piece("bucket", key, o.x + c.x, o.y + c.y, 0.18, 0.35, "#4a4a46")
+	for k in 3:
+		obox(key, W.call(0.25, 1.0, 1.6 + k * 0.45), Vector3(0.06, 2.0, 0.4), Vector3(0, 0, -0.12), WOOD if k % 2 == 0 else DARK)
+	box([o.x + 0.6, o.y + 18.4, o.x + 2.8, o.y + 19.7], 1.1, "prop", { "surface": "wood" })
+	obox(key, W.call(1.2, 0.35, 19.0), Vector3(0.9, 0.7, 0.9), Vector3(0, 0.1, 0), "#6a5236")
+	obox(key, W.call(2.3, 0.3, 19.1), Vector3(0.7, 0.6, 0.7), Vector3(0, -0.2, 0), "#5e4a30")
+	obox(key, W.call(1.3, 0.9, 19.0), Vector3(0.6, 0.4, 0.6), Vector3(0, 0.5, 0), "#6a5236")
+	for k in 3:
+		round_piece("rope", key, o.x + 4.2, o.y + 19.2, 0.32 - k * 0.06, 0.05, "#7a6a4a")
+		pieces[-1].y0 = 0.05 * k
+	# outside: firewood stacked against the south wall west of the door, a spent millstone leant by the east door
+	box([o.x + 2.0, o.y + 20.1, o.x + 6.0, o.y + 20.8], 1.1, "prop", { "surface": "wood" })
+	for r in 4:
+		for k in 8:
+			obox(key, W.call(2.25 + k * 0.5 + (r % 2) * 0.2, 0.12 + r * 0.24, 20.45), Vector3(0.22, 0.22, 0.6), Vector3(0, 0, 0.3 * k), "#6a5236" if (k + r) % 3 else "#8a6a46")
+	circle(o.x + 24.5, o.y + 0.9, 0.6, 1.4, "stone")
+	obox(key, W.call(24.45, 0.7, 0.9), Vector3(0.28, 1.4, 1.4), Vector3(0, 0, -0.18), "#77736a")
+
+
+## A straight run of cable from a to b (a thin box along it).
 
 ## A straight run of cable from a to b (a thin box along it).
 func _cable(g: String, a: Vector3, b: Vector3, col: String) -> void:

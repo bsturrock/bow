@@ -240,6 +240,8 @@ func _ready() -> void:
 		horde.gaoler_beat = lift.data.get("gaoler", {})
 	if mill:
 		mill.fx = fx
+		if odditron and bool(odditron.data.get("handle", {}).get("pond", false)):
+			odditron.handle_reachable = mill.drained
 	player = Player.new()
 	effects.bow = player.bow
 	combat.bow = player.bow
@@ -991,11 +993,13 @@ func _mill_frame(dt: float) -> void:
 	for e: Dictionary in mill.events:
 		match String(e.kind):
 			"key":
-				hud.popup("SLUICE KEY", false, Hud.GOLD)
+				hud.popup("AN IRON KEY", false, Hud.GOLD)
 			"chained":
 				hud.popup("CHAINED AND LOCKED", false, Color("#c96a4a"))
 			"sluice":
-				hud.popup("THE RACE RUNS", false, Hud.GOLD)
+				hud.popup("THE FLOODGATE OPENS", false, Hud.GOLD)
+			"drained":
+				hud.popup("THE POND RUNS DRY", false, Hud.GOLD)
 			"strain":
 				if player.pos.distance_to(mill.data.wheel) < 20.0:
 					cam.shake = minf(MAX_SHAKE, cam.shake + 0.05)
@@ -1027,7 +1031,7 @@ func _odditron_frame(dt: float) -> void:
 	lk.hand = rig.bow_tip() if not rig.bow_away else player.pos + Vector3(0, 1.3, 0)
 	if slice.occlusion:
 		lk.known = slice.occlusion.knows_at(odditron.data.orb)
-		lk.handle_known = slice.occlusion.knows_at(odditron.data.handle.at)
+		lk.handle_known = slice.occlusion.knows_at(odditron.data.handle.at) and odditron.handle_reachable.call()
 	var at_crank := player.alive and odditron.near(player.pos, player.weapon, player.bow).has("hold")
 	var held := at_crank and (scripted_crank or (not scripted and Input.is_key_pressed(KEY_E)))
 	odditron.crank(dt, held)

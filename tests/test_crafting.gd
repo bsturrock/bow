@@ -115,8 +115,8 @@ func test_register_in_the_lift_house() -> String:
 func test_handle_hidden_out_in_the_world() -> String:
 	var h: Dictionary = b.quest.odditron.handle
 	var at: Vector3 = h.at
-	if b.layout.area_at(at.x, at.z) != "V":
-		return "the handle's not in the village: %s" % at
+	if b.layout.area_at(at.x, at.z) != "W" or not bool(h.get("pond", false)):
+		return "the handle's not in the floodgate house's pond: %s" % at
 	for s: Vector3 in [at + Vector3(0, 0, 0.9), at + Vector3(0, 0, -0.9), at + Vector3(-0.9, 0, 0)]:
 		if b.full_grid().is_clear(s.x, s.z, 0.3) and Quests._to_rect(h.rect, s) < Odditron.REACH:
 			return ""

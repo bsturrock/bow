@@ -29,6 +29,8 @@ const SPIN_UP := 0.25           # rad/s² it gets there at
 const STRAIN_EVERY := 3.2       # s between its groans, jammed with the race running
 const GATE_UP := 1.3            # m the sluice gate winds up
 const GATE_T := 2.2             # s it takes
+const DRAIN_T := 6.0            # s: the pond behind the floodgate running out through it once it's up
+const POND_COL := Color("#26363a")
 const LOG_R := 0.5              # m: an arrow this close to the log's line hits it
 const SPARK_SPEED := 22.0       # m/s: the power running along the cable when it comes on
 const WOOD := "#4a3826"
@@ -108,6 +110,9 @@ var belt_on_n: Node3D
 var needle_n: Node3D
 var glow: OmniLight3D
 var flow_mat: ShaderMaterial
+var pond_n: MeshInstance3D      # the pond's water (the floodgate house's; drains)
+var pond_mat: StandardMaterial3D
+var _drain := 0.0               # 0 full .. 1 drained
 
 
 func setup(quest: Dictionary, sfx_: Sfx, fx_: Fx = null, look := true) -> Mill:
@@ -131,17 +136,23 @@ func powered() -> bool:
 	return turning() and belted
 
 
+## The pond behind the floodgate has run out (the mud, and what's in it, showing).
+func drained() -> bool:
+	return _drain >= 1.0
+
+
 # ------------------------------------------------------------------ what's here
 func near(pos: Vector3) -> Dictionary:
 	if data.is_empty():
 		return {}
 	var k: Dictionary = data.get("key", {})
 	if not k.is_empty() and not key_taken and Quests._to_rect(k.rect, pos) < REACH:
-		return { "prompt": "TAKE THE SLUICE KEY", "use": take_key, "ok": true }
+		return { "prompt": "TAKE THE KEY", "use": take_key, "ok": true }
 	if not sluice_open and Quests._to_rect(data.sluice.rect, pos) < REACH:
 		if has_key or k.is_empty():
-			return { "prompt": "UNLOCK THE SLUICE", "use": open_sluice, "ok": true }
-		return { "prompt": "THE SLUICE IS CHAINED", "use": chained, "ok": false }
+			return { "prompt": "UNLOCK THE FLOODGATE", "use": open_sluice, "ok": true }
+		# whose lock it is (user, 2026-12-03: the one hint, and no more: a crane, for Walter Crane in the register)
+		return { "prompt": "CHAINED SHUT  ·  A CRANE IS STAMPED ON THE LOCK", "use": chained, "ok": false }
 	if not stone_out and Quests._to_rect(data.stone.rect, pos) < REACH:
 		if has_shovel.call():
 			return { "prompt": "PRISE OUT THE STONE", "use": prise, "ok": true }
@@ -195,6 +206,27 @@ func prise() -> void:
 	_check()
 
 
+## The pond's water, the floodgate house's (drawn here, not in the map, so it can drain): murky and still.
+func _build_pond() -> void:
+	var pd: Dictionary = data.get("pond", {})
+	if pd.is_empty():
+		return
+	var r: Array = pd.rect
+	pond_mat = StandardMaterial3D.new()
+	pond_mat.albedo_color = Color(POND_COL, 0.94)
+	pond_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pond_mat.roughness = 0.15
+	pond_mat.metallic_specular = 0.7
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(float(r[2]) - float(r[0]), float(r[3]) - float(r[1]))
+	pond_n = MeshInstance3D.new()
+	pond_n.mesh = pm
+	pond_n.material_override = pond_mat
+	pond_n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pond_n.position = Vector3((float(r[0]) + float(r[2])) / 2.0, -0.06, (float(r[1]) + float(r[3])) / 2.0)
+	add_child(pond_n)
+
+
 ## An arrow's step from p0 to p1: through the log, it breaks it free. True if it hit.
 func shot(p0: Vector3, p1: Vector3) -> bool:
 	if log_out or data.is_empty():
@@ -235,6 +267,7 @@ func run() -> void:
 	stone_out = true
 	log_out = true
 	belted = true
+	_drain = 1.0
 	if stone_n:
 		stone_n.visible = false
 		log_n.visible = false
@@ -280,6 +313,15 @@ func update(dt: float) -> void:
 		if _rock_t > 1.6:
 			_rock_t = -1.0
 	_gate = move_toward(_gate, 1.0 if sluice_open else 0.0, dt / GATE_T)
+	if sluice_open and _drain < 1.0:
+		_drain = move_toward(_drain, 1.0, dt / DRAIN_T)
+		if _drain >= 1.0:
+			events.append({ "kind": "drained" })
+	if pond_n:
+		var pd: Dictionary = data.pond
+		pond_n.position.y = lerpf(-0.06, -float(pd.deep) + 0.02, _drain * _drain)
+		pond_n.visible = _drain < 1.0
+		pond_mat.albedo_color.a = lerpf(0.94, 0.3, _drain)
 	if flow_mat:
 		flow_mat.set_shader_parameter("flow", _gate)
 	if key_n:
@@ -510,14 +552,16 @@ func _build() -> void:
 	shapes.mesh(st, _vc(), belt_on_n)
 	belt_on_n.visible = false
 	# the sluice: a frame across the race at its upstream end, the gate in it, a handwheel on the walk
-	var race: Array = data.race
+	var race: Array = data.sluice.get("race", data.race)
 	var gx: float = data.sluice.gate_x
+	var hwp: Vector3 = data.sluice.get("wheel", Vector3(gx - 0.35, 1.55, race[1] - 0.6))
 	var frame := _node(Vector3.ZERO)
 	st = Shapes.begin()
 	for z: float in [race[0] + 0.1, race[1] - 0.1]:
 		shapes.ob(st, Vector3(gx, 1.0, z), Vector3(0.22, 2.8, 0.22), Vector3.ZERO, WOOD)
 	shapes.ob(st, Vector3(gx, 2.45, (race[0] + race[1]) / 2.0), Vector3(0.24, 0.24, race[1] - race[0]), Vector3.ZERO, WOOD)
-	shapes.ob(st, Vector3(gx - 0.35, 1.0, race[1] - 0.6), Vector3(0.12, 1.0, 0.12), Vector3.ZERO, IRON)   # the handwheel's post
+	shapes.ob(st, Vector3(hwp.x, 0.5, hwp.z), Vector3(0.12, 1.0, 0.12), Vector3.ZERO, IRON)   # the handwheel's post
+	shapes.tube(st, Vector3(hwp.x, 1.5, hwp.z), Vector3(gx, 2.3, (race[0] + race[1]) / 2.0), 0.03, Color(IRON), 5)   # its rod to the gate's rack
 	shapes.mesh(st, _vc(), frame)
 	gate_n = _node(Vector3.ZERO)
 	st = Shapes.begin()
@@ -526,7 +570,7 @@ func _build() -> void:
 		shapes.ob(st, Vector3(gx - 0.06, -0.2 + k * 0.32, (race[0] + race[1]) / 2.0), Vector3(0.03, 0.05, race[1] - race[0] - 0.4), Vector3.ZERO, "#3e3020")
 	shapes.ob(st, Vector3(gx, 1.6, (race[0] + race[1]) / 2.0), Vector3(0.06, 1.6, 0.06), Vector3.ZERO, IRON)   # its rack
 	shapes.mesh(st, _vc(), gate_n)
-	handwheel_n = _node(Vector3(gx - 0.35, 1.55, race[1] - 0.6))
+	handwheel_n = _node(hwp)
 	st = Shapes.begin()
 	shapes.ring(st, Vector3.ZERO, Vector3(0, 1, 0), 0.28, 0.34, 0.04, Color(IRON), 16)
 	for k in 3:
@@ -534,7 +578,7 @@ func _build() -> void:
 		shapes.ob(st, Vector3.ZERO, Vector3(0.62, 0.03, 0.03), Vector3(0, a, 0), IRON)
 	shapes.mesh(st, _vc(), handwheel_n)
 	# the chain round the handwheel and its post, a padlock hanging off it
-	chain_n = _node(Vector3(gx - 0.35, 0, race[1] - 0.6))
+	chain_n = _node(Vector3(hwp.x, 0, hwp.z))
 	st = Shapes.begin()
 	for k in 8:
 		var a := TAU * k / 8.0
@@ -543,6 +587,11 @@ func _build() -> void:
 	for k in 4:
 		shapes.ring(st, Vector3(0.08, 1.45 - k * 0.07, 0.08), Vector3(1, 0, 0) if k % 2 == 0 else Vector3(0, 0, 1), 0.025, 0.05, 0.015, Color("#3a3a3c"), 8)
 	shapes.ob(st, Vector3(0.1, 1.02, 0.1), Vector3(0.12, 0.13, 0.05), Vector3(0, 0.6, 0), "#6a5a30")   # the padlock
+	# a crane stamped in its face: legs, the body, the long neck and bill (Walter Crane's mark)
+	var face := Vector3(0.1, 1.02, 0.1) + Vector3(0, 0, 0.028).rotated(Vector3.UP, 0.6)
+	for seg: Array in [[Vector3(-0.012, -0.045, 0), Vector3(-0.008, -0.01, 0)], [Vector3(0.006, -0.045, 0), Vector3(0.0, -0.01, 0)],
+			[Vector3(-0.03, 0.0, 0), Vector3(0.015, -0.005, 0)], [Vector3(0.015, -0.005, 0), Vector3(0.022, 0.04, 0)], [Vector3(0.022, 0.04, 0), Vector3(0.045, 0.035, 0)]]:
+		shapes.tube(st, face + (seg[0] as Vector3).rotated(Vector3.UP, 0.6), face + (seg[1] as Vector3).rotated(Vector3.UP, 0.6), 0.004, Color("#2a2418"), 4)
 	shapes.ring(st, Vector3(0.1, 1.11, 0.1), Vector3(0, 0, 1).rotated(Vector3.UP, 0.6), 0.03, 0.05, 0.015, Color("#5a5a5c"), 8)
 	shapes.mesh(st, _vc(), chain_n)
 	# the key: a big iron key on a ring, in the straw
@@ -555,6 +604,7 @@ func _build() -> void:
 		shapes.ob(st, Vector3(0.21, 0.02, 0.03), Vector3(0.04, 0.025, 0.06), Vector3.ZERO, "#4a4844")
 		shapes.mesh(st, _vc(), key_n)
 		key_n.visible = false
+	_build_pond()
 	# the race's running water: a sheet over it, its whole length, under the decks
 	var mb := MeshInstance3D.new()
 	var pm := PlaneMesh.new()

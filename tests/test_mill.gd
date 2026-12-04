@@ -20,9 +20,11 @@ func test_its_places() -> String:
 	if q.is_empty():
 		return "no mill"
 	var l := b.layout
-	for p: Vector3 in [q.sluice.at, q.stone.at, q.engine]:
+	for p: Vector3 in [q.stone.at, q.engine]:
 		if l.area_at(p.x, p.z) != "M":
 			return "%s not in the mill" % p
+	if l.area_at(q.sluice.at.x, q.sluice.at.z) != "W" or q.pond.is_empty() or l.area_at(q.pond.at.x, q.pond.at.z) != "W":
+		return "the floodgate (%s) or its pond not in the floodgate house" % q.sluice.at
 	if l.area_at(q.key.at.x, q.key.at.z) != "U":
 		return "the key's not under the church"
 	# through the bars: from the passage side, in reach, and clear to stand
@@ -133,3 +135,44 @@ func test_log_stays_on_the_wheel_while_it_strains() -> String:
 		worst = maxf(worst, m.log_n.position.distance_to(mid))
 	m.free()
 	return "" if worst < 0.5 else "the log strayed %.1f m off the wheel" % worst
+
+
+## The floodgate (2026-12-03): opened, the pond behind it drains, and only then can the handle in its mud be
+## reached (Odditron.handle_reachable).
+func test_pond_drains_and_shows_the_handle() -> String:
+	var m := Mill.new().setup(b.quest, null, null, false)
+	var od := Odditron.new().setup(b.quest, null)
+	od.handle_reachable = m.drained
+	var h: Dictionary = b.quest.odditron.handle
+	var stand := Vector3(float(h.rect[0]) - 0.5, 0, (float(h.rect[1]) + float(h.rect[3])) / 2.0)
+	var out := ""
+	if not b.full_grid().is_clear(stand.x, stand.z, 0.3):
+		out = "nowhere to stand by the handle: %s" % stand
+	elif not od.near(stand, "bow", {}).is_empty():
+		out = "reachable under the water"
+	else:
+		m.has_key = true
+		m.open_sluice()
+		for i in 60 * 10:
+			m.update(1.0 / 60.0)
+		if not m.drained():
+			out = "not drained"
+		elif String(od.near(stand, "bow", {}).get("prompt", "")) != "TAKE THE IRON HANDLE":
+			out = "can't take it once drained: %s" % od.near(stand, "bow", {})
+	m.free()
+	od.free()
+	return out
+
+
+## The floodgate house is walked into from the orchard (an open doorway, no gate), and its far side over the
+## footbridge.
+func test_floodgate_house_reached_on_foot() -> String:
+	var g := b.full_grid()
+	var nav := Nav.new(g, g.bounds)
+	var w: Vector3 = b.quest.mill.sluice.at
+	nav.update(w.x - 0.6, w.z)
+	var bo: Vector2 = MapLayout._v2(b.layout.buildings.W.at)
+	for p: Vector2 in [Vector2(-22.0, -4.0), bo + Vector2(2.0, 2.0)]:   # the orchard outside; the house's north side
+		if nav.dist_at(p.x, p.y) >= Nav.FAR:
+			return "can't walk from the floodgate to %s" % p
+	return ""
