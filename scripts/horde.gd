@@ -38,6 +38,9 @@ var events: Array = []          # { kind: "wave_start", round } | { kind: "wave_
 var gaoler_wanted := false      # the lift's cog is still on him (Game sets it from Lift.held)
 var gaoler_beat := {}           # { beat: Vector2, r } where he rises (the map's lift.gaoler)
 var gaoler: Zombie = null       # him, while he's up
+var gaoler_walks := false       # he walks this round (rolled at its start: Gaoler.CHANCE, never MISS_MAX dry in a row)
+var gaoler_dry := 0             # rounds running he's not walked
+var roll: Callable = randf      # the dice (tests load them)
 
 
 ## A wave's zombies, the classic round-based solo curve (user, 2026-12-03: "is zombie count scaling the same as
@@ -193,6 +196,8 @@ func start_wave(r: int) -> void:
 	state = "active"
 	to_spawn = round_count(r)
 	spawn_t = 1.5
+	gaoler_walks = gaoler_dry >= Gaoler.MISS_MAX or float(roll.call()) < Gaoler.CHANCE
+	gaoler_dry = 0 if gaoler_walks else gaoler_dry + 1
 	events.append({ "kind": "wave_start", "round": r })
 
 
@@ -253,7 +258,7 @@ func _spawn_on_land(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 
 ## Whether the gaoler should rise next: a dark round, the cog still on him, and he isn't up already.
 func gaoler_due() -> bool:
-	return gaoler_wanted and not gaoler_beat.is_empty() and Gaoler.walks_in(round) 		and not (is_instance_valid(gaoler) and gaoler.alive)
+	return gaoler_wanted and not gaoler_beat.is_empty() and gaoler_walks 		and not (is_instance_valid(gaoler) and gaoler.alive)
 
 
 ## The gaoler, at a spawn point on his beat the hunter can be reached from (not too near him; any distance

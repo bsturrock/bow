@@ -2,7 +2,7 @@ class_name Gaoler
 extends RefCounted
 ## The gaoler (user, 2026-12-03): the man who kept the penitents' cells under the chapel ("Do not open the cells
 ## after dark": his register, in the lift house). He pulled the cog out of the lift's winch so nobody went down
-## to them, and he still has it. Turned, he walks the dark rounds (dusk, night, dawn: Daylight.hour < 1), rising
+## to them, and he still has it. Turned, he walks about half the rounds (CHANCE: Horde rolls it), rising
 ## on his old beat round the lift house, the chapel and the graveyard (the map's `lift.gaoler`), every one of
 ## them till the cog's been taken off him (Lift.held). Killed, it drops where he falls (Lift.drop).
 ##
@@ -16,6 +16,10 @@ const HOOD := "#1f1d1b"
 const IRON := "#3a3936"
 const BRASS := "#8a7444"
 const JANGLE_EVERY := [0.55, 0.95]   # s between the keys' jangles while he's on his feet
+## Which rounds he walks (user, 2026-12-04: "like 50% to spawn each round"): a coin toss each round, day or
+## night, and never more than MISS_MAX rounds running without him.
+const CHANCE := 0.5
+const MISS_MAX := 2
 
 
 static func dress(z: Zombie) -> void:
@@ -85,8 +89,3 @@ static func _hang(shapes: Shapes, st: SurfaceTool, mat: Material, on: Node3D, na
 	on.add_child(node)
 	var mi := shapes.mesh(st, mat, node)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-
-
-## Whether wave `r` is one he walks in: dusk, night or dawn.
-static func walks_in(r: int) -> bool:
-	return Daylight.hour(r) < 1.0

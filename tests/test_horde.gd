@@ -285,20 +285,26 @@ func test_refill() -> String:
 	return "" if p.ammo == int(p.bow.quiver) and p.cells == float(Bow.CELLS) else "ammo %d, cells %.1f" % [p.ammo, p.cells]
 
 
-## The gaoler (2026-12-03): in a dark round, with the cog still on him, he rises first, on his beat (not the
-## spawn nearer the hunter), dressed (lantern lit, keys); not by day, not once it's off him, not twice at once.
-func test_gaoler_rises_on_his_beat_in_the_dark() -> String:
+## The gaoler (2026-12-04): a coin toss each round (never MISS_MAX dry in a row); with the cog still on him he
+## rises first, on his beat (not the spawn nearer the hunter), dressed (lantern lit, keys); not once it's off
+## him, not twice at once.
+func test_gaoler_walks_half_the_rounds_on_his_beat() -> String:
 	var h := _horde([[15, 0, "v"], [-30, 0, "v"]])
 	h.gaoler_beat = { "beat": Vector2(-30, 0), "r": 6.0 }
 	h.gaoler_wanted = true
 	var pl := Player.new()
 	var out := ""
-	h.start_wave(1)   # day: no
-	if h.gaoler_due():
-		out = "due by day"
-	h.start_wave(6)   # dusk
+	h.roll = func() -> float: return 0.9   # tails, every time
+	var walked: Array = []
+	for r in range(1, 7):
+		h.start_wave(r)
+		walked.append(h.gaoler_due())
+	if walked != [false, false, true, false, false, true]:
+		out = "tails each round, he should come every third: %s" % [walked]
+	h.roll = func() -> float: return 0.1   # heads
+	h.start_wave(7)
 	if out == "" and not h.gaoler_due():
-		out = "not due at dusk"
+		out = "heads and not due"
 	h.spawn_t = 0.0
 	_run(h, pl, DT)
 	var g := h.gaoler
