@@ -89,7 +89,9 @@ var _blast_took := {}
 var bursts: Array = []          # VOID marks going off: { at, dmg, hole, t }
 var holes: Array = []           # black holes: { at, dmg, t, tick, node }
 var patches: Array = []         # TRAILBLAZER's: { at, el, dmg, t, tick, node }
-var _patch_mesh: CylinderMesh           # which elements took on someone in the blast going off (after_blast)
+var _patch_mesh: CylinderMesh
+var shards: Array = []          # SPLINTER's in flight: { node, vel, t, life }
+var _shard_mats: Array = []           # which elements took on someone in the blast going off (after_blast)
 
 
 func _init() -> void:
@@ -576,6 +578,7 @@ func update(dt: float) -> void:
 	_flames(dt)
 	_void(dt)
 	_patches(dt)
+	_shards(dt)
 
 
 ## VOID: marks going off, a moment after their deaths (another marked one in reach goes off in turn), and the black
@@ -765,13 +768,14 @@ func shrapnel(a: Dictionary, point: Vector3, dir: Vector3) -> void:
 		return
 	f = f.normalized()
 	var dmg := float(a.get("dmg", 0.0)) * SHRAP_DMG
+	for k in 9:   # white-hot shards, lit like the arrows, streaking on through
+		var d := f.rotated(Vector3.UP, randf_range(-0.42, 0.42))
+		_shard(point, d * randf_range(14.0, 18.0) + Vector3(0, randf_range(-0.5, 1.2), 0))
 	if fx:
 		var cols := fx.palette("spark")
-		var st := fx.palette("stone")
-		for k in 14:
-			var d := f.rotated(Vector3.UP, randf_range(-0.45, 0.45))
-			fx.spawn(point, d * randf_range(9.0, 16.0) + Vector3(0, randf_range(0.0, 1.5), 0), randf_range(0.02, 0.05), randf_range(0.18, 0.35),
-				(cols if k % 2 == 0 else st)[randi() % 3], 4.0, 2.0)
+		for k in 10:
+			fx.spawn(point, f.rotated(Vector3.UP, randf_range(-0.6, 0.6)) * randf_range(3.0, 7.0) + Vector3(0, randf_range(0.0, 2.0), 0),
+				randf_range(0.03, 0.06), randf_range(0.2, 0.4), cols[randi() % cols.size()], 6.0, 2.0)
 	if combat:
 		combat._sound("armor_pierce", point)
 	for item: Variant in zombies.duplicate():
@@ -789,6 +793,56 @@ func shrapnel(a: Dictionary, point: Vector3, dir: Vector3) -> void:
 			continue
 		if combat:
 			combat.hurt(z, dmg * (1.0 - 0.4 * along / SHRAP_R), f, 0.45)
+
+
+## One of SPLINTER's shards from `at` at `v`: a white streak with a glow round it, gone at SHRAP_R.
+func _shard(at: Vector3, v: Vector3) -> void:
+	if _shard_mats.is_empty():
+		for c: Array in [[Color(1, 1, 0.96), 0.95], [Color(1, 0.97, 0.85), 0.35]]:
+			var m := StandardMaterial3D.new()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			m.disable_fog = true
+			m.albedo_color = Color(c[0].r, c[0].g, c[0].b, c[1])
+			_shard_mats.append(m)
+	var n := Node3D.new()
+	for part: Array in [[Vector3(0.035, 0.035, 0.6), 0], [Vector3(0.1, 0.1, 0.8), 1]]:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = part[0]
+		mi.mesh = bm
+		mi.material_override = _shard_mats[part[1]]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(mi)
+	add_child(n)
+	n.position = at
+	shards.append({ "node": n, "vel": v, "t": 0.0, "life": SHRAP_R / v.length() })
+	_aim_shard(shards[-1])
+
+
+func _aim_shard(s: Dictionary) -> void:
+	var n: Node3D = s.node
+	var v: Vector3 = s.vel
+	if v.length_squared() > 1e-4:
+		n.basis = Basis.looking_at(v.normalized(), Vector3.UP if absf(v.normalized().y) < 0.99 else Vector3.RIGHT)
+
+
+func _shards(dt: float) -> void:
+	for i in range(shards.size() - 1, -1, -1):
+		var s: Dictionary = shards[i]
+		s.t = float(s.t) + dt
+		var n: Node3D = s.node
+		if float(s.t) >= float(s.life) or not is_instance_valid(n):
+			if is_instance_valid(n):
+				n.queue_free()
+			shards.remove_at(i)
+			continue
+		s.vel = (s.vel as Vector3) + Vector3(0, -6.0, 0) * dt
+		n.position += (s.vel as Vector3) * dt
+		_aim_shard(s)
+		var k := 1.0 - float(s.t) / float(s.life)
+		n.scale = Vector3(1.0, 1.0, 0.4 + 0.6 * k)
 
 
 func _statuses(z: Zombie, dt: float) -> void:
@@ -969,5 +1023,9 @@ func clear() -> void:
 		if is_instance_valid(p.node):
 			(p.node as Node3D).queue_free()
 	patches.clear()
+	for sd: Dictionary in shards:
+		if is_instance_valid(sd.node):
+			(sd.node as Node3D).queue_free()
+	shards.clear()
 	bolts.clear()
 	bolt_mm.visible_instance_count = 0

@@ -160,8 +160,26 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 		"void": bool(shot.get("void", false)), "blaze": shot.trail if shot.get("trail") is String else "", "blaze_d": 0.0,
 		"overload": bool(shot.get("overload", false)),
 	}
-	if a.overload:   # OVERLOAD's charged shot: a bigger arrow
+	if a.overload and glow:   # OVERLOAD's charged shot: a bigger arrow, white-hot, lighting the ground as it goes
 		(a.node as Node3D).scale = Vector3(1.35, 1.35, 1.2)
+		for part: Array in [[Vector3(0.05, 0.05, 1.15), Vector3.ZERO, Color(1, 1, 0.92), 0.95],
+				[Vector3(0.26, 0.26, 1.4), Vector3(0, 0, -0.1), Color("#fff36a"), 0.3],
+				[Vector3(0.22, 0.22, 0.22), Vector3(0, 0, 0.5), Color(1, 1, 0.85), 0.9]]:
+			var mi := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = part[0]
+			mi.mesh = bm
+			mi.position = part[1]
+			mi.material_override = _glow_mat(part[2], part[3])
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			glow.add_child(mi)
+		var l := OmniLight3D.new()
+		l.light_color = Color("#fff0a0")
+		l.light_energy = 3.5
+		l.omni_range = 6.0
+		l.light_specular = 0.0
+		l.shadow_enabled = false
+		glow.add_child(l)
 	if shot.get("small", false):
 		(a.node as Node3D).scale = Vector3(0.7, 0.7, 0.35)
 		if glow:
