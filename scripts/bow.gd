@@ -138,7 +138,8 @@ const DEADEYE_FROM := 4.0       # m: no more than the bow's damage nearer than t
 const DEADEYE_TO := 24.0        # m: the most (DEADEYE_MAX) from this on
 const DEADEYE_MAX := 2.5
 const TRAIL_CHANCE := 0.35      # TRAILBLAZER: of an arrow leaving its trail
-const BARRAGE_CD := 1.7         # s between BARRAGE's volleys, whatever the bow's Shoot speed
+const BARRAGE_CD := 1.7         # s between BARRAGE's volleys with no Shoot speed
+const BARRAGE_CD_RANK := 0.05   # each Shoot speed rank takes this much off it (x0.7: 1.19 s at the top rank)
 const BARRAGE_GAP := 0.2        # x the bow's cooldown between a volley's arrows (0.9 s: 0.18; maxed: 0.064)
 const RICOCHET_R := 9.0         # m: how far off an arrow finds the next zombie
 const HOMING_R := 10.0          # m ahead it looks
@@ -211,7 +212,7 @@ static func rebuild(b: Dictionary) -> void:
 		if PERKS[id].has("plus") and (fresh.perks as Array).count(id) >= 2:
 			_apply(fresh, PERKS[id].plus)
 	if bool(fresh.barrage):
-		fresh.cooldown = BARRAGE_CD
+		fresh.cooldown = BARRAGE_CD * (1.0 - BARRAGE_CD_RANK * int(fresh.ranks.get("speed", 0)))
 	fresh.dmg = float(fresh.dmg) * pow(PERK_DMG, fresh.perks.size())
 	var el := element_of(fresh)
 	fresh.element_plus = el != "" and (fresh.perks as Array).count(el) >= 2

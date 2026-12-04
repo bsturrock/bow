@@ -852,7 +852,7 @@ User's list, all in `Bow.PERKS` (weights: elements 1, middling 0.5, "pretty rare
   dies (3.4 m, 1.1 x the marking damage, not through walls; a burst can kill and set off other marked ones);
   the major (15% / 25%): it collapses into a **black hole** that drags everything within 8 m in for 2.8 s and gnaws at
   the ones in its eye (`Effects._void`, `_open_hole`). Zombie: `void_mark`, `void_dmg`, `void_hole`.
-- **BARRAGE** (0.2): a set slow rate (`BARRAGE_CD` 1.7 s, whatever Shoot speed), each release costs one arrow and
+- **BARRAGE** (0.2): a set slow rate (`BARRAGE_CD` 1.7 s, 5% less a Shoot speed rank: 1.19 s at the top), each release costs one arrow and
   looses 3 (BARRAGE + 5) in a rush, `BARRAGE_GAP` x the Shoot-speed cooldown apart (`Player.volley_left`). It stacks
   with SPLINTERSHOT / TRINITY (a fan each) and GRAVITON (a volley of waves on one cell).
 - Demo: `-- --newpowers <dir>`. Tests in `tests/test_powers.gd`.

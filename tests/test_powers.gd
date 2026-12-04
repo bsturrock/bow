@@ -322,7 +322,11 @@ func test_plus_powers_need_the_power_first() -> String:
 	if int(r.barrage) != 3 or float(r.cooldown) != Bow.BARRAGE_CD:
 		return "barrage: %d, %.2f s" % [int(r.barrage), float(r.cooldown)]
 	Bow.grant_perk(r, "barrage")
-	return "" if int(r.barrage) == 5 else "barrage +: %d" % int(r.barrage)
+	if int(r.barrage) != 5:
+		return "barrage +: %d" % int(r.barrage)
+	for k in Bow.MAX_RANK:
+		Bow.buy(r, "speed")
+	return "" if absf(float(r.cooldown) - Bow.BARRAGE_CD * 0.7) < 0.01 else "barrage at full Shoot speed: %.2f s" % float(r.cooldown)
 
 
 func test_trailblazer_needs_an_element() -> String:
