@@ -48,6 +48,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	b._paths()
 	b._borders()
 	b._crown_wall()
+	b._bog_dress()
 	for key: String in l.buildings:
 		b._building(key)
 	b._lift()
@@ -340,7 +341,123 @@ func _border_seg(kind: String, vertical: bool, e: float, s0: float, s1: float, a
 					q[2] = s0 + w * (k + 1) / 2.0 - 0.1
 				piece("tomb", "G", q, 1.8, "#77738a")
 		"reeds":
-			piece("reeds", ",", band.call(-0.8, 0.8), 0.9, "#55683c")
+			pass   # (the bog's shores: _bog_dress)
+
+
+## The bog (user, 2026-12-04: "make the bog look more like water, reeds sticking out of the water etc, shoreline
+## less straight, mud leading up the townsquare"). Along each 4 m of its shore: wet mud spilled over the
+## edge both ways (out onto the ground a metre or three, into the water a little), puddles in it, a grassy
+## tussock or two standing out in the shallows, and reeds in clumps, thick at the margin and thinning out,
+## some with their brown heads, so the tiles' straight line is lost. Out in the open water, lone clumps,
+## tussocks, rafts of duckweed and lily pads. Where it meets the square the mud runs on up into it.
+func _bog_dress() -> void:
+	var l := layout
+	var g := ","
+	var shore_c := ["#3b3326", "#332c22", "#43392b", "#2e281f"]
+	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = 41
+	var mud := func(at: Vector2, len_: float, wid: float, ang: float, col: String, y := 0.01) -> void:
+		obox(g, Vector3(at.x, y, at.y), Vector3(len_, 0.012, wid), Vector3(0, ang, 0), col)
+	for j in l.h:
+		for i in l.w:
+			if l.tile(i, j) != MapLayout.BOG:
+				continue
+			var t := l.tile_rect(i, j)
+			for d: Vector2i in dirs:
+				var ni := i + d.x
+				var nj := j + d.y
+				if ni < 0 or nj < 0 or ni >= l.w or nj >= l.h:
+					continue
+				var nc := l.tile(ni, nj)
+				if nc == MapLayout.BOG or nc == MapLayout.LAKE or nc == MapLayout.WATER:
+					continue
+				var land := Vector2(d)          # out of the water
+				var side := Vector2(-land.y, land.x)
+				var mid := t.get_center() + land * l.cell / 2.0
+				var open_ground: bool = l.is_area(nc) and l.areas[nc].kind == "outdoor"
+				var s := -l.cell / 2.0
+				while s < l.cell / 2.0:
+					var at := mid + side * (s + r2.randf_range(0.2, 1.2))
+					s += r2.randf_range(0.9, 1.6)
+					if open_ground:
+						var reach := r2.randf_range(0.6, 2.8) * (1.6 if nc == "V" else 1.0)
+						var c: String = shore_c[r2.randi() % shore_c.size()]
+						mud.call(at + land * (reach / 2.0 - 0.5), r2.randf_range(1.0, 2.0), reach + 0.6, atan2(side.y, -side.x) + r2.randf_range(-0.5, 0.5), c)
+						if r2.randf() < 0.3:   # a puddle in it
+							mud.call(at + land * r2.randf_range(0.3, 1.2), r2.randf_range(0.4, 0.9), r2.randf_range(0.3, 0.6), r2.randf() * TAU, "#1c201a", 0.018)
+					# the shallows: reeds thick at the margin, a tussock
+					_reed_clump(g, at - land * r2.randf_range(0.2, 1.2), r2, r2.randi_range(8, 16))
+					if r2.randf() < 0.5:
+						_reed_clump(g, at - land * r2.randf_range(1.4, 3.0) + side * r2.randf_range(-0.8, 0.8), r2, r2.randi_range(4, 9))
+					if r2.randf() < 0.35:
+						_tussock(g, at - land * r2.randf_range(0.8, 2.2), r2)
+			# out in the open water
+			var c0 := t.position
+			if r2.randf() < 0.45:
+				_reed_clump(g, c0 + Vector2(r2.randf_range(0.5, 3.5), r2.randf_range(0.5, 3.5)), r2, r2.randi_range(5, 12))
+			if r2.randf() < 0.25:
+				_tussock(g, c0 + Vector2(r2.randf_range(0.5, 3.5), r2.randf_range(0.5, 3.5)), r2)
+			for k in r2.randi_range(0, 3):   # duckweed in rafts, a lily pad or two
+				var p := c0 + Vector2(r2.randf_range(0.3, 3.7), r2.randf_range(0.3, 3.7))
+				if r2.randf() < 0.5:   # a raft of duckweed: a few round patches run together
+					for q in 3:
+						round_piece("weed", g, p.x + r2.randf_range(-0.4, 0.4), p.y + r2.randf_range(-0.4, 0.4), r2.randf_range(0.25, 0.55), 0.01,
+							["#222b17", "#283018", "#1f2714"][q])
+						pieces[-1].y0 = -0.075
+				else:
+					for q in r2.randi_range(1, 3):
+						round_piece("pad", g, p.x + r2.randf_range(-0.5, 0.5), p.y + r2.randf_range(-0.5, 0.5), r2.randf_range(0.12, 0.22), 0.012, "#2a3a20")
+						pieces[-1].y0 = -0.075
+	# the mud running on up into the square from the bog's edge, thinning as it goes, ruts in it to the north
+	var bz := 8.0
+	var x := -19.0
+	while x < 11.5:
+		var depth := r2.randf_range(1.0, 5.5)
+		var z := bz + 0.3
+		while z < bz + depth:
+			mud.call(Vector2(x + r2.randf_range(-0.6, 0.6), z), r2.randf_range(1.2, 2.4), r2.randf_range(0.8, 1.6), r2.randf() * TAU,
+				shore_c[r2.randi() % shore_c.size()], 0.006)
+			z += r2.randf_range(0.9, 1.6)
+		x += r2.randf_range(1.0, 1.8)
+	for k in 9:   # footprints and a cart's ruts from the cart down to the water
+		var p := Vector2(-6.5 + k * 0.08, 10.6 - k * 0.32)
+		mud.call(p + Vector2(-0.55, 0), 0.12, 0.3, 0.1, "#262019", 0.016)
+		mud.call(p + Vector2(0.55, 0), 0.12, 0.3, 0.1, "#262019", 0.016)
+
+
+## A clump of reeds standing in the water: thin stalks leaning every way, a few flat blades, and some with
+## their brown cigar heads; greens and dead straw.
+func _reed_clump(g: String, at: Vector2, r2: RandomNumberGenerator, n: int) -> void:
+	var cols := ["#4e6236", "#5a6e3a", "#6a7442", "#8a8250", "#a89a62", "#46582e"]
+	for k in n:
+		var o := Vector2(r2.randf_range(-0.35, 0.35), r2.randf_range(-0.35, 0.35))
+		var h := r2.randf_range(0.8, 1.9)
+		var lean := Vector3(r2.randf_range(-0.22, 0.22), r2.randf() * TAU, r2.randf_range(-0.22, 0.22))
+		var c: String = cols[r2.randi() % cols.size()]
+		var base := Vector3(at.x + o.x, -0.08, at.y + o.y)
+		var up := Basis.from_euler(lean) * Vector3.UP
+		if r2.randf() < 0.3:   # a flat blade, leant further
+			lean.x *= 2.2
+			lean.z *= 2.2
+			up = Basis.from_euler(lean) * Vector3.UP
+			obox(g, base + up * h * 0.35, Vector3(0.07, h * 0.7, 0.012), lean, c)
+			continue
+		obox(g, base + up * h / 2.0, Vector3(0.028, h, 0.028), lean, c)
+		if r2.randf() < 0.22:   # its head
+			obox(g, base + up * (h - 0.2), Vector3(0.065, 0.24, 0.065), lean, "#5a3a22")
+
+
+## A grassy tussock standing out of the shallows.
+func _tussock(g: String, at: Vector2, r2: RandomNumberGenerator) -> void:
+	var r := r2.randf_range(0.35, 0.6)
+	round_piece("tussock", g, at.x, at.y, r, 0.22, "#3e4a2a")
+	pieces[-1].y0 = -0.1
+	for k in 5:
+		var a := TAU * k / 5.0 + r2.randf()
+		var p := at + Vector2(cos(a), sin(a)) * r * 0.5
+		pieces.append({ "kind": "tuft", "group": g, "at": [p.x, p.y], "r": r2.randf_range(0.15, 0.25),
+			"h": r2.randf_range(0.35, 0.6), "color": ["#5a6a3a", "#6a7040", "#4a5a30"][k % 3], "y0": 0.1 })
 
 
 func _crown_wall() -> void:
@@ -1572,7 +1689,7 @@ func _square_dress(g: String) -> void:
 	var tr := [-2.0, 24.6, 0.2, 25.3]
 	box(tr, 0.55, "stone")
 	piece("trough", g, tr, 0.55, "#6a675e")
-	piece("water", g, [tr[0] + 0.1, tr[1] + 0.1, tr[2] - 0.1, tr[3] - 0.1], 0.0, "#2a3a3a", 0.48)
+	obox(g, Vector3((tr[0] + tr[2]) / 2.0, 0.5, (tr[1] + tr[3]) / 2.0), Vector3(tr[2] - tr[0] - 0.2, 0.02, tr[3] - tr[1] - 0.2), Vector3.ZERO, "#1e2a2a")
 	# the notice board, by the gibbet: two posts, a board, a little roof, papers
 	var nb := Vector2(3.8, 12.2)
 	circle(nb.x, nb.y, 0.5, 2.0, "prop", { "surface": "wood" })
