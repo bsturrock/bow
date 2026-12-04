@@ -766,3 +766,20 @@ Earlier direction from the user (web roadmap):
   scale 1.2–1.32; hit boxes trimmed to the small body. Not yet seen rendered (the user's game was open).
 - The lake round is mixed (2026-12-03): `Horde.LAKE_ALIENS` (0.4) of picks are lurkers out of the water, the
   rest the round's usual zombies from the ground spawns with cyan eyes. Lurkers light their own eyes in setup.
+
+## The Weir Mill (2026-12-03) — the Odditron's next step
+
+`scripts/mill.gd` (map `mill`, `power.branch`; MapBuilder `_mill`). Four things stand between the race and the cable,
+in any order: open the **sluice** (E on the sluice walk), prise the **stone** out of the axle's pulley (E from the
+gantry, only with the tool shed's shovel), shoot the **log** jammed over the wheel outside (Game tests each flying
+arrow's step against it: `Mill.shot`), loop on the **belt** at the engine. Race running + jams clear = the wheel
+turns (jammed, it strains and groans); + belt = powered: sparks run the cable, a branch runs into the chapel to the
+organ. `Odditron.powered`: without it the crank fills the pipes to STARVED (0.3) and wheezes "IT NEEDS POWER".
+`Lift.powered`: the sealed door turns "BARRED FROM WITHIN" (the insane brother's room, for later: keep it shut).
+Debug: "Run mill". Demo: `-- --mill <dir>`. Sounds are synth stand-ins (`mill/*` takes go in assets).
+
+## THE GAMBLER (2026-12-03)
+
+Bow perk `gambler`: arrow headshot kills in a row multiply the kill's points x1..x5 (`Bow.GAMBLER_MAX`); an arrow
+kill below the neck loses the streak (`Combat.gamble`, `Combat.streak`). Kills by blasts, waves or the machete
+don't touch it.

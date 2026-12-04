@@ -355,6 +355,10 @@ func _particles(dt: float) -> void:
 				# motes pulled down and in, as if the bow were heavier than it is
 				var down := (global_transform.origin - p).normalized() * 0.4 + Vector3(0, -1.0, 0)
 				fx.spawn(p, down * randf_range(0.5, 1.0), randf_range(0.03, 0.06), randf_range(0.3, 0.6), Color("#d9d2ff") if randf() < 0.3 else c, 0.0, 0.5)
+			"gambler":
+				# coins flipped off the limbs: gold glints spun up and dropping, now and then its green
+				fx.spawn(p, Vector3(randf_range(-0.3, 0.3), randf_range(0.8, 1.4), randf_range(-0.3, 0.3)), randf_range(0.03, 0.05),
+					randf_range(0.4, 0.7), Color("#ffd36b") if randf() < 0.6 else c, 5.0, 0.5)
 			"lance":
 				var along := (global_transform.basis * Vector3(0, -1, 0)).normalized()
 				fx.spawn(p, along * randf_range(0.8, 1.6), randf_range(0.03, 0.05), randf_range(0.2, 0.4), c, 0.0, 1.5)

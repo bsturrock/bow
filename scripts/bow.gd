@@ -110,7 +110,13 @@ const PERKS := {
 	"graviton": { "name": "GRAVITON", "color": "#8f7dff", "weight": 0.25, "not": ["rift", "homing", "powder"],
 		"set": { "wave": true },
 		"desc": "No arrows: each release is a wave of gravity through every zombie in its path. Runs on a battery." },
+	# THE GAMBLER (user, 2026-12-03: "gives points multiplier for consecutive headshot kills"): each arrow
+	# headshot kill in a row raises the kill's points x1, x2, x3... to GAMBLER_MAX; an arrow kill anywhere
+	# else loses the streak (Combat.kill). Kills by anything but the bow's arrows leave it be.
+	"gambler": { "name": "THE GAMBLER", "color": "#3fd68a", "set": { "gambler": true },
+		"desc": "Headshot kills in a row multiply their points, up to x5. A kill below the neck loses the streak." },
 }
+const GAMBLER_MAX := 5
 const RICOCHET_R := 9.0         # m: how far off an arrow finds the next zombie
 const HOMING_R := 14.0          # m ahead it looks
 const HOMING_CONE := 0.45       # rad either side of its flight (0.6 couldn't miss: user, -25%)
@@ -159,6 +165,7 @@ static func create() -> Dictionary:
 		"reaper": false,    # kills give an arrow back (REAPER)
 		"converge": false,  # three lesser arrows meet on the mark (TRINITY)
 		"wave": false,      # gravity waves, not arrows (GRAVITON)
+		"gambler": false,   # headshot kills in a row multiply their points (THE GAMBLER)
 		"perks": [],        # perk ids, in the order they were granted
 		"ranks": {},        # workbench stat -> ranks bought
 	}

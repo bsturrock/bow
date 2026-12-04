@@ -23,6 +23,8 @@ var fx: Fx                      # smoke, chips and flashes (null: none)
 var effects: Effects            # bow perk statuses (null: arrows do damage only)
 var _hush := false              # a blast makes one sound, not a splatter per cut
 var roll: Callable = randf      # the dice (tests load them)
+var bow: Dictionary = {}        # the player's (THE GAMBLER's streak reads it)
+var streak := 0                 # THE GAMBLER: arrow headshot kills in a row
 
 
 static func mult(part: String) -> float:
@@ -238,6 +240,21 @@ func melee_strike(pl: Player, zombies: Array, grid_: WorldGrid) -> int:
 	return hits.size()
 
 
+## THE GAMBLER: an arrow kill, `head` or not. Returns the multiplier for its points (the streak, to
+## Bow.GAMBLER_MAX); below the neck the streak's lost.
+func gamble(head: bool) -> int:
+	if not head:
+		if streak >= 2:
+			popup("STREAK LOST", false)
+		streak = 0
+		return 1
+	streak += 1
+	var m := mini(streak, Bow.GAMBLER_MAX)
+	if m >= 2:
+		popup("x%d" % m, m >= Bow.GAMBLER_MAX)
+	return m
+
+
 ## o: { points?, arrow? (its flight record: pins go in it), no_pin?, lodge? (an explosive arrow: the head
 ## stays for the blast), quiet? (no popup) }. Returns "stick", "pass" (the head burst, the arrow flies on)
 ## or "pinned".
@@ -248,7 +265,10 @@ func kill(z: Zombie, part: String, point: Vector3, dir: Vector3, power: float, o
 		kill_spots.pop_front()
 	var def := _def(z, part)
 	var head: bool = def.get("head", part == "head")
-	add_points(int(o.points) if o.has("points") else (POINTS.head if head else POINTS.kill))
+	var pts := int(o.points) if o.has("points") else (POINTS.head if head else POINTS.kill)
+	if bool(bow.get("gambler", false)) and o.has("arrow"):
+		pts *= gamble(head)
+	add_points(pts)
 	var rd := z.die(dir, power)
 	if effects:
 		effects.on_kill(z, rd, dir)   # a burning body keeps burning, a chilled one shatters

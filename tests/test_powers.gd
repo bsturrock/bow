@@ -283,3 +283,16 @@ func test_graviton_breaks_on_a_wall() -> String:
 	near.free()
 	far.free()
 	return "" if hit == [true, false] and gone and stopped < 6.0 else "hit %s, gone %s, stopped at %.1f m" % [hit, gone, stopped]
+
+
+## THE GAMBLER: arrow headshot kills in a row x1, x2, x3... to the cap; a body kill loses the streak; without it, nothing.
+func test_gambler_streak() -> String:
+	var c := Combat.new()
+	var got: Array = []
+	for head: bool in [true, true, true, true, true, true, false, true]:
+		got.append(c.gamble(head))
+	if got != [1, 2, 3, 4, 5, 5, 1, 1]:
+		return "multipliers %s" % [got]
+	var bw := Bow.create()
+	Bow.grant_perk(bw, "gambler")
+	return "" if bw.gambler and not Bow.create().gambler else "the perk doesn't set it"

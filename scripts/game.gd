@@ -238,6 +238,7 @@ func _ready() -> void:
 		mill.fx = fx
 	player = Player.new()
 	effects.bow = player.bow
+	combat.bow = player.bow
 	effects.bow_tip = func() -> Vector3:
 		return rig.bow_tip() if player.alive and player.weapon == "bow" else Vector3.INF
 	var start := START if not builder else Vector3(builder.layout.start.x, 0, builder.layout.start.y)

@@ -31,6 +31,8 @@ const WORDS := {
 		"tail": ["the Holy Trinity", "Father, Son and Ghost", "the Three in One", "the Meeting Place"] },
 	"graviton": { "root": ["Weight", "Grave", "Mass", "Pull", "Undertow"], "adj": ["Crushing", "Leaden", "Unbearable", "Sinking", "Heavy-Laden"],
 		"tail": ["the Fall", "the Millstone", "the Weight of Sin", "the Abyss"] },
+	"gambler": { "root": ["Gambler", "Wager", "Dice", "Lot", "Fortune"], "adj": ["Lucky", "Reckless", "Fortunate", "Doubling", "High-Staking"],
+		"tail": ["the Cast Lots", "the Thirty Pieces", "Fortune's Wheel", "the Last Wager"] },
 	"powder": { "root": ["Brim", "Ruin", "Doom", "Blast", "Sulphur"], "adj": ["Brimstone", "Sundering", "Volatile", "Thunderous", "Shattering"],
 		"tail": ["Brimstone", "the Seventh Seal", "the Last Trumpet", "the Breaking"] },
 }
