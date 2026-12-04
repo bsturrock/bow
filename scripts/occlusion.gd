@@ -10,10 +10,11 @@ extends RefCounted
 ## a dark fog (BhMat). Sight lines run at chest height to points in the room; walls and high stone stop them,
 ## furniture doesn't, doors and windows let them through. Easing 0.25 s. Line of sight (spec
 ## line-of-sight-design): sight lines only count inside his cone of vision (`face`, `cone_cos`) or the ring
-## round him (`near`), so a room behind him goes dark when he turns from its doorway; and a room he can see into from
-## outside (within PEEK) opens its building like being in it. But only a room he knows: one he's been in, or in a
-## building whose door or gate has been opened (`opened`). From outside, a room he doesn't know stays dark and shows
-## none of the zombies in it. Trees: canopies the ray passes through (between him and the camera) dither out to 30%.
+## round him (`near`), so a room behind him goes dark when he turns from its doorway. Outside, a building keeps its
+## roof on: seeing in through a doorway or window doesn't open it (it did, and the church came open as he walked
+## past its porch). A room he doesn't know (not been in, its building's door or gate not opened: `opened`) stays dark
+## and shows none of the zombies in it. Veils: whole areas he hasn't reached (`veils`, `known`) are black, outdoors
+## only while he's indoors or under, so the next section is blind till he gets there or opens the way. Trees: canopies the ray passes through (between him and the camera) dither out to 30%.
 
 const FROM_Y := 0.6             # the ray leaves from his hips, so a wall he stands behind always drops
 const CUT := 0.35               # lowered walls in front of him drop to ankle height (the shader keeps those behind); door frames stay up, so doorways read
@@ -31,7 +32,6 @@ const LOS_BUDGET := 64          # sight lines per frame: rooms just opened first
 const TREE_LOOK := 14.0         # trees this close (m) are tested
 const SIGHT_CELL := 0.25        # sight lines walk a grid of what blocks the eye at SEE_Y
 const TOP_SCALE := 20.0         # dark map: G = room top / TOP_SCALE
-const PEEK := 12.0              # m: a room seen through a window or doorway this close opens its building
 
 var occ := {}                   # id -> { kind, h, reach, boxes: [rect...], lowered (0..1), want }
 var rooms: Array = []           # { occ, rect [x0,x1,z0,z1], top, dark (0..1), seen, samples }
@@ -71,7 +71,7 @@ func setup(occluders: Dictionary, trees_: Array, grid_: WorldGrid, tops := {}) -
 		var building: bool = o.kind == "building"
 		var reach: float = (float(tops.get(id, h + 1.5)) if building else h + 1.0) + BEHIND
 		occ[id] = { "kind": o.kind, "h": h, "reach": reach, "boxes": o.areas if building else merge_cells(o.areas),
-			"lowered": 0.0, "want": false, "hold": 0.0, "peek_at": -1e9 }
+			"lowered": 0.0, "want": false, "hold": 0.0 }
 		for r: Array in o.rooms:
 			rooms.append({ "occ": id, "rect": r, "top": h + 0.5, "dark": 1.0, "seen": false, "seen_at": -1e9,
 				"samples": _samples(r), "visited": false })
@@ -208,8 +208,7 @@ func update(dt: float, hunter: Vector3, to_cam: Vector3) -> void:
 			o.hold = HOLD
 		else:
 			o.hold = maxf(0.0, o.hold - dt)
-		# seen into from outside (a window, a doorway): open, as long as he's looking, and a moment after
-		o.want = o.hold > 0.0 or _clock - float(o.peek_at) < SEEN_HOLD + HOLD
+		o.want = o.hold > 0.0
 		var was: float = o.lowered
 		o.lowered = move_toward(was, 1.0 if o.want else 0.0, dt / LOWER_T)
 		if (was > 0.0) != (o.lowered > 0.0):
@@ -236,8 +235,6 @@ func update(dt: float, hunter: Vector3, to_cam: Vector3) -> void:
 			r.seen = true
 		if r.seen:
 			r.seen_at = _clock
-			if grid and cone_cos > -1.0:   # peeking goes with the cone (and needs sight lines)
-				o.peek_at = _clock
 		if o.lowered <= 0.0:
 			continue
 		var lit: bool = _clock - float(r.seen_at) < SEEN_HOLD
@@ -248,8 +245,7 @@ func update(dt: float, hunter: Vector3, to_cam: Vector3) -> void:
 	_update_trees(dt, p0, to_cam)
 
 
-## Re-check sight into the rooms of open occluders, and of shut ones within PEEK (to open them), a few
-## rooms a frame, round-robin. The rest aren't seen.
+## Re-check sight into the rooms of open occluders, a few rooms a frame, round-robin. The rest aren't seen.
 func _look(hunter: Vector3) -> void:
 	var n := rooms.size()
 	var start := rays
@@ -262,7 +258,7 @@ func _look(hunter: Vector3) -> void:
 			break
 		var r: Dictionary = rooms[_cursor]
 		_cursor = (_cursor + 1) % n
-		if _active(occ[r.occ]) or (grid != null and cone_cos > -1.0 and _rect_dist2(hunter, r.rect) < PEEK * PEEK):
+		if _active(occ[r.occ]):
 			r.seen = _sees(hunter, r)
 		else:
 			r.seen = false

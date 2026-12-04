@@ -86,10 +86,9 @@ func test_fade_or_pop() -> String:
 	return err
 
 
-## A one-room building with a doorway on its south side: from outside, facing it, he sees in and it
-## opens, once he knows it (its door opened, or he's been in); facing away it stays shut; not knowing it,
-## it stays shut; with no cone (sight off) it stays shut as before.
-func test_looking_in_opens_a_building() -> String:
+## A one-room building with a doorway on its south side: from outside it keeps its roof on, whether he
+## knows it or not, faces it or not (looking in used to open it: the church came open from its porch).
+func test_looking_in_keeps_the_roof_on() -> String:
 	var t := 0.3
 	var cols := [
 		{ "type": "box", "min": [0.0, 0.0], "max": [8.0, t], "h": 3.0, "kind": "building" },
@@ -102,7 +101,7 @@ func test_looking_in_opens_a_building() -> String:
 	var to_cam := IsoCamera.view_dir()
 	var at := Vector3(4, 0, 13)   # south of the doorway: the ray to the camera clears the building
 	var res := ""
-	for c: Array in [[Vector2(0, -1), true, true, "opened"], [Vector2(0, -1), true, true, "visited"],
+	for c: Array in [[Vector2(0, -1), true, false, "opened"], [Vector2(0, -1), true, false, "visited"],
 			[Vector2(0, 1), true, false, "opened"], [Vector2(0, -1), true, false, ""], [Vector2(0, -1), false, false, "opened"]]:
 		var o := _occ(cols, occluders)
 		if c[3] == "opened":
