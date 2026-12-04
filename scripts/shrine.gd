@@ -103,7 +103,7 @@ func near(pos: Vector3, held: Array = []) -> Dictionary:
 		return {}
 	for j: Dictionary in data.get("journals", []):
 		if Quests._to_rect(j.rect, pos) < REACH:
-			return { "prompt": "READ THE JOURNAL", "use": read.bind(String(j.line)) }
+			return { "prompt": String(j.get("prompt", "READ THE JOURNAL")), "use": read.bind(String(j.line)) }
 	if vines_cleared and not vines.open and is_same(gates.near(pos), vines):
 		return { "prompt": "OPEN THE DOOR", "use": open_shed }
 	var shed: Dictionary = data.get("shed", {})

@@ -75,6 +75,15 @@ const LINES := {
 	# the gaoler's register on the desk in the lift house (user, 2026-12-03: "a list of prisoners and reasons for
 	# imprisonment... somewhere in the church"): who's in which cell below, and why. Father Aldric's entry is
 	# what sends him down for the crank.
+	# the deed on Walter Crane's desk in the floodgate house (user, 2026-12-04: "a desk should have some
+	# documentation that says the building is owned by" him): read, not spoken
+	"deed_floodgate": { "file": "text/deed_floodgate", "who": "A deed, on Walter Crane's desk", "end": 14.0, "text_only": true, "subs": [
+		[0.0, "Be it known that the weir house and floodgate at Hallowmere"],
+		[3.6, "are held of the parish by Walter Crane, ferryman,"],
+		[6.8, "he to keep the gate, the boards and the ferry,"],
+		[9.6, "and to render one penny at Michaelmas."],
+		[12.0, "Witness: Aldric, priest."],
+	] },
 	"register_cells": { "file": "monk/register_1", "who": "Register of the penitents' cells", "end": 20.92, "subs": [
 		[0.08, "First cell. Walter Crane, ferryman."],
 		[3.54, "Spoke against the relic in the square."],

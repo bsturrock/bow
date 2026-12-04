@@ -1384,8 +1384,26 @@ func _gatehouse_dress(g: String, o: Vector2, wh: float, size: Array) -> void:
 	circle(o.x + 3.4, o.y + 1.0, 0.22, 0.5, "prop", { "surface": "wood" })
 	round_piece("stool", g, o.x + 3.4, o.y + 1.0, 0.22, 0.5, WOOD)
 	for k in 3:
-		round_piece("rope", g, o.x + 0.9, o.y + 3.0, 0.28 - k * 0.05, 0.05, "#7a6a4a")
+		round_piece("rope", g, o.x + 3.6, o.y + 3.3, 0.28 - k * 0.05, 0.05, "#7a6a4a")
 		pieces[-1].y0 = 0.05 * k
+	# (user, 2026-12-04: "more furniture etc") his table: a bowl, half a loaf gone hard, a jug, a candle stub
+	var tb := Vector2(o.x + 3.4, o.y + 2.2)
+	box([tb.x - 0.4, tb.y - 0.32, tb.x + 0.4, tb.y + 0.32], 0.75, "prop", { "surface": "wood" })
+	obox(g, Vector3(tb.x, 0.72, tb.y), Vector3(0.8, 0.06, 0.64), Vector3.ZERO, "#5a4430")
+	for c: Vector2 in [Vector2(-0.34, -0.26), Vector2(0.34, -0.26), Vector2(-0.34, 0.26), Vector2(0.34, 0.26)]:
+		obox(g, Vector3(tb.x + c.x, 0.35, tb.y + c.y), Vector3(0.06, 0.7, 0.06), Vector3.ZERO, WOOD)
+	round_piece("bowl", g, tb.x - 0.15, tb.y + 0.05, 0.12, 0.06, "#7a6a54")
+	pieces[-1].y0 = 0.75
+	obox(g, Vector3(tb.x + 0.12, 0.8, tb.y - 0.12), Vector3(0.18, 0.1, 0.11), Vector3(0, 0.4, 0), "#a07440")
+	round_piece("jug", g, tb.x + 0.22, tb.y + 0.16, 0.07, 0.2, "#6a5040")
+	pieces[-1].y0 = 0.75
+	round_piece("candle", g, tb.x - 0.28, tb.y - 0.2, 0.025, 0.07, "#d8ccb0")
+	pieces[-1].y0 = 0.75
+	# a chest at the foot of his pallet, iron-bound
+	box([o.x + 0.15, o.y + 3.3, o.x + 0.85, o.y + 3.85], 0.5, "prop", { "surface": "wood" })
+	obox(g, Vector3(o.x + 0.5, 0.25, o.y + 3.575), Vector3(0.7, 0.5, 0.55), Vector3.ZERO, "#5a4430")
+	for s: float in [-0.22, 0.22]:
+		obox(g, Vector3(o.x + 0.5 + s, 0.26, o.y + 3.575), Vector3(0.05, 0.52, 0.57), Vector3.ZERO, IRON)
 	# the weir boards across the east gap, where the bog runs in: stop-logs between two posts, a lip the bog
 	# tops into the pond (it's fed from there; the gate on the other side lets it out)
 	for s: float in [4.0, 8.0]:
@@ -1402,10 +1420,49 @@ func _gatehouse_dress(g: String, o: Vector2, wh: float, size: Array) -> void:
 	obox(g, Vector3(o.x + 0.12, 1.4, o.y + 10.3), Vector3(0.02, 0.02, 2.3), Vector3.ZERO, "#6a6450")
 	circle(o.x + 0.5, o.y + 11.4, 0.32, 0.9, "prop", { "surface": "wood" })
 	round_piece("barrel", g, o.x + 0.5, o.y + 11.4, 0.32, 0.85, "#5a4430")
-	box([o.x + 3.15, o.y + 11.3, o.x + 3.75, o.y + 11.8], 0.55, "prop", { "surface": "wood" })
-	obox(g, Vector3(o.x + 3.45, 0.27, o.y + 11.55), Vector3(0.6, 0.55, 0.5), Vector3(0, 0.1, 0), "#6a5236")
 	obox(g, Vector3(o.x + 3.9, 2.1, o.y + 11.85), Vector3(0.04, 0.04, 0.2), Vector3.ZERO, IRON)
 	obox(g, Vector3(o.x + 3.9, 1.85, o.y + 11.75), Vector3(0.14, 0.22, 0.14), Vector3.ZERO, IRON)
+	# his desk by the gate, against the pond's kerb (user, 2026-12-04: "a desk should have some documentation that
+	# says the building is owned by" him): on it the deed, unrolled, its red seal; a ledger, an inkhorn and a
+	# quill, a candle in a dish, loose papers. A chair pulled out from it. (Dialogue deed_floodgate: E reads it.)
+	var dk := Vector2(o.x + 3.5, o.y + 11.5)
+	box([dk.x - 0.62, dk.y - 0.32, dk.x + 0.62, dk.y + 0.32], 0.8, "prop", { "surface": "wood" })
+	var desk := func(at: Vector3, size: Vector3, ry: float, col: String) -> void:   # (laid out along z, turned onto x)
+		var v := at - Vector3(dk.x, 0, dk.y)
+		obox(g, Vector3(dk.x - v.z, at.y, dk.y + v.x), Vector3(size.z, size.y, size.x), Vector3(0, ry + PI / 2.0, 0), col)
+	desk.call(Vector3(dk.x, 0.77, dk.y), Vector3(0.62, 0.06, 1.24), 0.0, "#5e4630")
+	desk.call(Vector3(dk.x + 0.25, 0.4, dk.y), Vector3(0.1, 0.72, 1.2), 0.0, WOOD)   # its back
+	for c: float in [-0.56, 0.56]:
+		desk.call(Vector3(dk.x - 0.26, 0.37, dk.y + c), Vector3(0.06, 0.74, 0.06), 0.0, WOOD)
+	desk.call(Vector3(dk.x - 0.05, 0.805, dk.y + 0.05), Vector3(0.34, 0.008, 0.46), 0.12, "#e0d4b4")   # the deed
+	desk.call(Vector3(dk.x - 0.05, 0.815, dk.y - 0.2), Vector3(0.36, 0.035, 0.05), 0.12, "#d0c4a0")   # rolled at its head
+	desk.call(Vector3(dk.x - 0.1, 0.811, dk.y + 0.22), Vector3(0.08, 0.012, 0.08), 0.0, "#8a1e1e")   # its seal
+	desk.call(Vector3(dk.x - 0.1, 0.806, dk.y + 0.3), Vector3(0.03, 0.004, 0.12), 0.3, "#8a1e1e")
+	desk.call(Vector3(dk.x + 0.12, 0.83, dk.y - 0.42), Vector3(0.28, 0.07, 0.34), -0.1, "#4a2e1e")   # the ledger
+	desk.call(Vector3(dk.x + 0.18, 0.84, dk.y + 0.4), Vector3(0.06, 0.08, 0.06), 0.0, "#2a2420")   # the inkhorn
+	desk.call(Vector3(dk.x + 0.12, 0.88, dk.y + 0.44), Vector3(0.012, 0.012, 0.24), 0.4, "#d8d0c0")  # the quill
+	desk.call(Vector3(dk.x + 0.16, 0.808, dk.y + 0.12), Vector3(0.13, 0.015, 0.13), 0.0, "#6a6a66")  # the dish
+	desk.call(Vector3(dk.x + 0.16, 0.875, dk.y + 0.12), Vector3(0.04, 0.12, 0.04), 0.0, "#d8ccb0")   # its candle
+	for k in 3:
+		desk.call(Vector3(dk.x - 0.12 + k * 0.05, 0.802 + k * 0.002, dk.y - 0.36 + k * 0.08), Vector3(0.2, 0.004, 0.26), 0.3 * (k - 1), "#d8ccae")
+	# the chair, pulled out to the west of it
+	var ch := Vector2(dk.x - 0.45, dk.y - 0.7)
+	circle(ch.x, ch.y, 0.24, 0.9, "prop", { "surface": "wood" })
+	obox(g, Vector3(ch.x, 0.45, ch.y), Vector3(0.42, 0.05, 0.42), Vector3(0, 0.35, 0), "#5a4430")
+	for c: Vector2 in [Vector2(-0.17, -0.17), Vector2(0.17, -0.17), Vector2(-0.17, 0.17), Vector2(0.17, 0.17)]:
+		var cr := c.rotated(-0.35)
+		obox(g, Vector3(ch.x + cr.x, 0.22, ch.y + cr.y), Vector3(0.04, 0.45, 0.04), Vector3(0, 0.35, 0), WOOD)
+	obox(g, Vector3(ch.x, 0.72, ch.y - 0.2), Vector3(0.42, 0.55, 0.04), Vector3(-0.08, 0.35, 0), "#5a4430")
+	_journal("deed_floodgate", dk, [dk.x - 0.62, dk.y - 0.32, dk.x + 0.62, dk.y + 0.32], "READ THE DEED")
+	# a shelf high on the west wall by the landing: jars, a bottle, a tin; eel traps (wicker cones) under it
+	obox(g, Vector3(o.x + 0.18, 1.75, o.y + 8.65), Vector3(0.26, 0.04, 0.9), Vector3.ZERO, WOOD)
+	for k in 4:
+		round_piece("jar", g, o.x + 0.18, o.y + 8.3 + k * 0.22, 0.06 + 0.01 * (k % 2), 0.14 + 0.06 * (k % 3), ["#6a5a40", "#3a4a3a", "#8a7a5a", "#4a3a30"][k])
+		pieces[-1].y0 = 1.77
+	for k in 2:
+		var tp := Vector3(o.x + 0.35, 0.22, o.y + 8.4 + k * 0.55)
+		obox(g, tp, Vector3(0.7, 0.36, 0.36), Vector3(0, 0.1 * k, 0), "#8a7448")
+		obox(g, tp + Vector3(0.36, 0, 0), Vector3(0.04, 0.22, 0.22), Vector3(0, 0.1 * k, 0), "#6a5636")
 
 
 ## The mill dressed (user, 2026-12-03: "flesh out... the mill with decorations - not polish level but good enough
@@ -2285,10 +2342,10 @@ func _desk(g: String, d: Dictionary) -> void:
 
 
 ## A journal E plays a line from (Dialogue `line`), up against `rect`.
-func _journal(line: String, at: Vector2, rect: Array) -> void:
+func _journal(line: String, at: Vector2, rect: Array, prompt := "READ THE JOURNAL") -> void:
 	if not quest.has("journals"):
 		quest.journals = []
-	quest.journals.append({ "line": line, "at": at, "rect": rect })
+	quest.journals.append({ "line": line, "at": at, "rect": rect, "prompt": prompt })
 
 
 ## A vine hanging from `p0` down `down` m over a wall (in its plane: `along` and up; `n` out of it), wandering
