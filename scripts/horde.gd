@@ -264,7 +264,8 @@ func _spawn_on_land(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 
 ## Whether the gaoler should rise next: a dark round, the cog still on him, and he isn't up already.
 func gaoler_due() -> bool:
-	return gaoler_wanted and not gaoler_beat.is_empty() and gaoler_walks 		and not (is_instance_valid(gaoler) and gaoler.alive)
+	# (not while he lies dead and not yet cleared away either: a second rose over the first, user 2026-12-04)
+	return gaoler_wanted and not gaoler_beat.is_empty() and gaoler_walks and not is_instance_valid(gaoler)
 
 
 ## The gaoler, at a spawn point on his beat the hunter can be reached from (not too near him; any distance
@@ -367,6 +368,13 @@ func update(dt: float, ctx: Dictionary) -> void:
 		var z: Zombie = zombies[i]
 		z.update(dt, ctx)
 		if z.gone():
+			if z == gaoler:
+				# (user, 2026-12-04: "kept respawning after I killed him and never dropped the cog"): killed (even
+				# as he sank away) he says so here, where he fell, and Game drops the cog there; sunk, he keeps it
+				if not z.alive:
+					events.append({ "kind": "gaoler_killed", "at": z.pos })
+					gaoler_walks = false   # (and not again this round)
+				gaoler = null
 			zombies.remove_at(i)
 			z.queue_free()
 

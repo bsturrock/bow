@@ -373,3 +373,37 @@ func test_gaoler_walks_his_beat_and_fades() -> String:
 			out = "faded but still here"
 	h.queue_free()
 	return out
+
+
+## Killed, the gaoler says where (user, 2026-12-04: "kept respawning after I killed him and never dropped the
+## cog"): Horde's gaoler_killed, even shot down as he sinks away at a round's end; sunk, no such word.
+func test_gaoler_killed_says_where() -> String:
+	var out := ""
+	for sinking: bool in [false, true]:
+		var h := _horde([[15, 0, "v"], [-30, 0, "v"]])
+		h.gaoler_beat = { "beat": Vector2(-30, 0), "r": 6.0 }
+		h.gaoler_wanted = true
+		h.gaoler_called = true
+		var pl := Player.new()
+		h.start_wave(3)
+		h.spawn_t = 999.0
+		_run(h, pl, DT)
+		var g := h.gaoler
+		if g == null:
+			h.queue_free()
+			return "he didn't rise"
+		g.rise = 0.0
+		if sinking:
+			g.fade_out()
+		h.events.clear()
+		g.alive = false
+		_run(h, pl, DT)
+		var killed := h.events.filter(func(e: Dictionary) -> bool: return e.kind == "gaoler_killed")
+		if killed.size() != 1 or (killed[0].at as Vector3).distance_to(g.pos) > 0.01:
+			out = "sinking %s: %s" % [sinking, h.events]
+		elif h.gaoler != null:
+			out = "still his after he's down"
+		h.queue_free()
+		if out != "":
+			return out
+	return ""

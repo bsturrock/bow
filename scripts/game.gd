@@ -90,7 +90,6 @@ var _jangle_t := 0.0            # s to the gaoler's keys' next jangle
 var keys_open := false          # the organ's keyboard panel's up (Odditron "keys"; Hud.keys)
 var _keys_hp := 0.0             # his health when it opened: hit, it shuts
 var _gaoler_at := Vector3.INF   # where he last stood on his feet (the cog drops there)
-var _gaoler_lost := false       # about to be recycled as lost
 var _cut_set := Vector2(INF, INF)
 var _kills := 0                 # kills counted so far (Blood Tithe heals on new ones)
 var _wrath_t := 0.0             # Heaven's Wrath: s until it can strike again
@@ -994,16 +993,8 @@ func _gaoler_frame(dt: float) -> void:
 							hud.popup("NOBODY ANSWERS", false, Color(0.8, 0.8, 0.8)))
 		hand_bell.events.clear()
 	var g := horde.gaoler
-	if g == null:
-		return
-	if not is_instance_valid(g):
-		# gone between frames: recycled as lost (he keeps it and rises again), or blown apart (it drops)
-		if not _gaoler_lost and _gaoler_at != Vector3.INF:
-			lift.drop("cog", _gaoler_at)
-		horde.gaoler = null
-		_gaoler_at = Vector3.INF
-		return
-	_gaoler_lost = g.lost > Horde.LOST_T - 0.5 or g.fade_t >= 0.0   # (fading at a wave's end: he keeps it)
+	if g == null or not is_instance_valid(g):
+		return   # (his death and the cog: Horde's gaoler_killed, _update_zombies)
 	if g.alive:
 		if g.rise <= 0.0 and slice.grid.is_clear(g.pos.x, g.pos.z, 0.3):
 			_gaoler_at = g.pos
@@ -1011,10 +1002,20 @@ func _gaoler_frame(dt: float) -> void:
 		if _jangle_t <= 0.0 and g.rise <= 0.0 and g.fade_t < 0.0 and g.patrol_wait <= 0.0:
 			_jangle_t = randf_range(0.25, 0.6) if randf() < Gaoler.JANGLE_AGAIN else randf_range(Gaoler.JANGLE_EVERY[0], Gaoler.JANGLE_EVERY[1])
 			sfx.play("keys_jangle", g.pos + Vector3(0, 0.9, 0))
-		return
-	lift.drop("cog", _gaoler_at if _gaoler_at != Vector3.INF else g.pos)
-	horde.gaoler = null
-	_gaoler_at = Vector3.INF
+
+
+## Where the cog lands when he's killed at `at`: there if it's open ground, else the nearest open spot round it,
+## else the last open spot he walked.
+func _cog_spot(at: Vector3) -> Vector3:
+	if slice.grid.is_clear(at.x, at.z, 0.3):
+		return at
+	for ring in range(1, 7):
+		for k in 12:
+			var a := TAU * k / 12.0
+			var p := at + Vector3(cos(a), 0, sin(a)) * ring * 0.4
+			if slice.grid.is_clear(p.x, p.z, 0.3):
+				return p
+	return _gaoler_at if _gaoler_at != Vector3.INF else at
 
 
 ## The bench and the lantern's parts this frame: what happened, the parts shown once their rooms are known,
@@ -1659,6 +1660,10 @@ func _update_zombies(dt: float) -> void:
 				round_sting.play()
 		elif e.kind == "splash":
 			_splash(e.at, 1.0, true)   # a lake alien bursting out of the water
+		elif e.kind == "gaoler_killed":
+			if lift:
+				lift.drop("cog", _cog_spot(e.at))
+			_gaoler_at = Vector3.INF
 		elif e.kind == "wave_end":
 			hud.popup("WAVE CLEARED", false, Hud.GOLD)
 			daylight.wave_ended(e.round)
