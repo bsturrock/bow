@@ -33,6 +33,88 @@ const LINES := {
 		[1.06, "There we are."],
 		[4.02, "Let's see what the old smith left behind."],
 	] },
+	# the Ranger, more of him (the user's takes, 2026-12-04; Barks says them)
+	# his hand bell rung and, a beat after, his keys answer far off (Game)
+	"gaoler_bell": { "file": "ranger/gaoler_bell", "who": "Ranger", "end": 4.19, "subs": [
+		[0.02, "Keys?"],
+		[1.1, "Oh, bloody hell, someone's still on duty."],
+	] },
+	# E at the lift's winch with the cog still gone
+	"lift_broken": { "file": "ranger/lift_broken", "who": "Ranger", "end": 2.22, "subs": [
+		[0, "Bloody winch is missing a whole cog?"],
+	] },
+	# the first ride down
+	"lift_first_ride": { "file": "ranger/lift_first_ride", "who": "Ranger", "end": 5.42, "subs": [
+		[0.05, "Never been particularly fond of going underground."],
+		[3.45, "Plenty of time for that when I'm dead."],
+	] },
+	# down in the Undercroft for the first time
+	"under_first": { "file": "ranger/under_first", "who": "Ranger", "end": 3.83, "subs": [
+		[0, "Dark as a grave in here."],
+		[2.42, "Rather fitting, I suppose."],
+	] },
+	# the Undercroft without the lantern, a way in (Barks.UNDER_DARK m)
+	"under_dark": { "file": "ranger/under_dark", "who": "Ranger", "end": 4.3, "subs": [
+		[0.95, "A bit of light would do wonders for my chances of living."],
+	] },
+	# and further in (Barks.UNDER_DARK_MORE m)
+	"under_dark_more": { "file": "ranger/under_dark_more", "who": "Ranger", "end": 6.84, "subs": [
+		[0.03, "Lovely place, very welcoming."],
+		[2.77, "Particularly fond of the absolutely bloody nothing I can see."],
+	] },
+	# the floodgate key taken, the register not read yet
+	"key_unread": { "file": "ranger/key_unread", "who": "Ranger", "end": 4.73, "subs": [
+		[0.02, "Key to the floodgate, eh?"],
+		[2.25, "Wonder what the ferryman did to end up down here."],
+	] },
+	# the floodgate key taken, the gaoler's register already read
+	"key_read": { "file": "ranger/key_read", "who": "Ranger", "end": 5.48, "subs": [
+		[0.05, "Thrown in a dungeon for questioning a relic?"],
+		[3.11, "Beginning to think the ferryman had the right of it."],
+	] },
+	# the stone in the mill's pulley, tried by hand
+	"stone_no_shovel": { "file": "ranger/stone_no_shovel", "who": "Ranger", "end": 5.09, "subs": [
+		[0.88, "That's quite stuck."],
+		[3.12, "Going to need a tool of some sort."],
+	] },
+	# the first night round starts
+	"night_first": { "file": "ranger/night_first", "who": "Ranger", "end": 4.57, "subs": [
+		[0.06, "Never liked this place in daylight."],
+		[2.6, "Like it considerably less now."],
+	] },
+	# the first night round: the first of its dead with their eyes lit, close
+	"glowing_first": { "file": "ranger/glowing_first", "who": "Ranger", "end": 2.88, "subs": [
+		[0.08, "Well, at least I can bloody see them coming."],
+	] },
+	# the first kill of the first night round
+	"night_first_kill": { "file": "ranger/night_first_kill", "who": "Ranger", "end": 3.04, "subs": [
+		[0.31, "You were considerably easier to kill this morning."],
+	] },
+	# the first night round over
+	"night_survived": { "file": "ranger/night_survived", "who": "Ranger", "end": 3.59, "subs": [
+		[0.04, "Another night like that, and I'll be joining the bastards."],
+	] },
+	# the combat quips: one now and then on a kill, at random, rarely (Barks.COMBAT_*); q2 and q5 speak of the
+	# night, so only in the night rounds
+	"combat_q1": { "file": "ranger/combat_q1", "who": "Ranger", "end": 1.98, "subs": [
+		[0.07, "Should have been a bloody fisherman."],
+	] },
+	"combat_q2": { "file": "ranger/combat_q2", "who": "Ranger", "end": 4.56, "subs": [
+		[0.07, "Twenty years in the king's service, never had a night quite like this."],
+	] },
+	"combat_q3": { "file": "ranger/combat_q3", "who": "Ranger", "end": 3.82, "subs": [
+		[0.07, "Come on then, I've had worse than you."],
+		[2.81, "Not many, mind."],
+	] },
+	"combat_q4": { "file": "ranger/combat_q4", "who": "Ranger", "end": 4.42, "subs": [
+		[0.07, "If I live through this, I'm finding myself a very dull profession."],
+	] },
+	"combat_q5": { "file": "ranger/combat_q5", "who": "Ranger", "end": 2.94, "subs": [
+		[0.07, "Mother always said nothing good happened after sundown."],
+	] },
+	"combat_q6": { "file": "ranger/combat_q6", "who": "Ranger", "end": 3.2, "subs": [
+		[0.07, "There better be a bloody good ale waiting for me in heaven."],
+	] },
 	# the monks' journals (the user's lines, 2026-12-02): the one by the shrine (its three steps), and the one
 	# in the chapel's vestry (why the heart was taken out)
 	"journal_shrine": { "file": "monk/journal_1", "who": "Monk's journal", "end": 17.64, "subs": [
@@ -118,6 +200,7 @@ var streams := {}               # id -> AudioStream
 var line := ""                  # the line being said ("" none)
 var sub := ""                   # its subtitle now ("" before the first)
 var who := ""
+var heard := {}                 # lines played at least once (Barks: has he read the register?)
 var t := 0.0                    # s into it
 
 
@@ -149,6 +232,7 @@ func play(id: String) -> float:
 	if player and streams.has(id):
 		player.stream = streams[id]
 		player.play()
+	heard[id] = true
 	return length(id)
 
 

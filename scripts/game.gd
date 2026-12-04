@@ -33,6 +33,8 @@ var daylight: Daylight          # day for 5 waves, night for 3, turning in the b
 var sight: Sight                # line of sight: which zombies he sees, his cone of vision
 var voices: Voices              # the zombies' groans and snarls
 var dialogue: Dialogue          # spoken lines and their subtitles (the Ranger's)
+var barks: Barks                # the Ranger's asides: said once when things first happen, and his fight quips
+var _kills_seen := 0            # combat.stats.kills as Barks last heard of it
 var round_sting: AudioStreamPlayer   # the sound a wave starts with (the user's)
 var cam: IsoCamera
 var hud: Hud
@@ -134,6 +136,7 @@ func _ready() -> void:
 	voices.sfx = sfx
 	dialogue = Dialogue.new()
 	add_child(dialogue)
+	barks = Barks.new(dialogue)
 	round_sting = AudioStreamPlayer.new()
 	if ResourceLoader.exists(ROUND_START):
 		round_sting.stream = load(ROUND_START)
@@ -728,6 +731,7 @@ func _process(delta: float) -> void:
 	var t1 := _lap("hunter", t0)
 	_update_zombies(dt)
 	voices.update(dt, zombies)
+	_barks_frame(dt)
 	dialogue.update(dt)
 	hud.subtitle = dialogue.sub
 	hud.subtitle_who = dialogue.who
@@ -915,11 +919,14 @@ func _lift_frame(dt: float) -> void:
 				hud.popup("THE LIFT IS MENDED", false, Hud.GOLD)
 			"broken":
 				hud.popup("MISSING: %s" % ", ".join(e.missing), false, Color("#c96a4a"))
+				barks.once("lift_broken", 0.3)
 			"door":
 				hud.popup("IT NEEDS POWER", false, Color("#6ae8ff"))
 			"barred":
 				hud.popup("SOMETHING SHIFTS BEHIND IT", false, Color("#c96a4a"))
 			"start":
+				if lift.level == "up":
+					barks.once("lift_first_ride", 0.8)
 				var s := lift.spot(lift.level)
 				var h := float(lift.data.half) - 0.45
 				_ride_off = Vector3(clampf(player.pos.x - s.x, -h, h), 0, clampf(player.pos.z - s.z, -h, h))
@@ -935,6 +942,7 @@ func _lift_frame(dt: float) -> void:
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.2)
 				if String(e.level) == "down":
 					hud.popup(String(builder.layout.buildings[lift.data.down].name).to_upper(), false, Color("#b9a4ff"))
+					barks.landed_below(player.pos)
 	lift.events.clear()
 	if lift.riding():
 		var p := lift.at() + _ride_off
@@ -987,7 +995,8 @@ func _gaoler_frame(dt: float) -> void:
 						# far off, his keys answer
 						get_tree().create_timer(1.4).timeout.connect(func() -> void:
 							sfx.play("keys_jangle", player.pos + Vector3(14, 1, -10), -6.0)
-							hud.popup("SOMETHING ANSWERS", false, Color("#c9b07a")))
+							hud.popup("SOMETHING ANSWERS", false, Color("#c9b07a"))
+							barks.once("gaoler_bell", 1.1))   # (after the keys: user, 2026-12-04)
 					else:
 						get_tree().create_timer(1.4).timeout.connect(func() -> void:
 							hud.popup("NOBODY ANSWERS", false, Color(0.8, 0.8, 0.8)))
@@ -1016,6 +1025,27 @@ func _cog_spot(at: Vector3) -> Vector3:
 			if slice.grid.is_clear(p.x, p.z, 0.3):
 				return p
 	return _gaoler_at if _gaoler_at != Vector3.INF else at
+
+
+## The Ranger's asides this frame (Barks): kills (his quips; the first of the night), the night's dead close
+## for the first time, and the dark below without the lantern.
+func _barks_frame(dt: float) -> void:
+	var night := horde.state == "active" and Horde.lake_round(horde.round)
+	var k := int(combat.stats.kills)
+	if k > _kills_seen:
+		_kills_seen = k
+		if night and barks.said.has("night_first") and not barks.said.has("night_first_kill"):
+			barks.once("night_first_kill", 0.4)
+		else:
+			barks.killed(night)
+	if night and barks.said.has("night_first") and not barks.said.has("glowing_first") and dialogue.line == "":
+		for z: Zombie in zombies:
+			if z.alive and z.rise <= 0.0 and z.pos.distance_to(player.pos) < 12.0:
+				barks.once("glowing_first")
+				break
+	if lift and lift.level == "down" and not lift.riding():
+		barks.below(player.pos, player.lantern)
+	barks.update(dt)
 
 
 ## The bench and the lantern's parts this frame: what happened, the parts shown once their rooms are known,
@@ -1054,6 +1084,10 @@ func _mill_frame(dt: float) -> void:
 		match String(e.kind):
 			"key":
 				hud.popup("AN IRON KEY", false, Hud.GOLD)
+				# (what he makes of it: whether he's read whose cell it was in)
+				var read := dialogue.heard.has("register_cells")
+				barks.said["key_unread" if read else "key_read"] = true
+				barks.once("key_read" if read else "key_unread", 0.8)
 			"chained":
 				hud.popup("CHAINED AND LOCKED", false, Color("#c96a4a"))
 			"sluice":
@@ -1069,6 +1103,7 @@ func _mill_frame(dt: float) -> void:
 					cam.shake = minf(MAX_SHAKE, cam.shake + 0.05)
 			"wedged":
 				hud.popup("IT WON'T BUDGE BY HAND", false, Color("#c96a4a"))
+				barks.once("stone_no_shovel", 0.3)
 			"stone":
 				hud.popup("THE STONE COMES FREE", false, Hud.GOLD)
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.1)
@@ -1658,6 +1693,8 @@ func _update_zombies(dt: float) -> void:
 	for e: Dictionary in horde.events:
 		if e.kind == "wave_start":
 			hud.popup("WAVE %d" % e.round)
+			if Horde.lake_round(int(e.round)):
+				barks.once("night_first", 2.5)
 			weather.roll()
 			daylight.wave_started(e.round)
 			if round_sting.stream:
@@ -1670,6 +1707,8 @@ func _update_zombies(dt: float) -> void:
 			_gaoler_at = Vector3.INF
 		elif e.kind == "wave_end":
 			hud.popup("WAVE CLEARED", false, Hud.GOLD)
+			if Horde.lake_round(int(e.round)):
+				barks.once("night_survived", 1.8)
 			daylight.wave_ended(e.round)
 	horde.events.clear()
 
