@@ -108,6 +108,8 @@ var gate_n: Node3D
 var hatch_n: Node3D             # the board across the race
 var lever_n: Node3D             # its lever (pivot at the foot)
 var _hatch := 0.0               # 0 shut .. 1 up
+var pipe_glow: Array = []       # [mat, m along the line from the engine, weight]: the pipes' glass slots
+var _flow_d := -1.0             # m out from the engine the light's reached (-1: dark)
 var handwheel_n: Node3D
 var chain_n: Node3D
 var key_n: Node3D
@@ -389,6 +391,7 @@ func update(dt: float) -> void:
 	_fall_log(dt)
 	_water(dt)
 	_power_run(dt)
+	_pipes(dt)
 	_sound_run(dt)
 
 
@@ -463,7 +466,7 @@ func _power_run(dt: float) -> void:
 				d += (tops[i] as Vector3).distance_to(tops[i - 1])
 			if d > was and d <= _spark:
 				_zap(tops[i], 14)
-				if i == 10 and not organ.is_empty():   # (the branch to the chapel leaves here)
+				if i == 10 and not organ.is_empty():   # (the branch to the chapel leaves here: the old poles)
 					for p: Vector3 in organ:
 						_zap(p, 8)
 		if _spark > _cable_len:
@@ -636,6 +639,7 @@ func _build() -> void:
 	shapes.ob(st, Vector3(gx, 1.6, (race[0] + race[1]) / 2.0), Vector3(0.06, 1.6, 0.06), Vector3.ZERO, IRON)   # its rack
 	shapes.mesh(st, _vc(), gate_n)
 	_build_hatch()
+	_build_pipes()
 	handwheel_n = _node(hwp)
 	st = Shapes.begin()
 	shapes.ring(st, Vector3.ZERO, Vector3(0, 1, 0), 0.28, 0.34, 0.04, Color(IRON), 16)
@@ -744,3 +748,54 @@ func _build_hatch() -> void:
 	shapes.ob(st, Vector3(0, 1.02, 0), Vector3(0.07, 0.12, 0.07), Vector3.ZERO, "#3a2418")   # a leather grip
 	shapes.mesh(st, _vc(), lever_n)
 	lever_n.rotation.z = 0.55
+
+
+## The glass slot along each pipe's top (MapBuilder._pipe lays the iron), in lengths of a few metres, each its
+## own glow so the light can run out along them from the engine.
+func _build_pipes() -> void:
+	for line: Dictionary in data.get("pipes", []):
+		var pts: Array = line.pts
+		var w: float = line.w
+		var r := 0.09 * (0.6 + 0.4 * w)
+		var d: float = line.d0
+		var i := 0
+		while i < pts.size() - 1:
+			var st := Shapes.begin()
+			var d_start := d
+			for k in 5:
+				if i >= pts.size() - 1:
+					break
+				var a: Vector3 = pts[i]
+				var b: Vector3 = pts[i + 1]
+				var z := (b - a).normalized()
+				var x := Vector3.UP.cross(z).normalized() if absf(z.y) < 0.95 else Vector3.RIGHT
+				var y := z.cross(x)
+				var lift := y * (r * 0.85 + 0.006)
+				shapes.ob(st, (a + b) / 2.0 + lift, Vector3(0.06 * (0.5 + 0.5 * w), 0.012, a.distance_to(b) + 0.03), Basis(x, y, z).get_euler(), "#ffffff")
+				d += a.distance_to(b)
+				i += 1
+			var m := shapes.glow_mat("#1c3238", "#6ae8ff", 0.0)
+			var mi := shapes.mesh(st, m, self)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			pipe_glow.append([m, d_start, w])
+
+
+## Powered (user, 2026-12-04: "so we can see the blue stuff going through the pipes once the water wheel starts
+## working"): the light runs out from the engine along every pipe, then pulses keep running down them.
+func _pipes(dt: float) -> void:
+	if pipe_glow.is_empty():
+		return
+	if powered():
+		_flow_d = maxf(_flow_d, 0.0) + SPARK_SPEED * 0.6 * dt
+	else:
+		_flow_d = -1.0
+	for g: Array in pipe_glow:
+		var m: ShaderMaterial = g[0]
+		var d: float = g[1]
+		var k := 0.0
+		if _flow_d >= d:
+			var pulse := pow(maxf(0.0, sin(_run_t * 2.6 - d * 0.3)), 6.0)
+			k = (0.7 + 1.8 * pulse) * (0.5 + 0.5 * float(g[2]))
+			if _flow_d - d < 3.0:
+				k += 2.5   # the front, bright as it arrives
+		m.set_shader_parameter("emissive_intensity", k)

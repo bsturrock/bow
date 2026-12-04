@@ -130,4 +130,12 @@ func test_power_line_from_the_mill_to_the_lift() -> String:
 	var e: Vector3 = p.engine
 	if b.layout.area_at(e.x, e.z) != "M":
 		return "the engine's not in the mill"
-	return "" if int(p.poles) >= 8 else "too few poles"
+	# pipes now, not poles (2026-12-04): one to the organ's foot in the chapel, one into the lake, a thin one down
+	var names: Array = (p.pipes as Array).map(func(l: Dictionary) -> String: return String(l.name))
+	if names != ["organ", "lake", "below"]:
+		return "pipes: %s" % [names]
+	var end: Vector3 = (p.pipes[0].pts as Array).back()
+	if b.layout.area_at(end.x, end.z) != "C":
+		return "the main pipe ends at %s, not in the chapel" % end
+	var lake_end: Vector3 = (p.pipes[1].pts as Array).back()
+	return "" if lake_end.y < -0.5 else "the lake pipe ends out of the water: %s" % lake_end

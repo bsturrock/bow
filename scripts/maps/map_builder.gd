@@ -1234,10 +1234,8 @@ func _shed(id: String, g: String, d: Dictionary) -> void:
 ## in the church basement is powered by the water mill"), shown not told: follow the wire. In the mill's wheel
 ## room, an engine that no millwright built: a riveted iron drum on a plinth, copper windings, brass end caps and
 ## a dead dial (the sealed door's metals), a pulley on the wheel's own axle, the belt between them off and lying
-## slack on the floor (later). From the engine a copper cable climbs to the rafters and out through the mill's
-## north wall, and runs on wooden poles with porcelain insulators along the lake shore and past the chapel's
-## south side to the lift house, in through its wall and down into the shaft; below, it comes out of the
-## Undercroft's ceiling over the door. The map's `power`: engine, axle, poles, into.
+## slack on the floor (later). From the engine the power runs in iron pipes in the ground
+## (no poles: user, 2026-12-04), lit blue once the wheel turns (Mill). The map's `power`: engine, axle, pipes.
 func _power() -> void:
 	var d: Dictionary = layout.data.get("power", {})
 	if d.is_empty():
@@ -1279,59 +1277,95 @@ func _power() -> void:
 		for k in 9:   # the belt, a loose loop of leather on the boards
 			var a := TAU * k / 9.0
 			obox(g, Vector3(e.x + 0.9 + cos(a) * 0.45, 0.02, bz + sin(a) * 0.3), Vector3(0.14, 0.015, 0.35), Vector3(0, a + PI / 2.0, 0), "#3a2418")
-	# the cable: up from the engine to the rafters, north along them, out through the wall
-	var poles: Array = d.poles
-	var first := MapLayout._v2(poles[0])
-	var top := 3.3
-	_cable(g, Vector3(e.x, 1.3, e.y), Vector3(e.x, top, e.y), COPPER)
-	_cable(g, Vector3(e.x, top, e.y), Vector3(first.x, top, -24.0 + 0.3), COPPER)
-	# the poles, and the cable sagging between them
-	var prev := Vector3(first.x, top, -24.0)
-	var tops: Array = [Vector3(e.x, top, e.y)]   # where the power shows running along it (Mill's sparks)
-	for pp: Array in poles:
-		var p := MapLayout._v2(pp)
-		var pg := layout.area_at(p.x, p.y)
-		circle(p.x, p.y, 0.14, 4.0, "prop", { "surface": "wood" })
-		obox(pg, Vector3(p.x, 2.1, p.y), Vector3(0.2, 4.2, 0.2), Vector3(0, 0.3, 0), POLE)
-		obox(pg, Vector3(p.x, 3.95, p.y), Vector3(0.12, 0.12, 0.9), Vector3.ZERO, POLE)
-		for s: float in [-1.0, 1.0]:
-			obox(pg, Vector3(p.x, 4.07, p.y + s * 0.35), Vector3(0.09, 0.12, 0.09), Vector3.ZERO, PORC)
-		var at := Vector3(p.x, 4.15, p.y + 0.35)
-		_sag(pg, prev, at, COPPER)
-		prev = at
-		tops.append(at)
-	# in through the lift house's south wall, down its inside face, along the floor and over the shaft's lip
-	var into := MapLayout._v2(d.into)
-	var kg := layout.area_at(into.x, into.y)
-	_sag(kg, prev, Vector3(into.x, 4.4, into.y + 0.4), COPPER)
-	_cable(kg, Vector3(into.x, 4.4, into.y), Vector3(into.x, 0.04, into.y), COPPER)
-	for k in 4:
-		obox(kg, Vector3(into.x, 0.6 + k * 1.0, into.y + 0.04), Vector3(0.1, 0.1, 0.1), Vector3.ZERO, PORC)
-	var lip: float = float(quest.lift.rect[3]) if quest.has("lift") else into.y - 3.0
-	_cable(kg, Vector3(into.x, 0.04, into.y), Vector3(into.x, 0.04, lip), COPPER)
-	tops.append(Vector3(into.x, 4.4, into.y))
-	# a branch off the line into the chapel, to the organ (the map's `branch`: the pole it leaves, where it goes
-	# in through the south wall, and the organ's foot it runs to along the floor)
+	# the pipes (user, 2026-12-04: "don't want the traditional power lines ... power running like pipes on/in the
+	# ground like we see in the chapel from the organ to the artifact"): out of the engine along the floor and
+	# through the loading doors, into the bog and out of it, over the graveyard and in at the chapel to the
+	# organ's foot; a fork into the lake (toward what's down there), and a thin one that ends at a grate in the
+	# ground short of the lift house (where it goes, down, isn't said). Iron, half sunk in a cut in the ground,
+	# a glass slot along its top: Mill lights it, blue, from the engine out, once the wheel turns.
+	var lines: Array = []
+	var main_pts: Array = []
+	for pd: Dictionary in d.get("pipes", []):
+		var pts := _pipe(pd.pts, float(pd.get("w", 1.0)))
+		var d0 := 0.0
+		if not main_pts.is_empty():   # a fork: lit from where it leaves the main line
+			var st0 := MapLayout._v2(pd.pts[0])
+			var run := 0.0
+			for i in main_pts.size():
+				if i > 0:
+					run += (main_pts[i] as Vector3).distance_to(main_pts[i - 1])
+				if Vector2((main_pts[i] as Vector3).x, (main_pts[i] as Vector3).z).distance_to(st0) < 0.6:
+					d0 = run
+					break
+		else:
+			main_pts = pts
+		lines.append({ "name": String(pd.name), "pts": pts, "w": float(pd.get("w", 1.0)), "d0": d0 })
 	var organ := []
-	if d.has("branch"):
-		var bd: Dictionary = d.branch
-		var from := MapLayout._v2(poles[int(bd.pole)])
-		var wall := MapLayout._v2(bd.wall)
-		var to := MapLayout._v2(bd.to)
-		var cg := layout.area_at(wall.x, wall.y - 0.6)
-		var hang := Vector3(from.x, 4.15, from.y - 0.35)
-		obox(layout.area_at(from.x, from.y), Vector3(from.x, 4.07, from.y - 0.35), Vector3(0.09, 0.12, 0.09), Vector3.ZERO, PORC)
-		_sag(cg, hang, Vector3(wall.x, 4.6, wall.y + 0.3), COPPER)
-		_cable(cg, Vector3(wall.x, 4.6, wall.y - 0.35), Vector3(wall.x, 0.04, wall.y - 0.35), COPPER)
-		for k in 4:
-			obox(cg, Vector3(wall.x, 0.6 + k * 1.0, wall.y - 0.39), Vector3(0.1, 0.1, 0.1), Vector3.ZERO, PORC)
-		_cable(cg, Vector3(wall.x, 0.04, wall.y - 0.35), Vector3(wall.x, 0.04, to.y), COPPER)
-		_cable(cg, Vector3(wall.x, 0.04, to.y), Vector3(to.x, 0.04, to.y), COPPER)
-		_cable(cg, Vector3(to.x, 0.04, to.y), Vector3(to.x, 0.5, to.y), COPPER)
-		organ = [hang, Vector3(wall.x, 4.6, wall.y - 0.35), Vector3(wall.x, 0.04, wall.y - 0.35), Vector3(wall.x, 0.04, to.y), Vector3(to.x, 0.5, to.y)]
-	quest.power = { "engine": Vector3(e.x, 0, e.y), "poles": poles.size(), "tops": tops, "organ": organ,
+	var tops: Array = []
+	for i in range(0, main_pts.size(), 4):
+		if (main_pts[i] as Vector3).y > 0.0:   # (sparks over dry ground only)
+			tops.append((main_pts[i] as Vector3) + Vector3(0, 0.15, 0))
+	quest.power = { "engine": Vector3(e.x, 0, e.y), "pipes": lines, "tops": tops, "organ": organ,
 		"axle": ax, "pulley": Vector3(px, ax.y, ax.z), "engine_pulley": Vector3(e.x, 0.8, e.y + 1.1),
 		"dial": Vector3(e.x + 0.6, 1.85, e.y - 0.85), "belt": Vector3(e.x + 0.9, 0.02, e.y + 1.6) }
+
+
+## How deep a pipe runs under a point: on land half sunk in its cut, under the bog's murk, down the lake's bank.
+func _pipe_y(x: float, z: float) -> float:
+	match layout.tile_at(x, z):
+		MapLayout.BOG:
+			return -0.55
+		MapLayout.WATER:
+			return -0.6
+		MapLayout.LAKE:
+			return -1.1
+	return 0.05
+
+
+## A pipe along `pts2` (x, z; `w` its weight, 1 the main): iron in a cut in the ground, collars every few metres,
+## its ends capped. Returns the points it runs through (every ~0.8 m, y as it dips), for Mill's light.
+func _pipe(pts2: Array, w: float) -> Array:
+	const IRON := "#2c2d30"
+	const CUT := "#231f1a"
+	const COLLAR := "#4a4038"
+	var r := 0.09 * (0.6 + 0.4 * w)
+	var out: Array = []
+	for i in pts2.size() - 1:
+		var a := MapLayout._v2(pts2[i])
+		var b := MapLayout._v2(pts2[i + 1])
+		var n := maxi(1, int(ceil(a.distance_to(b) / 0.8)))
+		for k in n + (1 if i == pts2.size() - 2 else 0):
+			var q := a.lerp(b, float(k) / n)
+			out.append(Vector3(q.x, _pipe_y(q.x, q.y), q.y))
+	if w >= 1.0:
+		var last: Vector3 = out[out.size() - 1]
+		out.append(last + Vector3(0, 0.55, 0))   # up the organ's side, into its foot
+	var run := 0.0
+	for i in range(1, out.size()):
+		var p0: Vector3 = out[i - 1]
+		var p1: Vector3 = out[i]
+		var g := layout.area_at(p1.x, p1.z)
+		var dv := p1 - p0
+		var l := dv.length()
+		if l < 0.01:
+			continue
+		var yaw := atan2(dv.x, dv.z)
+		var pitch := -atan2(dv.y, Vector2(dv.x, dv.z).length())
+		obox(g, (p0 + p1) / 2.0, Vector3(r * 2.0, r * 1.7, l + 0.04), Vector3(pitch, yaw, 0), IRON)
+		if p0.y > 0.0 and p1.y > 0.0 and absf(dv.y) < 0.01:   # the cut it lies in, on land
+			obox(g, Vector3((p0.x + p1.x) / 2.0, 0.008, (p0.z + p1.z) / 2.0), Vector3(r * 3.6, 0.012, l + 0.1), Vector3(0, yaw, 0), CUT)
+		run += l
+		if fmod(run, 3.2) < l and p1.y > -0.2:   # a collar, bolted
+			obox(g, p1, Vector3(r * 2.7, r * 2.4, 0.09), Vector3(pitch, yaw, 0), COLLAR)
+	var tail: Vector3 = out[out.size() - 1]
+	if w < 0.7:
+		# where the thin one goes in: an iron grate in the ground, the pipe down through it
+		var gg := layout.area_at(tail.x, tail.z)
+		obox(gg, tail + Vector3(0, -0.02, 0.1), Vector3(0.7, 0.04, 0.7), Vector3.ZERO, "#1e1f22")
+		for k in 5:
+			obox(gg, tail + Vector3(-0.28 + k * 0.14, 0.01, 0.1), Vector3(0.04, 0.03, 0.66), Vector3.ZERO, "#3a3b3e")
+		obox(gg, tail + Vector3(0, -0.3, 0.1), Vector3(r * 2.0, 0.6, r * 2.0), Vector3.ZERO, IRON)
+	return out
 
 
 ## The mill's quest (user, 2026-12-03: the Odditron wants the mill running: "the sluice but also the wheel is
@@ -1388,6 +1422,7 @@ func _mill() -> void:
 		"engine": quest.power.engine, "engine_rect": [quest.power.engine.x - 0.8, quest.power.engine.z - 1.1, quest.power.engine.x + 0.8, quest.power.engine.z + 1.8],
 		"axle": quest.power.axle, "pulley": quest.power.pulley, "engine_pulley": quest.power.engine_pulley,
 		"dial": quest.power.dial, "belt": quest.power.belt, "tops": quest.power.tops, "organ": quest.power.organ,
+		"pipes": quest.power.get("pipes", []),
 	}
 
 
