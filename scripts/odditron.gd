@@ -44,6 +44,7 @@ var use_t := 0.0
 var perk := ""                  # what the machine is giving it (the roll's landing)
 var shown := ""                 # what it shows now, cycling
 var upgrade := false            # `perk` is the bow's own element again: ELEMENT +
+var reel: Array = []            # what the work flickers through: only what this bow could be given
 var bought := 0
 var events: Array = []
 var roll: Callable = randf      # the dice (tests load them)
@@ -328,6 +329,7 @@ func begin(bow: Dictionary) -> void:
 	if open.is_empty():
 		return
 	perk = pick(open, float(roll.call()), bow)
+	reel = open
 	upgrade = Bow.has_perk(bow, perk)
 	shown = ""
 	bought += 1
@@ -375,7 +377,7 @@ func _using(dt: float) -> void:
 			_tick -= dt
 			if _tick <= 0.0:
 				_tick = lerpf(0.06, 0.34, k * k)
-				var ids: Array = Bow.PERKS.keys()
+				var ids: Array = reel if reel.size() > 1 else Bow.PERKS.keys()
 				var next := shown
 				for _try in 8:
 					next = ids[mini(int(float(roll.call()) * ids.size()), ids.size() - 1)]
