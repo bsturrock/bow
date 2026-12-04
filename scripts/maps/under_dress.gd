@@ -33,9 +33,8 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 
 
 ## A torch in an iron sconce on a wall at (x, z), its flame at y; `n` the way the wall faces (into the room).
-## `lit` false: burnt down to a black stub, no flame, no light (user, 2026-12-03: "the area under the church
-## should have less light sources, requiring the player to have the lantern, night vision..."). Only the lift
-## well's torch still burns.
+## `lit` false: burnt down to a black stub, no flame, no light: the Undercroft is
+## kept dark so the lantern (or night vision) is needed. Only the lift well's torch still burns.
 func _torch(x: float, z: float, n: Vector2, y := 2.1, lit := false) -> void:
 	_ob(Vector3(x, y - 0.25, z), Vector3(0.1, 0.3, 0.1), Vector3.ZERO, IRON)
 	_ob(Vector3(x + n.x * 0.12, y - 0.1, z + n.y * 0.12), Vector3(0.06, 0.06, 0.24), Vector3(0, atan2(n.x, n.y), 0), IRON)

@@ -127,8 +127,7 @@ func test_door_barred_when_powered() -> String:
 	return "" if ok else "door: %s" % n
 
 
-## Straining against it, the log shudders where it's jammed (it jumped to the world's origin: user, "the wheel
-## is catching on something still" with no log to be seen).
+## Straining against it, the log shudders where it's jammed (not at the world's origin).
 func test_log_stays_on_the_wheel_while_it_strains() -> String:
 	var m := Mill.new().setup(b.quest, null, null, true)
 	m.has_key = true

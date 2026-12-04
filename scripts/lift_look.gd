@@ -225,7 +225,7 @@ func update(dt: float) -> void:
 		_spin = move_toward(_spin, 0.0, dt * 4.0)
 	drum.rotate_z(_spin * dt)
 	cog.rotate_z(-_spin * dt * 2.6)
-	if door_mat:   # no power: dark
+	if door_mat:
 		door_mat.set_shader_parameter("emissive_intensity", 0.0)
 	apply()
 
@@ -236,7 +236,7 @@ func apply() -> void:
 	platform.position = p
 	var fixed := lift.fixed()
 	cog.visible = lift.parts.get("cog", "") == "fitted"
-	drum_chain.visible = lift.parts.get("chain", "fitted") == "fitted"   # (the chain's no longer a part: always on)
+	drum_chain.visible = lift.parts.get("chain", "fitted") == "fitted"   # (the chain isn't a part: always on)
 	# the chain from the ring: to the pulley up top; below, to the ceiling at rest, or on up the shaft (cut away)
 	var from := p + Vector3(0, RING_Y, 0)
 	var to: float

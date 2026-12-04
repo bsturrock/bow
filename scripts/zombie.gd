@@ -22,8 +22,8 @@ const DODGE := 0.5              # the blow still lands this far past reach
 # the limp are lopsided: widening them makes the planted foot skate)
 const WALKS := { "walk_a": [2.4, 1.0], "walk_b": [2.4, 1.0], "walk_c": [2.0, 1.35] }
 const LIFT := 0.02              # soles rest this far above the ground
-const LEAP_R := 7.5             # m: a lake alien springs at him from within this (it closes mostly in leaps:
-const LEAP_T := 0.6             # s in the air user, "mostly jump lunge, not sprint")
+const LEAP_R := 7.5             # m: a lake alien springs at him from within this (it closes mostly in leaps)
+const LEAP_T := 0.6             # s in the air
 const LEAP_SPEED := 9.0         # m/s across the ground in a leap
 const LEAP_UP := 0.9            # m: the top of the arc
 const SPLAY := 1.15             # rad its legs stand out from its body (a water spider's)
@@ -74,8 +74,8 @@ var hp := 100.0
 var max_hp := 100.0
 var alive := true
 var lost := 0.0                 # seconds spent far from the hunter (Horde recycles)
-## A beat walked instead of the hunt (the gaoler, user 2026-12-04: "should not aggro on to the player, just
-## patrol"): its points in turn, a field to each (patrol_nav), a pause at each; never a swing at him. Not
+## A beat walked instead of the hunt (the gaoler, who never aggroes, just
+## patrols): its points in turn, a field to each (patrol_nav), a pause at each; never a swing at him. Not
 ## counted in the wave (Horde). `fade_out` at a wave's end: it sinks into the ground and is gone.
 var patrol: Array = []          # Vector2 points, walked in a loop
 var patrol_i := 0
@@ -101,7 +101,6 @@ var steer_t := 0.0
 var los := false
 var dist := 99.0
 
-# pose
 var look: Node3D
 var parts := PackedStringArray()
 var piv: Array[Node3D] = []
@@ -128,12 +127,10 @@ var idx := {}                   # part name -> index
 var sockets: Array[Vector3] = [] # hip sockets (legUL, legUR) in torso space
 var knee := Vector3(0, -0.44, 0)
 var shin := Vector3(0, -0.49, 0)
-# procedural gait
 var phase := 0.0
 var sw := 0.0
 var duty := 0.62
 var last_drop := 0.0
-# death
 var corpses: Corpses            # where its ragdoll goes when it dies (Horde sets it)
 var corpse: Ragdoll             # its body once it's down
 var defs_by := {}               # part name -> rig def (size, mass, cone, twist, flags)
@@ -395,7 +392,6 @@ func update(dt: float, ctx: Dictionary) -> void:
 	if frozen > 0.0:
 		return  # frozen solid: a statue until it thaws (Effects counts it down)
 	if fade_t >= 0.0:
-		# sinking away into the ground, the lantern going out
 		fade_t += dt
 		var k := clampf(fade_t / FADE_T, 0.0, 1.0)
 		pos.y = -2.0 * k * k
@@ -426,7 +422,6 @@ func update(dt: float, ctx: Dictionary) -> void:
 		# close up, a wall between us means go round by the door, and no swiping through it
 		los = pl.alive and dist < 4.0 and not grid.wall_between(pos.x, pos.z, pl.pos.x, pl.pos.z)
 		if dist > 2.2 or not los:
-			# flow field around walls, local probe around props and trunks
 			var d := Vector2(tx, tz)
 			var nav: Nav = ctx.get("nav")
 			if pl.alive and (dist > 3.0 or not los) and nav:
@@ -453,7 +448,7 @@ func update(dt: float, ctx: Dictionary) -> void:
 	if crawler:
 		crawl_k = minf(1.0, crawl_k + dt / DOWN_T)
 	stagger = maxf(0.0, stagger - dt)
-	var cold := Effects.CHILL_SLOW if chill > 0.0 else 1.0   # Rime: chilled zombies wade
+	var cold := Effects.CHILL_SLOW if chill > 0.0 else 1.0
 	var sp := speed * cold * (0.1 if stagger > 0.0 or (crawler and crawl_k < 1.0) else 1.0) * (0.0 if dist < reach * 0.85 else 1.0)
 	var accel := 6.0
 	if quad:
@@ -669,7 +664,6 @@ func _update_rise(dt: float) -> void:
 	pos.y = -1.9 * body_scale * (1.0 - k) * (1.0 - k)
 	for i in parts.size():
 		q[i] = q_idle[i]
-	# clawing up: arms thrust skyward, torso hunched
 	var claw := sin(t * 9.0 + seed_) * 0.35
 	q[idx.armUL] = _e(-2.7 + claw, 0, 0.3)
 	q[idx.armUR] = _e(-2.7 - claw, 0, -0.3)
@@ -696,24 +690,20 @@ func _animate(dt: float) -> void:
 		hip = _walk_clip(dt, along, sp)
 	else:
 		hip = _walk_procedural(dt, along, sp)
-	# the swing plays over everything
 	w_atk += ((1.0 if atk >= 0.0 else 0.0) - w_atk) * (1.0 - exp(-dt * 14.0))
 	if attack != "" and w_atk > 0.002:
 		var h2 := clips.sample_into(attack, atk if atk >= 0.0 else atk_len, 1.0, q_tmp)
 		for i in parts.size():
 			q[i] = q[i].slerp(q_tmp[i], w_atk)
 		hip = hip.lerp(h2, w_atk)
-	# a hit rocks it back
 	if stagger > 0.0 and not crawler:
 		q[idx.torso] = Quaternion(Vector3.RIGHT, -stagger * 0.9) * q[idx.torso]
-	# locked up by lightning: it twitches
 	if shock > 0.0:
 		q[idx.torso] = q[idx.torso] * _e(0, 0, randf_range(-0.18, 0.18))
 		q[idx.head] = q[idx.head] * _e(randf_range(-0.3, 0.3), 0, 0)
 	if walk != "":
 		hip.y = _stand_height()
 	if crawler:
-		# down onto its hands: blend from the standing pose to the crawl
 		_stand_q.assign(q)
 		var hc := _crawl(along)
 		var k := crawl_k * crawl_k * (3.0 - 2.0 * crawl_k)
@@ -806,7 +796,6 @@ func _alien_look() -> void:
 			half[i] = Vector3.ONE * 0.001   # (it has none: nothing there to hit)
 		m.mesh = _alien_cache[p]
 		m.material_override = Grey.mat("#ffffff", "", true)
-	# anything else on the look (hair, clothes) goes
 	for n in look.find_children("*", "MeshInstance3D", true, false):
 		if not meshes.has(n):
 			(n as MeshInstance3D).mesh = null   # (not hidden: a body part may hang under it)

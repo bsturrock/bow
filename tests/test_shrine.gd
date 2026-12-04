@@ -1,5 +1,5 @@
 extends RefCounted
-## The shrine's quest and the buffs (spec 2026-12-02-shrine-buffs-design): the shrine dormant in the orchard,
+## The shrine's quest and the buffs (spec shrine-buffs-design): the shrine dormant in the orchard,
 ## the cell behind the vines in the groundskeeper's shed, the bells in the shrine's order, its gifts.
 
 const PATH := "res://assets/maps/hallowmere.json"

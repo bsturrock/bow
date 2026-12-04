@@ -45,9 +45,8 @@ var p_n := 0
 # decals (ring)
 var d_idx := 0
 var d_count := 0
-var d_xf: Array[Transform3D] = []  # each decal's transform (what the MultiMesh shows)
+var d_xf: Array[Transform3D] = []
 var pools: Array = []           # { i, x, z, r, t, dur, ang, y }
-# gibs (ring)
 var gibs_list: Array = []       # { pos, vel, q, ang, size, rest, kind, active }
 var g_idx := 0
 var g_count := 0
@@ -128,7 +127,7 @@ func _multimesh(mesh: Mesh, n: int, mat: Material, shadows: bool) -> MultiMesh:
 	mi.multimesh = mm
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.custom_aabb = AABB(Vector3(-1e4, -100, -1e4), Vector3(2e4, 200, 2e4))  # never culled (web frustumCulled false)
+	mi.custom_aabb = AABB(Vector3(-1e4, -100, -1e4), Vector3(2e4, 200, 2e4))  # never culled
 	add_child(mi)
 	return mm
 
@@ -297,7 +296,6 @@ func decal(x: float, z: float, r: float, angle := NAN, stretch := 1.0, kind := "
 	_set_decal(i, Transform3D(Basis(Vector3.UP, angle) * Basis.from_scale(Vector3(r, 1, r * stretch)), Vector3(x, y, z)))
 	decals_mm.set_instance_color(i, _pick(_palette("decal", DECAL, kind)))
 	decals_mm.visible_instance_count = d_count
-	# this slot may have been a growing pool
 	for k in range(pools.size() - 1, -1, -1):
 		if pools[k].i == i:
 			pools.remove_at(k)
@@ -481,7 +479,7 @@ func _update_drops(dt: float) -> void:
 		var p := p_pos[i] + v * dt
 		p_pos[i] = p
 		if p_lim[i] < INF and Vector2(p.x, p.z).distance_squared_to(p_org[i]) >= p_lim[i] * p_lim[i]:
-			_kill_drop(i)   # into a wall
+			_kill_drop(i)
 		elif p.y <= 0.02:
 			if randf() < 0.45 and p_kind[i] != "ice":   # ice melts away, it doesn't stain
 				var sp := Vector2(v.x, v.z).length()
@@ -507,7 +505,6 @@ func _update_gibs(dt: float) -> void:
 		g.vel.y -= GRAV * dt
 		g.pos += g.vel * dt
 		if g.lim < INF and Vector2(g.pos.x, g.pos.z).distance_squared_to(g.org) >= g.lim * g.lim:
-			# off the wall: back to where it struck, the push into it turned round and mostly lost
 			var d: Vector2 = Vector2(g.pos.x, g.pos.z) - g.org
 			d = d.normalized() * maxf(0.0, g.lim - 0.02)
 			g.pos = Vector3(g.org.x + d.x, g.pos.y, g.org.y + d.y)
@@ -521,7 +518,6 @@ func _update_gibs(dt: float) -> void:
 		g.q = (g.q * Quaternion.from_euler(g.ang * dt)).normalized()
 		var floor_y: float = g.size.y * 0.6
 		if g.pos.y < floor_y and LakeGlow.wet(g.pos):
-			# into the water: a cloud where it went in, and it sinks out of sight
 			cloud(g.pos.x, g.pos.z, randf_range(0.1, 0.2), g.kind)
 			g.active = false
 			g.rest = true

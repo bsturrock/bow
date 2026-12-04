@@ -347,12 +347,10 @@ static func _pew_parts(l: float, ends := [true, true]) -> Array:
 
 
 func _pews() -> void:
-	# the front row back from the rail, the rows a little closer together
 	var rows := [8.0, 9.55, 11.1, 12.65, 14.2, 15.75]
 	var blocks := [[9.6, 15.4], [18.6, 24.4]]
-	# what's become of each: up, tipped (over on its back), broken (half standing, half down), gone (scraps)
-	# (no "tipped" now: user, a pew on its back "looks walkable but is actually a barrier": gone to scraps
-	# instead, nothing to stop him)
+	# what's become of each: up, broken (half standing, half down), gone (scraps). None lies on its back:
+	# it would look walkable but block him.
 	var fate := [["up", "gone", "gone", "up", "broken", "gone"], ["broken", "up", "gone", "gone", "up", "gone"]]
 	var woods := [WOOD_PEW, "#5c442e", "#6a5036"]
 	for bi in 2:

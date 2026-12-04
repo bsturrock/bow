@@ -36,7 +36,7 @@ func arm(rec: Dictionary, a: Dictionary, surface: String) -> void:
 	var node: Node3D = rec.node
 	rec.recoverable = false  # it's going off; nobody pulls it out
 	var entry := node.to_local(rec.at as Vector3)
-	var back := entry + Vector3(0, 0, -0.1)  # just outside the skin, back along the shaft
+	var back := entry + Vector3(0, 0, -0.1)
 	var ember := MeshInstance3D.new()
 	ember.mesh = _ember_mesh
 	ember.material_override = _ember_mat
@@ -52,7 +52,6 @@ func arm(rec: Dictionary, a: Dictionary, surface: String) -> void:
 	glow.shadow_enabled = false
 	glow.position = back
 	node.add_child(glow)
-	# the arrow's other perks go off with it (Effects: burning, frost, lightning out of the blast)
 	var perks := {}
 	for k: String in ["burn", "chill", "shock"]:
 		if a.get(k, false):
@@ -74,7 +73,6 @@ func update(dt: float) -> void:
 		var k := minf(1.0, b.t / FUSE)
 		if here:
 			b.last = node.global_position
-			# the glow swells and pulses faster as the fuse burns down
 			var pulse := 0.5 + 0.5 * sin(b.t * (14.0 + 40.0 * k))
 			(b.glow as OmniLight3D).light_energy = (0.5 + 2.5 * k) * (0.55 + 0.45 * pulse)
 			(b.ember as Node3D).scale = Vector3.ONE * (0.8 + 0.6 * k * pulse)

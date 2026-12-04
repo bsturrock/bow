@@ -56,9 +56,9 @@ var roll: Callable = randf
 var _mat: ShaderMaterial
 var _light: OmniLight3D
 var _hum: AudioStreamPlayer3D
-var frenzy := 0.0               # the lake round (Horde.lake_round): 0..1, eased toward frenzy_to; the lake
-var frenzy_to := 0.0            # aglow and humming loud all through it, surges one after another (user: "the
-var _clock := 0.0               # lake is glowing and humming like crazy")
+var frenzy := 0.0               # the lake round (Horde.lake_round): 0..1, eased toward frenzy_to; aglow and humming loud, surges one after another
+var frenzy_to := 0.0
+var _clock := 0.0
 
 
 static func wet(p: Vector3, inset := 0.0) -> bool:
@@ -159,7 +159,7 @@ func update(dt: float) -> void:
 	frenzy = move_toward(frenzy, frenzy_to, dt / 4.0)
 	_hum_frame()
 	if t < 0.0:
-		wait -= dt * (1.0 + 8.0 * frenzy)   # in the frenzy, one surge after another
+		wait -= dt * (1.0 + 8.0 * frenzy)
 		if wait <= 0.0:
 			surge()
 		elif frenzy > 0.0:

@@ -33,7 +33,6 @@ const FALL_LIFE := 14.0         # s a fallen piece lies about before it's cleare
 static func scrap_parts(r: float, rng: Callable = randf) -> Array:
 	var n := 1 if r < 0.4 else (randi_range_with(rng, 2, 3) if r < 0.75 else randi_range_with(rng, 4, 7))
 	var pool: Array = []
-	# head and torso first more often than not; the limbs after, at random
 	for p: String in PARTS:
 		var w := 12.0 if p == "head" else (4.0 if p == "torso" else 1.0)
 		pool.append([float(rng.call()) / w, p])
@@ -64,7 +63,6 @@ static func dress(z: Zombie, kind: String, parts: Array, base_hp: float) -> void
 		_build(shapes, st, p, h, kind, col)
 		var mi := shapes.mesh(st, mat, node)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		# dents and a skew of its own
 		node.rotation = Vector3(randf_range(-0.06, 0.06), randf_range(-0.1, 0.1), randf_range(-0.06, 0.06))
 		var hp := base_hp * float(k.hp)
 		z.armor[p] = { "kind": kind, "hp": hp, "max": hp, "node": node, "mat": mat, "rest": node.rotation }

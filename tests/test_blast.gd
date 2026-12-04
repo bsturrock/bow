@@ -214,7 +214,6 @@ func test_lodged_in_the_world() -> String:
 		return "sounds %s" % [_sounds(cb)]
 	if (sc.fx as Fx).n < 20:
 		return "no chips (%d)" % (sc.fx as Fx).n
-	# stone: it lodges instead of glancing off
 	ev = _fire(sc, Vector3(0, 0.6, 0), Vector3(3.0, 0.6, 0), 0.2)
 	if ev.is_empty() or ev[0].kind != "stick" or (sc.bombs as Bombs).list.size() != 1:
 		return "off the stone: %s" % [ev]
@@ -308,7 +307,6 @@ func test_a_tough_host_lives_through_it() -> String:
 		return "alive %s, took %.0f" % [z.alive, took]
 	if _popups(cb).has("BURST") or z.stagger <= 0.0:
 		return "popups %s stagger %.1f" % [_popups(cb), z.stagger]
-	# and a weak one still bursts
 	var weak := _zombie(sc, Vector3(6, 0, 0), 90.0)
 	cb.events.clear()
 	cb.blast(weak.mesh_of("torso").global_position, 45.0, weak, sc.zombies, sc.corpses, "flesh")

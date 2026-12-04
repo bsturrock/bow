@@ -1,13 +1,13 @@
 class_name HunterAnim
 extends RefCounted
-## The hunter's whole body from the user's Mixamo Pro Longbow Pack (tools/bake_hunter_clips.gd), played as made: side-on, the bow
+## The hunter's whole body from the Mixamo Pro Longbow Pack (tools/bake_hunter_clips.gd), played as made: side-on, the bow
 ## arm pointing ahead, the body facing the mouse.
 ##
 ## Locomotion: four sets of four directional loops (walk, jog, run, aim walk), the two either side of the way he goes (against
 ## where he faces) blended, each turned the last few degrees to go his way. Not aiming he faces the way he walks
-## (Player.deliberate), so that's mostly the loop ahead, and those are the user's plain upright clips (UPRIGHT; the pack's were
-## "too crouched"), whole, arms and all, the bow carried in the left fist (_carry): walk, jog, run (his 3.2) and sprint, by speed.
-## Aiming, the aim walks, their legs going over to the runs' as he goes faster (right-click barely slows him now). Standing, the
+## (Player.deliberate), so that's mostly the loop ahead, and those are the plain upright clips (UPRIGHT; the pack's were
+## too crouched), whole, arms and all, the bow carried in the left fist (_carry): walk, jog, run (his 3.2) and sprint, by speed.
+## Aiming, the aim walks, their legs going over to the runs' as he goes faster (right-click barely slows him). Standing, the
 ## upright idle (the pack's idle's arms) or the aim hold. All loops share one phase (each starts as the left foot comes down),
 ## moved on by however fast the planted sole sweeps under him on the legs as posed, so it stays put; strides widen a little when
 ## he's faster than the clips. The hips sit so the lower sole is on the ground. Over that, the upper body (torso, head, arms): the
@@ -18,13 +18,12 @@ const SETS := {
 	"walk": ["walk_f", "walk_l", "walk_b", "walk_r"],   # anticlockwise, by the way each goes
 	"jog": ["run_f", "run_l", "run_b", "run_r"],         # the pack has no jog: its runs to the sides
 	"run": ["run_f", "run_l", "run_b", "run_r"],
-	"sprint": ["run_f", "run_l", "run_b", "run_r"],      # ahead, the user's Fast Run (UPRIGHT)
+	"sprint": ["run_f", "run_l", "run_b", "run_r"],      # ahead, the Fast Run (UPRIGHT)
 	"aim": ["aim_f", "aim_l", "aim_b", "aim_r"],
 }
-## The user's upright clips, where they're baked: each set's loop ahead, and the idle. They swing their own
-## arms (the pack's, borrowed, hung stiff and tucked: user, "regular walk and run is not ideal")
-## (the first walk the user sent turned out a gunman's, its chest 45 degrees round and its arms up: the
-## jog, slowed, walks)
+## The upright clips, where they're baked: each set's loop ahead, and the idle. They swing their own arms
+## (the pack's, borrowed, hung stiff and tucked). The walk is the jog slowed: the plain walk clip held its
+## chest 45 degrees round and its arms up, a gunman's.
 const UPRIGHT := { "walk": "upright_jog", "jog": "upright_jog", "run": "upright_run", "sprint": "upright_sprint",
 	"idle": "upright_idle" }
 const UPPER := ["torso", "head", "armUL", "armLL", "armUR", "armLR", "handL"]
@@ -37,13 +36,11 @@ const BOW_SWING := 0.4          # and how much of the forearm's swing it follows
 const BOW_AT_FULL_DRAW := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))
 const LEGS := ["legUL", "legLL", "legUR", "legLR"]
 const RATE := 1.35              # a loop plays up to this much faster than made before its stride widens
-const STRIDE := 1.15            # and its stride widens up to this much, the thighs only (the knees too bent
-                                # them backwards; 1.4 had him lunging, his hips sinking: user, "run animation
-                                # is not working well at all"), then it steps quicker
+const STRIDE := 1.15            # and its stride widens up to this much, the thighs only, then it steps quicker
 const JOG_FROM := 1.4           # m/s: walk becomes jog between these (the jog's 1.85 as made)
 const JOG_AT := 2.0
 const RUN_FROM := 2.4           # and jog run: his 3.2 runs (the Standard Run's 2.78, near as made); the
-const RUN_AT := 3.0             # sprint, the user's Fast Run (3.70 as made) from these up
+const RUN_AT := 3.0             # sprint, the Fast Run (3.70 as made) from these up
 const SPRINT_FROM := 4.0        # (his sprint 5.6: the run quickened that far had him lunging)
 const SPRINT_AT := 4.8
 const AIM_RUN_FROM := 1.5       # aiming, the legs go from the aim walks' to the runs' between these
@@ -119,7 +116,7 @@ func _carry(pose: Dictionary) -> void:
 	if not pose.has("handL"):
 		return
 	var f: Vector3 = (pose.torso as Quaternion) * Vector3.BACK
-	var heading := Quaternion(Vector3.UP, atan2(f.x, f.z))   # his heading, not his lean
+	var heading := Quaternion(Vector3.UP, atan2(f.x, f.z))
 	var length := heading * Vector3(0, -sin(BOW_CARRY), cos(BOW_CARRY))   # its top limb ahead, dipped
 	# the string's side: up, rolled out to his left about the bow's length so it clears the forearm over the fist
 	var up := Vector3(0, cos(BOW_CARRY), sin(BOW_CARRY))
@@ -263,12 +260,10 @@ func update(dt: float, facing: float, step: Vector2, sprinting: bool, aiming: bo
 		var sweep := Vector2((b[lo] as Vector3).x - (a[lo] as Vector3).x, (b[lo] as Vector3).z - (a[lo] as Vector3).z).length() / 0.01
 		phase = fposmod(phase + minf(dist / maxf(sweep, per_cycle * 0.4), 2.5 * dist / per_cycle), 1.0)
 	var moving := _body(phase, stride, ws, lws)
-	# standing: the idle, or the aim hold, each on its own clock
 	_idle_t += dt
 	_aim_t += dt
 	var still := blend(sample(idle, _idle_t), sample("aim", _aim_t), aim_w)
 	var pose := blend(still, moving, move_w)
-	# over the upper body: the draw as he nocks the next arrow, the recoil just after a shot
 	if reload >= 0.0:
 		var w := smoothstep(0.0, 0.12, reload) * (1.0 - smoothstep(0.88, 1.0, reload) * (1.0 - aim_w))
 		pose = blend(pose, sample("draw", lerpf(0.12, 1.0, reload) * float(clips.info("draw").length)), w, UPPER)
@@ -276,7 +271,7 @@ func update(dt: float, facing: float, step: Vector2, sprinting: bool, aiming: bo
 		var k := since_shot / RECOIL_T
 		pose = blend(pose, sample("recoil", k * float(clips.info("recoil").length)), sin(PI * minf(1.0, k * 1.5)), UPPER)
 	# the hips: swaying as the clips do, as high as stands the lower sole on the ground, and up off it as the
-	# clip's own hips are in a run's flight (its "air", the hip's y: user, "jerky when feet land" without it)
+	# clip's own hips are in a run's flight (its "air", the hip's y)
 	var s := _soles(pose)
 	var low: int = s[2]
 	var sway: Vector3 = pose.hip

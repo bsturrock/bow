@@ -477,7 +477,6 @@ func _machine(dt: float) -> void:
 		s[2] = move_toward(float(s[2]), float(s[3]), dt * 4.0)
 		var flick := 1.0 + (0.25 * randf() if using else 0.0)
 		(s[1] as ShaderMaterial).set_shader_parameter("emissive_intensity", float(s[2]) * flick)
-	# the hum: in with the power, fading with distance from him
 	if hum.stream == null and sfx and not (sfx.streams.get("shrine_hum", []) as Array).is_empty():
 		hum.stream = sfx.streams.shrine_hum[0]
 		var w := hum.stream as AudioStreamWAV
@@ -494,7 +493,6 @@ func _machine(dt: float) -> void:
 			hum.stop()
 		hum.volume_db = float(Sfx.CUES.shrine_hum.db) + linear_to_db(maxf(vol, 0.001)) + (6.0 if using else 0.0)
 		hum.pitch_scale = 1.0 + (spin / float(SPIN.use)) * 0.6
-	# now and then a spark crawls over the face; at work, lightning plays over it
 	_bolt_t -= dt
 	if _bolt_t <= 0.0 and (state == "awake" or using):
 		_bolt_t = randf_range(0.06, 0.16) if using else randf_range(2.0, 4.5)
@@ -521,7 +519,6 @@ func _shed(dt: float) -> void:
 	shed_light.visible = shed_known
 	if not shed_known:
 		return
-	# now and then it pulses, a different colour each time
 	_pulse_t -= dt
 	if _pulse_t <= 0.0:
 		_pulse_t = randf_range(2.5, 5.0)

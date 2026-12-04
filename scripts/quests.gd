@@ -73,8 +73,7 @@ func near(pos: Vector3) -> Dictionary:
 	return {}
 
 
-## A door barred on the inside (the floodgate house's back door, user 2026-12-04: "so we don't have to run
-## around every time"): it joins two areas, so it's only a short cut: lifted from inside, and only once the
+## A door barred on the inside (the floodgate house's back door): it joins two areas, so it's only a short cut: lifted from inside, and only once the
 ## far side's been reached the long way (one of its `needs` gates bought). From outside it doesn't give.
 func _bar(g: Dictionary, pos: Vector3) -> Dictionary:
 	var r: Array = g.get("inside", [])

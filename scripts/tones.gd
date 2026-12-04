@@ -1,8 +1,7 @@
 class_name Tones
 extends RefCounted
 ## Stand-in sounds, synthesised (the shrine's and the buffs'): a cue in Sfx.CUES with a "synth" name plays
-## one of these only while its files aren't there yet (new sound files wait on the user's approval of their
-## names). Built once on a worker thread at start (fill), mono 16-bit at RATE.
+## one of these only while its files aren't there yet. Built once on a worker thread at start (fill), mono 16-bit at RATE.
 
 const RATE := 22050
 

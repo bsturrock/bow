@@ -18,10 +18,10 @@ extends RefCounted
 ##   harder, x2.6 -> x4.6 (a maxed damage bow's headshot one-shots to wave 30).
 ##   Shoot speed: 0.9 s a shot -> 0.32 (x2.8 the shots).
 ##   Quiver: 50 -> 175 arrows and a wider pickup.
-const NAME := "Longbow"         # what the workbench calls it
+const NAME := "Longbow"
 const MAX_RANK := 6
 const MAX_LEVEL := 30
-const COST_FIRST := 500         # user: "500 to start", and more each time
+const COST_FIRST := 500
 const COST_STEP := 250
 const STATS := {
 	"damage": { "name": "Damage", "ranks": [
@@ -77,12 +77,11 @@ const PERKS := {
 	# ACID: eats armour off, and now and then melts a zombie where it stands (Effects).
 	"acid": { "name": "ACID", "color": "#9dff3a", "excl": "element", "set": { "acid": true },
 		"desc": "Hits corrode: armour melts away, and now and then a zombie melts where it stands." },
-	# user, 2026-12-02: "turns arrows into lasers... no arc, really fast, high impact, high accuracy... a light beam basically". Player._fire
-	# makes the shot a beam (BEAM_*), Arrows flies it straight and leaves nothing.
-	# `weight` in the Odditron's roll (user, 2026-12-04: "four elements should be most common, then splintershot/lance/
-	# powderkeg/homing/ricochet are rarer, reaper/rift/graviton are rarest"): the elements 1, those (and TRINITY) 0.5, REAPER, RIFT and
-	# GRAVITON 0.2. Not with POWDER KEG: one or the other ("head").
-	"rift": { "name": "RIFT", "color": "#dc1430",   # crimson
+	# RIFT: arrows become beams of light: no arc, really fast, high impact, high accuracy. Player._fire makes
+	# the shot a beam (BEAM_*), Arrows flies it straight and leaves nothing. `weight`: a power's share of the
+	# Odditron's roll (the elements 1, the middling powers 0.5, REAPER, RIFT and GRAVITON 0.2). Not with
+	# POWDER KEG: one or the other ("head").
+	"rift": { "name": "RIFT", "color": "#dc1430",
 		 "excl": "head", "weight": 0.2, "set": { "beam": true },
 		"desc": "Arrows become beams of light: dead straight, near instant, they hit like a hammer and cost no arrows." },
 	# The powers to go with the elements. HOMING: arrows bend toward the nearest zombie ahead (Arrows.update,
@@ -106,18 +105,15 @@ const PERKS := {
 	"graviton": { "name": "GRAVITON", "color": "#8f7dff", "weight": 0.2, "not": ["rift", "homing", "powder"],
 		"set": { "wave": true },
 		"desc": "No arrows: each release is a wave of gravity through every zombie in its path. Runs on a battery." },
-	# (THE GAMBLER is the shrine's now, his not the bow's: Buffs "gambler", user 2026-12-04)
 }
 const GAMBLER_MAX := 5
 const RICOCHET_R := 9.0         # m: how far off an arrow finds the next zombie
 const HOMING_R := 14.0          # m ahead it looks
-const HOMING_CONE := 0.45       # rad either side of its flight (0.6 couldn't miss: user, -25%)
-const HOMING_TURN := 6.0        # rad/s it can bend (8 was too strong: user, -25%)
+const HOMING_CONE := 0.45       # rad either side of its flight
+const HOMING_TURN := 6.0        # rad/s it can bend
 const CONVERGE_DMG := 0.5       # x the bow's damage, each of TRINITY's three
 const BEAM_SPEED := 3.2         # x the bow's launch speed, whatever the draw
-const WAVE_DMG := 0.3           # GRAVITON: x the bow's damage to each zombie its wave passes through (user, 2026-12-03:
-                                # "extremely busted... 2 shotting knights in round 18"; "because graviton is aoe the
-                                # damage should be less than single target arrows"): it hits all of them, armour or not
+const WAVE_DMG := 0.3           # GRAVITON: x the bow's damage to each zombie its wave passes through, armour or not (low: it hits a whole line)
 const BEAM_POWER := 0.3         # + impact (at least 0.84: limbs come off), up to 1
 const BEAM_SPREAD := 0.15       # x the spread
 ## RIFT runs on a battery, not arrows: CELLS beams full, one back every CELL_T s. At the bare bow's 0.9 s a
@@ -138,13 +134,11 @@ static func create() -> Dictionary:
 		"hipRange": 11.0,   # m before an arrow runs out of steam and dives
 		"aimRange": 20.0,
 		"hipDraw": 0.72,    # fraction of launch speed from a hip shot
-		"aimSlow": 0.7,     # move speed multiplier while aiming (0.5 once, then 0.85: "slow down aimed walking...
-		                    # shouldn't slow you down as much as before")
-		"quiver": 50,       # arrows carried (web 20; the user wants 50: 30 ran out too fast)
+		"aimSlow": 0.7,     # move speed multiplier while aiming
+		"quiver": 50,       # arrows carried
 		"pickup": 1.7,      # walk-over pickup radius, m
 		"shots": 1,         # arrows per release
 		"pierce": 0,        # extra bodies an arrow passes through
-		# perk effects (set by PERKS)
 		"explosive": false, # arrows lodge and burst after a short fuse
 		"shock": false,     # hits arc lightning on
 		"burn": false,      # hits set zombies alight

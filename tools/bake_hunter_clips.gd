@@ -1,5 +1,5 @@
 extends SceneTree
-## Bakes the user's Mixamo Pro Longbow Pack (assets/src/mixamo/hunter/pack: licensed source files, kept out of
+## Bakes the Mixamo Pro Longbow Pack (assets/src/mixamo/hunter/pack: licensed source files, kept out of
 ## git) onto the hunter's box rig, every part, and writes assets/anims/hunter_clips.json, read with ZombieClips
 ## like the zombies' (tools/bake_zombie_clips.gd, whose maths this follows).
 ##   godot --headless --path. -s res://tools/bake_hunter_clips.gd
@@ -25,10 +25,10 @@ const CLIPS := [
 	{ "name": "recoil", "file": "standing aim recoil.fbx", "loop": false },
 	{ "name": "draw", "file": "standing draw arrow.fbx", "loop": false },
 	{ "name": "walk_f", "file": "standing walk forward.fbx", "loop": true },
-	# the user's plain upright clips (the pack's walk was "too crouched"), whole: HunterAnim.UPRIGHT
+	# the plain upright clips (the pack's walk was too crouched), whole: HunterAnim.UPRIGHT
 	{ "name": "upright_jog", "file": "upright jog forward.fbx", "loop": true },   # slow, and walking
 	{ "name": "upright_run", "file": "upright run forward.fbx", "loop": true },   # his 3.2
-	{ "name": "upright_sprint", "file": "upright sprint forward.fbx", "loop": true },   # the user's Fast Run: the sprint
+	{ "name": "upright_sprint", "file": "upright sprint forward.fbx", "loop": true },   # the Fast Run: the sprint
 	{ "name": "upright_idle", "file": "upright idle.fbx", "loop": true, "still": true },
 	{ "name": "walk_b", "file": "standing walk back.fbx", "loop": true },
 	{ "name": "walk_l", "file": "standing walk left.fbx", "loop": true },

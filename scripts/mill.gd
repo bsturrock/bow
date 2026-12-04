@@ -4,22 +4,21 @@ extends Node3D
 ##
 ## Four things stand between the race and the cable:
 ##  - the SLUICE, shut and chained: its handwheel is on the sluice walk at the race's upstream end, a chain and a
-##    padlock round it. Its key was Walter Crane's, the ferryman who kept the weir (user, 2026-12-03: "no sluice
-##    key?"): it lies in the straw of his cell under the church (the first cell; the gaoler's register names him),
+##    padlock round it. Its key was Walter Crane's, the ferryman who kept the weir: it lies in the
+##    straw of his cell under the church (the first cell; the gaoler's register names him),
 ##    just inside the bars, in reach through them. With it, E unlocks the chain and winds the gate up; the race runs.
 ##  - a STONE wedged in the pulley on the wheel's axle inside the wheel room, reached from the gantry over the
 ##    race. Bare hands can't shift it; with the tool shed's shovel (Crafting's, kept "for later") he prises it out.
 ##  - a LOG jammed across the wheel's paddles outside, up against the mill's west wall, out of reach: shot with
 ##    the bow, it breaks free and drops into the race.
 ##  - the BELT, lying off on the boards by the engine: E at the engine loops it on.
-##  - the HATCH onto the wheel: a board across the race at the sluice walk, its lever on the walk (user,
-##    2026-12-04: opening the floodgate drained the pond for the crank AND started the power, "not ideal").
-##    The floodgate only fills the race (it spills past the wheel); the lever turns it onto the wheel, and does
+##  - the HATCH onto the wheel: a board across the race at the sluice walk, its lever on the walk, so
+##    draining the pond for the crank and starting the power are two steps. The floodgate only fills the race (it spills past the wheel); the lever turns it onto the wheel, and does
 ##    nothing while the race is dry, so the power always comes on here or later, never from the floodgate.
 ## Any order (the hatch after the floodgate). With the race running and nothing in its way the wheel turns (jammed, it strains and rocks, and
 ## groans); with the belt on too the engine runs, its dial swings up, and the power runs along the cable: to the organ in the chapel
 ## (Odditron.powered: without it the organ's pipes won't fill past a third) and down to the Undercroft's sealed door (Lift.powered: it gets
-## power, but something bars it from within: user, it's the insane brother's, for later).
+## power, but something bars it from within: the insane brother's, for later).
 ##
 ## `near` gives the prompt here ({ prompt, use, ok }); `shot(p0, p1)` is an arrow's step through the air (Game);
 ## `events` ({ kind }): "key", "chained", "sluice", "strain", "wedged", "stone", "log", "belt", "turning", "powered".
@@ -82,7 +81,7 @@ var fx: Fx
 var has_shovel: Callable = func() -> bool: return false   # Game: he carries the tool shed's shovel
 var hunter := Vector3.ZERO      # where he is (sounds near him only)
 
-var angle := 0.0                # the wheel's
+var angle := 0.0
 var spin := 0.0                 # rad/s
 var _gate := 0.0                # 0 shut.. 1 up
 var _strain_t := 0.0
@@ -159,7 +158,6 @@ func near(pos: Vector3) -> Dictionary:
 	if not sluice_open and Quests._to_rect(data.sluice.rect, pos) < REACH:
 		if has_key or k.is_empty():
 			return { "prompt": "UNLOCK THE FLOODGATE", "use": open_sluice, "ok": true }
-		# whose lock it is
 		return { "prompt": "CHAINED SHUT  ·  A CRANE IS STAMPED ON THE LOCK", "use": chained, "ok": false }
 	if not stone_out and Quests._to_rect(data.stone.rect, pos) < REACH:
 		if has_shovel.call():
@@ -329,7 +327,6 @@ func _check() -> void:
 func update(dt: float) -> void:
 	if data.is_empty():
 		return
-	# the wheel: up to speed running; jammed with the race on it, it strains against what holds it
 	if turning():
 		spin = move_toward(spin, TURN, SPIN_UP * dt)
 	else:
@@ -382,7 +379,7 @@ func update(dt: float) -> void:
 		if glow.visible:
 			glow.light_energy = 0.6 + 0.25 * sin(_run_t * 31.0) * sin(_run_t * 7.0)
 		if (log_n as Node3D).visible and _log_t < 0.0 and _rock_t >= 0.0:
-			log_n.position = _log_at + Vector3(0, rock * 2.0, 0)   # the log shudders as the wheel strains on it
+			log_n.position = _log_at + Vector3(0, rock * 2.0, 0)
 	_fall_log(dt)
 	_water(dt)
 	_power_run(dt)
@@ -420,18 +417,15 @@ func _water(dt: float) -> void:
 	var out_x: float = data.sluice.out_x   # just downstream of the floodgate
 	var foam := Color(0.85, 0.9, 0.92, 0.6)
 	if not sluice_open:
-		# shut, it holds the pond back: only a thin leak under the gate's foot, a spurt now and then
 		if randf() < 0.12 and hunter.distance_to(data.sluice.at) < 25.0:
 			fx.spawn(Vector3(out_x, 0.0, randf_range(race[0] + 0.6, race[1] - 0.6)), Vector3(-randf_range(0.6, 1.2), randf_range(0.05, 0.2), 0),
 				randf_range(0.03, 0.05), randf_range(0.3, 0.5), foam, 4.0, 1.5)
 		return
-	# open: the pond's head bursts out under the gate, white and loud, easing as the pond runs down
 	var head := 1.0 - 0.6 * _drain
 	for k in 2:
 		if randf() < 0.9 * _gate * head:
 			fx.spawn(Vector3(out_x - 0.1, randf_range(0.0, 0.3), randf_range(race[0] + 0.2, race[1] - 0.2)), Vector3(-randf_range(2.5, 4.5), randf_range(0.3, 1.2), randf_range(-0.3, 0.3)),
 				randf_range(0.07, 0.14), randf_range(0.5, 0.9), foam, 4.0, 1.5)
-	# the pond: draining, its surface runs to the gate (flecks drawn in toward it)
 	var pd: Dictionary = data.get("pond", {})
 	if not pd.is_empty() and _drain < 1.0 and randf() < 0.5:
 		var r: Array = pd.rect
@@ -461,7 +455,7 @@ func _power_run(dt: float) -> void:
 				d += (tops[i] as Vector3).distance_to(tops[i - 1])
 			if d > was and d <= _spark:
 				_zap(tops[i], 14)
-				if i == 10 and not organ.is_empty():   # (the branch to the chapel leaves here: the old poles)
+				if i == 10 and not organ.is_empty():   # the branch to the chapel leaves here
 					for p: Vector3 in organ:
 						_zap(p, 8)
 		if _spark > _cable_len:
@@ -698,7 +692,6 @@ func _build() -> void:
 	dry.material_override = dry_mat
 	dry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(dry)
-	# a cold blue light at the engine while it's making power
 	glow = OmniLight3D.new()
 	glow.light_color = Color("#8fd8ff")
 	glow.omni_range = 4.0

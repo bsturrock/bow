@@ -5,7 +5,7 @@ extends RefCounted
 ## (switching takes 0.35 s; a swing plants him and the blade connects partway through), getting hurt
 ## and knocked back, health regen. Pure logic: HunterRig poses from it, Game feeds it input.
 
-const WALK := 3.2               # was 2.5 (web); the user found it plodding. The gait is stride-matched: no sliding
+const WALK := 3.2               # the gait is stride-matched: no sliding
 const SPRINT := 5.6
 const FACE_SHOT := 1.2          # s after a shot he keeps facing where he shot, bow up
 ## The spread, x the bow's hipSpread: from the hip, and settled into an aim (over aimTime). Aiming tightens it
@@ -13,15 +13,13 @@ const FACE_SHOT := 1.2          # s after a shot he keeps facing where he shot, 
 const HIP_SPREAD := 1.5
 const AIM_SPREAD := 0.85
 const RADIUS := 0.4
-const STAMINA_DRAIN := 1.0 / 6.0   # a full bar lasts 6 s of sprinting (2.2 was far too short: user,
-                                   # "sprint stamina needs to be raised a lot at base")
+const STAMINA_DRAIN := 1.0 / 6.0   # a full bar lasts 6 s of sprinting
 const STAMINA_REGEN := 1.0 / 4.0   # 4 s to refill from empty
 const STAMINA_DELAY := 1.0         # pause after sprinting before regen starts
 const STAMINA_RECOVER := 0.4       # exhausted: refill to this before sprinting again
 const GRAVITY := 4.5               # arrows (Arrows.GRAVITY)
 const FIRE_BUFFER := 0.25          # a click this long before the nock still fires
-const HEAL_DELAY := 8.0            # s after a blow before he starts to heal (user, 2026-12-03: "fast regen but
-                                   # after like 8 seconds of no hit")
+const HEAL_DELAY := 8.0            # s after a blow before he starts to heal
 const HEAL_RATE := 50.0            # health a second: back to full in 2-3 s
 const DOWN_T := 2.0                # Second Rising: s on the ground, untouchable
 
@@ -56,8 +54,7 @@ var cells := float(Bow.CELLS)   # RIFT's battery, in beams (Bow.CELLS full)
 var god := false                # debug: blows don't land
 var aim_point := Vector3.ZERO
 var events: Array = []             # this frame: "creak", "pant", "nock", "twang", "dryfire", "swing"
-var deliberate := false            # facing the mouse: aiming, shooting or just shot (or the blade out); else
-                                   # he faces the way he walks
+var deliberate := false            # facing the mouse: aiming, shooting or just shot (or the blade out); else he faces the way he walks
 # weapons: slot 1 the bow, slot 2 the machete (in hand from the start until pickups exist)
 var slots := ["bow", "machete"]
 var slot := 0
@@ -280,7 +277,6 @@ func _fire() -> Dictionary:
 		shot.range = INF
 	var wave := bool(bow.get("wave", false))
 	if wave:
-		# GRAVITON: a wave of gravity, no arrow (GravWaves)
 		shot.wave = true
 		shot.dmg = float(shot.get("dmg", 0.0)) * Bow.WAVE_DMG
 		shot.color = Bow.PERKS.graviton.color

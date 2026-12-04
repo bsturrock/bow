@@ -124,7 +124,7 @@ func fireball(at: Vector3, r := 0.9) -> void:
 
 func _pose_ball(b: Dictionary) -> void:
 	var k: float = clampf(b.t / BALL_T, 0.0, 1.0)
-	var grow := 1.0 - (1.0 - k) * (1.0 - k) * (1.0 - k)  # fast out, then slows
+	var grow := 1.0 - (1.0 - k) * (1.0 - k) * (1.0 - k)
 	var fade := 1.0 - k
 	var edge: MeshInstance3D = b.edge
 	var core: MeshInstance3D = b.core

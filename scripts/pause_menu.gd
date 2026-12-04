@@ -61,7 +61,6 @@ func _build() -> void:
 	v.add_child(title)
 	v.add_child(_gap(6))
 	v.add_child(_button("RESUME", close))
-	# volume: the master bus
 	var row := HBoxContainer.new()
 	row.add_child(_label("VOLUME", 13, INK, _font))
 	var sl := HSlider.new()

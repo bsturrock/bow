@@ -9,7 +9,7 @@ const PINK_SOFT := Color("#ff9ae0")
 const INK := Color("#f1ead8")
 const WIDTH := 300.0
 
-var box: Control                # the panel (dashed edge drawn by _edge)
+var box: Control
 var body: VBoxContainer
 var scroll: ScrollContainer
 var perf_label: Label
@@ -47,7 +47,7 @@ func _init() -> void:
 	box.add_child(scroll)
 	body = VBoxContainer.new()
 	body.custom_minimum_size = Vector2(WIDTH - 20, 0)
-	body.add_theme_constant_override("separation", 3)   # 5 grew it past 800 px once the sight toggles came
+	body.add_theme_constant_override("separation", 3)   # tight: 5 pushed the panel past 800 px
 	body.resized.connect(_fit)
 	scroll.add_child(body)
 	heading("DEBUG", "` / Esc close")
@@ -75,7 +75,7 @@ func _fit() -> void:
 func _edge() -> void:
 	var r := Rect2(Vector2.ZERO, box.size)
 	var full := body.get_combined_minimum_size().y
-	if full > scroll.size.y + 1.0:   # more below (or above): say so under the bottom edge
+	if full > scroll.size.y + 1.0:
 		var more := "wheel: more " + ("▾" if scroll.scroll_vertical < full - scroll.size.y - 1.0 else "▴")
 		box.draw_string(_font, Vector2(r.size.x - 96, r.size.y + 12), more, HORIZONTAL_ALIGNMENT_RIGHT, 90, 10, Color(PINK, 0.8))
 	box.draw_rect(r, Color(10.0 / 255.0, 10.0 / 255.0, 14.0 / 255.0, 0.9))

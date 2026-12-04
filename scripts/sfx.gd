@@ -9,18 +9,17 @@ extends Node3D
 const DIR := "res://assets/audio/sfx/"
 const CUES := {
 	"shoot": { "files": ["arrow/shoot/bow_shoot_05", "arrow/shoot/bow_shoot_06", "arrow/shoot/bow_shoot_07",
-		"arrow/shoot/bow_shoot_08"], "db": -8.0 },   # up 4 dB
+		"arrow/shoot/bow_shoot_08"], "db": -8.0 },
 	# the arrow_whoosh MP3s started 0.12-0.28 s in and ran on after the arrow had landed (heard as a late
 	# landing): trimmed to start on release (WAV), and cut off when the arrow lands (arrow_events)
 	"flight": { "files": ["arrow/fly/flight_01", "arrow/fly/flight_02", "arrow/fly/flight_03", "arrow/fly/flight_04"], "db": -19.0 },
 	"hit_flesh": { "files": ["arrow/impact_zombie/hit_zombie_01"], "db": 2.0 },
 	# hit_wood_01 cut at 0.4 s: it struck again 0.45 s in (heard as an echo). hit_wood_02 and _04 ring
-	# (a 775 Hz tone, a 2.1 kHz squeak on the hit: user, "sounds terrible"), so they're out
+	# (a 775 Hz tone, a 2.1 kHz squeak on the hit), so they're out
 	"hit_water": { "files": ["arrow/impact_water/water_01"], "db": -8.0, "synth": "hiss", "pitch": 1.8 },   # (synth stand-in)
 	"hit_wood": { "files": ["arrow/impact_wood/wood_01"], "db": -4.0 },
 	"hit_stone": { "files": ["arrow/impact_stone/hit_stone_01"], "db": -1.0 },
 	"hit_metal": { "files": ["arrow/impact_metal/hit_metal_01"], "db": -2.0 },
-	# an arrow into packed dirt
 	"hit_earth": { "files": ["arrow/impact_earth/hit_earth_01", "arrow/impact_earth/hit_earth_02",
 		"arrow/impact_earth/hit_earth_03", "arrow/impact_earth/hit_earth_04"], "db": -4.0 },
 	"machete_swing": { "files": ["melee/machete_swing_02"], "db": -6.0 },
@@ -48,12 +47,12 @@ const CUES := {
 	# a body bursting is the same explosion with the wet splat on top
 	"blast_wet": { "files": ["explosive/flesh_01", "explosive/flesh_02"], "db": -6.0, "bus": "Blast", "falloff": 0.5 },
 	# the firecracker layer under every blast: down and a touch lower in pitch, so it pops less, but not so
-	# low it goes dull (0.88 was)
+	# low it goes dull
 	"explosion": { "files": ["explosive/cracker_01", "explosive/cracker_02", "explosive/cracker_03", "explosive/cracker_04"], "db": -3.0, "bus": "Blast",
 		"pitch": 0.94, "falloff": 0.5 },
 	"blast_ground": { "files": ["explosive/ground_01", "explosive/ground_02"], "db": 3.0, "bus": "Blast", "with": ["explosion", "explosion_sub"],
 		"falloff": 0.5 },
-	# the rumble under every blast: the user's grenade take through a 200 Hz low-pass (SUB_BUS), its bang gone
+	# the rumble under every blast: the grenade take through a 200 Hz low-pass (SUB_BUS), its bang gone
 	"explosion_sub": { "files": ["explosive/boom/boom_grenade_01"], "db": -2.0, "bus": "BlastSub", "falloff": 0.5 },
 	# bow perks (Effects; ElevenLabs takes tidied by tools/sfx/tidy_takes.gd): catching fire, freezing
 	# solid, a frozen body breaking, lightning. Levels against hit_flesh (RMS about -22 dB): fire is dense
@@ -63,12 +62,11 @@ const CUES := {
 	"shatter": { "files": ["perks/shatter_01", "perks/shatter_02", "perks/shatter_03", "perks/shatter_04"], "db": 3.0 },
 	# LIVEWIRE arcing or locking one up: the first round's short arc zaps
 	"zap": { "files": ["perks/zap_01", "perks/zap_02", "perks/zap_03", "perks/zap_04"], "db": 1.0 },
-	# the zombies' voices (Voices; the user's takes, trimmed and levelled): a groan now and then, an
-	# aggressive snarl when one swings or gets very close
+	# the zombies' voices (Voices): a groan now and then, an aggressive snarl when one swings or gets very close
 	"zombie_groan": { "files": ["zombie/voice/groan_01", "zombie/voice/groan_02", "zombie/voice/groan_03", "zombie/voice/groan_04"], "db": -6.0 },
 	"zombie_aggro": { "files": ["zombie/voice/aggro_01", "zombie/voice/aggro_02", "zombie/voice/aggro_03", "zombie/voice/aggro_04"], "db": -2.0 },
-	# footsteps, one cue per floor (Slice.floor_surface): the user's takes, three each, evened out and
-	# trimmed to land on the footfall (tools/sfx/tidy_takes.gd); 4 dB down after a playtest ("footsteps quieter")
+	# footsteps, one cue per floor (Slice.floor_surface): three takes each, evened out and trimmed to land on
+	# the footfall (tools/sfx/tidy_takes.gd)
 	"step_dry_grass": { "files": ["footsteps/dry_grass/dry_grass_01", "footsteps/dry_grass/dry_grass_02", "footsteps/dry_grass/dry_grass_03"], "db": -21.0 },
 	"step_lush_grass": { "files": ["footsteps/lush_grass/lush_grass_01", "footsteps/lush_grass/lush_grass_02", "footsteps/lush_grass/lush_grass_03"], "db": -22.0 },
 	"step_dirt": { "files": ["footsteps/dirt/dirt_01", "footsteps/dirt/dirt_02", "footsteps/dirt/dirt_03"], "db": -21.0 },
@@ -82,15 +80,12 @@ const CUES := {
 	"keys_jangle": { "files": ["gaoler/keys_jangle_01", "gaoler/keys_jangle_02", "gaoler/keys_jangle_03"], "db": -8.0, "synth": "keys", "takes": 4 },   # the gaoler's ring of keys
 	"key_unlock": { "files": ["doors/key_unlock_01"], "db": 0.0 },
 	"door_open": { "files": ["doors/open_01"], "db": -1.0 },
-	# the workbench: a rank bought, with the user's chime on the first strike ("stylized upgrade chi…"
-	# #4, 0.6 s). The chime is a note, so it keeps its pitch; 3 dB down, as it's denser than the strikes
-	# (RMS -21)
+	# the workbench: a rank bought, the chime on the first strike. The chime is a note, so it keeps its pitch;
+	# 3 dB down, as it's denser than the strikes (RMS -21)
 	"upgrade": { "files": ["workbench/upgrade_01"], "db": 0.0, "with": "upgrade_chime" },
 	"upgrade_chime": { "files": ["workbench/upgrade_chime_01"], "db": -3.0, "jitter": 0.0 },
-	# the shrine's quest and its gifts (Shrine; spec 2026-12-02-shrine-buffs-design): ElevenLabs takes (names
-	# approved by the user; flow "Bowhunter shrine sounds", the other three takes of each there), trimmed and
-	# levelled by tools/sfx/tidy_takes.gd. "falloff" 0: heard across the map, from the shrine's way. "synth":
-	# the stand-in (Tones) if a file goes missing
+	# the shrine's quest and its gifts (Shrine): ElevenLabs takes, trimmed and levelled by tools/sfx/tidy_takes.gd.
+	# "falloff" 0: heard across the map, from the shrine's way. "synth": the stand-in (Tones) if a file goes missing
 	"shrine_click": { "files": ["shrine/click_01"], "db": -6.0, "synth": "click" },
 	"shrine_power": { "files": ["shrine/power_on_01"], "db": -1.0, "synth": "power" },
 	"candle_light": { "files": ["shrine/candle_01", "shrine/candle_02", "shrine/candle_03"], "db": -8.0, "synth": "candle" },
@@ -110,9 +105,8 @@ const CUES := {
 	"vines_fall": { "files": ["shed/vines_fall_01"], "db": -1.0, "synth": "vines_fall" },
 	"cell_take": { "files": ["pickups/cell_01"], "db": -3.0, "synth": "cell_take" },
 	"cell_pulse": { "files": ["shed/cell_pulse_01"], "db": -10.0, "synth": "cell_pulse" },
-	# the Odditron on the chapel's altar and the organ that powers it (Odditron): the names wait on the user's
-	# approval, so for now each plays its synthesised stand-in (Tones). The handle's pickup and fitting are the
-	# key's sounds
+	# the Odditron on the chapel's altar and the organ that powers it (Odditron): stand-ins (Tones) where a
+	# take is missing. The handle's pickup and fitting are the key's sounds
 	"odd_dead": { "files": ["odditron/dead_01"], "db": -6.0, "synth": "click" },
 	"organ_dead": { "files": ["odditron/organ_dead_01"], "db": -4.0, "synth": "wheeze" },
 	"crank_turn": { "files": ["odditron/crank_ratchet_01"], "db": -8.0, "synth": "ratchet" },
@@ -120,7 +114,6 @@ const CUES := {
 	# a key of the organ: one take on middle C, pitched to the note (Odditron.NOTES); no jitter, it's music
 	"organ_note": { "files": ["odditron/organ_note_01"], "db": -3.0, "synth": "organ_note", "jitter": 0.0, "falloff": 0.3 },
 	"odd_wake": { "files": ["odditron/wake_01"], "db": -1.0, "synth": "power", "jitter": 0.0 },
-	# the lake's surge (LakeGlow): a deep hum, near the water only, rising and falling with the light
 	"hand_bell": { "files": ["pickups/hand_bell_01"], "db": -4.0, "synth": "hand_bell", "jitter": 0.02, "falloff": 0.3 },   # the gaoler's (HandBell; stand-in)
 	"lurker_splash": { "files": ["lake/splash_01"], "db": -4.0, "synth": "vines_fall", "pitch": 0.6 },   # a lake alien out of the water (stand-in)
 	"lake_hum": { "files": ["lake/hum_01"], "db": -6.0, "synth": "drone", "jitter": 0.0, "pitch": 0.7 },
@@ -154,8 +147,8 @@ const CUES := {
 	# the gravity shockwave: Second Rising getting up, and Heaven's Wrath
 	"second_rising": { "files": ["buffs/second_rising_01"], "db": 0.0, "synth": "shockwave", "falloff": 0.5 },
 }
-const MERGE_T := 0.06           # the same impact again this soon and this close is one sound (a volley's
-const MERGE_R := 3.0            # three arrows landing together would flam, like an echo)
+const MERGE_T := 0.06           # the same impact again this soon and this close is one sound (a volley's three arrows landing together would flam, like an echo)
+const MERGE_R := 3.0
 ## Floors with no footstep or impact cue of their own (the old slice says "earth"; arrows into a tile
 ## floor hit stone).
 const STEP_ALIAS := { "earth": "dry_grass", "grass": "lush_grass" }
@@ -171,15 +164,15 @@ const LAYERED_BLASTS := { "blast": "blast_layers", "blast_ground": "blast_ground
 const POOL := 24
 const PITCH_JITTER := 0.07      # each play a little higher or lower; a cue's "jitter" overrides (0: a note)
 const BLAST_BUS := "Blast"      # cues with "bus": "Blast" play through a high shelf
-const BLAST_SHELF_HZ := 4500.0  # some top end off the blasts; -9 dB from
-const BLAST_SHELF_DB := -4.0    # 2.5 kHz was too much: muffled, far away
-const BLAST_LOW_HZ := 180.0     # and the bottom up (user: "needs way more low end"; +6 was then a bit much,
-const BLAST_LOW_DB := 3.0       # "more medium")
+const BLAST_SHELF_HZ := 4500.0  # some top end off the blasts
+const BLAST_SHELF_DB := -4.0
+const BLAST_LOW_HZ := 180.0     # and the bottom up
+const BLAST_LOW_DB := 3.0
 const BLAST_MID_DB := [0.0, 0.0, 2.0, 4.0, 0.0, 0.0]   # EQ6 bands 32, 100, 320, 1k, 3.2k, 10k Hz: the mids up
 const SUB_BUS := "BlastSub"     # a low-passed boom under every blast (explosion_sub)
 const SUB_HZ := 200.0
-const FALLOFF_DB := 0.35       # quieter per metre from the hunter (0.6 buried the fight under his own
-const FALLOFF_MAX := 14.0      # footsteps: a hit 12 m out came out 7 dB down)
+const FALLOFF_DB := 0.35       # dB quieter per metre from the hunter
+const FALLOFF_MAX := 14.0      # dB quieter at most
 
 var streams := {}              # cue -> [AudioStream]
 var last_take := {}            # cue -> index played last

@@ -182,7 +182,6 @@ func test_corpse_head_bursts_under_a_strong_arrow() -> String:
 
 
 func test_strong_kill_shot_pins_the_body_and_pulling_it_drops_it() -> String:
-	# a plank wall 1.5 m behind the zombie
 	var wall := { "type": "box", "min": [-3.0, 1.5], "max": [3.0, 1.8], "h": 3.0, "kind": "building" }
 	var sc := _scene([wall])
 	var cb: Combat = sc.combat
@@ -201,7 +200,6 @@ func test_strong_kill_shot_pins_the_body_and_pulling_it_drops_it() -> String:
 	var tp := torso.global_position
 	if tp.z < 1.0 or tp.z > 1.5 or tp.y < 0.6:
 		return "torso not hanging on the wall: %s" % tp
-	# walk up and pull the arrow out of the wall
 	var ar: Arrows = sc.arrows
 	var pl := Player.new()
 	pl.pos = Vector3(0, 0, 0.9)

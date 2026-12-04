@@ -30,8 +30,7 @@ var gates: Array = []           # the layout's gate + { collider, rect }
 var pieces: Array = []          # { kind, group, rect | at + r, y0, h, color }
 var homes := {}                 # area -> Vector2: a clear spot inside it
 var carve: Array = []           # rects cut out of the water (the jetty)
-var quest := {}                 # where the quests' things are: { smithy: { door, rect, anvil, bench, bench_out, bench_front }, cart: { at, rect },
-                                # shrine: {...}, shed: {...}, bells: { sun | water | earth: {...} } } (Quests, Workbench, Shrine)
+var quest := {}                 # where the quests' things are: smithy, cart, shrine, shed, bells... (Quests, Workbench, Shrine)
 var _late_lights: Array = []    # lights inside dressing (the smithy's), added after the lantern posts
 var _late_gates: Array = []     # doors in the dressing (the smithy's), after the layout's gates
 var rng := RandomNumberGenerator.new()
@@ -905,7 +904,7 @@ const GLASS := ["#8a1e24", "#1f3f8a", "#b8862a", "#2a6a3a", "#5a2a7a", "#a84a1a"
 
 
 ## A stained-glass window (the chapel's): small panes of coloured glass in a grid of lead, some broken out
-## (dark: user, run down), lit a little as if by the day behind them (MapMeshes "glass"). "rose": a round
+## (dark: run down), lit a little as if by the day behind them (MapMeshes "glass"). "rose": a round
 ## window, rings of panes round a gold boss.
 func _stained(key: String, band: Callable, op: Dictionary, ln: Dictionary) -> void:
 	var a: float = op.a
@@ -1469,8 +1468,7 @@ func _gatehouse_dress(g: String, o: Vector2, wh: float, size: Array) -> void:
 	# inside, the north side of the race: the ferry pole leant in the north-west corner, its iron shoe up
 	obox(g, Vector3(o.x + 0.35, 1.7, o.y + 0.5), Vector3(0.07, 3.4, 0.07), Vector3(0.12, 0, -0.08), "#6a5236")
 	obox(g, Vector3(o.x + 0.5, 3.35, o.y + 0.7), Vector3(0.09, 0.2, 0.09), Vector3(0.12, 0, -0.08), IRON)
-	# his oilskin on a peg on the west wall over his pallet, the hat on the peg beside it (the north wall has its
-	# back door now: user, "so we don't have to run around every time")
+	# his oilskin on a peg on the west wall over his pallet, the hat on the peg beside it
 	obox(g, Vector3(o.x + 0.22, 2.0, o.y + 1.7), Vector3(0.16, 0.05, 0.05), Vector3.ZERO, WOOD)
 	obox(g, Vector3(o.x + 0.3, 1.45, o.y + 1.7), Vector3(0.14, 1.05, 0.6), Vector3(0.04, 0, 0), "#4a4a2a")
 	obox(g, Vector3(o.x + 0.32, 1.95, o.y + 1.7), Vector3(0.16, 0.1, 0.3), Vector3.ZERO, "#3e3e24")
@@ -2468,7 +2466,7 @@ func _vine(group: String, p0: Vector3, down: float, along: Vector3, n: Vector3, 
 		left -= l
 
 
-## A bell the shrine listens for, its symbol carved under it (spec 2026-12-02-shrine-buffs-design): the
+## A bell the shrine listens for, its symbol carved under it (spec shrine-buffs-design): the
 ## church's (`style` "rope": high in the tower, rung by its rope; the symbol in a slab in the floor under it),
 ## or one hung in a timber frame over a stone plinth with the symbol on its top. The bell and the rope move,
 ## so Shrine builds them. `base`: what it stands on (the jetty's boards).

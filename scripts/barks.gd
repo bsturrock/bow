@@ -27,7 +27,7 @@ var roll: Callable = randf
 var _q: Array = []              # [id, s till it's due, s it can still wait]
 var _combat_t := COMBAT_FIRST
 var _used: Array = []           # quips said this time round
-var _under_at := Vector3.INF    # where he landed below
+var _under_at := Vector3.INF
 var _under_t := 0.0             # s since the last of the dark lines
 
 

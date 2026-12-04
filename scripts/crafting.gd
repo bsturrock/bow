@@ -172,7 +172,7 @@ func update(_dt: float) -> void:
 ## A flame's flicker at time `t` (s): about 1, a slow breath and a quicker waver, now and then a gutter.
 static func flicker(t: float) -> float:
 	var f := 1.0 + 0.05 * sin(t * 2.3) + 0.04 * sin(t * 7.9 + 1.3) + 0.025 * sin(t * 17.3 + 0.4)
-	var gut := maxf(0.0, sin(t * 0.61) * sin(t * 1.37) - 0.8)   # a dip every so often
+	var gut := maxf(0.0, sin(t * 0.61) * sin(t * 1.37) - 0.8)
 	return f - gut * 0.6
 
 

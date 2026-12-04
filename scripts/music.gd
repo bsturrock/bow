@@ -8,19 +8,18 @@ const DIR := "res://assets/audio/music/"
 const TRACKS := ["beneath_the_old_stones", "beneath_the_old_stones_2"]
 const BUS := "Music"
 # the tracks are mastered loud (about -17.5 dB RMS): this puts them near -45, under the footsteps (about
-# -40) and well under hits and blasts (user: "really in the background, not overshadowing sound effects";
-# then "a touch" up from -30)
+# -40) and well under hits and blasts: in the background, never over the sound effects
 const BUS_DB := -27.0
 const SHELF_HZ := 3000.0        # and their top end down, out of the way of the crackles and impacts
 const SHELF_DB := -6.0
 const FADE := 4.0
 const SILENT := -60.0
 
-var streams: Array = []         # AudioStream per track that loaded
+var streams: Array = []
 var players: Array[AudioStreamPlayer] = []
 var track := -1                 # index into streams of the one playing
 var up := 0                     # which of the two players carries it
-var on := true                  # the debug panel can turn it off
+var on := true
 var _fading := false
 
 

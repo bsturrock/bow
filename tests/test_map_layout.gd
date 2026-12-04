@@ -28,8 +28,8 @@ func test_grid_is_32_by_32_of_known_tiles() -> String:
 func test_eight_areas_eight_gates() -> String:
 	var m := MapLayout.load_file(PATH)
 	# eight in the ring, and the lift house and the Undercroft off the chapel and the floodgate house off the
-	# orchard (no gates of their own)
-	# (and the floodgate house's barred back door onto the shore: a short cut, no part of the ring)
+	# orchard (no gates of their own), and the floodgate house's barred back door onto the shore (a short cut,
+	# no part of the ring)
 	var paid := m.gates.filter(func(g: Dictionary) -> bool: return String(g.get("lock", "")) == "")
 	if m.areas.size() != 11 or paid.size() != 8 or m.gates.size() != 9:
 		return "%d areas, %d gates" % [m.areas.size(), m.gates.size()]

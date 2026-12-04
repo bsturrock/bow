@@ -12,8 +12,7 @@ const W1 := 2.8                 # and at RANGE
 const BODY := 0.35              # a zombie's reach into it
 const POWER := 0.9              # impact: it throws what it kills
 const FAR := 0.25               # its strength (damage, shove) at RANGE, of the release's
-const SLOW := 0.35              # and its speed there (user, 2026-12-03: "disappates strength and speed as it gets
-                                # farther away - completely disappates at a certain distance or when it hits a wall")
+const SLOW := 0.35              # and its speed there
 const DIE_T := 0.25             # s to fade where it breaks on a wall
 const SHADER := """
 shader_type spatial;
@@ -31,7 +30,7 @@ void fragment() {
 """
 
 var flying: Array = []          # { nodes: [MeshInstance3D], origin, dir (flat), d, hit: [], shot }
-var zombies: Array = []         # Horde's
+var zombies: Array = []
 var corpses: Callable           # func -> Array of Ragdoll (null: none)
 var grid: WorldGrid
 var combat: Combat
@@ -108,7 +107,6 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary) -> Dictionary:
 	flat = flat.normalized() if flat.length() > 1e-4 else Vector3.FORWARD
 	var c := Color(String(shot.get("color", "#8f7dff")))
 	var nodes: Array = []
-	# one band
 	for layer: Array in [[0.0, 1.0]]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = _mesh
@@ -147,7 +145,6 @@ func update(dt: float) -> void:
 	for i in range(flying.size() - 1, -1, -1):
 		var w: Dictionary = flying[i]
 		if w.has("die"):
-			# broken on a wall: fading where it stopped, hitting nothing more
 			w.die = float(w.die) - dt
 			_place(w)
 			if float(w.die) <= 0.0:
@@ -161,7 +158,6 @@ func update(dt: float) -> void:
 			var a := o + dir * d0
 			var hit := grid.ray_segment(Vector3(a.x, 0.5, a.z), Vector3(o.x, 0.5, o.z) + dir * float(w.d))
 			if grid.wall_between(a.x, a.z, o.x + dir.x * float(w.d), o.z + dir.z * float(w.d)):
-				# up against a wall: it goes no farther than the wall
 				var stop := float(w.d)
 				if not hit.is_empty() and String(hit.collider.kind) in ["building", "stone"]:
 					stop = d0 + (float(w.d) - d0) * float(hit.t)
@@ -199,7 +195,6 @@ func update(dt: float) -> void:
 					var k := strength((at - o).dot(dir))
 					r.add_velocity((dir * 5.0 + Vector3(0, 2.5, 0)) * k)
 		if fx and randf() < 0.9:
-			# dust thrown up along its front
 			for k in 3:
 				var side := dir.cross(Vector3.UP)
 				var p := o + dir * float(w.d) + side * randf_range(-1.0, 1.0) * half_width(w.d)

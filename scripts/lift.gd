@@ -34,11 +34,11 @@ var sfx: Sfx
 var grid: WorldGrid             # the hole's collider while the platform's away below (null: none)
 var on_grid_change: Callable    # (rect: Rect2) the nav's to rebuild there
 var powered := false            # the mill's running (Game sets it from Mill)
-var _hole := {}                 # the collider over the empty shaft up top
+var _hole := {}
 
 
-## `broken`: whether it starts wanting its parts (the map's `lift.broken`; user, 2026-12-03: "for now lets just
-## keep the elevator working and we'll do the quest later", so it starts mended and the parts aren't out).
+## `broken`: whether it starts wanting its parts (the map's `lift.broken`; false: it
+## starts mended and the parts aren't out).
 func setup(quest: Dictionary, sfx_: Sfx, broken: Variant = null) -> Lift:
 	data = quest.get("lift", {})
 	sfx = sfx_
@@ -156,7 +156,7 @@ func ride() -> void:
 	if riding() or not fixed():
 		return
 	going = "down" if level == "up" else "up"
-	t = 0.0   # (no clank: user, "remove the chime... I like the chain wood sound")
+	t = 0.0
 	events.append({ "kind": "start" })
 
 

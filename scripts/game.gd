@@ -11,11 +11,11 @@ extends Node3D
 const START := Vector3(4, 0, 18)   # in the exported slice
 const HALLOWMERE := "res://assets/maps/hallowmere.json"
 const HUNTER_CLIPS := "res://assets/anims/hunter_clips.json"
-const ROUND_START := "res://assets/audio/sfx/round/round_start.wav"   # the user's, at each wave's start
+const ROUND_START := "res://assets/audio/sfx/round/round_start.wav"
 const ROUND_START_DB := -3.0
 const INTRO_AT := 1.0           # s in, the map's opening line
 ## The demos and the perf run are staged in the exported slice; they use it unless --map says otherwise.
-const MAX_SHAKE := 0.8          # camera offset is shake² × 0.6 m: 0.38 m at most (1.2 was a 0.86 m jolt)
+const MAX_SHAKE := 0.8          # camera offset is shake² × 0.6 m: 0.38 m at most
 const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--perks", "--acid", "--armor", "--powers", "--walls", "--debug", "--horde-perf"]
 const AIM_HEIGHT := 1.15
 const LINE_TOL := 0.6           # an arrow whose line passes this close to a torso goes for it (_aim_arrow)
@@ -24,18 +24,18 @@ var slice: Slice
 var player: Player
 var rig: HunterRig
 var arrows: Arrows
-var waves: GravWaves            # GRAVITON's
-var pause_menu: PauseMenu       # Esc
+var waves: GravWaves
+var pause_menu: PauseMenu
 var sfx: Sfx
 var music: Music                # quiet background tracks, crossfading round
 var weather: Weather            # rain, moving a step each wave (ambience for now)
 var daylight: Daylight          # day for 5 waves, night for 3, turning in the breaks
-var sight: Sight                # line of sight: which zombies he sees, his cone of vision
-var voices: Voices              # the zombies' groans and snarls
-var dialogue: Dialogue          # spoken lines and their subtitles (the Ranger's)
-var barks: Barks                # the Ranger's asides: said once when things first happen, and his fight quips
+var sight: Sight
+var voices: Voices
+var dialogue: Dialogue
+var barks: Barks
 var _kills_seen := 0            # combat.stats.kills as Barks last heard of it
-var round_sting: AudioStreamPlayer   # the sound a wave starts with
+var round_sting: AudioStreamPlayer
 var cam: IsoCamera
 var hud: Hud
 var aim_point := Vector3.ZERO
@@ -44,7 +44,7 @@ var combat := Combat.new()
 var gore: Gore
 var fx: Fx
 var bombs: Bombs
-var effects: Effects            # bow perks: burning, frost, lightning
+var effects: Effects
 var physics: PhysicsWorld
 var corpses: Corpses
 var horde: Horde
@@ -61,7 +61,7 @@ var time_scale := 1.0
 var _swinging := false
 var wheel_t := 0.0
 var fire_pressed := false
-var script_input := {}          # scripted demo overrides (shots mode)
+var script_input := {}
 var scripted := false
 var scripted_crank := false     # demos: E held at the organ's crank
 var script_target := Vector3.ZERO  # scripted demo: the world point the cursor sits on
@@ -70,21 +70,21 @@ var aim_on_zombie := false      # the cursor is on a zombie or close enough for 
 var aim_part: Node3D            # the zombie part it's on (_aim), null if none: TRINITY's mark follows it
 var perf := {}                  # section -> ms this frame, smoothed (the debug readout)
 var frame_timer: FrameTimer     # physics / process ms per frame (the engine's own monitors are per-second peaks)
-var _frame_ms: Array = []       # the last second of frame times
+var _frame_ms: Array = []
 var _perf_t := 0.0
 var map_name := ""              # "hallowmere" (built in Godot) or "slice" (the web export)
 var builder: MapBuilder
 var gates: Gates
-var quests: Quests              # the smithy quest: its locked doors, the cart with the key
-var workbench: Workbench        # in the smithy: where the bow's upgraded
-var fletcher: Fletcher          # at the camp: arrows made, for points
-var shrine: Shrine              # the orchard's shrine and its quest: the hunter's buffs
-var odditron: Odditron          # the chapel's altar and its organ: the bow's powers
-var lift: Lift                  # the lift from the lift house down to the Undercroft
+var quests: Quests
+var workbench: Workbench
+var fletcher: Fletcher
+var shrine: Shrine
+var odditron: Odditron
+var lift: Lift
 var lift_look: LiftLook
-var hand_bell: HandBell         # the gaoler's bell, hung and rung in the lift house
-var mill: Mill                  # the mill's wheel and the power it makes (the Odditron's, the sealed door's)
-var crafting: Crafting           # the millwright's bench and what it makes (the belt lantern)
+var hand_bell: HandBell
+var mill: Mill
+var crafting: Crafting
 var _flame_t := 0.0
 var _ride_off := Vector3.ZERO   # where he stands on the platform as it rides
 var _chain_t := 0.0
@@ -95,9 +95,9 @@ var _gaoler_at := Vector3.INF   # where he last stood on his feet (the cog drops
 var _cut_set := Vector2(INF, INF)
 var _kills := 0                 # kills counted so far (Blood Tithe heals on new ones)
 var _wrath_t := 0.0             # Heaven's Wrath: s until it can strike again
-var gwave: GravityWave          # Heaven's Wrath's and Second Rising's wave: the ring, the heaving ground
+var gwave: GravityWave
 var _upgrade_sound: AudioStreamPlayer3D   # the last upgrade's strikes (cut short by the next one)
-var reached := { "S": true }    # areas the hunter has opened up
+var reached := { "S": true }
 
 
 func _ready() -> void:
@@ -114,7 +114,7 @@ func _ready() -> void:
 	add_child(rig)
 	rig.setup(model, slice.meta.rig, float(slice.meta.hunterLeg), slice.meta.bow)
 	if ResourceLoader.exists(HUNTER_CLIPS) or FileAccess.file_exists(HUNTER_CLIPS):
-		rig.clips = ZombieClips.load_file(HUNTER_CLIPS)   # the user's Mixamo longbow pack (tools/bake_hunter_clips.gd)
+		rig.clips = ZombieClips.load_file(HUNTER_CLIPS)   # Mixamo longbow pack (tools/bake_hunter_clips.gd)
 	arrows = Arrows.new()
 	var nk := rig.nocked as MeshInstance3D
 	if nk:
@@ -200,12 +200,12 @@ func _ready() -> void:
 			add_child(mill)
 	horde.setup(slice.grid, slice.world.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
 	if slice.map_meshes and not slice.map_meshes.water_rects.is_empty():
-		horde.set_lake(slice.map_meshes.water_rects)   # the lake aliens come out of the water: lake, river, bog
+		horde.set_lake(slice.map_meshes.water_rects)
 	Ragdoll.on_splash = func(at: Vector3, power: float) -> void:
 		_splash(at, power)
 	if gates:
 		gates.nav = horde.nav
-		slice.occlusion.rebuild_sight()  # shut doors stop the eye
+		slice.occlusion.rebuild_sight()
 	bombs = Bombs.new()
 	bombs.combat = combat
 	bombs.arrows = arrows
@@ -266,7 +266,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	_bow_look()
-	hud.set_weapon_model(rig.bow)   # the workbench's picture of it
+	hud.set_weapon_model(rig.bow)
 	frame_timer = FrameTimer.new()
 	add_child(frame_timer)
 	_build_debug()
@@ -452,7 +452,7 @@ func _press_e() -> void:
 func _gate_opened(g: Dictionary) -> void:
 	slice.occlusion.rebuild_sight()
 	if String(g.get("building", "")) != "":
-		slice.occlusion.opened[g.building] = true   # its rooms can be seen into from outside now
+		slice.occlusion.opened[g.building] = true
 	var c: Dictionary = g.collider
 	var mid := Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, 0.8, (float(c.min[1]) + float(c.max[1])) / 2.0)
 	var locked := String(g.get("lock", "")) != ""   # a quest door: the Ranger's line says it, no popup
@@ -565,7 +565,6 @@ func hurt_player(dmg: float, src: Zombie) -> void:
 		return
 	var died := player.hurt(dmg, src.pos)
 	if player.downed > 0.0:
-		# Second Rising: down, not dead; he gets up with the dead thrown back (_risen)
 		slow_t = maxf(slow_t, 0.5)
 		hud.flash()
 		cam.shake = minf(MAX_SHAKE, cam.shake + 0.6)
@@ -678,7 +677,6 @@ func _input_state() -> Dictionary:
 
 func _process(delta: float) -> void:
 	var dt := minf(delta, 0.05)
-	# web slowmo: a fifth speed while it lasts, then easing back
 	if slow_t > 0.0:
 		slow_t = maxf(0.0, slow_t - dt)
 		time_scale = 0.2
@@ -749,14 +747,14 @@ func _process(delta: float) -> void:
 	weather.night_vision = move_toward(weather.night_vision, 1.0 if player.buffs.has("lucy") else 0.0, dt * 0.8)
 	rig.pose(dt, player)
 	if mill and not mill.log_out:
-		for a: Dictionary in arrows.flying:   # the log on the mill wheel: shot free
+		for a: Dictionary in arrows.flying:
 			var p0: Vector3 = a.pos
 			if mill.shot(p0, p0 + (a.vel as Vector3) * dt * 1.5):
 				a.vel = (a.vel as Vector3) * 0.15
 				break
 	sfx.arrow_events(arrows.update(dt, slice.grid))
 	waves.update(dt)
-	for item: Variant in horde.zombies:   # armour coming off (Armor.fall): a clatter where it went
+	for item: Variant in horde.zombies:
 		if is_instance_valid(item) and not (item as Zombie).armor_fell.is_empty():
 			for f: Dictionary in (item as Zombie).armor_fell:
 				sfx.play("armor_fall", f.at)
@@ -773,7 +771,7 @@ func _process(delta: float) -> void:
 	gore.update(dt)
 	fx.update(dt)
 	t1 = _lap("gore+fx", t1)
-	cam.follow(dt, player.pos, aim_point, 0.0)   # aiming doesn't zoom or lean the view any more
+	cam.follow(dt, player.pos, aim_point, 0.0)   # aiming doesn't zoom or lean the view
 	_update_sight(dt)
 	if slice.lake:
 		slice.lake.sfx = sfx
@@ -809,7 +807,7 @@ func _process(delta: float) -> void:
 	if horde.hold:
 		hud.wave_sub = "WAVES HELD"
 	elif horde.state == "break" and horde.timer > 1e6:
-		hud.wave_sub = ""  # scripted demos hold the waves off
+		hud.wave_sub = ""
 	elif horde.state == "break":
 		hud.wave_sub = "%s IN %d · N TO CALL IT" % ["NEXT WAVE" if horde.round > 0 else "FIRST WAVE", ceili(horde.timer)]
 	else:
@@ -838,7 +836,7 @@ func _process(delta: float) -> void:
 			g = {}
 		var at_bench := workbench != null and player.alive and workbench.near(player.pos)
 		if workbench and workbench.open and not at_bench:
-			workbench.open = false   # walked off (or fell)
+			workbench.open = false
 		hud.bench = _bench_panel() if workbench and workbench.open else {}
 		if not q.is_empty():
 			hud.prompt = "E   %s" % q.prompt
@@ -876,7 +874,7 @@ func _shrine_events() -> void:
 			"use":
 				player.locked = true
 				var d: Vector3 = shrine.data.shrine.dial
-				player.facing = atan2(d.x - player.pos.x, d.z - player.pos.z)   # to face it
+				player.facing = atan2(d.x - player.pos.x, d.z - player.pos.z)
 				aim_point = Vector3(d.x, AIM_HEIGHT, d.z)
 			"chosen":
 				Buffs.grant(player, String(e.id))
@@ -888,7 +886,7 @@ func _shrine_events() -> void:
 				player.locked = false
 			"vines_cut":
 				fx.burst(e.at, 30, { "colors": "leaf", "speed": 3.0, "up": 1.5, "size": [0.05, 0.12], "life": [0.6, 1.4], "grav": 4.0, "drag": 2.5 })
-			"vines":   # cut through: they fall away from the door in a shower of leaves
+			"vines":
 				fx.burst(e.at, 140, { "colors": "leaf", "speed": 4.0, "up": 2.0, "size": [0.06, 0.16], "life": [0.8, 1.8],
 					"grav": 4.0, "drag": 2.5, "spread": 1.2 })
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.15)
@@ -992,11 +990,10 @@ func _gaoler_frame(dt: float) -> void:
 				"rung":
 					if lift.held():
 						horde.gaoler_called = true
-						# far off, his keys answer
 						get_tree().create_timer(1.4).timeout.connect(func() -> void:
 							sfx.play("keys_jangle", player.pos + Vector3(14, 1, -10), -6.0)
 							hud.popup("SOMETHING ANSWERS", false, Color("#c9b07a"))
-							barks.once("gaoler_bell", 1.1))   # (after the keys)
+							barks.once("gaoler_bell", 1.1))
 					else:
 						get_tree().create_timer(1.4).timeout.connect(func() -> void:
 							hud.popup("NOBODY ANSWERS", false, Color(0.8, 0.8, 0.8)))
@@ -1084,7 +1081,6 @@ func _mill_frame(dt: float) -> void:
 		match String(e.kind):
 			"key":
 				hud.popup("AN IRON KEY", false, Hud.GOLD)
-				# (what he makes of it: whether he's read whose cell it was in)
 				var read := dialogue.heard.has("register_cells")
 				barks.said["key_unread" if read else "key_read"] = true
 				barks.once("key_read" if read else "key_unread", 0.8)
@@ -1137,7 +1133,6 @@ func _odditron_frame(dt: float) -> void:
 	if held:
 		var sp: Vector3 = odditron.data.organ.spindle
 		player.facing = atan2(sp.x - player.pos.x, sp.z - player.pos.z)
-	# the keyboard's panel: shut by a hit, by walking off, by dying, or once the organ's no longer ready
 	if keys_open and (not player.alive or player.hp < _keys_hp - 0.01 or not odditron.at_keys(player.pos) or odditron.state != "ready"):
 		keys_open = false
 	if keys_open:
@@ -1170,9 +1165,8 @@ func _odditron_frame(dt: float) -> void:
 				hud.popup("THE RELIC AWAKENS", false, Hud.HOLY)
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.3)
 				if slice.lake:
-					slice.lake.surge()   # something under the lake answers it
+					slice.lake.surge()
 			"take":
-				# the bow leaves his hands for the machine; the machete till it's back
 				lk.set_weapon(rig.bow)
 				lk.hand = rig.bow_tip()
 				lk.take()
@@ -1180,8 +1174,7 @@ func _odditron_frame(dt: float) -> void:
 				player.slots[0] = ""
 				rig.bow_away = true
 			"granted":
-				# its name's over the altar already (Hud.roll): no popup on top of it. A new name for the bow, and
-				# its new looks, on it in the machine now and in his hands when it's back
+				# its name's over the altar already (Hud.roll): no popup on top of it
 				Bow.grant_perk(player.bow, String(e.id))
 				player.refill()
 				_rename_bow()
@@ -1239,13 +1232,12 @@ func _build_debug() -> void:
 	# the hour, round day, dusk, night (in the toggles' spare slot: a section of its own didn't fit)
 	debug.live_action(func() -> String: return "Time: " + daylight.phase().capitalize(), func() -> void:
 		daylight.set_time(0.5 if daylight.t > 0.75 else 0.0 if daylight.t > 0.25 else 1.0))
-	# line of sight on or off, and zombies fading in and out or popping
 	debug.action("Lake surge", func() -> void:
 		if slice.lake:
 			slice.lake.surge())
 	debug.toggle("Sight", func() -> bool: return sight.on, func(on: bool) -> void: sight.on = on)
 	debug.toggle("Sight fade", func() -> bool: return sight.fade, func(on: bool) -> void: sight.fade = on)
-	# the user's Mixamo Pro Longbow Pack over his whole body, or the old procedural body (to compare)
+	# the Mixamo Pro Longbow Pack over his whole body, or the old procedural body (to compare)
 	debug.toggle("Mixamo anims", func() -> bool: return rig.use_clips and rig.clips != null, func(on: bool) -> void: rig.use_clips = on)
 	# until the Odditron and the tool bench are in the world, the bow is built here
 	debug.heading("BOW PERKS", "one element; powder / rift: one; splinter / trinity: one; graviton: no rift, homing, powder", 3)
@@ -1265,7 +1257,6 @@ func _build_debug() -> void:
 	debug.heading("WEATHER", "moves each wave", 4)
 	for s: String in Weather.ORDER:
 		debug.action(s.capitalize(), weather.choose.bind(s))
-	# one row: each line by its last word (intro, locked, key, open), and the round-start sting
 	debug.heading("VOICE", "with subtitles", 4)
 	for id: String in Dialogue.LINES:
 		debug.action(id.get_slice("_", id.get_slice_count("_") - 1).capitalize(), dialogue.play.bind(id))
@@ -1474,7 +1465,6 @@ func _bench_reset() -> void:
 
 
 func _set_unlimited(on: bool) -> void:
-	# the quiver tops up and shots don't use it
 	player.infinite_ammo = on
 	if on:
 		player.ammo = int(player.bow.quiver)
@@ -1582,7 +1572,7 @@ func _perf_frame(delta: float) -> void:
 ## outside his cone (the shaders), all from where he faces.
 func _update_sight(dt: float) -> void:
 	var face := Vector2(sin(player.facing), cos(player.facing))
-	sight.near = player.sense   # The Vigil widens his sense of the dead round him
+	sight.near = player.sense
 	sight.update(dt, player.pos, face, horde.zombies)
 	var hc := Sight.half_cos(Sight.CONE)
 	if slice.occlusion:
@@ -1697,7 +1687,7 @@ func _update_zombies(dt: float) -> void:
 			if round_sting.stream:
 				round_sting.play()
 		elif e.kind == "splash":
-			_splash(e.at, 1.0, true)   # a lake alien bursting out of the water
+			_splash(e.at, 1.0, true)
 		elif e.kind == "gaoler_killed":
 			if lift:
 				lift.drop("cog", _cog_spot(e.at))
@@ -1813,7 +1803,6 @@ func _weather_demo(dir: String) -> void:
 		script_target = player.pos + Vector3(-2, 0, -3)
 		await _secs(1.5)
 		await _shot(out, "w_storm_inn")
-		# the chapel (no splashes inside) and the jetty (ripples on the lake)
 		for v: Array in [["w_storm_chapel", Vector3(28, 0, -40)], ["w_storm_lake", Vector3(-6, 0, -49)]]:
 			player.pos = v[1]
 			cam.snap(player.pos)
@@ -1859,7 +1848,6 @@ func _sight_demo(dir: String) -> void:
 	await _shot(out, "v_turning")
 	await _secs(1.0)
 	await _shot(out, "v_square_south")
-	# the inn, through its south window from outside
 	for z: Zombie in horde.zombies:
 		z.queue_free()
 	horde.zombies.clear()
@@ -1870,7 +1858,7 @@ func _sight_demo(dir: String) -> void:
 	stand.call(Vector3(43.5, 0, 21.0))
 	stand.call(Vector3(35.5, 0, 12.0))
 	await _secs(1.5)
-	await _shot(out, "v_inn_unknown")   # never been in, doors shut: no seeing in
+	await _shot(out, "v_inn_unknown")
 	gates.open(gates.list.filter(func(g: Dictionary) -> bool: return int(g.id) == 3)[0])
 	await _secs(1.5)
 	await _shot(out, "v_inn_window")
@@ -1925,7 +1913,7 @@ func _smithy_demo(dir: String) -> void:
 	go.call(Vector3(at.x + 1.2, 0, at.y), Vector3(-3, 0, 0))
 	await _secs(0.5)
 	quests.near(player.pos).use.call()
-	while not quests.door.open:   # the key turns first
+	while not quests.door.open:
 		await get_tree().process_frame
 	print("the opened line in %.2f s" % quests._say_t)
 	await _secs(1.0)
@@ -1933,7 +1921,6 @@ func _smithy_demo(dir: String) -> void:
 	go.call(Vector3(at.x - 3.0, 0, at.y + 1.5), Vector3(-3, 0, -1))
 	await _secs(1.5)
 	await _shot(out, "s_inside_day")
-	# the workbench: up to it, its panel, two upgrades bought
 	var front: Vector2 = builder.quest.smithy.bench_front
 	var facing: Vector2 = builder.quest.smithy.bench_out
 	go.call(Vector3(front.x, 0, front.y), Vector3(-facing.x, 0, -facing.y) * 3.0)
@@ -2069,7 +2056,6 @@ func _mill_demo(dir: String) -> void:
 	await _secs(0.6)
 	await _shot(out, "m_pond_drained")
 	print("  drained %s, handle: %s" % [mill.drained(), odditron.near(player.pos, "bow", player.bow).get("prompt", "(nothing)") if odditron else "-"])
-	# the house from the orchard, its crane over the door; inside, Crane's things
 	var hb: Vector2 = MapLayout._v2(builder.layout.buildings[String(q.sluice.house)].at)
 	go.call(Vector3(hb.x + 2.0, 0, hb.y + 15.0), Vector3(0, 0, -3))
 	await _secs(0.8)
@@ -2077,7 +2063,6 @@ func _mill_demo(dir: String) -> void:
 	go.call(Vector3(hb.x + 2.0, 0, hb.y + 2.5), Vector3(-1, 0, -2))
 	await _secs(0.8)
 	await _shot(out, "m_house_crane_things")
-	# the mill's rooms, dressed
 	var mo: Vector2 = MapLayout._v2(builder.layout.buildings.M.at)
 	for s: Array in [["m_grinding", Vector2(15.0, 5.0), Vector3(0, 0, -3)], ["m_sack_store", Vector2(13.0, 16.5), Vector3(-1, 0, 2)],
 			["m_office", Vector2(21.0, 15.5), Vector3(-1, 0, 2)], ["m_wheel_room", Vector2(5.0, 15.5), Vector3(-1, 0, 2)]]:
@@ -2095,7 +2080,6 @@ func _mill_demo(dir: String) -> void:
 	await _secs(0.6)
 	await _shot(out, "m_engine_belt_off")
 	use.call()
-	# the log: from the shore by the wheel, shot
 	go.call(Vector3(w.x - 3.0, 0, w.z + 6.0), Vector3(0, 0, -3))
 	await _secs(0.8)
 	await _shot(out, "m_log")
@@ -2149,7 +2133,6 @@ func _lift_demo(dir: String) -> void:
 	var top: Vector3 = q.top
 	var w: Array = q.winch
 	var at_winch := Vector3(float(w[0]) - 0.5, 0, (float(w[1]) + float(w[3])) / 2.0)
-	# the lift house first, broken
 	go.call(top + Vector3(-2.5, 0, 3.0), Vector3(2, 0, -2))
 	await _frames(20)
 	await _secs(0.8)
@@ -2160,7 +2143,6 @@ func _lift_demo(dir: String) -> void:
 	go.call(top, Vector3(0, 0, -3))
 	await _secs(0.3)
 	use.call()
-	# the parts, where they lie
 	for id: String in q.parts:
 		var at: Vector3 = q.parts[id].at
 		go.call(at + Vector3(0, 0, 1.2), Vector3(0, 0, -2))
@@ -2174,7 +2156,6 @@ func _lift_demo(dir: String) -> void:
 	await _secs(0.8)
 	await _shot(out, "l_winch_mended")
 	print("  fixed: %s" % lift.fixed())
-	# the ride down: shots through it
 	go.call(top + Vector3(-0.5, 0, 0.5), Vector3(0, 0, 3))
 	await _secs(0.6)
 	await _shot(out, "l_on_platform")
@@ -2190,7 +2171,6 @@ func _lift_demo(dir: String) -> void:
 	await _secs(1.2)
 	await _shot(out, "l_landed")
 	print("  level %s at %s" % [lift.level, player.pos])
-	# the Undercroft: walk it so its rooms are known, the priest, the door
 	var o: Vector2 = builder.layout.to_world(String(q.down), Vector2.ZERO)
 	for p: Vector2 in [Vector2(30.0, 10.0), Vector2(20.0, 10.0), Vector2(20.0, 6.5), Vector2(20.0, 15.0), Vector2(6.0, 10.0)]:
 		go.call(Vector3(o.x + p.x, 0, o.y + p.y), Vector3(0, 0, -3))
@@ -2212,7 +2192,6 @@ func _lift_demo(dir: String) -> void:
 	go.call(Vector3(o.x + 14.0, 0, o.y + 16.0), Vector3(3, 0, -2))
 	await _secs(1.0)
 	await _shot(out, "l_charnel")
-	# and back up
 	go.call(lift.spot("down"), Vector3(0, 0, 3))
 	await _secs(0.6)
 	use.call()
@@ -2239,7 +2218,7 @@ func _odditron_demo(dir: String) -> void:
 			gates.open(g)
 	var q: Dictionary = odditron.data
 	if mill:
-		mill.run()   # the floodgate up (the handle's pond dry) and the power on
+		mill.run()
 	var go := func(p: Vector3, look: Vector3) -> void:
 		player.pos = p
 		cam.snap(player.pos)
@@ -2285,10 +2264,9 @@ func _odditron_demo(dir: String) -> void:
 	await _secs(0.3)
 	go.call(at_crank, Vector3(0, 0, -3))
 	await _secs(0.3)
-	use.call()   # fit it
+	use.call()
 	await _secs(1.0)
 	await _shot(out, "o_fitted")
-	# the windows; then crank it ready, open the keys, play a wrong hymn (sour), crank again, play the right one
 	var wins: Array = q.get("windows", [])
 	if not wins.is_empty():
 		var w1: Vector3 = (wins[1] as Dictionary).at
@@ -2352,7 +2330,6 @@ func _odditron_demo(dir: String) -> void:
 	await _secs(0.8)
 	await _shot(out, "o_returned")
 	print("  bow: %s %s" % [player.bow.title, player.bow.perks])
-	# twice more: three powers, a new name and new looks each time
 	for n in 2:
 		go.call(front, Vector3(0, 0, -3))
 		player.select(0)
@@ -2371,9 +2348,8 @@ func _odditron_demo(dir: String) -> void:
 	go.call(front, Vector3(0, 0, -3))
 	await _secs(0.4)
 	await _shot(out, "o_full")
-	# the powered bow up close: standing and drawn, turned each way so the bow arm shows
 	var spot := Vector3(f.x - 3.0, 0, f.y + 7.0)
-	cam.zoom = 0.45   # in close, for these
+	cam.zoom = 0.45
 	for k in 4:
 		var look: Vector3 = [Vector3(3, 0, -3), Vector3(-3, 0, 3), Vector3(3, 0, 1), Vector3(-1, 0, -3)][k]
 		go.call(spot, look)
@@ -2386,7 +2362,6 @@ func _odditron_demo(dir: String) -> void:
 	script_input = { "aim_down": true }
 	await _secs(1.5)
 	await _shot(out, "o_arm_night")
-	# an arrow off it, in flight (its glow, no sparks)
 	for k in 2:
 		script_input = { "aim_down": true, "fire_pressed": true }
 		await _secs(0.07 + 0.05 * k)
@@ -2398,7 +2373,6 @@ func _odditron_demo(dir: String) -> void:
 	await _secs(0.09)
 	await _shot(out, "o_arrow_day")
 	script_input = {}
-	# RIFT: beams, and the battery draining under a fast trigger
 	player.bow.perks = ["rift"]
 	Bow.rebuild(player.bow)
 	_rename_bow()
@@ -2415,7 +2389,7 @@ func _odditron_demo(dir: String) -> void:
 	script_input = { "aim_down": true }
 	await _secs(0.2)
 	await _shot(out, "o_rift_battery")
-	for k in 4:   # the RIFT bow up close, each way, standing and drawn
+	for k in 4:
 		go.call(spot, [Vector3(3, 0, -3), Vector3(-3, 0, 3), Vector3(3, 0, 1), Vector3(-1, 0, -3)][k])
 		script_input = { "aim_down": k != 1 }
 		await _secs(1.0)
@@ -2450,7 +2424,7 @@ func _shrine_demo(dir: String) -> void:
 	player.god = true
 	for g: Dictionary in gates.list:
 		if String(g.get("lock", "")) == "":
-			gates.open(g)   # the paid ones; the vines are cut below
+			gates.open(g)
 	var q: Dictionary = builder.quest
 	var go := func(p: Vector3, look: Vector3) -> void:
 		player.pos = p
@@ -2479,7 +2453,6 @@ func _shrine_demo(dir: String) -> void:
 	use.call()
 	await _secs(1.5)
 	await _shot(out, "sh_journal")
-	# the shed: the vines, three blows, inside
 	var v: Array = q.shed.vines
 	var vm := Vector3((float(v[0]) + float(v[2])) / 2.0, 0, float(v[3]) + 0.9)
 	player.select(1)
@@ -2492,7 +2465,7 @@ func _shrine_demo(dir: String) -> void:
 		print("  blow %d: %s" % [k + 1, shrine.strike(player.pos, PI)])
 	await _secs(1.0)
 	await _shot(out, "sh_vines_cut")
-	use.call()   # the door, clear of them
+	use.call()
 	await _secs(1.2)
 	await _shot(out, "sh_shed_open")
 	var c: Vector3 = q.shed.cell
@@ -2502,7 +2475,6 @@ func _shrine_demo(dir: String) -> void:
 	use.call()
 	await _secs(0.5)
 	await _shot(out, "sh_cell_taken")
-	# back to the shrine with it
 	go.call(front, Vector3(-3, 0, 0))
 	await _secs(0.5)
 	use.call()
@@ -2516,7 +2488,6 @@ func _shrine_demo(dir: String) -> void:
 	await _shot_at(out, "sh_powered_night", q.shrine.dial)
 	daylight.set_time(1.0)
 	print("  order: %s" % [shrine.order])
-	# the bells: a wrong one first, then its order
 	var wrong: String = shrine.order[1]
 	var seq: Array = [wrong] + shrine.order
 	for k in seq.size():
@@ -2542,7 +2513,6 @@ func _shrine_demo(dir: String) -> void:
 	go.call(front + Vector3(3.5, 0, 2.5), Vector3(-3, 0, -1))
 	await _secs(1.5)
 	await _shot_at(out, "sh_awake", q.shrine.dial)
-	# a gift
 	combat.points = 5000
 	go.call(front, Vector3(-3, 0, 0))
 	await _secs(0.6)
@@ -2559,7 +2529,6 @@ func _shrine_demo(dir: String) -> void:
 	await _secs(1.5)
 	await _shot(out, "sh_after")
 	print("shrine: %s, buffs %s, points %d, locked %s" % [shrine.state, player.buffs, combat.points, player.locked])
-	# Heaven's Wrath: struck in a ring of them, the gravity wave throws them up and back
 	Buffs.grant(player, "wrath")
 	go.call(Vector3(-30, 0, 18), Vector3(0, 0, -3))
 	await _secs(0.5)
@@ -2621,7 +2590,7 @@ func _anim_demo(dir: String) -> void:
 	await shot_close.call("an_idle")
 	await hold.call(Vector3.ZERO, true, false, 1.2)
 	await shot_close.call("an_aim")
-	var side := ahead.cross(Vector3.UP).normalized()   # his right
+	var side := ahead.cross(Vector3.UP).normalized()
 	for m: Array in [["jog_fwd", ahead, false, false], ["jog_left", -side, false, false], ["jog_right", side, false, false],
 			["jog_back", -ahead, false, false], ["aim_fwd", ahead, true, false], ["aim_left", -side, true, false],
 			["sprint", ahead, false, true]]:
@@ -2630,7 +2599,6 @@ func _anim_demo(dir: String) -> void:
 		await hold.call(m[1], m[2], m[3], 0.0)
 		await _secs(0.17)
 		await shot_close.call("an_%s_b" % m[0])
-	# a shot, the recoil and the reload after it
 	script_input = { "move": Vector2.ZERO, "aim_down": true }
 	player.pos = home
 	await _secs(1.0)
@@ -2655,7 +2623,6 @@ func _tour(dir: String) -> void:
 	if not builder:
 		get_tree().quit()
 		return
-	# buy the barricade the way a player does: walk up, E (not enough points first)
 	player.pos = Vector3(2, 0, 38.6)
 	cam.snap(player.pos)
 	_press_e()
@@ -2680,8 +2647,6 @@ func _tour(dir: String) -> void:
 		print("%s at %s" % [key, player.pos])
 		await _shot(out, "%d_%s" % [n, String(builder.layout.areas[key].short).to_lower()])
 		n += 1
-	# doors from outside: the inn's front from its yard, the inn from behind (the graveyard side), the
-	# chapel's west doors from the shore
 	for spot: Array in [["9_inn_yard", Vector3(36, 0, 31.5)], ["10_behind_inn", Vector3(47, 0, 4)],
 			["11_chapel_west_doors", Vector3(8, 0, -39.5)]]:
 		player.pos = spot[1]
@@ -2848,24 +2813,20 @@ func _demo(dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	scripted = true
 	horde.timer = INF
-	# west of the square: a house's east wall (faces the camera), 5 m in front of the hunter
 	player.pos = Vector3(-3.5, 0, 18)
 	cam.snap(player.pos)
 	var wall := Vector3(-8.9, 0, 18)
 	script_target = wall
 	await _secs(0.5)
-	# hip shot at the wall, caught in flight
 	await _release({})
 	await _frames(3)
 	await _shot(out, "1_hip_in_flight")
-	# aimed: hold RMB until locked, crosshair closed
 	await _ready_to_fire()
 	script_input = { "aim_down": true }
 	script_target = wall + Vector3(0, 0, 1.5)
 	await _secs(1.2)
 	await _shot(out, "2_aimed")
 	await _release({ "aim_down": true })
-	# more into the wall, and one past hip range (11 m): it runs out of steam and dives short
 	var far := Vector3(-3.5, 0, 4)
 	for target in [wall + Vector3(0, 0, -1.4), far, wall + Vector3(0, 0, 1.0)]:
 		script_target = target
@@ -2876,7 +2837,6 @@ func _demo(dir: String) -> void:
 	await _frames(40)
 	await _shot(out, "3_stuck")
 	print("ammo after volley ", player.ammo, " stuck ", arrows.stuck.size())
-	# walk over them all to pick them back up
 	for r in arrows.stuck:
 		print("  stuck at ", (r.node as Node3D).position)
 	var spots: Array = []
@@ -2925,7 +2885,6 @@ func _combat_demo(dir: String) -> void:
 	script_target = Vector3(4, 0, 14)
 	await _secs(1.6)
 	await _shot(out, "c1_walkers")
-	# aimed headshot on the lead walker
 	script_input = { "aim_down": true }
 	var t_end := Time.get_ticks_msec() + 1100
 	while Time.get_ticks_msec() < t_end:
@@ -2936,7 +2895,6 @@ func _combat_demo(dir: String) -> void:
 	await _frames(8)
 	await _shot(out, "c2_headshot")
 	print("after headshot: lead alive ", is_instance_valid(a) and a.alive, " points ", combat.points)
-	# out with the machete; cut down whoever gets close
 	player.select(1)
 	var swings := 0
 	var shot3 := false
@@ -2958,7 +2916,6 @@ func _combat_demo(dir: String) -> void:
 	await _frames(20)
 	await _shot(out, "c4_cleared")
 	print("after machete: kills ", combat.stats.kills, " points ", combat.points, " hp ", player.hp, " zombies ", zombies.size())
-	# a crowd closes in and he stands there
 	for k in 5:
 		var ang := TAU * k / 5.0
 		spawn_zombie("walker", player.pos + Vector3(sin(ang), 0, cos(ang)) * 2.4, 90.0, false)
@@ -2989,7 +2946,6 @@ func _waves_demo(dir: String) -> void:
 	while horde.alive_count() < 3:
 		await get_tree().process_frame
 	await _secs(0.5)
-	# look toward the newest riser
 	var z: Zombie = horde.zombies[-1]
 	script_target = Vector3(z.pos.x, 0, z.pos.z)
 	await _secs(0.4)
@@ -3074,7 +3030,7 @@ func _armor_demo(dir: String) -> void:
 	for k in 4:
 		var z := spawn_zombie("knight" if k == 3 else "walker", at + Vector3(-2.4 + 1.6 * k, 0, 0), 1e5 if k == 3 else 400.0, false)
 		z.speed = 0.0
-		z.facing = PI * 0.25   # toward the camera
+		z.facing = PI * 0.25
 		Armor.dress(z, String(dress[k][0]), dress[k][1], 100.0)
 		row.append(z)
 	await _secs(1.0)
@@ -3130,7 +3086,6 @@ func _powers_demo(dir: String) -> void:
 		var at := _part_pos(z, "torso") + off
 		sfx.shoot(origin, arrows.volley(origin, (at - origin).normalized(), shot, Callable(), to, z.mesh_of("torso") if to != null else null))
 		rig.release()
-	# 1. TRINITY (with EMBER): three meet on the one
 	player.bow.perks = []
 	Bow.grant_perk(player.bow, "ember")
 	Bow.grant_perk(player.bow, "trinity")
@@ -3144,7 +3099,6 @@ func _powers_demo(dir: String) -> void:
 	await _secs(0.4)
 	await _shot_at(out, "t2_trinity_hit", s1 + Vector3(0, 1, 0))
 	print("trinity: hp ", roundi(a.hp))
-	# 2. HOMING (with RIME): aimed well wide, it bends in
 	player.bow.perks = []
 	Bow.grant_perk(player.bow, "rime")
 	Bow.grant_perk(player.bow, "homing")
@@ -3158,7 +3112,6 @@ func _powers_demo(dir: String) -> void:
 	await frames.call("h1_homing", 8, (player.pos + s2) * 0.5 + Vector3(0, 1, 0))
 	await _secs(0.3)
 	print("homing: chilled ", b.chill > 0.0)
-	# 3. RICOCHET (with LIVEWIRE off; ACID): into one, on to two more
 	player.bow.perks = []
 	Bow.grant_perk(player.bow, "acid")
 	Bow.grant_perk(player.bow, "ricochet")
@@ -3173,7 +3126,6 @@ func _powers_demo(dir: String) -> void:
 	await release.call(trio[0], Vector3.ZERO, null)
 	await frames.call("r1_ricochet", 12, s3 + Vector3(-1.2, 1, -1.5))
 	print("ricochet: acid on ", trio.filter(func(z: Variant) -> bool: return not is_instance_valid(z) or (z as Zombie).acid > 0.0 or not (z as Zombie).alive).size(), " of 3")
-	# 4. REAPER: a kill sends its soul to the quiver
 	player.bow.perks = []
 	Bow.grant_perk(player.bow, "reaper")
 	_bow_look()
@@ -3187,7 +3139,6 @@ func _powers_demo(dir: String) -> void:
 		await _secs(0.06)
 		await _shot_at(out, "k1_reaper_%02d" % k, (player.pos + s4) * 0.5 + Vector3(0, 1, 0))
 	print("reaper: ammo ", player.ammo, " (fired one from 20)")
-	# 5. GRAVITON (with LIVEWIRE): one wave through a line of them
 	player.bow.perks = []
 	Bow.grant_perk(player.bow, "livewire")
 	Bow.grant_perk(player.bow, "graviton")
@@ -3214,7 +3165,6 @@ func _powers_demo(dir: String) -> void:
 		await _secs(0.05)
 		await _shot_at(out, "g1_graviton_%02d" % k, s5 + away * 3.0 + Vector3(0, 1, 0))
 	print("graviton: hit ", row.filter(func(z: Variant) -> bool: return not is_instance_valid(z) or (z as Zombie).hp < 120.0).size(), " of 4, cells ", snappedf(player.cells, 0.1))
-	# 6. the altar's swap, as the HUD shows it
 	var o := odditron if odditron else Odditron.new()
 	o.shown = "acid"
 	o.swap_from = "rime"
@@ -3256,7 +3206,7 @@ func _acid_demo(dir: String) -> void:
 	await _demo_fire(f, "torso", 0.4, 10.0, 0.9, 0.0, false, acid)
 	for k in 4:
 		await _secs(0.3)
-		effects.roll = randf   # (once it's landed)
+		effects.roll = randf
 		await _shot_at(out, "a2_melt_%d" % k, s5 + Vector3(0.8, 0.8, 0))
 	print("acid: corroding ", e.acid > 0.0, " melted ", not is_instance_valid(f) or not f.alive)
 	get_tree().quit()
@@ -3317,7 +3267,7 @@ func _lurker_demo(dir: String) -> void:
 	player.pos = shore + away * 4.0
 	cam.zoom = 0.3
 	script_target = shore
-	sight.on = false   # all of them shown, wherever he looks
+	sight.on = false
 	cam.snap(player.pos)
 	await _secs(0.5)
 	var a := spawn_zombie("lurker", shore + away * 3.0 + away.cross(Vector3.UP) * 1.5, 100.0, false)
@@ -3357,7 +3307,6 @@ func _perks_demo(dir: String) -> void:
 		var p: Dictionary = { "color": Bow.PERKS[id].color }
 		p.merge(Bow.PERKS[id].get("set", {}))
 		return p
-	# 1. ember
 	var s1 := _open_spot(Vector3(0, 0, -1), 7.0, [])
 	var a := spawn_zombie("walker", s1, 400.0, false)
 	var b := spawn_zombie("walker", s1 + Vector3(0.8, 0, 0.3), 400.0, false)
@@ -3368,7 +3317,6 @@ func _perks_demo(dir: String) -> void:
 	await _secs(1.5)
 	await _shot_at(out, "p1_ember", s1 + Vector3(0, 1, 0))
 	print("ember: burning ", a.burn > 0.0, " / spread ", b.burn > 0.0, " hp ", roundi(a.hp))
-	# 2. rime: frozen solid, then it shatters
 	var s2 := _open_spot(Vector3(1, 0, -1).normalized(), 7.0, [s1])
 	var c := spawn_zombie("walker", s2, 300.0, false)
 	c.speed = 0.0
@@ -3382,7 +3330,6 @@ func _perks_demo(dir: String) -> void:
 	await _demo_fire(c, "torso", 0.9, 400.0, 0.9, 0.0, false, perk.call("rime"))
 	await _secs(0.12)
 	await _shot_at(out, "p3_shatter", s2 + Vector3(0, 0.6, 0))
-	# 3. livewire through a line
 	var s3 := _open_spot(Vector3(-1, 0, -1).normalized(), 7.0, [s1, s2])
 	var line: Array = []
 	for k in 4:
@@ -3396,7 +3343,6 @@ func _perks_demo(dir: String) -> void:
 	await _secs(0.35)
 	await _shot_at(out, "p5_locked_up", s3 + Vector3(-3.3, 1, -0.9))
 	print("livewire: hit ", line.filter(func(z: Zombie) -> bool: return z.hp < z.max_hp).size(), "/4")
-	# 4. splintershot with ember into the ground: three fires; the bow's motes
 	Bow.grant_perk(player.bow, "splinter")
 	Bow.grant_perk(player.bow, "ember")
 	var s4 := _open_spot(Vector3(0, 0, -1), 5.0, [s1, s2, s3])
@@ -3432,7 +3378,6 @@ func _blast_demo(dir: String) -> void:
 	player.hp = 1e9
 	player.pos = Vector3(4, 0, 18)
 	cam.snap(player.pos)
-	# 1. in a body
 	var s1 := _open_spot(Vector3(0, 0, -1), 7.0, [])
 	var z := spawn_zombie("walker", s1, 90.0, false)
 	z.speed = 0.0
@@ -3455,7 +3400,6 @@ func _blast_demo(dir: String) -> void:
 				far = maxf(far, Vector2((pp.body as Node3D).global_position.x - s1.x, (pp.body as Node3D).global_position.z - s1.z).length())
 	print("inside: furthest piece %.1f m" % far)
 	print("inside: alive ", is_instance_valid(z) and z.alive, " kills ", combat.stats.kills, " limbs ", combat.stats.limbs)
-	# 2. in the ground among four: three die, the tough one at the edge loses its legs
 	var away := -cam.global_transform.basis.z  # up the screen: nothing between it and the camera
 	away.y = 0.0
 	var s2 := _open_spot(away.normalized(), 7.0, [s1])
@@ -3533,7 +3477,6 @@ func _gore_demo(dir: String) -> void:
 	horde.timer = INF
 	player.max_hp = 1e9
 	player.hp = 1e9
-	# 1. pinned to a wall
 	var found := []
 	for c: Vector3 in [Vector3(4, 0, 18), Vector3(-6, 0, 10), Vector3(12, 0, 6), Vector3(0, 0, 0), Vector3(-10, 0, 24)]:
 		found = _find_wall(c)
@@ -3556,7 +3499,6 @@ func _gore_demo(dir: String) -> void:
 	await _secs(1.6)
 	await _shot_at(out, "g1b_hanging", wall)
 	print("pinned: ", combat.stats.pinned, " corpse pinned ", is_instance_valid(z) == false and corpses.list.back().pinned())
-	# 2. head burst
 	var side := Vector3(-wd.z, 0, wd.x)
 	var taken: Array = [Vector3(wall.x, 0, wall.z) - wd * 1.6]
 	var s2 := _open_spot(side, 6.0, taken)
@@ -3570,7 +3512,6 @@ func _gore_demo(dir: String) -> void:
 	await _shot_at(out, "g2_head", head_at)
 	await _secs(1.2)
 	await _shot_at(out, "g2b_after", head_at)
-	# 3. arm off, still coming
 	var s3 := _open_spot(-side, 7.0, taken)
 	taken.append(s3)
 	var z3 := spawn_zombie("walker", s3, 90.0, false)
@@ -3581,7 +3522,6 @@ func _gore_demo(dir: String) -> void:
 	await _secs(1.0)
 	await _shot_at(out, "g3b_still_coming", z3.pos + Vector3(0, 1.0, 0))
 	print("arm: alive ", z3.alive, " arm off ", z3.mesh_of("armUL") == null or z3.mesh_of("armLL") == null, " limbs ", combat.stats.limbs)
-	# 4. leg off: down and crawling
 	var s4 := _open_spot(-wd, 7.0, taken)
 	var z4 := spawn_zombie("walker", s4, 90.0, false)
 	await _secs(0.6)
@@ -3596,7 +3536,6 @@ func _gore_demo(dir: String) -> void:
 	await _secs(0.5)
 	await _shot_at(out, "g4c_biting", player.pos)
 	print("crawler: ", z4.crawler, " speed ", z4.speed, " hp ", player.hp)
-	# 5. the aftermath: pools spread under the bodies
 	z3.speed = 0.0
 	await _secs(5.0)
 	await _shot_at(out, "g5_pools", wall)

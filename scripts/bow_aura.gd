@@ -8,10 +8,10 @@ extends Node3D
 const TIP := Vector3(0, 0.24, 0.66)
 const SPIN := [1.7, -2.3, 2.9]
 
-var fx: Fx                      # particles (null: none)
+var fx: Fx
 var perks: Array = []
-var colors: Array = []          # Color per perk
-var _veins: Array = []          # ShaderMaterial per perk
+var colors: Array = []
+var _veins: Array = []
 var _rings: Array = []          # [node, axis, speed]
 var _motes: Array = []          # [node, perk i, phase, radius, speed]
 var _halo: Node3D
@@ -175,7 +175,7 @@ func _build_tips() -> void:
 ## A halo standing round the whole bow, in the bow's plane: broken arcs (two more for each power held), each
 ## in one of its colours, turning slowly; a thin whole ring inside them.
 ## The bow itself aglow: its own meshes again, a shade bigger, in light (its powers' colours mixed), breathing.
-var _shell: Array = []          # StandardMaterial3D
+var _shell: Array = []
 
 
 func _build_shell() -> void:
@@ -277,7 +277,6 @@ func _process(dt: float) -> void:
 	if perks.is_empty() or not is_visible_in_tree():
 		return
 	_t += dt
-	# pulses running from the grip out to the tips
 	for i in _veins.size():
 		(_veins[i] as ShaderMaterial).set_shader_parameter("emissive_intensity", 3.5 + 2.5 * maxf(0.0, sin(_t * 4.0 - i * 2.1)))
 	for r: Array in _rings:
@@ -289,8 +288,6 @@ func _process(dt: float) -> void:
 		(m[0] as Node3D).rotate_y(dt * 3.0)
 	if _halo:
 		_halo.rotate_x(dt * 0.35)
-	# more than one power: the glow pulses from one's colour to the next, each held a moment, then a breath
-	# across to the next
 	var now := _now_color()
 	for sh: Array in _shell:
 		var m: StandardMaterial3D = sh[0]

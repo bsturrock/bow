@@ -1,6 +1,6 @@
 class_name Sight
 extends RefCounted
-## Line of sight (spec 2026-12-02-line-of-sight-design): which zombies the hunter sees. One is seen when
+## Line of sight (spec line-of-sight-design): which zombies the hunter sees. One is seen when
 ## it's within NEAR of him (he senses it) or inside his CONE, where he faces, and either way nothing at
 ## eye height stands between them (Occlusion's sight grid: building walls, shut doors, tall stone;
 ## windows and doorways let the eye through), and not in a room he doesn't know from outside its building

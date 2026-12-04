@@ -182,8 +182,8 @@ const LINES := {
 		[16.18, "Bread and water at prime."],
 		[18.5, "Do not open the cells after dark."],
 	] },
-	# the shrine's quest (Shrine.LINES; the user's): the heart back in, the bells' energy come, up to it awake
-	# for the first time, the first gift
+	# the shrine's quest (Shrine.LINES): the heart back in, the bells' energy come, up to it awake for the
+	# first time, the first gift
 	"shrine_heart": { "file": "ranger/shrine_heart", "who": "Ranger", "end": 7.76, "subs": [
 		[0.26, "Stone and metal should not move of their own accord."],
 		[4.64, "I fear the brothers mistook something else for God."],
@@ -209,7 +209,7 @@ var line := ""                  # the line being said ("" none)
 var sub := ""                   # its subtitle now ("" before the first)
 var who := ""
 var heard := {}                 # lines played at least once (Barks: has he read the register?)
-var t := 0.0                    # s into it
+var t := 0.0
 
 
 func _ready() -> void:

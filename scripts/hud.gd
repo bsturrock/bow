@@ -51,7 +51,6 @@ var vignette_mat: ShaderMaterial
 var flash_mat: ShaderMaterial
 var hint: Label
 
-# state for drawing
 var pl: Player
 var mouse := Vector2.ZERO
 var cross_r := -1.0
@@ -66,7 +65,7 @@ var wave_sub := ""
 var pt_pops: Array = []         # { n, t }
 var slots: Array = []           # weapon names, slot 1 first
 var slot := 0
-var melee_hot := false          # a swing now would connect
+var melee_hot := false
 var flash_t := 9.0
 var dead_t := -1.0              # seconds since the hunter died (-1 alive)
 var dead_stats := ""
@@ -76,7 +75,7 @@ var sky_t := 1.0                # the light (Daylight.t): 1 day, 0 night
 var phase := ""                 # DAY, DUSK, NIGHT or DAWN, under the dial
 var bench := {}                 # the workbench's panel while it's open (Game._bench_panel), {} shut
 var keys := {}                  # the organ's keyboard while it's open (Game: { lit: [0..1 per key], notes }), {} shut
-var _weapon_vp: SubViewport     # the panel's picture of the weapon (set_weapon_model)
+var _weapon_vp: SubViewport
 var _weapon_spin: Node3D
 var _dial := 0.0
 var prompt_ok := true           # the points cover it
@@ -205,7 +204,7 @@ func update(dt: float, player: Player, cam: Camera3D, aim_point: Vector3, mouse_
 	var d := maxf(2.5, Vector2(aim_point.x - pl.pos.x, aim_point.z - pl.pos.z).length())
 	var s0 := cam.unproject_position(aim_point)
 	var s1 := cam.unproject_position(aim_point + Vector3(d * tan(pl.spread), 0, 0))
-	var rt := minf(72.0, maxf(28.0, s0.distance_to(s1)))   # aiming no longer tightens it: the hip's
+	var rt := minf(72.0, maxf(28.0, s0.distance_to(s1)))   # the hip's: aiming doesn't tighten it
 	cross_r = rt if cross_r < 0.0 else cross_r + (rt - cross_r) * 0.35
 	oor = pl.alive and d > pl.shot_range
 	vignette_mat.set_shader_parameter("amount", 0.0)
@@ -231,7 +230,6 @@ func _draw_hud() -> void:
 	if not pl:
 		return
 	var c := canvas
-	# health
 	_text(Vector2(18, 16 + 11), "HUNTER", 11, Color(INK, 0.8))
 	var hp_r := Rect2(18, 33, 220, 14)
 	c.draw_rect(hp_r.grow(2), Color(INK, 0.6))
@@ -244,7 +242,6 @@ func _draw_hud() -> void:
 			break
 		var w := minf(1.0 / n, k - a) * hp_r.size.x
 		c.draw_rect(Rect2(hp_r.position.x + a * hp_r.size.x, hp_r.position.y, w + 0.5, hp_r.size.y), Color("#8a1010").lerp(Color("#d33a2a"), a))
-	# stamina
 	var st_a := 0.35 if pl.stamina >= 1.0 else 1.0
 	var st_r := Rect2(18, 53, 220, 6)
 	c.draw_rect(st_r.grow(1), Color(INK, 0.35 * st_a))
@@ -255,7 +252,6 @@ func _draw_hud() -> void:
 		st_col.a = 1.0 if fmod(t, 0.5) < 0.25 else 0.35
 	st_col.a *= st_a
 	c.draw_rect(Rect2(st_r.position, Vector2(st_r.size.x * pl.stamina, st_r.size.y)), st_col)
-	# points, with +N rising beside them
 	var pts := str(points)
 	_text(Vector2(18, 92), pts, 30, GOLD, true, HORIZONTAL_ALIGNMENT_LEFT, 4)
 	var px := 18.0 + font_bold.get_string_size(pts, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 10.0
@@ -263,7 +259,6 @@ func _draw_hud() -> void:
 		var kp: float = pp.t / 0.9
 		var a := clampf(kp / 0.15, 0.0, 1.0) * (1.0 - kp)
 		_text(Vector2(px, 80 + 6 - 32.0 * kp), "+%d" % pp.n, 15, Color(1.0, 0.902, 0.659, a), true, HORIZONTAL_ALIGNMENT_LEFT, 3)
-	# arrows
 	var ammo_col := INK
 	if pl.ammo == 0:
 		ammo_col = Color("#ff5a44")
@@ -271,7 +266,6 @@ func _draw_hud() -> void:
 		ammo_col = Color("#ffb347")
 	var bat := Bow.on_cells(pl.bow)
 	if bat != "" and pl.weapon == "bow":
-		# the battery (RIFT, GRAVITON): a cell a shot, filling back up
 		var rc := Color(String(Bow.PERKS[bat].color))
 		_text(Vector2(18, 120), "RIFT" if bat == "rift" else "GRAV", 10, Color(rc, 0.85))
 		for cell in Bow.CELLS:
@@ -287,7 +281,6 @@ func _draw_hud() -> void:
 		_text(Vector2(18, 120), "ARROWS", 10, Color(INK, 0.65))
 		_text(Vector2(80, 122), str(pl.ammo), 22, ammo_col, true)
 		_text(Vector2(84 + font_bold.get_string_size(str(pl.ammo), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, 121), "/ %d" % int(pl.bow.quiver), 14, Color(INK, 0.55))
-	# wave number and what's coming, top centre
 	var vs0 := c.size
 	if wave > 0:
 		var wn := str(wave)
@@ -308,7 +301,6 @@ func _draw_hud() -> void:
 		_draw_keys(vs0)
 	if not cards.is_empty():
 		_draw_cards(vs0)
-	# weapon slots, bottom left, the bow's name over them in its newest power's colour
 	if bow_title != "":
 		_text(Vector2(18, vs0.y - 38 - 34), bow_title.to_upper(), 12, Color(bow_title_color, 0.75 + 0.25 * sin(t * 2.0)), true, HORIZONTAL_ALIGNMENT_LEFT, 3)
 	for i in slots.size():
@@ -318,8 +310,6 @@ func _draw_hud() -> void:
 		c.draw_rect(r, GOLD if on else Color(INK, 0.18), false, 1.0)
 		_text(r.position + Vector2(7, 14), str(i + 1), 10, Color(INK, 0.7))
 		_text(r.position + Vector2(22, 17), str(slots[i]), 11, INK if on else Color(INK, 0.55))
-	# subtitles: who's speaking in gold over what they say, bottom centre on a dim band (clear of the
-	# gate prompt under it)
 	if _sub_a > 0.01 and _sub_text != "":
 		var sy := vs0.y - 108.0
 		var tw := font.get_string_size(_sub_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
@@ -328,7 +318,6 @@ func _draw_hud() -> void:
 		var ww := font_sub.get_string_size(wn, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 		c.draw_string(font_sub, Vector2(vs0.x * 0.5 - ww * 0.5, sy - 19.0), wn, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(GOLD, 0.9 * _sub_a))
 		_text(Vector2(vs0.x * 0.5, sy + 2.0), _sub_text, 18, Color(INK, _sub_a), false, HORIZONTAL_ALIGNMENT_CENTER, 3)
-	# popups
 	var vs := c.size
 	for i in pops.size():
 		var p: Dictionary = pops[i]
@@ -339,14 +328,12 @@ func _draw_hud() -> void:
 	if prompt != "" and dead_t < 0.0:
 		_text(Vector2(vs.x * 0.5, vs.y - 70), prompt, 18, GOLD if prompt_ok else Color("#c96a4a"), true, HORIZONTAL_ALIGNMENT_CENTER, 4)
 	if meter >= 0.0 and dead_t < 0.0:
-		# the organ's charge: a bar over the prompt, filling cold blue
 		var w := 240.0
 		var r := Rect2(vs.x * 0.5 - w * 0.5, vs.y - 104, w, 10)
 		c.draw_rect(r, Color(0, 0, 0, 0.55))
 		c.draw_rect(Rect2(r.position, Vector2(w * meter, r.size.y)), Color(HOLY, 0.65 + 0.35 * sin(t * 8.0) * meter))
 		c.draw_rect(r, Color(INK, 0.35), false, 1.0)
 	if not roll.is_empty() and dead_t < 0.0:
-		# the power the machine is settling on, over the middle of the screen; landed, what it does
 		var col: Color = roll.color
 		var big := 34 if roll.settled else 26
 		_text(Vector2(vs.x * 0.5, vs.y * 0.2), String(roll.text), big, Color(col, 1.0 if roll.settled else 0.75), true, HORIZONTAL_ALIGNMENT_CENTER, 5)
@@ -367,7 +354,7 @@ func _draw_hud() -> void:
 ## following the light, stars at night.
 func _draw_dial(vs: Vector2) -> void:
 	var c := canvas
-	var o := Vector2(vs.x - 24.0 - DIAL_R, 16.0 + DIAL_R)   # the hub, on the horizon
+	var o := Vector2(vs.x - 24.0 - DIAL_R, 16.0 + DIAL_R)
 	var sky := SKY_NIGHT.lerp(SKY_DUSK, sky_t * 2.0) if sky_t < 0.5 else SKY_DUSK.lerp(SKY_DAY, (sky_t - 0.5) * 2.0)
 	var dome := PackedVector2Array()
 	for i in 33:
@@ -388,7 +375,7 @@ func _draw_dial(vs: Vector2) -> void:
 	_disc(sun, 7.0, o.y, GOLD)
 	var moon := o - up
 	_disc(moon, 6.5, o.y, MOON)
-	_disc(moon + Vector2(3.4, -2.2), 5.4, o.y, sky)   # a bite of sky: a crescent
+	_disc(moon + Vector2(3.4, -2.2), 5.4, o.y, sky)
 	c.draw_line(o - Vector2(DIAL_R + 7.0, 0), o + Vector2(DIAL_R + 7.0, 0), Color(INK, 0.7), 1.5, true)
 	c.draw_arc(o, DIAL_R, PI, TAU, 33, Color(INK, 0.5), 1.0, true)
 	if phase != "":
@@ -411,13 +398,11 @@ func _draw_bench(vs: Vector2) -> void:
 	var hover := bench_row_at(mouse)
 	c.draw_rect(box, Color(0.06, 0.05, 0.04, 0.88))
 	c.draw_rect(box, Color(GOLD, 0.5), false, 1.0)
-	# the picture: the weapon turning, in a frame
 	var pic := Rect2(o + Vector2(14, 14), Vector2(BENCH_PIC, BENCH_PIC))
 	c.draw_rect(pic, Color(0, 0, 0, 0.35))
 	c.draw_rect(pic, Color(INK, 0.15), false, 1.0)
 	if bow and _weapon_vp:
 		c.draw_texture_rect(_weapon_vp.get_texture(), pic, false)
-	# its name and level, coloured by the level
 	var lv := int(bench.get("level", 0))
 	var col := level_color(lv)
 	var tx := pic.end.x + 16.0
@@ -460,7 +445,7 @@ func _draw_buffs() -> void:
 		c.draw_rect(r, Color(0, 0, 0, 0.5))
 		var col := Color(String(Buffs.LIST[id].color))
 		var back: float = clampf(float(buff_cool.get(id, 1.0)), 0.0, 1.0)
-		if back < 1.0:   # still coming back: dim, filling from the bottom
+		if back < 1.0:
 			c.draw_rect(Rect2(r.position + Vector2(0, r.size.y * (1.0 - back)), Vector2(r.size.x, r.size.y * back)), Color(col, 0.22))
 			col = Color(col, 0.4)
 		c.draw_rect(r, Color(col, 0.55), false, 1.0)
@@ -584,7 +569,6 @@ func _draw_keys(vs: Vector2) -> void:
 	for i in n:
 		var k := float(lit[i]) if i < lit.size() else 0.0
 		var kr := _key_rect(box, i)
-		# its pipe: long for the low notes, short for the high, a mouth near its foot
 		var ph := lerpf(96.0, 34.0, float(i) / maxf(1.0, n - 1.0))
 		var foot := kr.position.y - 12.0
 		var pr := Rect2(kr.get_center().x - 8.0, foot - ph, 16.0, ph)
@@ -594,7 +578,6 @@ func _draw_keys(vs: Vector2) -> void:
 		c.draw_rect(Rect2(pr.position.x - 2, foot - 2, 20, 4), Color("#5a4a30"))
 		if k > 0.0:
 			c.draw_rect(pr.grow(3.0 * k), Color(GOLD, 0.25 * k), false, 3.0)
-		# the key: ivory, pressed down a little and lit when played
 		var down := kr
 		down.position.y += 4.0 * k
 		c.draw_rect(down, Color("#e8dfc6").lerp(Color("#fff2c0"), k))
@@ -707,20 +690,18 @@ func _draw_dead(vs: Vector2) -> void:
 func _draw_cross() -> void:
 	var c := canvas
 	if pl.weapon != "bow":
-		# blade: no brackets; the dot goes red when a swing would land, the ring follows the swing
 		if pl.swing_t >= 0.0:
 			c.draw_arc(mouse, 9, 0, TAU, 32, Color(1, 1, 1, 0.2), 2.0, true)
 			c.draw_arc(mouse, 9, -PI / 2.0, -PI / 2.0 + TAU * pl.swing_t, 32, Color.WHITE, 2.0, true)
 		c.draw_circle(mouse, 3.4, Color(0, 0, 0, 0.4))
 		c.draw_circle(mouse, 2.6, Color("#ff3b2a") if melee_hot else Color.WHITE)
 		return
-	var e := 0.0   # the hip brackets always: aiming no longer settles the shot
+	var e := 0.0   # the hip brackets always: aiming doesn't settle the shot
 	var locked := false
 	var reloading := pl.cool > 0.0
 	var alpha := 0.7 if reloading else 1.0
 	var r := cross_r
 	var m := mouse
-	# hip: short brackets on the diagonals; aiming: they swing to the cardinals and lengthen into a ring
 	var rot := PI / 4.0 * (1.0 - e)
 	var half := deg_to_rad(12.0 + 31.0 * e)
 	var col := Color("#8a8a8a") if reloading else Color("#ff9a4a") if oor else Color("#ffd36b") if locked else Color.WHITE
@@ -730,11 +711,9 @@ func _draw_cross() -> void:
 		var a := rot + i * PI / 2.0 - PI / 2.0
 		_arc(m, r, a - half, a + half, sw + 2.0, Color(0, 0, 0, 0.35 * alpha), oor)
 		_arc(m, r, a - half, a + half, sw, col, oor)
-	# lock pulse
 	if lock_t < 0.4:
 		var k := lock_t / 0.4
 		c.draw_arc(m, r * lerpf(0.7, 1.7, k), 0, TAU, 48, Color(1.0, 0.827, 0.42, 0.95 * (1.0 - k)), 2.0, true)
-	# reload ring round the dot
 	if reloading:
 		c.draw_arc(m, 7, 0, TAU, 32, Color(1, 1, 1, 0.2), 2.0, true)
 		c.draw_arc(m, 7, -PI / 2.0, -PI / 2.0 + TAU * pl.reload(), 32, Color("#bdbdbd"), 2.0, true)

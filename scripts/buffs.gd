@@ -19,8 +19,8 @@ const LIST := {
 	"lucy": { "name": "Saint Lucy's Eyes", "desc": "See in the dark: night and the deep places", "color": "#c8e8b0" },
 	"gambler": { "name": "The Gambler", "desc": "Headshot kills in a row multiply their points, up to x5", "color": "#3fd68a" },
 }
-const PRICE0 := 1500            # the first gift
-const PRICE_STEP := 1000        # and each after costs this much more ("price goes up every time")
+const PRICE0 := 1500
+const PRICE_STEP := 1000
 const BASE_HP := 100.0
 const FLESH_HP := 150.0        # a common's 4th blow kills (3 without)
 const STRIDE_WALK := 1.15       # x Player.WALK

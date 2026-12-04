@@ -1,5 +1,5 @@
 extends RefCounted
-## The hunter's whole body on the user's Mixamo Pro Longbow Pack (HunterRig with `clips`, HunterAnim): the
+## The hunter's whole body on the Mixamo Pro Longbow Pack (HunterRig with `clips`, HunterAnim): the
 ## planted foot stays put as he walks, aims or runs any way, the soles keep to the ground, a footfall each step;
 ## standing still, the idle (no steps); the draw over the upper body as he reloads; the machete still procedural.
 
@@ -81,7 +81,7 @@ func test_the_planted_foot_stays_put() -> String:
 		var run_legs: bool = c[2] or (c[3] and float(c[1]) > 2.0)
 		if out == "" and slide > float(c[1]) * (0.3 if run_legs else 0.25):
 			out = "%s at %.1f m/s: the planted sole slides %.2f m/s" % [c[0], float(c[1]), slide]
-		# a run's flight lifts both feet off (the clips' own hips: user, "jerky when feet land" without it)
+		# a run's flight lifts both feet off (the clips' own hips)
 		if out == "" and (low < -0.06 or high > (0.22 if run_legs or float(c[1]) > 2.5 else 0.12)):
 			out = "%s: the planted sole between %.2f and %.2f m off the ground" % [c[0], low, high]
 		if out == "" and steps < 4:
@@ -209,7 +209,7 @@ func test_landings_dont_jolt_the_hips() -> String:
 	return ""
 
 
-## The sprint plays the user's Fast Run, not the run quickened; his 3.2 is still the run.
+## The sprint plays the Fast Run, not the run quickened; his 3.2 is still the run.
 func test_the_sprint_plays_the_fast_run() -> String:
 	for c: Array in [[3.2, false, 0.0], [5.6, true, 1.0]]:
 		var rig := _rig()

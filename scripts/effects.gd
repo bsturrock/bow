@@ -1,12 +1,10 @@
 class_name Effects
 extends Node3D
-## What a perked arrow does beyond damage (web perks.js Effects). Statuses on zombies, each a roll per hit
-## (the web game's were every hit): EMBER sets them alight (it ticks, and spreads to whoever they touch),
-## RIME slows them (they wade at 45%) or, less often, freezes them solid for a while, LIVEWIRE locks them
-## up and arcs on to the next ones. Lightning drawn as flickering strands, bodies that keep burning or
-## shatter when they drop, element sparks off arrows in flight and motes off a perked bow. A miss does
-## nothing but land (the web game left fire and frost on the ground; the user didn't want area effects
-## from a missed arrow). Combat calls pre_hit / post_hit / on_kill and blast_hit / after_blast; Game calls
+## What a perked arrow does beyond damage. Statuses on zombies, each a roll per hit (MAJOR, MINOR): EMBER
+## sets them alight (it ticks), RIME slows them (they wade at 45%) or freezes them solid for a while,
+## LIVEWIRE arcs on to the next ones and may lock them up, ACID corrodes or melts them. Lightning drawn as
+## flickering strands, bodies that keep burning or shatter when they drop, element sparks off arrows in
+## flight. A miss does nothing but land: no area effects from a missed arrow. Combat calls pre_hit / post_hit / on_kill and blast_hit / after_blast; Game calls
 ## update each frame. Damage goes through Combat.hurt, so kills pay and count like any other.
 
 const POINTS_KILL := 60
@@ -16,13 +14,10 @@ const CHILL_T := 3.5
 const CHILL_SLOW := 0.45        # chilled zombies wade (Zombie reads this)
 const FREEZE_T := 2.6
 const STUN_T := 0.9             # lightning locks one up this long
-# each status is a roll per hit, not every hit, but none of them rare: RIME slows more often than it freezes;
-# LIVEWIRE arcs more often than it locks one up Each power rolls once a hit: its major under MAJOR, its minor
-# under MAJOR + MINOR, nothing past that.
-#   EMBER: catches fire / catches fire and FLARES flames out of it at the nearest, setting them alight
-#   RIME: slowed / frozen LIVEWIRE: arcs on / arcs on and locks up, it and whoever the arc reaches
-#   ACID: corrodes / melts
-# (A burning zombie no longer lights whoever it touches: user, same day.)
+# Each power rolls once a hit: its major under MAJOR, its minor under MAJOR + MINOR, nothing past that.
+# EMBER: catches fire / catches fire and FLARES flames out of it at the nearest, setting them alight.
+# RIME: slowed / frozen. LIVEWIRE: arcs on / arcs on and locks up, it and whoever the arc reaches.
+# ACID: corrodes / melts. A burning zombie doesn't light whoever it touches.
 const MAJOR := 0.15
 const MINOR := 0.25
 const IGNITE_CHANCE := MAJOR + MINOR   # EMBER: alight at all (flaring under MAJOR)
@@ -58,9 +53,9 @@ var combat: Combat
 var fx: Fx
 var gore: Gore
 var grid: WorldGrid             # lightning doesn't arc through walls (null: it does)
-var zombies: Array = []         # the horde's list
+var zombies: Array = []
 var arrows: Arrows              # arrows in flight get element sparks (null: none)
-var bow: Dictionary = {}        # the hunter's bow, for the motes
+var bow: Dictionary = {}
 var bow_tip: Callable           # -> Vector3 where the motes start (invalid: no motes)
 var pyres: Array = []           # { rd, t }
 var melts: Array = []           # { rd, t, at }: bodies melting down
@@ -522,7 +517,7 @@ func update(dt: float) -> void:
 		if bl.t >= bl.life:
 			bolts.remove_at(i)
 	_draw_bolts()
-	# element sparks off arrows again, kept thin so stacked powers don't get busy; still no motes off the bow
+	# kept thin so stacked powers don't get busy; no motes off the bow
 	_trails(dt)
 	_flames(dt)
 
@@ -540,7 +535,6 @@ func _statuses(z: Zombie, dt: float) -> void:
 		z.acid_tick += dt
 		if z.acid_tick >= ACID_TICK:
 			z.acid_tick -= ACID_TICK
-			# it eats the armour first, every piece of it (Armor), greening it
 			for ap: String in z.armor.keys():
 				if not Armor.wear_piece(z, ap, z.acid_dps * ACID_TICK * Armor.ACID_WEAR):
 					Armor._show_wear(z.armor[ap], true)
@@ -570,7 +564,6 @@ func _statuses(z: Zombie, dt: float) -> void:
 	if z.frozen > 0.0:
 		z.frozen -= dt
 		if z.frozen <= 0.0:
-			# thaw: the shell cracks off; a few crystals stay while it's still slow
 			z.frozen = 0.0
 			z.chill = maxf(z.chill, 1.2)
 			uncrust(z)
@@ -590,7 +583,6 @@ func _statuses(z: Zombie, dt: float) -> void:
 			z.chill = 0.0
 			uncrust(z)
 	if z.shock > 0.0:
-		# locked up: twitching (Zombie) and spitting sparks
 		z.shock = maxf(0.0, z.shock - dt)
 		if fx and randf() < 0.5:
 			var torso := z.mesh_of("torso")
@@ -599,7 +591,6 @@ func _statuses(z: Zombie, dt: float) -> void:
 			fx.spawn(t + Vector3(randf_range(-0.25, 0.25), randf_range(-0.3, 0.4), randf_range(-0.25, 0.25)),
 				Vector3(randf_range(-2, 2), randf_range(-1, 2), randf_range(-2, 2)), randf_range(0.04, 0.08),
 				randf_range(0.08, 0.2), cols[randi() % cols.size()], 4.0, 3.0)
-			# little arcs crawling over the body
 			var head := z.mesh_of("head")
 			var leg := z.mesh_of("legLL" if randf() < 0.5 else "legLR")
 			if head and leg and randf() < 0.25:

@@ -13,7 +13,7 @@ func test_every_cue_loads() -> String:
 	for cue: String in Sfx.CUES:
 		var want: int = Sfx.CUES[cue].files.size()
 		if Sfx.CUES[cue].has("synth") and s.streams[cue].is_empty():
-			continue   # its files wait on the user's say-so; a stand-in plays (test_stand_ins_synthesise)
+			continue   # its files aren't in yet: a stand-in plays (test_stand_ins_synthesise)
 		if s.streams[cue].size() != want:
 			return "%s: %d of %d takes loaded" % [cue, s.streams[cue].size(), want]
 	return ""
@@ -105,7 +105,7 @@ func test_never_same_take_twice_in_a_row() -> String:
 	return ""
 
 
-## An explosion plays its firecracker layer and the low-passed boom alongside, in a body the wet splat too; the user's four-layer one is a backup behind
+## An explosion plays its firecracker layer and the low-passed boom alongside, in a body the wet splat too; the four-layer one is a backup behind
 ## layered_blasts (all four in a body, the three dry ones in the ground).
 func test_layered_cue_plays_its_partners() -> String:
 	var s := _sfx()

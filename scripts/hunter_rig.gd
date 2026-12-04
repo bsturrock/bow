@@ -37,10 +37,10 @@ var dead_t := -1.0
 var down_k := 0.0               # knocked down (Second Rising): 0 standing, 1 on the ground
 var fall_axis := Vector3.RIGHT
 var string_mesh := ImmediateMesh.new()
-var clips: ZombieClips          # the user's Mixamo clips (null: all procedural)
+var clips: ZombieClips          # the Mixamo clips (null: all procedural)
 var use_clips := true           # debug "Mixamo anims": off, the procedural body
-var anim: HunterAnim            # plays them (made on first use)
-var _rig: Array = []            # meta.rig
+var anim: HunterAnim
+var _rig: Array = []
 var _was_anim := false
 var _was_melee := false
 var _fade := 0.0                # s left crossfading from the other way of posing
@@ -182,7 +182,6 @@ func pose(dt: float, pl: Player) -> void:
 		anim = HunterAnim.new().setup(clips, _rig, leg)
 	var melee := pl.weapon != "bow"
 	if clipped != _was_anim or melee != _was_melee:
-		# from one way of posing to the other (or one weapon to the other): start from where every part is
 		_was_anim = clipped
 		_was_melee = melee
 		_fade = FADE_T
@@ -271,7 +270,7 @@ func _pose_procedural(dt: float, pl: Player) -> void:
 	var leg_dir := pl.facing + leg_yaw
 	var along := dx * sin(leg_dir) + dz * cos(leg_dir)
 	var e := pl.aim_ease
-	var pitch := 0.22 if pl.sprinting else 0.04 * sw + 0.08 * e  # aimed: lean into the shot
+	var pitch := 0.22 if pl.sprinting else 0.04 * sw + 0.08 * e
 	var torso: Node3D = P["torso"]
 	var drop := gait(along, sp, dt, pitch)
 	torso.position = Vector3(0, rest["torso"].y - drop - 0.05 * e, 0)
@@ -296,7 +295,7 @@ func _pose_procedural(dt: float, pl: Player) -> void:
 	if not pl.alive:
 		return
 	_show(melee)
-	var up := pl.switch_t / Melee.SWITCH_T  # the weapon comes up from the hip while switching
+	var up := pl.switch_t / Melee.SWITCH_T
 	if melee:
 		set_rot("armUR", mp[0] + up * 0.9, mp[1], -0.1)
 		set_rot("armLR", mp[2] * (1.0 - up * 0.5), 0.0, 0.0)
@@ -305,7 +304,6 @@ func _pose_procedural(dt: float, pl: Player) -> void:
 		if nocked:
 			nocked.visible = false
 		return
-	# bow held at a ready half-draw once an arrow is nocked; hip: loose, aimed: drawn to the cheek
 	var ready := pl.cool <= 0.0 and pl.ammo > 0
 	draw_vis += ((0.5 + 0.5 * e if ready else 0.0) - draw_vis) * (1.0 - exp(-dt * (10.0 if ready else 30.0)))
 	var d := draw_vis
@@ -314,7 +312,6 @@ func _pose_procedural(dt: float, pl: Player) -> void:
 	set_rot("armLL", -0.5 * (1.0 - b), 0.0, 0.0)
 	var ur := Vector3(-0.15 - arm_swing * 0.5 * (1.0 - b) + (-PI / 2.0 + 0.25) * b, 0.45 * b, -0.12 * (1.0 - b))
 	var lr := Vector3(-0.4 * (1.0 - b) - (0.9 if pl.sprinting else 0.0), 0.0, (0.4 + 2.3 * d) * b)
-	# reloading: the draw hand reaches over the shoulder to the quiver and back
 	var reach := sin(PI * pl.reload()) if pl.cool > 0.0 else 0.0
 	if reach > 0.0:
 		ur = Vector3(ur.x + (-2.75 - ur.x) * reach, ur.y + (0.35 - ur.y) * reach, ur.z)

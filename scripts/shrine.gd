@@ -21,8 +21,7 @@ const SETTLE := [1.6, 2.3]      # s into a use: the cards land, one after the ot
 const ENGULF_T := 1.2           # s of light round him once he's chosen
 const BELL_CUES := { "sun": "bell_sun", "water": "bell_water", "earth": "bell_earth" }
 const SAY_GAP := 1.0            # s: the least a line waits after the sound it follows starts (as Quests)
-const SAY_MAX := 2.0            # s: and the most (its long sounds, the power and the waking, 6 and 8 s, held
-                                # the lines back too long)
+const SAY_MAX := 2.0            # s: and the most (its long sounds, the power and the waking, 6 and 8 s, held the lines back too long)
 const NOTICE := 4.0             # m from the awake shrine he has his say about it, the first time
 const LINES := { "powered": "shrine_heart", "awake": "shrine_bells", "near": "shrine_awake", "gift": "shrine_first_buff" }
 
@@ -41,8 +40,7 @@ var cuts := 0
 var vines_cleared := false      # cut through: the shed's door shows, and E opens it
 var bought := 0                 # gifts given: the price climbs
 var round := 0                  # the wave now (Game sets it)
-var bought_round := -1          # the wave of the last gift: one a round (user, 2026-12-03: "personal buffs should be
-                                # limited to one per round")
+var bought_round := -1          # the wave of the last gift: one a round
 var use_t := -1.0               # s into a use, -1 none
 var offer: Array = []           # the buffs on the cards
 var shown: Array = []           # what each card shows now (cycling until it settles)
@@ -158,7 +156,6 @@ func strike(pos: Vector3, facing: float) -> bool:
 	cuts += 1
 	var at := Vector3(mid.x, 1.2, mid.y)
 	if cuts >= CUTS:
-		# cut through: they fall away from the door, which stays shut
 		vines_cleared = true
 		_sound("vines_fall", at)
 		var vn: Node = (vines.node as Node).get_node_or_null("Vines") if vines.has("node") else null

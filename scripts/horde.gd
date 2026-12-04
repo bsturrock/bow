@@ -28,7 +28,7 @@ var clips: ZombieClips
 var corpses: Corpses            # where the dead go (null: next to the horde, uncounted)
 var round := 0
 var state := "break"            # "break" | "active"
-var timer := FIRST_DELAY        # break countdown
+var timer := FIRST_DELAY
 var hold := false               # debug: no new spawns, the break clock stops
 var to_spawn := 0
 var spawn_t := 0.0
@@ -36,7 +36,7 @@ var nav_t := 0.0
 var events: Array = []          # { kind: "wave_start", round } | { kind: "wave_end", round }
 var gaoler_wanted := false      # the lift's cog is still on him (Game sets it from Lift.held)
 var gaoler_beat := {}           # { beat: Vector2, r } where he rises (the map's lift.gaoler)
-var gaoler: Zombie = null       # him, while he's up
+var gaoler: Zombie = null
 var patrol_nav: Nav            # the gaoler's field to his next point (rebuilt with `nav`: its mirror)
 var _gaoler_t := 0.0            # s till he's tried for again
 var gaoler_walks := false       # he walks this round (only if his hand bell was rung the round before)
@@ -45,8 +45,7 @@ var roll: Callable = randf      # the dice (tests load them)
 
 
 ## A wave's zombies, the classic round-based solo curve: 6, 8, 13, 18, then 24 x r/5 to wave 9, 24 x 0.15r
-## after (wave 10: 36, 15: 54, 18: 65, 20: 72). It was 6 + 3(r-1) + (r-1)^2/4, the same to wave 8 but twice as
-## many by 18 (129).
+## after (wave 10: 36, 15: 54, 18: 65, 20: 72).
 static func wave_count(r: int) -> int:
 	if r <= 4:
 		return [6, 8, 13, 18][maxi(r, 1) - 1]
@@ -54,10 +53,9 @@ static func wave_count(r: int) -> int:
 
 
 ## A wave's zombie health (x a type's `hp`): 60, +6 a wave to 114 at wave 10 (EASY), then x1.13 a wave (wave
-## 15: 210, 20: 387, 30: 1313). It was 90 +25 a wave (315 at wave 10, x1.08 after): four shots and more by wave
-## 10 with upgrades. Now the plain bow takes two torso shots to wave 6, three after; a damage rank two to wave
+## 15: 210, 20: 387). The plain bow takes two torso shots to wave 6, three after; a damage rank two to wave
 ## 10, three ranks one. Past wave 20, x1.195 a wave: 387 at 20, ~2300 at 30, so a body shot from the best bow
-## no longer kills one outright.
+## doesn't kill one outright.
 const LATE := 20
 const LATE_GROWTH := 1.195
 
@@ -114,7 +112,7 @@ static func scrap_chance(r: int) -> float:
 ## than a wave's zombies (LAKE_COUNT), each bounding out of the lake onto its shore (lake_spots) with its eyes
 ## alight in the lake's colour; the lake itself (LakeGlow.frenzy) roaring all through it (Game).
 const LAKE_COUNT := 1.0 / 3.0   # a third of a wave
-## No lake aliens any more: the lake round's dead are the round's zombies, up out of the ground, their eyes
+## The lake round's dead are the round's zombies, up out of the ground, their eyes
 ## lit. (The lurker itself is kept, unspawned.)
 const LAKE_ALIENS := 0.0
 const LAKE_STRONG := 2.0          # the lake round's zombies: twice the health and the bite
@@ -257,7 +255,7 @@ func _spawn_on_land(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 
 ## Whether the gaoler should rise next: a dark round, the cog still on him, and he isn't up already.
 func gaoler_due() -> bool:
-	# (not while he lies dead and not yet cleared away either: a second rose over the first, user 2026-12-04)
+	# not while he lies dead and not yet cleared away either: a second would rise over the first
 	return gaoler_wanted and not gaoler_beat.is_empty() and gaoler_walks and not is_instance_valid(gaoler)
 
 
@@ -285,7 +283,6 @@ func _spawn_gaoler(hunter: Vector3) -> bool:
 			nav.mirror = patrol_nav
 		z.patrol = beat_pts
 		z.patrol_nav = patrol_nav
-		# off to the nearest point of his beat first
 		var near_i := 0
 		for i in beat_pts.size():
 			if (beat_pts[i] as Vector2).distance_to(s) < (beat_pts[near_i] as Vector2).distance_to(s):
@@ -366,7 +363,7 @@ func update(dt: float, ctx: Dictionary) -> void:
 				# sunk, he keeps it
 				if not z.alive:
 					events.append({ "kind": "gaoler_killed", "at": z.pos })
-					gaoler_walks = false   # (and not again this round)
+					gaoler_walks = false
 				gaoler = null
 			zombies.remove_at(i)
 			z.queue_free()
@@ -383,7 +380,7 @@ func _update_waves(dt: float, pl: Player) -> void:
 	spawn_t -= dt
 	_gaoler_t -= dt
 	if gaoler_due() and _gaoler_t <= 0.0 and not _spawn_gaoler(pl.pos):
-		_gaoler_t = 1.0   # nowhere for him yet: try again shortly
+		_gaoler_t = 1.0
 	if to_spawn > 0 and spawn_t <= 0.0 and alive_count() < max_alive(round):
 		if spawn(pick_variant(round), wave_hp(round), pl.pos):
 			to_spawn -= 1

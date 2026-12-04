@@ -22,13 +22,13 @@ const FLOW_T := 2.4             # s: the light running from the organ to the alt
 const TAKE_T := 0.8             # s: the bow flying from his hands to over the altar
 const WORK_T := 3.6             # s: the machine at work, the perks cycling over it
 const RETURN_T := 0.45          # s: back to his hands
-const PRICE := 5000             # the first power; each after it dearer by STEP (user, 2026-12-03: "pack a punch
-const STEP := 3000              # cost needs to go up"; was 2500 + 1500): 5000, 8000, 11000
+const PRICE := 5000             # the first power; each after it dearer by STEP: 5000, 8000, 11000
+const STEP := 3000
 const MAX_PERKS := 3            # powers a bow can hold
 ## Now and then it takes the bow's element and gives another in its place: a power still bought, the bow's
 ## count the same.
 const SWAP_CHANCE := 1.0 / 6.0
-## Without the mill's power (Mill: user, its next step) the crank fills the pipes this far and no farther:
+## Without the mill's power (Mill) the crank fills the pipes this far and no farther:
 ## they flicker, wheeze and won't hold more.
 const STARVED := 0.3
 const STARVE_EVERY := 2.5       # s between its wheezes, cranked against the limit
@@ -37,11 +37,11 @@ var data := {}                  # MapBuilder.quest.odditron
 var sfx: Sfx                    # null: no sounds (tests)
 var look: OdditronLook          # null: nothing shown (tests)
 var state := "dormant"          # dormant | charging (the handle in) | ready (full: play it) | flowing | awake
-var has_handle := false         # he's carrying it
+var has_handle := false
 var handle_taken := false
 var fitted := false
 var charge := 0.0               # 0..1, the organ's
-var cranking := false           # turning it this frame
+var cranking := false
 var use := ""                   # "" | take | work | ready | back: the bow's trip through the machine
 var use_t := 0.0
 var perk := ""                  # what the machine is giving it (the roll's landing)
@@ -105,7 +105,6 @@ func play(i: int) -> void:
 	if played.size() < order.size():
 		return
 	if played != order:
-		# not the hymn: sour, and the charge gone
 		played.clear()
 		state = "charging"
 		charge = 0.0
@@ -291,7 +290,6 @@ func crank(dt: float, held: bool) -> void:
 		look.charge = charge
 		look.cranking = cranking
 	if charge >= 1.0:
-		# full: the organ's ready to be played (a low C off it, and the keys light: OdditronLook)
 		charge = 1.0
 		state = "ready"
 		played.clear()

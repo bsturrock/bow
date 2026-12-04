@@ -10,7 +10,7 @@ extends Node3D
 
 const GRAVITY := 4.5            # light: flat-ish trajectory
 const BEAM_LEN := 9.0           # m of light behind a RIFT beam's head
-const FAN := 0.21               # SPLINTERSHOT's fan, rad edge to edge: 6° either side (the web's 10° was too wide)
+const FAN := 0.21               # SPLINTERSHOT's fan, rad edge to edge: 6° either side
 const MAX_STUCK := 240
 const PICKUP_HEIGHT := 2.6      # arrows stuck higher than this (up a trunk) are out of reach
 const GLINT_SIZE := 0.34        # web points of size 1.2 at fov 32 ≈ a 0.34 m quad
@@ -153,7 +153,6 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 		"small": bool(shot.get("small", false)),
 	}
 	if shot.get("small", false):
-		# TRINITY's lesser arrows: thinner, and half as long again
 		(a.node as Node3D).scale = Vector3(0.7, 0.7, 0.35)
 		if glow:
 			glow.scale = Vector3(0.7, 0.7, 0.35)
@@ -166,7 +165,6 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 			a.curve.track = c.track
 			a.curve.off = c.off
 	if a.beam:
-		# RIFT: no shaft, just light: a long bright beam with a hot core
 		(a.node as Node3D).visible = false
 		trail.mesh = beam_mesh
 		trail.material_override = _glow_mat(Color(String(shot.get("color", "#dc1430"))), 0.85)
@@ -357,7 +355,6 @@ func update(dt: float, grid: WorldGrid) -> Array:
 		var v: Vector3 = a.vel
 		var curving := false
 		if a.has("curve"):
-			# TRINITY: along its curve at its launch speed; past the mark, on straight
 			var c: Dictionary = a.curve
 			if c.has("track") and is_instance_valid(c.track) and (c.track as Node3D).is_inside_tree():
 				c.p2 = (c.track as Node3D).global_position + (c.off as Vector3)
@@ -375,7 +372,6 @@ func update(dt: float, grid: WorldGrid) -> Array:
 		elif a.beam:
 			pass   # light: no arc, never runs out of steam
 		elif a.travel > a.range:
-			# out of steam: bleeds speed and drops out of the air
 			var k := exp(-dt * 1.6)
 			v.x *= k
 			v.z *= k
@@ -383,7 +379,6 @@ func update(dt: float, grid: WorldGrid) -> Array:
 		else:
 			v.y -= GRAVITY * dt
 		if a.homing and not a.beam and not curving and seek.is_valid() and a.travel > 1.0:
-			# HOMING: it bends toward the nearest zombie ahead, so far a second
 			var t = seek.call(p, v.normalized(), a.ignore)
 			if t is Vector3:
 				var want := ((t as Vector3) - p).normalized()
@@ -422,7 +417,7 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			_orient(a)
 			continue
 
-		a.erase("curve")   # off its curve once it meets anything
+		a.erase("curve")
 		if best.kind == "flesh":
 			var hit: Dictionary = best.hit
 			var res: String = on_flesh.call(a, hit, dir) if on_flesh.is_valid() else "stick"
@@ -435,7 +430,6 @@ func update(dt: float, grid: WorldGrid) -> Array:
 				_orient(a)
 				continue
 			if res == "pierce" or res == "pass":
-				# straight through: on to whatever is behind, minus this body
 				a.ignore.append(hit.target)
 				a.pos = best.point + dir * 0.02
 				a.vel = v * (0.9 if res == "pierce" else 0.55)
@@ -468,7 +462,6 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			if on_land.is_valid():
 				on_land.call(rec, a, "flesh")
 		elif a.beam and not a.explosive:
-			# light against the world: it ends there, scorching (no arrow to stick)
 			var surf0: String = floor_surface.call(best.point) if best.kind == "ground" else grid.surface(best.collider)
 			events.append({ "kind": "bounce", "surface": surf0, "point": best.point, "on": "world" })
 			_beam_end(i, best.point)
@@ -479,14 +472,13 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			v.y += 2.0
 			a.vel = v
 			a.pos = best.point + n * 0.05
-			a.since = 0.0   # its streak starts again the new way
+			a.since = 0.0
 			events.append({ "kind": "bounce", "surface": "stone", "point": best.point, "on": "world" })
 			if a.bounces > 2:
 				_kill(i, true)
 			else:
 				_orient(a)
 		elif best.kind == "ground" and LakeGlow.wet(best.point) and not a.explosive:
-			# into the water: under it goes
 			var node: Node3D = a.node
 			node.position = best.point
 			sinking.append({ "node": node, "v": v * 0.12, "t": 0.0 })
@@ -515,10 +507,9 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			sinking.remove_at(i)
 			continue
 		var sv: Vector3 = s.v
-		sv = sv * exp(-dt * 2.5) + Vector3(0, -0.35, 0) * dt * 2.5   # slowing to a steady sink
+		sv = sv * exp(-dt * 2.5) + Vector3(0, -0.35, 0) * dt * 2.5
 		s.v = sv
 		node.position += sv * dt
-		# tipping toward level as it goes
 		var fwd := node.quaternion * Vector3.BACK
 		var flat := Vector3(fwd.x, fwd.y * 0.2, fwd.z)
 		if flat.length() > 0.01:
@@ -649,7 +640,7 @@ func _forget_wobble(node: Node3D) -> void:
 ## Walk over stuck arrows to pull them back into the quiver. Returns how many came back.
 func update_pickup(dt: float, pl: Player) -> int:
 	var space: int = int(pl.bow.quiver) - pl.ammo if pl.alive else 0
-	var reach: float = maxf(float(pl.bow.pickup), pl.glean)   # The Gleaning: they fly back from further
+	var reach: float = maxf(float(pl.bow.pickup), pl.glean)
 	var got := 0
 	for i in range(stuck.size() - 1, -1, -1):
 		var rec: Dictionary = stuck[i]
@@ -680,7 +671,6 @@ func update_pickup(dt: float, pl: Player) -> int:
 		space -= 1
 		got += 1
 
-	# glints on every arrow still out there
 	var mm := glints.multimesh
 	var n := 0
 	for rec in stuck:
@@ -695,7 +685,6 @@ func update_pickup(dt: float, pl: Player) -> int:
 	glint_t += dt
 	glint_mat.set_shader_parameter("opacity", (0.7 if pl.ammo < int(pl.bow.quiver) else 0.35) + 0.25 * sin(glint_t * 4.5))
 
-	# collected arrows zip to the hunter's hip
 	for i in range(collecting.size() - 1, -1, -1):
 		var c: Dictionary = collecting[i]
 		c.t += dt * 5.0

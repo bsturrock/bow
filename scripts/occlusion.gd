@@ -9,26 +9,22 @@ extends RefCounted
 ## each room of a lowered occluder (a building's rooms, a zone's 4 m cells) that the hunter can't see into goes under
 ## a dark fog (BhMat). Sight lines run at chest height to points in the room; walls and high stone stop them,
 ## furniture doesn't, doors and windows let them through. Easing 0.25 s. Line of sight (spec
-## 2026-12-02-line-of-sight-design): sight lines only count inside his cone of vision (`face`, `cone_cos`) or the ring
+## line-of-sight-design): sight lines only count inside his cone of vision (`face`, `cone_cos`) or the ring
 ## round him (`near`), so a room behind him goes dark when he turns from its doorway; and a room he can see into from
 ## outside (within PEEK) opens its building like being in it. But only a room he knows: one he's been in, or in a
 ## building whose door or gate has been opened (`opened`). From outside, a room he doesn't know stays dark and shows
 ## none of the zombies in it. Trees: canopies the ray passes through (between him and the camera) dither out to 30%.
 
 const FROM_Y := 0.6             # the ray leaves from his hips, so a wall he stands behind always drops
-const CUT := 0.35               # lowered walls in front of him drop to ankle height (the shader keeps those behind);
-                                # door frames stay up, so doorways read
+const CUT := 0.35               # lowered walls in front of him drop to ankle height (the shader keeps those behind); door frames stay up, so doorways read
 const LOWER_T := 0.15
-const DARK_T := 0.45             # s for a room to fog over, or clear (0.25 snapped: with the cone sweeping it blinked)
+const DARK_T := 0.45             # s for a room to fog over, or clear (any quicker and it blinked as the cone swept it)
 const EDGE := 0.35              # walls stand on a footprint's edge: count this far past it
-const BEHIND := 2.5             # the ray test reaches this far above the roof: a building drops while he's
-                                # anywhere close behind it (about 8 m), not only once it hides him, so the doors
-                                # on its far side show
+const BEHIND := 2.5             # the ray test reaches this far above the roof: a building drops while he's anywhere close behind it (about 8 m), not only once it hides him, so the doors on its far side show
 const EDGE_KEEP := 0.9          # once lowered, it takes this far clear to rise (no flicker along a wall)
 const HOLD := 0.35              # and it stays down at least this long after the last cross
 const SEEN_HOLD := 0.6          # a room lost from sight waits this long before going dark
-const ROOM_KEEP := 15.0         # degrees past the cone's edge a lit room stays seen (user, 2026-12-02: sweeping
-                                # the cone, a room seen through a window blinked lit and black)
+const ROOM_KEEP := 15.0         # degrees past the cone's edge a lit room stays seen (a room seen through a window blinked lit and black as the cone swept)
 const SEE_Y := 1.4              # sight lines: above window sills, below door heads
 const SAMPLE_STEP := 1.6
 const LOS_BUDGET := 64          # sight lines per frame: rooms just opened first (nearest first), then round-robin
@@ -235,7 +231,7 @@ func update(dt: float, hunter: Vector3, to_cam: Vector3) -> void:
 		var o: Dictionary = occ[r.occ]
 		if _inside(hunter, r.rect) and not r.visited:
 			r.visited = true
-			dirty = true   # its fog shows what's in it from now on
+			dirty = true
 		if _inside(hunter, r.rect) and o.lowered > 0.0:
 			r.seen = true
 		if r.seen:

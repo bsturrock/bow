@@ -1,16 +1,13 @@
 class_name Daylight
 extends Node
 ## Day and night: waves 1-5 are day, 6 dusk, 7 night, 8 dawn, then round again (day 9-13, dusk
-## 14...). The dusk wave begins in daylight and darkens all through it, as dark as night ROUND_TURN s in
-## ("during dusk it gets darker throughout, maybe as dark as night after 3 min"); the dawn wave begins in the
-## dark and lightens to day the same way. A dusk or dawn wave over sooner finishes its turn in the break
-## after (TURN_TIME); a wave called early (N) hurries what's left. Only the light changes, not the fight; the
-## belt torch comes later.
+## 14...). The dusk wave begins in daylight and darkens all through it, as dark as night ROUND_TURN s in;
+## the dawn wave begins in the dark and lightens to day the same way. A dusk or dawn wave over sooner finishes its turn in the break
+## after (TURN_TIME); a wave called early (N) hurries what's left. Only the light changes, not the fight.
 ##
-## The look at each hour is set against today's (the web's moonlit Hallowmere, the slice's globals): sky fill
-## 0.45, ground bounce 0.02, moon 0.90 (luminance). The user: day brighter, "rain is sort of the current
-## darkness" (so day under rain, Weather's 0.4 dim, comes out about today), and night "darker with light
-## sources actually being helpful": the lanterns and fires burn brighter at night and are turned down by day.
+## The look at each hour is set against the slice's globals (sky fill 0.45, ground bounce 0.02, moon 0.90,
+## luminance): day brighter, so day under rain (Weather's 0.4 dim) comes out about at those; night darker, so
+## the lights matter: the lanterns and fires burn brighter at night and are turned down by day.
 ## Weather dims on top of this (Weather._apply_light).
 
 const DAY_WAVES := 5
@@ -26,7 +23,6 @@ const LOOKS := {
 		"fog": "6b7773", "density": 0.009, "lamps": 0.35 },
 	"dusk": { "sky": ["9a88a8", 0.31], "ground": ["2c2220", 0.015], "sun": ["ff9a5c", 0.54],
 		"fog": "2e2630", "density": 0.012, "lamps": 1.0 },
-	# user: "night needs to be darker", "a tad": about 20% down from sky 0.1, ground 0.004, moon 0.27, fog 06090b
 	"night": { "sky": ["7088c0", 0.08], "ground": ["0e1218", 0.003], "sun": ["a9b9ff", 0.21],
 		"fog": "05080a", "density": 0.013, "lamps": 1.4 },
 }
@@ -145,7 +141,7 @@ static func blend(v: float) -> Dictionary:
 	var sun_a := _light(a.sun)
 	var sun_b := _light(b.sun)
 	var sun := sun_a.lerp(sun_b, k)
-	var energy := maxf(1e-4, maxf(sun.x, maxf(sun.y, sun.z)))   # the colour's brightest channel at 1
+	var energy := maxf(1e-4, maxf(sun.x, maxf(sun.y, sun.z)))
 	return {
 		"sky": _light(a.sky).lerp(_light(b.sky), k),
 		"ground": _light(a.ground).lerp(_light(b.ground), k),

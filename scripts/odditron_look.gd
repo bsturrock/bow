@@ -16,13 +16,13 @@ const HUM_R := 20.0
 
 var q := {}                     # MapBuilder.quest.odditron
 var fx: Fx
-var effects: Effects            # lightning (null: none)
+var effects: Effects
 var sfx: Sfx
-var hunter := Vector3.ZERO      # where he is (Game, each frame)
-var hand := Vector3.ZERO        # where the bow is in his hands (Game, each frame)
+var hunter := Vector3.ZERO
+var hand := Vector3.ZERO
 var known := true               # he knows the nave (Game, each frame): till then none of it shows
 var handle_known := true        # and the Lady chapel, where the handle is
-var charge := 0.0               # the organ's (Odditron.crank)
+var charge := 0.0
 var cranking := false
 var state := "dormant"          # dormant | flowing | awake
 var use := ""                   # "" | take | work | ready | back
@@ -148,7 +148,7 @@ func _hymn_window(w: Dictionary, note_: int, n: int) -> void:
 			Vector3(0, 0, d.angle()), LEAD)
 	var hx := ww / 2.0
 	var hy := wh / 2.0
-	var bw := 0.1   # the border's width
+	var bw := 0.1
 	# the border: up each side in short lengths, ruby and gold by turns; ruby across the top and bottom
 	var k := 0
 	var y := -hy + bw
@@ -762,7 +762,6 @@ func _flow(dt: float) -> void:
 		var m: ShaderMaterial = c[0]
 		var k := 0.04 + 0.1 * charge
 		if state == "awake":
-			# pulses running from the organ to the altar
 			k = 0.9 + 0.6 * maxf(0.0, sin(_t * 3.0 - float(c[1]) * 0.9))
 		elif front >= 0.0:
 			k = 3.0 if front >= float(c[1]) else k
@@ -786,7 +785,6 @@ func _machine(dt: float) -> void:
 	var awake := state == "awake"
 	if wake_t >= 0.0:
 		wake_t += dt
-	# the orb rises out of the talons as it wakes, and the broken circle gathers behind it
 	_rise = move_toward(_rise, 1.0 if awake else 0.0, dt * 0.7)
 	var e := _rise * _rise * (3.0 - 2.0 * _rise)
 	orb_root.position = (q.rest as Vector3).lerp(q.orb, e) + Vector3(0, 0.04 * sin(_t * 1.3) * e, 0)
