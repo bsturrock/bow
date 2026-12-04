@@ -8,7 +8,7 @@ extends RefCounted
 
 ## In the order the debug panel lists them. glyph: Glyphs.lines id.
 const LIST := {
-	"flesh": { "name": "Hallowed Flesh", "desc": "Health 100 to 200", "color": "#e0605a" },
+	"flesh": { "name": "Hallowed Flesh", "desc": "Health 100 to 150", "color": "#e0605a" },
 	"stride": { "name": "Pilgrim's Stride", "desc": "Faster on foot; sprint further, breath back sooner", "color": "#e0b84a" },
 	"vigil": { "name": "The Vigil", "desc": "Sense the dead within 8 m, even behind you", "color": "#9fd8e8" },
 	"rising": { "name": "Second Rising", "desc": "Struck down, rise again once, the dead thrown back", "color": "#f2e6c0" },
@@ -21,7 +21,7 @@ const LIST := {
 const PRICE0 := 1500            # the first gift (user: "costs money to use"; numbers mine)
 const PRICE_STEP := 1000        # and each after costs this much more ("price goes up every time")
 const BASE_HP := 100.0
-const FLESH_HP := 200.0
+const FLESH_HP := 150.0        # a common's 4th blow kills (3 without)
 const STRIDE_WALK := 1.15       # x Player.WALK
 const STRIDE_SPRINT := 6.4 / 5.6
 const STRIDE_DRAIN := 0.5       # stamina lasts twice as long

@@ -33,26 +33,27 @@ const CRAWL_SPEED := { "knight": 0.9, "walker": 0.9, "brute": 0.95, "hulk": 1.0,
 const BITE := 1.1
 const DOWN_T := 0.4             # seconds to drop to the ground once a leg goes
 const CRAWL_STRIDE := 0.55      # m per pull of the arms (scale 1)
-# hp multiplies the wave's base health
+# hp multiplies the wave's base health. dmg: a blow (user, 2026-12-03, "2-3 hits is dead, with the perk maybe 4"):
+# the commons kill in 3 (100 hp) or 4 (Hallowed Flesh, 150), the big ones in 2 or 3, the hulk in 2 either way
 const VARIANTS := {
-	"walker": { "speed": [0.85, 1.35], "hp": 1.0, "dmg": 10.0, "scale": [0.9, 1.05], "lean": 0.2, "arms": -1.35,
+	"walker": { "speed": [0.85, 1.35], "hp": 1.0, "dmg": 40.0, "scale": [0.9, 1.05], "lean": 0.2, "arms": -1.35,
 		"walks": ["walk_a", "walk_b", "walk_c"], "attacks": ["attack_a", "attack_b"] },
-	"jogger": { "speed": [2.0, 2.6], "hp": 1.0, "dmg": 12.0, "scale": [0.92, 1.05], "lean": 0.32, "arms": -1.1,
+	"jogger": { "speed": [2.0, 2.6], "hp": 1.0, "dmg": 45.0, "scale": [0.92, 1.05], "lean": 0.32, "arms": -1.1,
 		"walks": [], "attacks": ["attack_a"] },
-	"runner": { "speed": [3.8, 4.6], "hp": 0.8, "dmg": 12.0, "scale": [0.88, 1.0], "lean": 0.5, "arms": null,
+	"runner": { "speed": [3.8, 4.6], "hp": 0.8, "dmg": 45.0, "scale": [0.88, 1.0], "lean": 0.5, "arms": null,
 		"walks": [], "attacks": ["attack_a"] },
-	"brute": { "speed": [1.2, 1.6], "hp": 3.0, "dmg": 25.0, "scale": [1.3, 1.36], "lean": 0.25, "arms": -1.2,
+	"brute": { "speed": [1.2, 1.6], "hp": 3.0, "dmg": 55.0, "scale": [1.3, 1.36], "lean": 0.25, "arms": -1.2,
 		"walks": ["walk_c"], "attacks": ["attack_b"] },
 	# a knight (user, 2026-12-02): a big one in full plate (Armor), slow and heavy-handed
-	"knight": { "speed": [1.0, 1.3], "hp": 3.0, "dmg": 30.0, "scale": [1.28, 1.34], "lean": 0.18, "arms": -1.2,
+	"knight": { "speed": [1.0, 1.3], "hp": 3.0, "dmg": 65.0, "scale": [1.28, 1.34], "lean": 0.18, "arms": -1.2,
 		"walks": ["walk_c"], "attacks": ["attack_b"] },
 	# the lake round's lake aliens (user, 2026-12-03, a concept sheet: low-poly, pink and moss, a carapace of plates,
 	# a maw of teeth, long angular limbs; "they aren't zombies they are lake aliens, should move quadrupedally,
 	# they are weak but fast and jump", "jump out of the water and into the land"): on all fours on the zombie's
 	# own skeleton (so arrows and ragdolls work as ever), their own body (_alien_look), leaping at him (LEAP_*)
-	"lurker": { "speed": [2.2, 2.8], "hp": 0.45, "dmg": 8.0, "scale": [1.2, 1.32], "lean": 0.0, "arms": null,
+	"lurker": { "speed": [2.2, 2.8], "hp": 0.45, "dmg": 20.0, "scale": [1.2, 1.32], "lean": 0.0, "arms": null,
 		"walks": [], "attacks": [], "quad": true },
-	"hulk": { "speed": [1.6, 2.0], "hp": 7.0, "dmg": 40.0, "scale": [1.62, 1.7], "lean": 0.3, "arms": -0.9,
+	"hulk": { "speed": [1.6, 2.0], "hp": 7.0, "dmg": 80.0, "scale": [1.62, 1.7], "lean": 0.3, "arms": -0.9,
 		"walks": ["walk_c"], "attacks": ["attack_b"] },
 }
 
