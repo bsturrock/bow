@@ -8,7 +8,9 @@ extends Node3D
 ## With `clips` (the user's Mixamo Pro Longbow Pack, baked by tools/bake_hunter_clips.gd) and the bow in hand,
 ## his whole body plays them instead (HunterAnim: side-on, facing the mouse, walk / run / aim walk by the way he
 ## goes, the idle or the aim hold standing, the draw and the recoil over the upper body); the string and the
-## nocked arrow stay as they were. The machete is still procedural; switching crossfades between the two.
+## nocked arrow stay as they were. With the machete (user, 2026-12-04: "the same movement animations") the
+## clips carry him too, never aiming, the bow slung; only the right arm's the procedural cut (and the torso's
+## twist into it). Switching crossfades.
 
 const FADE_T := 0.25            # s to crossfade between the clips and the procedural body
 
@@ -41,6 +43,7 @@ var use_clips := true           # debug "Mixamo anims": off, the procedural body
 var anim: HunterAnim            # plays them (made on first use)
 var _rig: Array = []            # meta.rig
 var _was_anim := false
+var _was_melee := false
 var _fade := 0.0                # s left crossfading from the other way of posing
 var _snap := {}                 # part -> its orientation as the crossfade began; "hip": the torso's place
 var _bow_rest := Transform3D()  # the bow on its forearm, as hung (the procedural body's)
@@ -175,12 +178,14 @@ func _show(melee: bool) -> void:
 func pose(dt: float, pl: Player) -> void:
 	position = pl.pos
 	_topple(dt, pl)
-	var clipped := clips != null and use_clips and pl.weapon == "bow"
+	var clipped := clips != null and use_clips
 	if clipped and anim == null:
 		anim = HunterAnim.new().setup(clips, _rig, leg)
-	if clipped != _was_anim:
-		# from one way of posing to the other: start from where every part is
+	var melee := pl.weapon != "bow"
+	if clipped != _was_anim or melee != _was_melee:
+		# from one way of posing to the other (or one weapon to the other): start from where every part is
 		_was_anim = clipped
+		_was_melee = melee
 		_fade = FADE_T
 		_snap = { "hip": (P["torso"] as Node3D).position }
 		for part: String in P:
@@ -202,9 +207,14 @@ func pose(dt: float, pl: Player) -> void:
 
 ## The whole body from the clips (HunterAnim), the string and the nocked arrow as ever.
 func _pose_anim(dt: float, pl: Player) -> void:
-	var aiming := pl.alive and (pl.aim_hold > 0.1 or ((pl.since_shot < Player.FACE_SHOT or pl.trigger) and not (pl.sprinting and pl.since_shot > 0.4)))
-	var p := anim.update(dt, pl.facing, pl.step, pl.sprinting, aiming, pl.reload() if pl.cool > 0.0 else -1.0, pl.since_shot)
+	var melee := pl.weapon != "bow"
+	var aiming := pl.alive and not melee and (pl.aim_hold > 0.1 or ((pl.since_shot < Player.FACE_SHOT or pl.trigger) and not (pl.sprinting and pl.since_shot > 0.4)))
+	var p := anim.update(dt, pl.facing, pl.step, pl.sprinting, aiming, pl.reload() if pl.cool > 0.0 and not melee else -1.0,
+		pl.since_shot if not melee else 99.0)
 	stepped = anim.stepped
+	var mp := _melee_pose(pl, 0.0) if melee and pl.alive else PackedFloat32Array()
+	if not mp.is_empty():
+		p.torso = Quaternion(Vector3.UP, mp[3]) * (p.torso as Quaternion)   # into the cut (the legs stay as they go)
 	var torso: Node3D = P["torso"]
 	torso.position = p.hip
 	torso.quaternion = p.torso
@@ -214,6 +224,17 @@ func _pose_anim(dt: float, pl: Player) -> void:
 		var n: Node3D = P[part]
 		n.quaternion = (p[anim.parents[part]] as Quaternion).inverse() * (p[part] as Quaternion)
 		n.position = rest[part]
+	if not mp.is_empty():
+		# the machete: the right arm's the cut's, over the clips (the left swings as they have it)
+		_show(true)
+		var up := pl.switch_t / Melee.SWITCH_T
+		set_rot("armUR", mp[0] + up * 0.9, mp[1], -0.1)
+		set_rot("armLR", mp[2] * (1.0 - up * 0.5), 0.0, 0.0)
+		if nocked:
+			nocked.visible = false
+		draw_vis = 0.0
+		_set_draw(0.0, false, dt)
+		return
 	_show(false)
 	if bow and p.has("handL"):
 		# the bow in the left hand as the clips hold it (their wrist turns it; the forearm alone didn't)

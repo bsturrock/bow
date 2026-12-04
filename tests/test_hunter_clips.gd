@@ -137,14 +137,24 @@ func test_the_draw_reaches_back_to_the_quiver() -> String:
 	return ""
 
 
-## The machete is still the procedural body, and switching to it crossfades.
-func test_the_machete_stays_procedural() -> String:
+## The machete walks on the clips too (user, 2026-12-04), switching to it crossfades, and its right arm is
+## the cut's: wound up mid-swing it's not where the clips alone would have it.
+func test_the_machete_walks_on_the_clips() -> String:
 	var rig := _rig()
 	var pl := Player.new()
 	rig.pose(1.0 / 60.0, pl)
 	pl.select(1)
 	rig.pose(1.0 / 60.0, pl)
-	var out := "" if rig._fade > 0.0 and not rig._was_anim else "switching to the machete: fade %.2f, clips %s" % [rig._fade, rig._was_anim]
+	var out := "" if rig._fade > 0.0 and rig._was_anim else "switching to the machete: fade %.2f, clips %s" % [rig._fade, rig._was_anim]
+	for i in 30:
+		rig.pose(1.0 / 60.0, pl)
+	var guard: Quaternion = (rig.P.armUR as Node3D).quaternion
+	pl.swing_t = 0.3   # wound up
+	rig.pose(1.0 / 60.0, pl)
+	if out == "" and guard.angle_to((rig.P.armUR as Node3D).quaternion) < 0.3:
+		out = "the right arm didn't wind up"
+	if out == "" and rig.machete and not rig.machete.visible:
+		out = "no machete in hand"
 	rig.queue_free()
 	return out
 
