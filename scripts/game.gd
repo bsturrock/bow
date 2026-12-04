@@ -1532,6 +1532,13 @@ func _aim(mouse: Vector2) -> Vector3:
 		aim_part = z.mesh_of("torso")
 		return z.mesh_of("torso").global_transform.origin
 	aim_on_zombie = false
+	if mill and not mill.log_out:
+		# the log jammed up on the mill wheel (user, 2026-12-04: "no way to hit the log"): the cursor on it
+		# aims up at it, not along the ground
+		var o := cam.project_ray_origin(mouse)
+		var on := mill.log_under(o, o + cam.project_ray_normal(mouse) * 200.0)
+		if on != Vector3.INF:
+			return on
 	return cam.cursor_on_plane(mouse, AIM_HEIGHT)
 
 

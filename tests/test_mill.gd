@@ -176,3 +176,30 @@ func test_floodgate_house_reached_on_foot() -> String:
 		if nav.dist_at(p.x, p.y) >= Nav.FAR:
 			return "can't walk from the floodgate to %s" % p
 	return ""
+
+
+## The log up on the wheel can be shot from the ground (2026-12-04: "no way to hit the log"): a ray onto it from
+## above (the camera's) finds it, and an arrow from the bow at chest height loosed at that point, falling as
+## arrows do, breaks it free.
+func test_the_log_can_be_shot_from_the_ground() -> String:
+	var m := _mill()
+	var a: Vector3 = m.data.log.a
+	var c: Vector3 = (a + (m.data.log.b as Vector3)) / 2.0
+	var cam_from := c + Vector3(20, 25, 20)
+	var on := m.log_under(cam_from, cam_from + (c - cam_from) * 3.0)
+	if on == Vector3.INF:
+		m.free()
+		return "the cursor on the log doesn't find it"
+	var origin := Vector3(c.x - 7.0, 1.4, c.z + 1.0)
+	var v := Player.lead(origin, on, 0.0, 40.0, 40.0) * 40.0
+	var p := origin
+	var hit := false
+	for i in 120:
+		var p1 := p + v / 60.0
+		v.y -= Arrows.GRAVITY / 60.0
+		if m.shot(p, p1):
+			hit = true
+			break
+		p = p1
+	m.free()
+	return "" if hit else "an arrow loosed at the log from the ground missed it"

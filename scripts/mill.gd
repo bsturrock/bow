@@ -229,6 +229,15 @@ func _build_pond() -> void:
 	add_child(pond_n)
 
 
+## Where a ray from the camera passes nearest the jammed log, if close enough to call it on it (generous: it's
+## small on screen); INF if not, or it's gone.
+func log_under(o: Vector3, e: Vector3) -> Vector3:
+	if log_out or data.is_empty():
+		return Vector3.INF
+	var c := Geometry3D.get_closest_points_between_segments(o, e, data.log.a, data.log.b)
+	return c[1] if (c[0] as Vector3).distance_to(c[1]) < LOG_R * 1.6 else Vector3.INF
+
+
 ## An arrow's step from p0 to p1: through the log, it breaks it free. True if it hit.
 func shot(p0: Vector3, p1: Vector3) -> bool:
 	if log_out or data.is_empty():
