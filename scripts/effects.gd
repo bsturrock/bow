@@ -42,6 +42,22 @@ const ACID_TICK := 0.3
 const MELT_CHANCE := FREEZE_CHANCE
 const CORRODE_CHANCE := SLOW_CHANCE
 const MELT_T := 1.5
+const VOID_T := 8.0             # s a VOID mark holds
+const VOID_R := 3.4             # m its burst reaches
+const VOID_DMG := 1.1           # x the marking arrow's damage, at the middle (half at the edge)
+const VOID_DELAY := 0.14        # s from the death to the burst (so a chain of them ripples out)
+const HOLE_T := 2.8             # s a black hole pulls
+const HOLE_R := 8.0             # m it reaches
+const HOLE_PULL := 7.0          # m/s at the middle (less further out, but at least 1.5)
+const HOLE_DPS := 0.5           # x the marking arrow's damage, a second, to those in its eye (1.4 m)
+const PATCH_T := 3.5            # TRAILBLAZER: s a patch lasts
+const PATCH_R := 0.75
+const PATCH_TICK := 0.35
+const PATCH_DMG := 0.1          # x the arrow's damage a tick, to whatever stands in it
+const MAX_PATCHES := 90
+const SHRAP_R := 6.0            # SPLINTER: m the shards fly on
+const SHRAP_DMG := 0.45         # x the arrow's damage, to each zombie in the cone
+const ELEMENT_FX := { "ember": "fire", "rime": "ice", "livewire": "zap", "acid": "acid", "void": "void" }
 const BOLT_SEG := 9             # points along each strand
 const BOLT_MAX := 1200          # segments drawn at once
 const STRANDS := [              # the white-hot core, then wider, bluer, wilder (width, colour, brightness)
@@ -69,7 +85,11 @@ var _shell_mat: Material
 var _mote_t := 0.0
 var roll: Callable = randf      # the dice (tests load them)
 var flames: Array = []          # EMBER's flares in flight: { a, z, t, dmg }
-var _blast_took := {}           # which elements took on someone in the blast going off (after_blast)
+var _blast_took := {}
+var bursts: Array = []          # VOID marks going off: { at, dmg, hole, t }
+var holes: Array = []           # black holes: { at, dmg, t, tick, node }
+var patches: Array = []         # TRAILBLAZER's: { at, el, dmg, t, tick, node }
+var _patch_mesh: CylinderMesh           # which elements took on someone in the blast going off (after_blast)
 
 
 func _init() -> void:
@@ -108,6 +128,25 @@ func pre_hit(a: Dictionary, z: Zombie) -> void:
 		rime(z)
 	if a.get("acid", false):
 		acid(z, float(a.dmg))
+	if a.get("void", false):
+		void_hit(z, float(a.dmg))
+
+
+## VOID's roll for one zombie hit for `dmg`: marked, marked to collapse into a black hole, or nothing.
+func void_hit(z: Zombie, dmg: float) -> void:
+	var r: float = roll.call()
+	if r < _any():
+		mark(z, dmg, r < _major())
+
+
+func mark(z: Zombie, dmg: float, hole := false) -> void:
+	if not z.alive:
+		return
+	if z.void_mark <= 0.0 and fx:
+		fx.burst(z.pos + Vector3(0, 1.1, 0), 10, { "colors": "void", "speed": 1.5, "up": 0.5, "size": [0.04, 0.09], "life": [0.3, 0.6] })
+	z.void_mark = VOID_T
+	z.void_dmg = maxf(z.void_dmg, dmg)
+	z.void_hole = z.void_hole or hole
 
 
 ## ACID on it: it corrodes for ACID_T, hissing.
@@ -244,6 +283,11 @@ func on_kill(z: Zombie, rd: Ragdoll, dir: Vector3) -> void:
 			pyres.append({ "rd": rd, "t": PYRE_T })
 		if z.chill > 0.0 or z.frozen > 0.0:
 			shatter(rd, dir, z.frozen > 0.0)
+	if z.void_mark > 0.0:   # VOID: it goes off (or in)
+		bursts.append({ "at": z.pos + Vector3(0, 1.0, 0), "dmg": z.void_dmg, "hole": z.void_hole, "t": VOID_DELAY })
+	z.void_mark = 0.0
+	z.void_dmg = 0.0
+	z.void_hole = false
 	z.burn = 0.0
 	z.chill = 0.0
 	z.frozen = 0.0
@@ -530,9 +574,233 @@ func update(dt: float) -> void:
 	# kept thin so stacked powers don't get busy; no motes off the bow
 	_trails(dt)
 	_flames(dt)
+	_void(dt)
+	_patches(dt)
+
+
+## VOID: marks going off, a moment after their deaths (another marked one in reach goes off in turn), and the black
+## holes pulling.
+func _void(dt: float) -> void:
+	for i in range(bursts.size() - 1, -1, -1):
+		var b: Dictionary = bursts[i]
+		b.t = float(b.t) - dt
+		if float(b.t) > 0.0:
+			continue
+		bursts.remove_at(i)
+		var at: Vector3 = b.at
+		if b.hole:
+			_open_hole(at, float(b.dmg))
+		if fx:
+			fx.burst(at, 46, { "colors": "void", "speed": 7.0, "up": 1.0, "size": [0.05, 0.14], "life": [0.25, 0.6], "drag": 3.0 })
+			fx.flash(at, Color("#a46aff"), 4.0, 0.35, VOID_R * 2.5)
+		if combat:
+			combat._sound("rift_shot", at)
+			for item: Variant in zombies.duplicate():
+				if not is_instance_valid(item):
+					continue
+				var z := item as Zombie
+				if not z.alive:
+					continue
+				var d := Vector2(z.pos.x - at.x, z.pos.z - at.z).length()
+				if d > VOID_R or (grid and grid.wall_between(at.x, at.z, z.pos.x, z.pos.z)):
+					continue
+				var dir := (z.pos - at).normalized() if d > 0.05 else Vector3.UP
+				combat.hurt(z, float(b.dmg) * VOID_DMG * (1.0 - 0.5 * d / VOID_R), dir, 0.7)
+	for i in range(holes.size() - 1, -1, -1):
+		var h: Dictionary = holes[i]
+		h.t = float(h.t) + dt
+		var at: Vector3 = h.at
+		var k := clampf(float(h.t) / 0.3, 0.0, 1.0) * clampf((HOLE_T - float(h.t)) / 0.4, 0.0, 1.0)
+		var n: Node3D = h.node
+		if is_instance_valid(n):
+			n.scale = Vector3.ONE * maxf(0.01, k)
+			n.rotate_y(dt * 5.0)
+		if float(h.t) >= HOLE_T:
+			if is_instance_valid(n):
+				n.queue_free()
+			holes.remove_at(i)
+			if fx:
+				fx.burst(at, 30, { "colors": "void", "speed": 5.0, "up": 0.5, "size": [0.05, 0.12], "life": [0.2, 0.5] })
+			continue
+		h.tick = float(h.tick) - dt
+		var bite := float(h.tick) <= 0.0
+		if bite:
+			h.tick = 0.25
+		for item: Variant in zombies.duplicate():
+			if not is_instance_valid(item):
+				continue
+			var z := item as Zombie
+			if not z.alive or z.air or z.rise > 0.0 or z.frozen > 0.0:
+				continue
+			var to := Vector3(at.x - z.pos.x, 0, at.z - z.pos.z)
+			var d := to.length()
+			if d > HOLE_R:
+				continue
+			if d > 0.5:
+				var sp := maxf(1.5, HOLE_PULL * (1.0 - d / HOLE_R))
+				var np := z.pos + to / d * minf(sp * dt, d - 0.5)
+				z.pos = grid.resolve(np, z.radius) if grid else np
+				z.vel = Vector3.ZERO
+				z.stagger = maxf(z.stagger, 0.12)
+			if bite and d < 1.4 and combat:
+				combat.hurt(z, float(h.dmg) * HOLE_DPS * 0.25, Vector3.UP, 0.0, { "quiet": true })
+		if fx and randf() < 0.9:   # the dark drawn in
+			for j in 3:
+				var a := randf() * TAU
+				var r := randf_range(2.0, HOLE_R * 0.8)
+				var p := at + Vector3(cos(a) * r, randf_range(-0.6, 0.8), sin(a) * r)
+				var cols := fx.palette("void")
+				fx.spawn(p, (at - p).normalized() * r * 2.2 + Vector3(-sin(a), 0, cos(a)) * 3.0, randf_range(0.04, 0.09), 0.45,
+					cols[randi() % cols.size()], 0.0, 0.5)
+
+
+func _open_hole(at: Vector3, dmg: float) -> void:
+	var n := Node3D.new()
+	add_child(n)
+	n.position = at
+	var core := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.55
+	sm.height = 1.1
+	sm.radial_segments = 16
+	sm.rings = 8
+	core.mesh = sm
+	core.material_override = Grey.mat("#05030a")
+	n.add_child(core)
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.75
+	tm.outer_radius = 0.95
+	tm.rings = 24
+	tm.ring_segments = 6
+	ring.mesh = tm
+	ring.material_override = Grey.glow("#a46aff")
+	ring.rotation = Vector3(0.35, 0, 0.2)
+	n.add_child(ring)
+	n.scale = Vector3.ONE * 0.01
+	holes.append({ "at": at, "dmg": dmg, "t": 0.0, "tick": 0.0, "node": n })
+	if combat:
+		combat._sound("graviton", at)
+
+
+## TRAILBLAZER: a patch of `el` (an element's id) on the ground at `at`, from arrow `a`.
+func patch(at: Vector3, el: String, a: Dictionary) -> void:
+	if not Bow.PERKS.has(el):
+		return
+	if patches.size() >= MAX_PATCHES:
+		var old: Dictionary = patches.pop_front()
+		if is_instance_valid(old.node):
+			(old.node as Node3D).queue_free()
+	if _patch_mesh == null:
+		_patch_mesh = CylinderMesh.new()
+		_patch_mesh.top_radius = PATCH_R
+		_patch_mesh.bottom_radius = PATCH_R
+		_patch_mesh.height = 0.02
+		_patch_mesh.radial_segments = 10
+		_patch_mesh.rings = 1
+	var mi := MeshInstance3D.new()
+	mi.mesh = _patch_mesh
+	mi.material_override = Grey.glow(String(Bow.PERKS[el].color))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = at + Vector3(0, 0.02, 0)
+	mi.rotation.y = randf() * TAU
+	add_child(mi)
+	patches.append({ "at": at, "el": el, "dmg": float(a.get("dmg", 0.0)), "t": PATCH_T, "tick": randf() * PATCH_TICK, "node": mi })
+
+
+func _patches(dt: float) -> void:
+	for i in range(patches.size() - 1, -1, -1):
+		var p: Dictionary = patches[i]
+		p.t = float(p.t) - dt
+		var mi: Node3D = p.node
+		if float(p.t) <= 0.0:
+			if is_instance_valid(mi):
+				mi.queue_free()
+			patches.remove_at(i)
+			continue
+		var k := clampf(float(p.t) / 0.8, 0.0, 1.0)
+		if is_instance_valid(mi):
+			mi.scale = Vector3(k, 1.0, k)
+		var at: Vector3 = p.at
+		if fx and randf() < dt * 3.0:
+			var cols := fx.palette(String(ELEMENT_FX.get(p.el, "spark")))
+			fx.spawn(at + Vector3(randf_range(-0.5, 0.5), 0.05, randf_range(-0.5, 0.5)), Vector3(0, randf_range(0.6, 1.4), 0), randf_range(0.03, 0.07),
+				randf_range(0.4, 0.8), cols[randi() % cols.size()], -0.2, 1.0)
+		p.tick = float(p.tick) - dt
+		if float(p.tick) > 0.0:
+			continue
+		p.tick = PATCH_TICK
+		for item: Variant in zombies.duplicate():
+			if not is_instance_valid(item):
+				continue
+			var z := item as Zombie
+			if not z.alive or z.air:
+				continue
+			if Vector2(z.pos.x - at.x, z.pos.z - at.z).length() > PATCH_R + z.radius:
+				continue
+			var dmg := float(p.dmg)
+			match String(p.el):
+				"ember":
+					if z.burn <= 0.0:
+						ignite(z, dmg, true)
+				"rime":
+					chill(z, true)
+				"livewire":
+					stun(z, 0.3)
+					if randf() < 0.3:
+						bolt(at + Vector3(0, 0.1, 0), z.pos + Vector3(0, 1.0, 0), 0.12, false)
+				"acid":
+					corrode(z, dmg)
+				"void":
+					mark(z, dmg)
+			if combat:
+				combat.hurt(z, dmg * PATCH_DMG, Vector3.ZERO, 0.0, { "quiet": true })
+
+
+## SPLINTER: an arrow stopped at `point` going `dir`: shards burst on the way it was going, through bodies and
+## walls, hurting every zombie in a cone SHRAP_R deep.
+func shrapnel(a: Dictionary, point: Vector3, dir: Vector3) -> void:
+	var f := Vector3(dir.x, 0, dir.z)
+	if f.length_squared() < 1e-4:
+		return
+	f = f.normalized()
+	var dmg := float(a.get("dmg", 0.0)) * SHRAP_DMG
+	if fx:
+		var cols := fx.palette("spark")
+		var st := fx.palette("stone")
+		for k in 14:
+			var d := f.rotated(Vector3.UP, randf_range(-0.45, 0.45))
+			fx.spawn(point, d * randf_range(9.0, 16.0) + Vector3(0, randf_range(0.0, 1.5), 0), randf_range(0.02, 0.05), randf_range(0.18, 0.35),
+				(cols if k % 2 == 0 else st)[randi() % 3], 4.0, 2.0)
+	if combat:
+		combat._sound("armor_pierce", point)
+	for item: Variant in zombies.duplicate():
+		if not is_instance_valid(item):
+			continue
+		var z := item as Zombie
+		if not z.alive:
+			continue
+		var to := Vector3(z.pos.x - point.x, 0, z.pos.z - point.z)
+		var along := to.dot(f)
+		if along < 0.6 or along > SHRAP_R:
+			continue
+		var lat := (to - f * along).length()
+		if lat > 0.45 + along * 0.4:
+			continue
+		if combat:
+			combat.hurt(z, dmg * (1.0 - 0.4 * along / SHRAP_R), f, 0.45)
 
 
 func _statuses(z: Zombie, dt: float) -> void:
+	if z.void_mark > 0.0:   # VOID's mark: it holds a while, a wisp of it rising off him now and then
+		z.void_mark -= dt
+		if z.void_mark <= 0.0:
+			z.void_dmg = 0.0
+			z.void_hole = false
+		elif fx and randf() < dt * (6.0 if z.void_hole else 3.0):
+			var cols := fx.palette("void")
+			fx.spawn(z.pos + Vector3(randf_range(-0.25, 0.25), randf_range(0.6, 1.6), randf_range(-0.25, 0.25)), Vector3(0, 0.6, 0),
+				randf_range(0.03, 0.07), 0.5, cols[randi() % cols.size()], -0.3, 1.0)
 	if z.acid > 0.0:
 		z.acid -= dt
 		if fx and randf() < 0.6:
@@ -692,5 +960,14 @@ func _motes(dt: float) -> void:
 
 func clear() -> void:
 	pyres.clear()
+	bursts.clear()
+	for h: Dictionary in holes:
+		if is_instance_valid(h.node):
+			(h.node as Node3D).queue_free()
+	holes.clear()
+	for p: Dictionary in patches:
+		if is_instance_valid(p.node):
+			(p.node as Node3D).queue_free()
+	patches.clear()
 	bolts.clear()
 	bolt_mm.visible_instance_count = 0

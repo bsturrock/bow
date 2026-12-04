@@ -41,7 +41,7 @@ func test_element_upgrade() -> String:
 	var open := Odditron.open_perks(bow)
 	if not "rime" in open or "ember" in open:
 		return "open: %s" % [open]
-	if Odditron.weight("rime", bow) != 4.0:
+	if Odditron.weight("rime", bow) != float(Bow.elements().size()):   # every element's weight
 		return "RIME + weighs %.2f" % Odditron.weight("rime", bow)
 	var r := 0.0
 	while Odditron.pick(open, r, bow) != "rime":
@@ -299,3 +299,68 @@ func test_gambler_streak() -> String:
 	var on := bool(pl.bow.gambler)
 	Buffs.take(pl, "gambler")
 	return "" if on and not pl.bow.gambler and not Bow.PERKS.has("gambler") else "the buff doesn't set it"
+
+
+func test_plus_powers_need_the_power_first() -> String:
+	var b := Bow.create()
+	var open := Odditron.open_perks(b)
+	if not open.has("splinter") or not open.has("barrage") or Bow.can_upgrade(b, "splinter"):
+		return "fresh: %s" % [open]
+	Bow.grant_perk(b, "splinter")
+	if int(b.shots) != 3 or not Bow.can_upgrade(b, "splinter") or not Odditron.open_perks(b).has("splinter"):
+		return "splintershot: %d shots" % int(b.shots)
+	Bow.grant_perk(b, "splinter")
+	if int(b.shots) != 5 or Bow.can_upgrade(b, "splinter"):
+		return "splintershot +: %d shots" % int(b.shots)
+	var t := Bow.create()
+	Bow.grant_perk(t, "trinity")
+	Bow.grant_perk(t, "trinity")
+	if int(t.converge_n) != 5:
+		return "trinity +: %d" % int(t.converge_n)
+	var r := Bow.create()
+	Bow.grant_perk(r, "barrage")
+	if int(r.barrage) != 3 or float(r.cooldown) != Bow.BARRAGE_CD:
+		return "barrage: %d, %.2f s" % [int(r.barrage), float(r.cooldown)]
+	Bow.grant_perk(r, "barrage")
+	return "" if int(r.barrage) == 5 else "barrage +: %d" % int(r.barrage)
+
+
+func test_trailblazer_needs_an_element() -> String:
+	var b := Bow.create()
+	if Odditron.open_perks(b).has("trailblazer"):
+		return "offered with no element"
+	Bow.grant_perk(b, "void")
+	return "" if Odditron.open_perks(b).has("trailblazer") else "not offered with VOID"
+
+
+func test_barrage_looses_a_volley_on_one_arrow() -> String:
+	var p := Player.new()
+	p.bow = Bow.create()
+	Bow.grant_perk(p.bow, "barrage")
+	Bow.grant_perk(p.bow, "barrage")
+	p.ammo = 10
+	var shots := 0
+	var grid := WorldGrid.new([])
+	for k in 90:   # a second and a half: one volley (the next is BARRAGE_CD away)
+		var s: Dictionary = p.update(1.0 / 60.0, { "fire_down": k == 0, "fire_pressed": k == 0 }, grid)
+		if not s.is_empty():
+			shots += 1
+	return "" if shots == 5 and p.ammo == 9 else "%d arrows for %d spent" % [shots, 10 - p.ammo]
+
+
+func test_overload_every_fifth() -> String:
+	var p := Player.new()
+	p.bow = Bow.create()
+	Bow.grant_perk(p.bow, "overload")
+	var got: Array = []
+	for k in 10:
+		got.append(p._shot().get("overload", false))
+	return "" if got == [false, false, false, false, true, false, false, false, false, true] else "%s" % [got]
+
+
+func test_deadeye_grows_with_distance() -> String:
+	var a := { "deadeye": true, "origin": Vector3.ZERO }
+	var near := Combat.deadeye(a, Vector3(3, 1, 0))
+	var mid := Combat.deadeye(a, Vector3(14, 1, 0))
+	var far := Combat.deadeye(a, Vector3(40, 1, 0))
+	return "" if near == 1.0 and mid > 1.4 and mid < 2.0 and far == Bow.DEADEYE_MAX else "%.2f %.2f %.2f" % [near, mid, far]

@@ -47,6 +47,9 @@ var since_shot := 99.0
 var since_dry := 99.0
 var last_hurt := 99.0
 var fire_buffer := 0.0
+var shots_n := 0                   # releases so far (OVERLOAD charges every Bow.OVERLOAD_EVERY-th)
+var volley_left := 0               # BARRAGE: arrows still to come in this volley
+var volley_t := 0.0                # s till the next of them
 var trigger := false               # LMB held (the pose keeps the bow up)
 var ammo := 30
 var infinite_ammo := false      # debug: shots don't use arrows up
@@ -181,8 +184,17 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 	fire_buffer = maxf(0.0, fire_buffer - dt)
 	cells = minf(float(Bow.CELLS), cells + dt / Bow.CELL_T)
 	var shot := {}
+	if volley_left > 0 and (is_melee or not alive):
+		volley_left = 0
 	if is_melee:
 		shot = _update_melee(dt)
+	elif volley_left > 0:   # BARRAGE: the rest of the volley, one after another, on the one arrow
+		volley_t -= dt
+		if volley_t <= 0.0:
+			volley_left -= 1
+			volley_t = _volley_gap()
+			shot = _shot()
+			events.append("twang")
 	elif alive and switch_t <= 0.0 and cool <= 0.0 and (trigger or fire_buffer > 0.0):
 		fire_buffer = 0.0
 		if (cells >= 1.0) if Bow.on_cells(bow) != "" else (ammo > 0):
@@ -245,6 +257,37 @@ func reap(n: int) -> void:
 
 
 func _fire() -> Dictionary:
+	var shot := _shot()
+	var beam := bool(shot.get("beam", false))
+	var wave := bool(shot.get("wave", false))
+	if infinite_ammo:
+		pass
+	elif beam or wave:
+		cells -= 1.0
+	else:
+		ammo -= 1
+	cool = float(bow.cooldown)
+	cool_max = cool
+	since_shot = 0.0
+	if int(bow.get("barrage", 0)) > 1 and not wave:
+		volley_left = int(bow.barrage) - 1
+		volley_t = _volley_gap()
+	aim = maxf(0.0, aim - 0.35)  # the release jolts the aim; it re-settles while nocking
+	events.append("twang")
+	return shot
+
+
+## BARRAGE: s between a volley's arrows: quicker the faster the bow would shoot without it.
+func _volley_gap() -> float:
+	var cd := float(Bow.create().cooldown)
+	for i in Bow.rank_of(bow, "speed"):
+		cd = float(Bow.STATS.speed.ranks[i].set.cooldown)
+	return cd * Bow.BARRAGE_GAP
+
+
+## One arrow's (or fan's, beam's, wave's) worth of the bow as it is now: what flies, not what it costs.
+func _shot() -> Dictionary:
+	shots_n += 1
 	var shot := {
 		"speed": float(bow.speed) * draw_k,
 		"power": float(bow.power),
@@ -262,6 +305,12 @@ func _fire() -> Dictionary:
 		"homing": bool(bow.get("homing", false)),
 		"ricochet": int(bow.get("ricochet", 0)),
 		"converge": bool(bow.get("converge", false)),
+		"converge_n": int(bow.get("converge_n", 3)),
+		"deadeye": bool(bow.get("deadeye", false)),
+		"shrapnel": bool(bow.get("shrapnel", false)),
+		"void": bool(bow.get("void", false)),
+		# TRAILBLAZER: now and then, the element along the ground under it
+		"trail": Bow.element_of(bow) if bool(bow.get("trail", false)) and randf() < Bow.TRAIL_CHANCE else "",
 	}
 	var cols := Bow.perk_colors(bow)
 	if not cols.is_empty():
@@ -281,18 +330,15 @@ func _fire() -> Dictionary:
 		shot.dmg = float(shot.get("dmg", 0.0)) * Bow.WAVE_DMG
 		shot.color = Bow.PERKS.graviton.color
 		shot.power = maxf(float(bow.power), GravWaves.POWER)
-	if infinite_ammo:
-		pass
-	elif beam or wave:
-		cells -= 1.0
-	else:
-		ammo -= 1
-	cool = float(bow.cooldown)
-	cool_max = cool
-	since_shot = 0.0
+	# OVERLOAD: every fifth charged, twice as fast and twice as hard
+	if bool(bow.get("overload", false)) and shots_n % Bow.OVERLOAD_EVERY == 0:
+		shot.overload = true
+		shot.speed = float(shot.speed) * 2.0
+		shot.dmg = float(shot.dmg) * 2.0
+		shot.power = minf(1.0, float(shot.power) + 0.2)
+		shot.color = Bow.PERKS.overload.color
+		shot.colors = (shot.get("colors", []) as Array) + [Bow.PERKS.overload.color]
 	shot.spread = spread * (Bow.BEAM_SPREAD if beam else 1.0)
-	aim = maxf(0.0, aim - 0.35)  # the release jolts the aim; it re-settles while nocking
-	events.append("twang")
 	return shot
 
 

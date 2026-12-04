@@ -159,7 +159,7 @@ static func open_perks(bow: Dictionary) -> Array:
 	if (bow.get("perks", []) as Array).size() >= MAX_PERKS:
 		return []
 	return Bow.PERKS.keys().filter(func(id: String) -> bool:
-		return Bow.can_upgrade(bow, id) or (not Bow.has_perk(bow, id) and Bow.conflict_with(bow, id) == ""))
+		return Bow.can_upgrade(bow, id) or (not Bow.has_perk(bow, id) and Bow.conflict_with(bow, id) == "" and Bow.needs_met(bow, id)))
 
 
 ## One of `open` for a roll r (0..1), by each perk's `weight`. The bow's own element, open again as ELEMENT +,
@@ -177,7 +177,7 @@ static func pick(open: Array, r: float, bow: Dictionary = {}) -> String:
 
 
 static func weight(id: String, bow: Dictionary) -> float:
-	if Bow.can_upgrade(bow, id):
+	if Bow.can_upgrade(bow, id) and Bow.PERKS[id].get("excl", "") == "element":
 		var all := 0.0
 		for el: String in Bow.elements():
 			all += float(Bow.PERKS[el].get("weight", 1.0))
@@ -403,7 +403,8 @@ func showing() -> Dictionary:
 	var p: Dictionary = Bow.PERKS[shown]
 	if use == "ready" and upgrade:
 		return { "text": String(p.name) + " +", "color": Color(String(p.color)), "settled": true,
-			"desc": "Stronger: its effects take far more often (%d%% / %d%%)." % [roundi(Effects.MAJOR_PLUS * 100.0), roundi(Effects.MINOR_PLUS * 100.0)] }
+			"desc": String(p.plus_desc) if p.has("plus_desc") else
+				"Stronger: its effects take far more often (%d%% / %d%%)." % [roundi(Effects.MAJOR_PLUS * 100.0), roundi(Effects.MINOR_PLUS * 100.0)] }
 	return { "text": String(p.name), "color": Color(String(p.color)), "settled": use == "ready", "desc": String(p.desc) if use == "ready" else "" }
 
 

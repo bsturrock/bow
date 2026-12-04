@@ -62,6 +62,11 @@ var on_flesh: Callable
 ## func(rec: Dictionary, a: Dictionary, surface: String): an arrow just stuck (rec is its stuck record,
 ## a its flight record) — explosive arrows arm here.
 var on_land: Callable
+## Where an arrow stopped, whatever in (flesh, the world, the ground, a beam's end): func(a, point, dir) (SPLINTER).
+var on_stop: Callable
+## TRAILBLAZER: a patch of the arrow's element dropped under it: func(at: Vector3, element, a).
+var on_trail: Callable
+const TRAIL_STEP := 0.9         # m of flight between TRAILBLAZER's patches
 ## func(pos: Vector3, dir: Vector3, ignore: Array) -> Vector3 or null: the point a HOMING arrow bends toward
 ## (Game: the nearest seen zombie's torso in a cone ahead).
 var seek: Callable
@@ -151,7 +156,12 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 		"homing": bool(shot.get("homing", false)),
 		"ricochet": int(shot.get("ricochet", 0)),
 		"small": bool(shot.get("small", false)),
+		"origin": origin, "deadeye": bool(shot.get("deadeye", false)), "shrapnel": bool(shot.get("shrapnel", false)),
+		"void": bool(shot.get("void", false)), "blaze": shot.trail if shot.get("trail") is String else "", "blaze_d": 0.0,
+		"overload": bool(shot.get("overload", false)),
 	}
+	if a.overload:   # OVERLOAD's charged shot: a bigger arrow
+		(a.node as Node3D).scale = Vector3(1.35, 1.35, 1.2)
 	if shot.get("small", false):
 		(a.node as Node3D).scale = Vector3(0.7, 0.7, 0.35)
 		if glow:
@@ -188,8 +198,9 @@ func volley(origin: Vector3, dir: Vector3, shot: Dictionary, aim := Callable(), 
 	var n := maxi(1, int(shot.get("shots", 1)))
 	var mid := (n - 1) >> 1
 	var out := {}
+	var fan := FAN * (2.2 if n >= 5 else 1.0)   # SPLINTERSHOT + : a shotgun's spread
 	for k in n:
-		var d := dir.rotated(Vector3.UP, (float(k) / (n - 1) - 0.5) * FAN) if n > 1 else dir
+		var d := dir.rotated(Vector3.UP, (float(k) / (n - 1) - 0.5) * fan) if n > 1 else dir
 		if aim.is_valid():
 			d = aim.call(d, k == mid)
 		var a := fire(origin, d, shot, k == mid)
@@ -227,7 +238,10 @@ func converge(origin: Vector3, dir: Vector3, shot: Dictionary, to = null, track:
 	sub.small = true
 	var out := {}
 	var k := 0
-	for off: Vector3 in [-side, side, up * 0.8]:
+	var offs: Array = [-side, side, up * 0.8]
+	if int(shot.get("converge_n", 3)) >= 5:   # TRINITY + : five, round the mark
+		offs = [-side, side, up * 0.85, (-side + up) * 0.62, (side + up) * 0.62]
+	for off: Vector3 in offs:
 		var s := sub.duplicate()
 		# each its own wobble about the mark: the spread still counts, a little
 		var m := mark + (Gore.rand_dir() * dist * spread * 0.35 if spread > 0.0 else Vector3.ZERO)
@@ -414,6 +428,11 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			a.pos = nxt
 			a.travel += len
 			a.since += len
+			if a.blaze != "" and on_trail.is_valid() and nxt.y < 3.5:   # (TRAILBLAZER's element: "trail" is its streak)
+				a.blaze_d = float(a.blaze_d) + len
+				if a.blaze_d >= TRAIL_STEP:
+					a.blaze_d = 0.0
+					on_trail.call(Vector3(nxt.x, 0.0, nxt.z), a.blaze, a)
 			_orient(a)
 			continue
 
@@ -450,8 +469,10 @@ func update(dt: float, grid: WorldGrid) -> Array:
 				_orient(a)
 				continue
 			if a.beam and res == "stick" and not a.explosive:
+				_stopped(a, best.point, dir)
 				_beam_end(i, best.point)
 				continue
+			_stopped(a, best.point, dir)
 			var rec: Dictionary
 			if res == "pinned":
 				rec = _stick_to(a, a.pin_point, dir, 0.28)
@@ -464,9 +485,12 @@ func update(dt: float, grid: WorldGrid) -> Array:
 		elif a.beam and not a.explosive:
 			var surf0: String = floor_surface.call(best.point) if best.kind == "ground" else grid.surface(best.collider)
 			events.append({ "kind": "bounce", "surface": surf0, "point": best.point, "on": "world" })
+			_stopped(a, best.point, dir)
 			_beam_end(i, best.point)
 		elif (best.kind == "rock" or best.kind == "stone") and not a.explosive:
 			a.bounces += 1
+			if a.bounces == 1:
+				_stopped(a, best.point, dir)
 			var n: Vector3 = best.normal
 			v = (v - 2.0 * v.dot(n) * n) * 0.3
 			v.y += 2.0
@@ -483,6 +507,7 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			node.position = best.point
 			sinking.append({ "node": node, "v": v * 0.12, "t": 0.0 })
 			events.append({ "kind": "stick", "surface": "water", "point": best.point, "on": "water", "node": node })
+			_stopped(a, best.point, dir)
 			_kill(i, false)
 		else:
 			var ground: bool = best.kind == "ground"
@@ -493,6 +518,7 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			var surf: String = floor_surface.call(best.point) if ground else grid.surface(best.collider)
 			events.append({ "kind": "stick", "surface": surf, "point": best.point, "on": "ground" if ground else "world",
 				"node": a.node })
+			_stopped(a, best.point, dir)
 			_kill(i, false)
 			if on_land.is_valid():
 				on_land.call(rec, a, surf)
@@ -529,6 +555,15 @@ func update(dt: float, grid: WorldGrid) -> Array:
 		if k <= 0.0:
 			wobbles.remove_at(i)
 	return events
+
+
+## An arrow's flight ended at `point` going `dir` (once each: SPLINTER's shards).
+func _stopped(a: Dictionary, point: Vector3, dir: Vector3) -> void:
+	if a.get("stopped", false):
+		return
+	a.stopped = true
+	if on_stop.is_valid():
+		on_stop.call(a, point, dir)
 
 
 ## RICOCHET: an arrow that stopped in (or glanced off) `from` springs on to the next zombie in reach, at the

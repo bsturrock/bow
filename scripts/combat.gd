@@ -103,7 +103,7 @@ func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 		if effects:
 			effects.pre_hit(a, z)
 		var dmg0: float = a.dmg
-		a.dmg = dmg0 * through
+		a.dmg = dmg0 * through * deadeye(a, point)
 		var res := _arrow_zombie(a, z, part, point, normal, dir, power, lodge, kind)
 		a.dmg = dmg0
 		if effects:
@@ -126,6 +126,14 @@ func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 		sever_part(rd, part, dir, power)
 	_wound(p.mesh, point, normal, kind)
 	return "stick"
+
+
+## DEADEYE: x the arrow's damage for how far it's come (1 to Bow.DEADEYE_MAX); 1 without it.
+static func deadeye(a: Dictionary, point: Vector3) -> float:
+	if not a.get("deadeye", false) or not a.has("origin"):
+		return 1.0
+	var d := Vector2(point.x - (a.origin as Vector3).x, point.z - (a.origin as Vector3).z).length()
+	return lerpf(1.0, Bow.DEADEYE_MAX, clampf((d - Bow.DEADEYE_FROM) / (Bow.DEADEYE_TO - Bow.DEADEYE_FROM), 0.0, 1.0))
 
 
 ## GRAVITON's wave through a zombie (GravWaves): the bow's damage to the body (armour doesn't stop gravity), its

@@ -16,7 +16,7 @@ const ROUND_START_DB := -3.0
 const INTRO_AT := 1.0           # s in, the map's opening line
 ## The demos and the perf run are staged in the exported slice; they use it unless --map says otherwise.
 const MAX_SHAKE := 0.8          # camera offset is shake² × 0.6 m: 0.38 m at most
-const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--perks", "--acid", "--armor", "--powers", "--walls", "--debug", "--horde-perf"]
+const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--perks", "--acid", "--armor", "--powers", "--newpowers", "--walls", "--debug", "--horde-perf"]
 const AIM_HEIGHT := 1.15
 const LINE_TOL := 0.6           # an arrow whose line passes this close to a torso goes for it (_aim_arrow)
 
@@ -228,6 +228,10 @@ func _ready() -> void:
 	add_child(effects)
 	combat.effects = effects
 	arrows.on_land = bombs.arm
+	arrows.on_stop = func(a: Dictionary, p: Vector3, d: Vector3) -> void:
+		if a.get("shrapnel", false):
+			effects.shrapnel(a, p, d)
+	arrows.on_trail = effects.patch
 	arrows.on_beam_end = _beam_end
 	arrows.seek = _seek
 	arrows.next_target = _next_target
@@ -294,6 +298,9 @@ func _ready() -> void:
 	i = args.find("--armor")
 	if i >= 0:
 		_armor_demo(args[i + 1] if i + 1 < args.size() else "res://compare/armor")
+	i = args.find("--newpowers")
+	if i >= 0:
+		_new_powers_demo(args[i + 1] if i + 1 < args.size() else "res://compare/newpowers")
 	i = args.find("--powers")
 	if i >= 0:
 		_powers_demo(args[i + 1] if i + 1 < args.size() else "res://compare/powers")
@@ -3295,6 +3302,128 @@ func _armor_demo(dir: String) -> void:
 
 
 ## `-- --acid <dir>`: ACID. A tough one corroding (fumes), then a second melting down where it stands.
+## The Odditron's newer powers on a few walkers each: VOID's marks bursting into one another and a black hole,
+## TRAILBLAZER (ember) along the ground, SPLINTER through a line of them, SPLINTERSHOT + and TRINITY + in flight,
+## BARRAGE + and OVERLOAD.
+func _new_powers_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.max_hp = 1e9
+	player.hp = 1e9
+	player.infinite_ammo = true
+	player.pos = Vector3(4, 0, 18)
+	cam.snap(player.pos)
+	var fire := func(shot: Dictionary, at: Vector3) -> void:
+		shot.spread = 0.0
+		var origin := rig.bow_tip()
+		sfx.shoot(origin, arrows.volley(origin, (at - origin).normalized(), shot, Callable(), at, null))
+		rig.release()
+	var aim := func(at: Vector3) -> void:
+		var t_end := Time.get_ticks_msec() + 400
+		while Time.get_ticks_msec() < t_end:
+			script_target = at
+			await get_tree().process_frame
+	var pack := func(c: Vector3, n: int, hp: float) -> Array:
+		var zs: Array = []
+		for k in n:
+			var z := spawn_zombie("walker", c + Vector3(cos(k * 2.4) * (0.9 + 0.4 * k), 0, sin(k * 2.4) * (0.9 + 0.4 * k)), hp, false)
+			z.speed = 0.0
+			zs.append(z)
+		return zs
+	var clear_all := func() -> void:
+		for z: Variant in zombies.duplicate():
+			if is_instance_valid(z) and (z as Zombie).alive:
+				combat.hurt(z, 1e6, Vector3.UP, 0.1, { "quiet": true })
+	# VOID: five marked, one to collapse; kill the middle one
+	player.bow.perks = []
+	Bow.grant_perk(player.bow, "void")
+	_bow_look()
+	var c1 := _open_spot(Vector3(0, 0, -1), 9.0, [])
+	var zs: Array = await pack.call(c1, 6, 300.0)
+	for k in zs.size():
+		effects.mark(zs[k], 260.0, k == 2)
+	await _secs(0.5)
+	await _shot_at(out, "v1_marked", c1 + Vector3(0, 1, 0))
+	await aim.call(_part_pos(zs[0], "torso"))
+	player.bow.dmg = 2000.0
+	await fire.call(player._shot(), _part_pos(zs[0], "torso"))
+	await _secs(0.35)
+	await _shot_at(out, "v2_bursts", c1 + Vector3(0, 1, 0))
+	await _secs(0.5)
+	await _shot_at(out, "v3_hole", c1 + Vector3(0, 1, 0))
+	await _secs(1.0)
+	await _shot_at(out, "v4_hole_late", c1 + Vector3(0, 1, 0))
+	print("void: alive %d of %d" % [zs.filter(func(z: Variant) -> bool: return is_instance_valid(z) and (z as Zombie).alive).size(), zs.size()])
+	clear_all.call()
+	await _secs(2.0)
+	# TRAILBLAZER with EMBER, across a pack
+	player.bow.perks = []
+	Bow.grant_perk(player.bow, "ember")
+	Bow.grant_perk(player.bow, "trailblazer")
+	_bow_look()
+	var c2 := _open_spot(Vector3(1, 0, -1).normalized(), 12.0, [])
+	zs = await pack.call(c2, 4, 400.0)
+	await aim.call(c2 + Vector3(0, 0.6, 0))
+	var sh: Dictionary = player._shot()
+	sh.trail = "ember"
+	await fire.call(sh, c2 + Vector3(0, 0.4, 0))
+	await _secs(0.5)
+	await _shot_at(out, "t1_trail", (player.pos + c2) * 0.5 + Vector3(0, 1, 0))
+	await _secs(1.2)
+	await _shot_at(out, "t2_trail_burning", (player.pos + c2) * 0.5 + Vector3(0, 1, 0))
+	clear_all.call()
+	await _secs(1.0)
+	# SPLINTER: a line of them, the first in the way
+	player.bow.perks = []
+	Bow.grant_perk(player.bow, "shrapnel")
+	_bow_look()
+	var dirv := Vector3(-1, 0, -1).normalized()
+	var c3 := _open_spot(dirv, 7.0, [])
+	var line: Array = []
+	for k in 4:
+		var z := spawn_zombie("walker", c3 + dirv * (k * 1.4), 400.0, false)
+		z.speed = 0.0
+		line.append(z)
+	await aim.call(_part_pos(line[0], "torso"))
+	await fire.call(player._shot(), _part_pos(line[0], "torso"))
+	await _secs(0.12)
+	await _shot_at(out, "s1_splinter", c3 + dirv * 2.0 + Vector3(0, 1, 0))
+	print("splinter: hp %s" % [line.map(func(z: Zombie) -> int: return roundi(z.hp))])
+	clear_all.call()
+	await _secs(1.0)
+	# SPLINTERSHOT + and TRINITY + in flight
+	for pk: String in ["splinter", "trinity"]:
+		player.bow.perks = []
+		Bow.grant_perk(player.bow, pk)
+		Bow.grant_perk(player.bow, pk)
+		_bow_look()
+		var at := player.pos + Vector3(0, 1.0, -14.0)
+		await aim.call(at)
+		await fire.call(player._shot(), at)
+		await _secs(0.09)
+		await _shot_at(out, "p_%s_plus" % pk, player.pos + Vector3(0, 1, -5))
+		await _secs(1.0)
+	# BARRAGE + and an OVERLOADED shot
+	player.bow.perks = []
+	Bow.grant_perk(player.bow, "barrage")
+	Bow.grant_perk(player.bow, "barrage")
+	Bow.grant_perk(player.bow, "overload")
+	_bow_look()
+	var at2 := player.pos + Vector3(6.0, 1.0, -12.0)
+	await aim.call(at2)
+	for k in 5:
+		var s: Dictionary = player._shot()
+		await fire.call(s, at2)
+		if s.get("overload", false):
+			print("overloaded: arrow %d, speed %.0f dmg %.0f" % [k + 1, float(s.speed), float(s.dmg)])
+		await _secs(player._volley_gap())
+	await _shot_at(out, "b_barrage", player.pos + Vector3(2, 1, -5))
+	await _secs(1.0)
+	get_tree().quit()
+
+
 func _powers_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)

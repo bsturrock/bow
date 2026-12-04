@@ -63,7 +63,8 @@ const PERK_DMG := 1.3
 ## on. Perks sharing an `excl` group replace each other.
 const PERKS := {
 	"splinter": { "name": "SPLINTERSHOT", "weight": 0.5, "color": "#ffd36b", "excl": "volley", "min": { "shots": 3 },
-		"desc": "Every release looses a fan of three arrows. Costs one." },
+		"desc": "Every release looses a fan of three arrows. Costs one.",
+		"plus": { "min": { "shots": 5 } }, "plus_desc": "A shotgun spread of five arrows, wider. Still costs one." },
 	"lance": { "name": "LANCE", "weight": 0.5, "color": "#c9ecff", "add": { "pierce": 3 },
 		"desc": "Arrows punch clean through three bodies and keep going." },
 	"powder": { "name": "POWDER KEG", "weight": 0.5, "color": "#ff5a2a", "excl": "head", "set": { "explosive": true },
@@ -98,7 +99,32 @@ const PERKS := {
 	# TRINITY: one or the other with SPLINTERSHOT ("volley"). Arrows.volley flies them on curves to the mark;
 	# beams fly straight from apart.
 	"trinity": { "name": "TRINITY", "weight": 0.5, "color": "#fff1c4", "excl": "volley", "set": { "converge": true },
-		"desc": "Three lesser arrows fly wide and meet on the mark, half damage each. Costs one." },
+		"desc": "Three lesser arrows fly wide and meet on the mark, half damage each. Costs one.",
+		"plus": { "set": { "converge_n": 5 } }, "plus_desc": "Five lesser arrows fly wide and meet on the mark. Still costs one." },
+	# The rarer powers (`weight` 0.3: between the middling 0.5 and REAPER's 0.2).
+	# OVERLOAD: every OVERLOAD_EVERY-th release is charged: twice as fast, twice the damage (Player._fire).
+	"overload": { "name": "OVERLOAD", "weight": 0.3, "color": "#fff36a", "set": { "overload": true },
+		"desc": "Every fifth shot is overloaded: twice as fast, twice the damage." },
+	# DEADEYE: the further an arrow has flown when it hits, the harder (Combat.arrow_hit: DEADEYE_*).
+	"deadeye": { "name": "DEADEYE", "weight": 0.3, "color": "#ff6a3a", "set": { "deadeye": true },
+		"desc": "The further an arrow flies before it hits, the harder it hits. Up to two and a half times." },
+	# TRAILBLAZER: only with an element (`needs`). Now and then an arrow leaves its element along the ground under
+	# its flight: patches that burn (freeze, shock, eat, mark) what walks through them (Effects.patch).
+	"trailblazer": { "name": "TRAILBLAZER", "weight": 0.3, "color": "#ffa64a", "needs": "element", "set": { "trail": true },
+		"desc": "Some arrows leave a trail of the bow's element along the ground. It hurts whatever walks through it." },
+	# SPLINTER: where an arrow stops, shards of it fly on the way it was going, through bodies and walls alike
+	# (Effects.shrapnel). Not SPLINTERSHOT.
+	"shrapnel": { "name": "SPLINTER", "weight": 0.3, "color": "#d8d0c0", "set": { "shrapnel": true },
+		"desc": "Where an arrow stops, shards burst on through behind it: through zombies, through walls." },
+	# VOID: an element. Hits mark zombies with unstable energy that goes off when they die (a blast that can set
+	# off other marked ones); the major: it collapses into a black hole that drags the zombies round it in.
+	"void": { "name": "VOID", "color": "#a46aff", "excl": "element", "set": { "void": true },
+		"desc": "Hits mark zombies with unstable energy that bursts when they die. Sometimes it collapses into a black hole." },
+	# BARRAGE: a set, slow rate of fire (BARRAGE_CD), but each release costs one arrow and looses a volley of three
+	# in quick succession (quicker with Shoot speed: BARRAGE_GAP). BARRAGE + : five.
+	"barrage": { "name": "BARRAGE", "weight": 0.2, "color": "#ff4a6a", "set": { "barrage": 3 },
+		"desc": "Slow to draw, but each release looses a volley of three arrows in a rush. Costs one.",
+		"plus": { "set": { "barrage": 5 } }, "plus_desc": "A volley of five arrows in a rush. Still costs one." },
 	# GRAVITON. Player._fire makes the shot a wave, GravWaves flies it. Runs on the battery as RIFT does (no
 	# arrows to spend). `not`: the perks it won't go with, either way round. Rare, as RIFT is: it changes the
 	# whole bow.
@@ -107,6 +133,13 @@ const PERKS := {
 		"desc": "No arrows: each release is a wave of gravity through every zombie in its path. Runs on a battery." },
 }
 const GAMBLER_MAX := 5
+const OVERLOAD_EVERY := 5
+const DEADEYE_FROM := 4.0       # m: no more than the bow's damage nearer than this,
+const DEADEYE_TO := 24.0        # m: the most (DEADEYE_MAX) from this on
+const DEADEYE_MAX := 2.5
+const TRAIL_CHANCE := 0.35      # TRAILBLAZER: of an arrow leaving its trail
+const BARRAGE_CD := 1.7         # s between BARRAGE's volleys, whatever the bow's Shoot speed
+const BARRAGE_GAP := 0.2        # x the bow's cooldown between a volley's arrows (0.9 s: 0.18; maxed: 0.064)
 const RICOCHET_R := 9.0         # m: how far off an arrow finds the next zombie
 const HOMING_R := 14.0          # m ahead it looks
 const HOMING_CONE := 0.45       # rad either side of its flight
@@ -149,6 +182,13 @@ static func create() -> Dictionary:
 		"ricochet": 0,      # zombies an arrow springs on to (RICOCHET)
 		"reaper": false,    # kills give an arrow back (REAPER)
 		"converge": false,  # three lesser arrows meet on the mark (TRINITY)
+		"converge_n": 3,    # how many (TRINITY + : five)
+		"overload": false,  # every fifth release charged (OVERLOAD)
+		"deadeye": false,   # more damage the further it flies (DEADEYE)
+		"trail": false,     # arrows may trail their element (TRAILBLAZER)
+		"shrapnel": false,  # shards on through where it stops (SPLINTER)
+		"void": false,      # hits mark zombies to burst when they die (VOID)
+		"barrage": 0,       # arrows a release (BARRAGE 3, + 5), 0: none
 		"wave": false,      # gravity waves, not arrows (GRAVITON)
 		"gambler": false,   # headshot kills in a row multiply their points (THE GAMBLER)
 		"element_plus": false,   # its element bought twice: better odds (Effects.MAJOR_PLUS)
@@ -167,6 +207,11 @@ static func rebuild(b: Dictionary) -> void:
 			_apply(fresh, STATS[key].ranks[i])
 	for id: String in fresh.perks:
 		_apply(fresh, PERKS[id])
+	for id: String in PERKS:   # held twice: its + (SPLINTERSHOT +, TRINITY +, BARRAGE +)
+		if PERKS[id].has("plus") and (fresh.perks as Array).count(id) >= 2:
+			_apply(fresh, PERKS[id].plus)
+	if bool(fresh.barrage):
+		fresh.cooldown = BARRAGE_CD
 	fresh.dmg = float(fresh.dmg) * pow(PERK_DMG, fresh.perks.size())
 	var el := element_of(fresh)
 	fresh.element_plus = el != "" and (fresh.perks as Array).count(el) >= 2
@@ -293,9 +338,18 @@ static func grant_perk(b: Dictionary, id: String) -> String:
 	return gone
 
 
-## Its element, held once, can be bought again: ELEMENT +.
+## Its element, held once, can be bought again: ELEMENT +; so can a power with a `plus` (SPLINTERSHOT +, TRINITY +,
+## BARRAGE +).
 static func can_upgrade(b: Dictionary, id: String) -> bool:
-	return PERKS[id].get("excl", "") == "element" and (b.get("perks", []) as Array).count(id) == 1
+	return (PERKS[id].get("excl", "") == "element" or PERKS[id].has("plus")) and (b.get("perks", []) as Array).count(id) == 1
+
+
+## Whether a power's wants are met (TRAILBLAZER: an element on the bow).
+static func needs_met(b: Dictionary, id: String) -> bool:
+	match String(PERKS[id].get("needs", "")):
+		"element":
+			return element_of(b) != ""
+	return true
 
 
 static func drop_perk(b: Dictionary, id: String) -> void:

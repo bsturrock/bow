@@ -199,7 +199,7 @@ func test_rift_is_rare() -> String:
 	for k in 1000:
 		var id := Odditron.pick(open, (k + 0.5) / 1000.0)
 		n[id] = int(n.get(id, 0)) + 1
-	return "" if int(n.get("rift", 0)) < int(n.get("lance", 0)) * 0.4 and int(n.get("rift", 0)) > 0 else "rolls: %s" % n
+	return "" if int(n.get("rift", 0)) < int(n.get("lance", 0)) * 0.5 and int(n.get("rift", 0)) > 0 else "rolls: %s" % n
 
 
 func test_every_power_the_same_damage() -> String:

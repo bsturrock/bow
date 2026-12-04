@@ -832,3 +832,25 @@ don't touch it.
 - Underground light and `Cellar.below` now go by **where he is** (`Game._underground`: an `under` building), not by
   which way he came down, so he can go down the lift and come up the cellar stair or the other way. The lift can be
   **called** (CALL THE LIFT) from the end it isn't at (`Lift.call_lift`, about 4 s of chain).
+
+## New Odditron powers (2026-12-04)
+User's list, all in `Bow.PERKS` (weights: elements 1, middling 0.5, "pretty rare" 0.3, rare 0.2):
+- **OVERLOAD** (0.3): every `OVERLOAD_EVERY` (5th) release is charged: x2 speed, x2 damage, a bigger arrow
+  (`Player._shot`, counted by `shots_n`).
+- **DEADEYE** (0.3): damage x1 within 4 m of the release, rising to x2.5 at 24 m (`Combat.deadeye`).
+- **TRAILBLAZER** (0.3, `needs: "element"`: only offered with one): 35% of arrows drop patches of the element
+  every 0.9 m of flight (`Arrows.on_trail` -> `Effects.patch`): 3.5 s, they ignite / chill / stun / corrode /
+  VOID-mark and nibble at whatever stands in them.
+- **SPLINTER** (id `shrapnel`, 0.3; not SPLINTERSHOT): where an arrow stops (flesh, wall, ground, beam's end:
+  `Arrows.on_stop`), shards fly on its way 6 m in a cone, through bodies and walls (`Effects.shrapnel`, 0.45 x dmg).
+- **SPLINTERSHOT +** (5 arrows, a wider shotgun fan), **TRINITY +** (5 converging), **BARRAGE +** (5): a perk with
+  `plus` can be bought a second time like an element (`Bow.can_upgrade`), only once it's held; its `plus` applies
+  in `Bow.rebuild`; the Odditron shows `plus_desc`.
+- **VOID** (element, 1): hits mark (the element odds: 40%, 60% with VOID +) for 8 s; a marked zombie bursts when it
+  dies (3.4 m, 1.1 x the marking damage, not through walls; a burst can kill and set off other marked ones);
+  the major (15% / 25%): it collapses into a **black hole** that drags everything within 8 m in for 2.8 s and gnaws at
+  the ones in its eye (`Effects._void`, `_open_hole`). Zombie: `void_mark`, `void_dmg`, `void_hole`.
+- **BARRAGE** (0.2): a set slow rate (`BARRAGE_CD` 1.7 s, whatever Shoot speed), each release costs one arrow and
+  looses 3 (BARRAGE + 5) in a rush, `BARRAGE_GAP` x the Shoot-speed cooldown apart (`Player.volley_left`). It stacks
+  with SPLINTERSHOT / TRINITY (a fan each).
+- Demo: `-- --newpowers <dir>`. Tests in `tests/test_powers.gd`.
