@@ -95,6 +95,20 @@ func _collide(x0: float, z0: float, x1: float, z1: float, h: float, kind := "pro
 	mb.box(R(x0, z0, x1, z1), h, kind, { "surface": "wood" } if kind == "prop" else {})
 
 
+## A long thing lying turned (`yaw`, as Basis(UP, yaw) turns +x): boxes along it, a metre or so each, so what
+## stops the hunter follows it rather than the square round it (user, 2026-12-04: no invisible barriers).
+func _collide_along(c: Vector2, yaw: float, length: float, depth: float, h: float, kind := "prop") -> void:
+	var ax3 := Vector3.RIGHT.rotated(Vector3.UP, yaw)
+	var ax := Vector2(ax3.x, ax3.z)
+	var n := maxi(1, ceili(length / 0.9))
+	var seg := length / n
+	for k in n:
+		var m := c + ax * (-length / 2.0 + seg * (k + 0.5))
+		var hx := absf(ax.x) * seg / 2.0 + absf(ax.y) * depth / 2.0
+		var hz := absf(ax.y) * seg / 2.0 + absf(ax.x) * depth / 2.0
+		_collide(m.x - hx, m.y - hz, m.x + hx, m.y + hz, h, kind)
+
+
 ## Parts [centre, size] in a frame of their own put down at `at` turned by `b`, lifted so the lowest corner
 ## rests on the floor (a tipped pew, a fallen half).
 func _pose(parts: Array, at: Vector3, b: Basis, col: Array, rest := true) -> void:
@@ -357,9 +371,10 @@ func _pews() -> void:
 					_collide(x0 - 0.06, z - 0.52, x1 + 0.06, z + 0.32, 0.98)
 				"tipped":
 					# over backwards: lying on its back, seat up on edge, swung a little off the row
-					var b := Basis(Vector3.UP, rng.randf_range(-0.2, 0.2)) * Basis(Vector3.RIGHT, PI / 2.0 - 0.08)
+					var yaw := rng.randf_range(-0.2, 0.2)
+					var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI / 2.0 - 0.08)
 					_pose(_pew_parts(l), Vector3(cx, 0, z + 0.1), b, woods)
-					_collide(x0, z - 0.35, x1, z + 0.95, 0.6)
+					_collide_along(Vector2(cx, z + 0.45), yaw, l, 0.8, 0.6)
 				"broken":
 					# the aisle end still up, the other half down at an angle, splinters
 					var keep := l * 0.5
@@ -510,7 +525,7 @@ func _rubble() -> void:
 			Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(0, TAU), rng.randf_range(-0.3, 0.3)), "#8a8478" if k % 3 else "#77736a")
 	for k in 8:
 		_ob(c + Vector3(rng.randf_range(-2.2, 2.2), 0.03, rng.randf_range(-1.1, 0.9)), Vector3(0.3, 0.02, 0.22), Vector3(0.1, rng.randf_range(0, TAU), 0.05), "#2e3034")
-	mb.box(R(20.0, 21.9, 24.0, 23.7), 0.8, "stone")
+	_collide_along(Vector2(c.x, c.z - 0.1), 0.32, 4.2, 0.4, 0.6, "stone")   # the beam; the stones are underfoot
 
 
 ## The old chancel behind its screen, stripped when the altar moved: dust sheets, stacked pews, crates.
@@ -520,10 +535,10 @@ func _old_chancel() -> void:
 	_pose(_pew_parts(3.6), Vector3(31.0, 0.0, 15.0), Basis(Vector3.UP, PI / 2.0), ["#5c442e", WOOD_PEW], false)
 	_pose(_pew_parts(3.6), Vector3(31.0, 2.07, 15.1), Basis(Vector3.UP, PI / 2.0 + 0.05) * Basis(Vector3.RIGHT, PI), [WOOD_PEW, "#5c442e"], false)
 	_collide(30.4, 13.0, 31.7, 17.0, 1.2)
-	for c: Array in [[27.2, 16.9, 0.0], [27.9, 17.1, 0.4]]:
+	for c: Array in [[26.6, 16.9, 0.0], [27.3, 17.1, 0.4]]:   # (west of the doorway into the south room)
 		_ob(Vector3(float(c[0]), 0.3, float(c[1])), Vector3(0.6, 0.6, 0.6), Vector3(0, float(c[2]), 0), "#6a5034")
-	_ob(Vector3(27.4, 0.75, 17.0), Vector3(0.45, 0.3, 0.45), Vector3(0, 0.2, 0), "#5a4030")
-	_collide(26.85, 16.55, 28.3, 17.45, 0.9)
+	_ob(Vector3(26.8, 0.75, 17.0), Vector3(0.45, 0.3, 0.45), Vector3(0, 0.2, 0), "#5a4030")
+	_collide(26.25, 16.55, 27.7, 17.45, 0.9)
 
 
 ## A dead cleric slumped against a north wall at `p` (building coordinates), the organ's crank handle across his

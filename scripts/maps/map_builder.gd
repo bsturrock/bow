@@ -92,13 +92,22 @@ func box(r: Array, h: float, kind: String, extra := {}) -> Dictionary:
 	var c := { "type": "box", "min": [minf(r[0], r[2]), minf(r[1], r[3])], "max": [maxf(r[0], r[2]), maxf(r[1], r[3])],
 		"h": h, "kind": kind }
 	c.merge(extra)
+	if trace:
+		var s := get_stack()
+		c.src = "%s:%d" % [String(s[1].source).get_file(), int(s[1].line)] if s.size() > 1 else ""
 	colliders.append(c)
 	return c
+
+
+static var trace := false        # (x/dump_map.gd: each collider notes the line that made it)
 
 
 func circle(x: float, z: float, r: float, h: float, kind: String, extra := {}) -> Dictionary:
 	var c := { "type": "circle", "pos": [x, z], "r": r, "h": h, "kind": kind }
 	c.merge(extra)
+	if trace:
+		var s := get_stack()
+		c.src = "%s:%d" % [String(s[1].source).get_file(), int(s[1].line)] if s.size() > 1 else ""
 	colliders.append(c)
 	return c
 
@@ -1521,11 +1530,11 @@ func _mill_dress(key: String) -> void:
 		round_piece("tin", key, o.x + 21.3 + k * 0.33, o.y + 0.2, 0.07, 0.14 + 0.04 * (k % 2), "#7a7c82")
 		pieces[-1].y0 = 1.53
 	# sack store: sacks stacked to the beams in the north-west corner, a beam scale, barrels by the door
-	box([o.x + 8.5, o.y + 18.4, o.x + 10.8, o.y + 19.8], 1.4, "prop", { "surface": "wood" })
+	box([o.x + 8.6, o.y + 18.7, o.x + 10.85, o.y + 19.55], 1.4, "prop", { "surface": "wood" })
 	for r in 3:
 		for k in 4 - r:
 			sack.call(8.9 + k * 0.55 + r * 0.25, r * 0.42, 19.0 + (k % 2) * 0.25, 0.1 * k)
-	box([o.x + 16.4, o.y + 18.6, o.x + 17.6, o.y + 19.6], 1.6, "prop", { "surface": "wood" })
+	box([o.x + 16.4, o.y + 18.9, o.x + 17.6, o.y + 19.3], 1.6, "prop", { "surface": "wood" })
 	obox(key, W.call(17.0, 0.75, 19.1), Vector3(0.1, 1.5, 0.1), Vector3.ZERO, DARK)
 	obox(key, W.call(17.0, 1.5, 19.1), Vector3(1.2, 0.06, 0.06), Vector3(0, 0, 0.08), IRON)
 	for s: float in [-1.0, 1.0]:
@@ -1888,7 +1897,8 @@ func _toolshed(g: String, d: Dictionary) -> void:
 	round_piece("stool", id, r[0] + 0.45, r[3] - 0.55, 0.17, 0.45, "#6b5236")
 	obox(id, Vector3(r[0] + 0.45, 0.49, r[3] - 0.55), Vector3(0.2, 0.06, 0.07), Vector3(0, 0.5, 0), "#7a7a72", occ)
 	round_piece("sack", id, r[2] - 0.35, r[1] + 1.05, 0.2, 0.45, "#8a7a5a")
-	box([r[2] - 0.75, r[1] + 0.15, r[2] - 0.15, r[1] + 1.3], 0.6, "prop", { "surface": "wood" })
+	box([r[2] - 0.7, r[1] + 0.15, r[2] - 0.15, r[1] + 0.6], 0.6, "prop", { "surface": "wood" })   # the hoe and broom's corner
+	circle(r[2] - 0.35, r[1] + 1.05, 0.22, 0.45, "prop", { "surface": "wood" })                        # the sack
 	quest.toolshed = { "rect": r, "door": SHED_DOOR }
 
 
