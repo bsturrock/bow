@@ -218,7 +218,7 @@ func _overload_orb(pl: Player) -> void:
 	var on := nocked != null and nocked.visible and pl.alive and pl.overload_next()
 	if on and orb == null:
 		orb = Node3D.new()
-		orb.position = Vector3(0, 0, -0.95)
+		orb.position = Vector3(0, 0, -0.02)   # (the nocked arrow runs from its head at z 0 back to the nock at -0.92)
 		for part: Array in [[0.075, Color(1, 1, 0.92), 1.0], [0.16, Color("#fff36a"), 0.35]]:
 			var mi := MeshInstance3D.new()
 			var sm := SphereMesh.new()
