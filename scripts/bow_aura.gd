@@ -184,7 +184,9 @@ func _build_shell() -> void:
 	if p == null:
 		return
 	for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", false, false):
-		if mi.mesh == null or mi.get_parent() != p:
+		# not the nocked arrow: it moves with the draw, and a copy of it here stayed put, a glowing arrow out ahead
+		# of the real one (it has its own glow: glow_over)
+		if mi.mesh == null or mi.get_parent() != p or mi.name == "nocked":
 			continue
 		for k in 3:   # a tight bright skin, a wider one, a soft bloom
 			var g := MeshInstance3D.new()
@@ -216,14 +218,18 @@ static func glow_over(target: Node3D, colors: Array) -> void:
 	mix /= colors.size()
 	var holder := Node3D.new()
 	holder.name = "PowerGlow"
-	for mi: MeshInstance3D in target.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh == null:
+	var meshes: Array = target.find_children("*", "MeshInstance3D", true, false)
+	if target is MeshInstance3D:   # (the nocked arrow is a mesh itself, with nothing under it)
+		meshes.push_front(target)
+	for mi: MeshInstance3D in meshes:
+		if mi.mesh == null or holder.is_ancestor_of(mi) or mi.get_parent().name == "PowerGlow":
 			continue
 		var g := MeshInstance3D.new()
 		g.mesh = mi.mesh
 		g.material_override = _add(mix.lightened(0.2), 0.5)
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		g.transform = target.global_transform.affine_inverse() * mi.global_transform * Transform3D(Basis().scaled(Vector3.ONE * 1.15), Vector3.ZERO) if target.is_inside_tree() else mi.transform
+		var own := Transform3D() if mi == target else (target.global_transform.affine_inverse() * mi.global_transform if target.is_inside_tree() else mi.transform)
+		g.transform = own * Transform3D(Basis().scaled(Vector3.ONE * 1.15), Vector3.ZERO)
 		holder.add_child(g)
 	target.add_child(holder)
 
