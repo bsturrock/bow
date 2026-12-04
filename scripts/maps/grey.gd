@@ -35,13 +35,15 @@ static func water(kind: String) -> ShaderMaterial:
 	var key := "water|" + kind
 	if not _mats.has(key):
 		var over: Dictionary = {
-			"lake": { "color": "#0f2c33", "emissive": "#0d5a5a", "emissiveIntensity": 0.5, "anim": "lake" },
-			"river": { "color": "#123a40", "emissive": "#0b3a3e", "emissiveIntensity": 0.25 },
+			"lake": { "color": "#0f2c33", "emissive": "#0d5a5a", "emissiveIntensity": 0.5, "anim": "lake", "transparent": true, "opacity": 0.84 },
+			"river": { "color": "#1a4448", "emissive": "#0b3a3e", "emissiveIntensity": 0.2, "transparent": true, "opacity": 0.62 },
 			"bog": { "color": "#2c3022", "emissive": "#141c10", "emissiveIntensity": 0.15 },
 		}.get(kind, {})
 		_mats[key] = BhMat.make(BhMat.info(over), false, false, true, [])
 		if kind == "bog":
 			_bog_water(_mats[key])
+		elif kind == "river" or kind == "lake":
+			_clear_water(_mats[key], kind)
 	return _mats[key]
 
 
@@ -93,6 +95,94 @@ void fragment() {
 			push_error("Grey._bog_water: no %s in the shader" % old.substr(0, 40))
 			return
 		code = code.replace(old, String(pr[1]))
+	var sh := Shader.new()
+	sh.code = code
+	m.shader = sh
+
+
+## The river and the lake (user, 2026-12-04: "river should be moving water, I'd love some translucency, plants
+## from the bottom. For the lake... translucency as well, but murkier because its deeper. For the glow from the
+## lake I really want it to come from some central object... the UFO crash landing inside it... some sort of
+## murky silhouette of some object at the bottom of the lake, even just barely"). Both see down to their beds
+## (MapMeshes: the bed and its banks under each). The river runs: streaks and a ripple carried along its flow
+## (the quad's vertex colour, MapMeshes), clearer where it's slack. The lake's slow and dark; its glow sits round
+## `glow_at` (the crash), not over the whole of it, and in that glow a shape lies on the bottom: a darker disc,
+## a dome on it, light spilling round its rim, broken by the murk so it never quite reads.
+static func _clear_water(m: ShaderMaterial, kind: String) -> void:
+	var code: String = m.shader.code
+	var river := kind == "river"
+	var body := """	{
+		vec2 q = world_p.xz;
+		float t = TIME;
+		vec2 fd = COLOR.rg * 2.0 - 1.0;
+		if (length(fd) < 0.5) fd = vec2(0.0, 1.0);
+		fd = normalize(fd);
+		vec2 side = vec2(-fd.y, fd.x);
+		vec2 u = vec2(dot(q, side), dot(q, fd));
+		float run = SPEED;
+		float s1 = bog_noise(vec2(u.x * 1.1, u.y * 0.35 - t * run));
+		float s2 = bog_noise(vec2(u.x * 2.6 + 3.0, u.y * 0.9 - t * run * 1.5));
+		float m = bog_noise(q * 0.12 + vec2(t * 0.01, -t * 0.007));
+		base *= mix(0.8, 1.2, m) * (0.9 + 0.2 * s1);
+		vec2 r = vec2(u.x * 1.4, u.y * 0.8 - t * run * 1.2);
+		float h0 = bog_noise(r) + 0.5 * bog_noise(r * 2.3 + 7.0);
+		float hx = bog_noise(r + vec2(0.08, 0.0)) + 0.5 * bog_noise((r + vec2(0.08, 0.0)) * 2.3 + 7.0);
+		float hz = bog_noise(r + vec2(0.0, 0.08)) + 0.5 * bog_noise((r + vec2(0.0, 0.08)) * 2.3 + 7.0);
+		vec2 g = (h0 - hx) * side + (h0 - hz) * fd;
+		n = normalize(n + (VIEW_MATRIX * vec4(g.x, 0.0, g.y, 0.0)).xyz * TILT);
+		NORMAL = n;
+		bog_sheen = smoothstep(0.66, 0.92, s1 * 0.6 + s2 * 0.4);
+		a = clamp(a * (0.85 + 0.35 * s1) + bog_sheen * 0.15, 0.0, 1.0);
+		GLOW
+	}
+	ALBEDO = base;"""
+	if river:
+		body = body.replace("SPEED", "0.55").replace("TILT", "1.3").replace("GLOW", "")
+	else:
+		body = body.replace("SPEED", "0.05").replace("TILT", "0.8").replace("GLOW", """// the crash: the glow round it, the thing in it
+		vec2 rel = q - glow_at.xz;
+		float cs = cos(glow_yaw);
+		float sn = sin(glow_yaw);
+		vec2 l = vec2(rel.x * cs - rel.y * sn, rel.x * sn + rel.y * cs);
+		float murk = bog_noise(q * 0.9 + vec2(t * 0.05, t * 0.03));
+		float e = length(l / vec2(3.0, 2.1)) + (murk - 0.5) * 0.25;
+		float shape = 1.0 - smoothstep(0.82, 1.1, e);
+		shape = max(shape * 0.75, 1.0 - smoothstep(0.35, 0.6, length(l / vec2(1.2, 1.0)) + (murk - 0.5) * 0.3));
+		float rim = exp(-pow((e - 1.08) * 5.0, 2.0));
+		float d = length(rel) / glow_r;
+		glow_k = 0.08 + exp(-d * d * 3.0) * (1.0 - shape * 0.4) + rim * exp(-d * d) * 0.22;
+		base *= 1.0 - shape * 0.25 * exp(-d * d);""")
+	var parts := [
+		["void fragment() {", """float bog_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453);
+	float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5453);
+	float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
+	float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+uniform vec3 glow_at = vec3(0.0);
+uniform float glow_r = 14.0;
+uniform float glow_yaw = 0.5;
+
+void fragment() {
+	float bog_sheen = 0.0;
+	float glow_k = 1.0;"""],
+		["ALBEDO = base;", body],
+		["EMISSION = base * mix(bh_hemi_ground, bh_hemi_sky, w) / PI + emissive * emissive_intensity;",
+			"EMISSION = base * mix(bh_hemi_ground, bh_hemi_sky, w) / PI + emissive * emissive_intensity * glow_k + bh_hemi_sky * bog_sheen * %s;" % ("0.09" if river else "0.04")],
+		["DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / (PI * PI);",
+			"""DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / (PI * PI);
+	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * pow(max(dot(reflect(-LIGHT, NORMAL), VIEW), 0.0), 40.0) * 0.02;"""],
+		["specular_disabled", "specular_schlick_ggx"],
+	]
+	for pr: Array in parts:
+		if code.find(String(pr[0])) < 0:
+			push_error("Grey._clear_water: no %s in the shader" % String(pr[0]).substr(0, 40))
+			return
+		code = code.replace(String(pr[0]), String(pr[1]))
 	var sh := Shader.new()
 	sh.code = code
 	m.shader = sh

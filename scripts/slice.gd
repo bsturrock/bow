@@ -177,8 +177,12 @@ func _build_map() -> void:
 		anim_mats.append([map_meshes.lake_mat, "lake"])
 	LakeGlow.water = map_meshes.water_rects   # (user, 2026-12-03: the bog and the river count as water too)
 	LakeGlow.dry = map_meshes.deck_rects      # but not the boards over it
+	if map_meshes.lake_mat and map_meshes.crash != Vector3.INF:
+		map_meshes.lake_mat.set_shader_parameter("glow_at", map_meshes.crash)
+		map_meshes.lake_mat.set_shader_parameter("glow_r", 16.0)
+		map_meshes.lake_mat.set_shader_parameter("glow_yaw", -map_meshes.crash_yaw)
 	if not map_meshes.lake_rects.is_empty():
-		lake = LakeGlow.new().setup(map_meshes.lake_rects)
+		lake = LakeGlow.new().setup(map_meshes.lake_rects, map_meshes.crash)
 		add_child(lake)
 
 

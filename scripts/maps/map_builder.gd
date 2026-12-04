@@ -49,6 +49,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	b._borders()
 	b._crown_wall()
 	b._bog_dress()
+	b._water_dress()
 	for key: String in l.buildings:
 		b._building(key)
 	b._lift()
@@ -435,6 +436,70 @@ func _bog_dress() -> void:
 		mud.call(p + Vector2(0.55, 0), 0.12, 0.3, 0.1, "#262019", 0.016)
 
 
+## Under the clear water (user, 2026-12-04: "plants from the bottom"; Grey._clear_water, MapMeshes' beds): in the
+## river, weed in clumps streaming downstream and stones on the bed; in the lake, the odd rock and taller weed,
+## and in the deep the crash (the map's `lake_crash`): a dark disc half sunk in the mud and tipped up, a dome on
+## it, a furrow ploughed behind it, plates torn off. Through the murk, by its own glow, it's barely there.
+func _water_dress() -> void:
+	var l := layout
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = 77
+	var weeds := ["#3a5a2a", "#4a6a30", "#2e4a24", "#5a7a3a", "#44602c"]
+	for j in l.h:
+		for i in l.w:
+			var c := l.tile(i, j)
+			if c != MapLayout.WATER and c != MapLayout.LAKE:
+				continue
+			var t := l.tile_rect(i, j)
+			var river := c == MapLayout.WATER
+			var deep := MapMeshes.BED_DEPTH["river" if river else "lake"] as float
+			var g := "river" if river else "lake"
+			for k in (r2.randi_range(2, 4) if river else (1 if r2.randf() < 0.3 else 0)):
+				var at := t.position + Vector2(r2.randf_range(0.3, 3.7), r2.randf_range(0.3, 3.7))
+				for s in r2.randi_range(3, 7):
+					var h := r2.randf_range(0.35, 0.85) * (1.0 if river else 1.7)
+					var lean := Vector3(r2.randf_range(0.25, 0.6) if river else r2.randf_range(-0.2, 0.2), r2.randf() * 0.6 - 0.3, r2.randf_range(-0.15, 0.15))
+					var base := Vector3(at.x + r2.randf_range(-0.3, 0.3), -deep, at.y + r2.randf_range(-0.3, 0.3))
+					var up := Basis.from_euler(lean) * Vector3.UP
+					obox(g, base + up * h / 2.0, Vector3(0.05, h, 0.015), lean, weeds[r2.randi() % weeds.size()])
+			for k in (r2.randi_range(1, 3) if river else (1 if r2.randf() < 0.35 else 0)):
+				var at := t.position + Vector2(r2.randf_range(0.3, 3.7), r2.randf_range(0.3, 3.7))
+				var sz := r2.randf_range(0.2, 0.5) * (1.0 if river else 2.0)
+				obox(g, Vector3(at.x, -deep + sz * 0.2, at.y), Vector3(sz, sz * 0.5, sz * 0.8), Vector3(0, r2.randf() * TAU, r2.randf_range(-0.2, 0.2)),
+					["#55574e", "#4a4c44", "#606258"][k % 3])
+	var cd: Dictionary = l.data.get("lake_crash", {})
+	if cd.is_empty():
+		return
+	var cp := MapLayout._v2(cd.at)
+	var yaw := float(cd.get("yaw", 0.0))
+	var deep := MapMeshes.BED_DEPTH["lake"] as float
+	var frame := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, 0.28) * Basis(Vector3.FORWARD, 0.12)
+	var c := Vector3(cp.x, -deep + 0.1, cp.y)
+	var hull := "#22262b"
+	var put := func(local: Vector3, size: Vector3, spin: float, col: String) -> void:
+		var b := frame * Basis(Vector3.UP, spin)
+		obox("lake", c + frame * local, size, b.get_euler(), col)
+	for k in 4:   # the disc: an octagon of four boxes, 5.6 m across
+		put.call(Vector3.ZERO, Vector3(5.6, 0.32, 2.32), PI / 4.0 * k, hull)
+		put.call(Vector3(0, -0.16, 0), Vector3(4.6, 0.3, 1.9), PI / 4.0 * k + PI / 8.0, "#1b1e22")
+	for k in 2:   # the dome
+		put.call(Vector3(0, 0.38, 0), Vector3(2.1, 0.5, 0.88), PI / 2.0 * k + PI / 4.0, "#2a2f35")
+	put.call(Vector3(0, 0.68, 0), Vector3(0.9, 0.22, 0.9), 0.3, "#2a2f35")
+	for k in 3:   # plates torn off its rim, lying about
+		var a := yaw + PI + r2.randf_range(-0.8, 0.8)
+		var d := r2.randf_range(3.4, 5.5)
+		obox("lake", Vector3(cp.x + sin(a) * d, -deep + 0.05, cp.y + cos(a) * d), Vector3(r2.randf_range(0.6, 1.2), 0.06, r2.randf_range(0.4, 0.8)),
+			Vector3(r2.randf_range(-0.3, 0.3), r2.randf() * TAU, r2.randf_range(-0.3, 0.3)), hull)
+	# the furrow it ploughed, behind it, and the mud thrown up either side
+	var back := Vector2(-sin(yaw), -cos(yaw))
+	for k in 5:
+		var p := cp + back * (3.4 + k * 1.3)
+		obox("lake", Vector3(p.x, -deep + 0.005, p.y), Vector3(1.6 - k * 0.2, 0.01, 1.5), Vector3(0, yaw, 0), "#121815")
+		for s: float in [-1.0, 1.0]:
+			var q := p + Vector2(back.y, -back.x) * s * (1.0 - k * 0.1)
+			obox("lake", Vector3(q.x, -deep + 0.12, q.y), Vector3(0.4, 0.25, 1.3), Vector3(0, yaw, s * 0.3), "#232b26")
+
+
 ## A clump of reeds standing in the water: thin stalks leaning every way, a few flat blades, and some with
 ## their brown cigar heads; greens and dead straw.
 func _reed_clump(g: String, at: Vector2, r2: RandomNumberGenerator, n: int) -> void:
@@ -525,7 +590,7 @@ func _building(key: String) -> void:
 		var r := [o.x + float(wr[0]), o.y + float(wr[1]), o.x + float(wr[2]), o.y + float(wr[3])]
 		for rc: Array in cut(r, bridges):
 			box(rc, WATER_H, "water", { "noRay": true, "noPhysics": true, "surface": "river" })
-		piece("water", "river", r, 0.0, "")
+		piece("water", "river", r, 0.0, "", 0.0, { "flow": [-1.0, 0.0] if r[2] - r[0] > r[3] - r[1] else [0.0, 1.0] })   # (out of the pond, west)
 	if b.has("pond"):
 		_pond(key, o, b.pond)
 	if b.has("pit"):
@@ -533,7 +598,7 @@ func _building(key: String) -> void:
 		var pr: Array = b.pit
 		var r := [o.x + float(pr[0]), o.y + float(pr[1]), o.x + float(pr[2]), o.y + float(pr[3])]
 		box(r, WATER_H, "water", { "noRay": true, "noPhysics": true, "surface": "river" })
-		piece("water", "river", r, 0.0, "")
+		piece("water", "river", r, 0.0, "", 0.0, { "flow": [-1.0, 0.0] if r[2] - r[0] > r[3] - r[1] else [0.0, 1.0] })   # (out of the pond, west)
 		for e: Array in [[r[0], r[1], r[2], r[1] + 0.25], [r[0], r[3] - 0.25, r[2], r[3]], [r[0], r[1], r[0] + 0.25, r[3]]]:
 			piece("furn", key, e, 0.25, "#6a655a", -0.1)
 	for m: Dictionary in b.get("marks", []):

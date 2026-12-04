@@ -3,8 +3,9 @@ extends Node3D
 ## Something under the lake (user, 2026-12-03: "does the lake glow sometimes from the ufo" -> yes): now and
 ## then a surge of light comes up from the deep middle of the lake and rolls out across the water as a ring,
 ## lighting the shore in a cold colour, with a low hum heard near the water. Rare by day, about twice as often
-## at night (`night`, Game), and once at once when the Odditron wakes (`surge()`, Game). Nothing is down there
-## yet: the UFO is the story's end (HANDOFF).
+## at night (`night`, Game), and once at once when the Odditron wakes (`surge()`, Game). It comes from the crash
+## on the lake's bed (the map's `lake_crash`, MapBuilder._water_dress), barely seen through the murk: the UFO is
+## the story's end (HANDOFF).
 ##
 ## An overlay over the lake's own water quads (`rects`, MapMeshes.lake_rects) with an additive shader; Slice
 ## raises the water's own breathing glow by `level()` too.
@@ -71,7 +72,7 @@ static func wet(p: Vector3, inset := 0.0) -> bool:
 	return false
 
 
-func setup(rects_: Array) -> LakeGlow:
+func setup(rects_: Array, at := Vector3.INF) -> LakeGlow:
 	rects = rects_
 	var area := 0.0
 	var c := Vector2.ZERO
@@ -82,6 +83,9 @@ func setup(rects_: Array) -> LakeGlow:
 	if area > 0.0:
 		c /= area
 	centre = Vector3(c.x, 0.0, c.y)
+	if at != Vector3.INF:   # (user, 2026-12-04: the glow from the crash, not the whole lake)
+		centre = Vector3(at.x, 0.0, at.z)
+		c = Vector2(at.x, at.z)
 	radius = 1.0
 	for r: Array in rects:
 		for p: Vector2 in [Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[0], r[3]), Vector2(r[2], r[3])]:
@@ -115,6 +119,7 @@ func _build() -> void:
 	_mat.set_shader_parameter("radius", radius)
 	_mat.set_shader_parameter("col", COLOR)
 	_mat.set_shader_parameter("rim", RIM)
+	_mat.render_priority = 1   # (over the lake's own clear water)
 	mi.material_override = _mat
 	add_child(mi)
 	_light = OmniLight3D.new()

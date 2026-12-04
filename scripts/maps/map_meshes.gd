@@ -24,6 +24,8 @@ var occ_tops := {}              # occluder id -> its tallest piece
 var roof_nodes := {}            # roof id -> { node, mat }
 var lake_mat: ShaderMaterial
 var lake_rects: Array = []      # the lake's water, [x0, z0, x1, z1] each (LakeGlow)
+var crash := Vector3.INF        # what's down in the lake (the map's lake_crash): the glow comes from it
+var crash_yaw := 0.0
 var water_rects: Array = []     # all of it, lake, river and bog (floating, sinking, the lake aliens)
 var deck_rects: Array = []      # boards over it (bridges, the jetty): dry, whatever's under them
 
@@ -34,6 +36,10 @@ var _role := ROLE_CONTENTS      # the piece being built's (ROLE_*), on every ver
 static func build(b: MapBuilder) -> MapMeshes:
 	var m := MapMeshes.new()
 	m.root.name = "Map"
+	var cd: Dictionary = b.layout.data.get("lake_crash", {})
+	if not cd.is_empty():
+		m.crash = Vector3(float(cd.at[0]), 0, float(cd.at[1]))
+		m.crash_yaw = float(cd.get("yaw", 0.0))
 	for p: Dictionary in b.pieces:
 		m._piece(b, p)
 	m._finish()
@@ -66,8 +72,11 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 	var h := float(p.h)
 	if kind == "water":
 		var st := _bucket("water|" + String(p.group), Grey.water(String(p.group)))
-		_quad(st, p.rect, -0.08, Color.WHITE)
+		var fl: Array = p.get("flow", [0.0, 1.0])   # which way it runs, in its vertex colour (Grey._clear_water)
+		_quad(st, p.rect, -0.08, Color(float(fl[0]) * 0.5 + 0.5, float(fl[1]) * 0.5 + 0.5, 1.0))
 		water_rects.append(p.rect)
+		if BED_DEPTH.has(String(p.group)):
+			_beds.append([p.rect, String(p.group)])
 		if p.group == "lake":
 			lake_mat = Grey.water("lake")
 			lake_rects.append(p.rect)
@@ -206,7 +215,55 @@ func _reeds(b: MapBuilder, p: Dictionary) -> void:
 		_cone(st, x, z, 0.25, 0.0, b.rng.randf_range(0.6, 1.2), Color(p.color).lerp(DARK, b.rng.randf_range(0.0, 0.4)))
 
 
+## What lies under the clear water (Grey._clear_water): its bed at its depth, and banks down to it wherever
+## its edge meets ground (or shallower water). The bog's opaque: no bed.
+const BED_DEPTH := { "river": 1.0, "lake": 2.4 }
+const BED := { "river": "#2c3226", "lake": "#1c2420" }
+const BANK := "#2e2a22"
+var _beds: Array = []           # [rect, group]
+
+
+func _depth_at(x: float, z: float) -> float:
+	for bd: Array in _beds:
+		var r: Array = bd[0]
+		if x > float(r[0]) and x < float(r[2]) and z > float(r[1]) and z < float(r[3]):
+			return float(BED_DEPTH[bd[1]])
+	return 0.0
+
+
+func _bed_meshes() -> void:
+	var st := _bucket("flat|bed", Grey.mat("#ffffff", "", true))
+	for bd: Array in _beds:
+		var r: Array = bd[0]
+		var deep: float = BED_DEPTH[bd[1]]
+		_quad(st, r, -deep, Color(BED[bd[1]]))
+		var x0 := float(r[0])
+		var z0 := float(r[1])
+		var x1 := float(r[2])
+		var z1 := float(r[3])
+		# each edge in half-metre steps: a bank down from whatever's beyond it (ground: 0) to this bed
+		for e: Array in [[Vector2(x0, z0), Vector2(x1, z0), Vector2(0, -1)], [Vector2(x0, z1), Vector2(x1, z1), Vector2(0, 1)],
+				[Vector2(x0, z0), Vector2(x0, z1), Vector2(-1, 0)], [Vector2(x1, z0), Vector2(x1, z1), Vector2(1, 0)]]:
+			var a: Vector2 = e[0]
+			var b: Vector2 = e[1]
+			var out: Vector2 = e[2]
+			var len_ := a.distance_to(b)
+			var n := maxi(1, ceili(len_ / 0.5))
+			for k in n:
+				var p0 := a.lerp(b, float(k) / n)
+				var p1 := a.lerp(b, float(k + 1) / n)
+				var mid := (p0 + p1) / 2.0 + out * 0.05
+				var top := -_depth_at(mid.x, mid.y)
+				if top <= -deep + 0.01:
+					continue
+				var inward := Vector3(-out.x, 0, -out.y)
+				_quad_toward(st, inward, Color(BANK), Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y),
+					Vector3(p1.x, -deep, p1.y), Vector3(p0.x, -deep, p0.y))
+
+
 func _finish() -> void:
+	if not _beds.is_empty():
+		_bed_meshes()
 	for key: String in _buckets:
 		var bk: Dictionary = _buckets[key]
 		var st: SurfaceTool = bk.st
