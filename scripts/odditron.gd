@@ -5,9 +5,10 @@ extends Node
 ## bow perk it doesn't have yet (Bow.PERKS), for points, dearer each time.
 ##
 ## It's dead to begin with: E at it only gets a dry click. Its power is the organ beside it: the organ's crank
-## handle is gone: Father Aldric hid it in the rain barrel by his door (the end cottage by the stalls) before they locked him below (his journal, in his cell, says where). Fitted back in its socket, the
+## handle is gone: Father Aldric threw it in the floodgate pond (his journal: "in the water, where the wheel drinks"). Fitted back in its socket, the
 ## crank is turned by holding E (HOLD: the organ's pipes fill with light; let go and it ebbs, slowly), and at
-## full charge the organ sounds, the light runs along the channel in the floor to the altar, and it wakes.
+## full charge the organ is ready to be played (the hymn, below), and played right the light runs along the
+## channel in the floor to the altar, and it wakes.
 ## But the pipes only fill a third of the way till the Weir Mill's running and its power comes along the cable
 ## to the organ (Mill; `powered`, which Game sets).
 ## Awake, E with the bow in hand (Game takes the price): the bow leaves his hands and hangs over the altar, the
@@ -39,7 +40,7 @@ const STARVE_EVERY := 2.5       # s between its wheezes, cranked against the lim
 var data := {}                  # MapBuilder.quest.odditron
 var sfx: Sfx                    # null: no sounds (tests)
 var look: OdditronLook          # null: nothing shown (tests)
-var state := "dormant"          # dormant | charging (the handle in) | flowing | awake
+var state := "dormant"          # dormant | charging (the handle in) | ready (full: play it) | flowing | awake
 var has_handle := false         # he's carrying it
 var handle_taken := false
 var fitted := false
@@ -59,17 +60,17 @@ var _ratchet := 0.0             # s to the crank's next click
 var powered := true             # the mill's running (Game sets it from Mill; tests leave it on)
 var handle_reachable: Callable = func() -> bool: return true   # Game: the pond it's in has drained (Mill.drained)
 var _starve_t := 0.0
-## The hymn (user, 2026-12-03): three stops on the organ, each set to one of six signs (Glyphs.ORGAN); the right
-## three, in order, are the chapel's three windows read from the door end to the altar (`order`: random each
-## game, three of the six). Cranked full with them wrong, the organ sounds sour, its charge runs out (SOUR_T)
-## and it draws the dead (Game: a surge); right, it wakes as ever. Turning the crank at all draws them.
-const SOUR_T := 1.6             # s for a sour charge to run out
-const SOUR_SURGE := 6           # the dead a sour charge brings (Horde.surge)
-const DRAW_EVERY := 2.5         # s of cranking per one more drawn
-const DRAW_MAX := 3             # and at most this many a charge
-var order: Array = []           # the windows' signs, door end to altar
-var stops: Array = [0, 0, 0]    # each stop's sign, an index into Glyphs.ORGAN
-var _sour := false              # a sour charge running out
+## The hymn (user, 2026-12-03): cranked full, the organ's ready; its keyboard is played (E at it opens the
+## keys: Game, HUD), six keys on a pentatonic scale (NOTES), and the hymn is three of them in order, read from
+## the chapel's three windows door end to altar, each window's glass showing a rank of pipes long to short with
+## its note's pipe in gold (OdditronLook). `order`: random each game. The right three: the light runs and it
+## wakes. Three played and not the hymn: it sounds sour and the charge is gone (crank again). Judged after the
+## three, not note by note, so it can't be found a key at a time; no zombies for it (user, 2026-12-03: not "a
+## zombie farming strat"). Ready, the charge ebbs on its own (READY_T); cranking keeps it up.
+const NOTES := [1.0, 9.0 / 8.0, 5.0 / 4.0, 3.0 / 2.0, 5.0 / 3.0, 2.0]   # C D E G A C': pitch against the take's
+const READY_T := 40.0           # s for a full, ready charge to run out uncranked
+var order: Array = []           # the windows' notes (indices into NOTES), door end to altar
+var played: Array = []          # the keys played this charge, up to three
 
 
 func setup(quest: Dictionary, sfx_: Sfx, seed_ := -1) -> Odditron:
@@ -80,58 +81,69 @@ func setup(quest: Dictionary, sfx_: Sfx, seed_ := -1) -> Odditron:
 		rng.seed = seed_
 	else:
 		rng.randomize()
-	var signs: Array = Glyphs.ORGAN.duplicate()
-	for i in range(signs.size() - 1, 0, -1):
+	var notes: Array = range(NOTES.size())
+	for i in range(notes.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
-		var t: Variant = signs[i]
-		signs[i] = signs[j]
-		signs[j] = t
-	order = signs.slice(0, 3)
-	for i in 3:   # set at random, but never already right
-		stops[i] = rng.randi_range(0, Glyphs.ORGAN.size() - 1)
-	if stops_right():
-		stops[0] = (stops[0] + 1) % Glyphs.ORGAN.size()
+		var t: Variant = notes[i]
+		notes[i] = notes[j]
+		notes[j] = t
+	order = notes.slice(0, 3)
 	return self
 
 
-func stops_right() -> bool:
-	for i in 3:
-		if String(Glyphs.ORGAN[int(stops[i])]) != String(order[i]):
-			return false
-	return true
-
-
-## The stop he stands at, -1 if none: in front of the keydesk, the nearest knob along it.
-func stop_at(pos: Vector3) -> int:
+## Whether he's at the keyboard (in front of it, past the crank).
+func at_keys(pos: Vector3) -> bool:
 	var og: Dictionary = data.get("organ", {})
-	var best := -1
-	var bd := 0.3
-	for i in (og.get("stops", []) as Array).size():
-		var s: Vector3 = og.stops[i]
-		var dz := pos.z - s.z
-		if dz < 0.0 or dz > 1.0:
-			continue
-		if absf(pos.x - s.x) < bd:
-			bd = absf(pos.x - s.x)
-			best = i
-	return best
+	return og.has("keys_use") and Quests._to_rect(og.keys_use, pos) <= 0.0
 
 
-## Every stop on the right sign (debug, demos, tests).
-func set_stops_right() -> void:
-	for i in 3:
-		stops[i] = Glyphs.ORGAN.find(order[i])
+## Key `i` (0..5, low to high) pressed: its note, and the hymn checked.
+func play(i: int) -> void:
+	if state != "ready" or i < 0 or i >= NOTES.size():
+		return
+	_note(i)
+	events.append({ "kind": "note", "i": i })
 	if look:
-		look.stops = stops
-
-
-## Turn stop `i` on to the next sign.
-func turn_stop(i: int) -> void:
-	stops[i] = (int(stops[i]) + 1) % Glyphs.ORGAN.size()
-	_sound("glyph_tick", data.organ.stops[i])
+		look.note(i)
+	played.append(i)
+	if played.size() < order.size():
+		return
+	if played != order:
+		# not the hymn: sour, and the charge gone
+		played.clear()
+		state = "charging"
+		charge = 0.0
+		_sound("shrine_wrong", data.organ.light)
+		_sound("organ_dead", data.organ.light)
+		if look:
+			look.charge = 0.0
+			look.waiting = false
+			look.sour()
+		events.append({ "kind": "sour" })
+		return
+	played.clear()
+	state = "flowing"
 	if look:
-		look.stops = stops
-	events.append({ "kind": "stop", "i": i, "sign": Glyphs.ORGAN[int(stops[i])] })
+		look.waiting = false
+	_after(0.45, func() -> void:
+		_sound("organ_chord", data.organ.light)
+		if look:
+			look.flow(FLOW_T))
+	events.append({ "kind": "charged" })
+	_after(FLOW_T + 0.45, wake)
+
+
+## Note `i` on the organ.
+func _note(i: int) -> void:
+	var p: AudioStreamPlayer3D = sfx.play("organ_note", data.organ.light) if sfx else null
+	if p:
+		p.pitch_scale = NOTES[i]
+
+
+## The hymn played for him (debug, demos, tests): from ready, the three right keys.
+func play_hymn() -> void:
+	for i: int in order:
+		play(i)
 
 
 func _process(dt: float) -> void:
@@ -174,10 +186,8 @@ static func pick(open: Array, r: float) -> String:
 func near(pos: Vector3, weapon: String, bow: Dictionary) -> Dictionary:
 	if data.is_empty():
 		return {}
-	var si := stop_at(pos) if state != "awake" and state != "flowing" else -1
-	if si >= 0:
-		return { "prompt": "TURN THE %s STOP  ·  %s" % [["FIRST", "SECOND", "THIRD"][si], Glyphs.NAMES[Glyphs.ORGAN[int(stops[si])]]],
-			"use": turn_stop.bind(si) }
+	if state == "ready" and at_keys(pos):
+		return { "prompt": "PLAY THE ORGAN", "use": func() -> void: events.append({ "kind": "keys" }) }
 	var h: Dictionary = data.get("handle", {})
 	if not h.is_empty() and not handle_taken and Quests._to_rect(h.rect, pos) < REACH and handle_reachable.call():
 		return { "prompt": "TAKE THE IRON HANDLE", "use": take_handle }
@@ -187,7 +197,7 @@ func near(pos: Vector3, weapon: String, bow: Dictionary) -> Dictionary:
 			if has_handle:
 				return { "prompt": "FIT THE HANDLE", "use": fit }
 			return { "prompt": "TRY THE ORGAN", "use": organ_dead }
-		if state == "charging":
+		if state == "charging" or state == "ready":
 			return { "prompt": "HOLD E   TURN THE CRANK", "hold": true }
 	elif not og.is_empty() and Quests._to_rect(og.rect, pos) < REACH:
 		if not fitted:
@@ -246,16 +256,26 @@ func fit() -> void:
 ## Each frame: `held` is E held at the crank. Turning, the charge climbs; let go, it ebbs. Full, it's done.
 ## Unpowered (the mill's still) it climbs to STARVED and no higher.
 func crank(dt: float, held: bool) -> void:
-	cranking = held and state == "charging" and not _sour
-	if state != "charging":
-		return
-	if _sour:   # a sour charge running out of the pipes: no cranking till it's gone
-		charge = maxf(0.0, charge - dt / SOUR_T)
+	cranking = held and (state == "charging" or state == "ready")
+	if state == "ready":   # full: it holds a while, ebbing, cranking keeps it up; run out, crank again
+		charge = minf(1.0, charge + dt / CRANK_T) if cranking else charge - dt / READY_T
+		if cranking:
+			_ratchet -= dt
+			if _ratchet <= 0.0:
+				_ratchet = 0.32
+				_sound("crank_turn", data.organ.spindle)
+		if charge <= 0.0:
+			charge = 0.0
+			state = "charging"
+			played.clear()
+			_sound("organ_dead", data.organ.light)
+			events.append({ "kind": "ebbed" })
 		if look:
 			look.charge = charge
-			look.cranking = false
-		if charge <= 0.0:
-			_sour = false
+			look.cranking = cranking
+			look.waiting = state == "ready"
+		return
+	if state != "charging":
 		return
 	_starve_t -= dt
 	if cranking:
@@ -274,22 +294,15 @@ func crank(dt: float, held: bool) -> void:
 	if look:
 		look.charge = charge
 		look.cranking = cranking
-	if charge >= 1.0 and not stops_right():
-		# the wrong hymn: it sounds sour, and it brings them (Game)
-		_sour = true
-		cranking = false
-		_sound("shrine_wrong", data.organ.light)
-		_sound("organ_dead", data.organ.light)
-		events.append({ "kind": "sour" })
-		return
 	if charge >= 1.0:
-		state = "flowing"
-		cranking = false
-		_sound("organ_chord", data.organ.light)
+		# full: the organ's ready to be played (a low C off it, and the keys light: OdditronLook)
+		charge = 1.0
+		state = "ready"
+		played.clear()
+		_note(0)
 		if look:
-			look.flow(FLOW_T)
-		events.append({ "kind": "charged" })
-		_after(FLOW_T, wake)
+			look.waiting = true
+		events.append({ "kind": "organ_ready" })
 
 
 ## The light's reached the altar (or straight there, from the debug panel): awake.

@@ -13,7 +13,6 @@ func setup() -> void:
 
 func _odd() -> Odditron:
 	var o := Odditron.new().setup(b.quest, null)
-	o.set_stops_right()
 	var n := [0]
 	o.roll = func() -> float:
 		n[0] += 1
@@ -88,9 +87,12 @@ func test_handle_crank_wake() -> String:
 	if o.charge >= mid or o.charge <= 0.0:
 		return "let go it should ebb: %.2f -> %.2f" % [mid, o.charge]
 	_run(o, 5.0, true)
-	if o.state != "flowing":
+	if o.state != "ready":
 		return "full: %s %.2f" % [o.state, o.charge]
-	_run(o, Odditron.FLOW_T + 0.2)
+	o.play_hymn()
+	if o.state != "flowing":
+		return "hymn played: %s" % o.state
+	_run(o, Odditron.FLOW_T + 0.7)
 	return "" if o.state == "awake" else "not awake: %s" % o.state
 
 
@@ -257,41 +259,46 @@ func test_unseen_zombies_still_take_arrows() -> String:
 	return "" if not r.is_empty() and r2.is_empty() else "hidden zombie hit %s, hidden part hit %s" % [not r.is_empty(), not r2.is_empty()]
 
 
-## The hymn (2026-12-03): the windows' three signs, random each game; the stops turn through the six from in
-## front of the keydesk; cranked full on the wrong hymn it sours (a sour event, the charge runs out, asleep
-## still); on the right one it wakes.
+## The hymn (2026-12-03): three of the six notes, random each game, one per window; cranked full the organ's
+## ready, E at the keyboard opens it; three keys played and not the hymn: sour, the charge gone, crank again;
+## the hymn: it wakes. Uncranked, a ready organ runs down.
 func test_the_hymn() -> String:
 	var o := Odditron.new().setup(b.quest, null, 7)
-	if o.order.size() != 3 or (q_unique(o.order)).size() != 3 or o.stops_right():
-		return "order %s stops %s" % [o.order, o.stops]
+	if o.order.size() != 3 or q_unique(o.order).size() != 3:
+		return "order %s" % [o.order]
 	if (b.quest.odditron.get("windows", []) as Array).size() != 3:
 		return "windows: %s" % b.quest.odditron.get("windows", [])
-	var s0: Vector3 = o.data.organ.stops[0]
-	var at := Vector3(s0.x, 0, s0.z + 0.4)
+	var kr: Array = o.data.organ.keys_use
+	var at := Vector3((float(kr[0]) + float(kr[2])) / 2.0, 0, float(kr[1]) + 0.35)
 	if not b.full_grid().is_clear(at.x, at.z, 0.3):
-		return "nowhere to stand at the stops"
-	var n := o.near(at, "bow", {})
-	if not String(n.get("prompt", "")).begins_with("TURN THE FIRST STOP"):
-		return "at the first stop: %s" % n
-	var was := int(o.stops[0])
-	(n.use as Callable).call()
-	if int(o.stops[0]) != (was + 1) % Glyphs.ORGAN.size():
-		return "didn't turn"
+		return "nowhere to stand at the keys"
 	o.state = "charging"
 	o.fitted = true
-	o.powered = true
-	if o.stops_right():
-		o.stops[1] = (int(o.stops[1]) + 1) % Glyphs.ORGAN.size()
+	if o.near(at, "bow", {}).get("prompt", "") == "PLAY THE ORGAN":
+		return "keys open before it's ready"
 	_run(o, Odditron.CRANK_T + 0.5, true)
-	if not o.events.any(func(e: Dictionary) -> bool: return e.kind == "sour") or o.state != "charging":
-		return "wrong hymn didn't sour: %s" % o.state
-	_run(o, Odditron.SOUR_T + 0.3, false)
-	if o.charge > 0.05:
-		return "sour charge didn't run out: %.2f" % o.charge
-	o.set_stops_right()
+	if o.state != "ready" or o.near(at, "bow", {}).get("prompt", "") != "PLAY THE ORGAN":
+		return "not ready: %s %s" % [o.state, o.near(at, "bow", {})]
+	# a wrong hymn: two right, the last wrong; nothing judged till the third
+	o.play(int(o.order[0]))
+	o.play(int(o.order[1]))
+	if o.state != "ready":
+		return "judged early: %s" % o.state
+	o.play((int(o.order[2]) + 1) % Odditron.NOTES.size() if (int(o.order[2]) + 1) % Odditron.NOTES.size() != int(o.order[2]) else 0)
+	if o.state != "charging" or o.charge > 0.0 or not o.events.any(func(e: Dictionary) -> bool: return e.kind == "sour"):
+		return "wrong hymn didn't sour: %s %.2f" % [o.state, o.charge]
 	_run(o, Odditron.CRANK_T + 0.5, true)
-	_run(o, Odditron.FLOW_T + 0.3)
-	return "" if o.state == "awake" else "right hymn, not awake: %s" % o.state
+	o.play_hymn()
+	_run(o, Odditron.FLOW_T + 0.7)
+	if o.state != "awake":
+		return "right hymn, not awake: %s" % o.state
+	# a ready organ left alone runs down
+	var o2 := Odditron.new().setup(b.quest, null, 3)
+	o2.state = "charging"
+	o2.fitted = true
+	_run(o2, Odditron.CRANK_T + 0.5, true)
+	_run(o2, Odditron.READY_T + 1.0)
+	return "" if o2.state == "charging" else "ready didn't run down: %s %.2f" % [o2.state, o2.charge]
 
 
 static func q_unique(a: Array) -> Array:

@@ -75,6 +75,7 @@ var dial := 0.0                 # where the sun/moon wheel should stand (Dayligh
 var sky_t := 1.0                # the light (Daylight.t): 1 day, 0 night
 var phase := ""                 # DAY, DUSK, NIGHT or DAWN, under the dial
 var bench := {}                 # the workbench's panel while it's open (Game._bench_panel), {} shut
+var keys := {}                  # the organ's keyboard while it's open (Game: { lit: [0..1 per key], notes }), {} shut
 var _weapon_vp: SubViewport     # the panel's picture of the weapon (set_weapon_model)
 var _weapon_spin: Node3D
 var _dial := 0.0
@@ -303,6 +304,8 @@ func _draw_hud() -> void:
 	_draw_buffs()
 	if not bench.is_empty():
 		_draw_bench(vs0)
+	if not keys.is_empty():
+		_draw_keys(vs0)
 	if not cards.is_empty():
 		_draw_cards(vs0)
 	# weapon slots, bottom left, the bow's name over them in its newest power's colour
@@ -540,6 +543,67 @@ static func level_color(lv: int) -> Color:
 
 
 ## Where the workbench's panel sits: right of centre, its header and its rows.
+## The organ's keyboard, low in the middle (user, 2026-12-03): over each of its six keys the pipe it sounds,
+## long to short as in the windows' glass, so a window's gold pipe is a key; a key lights, and its pipe with
+## it, as it's played. 1-6 or a click plays; it shuts if he's hit or steps away (Game).
+const KEY_W := 46.0
+const KEY_H := 92.0
+
+func _keys_box(vs: Vector2) -> Rect2:
+	var n := int(keys.get("notes", 6))
+	var w := n * KEY_W + 40.0
+	var h := KEY_H + 150.0
+	return Rect2(vs.x * 0.5 - w * 0.5, vs.y - h - 110.0, w, h)
+
+
+func _key_rect(box: Rect2, i: int) -> Rect2:
+	return Rect2(box.position.x + 20.0 + i * KEY_W + 2.0, box.end.y - KEY_H - 16.0, KEY_W - 4.0, KEY_H)
+
+
+func key_at(p: Vector2) -> int:
+	if keys.is_empty():
+		return -1
+	var box := _keys_box(canvas.size)
+	for i in int(keys.get("notes", 6)):
+		if _key_rect(box, i).has_point(p):
+			return i
+	return -1
+
+
+func _draw_keys(vs: Vector2) -> void:
+	var c := canvas
+	var box := _keys_box(vs)
+	var n := int(keys.get("notes", 6))
+	var lit: Array = keys.get("lit", [])
+	c.draw_rect(box, Color(0.06, 0.05, 0.04, 0.88))
+	c.draw_rect(box, Color(HOLY, 0.45), false, 1.0)
+	var title := "THE ORGAN"
+	c.draw_string(font_sub, Vector2(box.position.x + box.size.x * 0.5 - font_sub.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x * 0.5,
+		box.position.y + 20), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(HOLY, 0.8))
+	var hover := key_at(mouse)
+	for i in n:
+		var k := float(lit[i]) if i < lit.size() else 0.0
+		var kr := _key_rect(box, i)
+		# its pipe: long for the low notes, short for the high, a mouth near its foot
+		var ph := lerpf(96.0, 34.0, float(i) / maxf(1.0, n - 1.0))
+		var foot := kr.position.y - 12.0
+		var pr := Rect2(kr.get_center().x - 8.0, foot - ph, 16.0, ph)
+		var pc := Color("#8a96a0").lerp(GOLD, k)
+		c.draw_rect(pr, pc)
+		c.draw_rect(Rect2(pr.position.x + 3, foot - 14, 10, 4), Color(0, 0, 0, 0.6))
+		c.draw_rect(Rect2(pr.position.x - 2, foot - 2, 20, 4), Color("#5a4a30"))
+		if k > 0.0:
+			c.draw_rect(pr.grow(3.0 * k), Color(GOLD, 0.25 * k), false, 3.0)
+		# the key: ivory, pressed down a little and lit when played
+		var down := kr
+		down.position.y += 4.0 * k
+		c.draw_rect(down, Color("#e8dfc6").lerp(Color("#fff2c0"), k))
+		if i == hover:
+			c.draw_rect(down, Color(GOLD, 0.6), false, 2.0)
+		c.draw_rect(Rect2(down.position.x, down.end.y - 6, down.size.x, 6), Color(0, 0, 0, 0.18))
+		_text(Vector2(down.get_center().x, down.end.y - 14), str(i + 1), 14, Color("#2a1e14"), true, HORIZONTAL_ALIGNMENT_CENTER)
+
+
 func _bench_box(vs: Vector2) -> Rect2:
 	var bow: bool = bench.get("weapon", "") == "bow"
 	var h := BENCH_ROW0 + ((bench.get("rows", []) as Array).size() * 34.0 - 10.0 if bow else -40.0)

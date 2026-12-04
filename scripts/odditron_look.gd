@@ -63,8 +63,10 @@ var spin := 0.0                 # the rings' speed now
 var _t := 0.0
 var _bolt_t := 0.0
 var _rise := 0.0                # 0 resting in the talons, 1 up
-var stops: Array = [0, 0, 0]    # each stop's sign (Odditron.stops)
-var knob_faces: Array = []      # per stop, a node per sign (Glyphs.ORGAN), the one it's on shown
+var waiting := false            # cranked full, waiting to be played (Odditron "ready")
+var key_lit: Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # per key, 1 as it's played, fading (Hud's keyboard reads it)
+var note_mats: Array = []       # per note, the glow of the pipes that sound it (long ones low, short high)
+var _sour := 0.0                # 1 as it sours, fading
 
 
 func setup(quest: Dictionary, fx_: Fx, effects_: Effects, sfx_: Sfx) -> OdditronLook:
@@ -100,38 +102,27 @@ func setup(quest: Dictionary, fx_: Fx, effects_: Effects, sfx_: Sfx) -> Odditron
 	return self
 
 
-## The hymn's signs: in the three windows' glass (leaded gold over the panes, lit from behind), and on the
-## faces of the organ's three stops, one of six showing on each.
-func build_hymn(order: Array, stops_: Array) -> void:
-	stops = stops_
+## The hymn's windows (Odditron.order: a note for each, door end to altar).
+func build_hymn(order: Array) -> void:
 	var wins: Array = q.get("windows", [])
 	for i in mini(wins.size(), order.size()):
-		_hymn_window(wins[i], String(order[i]), i)
-	var og: Dictionary = q.organ
-	var face := shapes.glow_mat("#d8cfb4", "#fff0c0", 0.25)
-	var ink := StandardMaterial3D.new()
-	ink.albedo_color = Color("#1a1410")
-	for i in (og.get("stops", []) as Array).size():
-		var p: Vector3 = og.stops[i]
-		var st := Shapes.begin()
-		shapes.tube(st, p + Vector3(0, 0, -0.06), p + Vector3(0, 0, 0.02), 0.025, Color("#3a281a"), 8)
-		shapes.ring(st, p + Vector3(0, 0, 0.025), Vector3.BACK, 0.0, 0.075, 0.03, Color("#d8cfb4"), 14)
-		shapes.mesh(st, face, nave)
-		var faces: Array = []
-		for sign: String in Glyphs.ORGAN:
-			var n := Node3D.new()
-			nave.add_child(n)
-			var gs := Shapes.begin()
-			for s: Dictionary in Glyphs.strokes(sign, p + Vector3(0, 0, 0.042), Vector3.RIGHT, Vector3.UP, Vector3.BACK, 0.055, 0.012, 0.004):
-				shapes.ob(gs, s.at, s.size, s.rot, "#ffffff")
-			shapes.mesh(gs, ink, n)
-			faces.append(n)
-		knob_faces.append(faces)
+		_hymn_window(wins[i], int(order[i]), i)
 
 
-## One of the hymn's windows, its sign in the glass (user, 2026-12-03: "look like stained glass windows that
-## contain the symbol"): a ruby-and-gold border, a field of small panes in blue, green and amber with a broken
-## one or two, and in the upper half a roundel: a ruby ring round a blue disc, the sign leaded into it in gold.
+## Key `i` played: it and its pipes flare.
+func note(i: int) -> void:
+	key_lit[i] = 1.0
+
+
+## A sour hymn: the pipes flare red and gutter out.
+func sour() -> void:
+	_sour = 1.0
+
+
+## One of the hymn's windows (user, 2026-12-03: "look like stained glass windows", the note "in the windows"):
+## a ruby-and-gold border, a field of small panes in blue, green and amber with a broken one or two, and in the
+## upper half a roundel: a ruby ring round a blue disc, a rank of six organ pipes leaded into it, long to short
+## as the keys go low to high, the window's note's pipe in gold, the rest pale.
 ## A small red boss low down. Lit from behind like the chapel's other glass; lead between every piece.
 const HYMN_FIELD := ["#1f3f8a", "#24356e", "#2a6a3a", "#b8862a", "#1f3f8a", "#5a2a7a"]
 const RUBY := "#8a1e24"
@@ -139,7 +130,7 @@ const AMBER := "#c89a2a"
 const LEAD := "#15181a"
 
 
-func _hymn_window(w: Dictionary, sign: String, n: int) -> void:
+func _hymn_window(w: Dictionary, note_: int, n: int) -> void:
 	var at: Vector3 = w.at
 	var ww: float = w.w
 	var wh: float = w.h
@@ -199,11 +190,22 @@ func _hymn_window(w: Dictionary, sign: String, n: int) -> void:
 	for r: float in [ri, ro]:
 		shapes.ring(lead, rc + Vector3(0, 0, 0.01), Vector3.BACK, r - 0.013, r + 0.013, 0.014, Color(LEAD), 32)
 	var gold := Shapes.begin()
-	var half := ri * 0.72
-	for s: Dictionary in Glyphs.strokes(sign, rc + Vector3(0, 0, 0.006), Vector3.RIGHT, Vector3.UP, Vector3.BACK, half, 0.12, 0.006):
-		shapes.ob(lead, s.at, s.size, s.rot, LEAD)   # the sign's lead, a rim round its gold
-	for s: Dictionary in Glyphs.strokes(sign, rc + Vector3(0, 0, 0.011), Vector3.RIGHT, Vector3.UP, Vector3.BACK, half, 0.075, 0.006):
-		shapes.ob(gold, s.at, s.size, s.rot, "#ffffff")
+	var pale := Shapes.begin()
+	var kn := Odditron.NOTES.size()
+	var gap := ri * 1.2 / kn
+	var foot := -ri * 0.55
+	for i in kn:
+		var x := (i - (kn - 1) / 2.0) * gap
+		var tall := lerpf(ri * 1.2, ri * 0.5, float(i) / (kn - 1))
+		var bw2 := gap * 0.8
+		var body := rc + Vector3(x, foot + 0.07 + tall / 2.0, 0.008)
+		shapes.ob(lead, body, Vector3(bw2 + 0.03, tall + 0.03, 0.006), Vector3.ZERO, LEAD)   # its lead
+		var st: SurfaceTool = gold if i == note_ else pale
+		var col := "#ffffff"
+		shapes.ob(st, body + Vector3(0, 0, 0.004), Vector3(bw2, tall, 0.006), Vector3.ZERO, col)
+		shapes.ob(st, rc + Vector3(x, foot + 0.035, 0.012), Vector3(bw2 * 0.55, 0.055, 0.006), Vector3.ZERO, col)   # its foot
+		shapes.ob(lead, rc + Vector3(x, foot + 0.07 + tall * 0.18, 0.014), Vector3(bw2 * 0.7, 0.018, 0.004), Vector3.ZERO, LEAD)   # its mouth
+	_glass_mesh(pale, "#6f8296", 0.35)
 	# a small boss low down: a red disc, four gold lobes
 	var lc := at + Vector3(0, -hy * 0.55, 0.02)
 	shapes.ring(tool.call(RUBY), lc, Vector3.BACK, 0.0, 0.17, 0.012, Color(RUBY), 20)
@@ -397,6 +399,8 @@ func _build_veins() -> void:
 
 func _build_organ() -> void:
 	pipe_mat = shapes.glow_mat("#5a8a90", GLOW, 0.0)
+	for b in Odditron.NOTES.size():
+		note_mats.append(shapes.glow_mat("#5a8a90", GLOW, 0.0))
 	var glass := Color("#5a6a72")
 	var st := Shapes.begin()
 	var i := 0
@@ -412,7 +416,12 @@ func _build_organ() -> void:
 		var g := _node(at + Vector3(0, 0.16, 0))
 		var gs := Shapes.begin()
 		shapes.tube(gs, Vector3.ZERO, Vector3(0, h - 0.22, 0), r * 1.04, Color.WHITE, 8)
-		shapes.mesh(gs, pipe_mat, g)
+		var rank := 0
+		for o: Dictionary in q.organ.pipes:
+			if float(o.h) > h + 1e-3:
+				rank += 1
+		var b := mini(Odditron.NOTES.size() - 1, rank * Odditron.NOTES.size() / q.organ.pipes.size())
+		shapes.mesh(gs, note_mats[b], g)
 		g.scale = Vector3(1, 0.001, 1)
 		g.visible = false
 		pipes.append([g, absf(i - (q.organ.pipes.size() - 1) / 2.0) / ((q.organ.pipes.size() - 1) / 2.0)])
@@ -677,9 +686,6 @@ func _process(dt: float) -> void:
 	nave.visible = known
 	if handle:
 		handle.visible = handle_known and not bool(q.handle.get("hidden", false))
-	for i in knob_faces.size():
-		for k in (knob_faces[i] as Array).size():
-			(knob_faces[i][k] as Node3D).visible = k == int(stops[i])
 	_organ(dt)
 	_flow(dt)
 	_machine(dt)
@@ -690,14 +696,23 @@ func _process(dt: float) -> void:
 func _organ(dt: float) -> void:
 	if crank.visible and cranking:
 		crank.rotate_z(-dt * 5.5)
-	var k := charge
+	var k := maxf(charge, _sour)   # (soured, the pipes stay lit red a moment, draining)
 	for p: Array in pipes:
 		var g: Node3D = p[0]
 		var fill := clampf(k * 1.25 - float(p[1]) * 0.25, 0.0, 1.0)
 		g.scale.y = maxf(0.001, fill)
 	var on := 1.0 if state == "awake" else k
 	var shimmer := 0.85 + 0.15 * sin(_t * (14.0 if cranking else 3.0))
-	pipe_mat.set_shader_parameter("emissive_intensity", on * (0.8 + 1.6 * k) * shimmer)
+	if waiting:   # full and waiting: a slow breath through the pipes
+		shimmer = 0.8 + 0.2 * sin(_t * 2.2)
+	_sour = move_toward(_sour, 0.0, dt * 0.8)
+	for b in note_mats.size():
+		key_lit[b] = move_toward(float(key_lit[b]), 0.0, dt * 2.2)
+		var m: ShaderMaterial = note_mats[b]
+		m.set_shader_parameter("emissive_intensity", on * (0.8 + 1.6 * k) * shimmer + 3.0 * float(key_lit[b]) + 2.5 * _sour)
+		m.set_shader_parameter("emissive", Color(GLOW).lerp(Color("#ffd27a"), float(key_lit[b])).lerp(Color("#ff4a30"), _sour))
+	if _sour > 0.0:
+		organ_light.light_color = Color(GLOW).lerp(Color("#ff4a30"), _sour)
 	organ_light.light_energy = move_toward(organ_light.light_energy, on * (0.5 + 1.5 * k) * shimmer, dt * 4.0)
 	if cranking and effects and randf() < dt * 2.0 * k:
 		var g: Node3D = pipes[randi() % pipes.size()][0]

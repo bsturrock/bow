@@ -14,7 +14,6 @@ func setup() -> void:
 ## An awake Odditron whose dice give `rolls` in turn (then 0.5).
 func _odd(rolls: Array) -> Odditron:
 	var o := Odditron.new().setup(b.quest, null)
-	o.set_stops_right()
 	var n := [0]
 	o.roll = func() -> float:
 		n[0] += 1

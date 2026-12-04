@@ -229,7 +229,7 @@ func _organ() -> void:
 		_box(x - 0.2, 0.15, x + 0.2, 1.2, 3.6, "#4a3222", 1.25)
 		_ob(Vector3(x, 5.0, 0.675), Vector3(0.26, 0.26, 0.26), Vector3(0.6, 0.785, 0.6), GOLD_DIM)
 	# the organist's notebook, dropped open on the floor by the organ's west tower (Dialogue journal_organ; off the
-	# keydesk, where the stops are)
+	# keydesk, where he plays)
 	_ob(Vector3(21.2, 0.02, 2.45), Vector3(0.3, 0.03, 0.22), Vector3(0, 0.5, 0), "#3a2418")
 	for s: float in [-1.0, 1.0]:
 		_ob(Vector3(21.2, 0.04, 2.45) + Basis(Vector3.UP, 0.5) * Vector3(s * 0.07, 0, 0), Vector3(0.13, 0.01, 0.2), Vector3(0, 0.5, -s * 0.06), "#e8dfc6")
@@ -250,14 +250,11 @@ func _organ() -> void:
 	_ob(Vector3(22.45, 0.62, 1.52), Vector3(0.06, 0.06, 0.1), Vector3.ZERO, "#4a4b50")
 	_collide(21.85, 0.15, 25.75, 1.5, 4.7)
 	_collide(23.0, 1.5, 25.2, 1.85, 0.85)
-	# the bench, pushed well back askew (room to stand at the stops)
+	# the bench, pushed well back askew (room to stand and play)
 	_ob(Vector3(24.2, 0.43, 3.25), Vector3(1.7, 0.06, 0.36), Vector3(0, 0.12, 0), WOOD)
 	for s: float in [-1.0, 1.0]:
 		_ob(Vector3(24.2, 0.2, 3.25) + Basis(Vector3.UP, 0.12) * Vector3(s * 0.75, 0, 0), Vector3(0.06, 0.4, 0.32), Vector3(0, 0.12, 0), WOOD_DARK)
 	_collide(23.3, 3.0, 25.1, 3.5, 0.46)
-	# the stops: three draw-knobs on the jamb over the manuals, each to be set to a sign (Odditron: the hymn "as
-	# the windows tell it"); their faces are OdditronLook's, they turn. Their jamb:
-	_box(22.85, 1.84, 24.75, 1.9, 0.3, "#3a281a", 1.0)
 	var pipes: Array = []
 	var n := 11
 	for i in n:
@@ -268,7 +265,7 @@ func _organ() -> void:
 	mb.quest.odditron.organ = {
 		"rect": R(21.85, 0.15, 25.75, 1.85), "crank_use": R(22.15, 1.45, 22.75, 1.7), "spindle": W(22.45, 0.62, 1.57),
 		"pipes": pipes, "light": W(23.8, 2.6, 1.6),
-		"stops": [W(23.2, 1.15, 1.93), W(23.8, 1.15, 1.93), W(24.4, 1.15, 1.93)],
+		"keys_use": R(23.1, 1.85, 25.1, 2.9),   # standing at the manuals to play (Odditron.at_keys)
 	}
 	# the windows the hymn is read from: the north wall's glass west of the rose, door end (west) to the altar
 	var c: Dictionary = mb.layout.buildings.C

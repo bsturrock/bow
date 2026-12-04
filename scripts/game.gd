@@ -86,8 +86,8 @@ var _flame_t := 0.0
 var _ride_off := Vector3.ZERO   # where he stands on the platform as it rides
 var _chain_t := 0.0
 var _jangle_t := 0.0            # s to the gaoler's keys' next jangle
-var _draw_t := 0.0              # s of cranking toward the organ's next draw of the dead
-var _drawn := 0                 # drawn this charge
+var keys_open := false          # the organ's keyboard panel's up (Odditron "keys"; Hud.keys)
+var _keys_hp := 0.0             # his health when it opened: hit, it shuts
 var _gaoler_at := Vector3.INF   # where he last stood on his feet (the cog drops there)
 var _gaoler_lost := false       # about to be recycled as lost
 var _cut_set := Vector2(INF, INF)
@@ -235,7 +235,7 @@ func _ready() -> void:
 	if odditron:
 		odditron.look = OdditronLook.new().setup(builder.quest, fx, effects, sfx)
 		add_child(odditron.look)
-		odditron.look.build_hymn(odditron.order, odditron.stops)
+		odditron.look.build_hymn(odditron.order)
 	if lift:
 		lift.on_grid_change = func(r: Rect2) -> void: horde.nav.rebuild_rect(r)
 		lift_look = LiftLook.new().setup(lift)
@@ -470,6 +470,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			if e.button_index == MOUSE_BUTTON_LEFT:
 				shrine.choose(hud.card_at(e.position))
 			return
+		if keys_open and e.button_index == MOUSE_BUTTON_LEFT:
+			var k := hud.key_at(e.position)
+			if k >= 0:
+				odditron.play(k)
+				return
 		if workbench and workbench.open:
 			# the workbench's panel: a click on a stat buys it (the bow doesn't fire)
 			var i := hud.bench_row_at(e.position) if e.button_index == MOUSE_BUTTON_LEFT else -1
@@ -489,6 +494,15 @@ func _unhandled_input(e: InputEvent) -> void:
 				return
 			if e.keycode in [KEY_E, KEY_Q, KEY_N]:
 				return   # held before it: no switching weapons, no calling a wave
+		if keys_open:
+			# the organ's keyboard: 1-6 play, E or Esc step back (the rest of the keys as ever)
+			var n: int = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6].find(e.keycode)
+			if n >= 0:
+				odditron.play(n)
+				return
+			if e.keycode == KEY_ESCAPE or e.keycode == KEY_E:
+				keys_open = false
+				return
 		if workbench and workbench.open:
 			# the workbench's panel: 1-5 buy, E or Esc close (the rest of the keys as ever)
 			var k: int = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5].find(e.keycode)
@@ -796,6 +810,8 @@ func _process(delta: float) -> void:
 		var sq := shrine.near(player.pos, player.buffs) if shrine and player.alive and q.is_empty() else {}
 		if sq.is_empty() and q.is_empty() and odditron and player.alive:
 			sq = odditron.near(player.pos, player.weapon, player.bow)
+		if keys_open:
+			sq = { "prompt": "1 - 6   PLAY      E   STEP BACK", "hold": true }
 		var lq := lift.near(player.pos) if lift and player.alive and q.is_empty() and sq.is_empty() else {}
 		if lq.is_empty() and mill and player.alive and q.is_empty() and sq.is_empty():
 			lq = mill.near(player.pos)
@@ -1041,17 +1057,15 @@ func _odditron_frame(dt: float) -> void:
 	var at_crank := player.alive and odditron.near(player.pos, player.weapon, player.bow).has("hold")
 	var held := at_crank and (scripted_crank or (not scripted and Input.is_key_pressed(KEY_E)))
 	odditron.crank(dt, held)
-	# the organ draws the dead (user, 2026-12-03: "crank under pressure"): one more on its way every few seconds
-	# of cranking, so many a charge
-	if odditron.cranking and odditron.powered:
-		_draw_t += dt
-		if _draw_t >= Odditron.DRAW_EVERY and _drawn < Odditron.DRAW_MAX:
-			_draw_t = 0.0
-			_drawn += 1
-			horde.surge(1, player.pos)
 	if held:
 		var sp: Vector3 = odditron.data.organ.spindle
 		player.facing = atan2(sp.x - player.pos.x, sp.z - player.pos.z)
+	# the keyboard's panel: shut by a hit, by walking off, by dying, or once the organ's no longer ready
+	if keys_open and (not player.alive or player.hp < _keys_hp - 0.01 or not odditron.at_keys(player.pos) or odditron.state != "ready"):
+		keys_open = false
+	if keys_open:
+		_keys_hp = maxf(_keys_hp, player.hp)   # (healing doesn't count; only a hit does)
+	hud.keys = { "lit": lk.key_lit, "notes": Odditron.NOTES.size() } if keys_open else {}
 	for e: Dictionary in odditron.events:
 		match String(e.kind):
 			"handle":
@@ -1059,12 +1073,20 @@ func _odditron_frame(dt: float) -> void:
 			"fitted":
 				hud.popup("IT FITS THE ORGAN", false, Hud.GOLD)
 			"charged":
+				keys_open = false
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.25)
+			"organ_ready":
+				hud.popup("THE ORGAN IS READY", false, Color("#6ae8ff"))
+			"keys":
+				keys_open = true
+				_keys_hp = player.hp
+			"ebbed":
+				keys_open = false
+				hud.popup("THE ORGAN FALLS SILENT", false, Color("#c96a4a"))
 			"sour":
+				keys_open = false
 				hud.popup("THE ORGAN SOURS", false, Color("#c96a4a"))
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.3)
-				horde.surge(Odditron.SOUR_SURGE, player.pos)   # the wrong hymn brings them
-				_drawn = 0
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.2)
 			"starved":
 				hud.popup("IT NEEDS POWER", false, Color("#6ae8ff"))
 			"awake":
@@ -2150,39 +2172,45 @@ func _odditron_demo(dir: String) -> void:
 	use.call()   # fit it
 	await _secs(1.0)
 	await _shot(out, "o_fitted")
-	# the windows, and the stops (wrong at first): a full crank on the wrong hymn sours
+	# the windows; then crank it ready, open the keys, play a wrong hymn (sour), crank again, play the right one
 	var wins: Array = q.get("windows", [])
 	if not wins.is_empty():
 		var w1: Vector3 = (wins[1] as Dictionary).at
 		go.call(Vector3(w1.x, 0, w1.z + 3.0), Vector3(0, 0, -3))
 		await _secs(0.8)
 		await _shot(out, "o_windows")
-	var s1: Vector3 = (og.stops as Array)[1]
-	go.call(Vector3(s1.x, 0, s1.z + 0.4), Vector3(0, 0, -2))
-	await _secs(0.5)
-	await _shot(out, "o_stops")
-	print("  hymn %s, stops %s" % [odditron.order, odditron.stops.map(func(i: int) -> String: return Glyphs.ORGAN[i])])
+	print("  hymn %s" % [odditron.order])
 	go.call(at_crank, Vector3(0, 0, -3))
 	scripted_crank = true
-	while not odditron._sour:
+	while odditron.state != "ready":
 		await get_tree().process_frame
 	scripted_crank = false
+	await _secs(0.4)
+	await _shot(out, "o_organ_ready")
+	var kr: Array = og.keys_use
+	go.call(Vector3((float(kr[0]) + float(kr[2])) / 2.0, 0, float(kr[1]) + 0.35), Vector3(0, 0, -2))
+	await _secs(0.3)
+	use.call()
+	await _secs(0.3)
+	for i: int in [int(odditron.order[0]), (int(odditron.order[1]) + 1) % Odditron.NOTES.size()]:
+		odditron.play(i)
+		await _secs(0.5)
+	await _shot(out, "o_keys")
+	odditron.play(int(odditron.order[2]) if (int(odditron.order[1]) + 1) % Odditron.NOTES.size() != int(odditron.order[1]) else 0)
 	await _secs(0.3)
 	await _shot(out, "o_sour")
-	await _secs(Odditron.SOUR_T + 0.3)
-	odditron.set_stops_right()
-	go.call(Vector3(s1.x, 0, s1.z + 0.4), Vector3(0, 0, -2))
-	await _secs(0.4)
-	await _shot(out, "o_stops_right")
 	go.call(at_crank, Vector3(0, 0, -3))
 	scripted_crank = true
-	await _secs(4.0)
-	scripted_crank = false
-	await _shot(out, "o_cranking")
-	scripted_crank = true
-	while odditron.state == "charging":
+	while odditron.state != "ready":
 		await get_tree().process_frame
 	scripted_crank = false
+	go.call(Vector3((float(kr[0]) + float(kr[2])) / 2.0, 0, float(kr[1]) + 0.35), Vector3(0, 0, -2))
+	await _secs(0.3)
+	use.call()
+	await _secs(0.3)
+	for i: int in odditron.order:
+		odditron.play(i)
+		await _secs(0.5)
 	go.call(front + Vector3(2.5, 0, 1.5), Vector3(-2, 0, -3))
 	await _secs(1.1)
 	await _shot(out, "o_flowing")
@@ -2203,7 +2231,7 @@ func _odditron_demo(dir: String) -> void:
 	while odditron.use != "ready":
 		await get_tree().process_frame
 	await _secs(0.4)
-	await _shot(out, "o_ready")
+	await _shot(out, "o_organ_ready")
 	use.call()
 	await _secs(0.8)
 	await _shot(out, "o_returned")

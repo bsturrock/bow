@@ -121,6 +121,8 @@ const CUES := {
 	"organ_dead": { "files": ["odditron/organ_dead_01"], "db": -4.0, "synth": "wheeze" },
 	"crank_turn": { "files": ["odditron/crank_ratchet_01"], "db": -8.0, "synth": "ratchet" },
 	"organ_chord": { "files": ["odditron/organ_chord_01"], "db": 0.0, "synth": "wake", "jitter": 0.0, "falloff": 0.5 },
+	# a key of the organ: one take on middle C, pitched to the note (Odditron.NOTES); no jitter, it's music
+	"organ_note": { "files": ["odditron/organ_note_01"], "db": -3.0, "synth": "organ_note", "jitter": 0.0, "falloff": 0.3 },
 	"odd_wake": { "files": ["odditron/wake_01"], "db": -1.0, "synth": "power", "jitter": 0.0 },
 	# the lake's surge (LakeGlow): a deep hum, near the water only, rising and falling with the light
 	"lurker_splash": { "files": ["lake/splash_01"], "db": -4.0, "synth": "vines_fall", "pitch": 0.6 },   # a lake alien out of the water (stand-in)

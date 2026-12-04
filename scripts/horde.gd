@@ -251,20 +251,6 @@ func _spawn_on_land(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 	return z
 
 
-## `n` more of the dead, drawn (the organ): in a wave, added to what's still to come and coming at once; in
-## the break, up now (they'll be there when the next wave starts).
-func surge(n: int, hunter: Vector3) -> void:
-	if n <= 0:
-		return
-	if state == "active":
-		to_spawn += n
-		spawn_t = minf(spawn_t, 0.2)
-		return
-	var r := maxi(1, round)
-	for k in n:
-		spawn(pick_variant(r) if not lake_round(r) else "walker", wave_hp(r), hunter)
-
-
 ## Whether the gaoler should rise next: a dark round, the cog still on him, and he isn't up already.
 func gaoler_due() -> bool:
 	return gaoler_wanted and not gaoler_beat.is_empty() and Gaoler.walks_in(round) 		and not (is_instance_valid(gaoler) and gaoler.alive)

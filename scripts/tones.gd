@@ -62,6 +62,7 @@ static func make(name: String) -> AudioStreamWAV:
 		"hiss": return _wav(_hiss(0.5))
 		"clatter": return _wav(_clatter())
 		"melt": return _wav(_melt())
+		"organ_note": return _wav(_echo(_organ_note(), 0.29, 0.32, 4))
 	return null
 
 
@@ -397,4 +398,26 @@ static func _shockwave() -> PackedFloat32Array:
 		var t := float(i) / RATE
 		y += 0.1 * (randf_range(-1.0, 1.0) - y)
 		b[i] = sin(TAU * (60.0 - 20.0 * t) * t) * exp(-t * 3.0) + y * 2.0 * exp(-t * 4.0) + randf_range(-0.4, 0.4) * exp(-t * 30.0)
+	return b
+
+
+## One pipe-organ note on middle C (Odditron's keys pitch it to the others): a flue pipe's stack of
+## harmonics with a quieter octave under it, a breathy chiff as the pipe speaks, held a second, then let go.
+static func _organ_note() -> PackedFloat32Array:
+	var f := 261.63
+	var secs := 1.7
+	var b := _buf(secs)
+	var parts := [[0.5, 0.35], [1.0, 1.0], [2.0, 0.45], [3.0, 0.22], [4.0, 0.12], [6.0, 0.05]]
+	for i in b.size():
+		var t := float(i) / RATE
+		var env := minf(1.0, t / 0.05) * (1.0 if t < 1.2 else exp(-(t - 1.2) * 9.0))
+		var trem := 1.0 + 0.04 * sin(TAU * 5.2 * t)
+		var v := 0.0
+		for pa: Array in parts:
+			v += float(pa[1]) * sin(TAU * f * float(pa[0]) * t)
+		b[i] = v * env * trem * 0.32
+	var n := 0.18   # the chiff
+	for i in mini(b.size(), int(0.07 * RATE)):
+		b[i] += randf_range(-n, n)
+		n *= 0.9985
 	return b
