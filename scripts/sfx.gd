@@ -139,6 +139,7 @@ const CUES := {
 	"mill_run": { "files": ["mill/run_01"], "db": -14.0, "synth": "hum", "jitter": 0.0, "pitch": 0.6 },
 	"power_on": { "files": ["mill/power_on_01"], "db": -2.0, "synth": "power", "jitter": 0.0 },
 	# RIFT's beam: in place of the bow's twang and the arrow's flight
+	"overload_shot": { "files": ["perks/overload_01", "perks/overload_02", "perks/overload_03"], "db": -4.0 },   # OVERLOAD's charged release (the user's takes)
 	"rift_shot": { "files": ["perks/rift_shot_01", "perks/rift_shot_02", "perks/rift_shot_03"], "db": -8.0 },
 	# GRAVITON's wave going out (a stand-in, the gravity shockwave's synth, till there's a take)
 	"graviton": { "files": ["perks/graviton_01"], "db": -4.0, "synth": "shockwave", "falloff": 0.5 },

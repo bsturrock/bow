@@ -802,7 +802,7 @@ func _process(delta: float) -> void:
 		if shot.get("overload", false):   # OVERLOAD's charged shot: a flash off the bow, a crack, sparks
 			fx.flash(origin, Color("#fff0a0"), 6.0, 0.25, 9.0)
 			fx.burst(origin, 22, { "colors": "spark", "speed": 5.0, "up": 1.0, "size": [0.03, 0.07], "life": [0.15, 0.4], "grav": 6.0 })
-			sfx.play("zap", origin)
+			sfx.play("overload_shot", origin)
 			cam.shake = minf(MAX_SHAKE, cam.shake + 0.12)
 		rig.release()
 	var t1 := _lap("hunter", t0)
