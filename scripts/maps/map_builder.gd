@@ -1137,11 +1137,9 @@ func _dressing() -> void:
 				round_piece("tree", g, p.x, p.y, float(d.r), 4.8, "#22331f")
 				b_style("pine")
 			"orchard":
-				for p: Vector2 in grid_cells(d):
-					circle(p.x, p.y, 0.3, 3.0, "tree")
-					trees.append([p.x, p.y, 1.6, 3.4])
-					round_piece("tree", g, p.x, p.y, 1.6, 3.4, ["#3e5a2a", "#4a6630", "#36502a"][rng.randi() % 3])
-					b_style("round")
+				_orchard(g, d)
+			"glade":
+				_glade(g, d)
 			"hive":
 				circle(float(d.at[0]), float(d.at[1]), 0.35, 0.8, "prop", { "surface": "wood" })
 				round_piece("hive", g, float(d.at[0]), float(d.at[1]), 0.35, 0.8, "#b08a3a")
@@ -2489,6 +2487,204 @@ func _clear_tufts(r: Array) -> void:
 	pieces = pieces.filter(func(p: Dictionary) -> bool:
 		return not (p.kind == "tuft" and float(p.at[0]) > float(r[0]) and float(p.at[0]) < float(r[2])
 			and float(p.at[1]) > float(r[1]) and float(p.at[1]) < float(r[3])))
+
+
+## The orchard (user, 2026-12-04: "better looking trees, taller trees, less regimented (but still organized),
+## not all identical trees. maybe some land plotting or other things orchards would have"): three plots between
+## two cart tracks, each in staggered rows a little out of true. Apples in the north plot, pears and plums in the
+## middle, apples again in the south with a nursery of staked saplings in the north plot's east end. Here and
+## there one dead, one gone to a stump. Windfalls under the apples, ladders against a few, baskets left half
+## full, a stack of picking crates by a track, a barrow. Clear of the paths (the loop and the shrine's).
+func _orchard(g: String, d: Dictionary) -> void:
+	var r := _floats(d.rect)
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = 2026
+	var side: Array = []
+	for gd: Dictionary in layout.data.get("dressing", []):
+		if String(gd.get("kind", "")) == "glade":
+			side = gd.path
+	var side_dist := func(x: float, z: float) -> float:
+		var best := INF
+		for i in range(side.size() - 1):
+			best = minf(best, Geometry2D.get_closest_point_to_segment(Vector2(x, z), MapLayout._v2(side[i]), MapLayout._v2(side[i + 1])).distance_to(Vector2(x, z)))
+		return best
+	var tracks := [14.2, 30.2]
+	for tz: float in tracks:   # the cart tracks between the plots: a worn strip, ruts in it
+		pieces.append({ "kind": "path", "group": g, "a": [r[0], tz], "b": [r[2], tz], "w": 1.8, "color": "#4e4434", "h": 0.0, "y0": 0.008 })
+		for s: float in [-0.45, 0.45]:
+			pieces.append({ "kind": "path", "group": g, "a": [r[0], tz + s], "b": [r[2], tz + s], "w": 0.22, "color": "#3e3628", "h": 0.0, "y0": 0.011 })
+	var plots := [[r[1] + 1.0, 12.6, ["apple"]], [16.0, 28.6, ["pear", "plum", "pear"]], [32.0, r[3] - 0.5, ["apple"]]]
+	var leaves := { "apple": ["#3e5a2a", "#46622e", "#3a5428", "#4a5e2c"], "pear": ["#4a6230", "#526a34", "#466030"],
+		"plum": ["#34482a", "#3a4a2c", "#30442a"], "young": ["#5a7a3a", "#567636"], "dead": ["#000000"] }
+	var sizes := { "apple": [4.8, 6.2, 2.0, 2.6], "pear": [5.8, 7.2, 1.5, 1.9], "plum": [4.0, 5.2, 1.6, 2.0], "dead": [4.4, 5.6, 1.6, 1.8],
+		"young": [2.0, 2.6, 0.55, 0.7] }
+	var made: Array = []
+	for pi in plots.size():
+		var pl: Array = plots[pi]
+		var z: float = float(pl[0]) + 1.6
+		var row := 0
+		while z < float(pl[1]) - 0.8:
+			var x: float = r[0] + 1.8 + (2.6 if row % 2 == 1 else 0.0)
+			var kinds: Array = pl[2]
+			var kind: String = kinds[row % kinds.size()]
+			while x < r[2] - 1.2:
+				var px := x + r2.randf_range(-0.5, 0.5)
+				var pz := z + r2.randf_range(-0.45, 0.45)
+				x += 5.2
+				var roll := r2.randf()
+				if path_dist(px, pz) < 2.8 or side_dist.call(px, pz) < 2.6 or Vector2(px, pz).distance_to(Vector2(-28, 40)) < 3.2:
+					continue
+				var style := kind
+				if pi == 0 and px > -31.0:
+					style = "young"
+				elif roll < 0.05:
+					round_piece("stump", g, px, pz, 0.26, 0.4, "#4a3a2a")
+					circle(px, pz, 0.26, 0.4, "prop", { "surface": "wood" })
+					continue
+				elif roll < 0.11:
+					style = "dead"
+				var sz: Array = sizes[style]
+				var h := r2.randf_range(float(sz[0]), float(sz[1]))
+				var cr := r2.randf_range(float(sz[2]), float(sz[3]))
+				var cols: Array = leaves[style]
+				circle(px, pz, 0.3 if style != "young" else 0.12, h, "tree")
+				trees.append([px, pz, cr, h])
+				pieces.append({ "kind": "fruit_tree", "group": g, "at": [px, pz], "h": h, "r": cr, "color": cols[r2.randi() % cols.size()],
+					"style": style, "seed": r2.randi(), "y0": 0.0 })
+				made.append([px, pz, style, h, cr])
+				if style == "apple" and r2.randf() < 0.45:   # windfalls
+					for k in r2.randi_range(3, 7):
+						var a := r2.randf() * TAU
+						var dd := r2.randf_range(0.5, cr * 0.9)
+						obox(g, Vector3(px + cos(a) * dd, 0.05, pz + sin(a) * dd), Vector3(0.11, 0.1, 0.11), Vector3(0, a, 0),
+							["#8a2a22", "#6a2a1e", "#9a4a2a"][k % 3])
+			z += 4.4
+			row += 1
+	# ladders leant into a few trees, baskets under others
+	var big := made.filter(func(m: Array) -> bool: return m[2] == "apple" or m[2] == "pear")
+	for k in mini(3, big.size()):
+		var m: Array = big[(k * 7 + 3) % big.size()]
+		var a := r2.randf() * TAU
+		var foot := Vector3(float(m[0]) + cos(a) * 1.3, 0, float(m[1]) + sin(a) * 1.3)
+		var head := Vector3(float(m[0]) + cos(a) * 0.3, 3.0, float(m[1]) + sin(a) * 0.3)
+		var up := (head - foot).normalized()
+		var across := up.cross(Vector3.UP).normalized()
+		var eu := Basis(across, up, across.cross(up)).get_euler()
+		var len_ := foot.distance_to(head)
+		for s: float in [-0.22, 0.22]:
+			var c := (foot + head) / 2.0 + across * s
+			obox(g, c, Vector3(0.06, len_, 0.06), eu, "#7a6040")
+		for k2 in 8:
+			var c := foot.lerp(head, (k2 + 0.7) / 8.5)
+			obox(g, c, Vector3(0.44, 0.04, 0.04), eu, "#6a5236")
+	for k in mini(5, made.size()):
+		var m: Array = made[(k * 11 + 5) % made.size()]
+		if m[2] == "young" or m[2] == "dead":
+			continue
+		var b := Vector2(float(m[0]) + 1.0, float(m[1]) + 0.6)
+		round_piece("basket", g, b.x, b.y, 0.26, 0.3, "#a8884a")
+		round_piece("apples", g, b.x, b.y, 0.22, 0.06, "#9a3a26" if m[2] != "pear" else "#a8a040")
+		pieces[-1].y0 = 0.26
+	# picking crates stacked by the north track, a barrow left on the south one
+	var cs := Vector2(-37.0, 15.6)
+	box([cs.x - 0.9, cs.y - 0.35, cs.x + 0.9, cs.y + 0.35], 1.0, "prop", { "surface": "wood" })
+	for k in 3:
+		obox(g, Vector3(cs.x - 0.45 + 0.9 * (k % 2), 0.25 + 0.5 * int(k / 2), cs.y), Vector3(0.8, 0.48, 0.6), Vector3(0, r2.randf_range(-0.1, 0.1), 0), "#7a6040")
+	var wb := Vector2(-44.0, 31.3)
+	box([wb.x - 0.8, wb.y - 0.4, wb.x + 0.8, wb.y + 0.4], 0.7, "prop", { "surface": "wood" })
+	obox(g, Vector3(wb.x, 0.5, wb.y), Vector3(1.0, 0.3, 0.7), Vector3(0, 0, 0.08), "#6a5236")
+	obox(g, Vector3(wb.x + 0.65, 0.25, wb.y), Vector3(0.45, 0.45, 0.08), Vector3.ZERO, "#3a3a36")
+	for s: float in [-0.25, 0.25]:
+		obox(g, Vector3(wb.x - 0.7, 0.45, wb.y + s), Vector3(0.9, 0.05, 0.05), Vector3(0, 0, -0.2), "#5a4430")
+
+
+## The shrine's glade (user, 2026-12-04: "the shrine to be more out of the way, with a path leading to it,
+## tucked away in some trees, with a mini ritual / prayer area"): cut into the wood south of the orchard, shut
+## off from it by a screen of trees but for the gap the path comes through. The shrine at its west end, facing
+## east; before it a worn ring of earth, three kneeling stones, two stone benches, small standing stones round
+## it, a fire bowl with old ash, a cord strung with prayer rags, and a cairn of offered stones by the way in.
+func _glade(g: String, d: Dictionary) -> void:
+	var r := _floats(d.rect)
+	var sh := MapLayout._v2(d.shrine)
+	var path: Array = d.path
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = 314
+	for i in range(path.size() - 1):   # the way in: a narrow track off the orchard's
+		pieces.append({ "kind": "path", "group": g, "a": path[i], "b": path[i + 1], "w": 1.3, "color": "#54452f", "h": 0.0, "y0": 0.014 + 0.005 * (i % 2) })
+	var gap := MapLayout._v2(path[path.size() - 2])
+	# the screen of trees along its north edge, open where the path comes in
+	var x: float = r[0] + 0.8
+	while x < r[2] - 0.4:
+		if absf(x - gap.x) > 1.6:
+			var tz: float = r[1] + r2.randf_range(-0.3, 0.6)
+			var tx := x + r2.randf_range(-0.3, 0.3)
+			var h := r2.randf_range(4.5, 6.5)
+			var cr := r2.randf_range(1.3, 1.8)
+			circle(tx, tz, 0.35, h, "tree")
+			trees.append([tx, tz, cr, h])
+			round_piece("tree", "forest", tx, tz, cr, h, ["#22351f", "#26391f", "#1f3220"][r2.randi() % 3])
+			b_style("pine")
+		x += r2.randf_range(1.5, 2.0)
+	var c := Vector2(sh.x + 4.3, sh.y)   # the middle of the prayer ground, before the shrine
+	# worn earth round it
+	for k in 9:
+		var a := TAU * k / 9.0
+		obox(g, Vector3(c.x + cos(a) * 1.6, 0.006, c.y + sin(a) * 1.8), Vector3(2.4, 0.01, 1.6), Vector3(0, a, 0), ["#4a4232", "#463e30"][k % 2])
+	obox(g, Vector3(c.x, 0.007, c.y), Vector3(2.6, 0.01, 2.6), Vector3(0, 0.4, 0), "#4a4232")
+	_clear_tufts([c.x - 3.5, c.y - 3.5, c.x + 3.5, c.y + 3.5])
+	# three kneeling stones before the shrine's step, worn hollow
+	for v: float in [-1.2, 0.0, 1.2]:
+		obox(g, Vector3(sh.x + 3.4, 0.06, sh.y + v), Vector3(0.5, 0.12, 0.7), Vector3(0, r2.randf_range(-0.1, 0.1), 0), "#8a857a")
+		obox(g, Vector3(sh.x + 3.38, 0.125, sh.y + v), Vector3(0.3, 0.01, 0.45), Vector3.ZERO, "#6a665c")
+	# two benches, set facing it
+	for v: float in [-2.3, 2.3]:
+		var bz := c.y + v
+		var bx := c.x + 1.6
+		box([bx - 0.25, bz - 0.8, bx + 0.25, bz + 0.8], 0.5, "stone")
+		obox(g, Vector3(bx, 0.42, bz), Vector3(0.48, 0.1, 1.6), Vector3(0, r2.randf_range(-0.05, 0.05), 0), "#7a766c")
+		for s: float in [-0.6, 0.6]:
+			obox(g, Vector3(bx, 0.19, bz + s), Vector3(0.36, 0.38, 0.22), Vector3.ZERO, "#6a665c")
+	# the fire bowl: a ring of stones, the ash, the ends of sticks
+	var fb := Vector2(c.x + 0.1, c.y)
+	circle(fb.x, fb.y, 0.5, 0.35, "stone")
+	for k in 8:
+		var a := TAU * k / 8.0
+		obox(g, Vector3(fb.x + cos(a) * 0.45, 0.12, fb.y + sin(a) * 0.45), Vector3(0.22, 0.22, 0.2), Vector3(0, a, r2.randf_range(-0.2, 0.2)), "#6e6a62")
+	round_piece("ash", g, fb.x, fb.y, 0.36, 0.04, "#3a3836")
+	for k in 4:
+		obox(g, Vector3(fb.x + r2.randf_range(-0.15, 0.15), 0.07, fb.y + r2.randf_range(-0.15, 0.15)), Vector3(0.5, 0.05, 0.05),
+			Vector3(0, r2.randf() * TAU, 0.1), "#1e1a16")
+	# small standing stones round it, open toward the shrine and the way in
+	for k in 9:
+		var a := -PI / 2.0 + TAU * k / 9.0 + 0.35
+		var p := c + Vector2(cos(a) * 3.6, sin(a) * 3.2)
+		if p.x < sh.x + 2.6 or p.distance_to(gap) < 2.2 or p.distance_to(MapLayout._v2(path[path.size() - 1])) < 1.2:
+			continue
+		var hh := r2.randf_range(0.6, 1.25)
+		circle(p.x, p.y, 0.22, hh, "stone")
+		obox(g, Vector3(p.x, hh / 2.0, p.y), Vector3(0.36, hh, 0.26), Vector3(r2.randf_range(-0.08, 0.08), a, r2.randf_range(-0.1, 0.1)), "#7a766c")
+	# the cord strung between two posts at the glade's east side, prayer rags hung on it
+	var c0 := Vector2(r[2] - 1.6, c.y - 2.6)
+	var c1 := Vector2(r[2] - 1.6, c.y + 2.6)
+	for q: Vector2 in [c0, c1]:
+		circle(q.x, q.y, 0.1, 2.2, "prop", { "surface": "wood" })
+		obox(g, Vector3(q.x, 1.1, q.y), Vector3(0.12, 2.2, 0.12), Vector3(0, 0, 0.03), "#4a3a2a")
+	obox(g, Vector3(c0.x, 2.0, c.y), Vector3(0.015, 0.015, c1.y - c0.y), Vector3(0.0, 0, 0), "#8a7a5a")
+	var rags := ["#c8bca0", "#8a2a22", "#4a5a7a", "#d8d0b8", "#6a7a3a", "#a8884a"]
+	var rz := c0.y + 0.3
+	while rz < c1.y - 0.2:
+		var len_ := r2.randf_range(0.25, 0.6)
+		obox(g, Vector3(c0.x, 2.0 - len_ / 2.0, rz), Vector3(0.01, len_, r2.randf_range(0.08, 0.16)), Vector3(r2.randf_range(-0.15, 0.15), 0, 0), rags[r2.randi() % rags.size()])
+		rz += r2.randf_range(0.22, 0.4)
+	# the cairn by the way in
+	var ca := gap + Vector2(1.3, 0.9)
+	circle(ca.x, ca.y, 0.45, 0.7, "stone")
+	for k in 9:
+		var lvl := int(k / 4)
+		var a := r2.randf() * TAU
+		var dd := (0.32 - 0.1 * lvl) * r2.randf_range(0.5, 1.0)
+		obox(g, Vector3(ca.x + cos(a) * dd, 0.1 + lvl * 0.2, ca.y + sin(a) * dd), Vector3(0.28 - 0.04 * lvl, 0.18, 0.22), Vector3(0, r2.randf() * TAU, r2.randf_range(-0.2, 0.2)),
+			["#7a766c", "#8a857a", "#6a665c"][k % 3])
 
 
 ## Trees along the forest's edge: the eye reads a wood, arrows hit trunks.

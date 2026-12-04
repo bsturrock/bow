@@ -129,6 +129,9 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 			_cone(st, x, z, r * 0.75, h * 0.45, h * 0.85, col)
 			_cone(st, x, z, r * 0.5, h * 0.66, h, col.lightened(0.06))
 		return
+	if kind == "fruit_tree":
+		_fruit_tree(p)
+		return
 	if kind == "glow" or kind == "flame":
 		var st := _bucket("glow|" + String(p.color), Grey.glow(String(p.color)))
 		if kind == "flame":
@@ -259,6 +262,113 @@ func _bed_meshes() -> void:
 				var inward := Vector3(-out.x, 0, -out.y)
 				_quad_toward(st, inward, Color(BANK), Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y),
 					Vector3(p1.x, -deep, p1.y), Vector3(p0.x, -deep, p0.y))
+
+
+## An orchard tree (user, 2026-12-04: "better looking trees, taller trees... not all identical"): a trunk with a
+## little lean forking into three or four limbs, and a crown of lumps round their ends; each its own (`seed`).
+## `style`: apple (broad, red fruit), pear (tall and narrow, yellow), plum (small, dark, purple), dead (bare
+## limbs), young (a sapling on its stake).
+func _fruit_tree(p: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(p.seed)
+	var st := _bucket("tree|" + String(p.group), Grey.mat("#ffffff", "tree", true))
+	var at: Array = p.at
+	var x := float(at[0])
+	var z := float(at[1])
+	var h := float(p.h)
+	var r := float(p.r)
+	var style := String(p.style)
+	var leaf := Color(p.color)
+	var bark := Color("#4a3a2a") if style != "dead" else Color("#5a5048")
+	var lean := Vector3(rng.randf_range(-0.08, 0.08), 0, rng.randf_range(-0.08, 0.08))
+	var tw := 0.06 if style == "young" else rng.randf_range(0.15, 0.22)
+	var fork_h := h * (0.28 if style != "pear" else 0.36)
+	var fork := Vector3(x, 0, z) + Basis.from_euler(lean) * Vector3(0, fork_h, 0)
+	_obox(st, { "at": [(x + fork.x) / 2.0, fork_h / 2.0, (z + fork.z) / 2.0], "size": [tw * 2.0, fork_h + 0.1, tw * 2.0],
+		"rot": [lean.x, rng.randf() * TAU, lean.z], "color": bark.to_html(false) })
+	if style == "young":
+		_obox(st, { "at": [x + 0.12, 0.7, z], "size": [0.05, 1.4, 0.05], "rot": [0, 0, 0.04], "color": "#7a6a50" })
+		_obox(st, { "at": [x + 0.06, 1.0, z], "size": [0.14, 0.03, 0.03], "rot": [0, 0, 0], "color": "#8a7a5a" })
+		_lump(st, fork + Vector3(0, r * 0.4, 0), Vector3(r, r * 0.8, r), leaf, rng)
+		return
+	var limbs := rng.randi_range(3, 4) if style != "dead" else 5
+	var ends: Array = []
+	var a0 := rng.randf() * TAU
+	for k in limbs:
+		var a := a0 + TAU * k / limbs + rng.randf_range(-0.4, 0.4)
+		var spread := r * (0.55 if style != "pear" else 0.35) * rng.randf_range(0.7, 1.1)
+		var up := (h - fork_h) * rng.randf_range(0.45, 0.7) * (0.75 if style == "dead" else 1.0)
+		var e := fork + Vector3(cos(a) * spread, up, sin(a) * spread)
+		ends.append(e)
+		var mid := (fork + e) / 2.0
+		var dir := (e - fork).normalized()
+		var y_axis := dir
+		var x_axis := y_axis.cross(Vector3.FORWARD).normalized() if absf(y_axis.z) < 0.99 else Vector3.RIGHT
+		var z_axis := x_axis.cross(y_axis).normalized()
+		var eu := Basis(x_axis, y_axis, z_axis).get_euler()
+		var lw := tw * (0.55 if style != "dead" else 0.45)
+		_obox(st, { "at": [mid.x, mid.y, mid.z], "size": [lw * 2.0, fork.distance_to(e) + 0.1, lw * 2.0], "rot": [eu.x, eu.y, eu.z],
+			"color": bark.to_html(false) })
+		if style == "dead":   # a twig off it
+			var tdir := (dir + Vector3(rng.randf_range(-0.8, 0.8), 0.3, rng.randf_range(-0.8, 0.8))).normalized()
+			var t0 := fork.lerp(e, 0.6)
+			var t1 := t0 + tdir * 0.7
+			var tm := (t0 + t1) / 2.0
+			var tx := tdir.cross(Vector3.FORWARD).normalized() if absf(tdir.z) < 0.99 else Vector3.RIGHT
+			var te := Basis(tx, tdir, tx.cross(tdir).normalized()).get_euler()
+			_obox(st, { "at": [tm.x, tm.y, tm.z], "size": [0.05, 0.75, 0.05], "rot": [te.x, te.y, te.z], "color": bark.to_html(false) })
+	if style == "dead":
+		return
+	# the crown: a lump at each limb's end and one over the middle, a little overlapping
+	var fruit: Array = { "apple": ["#a8322a", "#b8402a", "#8a2a22"], "pear": ["#b8b04a", "#a8a840"], "plum": ["#4a2a4a", "#5a2a50"] }.get(style, [])
+	var lumps: Array = []
+	for e: Vector3 in ends:
+		var lr := r * rng.randf_range(0.5, 0.65)
+		lumps.append([e + Vector3(0, lr * 0.3, 0), Vector3(lr, lr * rng.randf_range(0.75, 0.95), lr)])
+	var top := r * (0.6 if style != "pear" else 0.55)
+	lumps.append([Vector3(fork.x, h - top * 0.8, fork.z) + Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3)),
+		Vector3(top, top * (1.0 if style != "pear" else 1.4), top)])
+	for lp: Array in lumps:
+		_lump(st, lp[0], lp[1], leaf.lerp(Color("#5a7a3a"), rng.randf_range(0.0, 0.25)), rng)
+	for k in (rng.randi_range(5, 10) if rng.randf() < 0.8 else 0):
+		var lp: Array = lumps[rng.randi() % lumps.size()]
+		var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.6, 0.4), rng.randf_range(-1, 1)).normalized()
+		var c: Vector3 = lp[0] + d * (lp[1] as Vector3) * 0.95
+		_obox(st, { "at": [c.x, c.y, c.z], "size": [0.12, 0.12, 0.12], "rot": [0, rng.randf(), 0], "color": fruit[rng.randi() % fruit.size()] })
+
+
+## A lump of leaves: a rough ball, low poly, each vertex pushed in or out a little, lighter on top.
+func _lump(st: SurfaceTool, c: Vector3, rad: Vector3, col: Color, rng: RandomNumberGenerator) -> void:
+	var n := 7
+	var lats := [-0.55, 0.05, 0.6]
+	var rings: Array = []
+	for la: float in lats:
+		var ring: Array = []
+		var off := rng.randf() * TAU
+		for i in n:
+			var a := off + TAU * i / n
+			var j := rng.randf_range(0.82, 1.12)
+			ring.append(c + Vector3(cos(a) * cos(la * PI / 2.0) * rad.x * j, sin(la * PI / 2.0) * rad.y * j, sin(a) * cos(la * PI / 2.0) * rad.z * j))
+		rings.append(ring)
+	var top := c + Vector3(rng.randf_range(-0.1, 0.1), rad.y * rng.randf_range(0.95, 1.1), rng.randf_range(-0.1, 0.1))
+	var bot := c + Vector3(0, -rad.y * 0.7, 0)
+	var tri := func(a: Vector3, b: Vector3, d: Vector3) -> void:
+		var m := (a + b + d) / 3.0
+		var up := clampf((m.y - c.y) / rad.y * 0.5 + 0.5, 0.0, 1.0)
+		var shade := col.darkened(0.28 * (1.0 - up)).lightened(0.06 * up)
+		_tri_toward(st, m - c, shade, a, b, d)
+	for i in n:
+		var i2 := (i + 1) % n
+		tri.call(bot, rings[0][i], rings[0][i2])
+		for r in range(lats.size() - 1):
+			# (the rings' starts are turned apart: each quad to its nearest on the next ring)
+			var a: Vector3 = rings[r][i]
+			var b: Vector3 = rings[r][i2]
+			var d: Vector3 = rings[r + 1][i]
+			var e: Vector3 = rings[r + 1][i2]
+			tri.call(a, b, e)
+			tri.call(a, e, d)
+		tri.call(top, rings[lats.size() - 1][i], rings[lats.size() - 1][i2])
 
 
 func _finish() -> void:
