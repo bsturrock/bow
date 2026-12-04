@@ -86,8 +86,7 @@ var _sub_who := ""
 var _sub_a := 0.0
 var buffs: Array = []           # the buffs he holds (Player.buffs), as glyphs right of the health bar
 var buff_cool := {}             # buff id -> 0..1 back (Heaven's Wrath's wait): its tile fills up as it comes
-var carrying := false           # he has the shrine's cell
-var carrying_handle := false    # he has the organ's crank handle (Odditron)
+var inventory: Array = []       # what he carries: { name, color } (Game._inventory); the lantern isn't one, it's his
 var meter := -1.0               # the organ's charge while he cranks it, 0..1 (-1: none)
 var bow_title := ""             # the bow's name, from its powers (BowNames), over the weapon slots
 var bow_title_color := GOLD
@@ -450,17 +449,29 @@ func _draw_buffs() -> void:
 			col = Color(col, 0.4)
 		c.draw_rect(r, Color(col, 0.55), false, 1.0)
 		Glyphs.draw(c, id, r.get_center(), 8.0, col, 1.4, 0.6 if back >= 1.0 else 0.0)
-	if carrying:
-		var p := Vector2(30, 146)
-		var k := 0.5 + 0.5 * sin(t * 3.0)
-		c.draw_rect(Rect2(p - Vector2(12, 5), Vector2(24, 10)), Color("#8a8c92"))
-		c.draw_rect(Rect2(p - Vector2(8, 4), Vector2(16, 8)), Color(HOLY, 0.4 + 0.6 * k))
-		_text(Vector2(50, 150), "STRANGE OBJECT", 10, Color(INK, 0.7))
-	if carrying_handle:
-		var p := Vector2(30, 146 + (20 if carrying else 0))
-		c.draw_line(p + Vector2(-10, 4), p + Vector2(8, -4), Color("#8a8c92"), 3.0)
-		c.draw_line(p + Vector2(8, -4), p + Vector2(8, 4), Color("#6a5034"), 4.0)
-		_text(Vector2(50, p.y + 4), "IRON HANDLE", 10, Color(INK, 0.7))
+	_draw_inventory()
+
+
+## What he's carrying, always up under the arrows: a small header and a row for each thing, a swatch in its
+## colour; "nothing" when his hands are empty.
+func _draw_inventory() -> void:
+	var c := canvas
+	var y := 146.0
+	var rows := maxi(1, inventory.size())
+	c.draw_rect(Rect2(12, y - 14, 160, 28 + rows * 18), Color(0, 0, 0, 0.32))
+	_text(Vector2(18, y), "CARRYING", 10, Color(INK, 0.65))
+	c.draw_line(Vector2(18, y + 4), Vector2(150, y + 4), Color(INK, 0.18), 1.0)
+	y += 20.0
+	if inventory.is_empty():
+		_text(Vector2(18, y), "nothing", 11, Color(INK, 0.4))
+		return
+	for it: Dictionary in inventory:
+		var col: Color = it.get("color", INK)
+		var r := Rect2(18, y - 9, 10, 10)
+		c.draw_rect(r, Color(col, 0.35))
+		c.draw_rect(r, Color(col, 0.9), false, 1.0)
+		_text(Vector2(34, y), String(it.name), 11, Color(INK, 0.92))
+		y += 18.0
 
 
 ## The shrine's two cards, in the middle of the screen: while they cycle, a pale glyph flickering; landed,

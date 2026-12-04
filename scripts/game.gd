@@ -794,10 +794,9 @@ func _process(delta: float) -> void:
 	hud.wave = horde.round
 	hud.buffs = player.buffs
 	hud.buff_cool = { "wrath": 1.0 - _wrath_t / Buffs.WRATH_EVERY }
-	hud.carrying = shrine != null and shrine.has_cell
+	hud.inventory = _inventory()
 	hud.cards = shrine.cards() if shrine and shrine.use_t >= 0.0 else []
 	hud.cards_choosing = shrine != null and shrine.choosing()
-	hud.carrying_handle = odditron != null and odditron.has_handle
 	hud.meter = odditron.charge if odditron and odditron.state == "charging" and odditron.charge > 0.0 else -1.0
 	if odditron:
 		hud.roll = odditron.showing()
@@ -1072,6 +1071,33 @@ func _crafting_frame(dt: float) -> void:
 		var l := rig.lantern.get_node_or_null("Light") as OmniLight3D
 		if l:
 			l.light_energy = Crafting.LIGHT * Crafting.flicker(_flame_t)
+
+
+## What he carries for the HUD's panel: keys and tools while they're still to be used, the parts he's picked
+## up. A built thing's parts are gone (Crafting "used"), and the lantern is his, not carried.
+func _inventory() -> Array:
+	var key := Color("#d8b25a")
+	var out: Array = []
+	if quests:
+		if quests.has_key and not quests.opened:
+			out.append({ "name": "SMITHY KEY", "color": key })
+		if quests.has_tool and not (quests.cell.is_empty() or quests.cell.open):
+			out.append({ "name": String(quests.tool.name), "color": Color("#8a8c92") })
+	if mill and mill.has_key:
+		out.append({ "name": "FLOODGATE KEY", "color": key })
+	if crafting:
+		for id: String in crafting.parts:
+			if crafting.parts[id] == "carried":
+				out.append({ "name": String(crafting.data.parts[id].name), "color": Color("#c9a86a") })
+	if lift:
+		for id: String in lift.parts:
+			if lift.parts[id] == "carried":
+				out.append({ "name": String(lift.data.parts[id].name), "color": Color("#8a8c92") })
+	if odditron and odditron.has_handle:
+		out.append({ "name": "IRON HANDLE", "color": Color("#8a8c92") })
+	if shrine and shrine.has_cell:
+		out.append({ "name": "STRANGE OBJECT", "color": Hud.HOLY })
+	return out
 
 
 ## The sledgehammer shows once seen; its pick-up and the ferryman's padlock, said.
@@ -1989,6 +2015,11 @@ func _look_demo(spots: Array) -> void:
 	sight.on = false
 	if quests:
 		quests.tool_known = true
+	if spots.has("pack"):   # a few things carried, for the HUD's panel
+		for id: String in crafting.parts.keys().slice(0, 2):
+			crafting.parts[id] = "carried"
+		mill.has_key = true
+		quests.has_tool = true
 	for g: Dictionary in gates.list:
 		if String(g.get("lock", "")) == "":
 			gates.open(g)
