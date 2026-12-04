@@ -285,26 +285,25 @@ func test_refill() -> String:
 	return "" if p.ammo == int(p.bow.quiver) and p.cells == float(Bow.CELLS) else "ammo %d, cells %.1f" % [p.ammo, p.cells]
 
 
-## The gaoler (2026-12-04): a coin toss each round (never MISS_MAX dry in a row); with the cog still on him he
+## The gaoler (2026-12-04): only the round after his bell is rung; with the cog still on him he
 ## rises first, on his beat (not the spawn nearer the hunter), dressed (lantern lit, keys); not once it's off
 ## him, not twice at once.
-func test_gaoler_walks_half_the_rounds_on_his_beat() -> String:
+func test_gaoler_walks_only_when_called() -> String:
 	var h := _horde([[15, 0, "v"], [-30, 0, "v"]])
 	h.gaoler_beat = { "beat": Vector2(-30, 0), "r": 6.0 }
 	h.gaoler_wanted = true
 	var pl := Player.new()
 	var out := ""
-	h.roll = func() -> float: return 0.9   # tails, every time
 	var walked: Array = []
-	for r in range(1, 7):
+	for r in range(1, 7):   # (user, 2026-12-04: "shouldn't appear until the bell rings")
 		h.start_wave(r)
 		walked.append(h.gaoler_due())
-	if walked != [false, false, true, false, false, true]:
-		out = "tails each round, he should come every third: %s" % [walked]
-	h.roll = func() -> float: return 0.1   # heads
+	if walked.has(true):
+		out = "never called, and he walks: %s" % [walked]
+	h.gaoler_called = true   # the bell
 	h.start_wave(7)
 	if out == "" and not h.gaoler_due():
-		out = "heads and not due"
+		out = "called and not due"
 	h.spawn_t = 0.0
 	_run(h, pl, DT)
 	var g := h.gaoler
@@ -330,7 +329,7 @@ func test_gaoler_walks_his_beat_and_fades() -> String:
 	var h := _horde([[15, 0, "v"], [-30, 0, "v"]])
 	h.gaoler_beat = { "beat": Vector2(-30, 0), "r": 6.0, "patrol": [Vector2(-30, 10), Vector2(-20, 10)] }
 	h.gaoler_wanted = true
-	h.roll = func() -> float: return 0.0
+	h.gaoler_called = true
 	var pl := Player.new()
 	pl.pos = Vector3(15, 0, 0)
 	var hits := [0]

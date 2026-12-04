@@ -82,7 +82,8 @@ const CUES := {
 	# locked door tried, a key picked up, a key turned in a lock, a door creaking open
 	"door_try_locked": { "files": ["doors/try_locked_01"], "db": 0.0 },
 	"key_pickup": { "files": ["pickups/key_01"], "db": -2.0 },
-	"keys_jangle": { "files": ["pickups/key_01"], "db": -9.0, "pitch": 1.15 },   # the gaoler's ring of keys (a take of its own later)
+	"keys_jangle": { "files": ["gaoler/keys_jangle_01"], "db": -13.0, "synth": "keys", "takes": 4 },   # the gaoler's ring of keys
+	# (2026-12-04: was the key pickup's one clink, every ~0.7 s: "like repeating footsteps but its not footsteps")
 	"key_unlock": { "files": ["doors/key_unlock_01"], "db": 0.0 },
 	"door_open": { "files": ["doors/open_01"], "db": -1.0 },
 	# the workbench: a rank bought (the user's take, "Three heavy, percuss…" #3: four heavy strikes, 2 s;

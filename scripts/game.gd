@@ -1009,7 +1009,7 @@ func _gaoler_frame(dt: float) -> void:
 			_gaoler_at = g.pos
 		_jangle_t -= dt
 		if _jangle_t <= 0.0 and g.rise <= 0.0 and g.fade_t < 0.0 and g.patrol_wait <= 0.0:
-			_jangle_t = randf_range(Gaoler.JANGLE_EVERY[0], Gaoler.JANGLE_EVERY[1])
+			_jangle_t = randf_range(0.25, 0.6) if randf() < Gaoler.JANGLE_AGAIN else randf_range(Gaoler.JANGLE_EVERY[0], Gaoler.JANGLE_EVERY[1])
 			sfx.play("keys_jangle", g.pos + Vector3(0, 0.9, 0))
 		return
 	lift.drop("cog", _gaoler_at if _gaoler_at != Vector3.INF else g.pos)

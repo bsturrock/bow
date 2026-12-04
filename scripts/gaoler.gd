@@ -2,7 +2,8 @@ class_name Gaoler
 extends RefCounted
 ## The gaoler (user, 2026-12-03): the man who kept the penitents' cells under the chapel ("Do not open the cells
 ## after dark": his register, in the lift house). He pulled the cog out of the lift's winch so nobody went down
-## to them, and he still has it. Turned, he walks about half the rounds (CHANCE: Horde rolls it), rising
+## to them, and he still has it. Turned, he walks only when he's called: the round after his hand bell's rung
+## in the lift house (HandBell, Horde.gaoler_called), rising
 ## on his old beat round the lift house, the chapel and the graveyard (the map's `lift.gaoler`), every one of
 ## them till the cog's been taken off him (Lift.held). Killed, it drops where he falls (Lift.drop).
 ##
@@ -17,11 +18,10 @@ const LEATHER := "#3b2a1c"
 const HOOD := "#1f1d1b"
 const IRON := "#3a3936"
 const BRASS := "#8a7444"
-const JANGLE_EVERY := [0.55, 0.95]   # s between the keys' jangles while he's on his feet
-## Which rounds he walks (user, 2026-12-04: "like 50% to spawn each round"): a coin toss each round, day or
-## night, and never more than MISS_MAX rounds running without him.
-const CHANCE := 0.5
-const MISS_MAX := 2
+## His keys as he walks (user, 2026-12-04: "sporadic key jingling as well not constant"): a shake now and then,
+## the gaps long and uneven, and sometimes a second hard on the first.
+const JANGLE_EVERY := [2.5, 7.5]     # s between shakes
+const JANGLE_AGAIN := 0.3            # the chance of another right after one (0.25 - 0.6 s)
 
 
 static func dress(z: Zombie) -> void:

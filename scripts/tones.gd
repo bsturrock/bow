@@ -17,14 +17,18 @@ static func fill(sfx: Sfx) -> void:
 	var want: Array = []
 	for cue: String in Sfx.CUES:
 		if Sfx.CUES[cue].has("synth") and (sfx.streams.get(cue, []) as Array).is_empty():
-			want.append([cue, String(Sfx.CUES[cue].synth)])
+			want.append([cue, String(Sfx.CUES[cue].synth), int(Sfx.CUES[cue].get("takes", 1))])
 	if want.is_empty():
 		return
 	task = WorkerThreadPool.add_task(func() -> void:
 		for w: Array in want:
-			var s := make(String(w[1]))
-			if s:
-				sfx.call_deferred("add_takes", String(w[0]), [s]))
+			var takes: Array = []
+			for k in int(w[2]):   # (a synth that rolls its own: each take different)
+				var s := make(String(w[1]))
+				if s:
+					takes.append(s)
+			if not takes.is_empty():
+				sfx.call_deferred("add_takes", String(w[0]), takes))
 
 
 ## Wait for the worker, if it's still going (Sfx leaving the tree: quitting).
@@ -63,6 +67,7 @@ static func make(name: String) -> AudioStreamWAV:
 		"clatter": return _wav(_clatter())
 		"melt": return _wav(_melt())
 		"organ_note": return _wav(_echo(_organ_note(), 0.29, 0.32, 4))
+		"keys": return _wav(_keys())
 		"hand_bell": return _wav(_echo(_hand_bell(), 0.16, 0.25, 2))
 	return null
 
@@ -433,4 +438,33 @@ static func _hand_bell() -> PackedFloat32Array:
 		for i in one.size():
 			if at + i < out.size():
 				out[at + i] += one[i] * (0.5 - k * 0.1)
+	return out
+
+
+## A ring of iron keys shaken as a man walks: a handful of small bright clinks bunched together, never evenly,
+## each its own pitch, and the dull knock of the ring under them. Random every time it's made (Sfx takes).
+static func _keys() -> PackedFloat32Array:
+	var out := _buf(0.6)
+	var n := randi_range(4, 8)
+	var t := 0.0
+	for k in n:
+		t += randf_range(0.015, 0.09)
+		var at := int(t * RATE)
+		var f := randf_range(2100.0, 4600.0)
+		var amp := randf_range(0.18, 0.4)
+		var dec := randf_range(0.03, 0.07)
+		for i in int(dec * 4.0 * RATE):
+			if at + i >= out.size():
+				break
+			var s := float(i) / RATE
+			var e := exp(-s / dec)
+			out[at + i] += amp * e * (sin(TAU * f * s) * 0.6 + sin(TAU * f * 1.47 * s) * 0.3 + sin(TAU * f * 2.31 * s) * 0.15)
+			if i < 60:
+				out[at + i] += randf_range(-0.15, 0.15) * amp * (1.0 - i / 60.0)
+		if k == 0 or randf() < 0.3:   # the ring knocking against his belt
+			for i in int(0.05 * RATE):
+				if at + i >= out.size():
+					break
+				var s := float(i) / RATE
+				out[at + i] += 0.12 * exp(-s / 0.012) * sin(TAU * 420.0 * s)
 	return out
