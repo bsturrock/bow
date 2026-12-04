@@ -770,7 +770,7 @@ Earlier direction from the user (web roadmap):
 ## The Weir Mill (2026-12-03) — the Odditron's next step
 
 `scripts/mill.gd` (map `mill`, `power.branch`; MapBuilder `_mill`). Four things stand between the race and the cable,
-in any order: open the **sluice** (E on the sluice walk), prise the **stone** out of the axle's pulley (E from the
+in any order: open the **sluice** (chained: its key is in the straw of Walter Crane's cell under the church, in reach through the bars; then E on the sluice walk), prise the **stone** out of the axle's pulley (E from the
 gantry, only with the tool shed's shovel), shoot the **log** jammed over the wheel outside (Game tests each flying
 arrow's step against it: `Mill.shot`), loop on the **belt** at the engine. Race running + jams clear = the wheel
 turns (jammed, it strains and groans); + belt = powered: sparks run the cable, a branch runs into the chapel to the

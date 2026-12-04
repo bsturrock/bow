@@ -950,9 +950,15 @@ func _crafting_frame(dt: float) -> void:
 ## The mill this frame: its wheel, the news, and its power to the organ and the sealed door.
 func _mill_frame(dt: float) -> void:
 	mill.hunter = player.pos
+	if slice.occlusion and not (mill.data.get("key", {}) as Dictionary).is_empty():
+		mill.key_known = slice.occlusion.knows_at(mill.data.key.at)
 	mill.update(dt)
 	for e: Dictionary in mill.events:
 		match String(e.kind):
+			"key":
+				hud.popup("SLUICE KEY", false, Hud.GOLD)
+			"chained":
+				hud.popup("CHAINED AND LOCKED", false, Color("#c96a4a"))
 			"sluice":
 				hud.popup("THE RACE RUNS", false, Hud.GOLD)
 			"strain":
@@ -1821,6 +1827,14 @@ func _mill_demo(dir: String) -> void:
 	go.call(Vector3((float(sr[0]) + float(sr[2])) / 2.0, 0, (float(sr[1]) + float(sr[3])) / 2.0), Vector3(-2, 0, 0))
 	await _secs(0.6)
 	await _shot(out, "m_sluice_shut")
+	use.call()
+	var kat: Vector3 = q.key.at
+	go.call(Vector3(kat.x, 0, kat.z + 1.0), Vector3(0, 0, -2))
+	await _frames(20)
+	await _secs(0.8)
+	await _shot(out, "m_key")
+	use.call()
+	go.call(Vector3((float(sr[0]) + float(sr[2])) / 2.0, 0, (float(sr[1]) + float(sr[3])) / 2.0), Vector3(-2, 0, 0))
 	use.call()
 	await _secs(2.6)
 	await _shot(out, "m_sluice_open")

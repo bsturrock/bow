@@ -1081,7 +1081,9 @@ func _power() -> void:
 ## The mill's quest (user, 2026-12-03: the Odditron wants the mill running: "the sluice but also the wheel is
 ## jammed, we have to remove a stone or something blocking the wheel inside, and then there is one outside that
 ## has to be shot with the bow"). The map's `mill`: the sluice's handwheel on the sluice walk, the stone wedged
-## in the pulley inside, the log jammed over the wheel outside (its two ends, y up). Mill makes and runs it all.
+## in the pulley inside, the log jammed over the wheel outside (its two ends, y up), and the sluice's key (`in` a
+## building, `at` in it: the ferryman's, in the straw of his cell under the church, in reach through the bars).
+## Mill makes and runs it all.
 func _mill() -> void:
 	var d: Dictionary = layout.data.get("mill", {})
 	if d.is_empty() or not quest.has("power"):
@@ -1094,11 +1096,15 @@ func _mill() -> void:
 	var st := MapLayout._v2(d.stone)
 	var la: Array = d.log[0]
 	var lb: Array = d.log[1]
+	var kd: Dictionary = d.get("key", {})
+	var ko := MapLayout._v2(layout.buildings[String(kd.in)].at) if kd.has("in") else Vector2.ZERO
+	var k := ko + MapLayout._v2(kd.at) if kd.has("at") else Vector2.INF
 	quest.mill = {
 		"wheel": Vector3(w.x, float(quest.power.axle.y), w.y), "radius": 3.5,
 		"race": [o.y + float(race[1]), o.y + float(race[3])],
 		"sluice": { "at": Vector3(s.x, 0, s.y), "gate_x": s.x + 0.75,
 			"rect": [s.x - 0.9, o.y + float(race[1]), s.x + 0.9, o.y + float(race[3])] },
+		"key": {} if k == Vector2.INF else { "at": Vector3(k.x, 0.02, k.y), "rect": [k.x - 0.3, k.y - 0.3, k.x + 0.3, k.y + 0.3] },
 		"stone": { "at": Vector3(st.x, 0.3, st.y), "rect": [st.x - 0.4, st.y - 0.6, st.x + 1.2, st.y + 0.6] },
 		"log": { "a": Vector3(float(la[0]), float(la[1]), float(la[2])), "b": Vector3(float(lb[0]), float(lb[1]), float(lb[2])) },
 		"engine": quest.power.engine, "engine_rect": [quest.power.engine.x - 0.8, quest.power.engine.z - 1.1, quest.power.engine.x + 0.8, quest.power.engine.z + 1.8],

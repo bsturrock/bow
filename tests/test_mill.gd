@@ -23,6 +23,12 @@ func test_its_places() -> String:
 	for p: Vector3 in [q.sluice.at, q.stone.at, q.engine]:
 		if l.area_at(p.x, p.z) != "M":
 			return "%s not in the mill" % p
+	if l.area_at(q.key.at.x, q.key.at.z) != "U":
+		return "the key's not under the church"
+	# through the bars: from the passage side, in reach, and clear to stand
+	var kp := Vector3(q.key.at.x, 0, q.key.at.z + 0.9)
+	if Quests._to_rect(q.key.rect, kp) >= Mill.REACH or not b.full_grid().is_clear(kp.x, kp.z, 0.3):
+		return "the key's out of reach from %s" % kp
 	var g := b.full_grid()
 	# each can be reached from somewhere clear within reach of it
 	for r: Array in [q.sluice.rect, q.stone.rect, q.engine_rect]:
@@ -41,6 +47,13 @@ func test_runs_only_with_all_four() -> String:
 	var m := _mill()
 	var q := m.data
 	var at_sluice := Vector3((float(q.sluice.rect[0]) + float(q.sluice.rect[2])) / 2.0, 0, (float(q.sluice.rect[1]) + float(q.sluice.rect[3])) / 2.0)
+	var n0 := m.near(at_sluice)
+	(n0.use as Callable).call()
+	if m.sluice_open or bool(n0.ok):
+		m.free()
+		return "opened without the key: %s" % n0
+	var kat: Vector3 = q.key.at
+	(m.near(Vector3(kat.x, 0, kat.z + 0.9)).use as Callable).call()
 	(m.near(at_sluice).use as Callable).call()
 	m.update(5.0)
 	if not m.sluice_open or m.turning() or m.spin != 0.0:

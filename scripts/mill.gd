@@ -5,8 +5,10 @@ extends Node3D
 ## inside, and then there is one outside that has to be shot with the bow").
 ##
 ## Four things stand between the race and the cable:
-##  - the SLUICE, shut: its handwheel is on the sluice walk at the race's upstream end. E there winds the gate up
-##    and the race runs.
+##  - the SLUICE, shut and chained: its handwheel is on the sluice walk at the race's upstream end, a chain and a
+##    padlock round it. Its key was Walter Crane's, the ferryman who kept the weir (user, 2026-12-03: "no sluice
+##    key?"): it lies in the straw of his cell under the church (the first cell; the gaoler's register names him),
+##    just inside the bars, in reach through them. With it, E unlocks the chain and winds the gate up; the race runs.
 ##  - a STONE wedged in the pulley on the wheel's axle inside the wheel room, reached from the gantry over the
 ##    race. Bare hands can't shift it; with the tool shed's shovel (Crafting's, kept "for later") he prises it out.
 ##  - a LOG jammed across the wheel's paddles outside, up against the mill's west wall, out of reach: shot with
@@ -19,7 +21,7 @@ extends Node3D
 ## the insane brother's, for later).
 ##
 ## `near` gives the prompt here ({ prompt, use, ok }); `shot(p0, p1)` is an arrow's step through the air (Game);
-## `events` ({ kind }): "sluice", "strain", "wedged", "stone", "log", "belt", "turning", "powered".
+## `events` ({ kind }): "key", "chained", "sluice", "strain", "wedged", "stone", "log", "belt", "turning", "powered".
 
 const REACH := 1.0
 const TURN := 0.55              # rad/s the wheel turns at, running
@@ -36,6 +38,8 @@ const STONE := "#77736a"
 const LEATHER := "#3a2418"
 
 var data := {}                  # MapBuilder.quest.mill
+var has_key := false
+var key_taken := false
 var sluice_open := false
 var stone_out := false
 var log_out := false
@@ -66,6 +70,9 @@ var pulley_n: Node3D
 var engine_pulley_n: Node3D
 var gate_n: Node3D
 var handwheel_n: Node3D
+var chain_n: Node3D
+var key_n: Node3D
+var key_known := false          # its room's been seen (Game): hidden till then
 var stone_n: Node3D
 var log_n: Node3D
 var belt_off_n: Node3D
@@ -99,8 +106,13 @@ func powered() -> bool:
 func near(pos: Vector3) -> Dictionary:
 	if data.is_empty():
 		return {}
+	var k: Dictionary = data.get("key", {})
+	if not k.is_empty() and not key_taken and Quests._to_rect(k.rect, pos) < REACH:
+		return { "prompt": "TAKE THE SLUICE KEY", "use": take_key, "ok": true }
 	if not sluice_open and Quests._to_rect(data.sluice.rect, pos) < REACH:
-		return { "prompt": "OPEN THE SLUICE", "use": open_sluice, "ok": true }
+		if has_key or k.is_empty():
+			return { "prompt": "UNLOCK THE SLUICE", "use": open_sluice, "ok": true }
+		return { "prompt": "THE SLUICE IS CHAINED", "use": chained, "ok": false }
 	if not stone_out and Quests._to_rect(data.stone.rect, pos) < REACH:
 		if has_shovel.call():
 			return { "prompt": "PRISE OUT THE STONE", "use": prise, "ok": true }
@@ -110,10 +122,27 @@ func near(pos: Vector3) -> Dictionary:
 	return {}
 
 
+func take_key() -> void:
+	if key_taken:
+		return
+	key_taken = true
+	has_key = true
+	_sound("key_pickup", data.key.at)
+	events.append({ "kind": "key" })
+
+
+func chained() -> void:
+	_sound("lift_clunk", data.sluice.at)
+	events.append({ "kind": "chained" })
+
+
 func open_sluice() -> void:
-	if sluice_open:
+	if sluice_open or (not has_key and not (data.get("key", {}) as Dictionary).is_empty()):
 		return
 	sluice_open = true
+	has_key = false
+	if chain_n:
+		chain_n.visible = false
 	_sound("sluice_open", data.sluice.at)
 	events.append({ "kind": "sluice" })
 	_check()
@@ -171,6 +200,8 @@ func fit_belt() -> void:
 
 ## All done (debug).
 func run() -> void:
+	key_taken = true
+	has_key = false
 	sluice_open = true
 	stone_out = true
 	log_out = true
@@ -178,6 +209,7 @@ func run() -> void:
 	if stone_n:
 		stone_n.visible = false
 		log_n.visible = false
+		chain_n.visible = false
 		belt_off_n.visible = false
 		belt_on_n.visible = true
 	_check()
@@ -219,6 +251,8 @@ func update(dt: float) -> void:
 		if _rock_t > 1.6:
 			_rock_t = -1.0
 	_gate = move_toward(_gate, 1.0 if sluice_open else 0.0, dt / GATE_T)
+	if key_n:
+		key_n.visible = not key_taken and key_known
 	if wheel_n:
 		wheel_n.rotation.x = angle + rock
 		pulley_n.rotation.x = angle * 5.4 + rock * 5.4
@@ -458,6 +492,28 @@ func _build() -> void:
 		var a := TAU * k / 6.0
 		shapes.ob(st, Vector3.ZERO, Vector3(0.62, 0.03, 0.03), Vector3(0, a, 0), IRON)
 	shapes.mesh(st, _vc(), handwheel_n)
+	# the chain round the handwheel and its post, a padlock hanging off it
+	chain_n = _node(Vector3(gx - 0.35, 0, race[1] - 0.6))
+	st = Shapes.begin()
+	for k in 8:
+		var a := TAU * k / 8.0
+		shapes.ring(st, Vector3(cos(a) * 0.2, 1.3 + sin(a * 2.0) * 0.03 - k * 0.02, sin(a) * 0.2), Vector3(cos(a + 1.0), 0.3, sin(a + 1.0)).normalized(),
+			0.025, 0.05, 0.015, Color("#3a3a3c"), 8)
+	for k in 4:
+		shapes.ring(st, Vector3(0.08, 1.45 - k * 0.07, 0.08), Vector3(1, 0, 0) if k % 2 == 0 else Vector3(0, 0, 1), 0.025, 0.05, 0.015, Color("#3a3a3c"), 8)
+	shapes.ob(st, Vector3(0.1, 1.02, 0.1), Vector3(0.12, 0.13, 0.05), Vector3(0, 0.6, 0), "#6a5a30")   # the padlock
+	shapes.ring(st, Vector3(0.1, 1.11, 0.1), Vector3(0, 0, 1).rotated(Vector3.UP, 0.6), 0.03, 0.05, 0.015, Color("#5a5a5c"), 8)
+	shapes.mesh(st, _vc(), chain_n)
+	# the key: a big iron key on a ring, in the straw
+	var kd: Dictionary = data.get("key", {})
+	if not kd.is_empty():
+		key_n = _node(kd.at)
+		st = Shapes.begin()
+		shapes.ring(st, Vector3(0, 0.02, 0), Vector3.UP, 0.05, 0.07, 0.02, Color("#5a5650"), 12)
+		shapes.ob(st, Vector3(0.14, 0.02, 0), Vector3(0.18, 0.025, 0.025), Vector3.ZERO, "#4a4844")
+		shapes.ob(st, Vector3(0.21, 0.02, 0.03), Vector3(0.04, 0.025, 0.06), Vector3.ZERO, "#4a4844")
+		shapes.mesh(st, _vc(), key_n)
+		key_n.visible = false
 	# a cold blue light at the engine while it's making power
 	glow = OmniLight3D.new()
 	glow.light_color = Color("#8fd8ff")
