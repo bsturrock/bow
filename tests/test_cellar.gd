@@ -29,39 +29,53 @@ func test_doors_are_round_the_back_and_the_stair_below() -> String:
 	return ""
 
 
-func test_down_and_back_up() -> String:
+func test_walk_down_and_back_up() -> String:
 	var ce := Cellar.new().setup(b.quest, null)
 	var err := ""
 	var top: Vector3 = ce.data.top
+	var toward := Vector2(4.0, 0.0)   # east, into the doors
 	var n := ce.near(top)
 	if n.is_empty() or String(n.prompt) != "OPEN THE CELLAR DOORS":
 		err = "at the doors: %s" % [n]
+	elif ce.walk_in(top, toward) != "":
+		err = "walked in through shut doors"
 	else:
 		(n.use as Callable).call()
-		n = ce.near(top)
-		if not ce.opened or String(n.get("prompt", "")) != "GO DOWN":
-			err = "opened %s, then %s" % [ce.opened, n]
+		var by := Vector3(float(ce.data.hatch[0]) - 0.45, 0, top.z)
+		if not ce.near(by).is_empty() or ce.walk_in(by, Vector2.ZERO) != "" or ce.walk_in(by, -toward) != "":
+			err = "open: a prompt, or in without walking into it"
+		elif ce.walk_in(by, toward) != "down":
+			err = "walking into the open doors: not down"
 		else:
-			(n.use as Callable).call()
+			ce.go("down", by)
 			var swapped: Vector3 = Vector3.INF
 			var black := 0.0
-			for k in 120:
+			var lowest := 0.0
+			var k := 0
+			while ce.busy() and k < 600:
 				ce.update(1.0 / 60.0)
 				black = maxf(black, ce.dark())
+				if ce.busy():
+					lowest = minf(lowest, ce.pose().y) if not ce.below else lowest
 				for e: Dictionary in ce.events:
 					if String(e.kind) == "swap":
 						swapped = e.at
 				ce.events.clear()
-			if not ce.below or swapped != ce.data.foot or black < 0.99 or ce.dark() > 0.0 or ce.under() != 1.0:
-				err = "below %s, moved to %s, black %.2f" % [ce.below, swapped, black]
-			elif String(ce.near(ce.data.foot).get("prompt", "")) != "CLIMB OUT" or not ce.near(top).is_empty():
-				err = "below: '%s' at the foot" % ce.near(ce.data.foot)
+				k += 1
+			if not ce.below or swapped.y < 1.0 or black < 0.9 or ce.dark() > 0.0 or ce.under() != 1.0 or lowest > -0.7:
+				err = "below %s, came in at %s, black %.2f, down to %.2f" % [ce.below, swapped, black, lowest]
+			elif k / 60.0 > 2.0:
+				err = "%.1f s down the stair" % (k / 60.0)
 			else:
-				(ce.near(ce.data.foot).use as Callable).call()
-				for k in 120:
-					ce.update(1.0 / 60.0)
-				if ce.below or ce.under() != 0.0:
-					err = "didn't come back up"
+				var foot: Vector3 = ce.data.foot
+				if ce.walk_in(foot, Vector2(4.0, 0)) != "" or ce.walk_in(foot, Vector2(-4.0, 0)) != "up":
+					err = "at the foot: '%s' walking west" % ce.walk_in(foot, Vector2(-4.0, 0))
+				else:
+					ce.go("up", foot)
+					for j in 300:
+						ce.update(1.0 / 60.0)
+					if ce.below or ce.under() != 0.0 or ce.busy():
+						err = "didn't come back up"
 	ce.free()
 	return err
 

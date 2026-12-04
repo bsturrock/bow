@@ -1,17 +1,22 @@
 class_name Cellar
 extends Node3D
 ## The Drowned Lantern's cellar. Round the back of the inn, on the graveyard side behind the woodpile, two slanted
-## doors against its west wall (MapBuilder._cellar, InnDress._round_back). E opens them; E again takes him down.
-## The cellar is built off the map like the Undercroft (InnDress.cellar), so going down is a short walk into the
-## dark: the screen goes black, he's moved to the foot of the stair below, and it comes up again with the light
-## underground. E at the foot of the stair brings him back up the same way.
+## doors against its west wall (MapBuilder._cellar, InnDress._round_back). E opens them; then he just walks in.
+## The cellar is built off the map like the Undercroft (InnDress.cellar), so the stair is walked in two legs:
+## down into the doors' dark till it's black for a blink (`DIP` either side), then on down the cellar's stair to its
+## foot below. Walking back into the stair from its foot takes him up the same way.
 ##
-## `near` gives the prompt ({ prompt, use, ok }); `events` ({ kind,... }) tell Game what happened: "opened", "start"
-## { to }, "swap" { to, at } (move him now: the screen is black), "landed" { to }.
+## `near` gives the prompt ({ prompt, use, ok }: only the doors, shut); `walk_in` whether he's walking into the
+## stair; `pose` where he is on it while `busy`. `events` ({ kind,... }) tell Game what happened: "opened",
+## "start" { to }, "swap" { to, at } (move him now: the screen is black), "landed" { to }.
 
 const REACH := 1.0
-const FADE := 0.32              # s to black, and back
-const HOLD := 0.22              # s held black, his steps on the stair
+const SPEED := 3.0              # m/s down or up the stair
+const DIP := 0.22               # s to black before the swap, and back after it
+const PUSH := 1.0               # m/s he must be walking into the stair to take it
+const DOWN := 1.0               # m the doors' steps drop to where it goes black
+const SLOPE := 0.6              # the cellar stair's rise a metre (InnDress._cellar_stair: 0.21 in 0.35)
+const ON_STAIR := 2.0           # m up the stair from its foot he comes into the cellar (and leaves it)
 const PIPE := "lake_pipe"        # the brewhouse pipe's lights' area (Slice.area_dim): out till the mill's power runs
 const OAK := "#4a3626"
 const IRON := "#2a2b2f"
@@ -24,6 +29,9 @@ var going := ""
 var events: Array = []
 var sfx: Sfx
 var _swapped := false
+var _legs: Array = []           # this trip's [from, to] (each a Vector3; y from `_height`), before and after the swap
+var _split := 0.0               # s the first leg takes (the swap), and the whole trip
+var _total := 0.0
 var _leaves: Array[Node3D] = []
 var powered := false            # the mill's running (Game sets it from Mill)
 var glow := 0.0                 # how lit the pipe's joints are, eased to `powered`
@@ -47,13 +55,53 @@ func busy() -> bool:
 func near(pos: Vector3) -> Dictionary:
 	if data.is_empty() or busy():
 		return {}
-	if not below and Quests._to_rect(data.hatch, pos) < REACH:
-		if not opened:
-			return { "prompt": "OPEN THE CELLAR DOORS", "use": open, "ok": true }
-		return { "prompt": "GO DOWN", "use": go.bind("down"), "ok": true }
-	if below and Quests._to_rect(data.stair, pos) < REACH:
-		return { "prompt": "CLIMB OUT", "use": go.bind("up"), "ok": true }
+	if not below and not opened and Quests._to_rect(data.hatch, pos) < REACH:
+		return { "prompt": "OPEN THE CELLAR DOORS", "use": open, "ok": true }
 	return {}
+
+
+## "down" if he's walking (`vel`, x z) into the open doors, "up" if into the cellar stair from its foot, else "".
+func walk_in(pos: Vector3, vel: Vector2) -> String:
+	if data.is_empty() or busy() or vel.length() < PUSH:
+		return ""
+	if not below and opened and Quests._to_rect(data.hatch, pos) < 0.6:
+		var h: Array = data.hatch
+		var c := Vector2((float(h[0]) + float(h[2])) / 2.0, (float(h[1]) + float(h[3])) / 2.0)
+		if vel.dot((c - Vector2(pos.x, pos.z)).normalized()) > PUSH:
+			return "down"
+	if below and Quests._to_rect(data.stair, pos) < 0.8 and pos.x > float(data.stair[2]) and vel.x < -PUSH:
+		return "up"
+	return ""
+
+
+## Where he stands on the stair while `busy` (y: how far down the doors' steps or up the cellar's).
+func pose() -> Vector3:
+	if not busy() or _legs.is_empty():
+		return Vector3.INF
+	var first := t < _split
+	var leg: Array = _legs[0 if first else 1]
+	var dur := _split if first else _total - _split
+	var k := clampf((t if first else t - _split) / maxf(dur, 1e-3), 0.0, 1.0)
+	var p: Vector3 = (leg[0] as Vector3).lerp(leg[1], k)
+	p.y = _height(p, (going == "down") != first)
+	return p
+
+
+## How high a point on the stair is: down the doors' steps (above), up the cellar's (below).
+func _height(p: Vector3, under: bool) -> float:
+	if under:
+		return maxf(0.0, (float(data.stair[2]) - p.x) * SLOPE)
+	return -clampf((p.x - float(data.hatch[0])) / (float(data.hatch[2]) - float(data.hatch[0])), 0.0, 1.0) * DOWN
+
+
+func _on_stair() -> Vector3:
+	var s: Array = data.stair
+	return Vector3(float(s[2]) - ON_STAIR, 0, (float(s[1]) + float(s[3])) / 2.0)
+
+
+func _in_doors(z: float) -> Vector3:
+	var h: Array = data.hatch
+	return Vector3(float(h[2]) - 0.3, 0, clampf(z, float(h[1]) + 0.5, float(h[3]) - 0.5))
 
 
 func open() -> void:
@@ -66,7 +114,8 @@ func open() -> void:
 	events.append({ "kind": "opened" })
 
 
-func go(to: String) -> void:
+## Take the stair, from `from` (where he is).
+func go(to: String, from: Vector3) -> void:
 	if busy() or (to == "down") == below:
 		return
 	if to == "down" and not opened:
@@ -74,6 +123,13 @@ func go(to: String) -> void:
 	going = to
 	t = 0.0
 	_swapped = false
+	var flat := Vector3(from.x, 0, from.z)
+	if to == "down":
+		_legs = [[flat, _in_doors(from.z)], [_on_stair(), data.foot]]
+	else:
+		_legs = [[flat, _on_stair()], [_in_doors(float(data.top.z)), data.top]]
+	_split = maxf(DIP, (_legs[0][1] - _legs[0][0]).length() / SPEED)
+	_total = _split + maxf(DIP, (_legs[1][1] - _legs[1][0]).length() / SPEED)
 	if sfx:
 		sfx.play("step_wood", data.top if to == "down" else data.foot)
 	events.append({ "kind": "start", "to": to })
@@ -86,13 +142,13 @@ func update(dt: float) -> void:
 	if not busy():
 		return
 	t += dt
-	if not _swapped and t >= FADE:
+	if not _swapped and t >= _split:
 		_swapped = true
 		below = going == "down"
 		if sfx:
 			sfx.play("step_wood", data.foot if below else data.top)
-		events.append({ "kind": "swap", "to": going, "at": data.foot if below else data.top })
-	if t >= FADE * 2.0 + HOLD:
+		events.append({ "kind": "swap", "to": going, "at": pose() })
+	if t >= _total:
 		t = -1.0
 		events.append({ "kind": "landed", "to": going })
 
@@ -101,11 +157,9 @@ func update(dt: float) -> void:
 func dark() -> float:
 	if not busy():
 		return 0.0
-	if t < FADE:
-		return smoothstep(0.0, 1.0, t / FADE)
-	if t < FADE + HOLD:
-		return 1.0
-	return 1.0 - smoothstep(0.0, 1.0, (t - FADE - HOLD) / FADE)
+	if t < _split:
+		return smoothstep(_split - DIP, _split, t)
+	return 1.0 - smoothstep(_split, _split + DIP, t)
 
 
 ## 0 above ground, 1 in the cellar (Weather.under).

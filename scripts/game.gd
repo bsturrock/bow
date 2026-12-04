@@ -1014,6 +1014,11 @@ func _cellar_frame(dt: float) -> void:
 	var down_here := _underground(player.pos)
 	if not cellar.busy():
 		cellar.below = down_here
+		if player.alive and not player.locked:   # walking into the open doors, or into the stair from its foot
+			var to := cellar.walk_in(player.pos, Vector2(player.vel.x, player.vel.z))
+			if to != "":
+				cellar.go(to, player.pos)
+	var was := player.pos
 	cellar.update(dt)
 	slice.area_dim[Cellar.PIPE] = cellar.glow
 	for e: Dictionary in cellar.events:
@@ -1024,7 +1029,8 @@ func _cellar_frame(dt: float) -> void:
 			"swap":
 				var to: Vector3 = e.at
 				var jump := Vector3(to.x - player.pos.x, 0, to.z - player.pos.z)
-				player.pos = Vector3(to.x, 0, to.z)
+				player.pos = to
+				was = to
 				player.vel = Vector3.ZERO
 				aim_point += jump
 				cam.snap(player.pos)
@@ -1032,7 +1038,15 @@ func _cellar_frame(dt: float) -> void:
 					hud.popup(String(builder.layout.buildings[cellar.data.in].name).to_upper(), false, Color("#b9a4ff"))
 			"landed":
 				player.locked = false
+				player.pos.y = 0.0
 	cellar.events.clear()
+	if cellar.busy():   # on the stair: walked there, his legs going, facing the way he goes
+		var p := cellar.pose()
+		player.pos = p
+		var st := Vector2(p.x - was.x, p.z - was.z)
+		player.step = st
+		if st.length() > 1e-4:
+			player.facing = atan2(st.x, st.y)
 	hud.dark = cellar.dark()
 	if cellar.busy():
 		weather.under = cellar.under()
@@ -2179,10 +2193,14 @@ func _cellar_demo(dir: String) -> void:
 	await _secs(0.5)
 	await _shot(out, "c_opened")
 	print("opened: '%s'" % hud.prompt)
-	_press_e()
-	await _secs(Cellar.FADE)
-	await _shot(out, "c_black")
-	await _secs(Cellar.FADE + Cellar.HOLD + 0.6)
+	cellar.go("down", player.pos)   # (as walking into the doors does)
+	await _secs(0.25)
+	await _shot(out, "c_going_down")
+	await _secs(0.12)
+	await _shot(out, "c_dip")
+	await _secs(0.45)
+	await _shot(out, "c_on_the_stair")
+	await _secs(1.2)
 	print("below %s at %s (%s), under %.1f, prompt '%s'" % [cellar.below, player.pos, builder.layout.area_at(player.pos.x, player.pos.z), weather.under, hud.prompt])
 	await _shot(out, "c_foot")
 	var d := builder.layout.to_world("D", Vector2.ZERO)
@@ -2244,8 +2262,10 @@ func _cellar_demo(dir: String) -> void:
 	player.pos = cellar.data.foot
 	cam.snap(player.pos)
 	await _frames(3)
-	_press_e()
-	await _secs(Cellar.FADE * 2.0 + Cellar.HOLD + 0.5)
+	cellar.go("up", player.pos)
+	await _secs(0.5)
+	await _shot(out, "c_going_up")
+	await _secs(1.4)
 	print("back up: below %s at %s, under %.1f" % [cellar.below, player.pos, weather.under])
 	await _shot(out, "c_back_up")
 	get_tree().quit()

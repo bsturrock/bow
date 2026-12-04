@@ -856,3 +856,10 @@ User's list, all in `Bow.PERKS` (weights: elements 1, middling 0.5, "pretty rare
   looses 3 (BARRAGE + 5) in a rush, `BARRAGE_GAP` x the Shoot-speed cooldown apart (`Player.volley_left`). It stacks
   with SPLINTERSHOT / TRINITY (a fan each) and GRAVITON (a volley of waves on one cell).
 - Demo: `-- --newpowers <dir>`. Tests in `tests/test_powers.gd`.
+
+## The cellar stair is walked (2026-12-04)
+No E and no long black once the doors are open: walking into them (`Cellar.walk_in`, 1 m/s toward the hatch) takes him
+down; walking west into the cellar stair from its foot takes him up. A trip is two legs at 3 m/s (`Cellar.pose`, y from
+`_height`: down the doors' steps above, up the stair's 0.6 slope below). It goes black only for `DIP` (0.22 s) either
+side of the swap, and he comes into the cellar 2 m up its stair. Game drives his position, legs and facing from `pose`.
+The lift never had a black: it's a ride.
