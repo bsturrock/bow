@@ -20,6 +20,7 @@ var edges := PackedByteArray()   # bit 1: wall between this cell and +x; bit 2: 
 var dist := PackedInt32Array()
 var queue := PackedInt32Array()
 var target := -1
+var mirror: Nav                 # another field on the same grid, rebuilt alongside this one (the gaoler's beat)
 
 
 func _init(grid_: WorldGrid, bounds: Rect2, cell_ := 1.0) -> void:
@@ -43,6 +44,8 @@ func rebuild() -> void:
 
 ## Rebuild only the cells over a world rect (a gate that just opened), and a cell round it.
 func rebuild_rect(r: Rect2) -> void:
+	if mirror:
+		mirror.rebuild_rect(r)
 	_rebuild(maxi(0, floori((r.position.x - x0) / cell) - 1), mini(w - 1, floori((r.end.x - x0) / cell) + 1),
 		maxi(0, floori((r.position.y - z0) / cell) - 1), mini(h - 1, floori((r.end.y - z0) / cell) + 1))
 

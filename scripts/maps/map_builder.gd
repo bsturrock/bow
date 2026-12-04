@@ -666,7 +666,8 @@ func _lift() -> void:
 		quest.lift.parts[id] = { "name": pd.name, "at": Vector3(p.x, 0, p.y), "rect": [p.x - 0.45, p.y - 0.45, p.x + 0.45, p.y + 0.45] }
 	var gd: Dictionary = d.get("gaoler", {})
 	if not gd.is_empty():
-		quest.lift.gaoler = { "beat": MapLayout._v2(gd.beat), "r": float(gd.r) }
+		quest.lift.gaoler = { "beat": MapLayout._v2(gd.beat), "r": float(gd.r),
+			"patrol": (gd.get("patrol", []) as Array).map(func(p: Array) -> Vector2: return MapLayout._v2(p)) }
 	var dd: Dictionary = d.get("door", {})
 	if not dd.is_empty():
 		var dp := layout.to_world(String(d.down), MapLayout._v2(dd.at))

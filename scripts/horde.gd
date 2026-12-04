@@ -38,6 +38,8 @@ var events: Array = []          # { kind: "wave_start", round } | { kind: "wave_
 var gaoler_wanted := false      # the lift's cog is still on him (Game sets it from Lift.held)
 var gaoler_beat := {}           # { beat: Vector2, r } where he rises (the map's lift.gaoler)
 var gaoler: Zombie = null       # him, while he's up
+var patrol_nav: Nav            # the gaoler's field to his next point (rebuilt with `nav`: its mirror)
+var _gaoler_t := 0.0            # s till he's tried for again
 var gaoler_walks := false       # he walks this round (rolled at its start: Gaoler.CHANCE, never MISS_MAX dry in a row)
 var gaoler_dry := 0             # rounds running he's not walked
 var roll: Callable = randf      # the dice (tests load them)
@@ -170,10 +172,11 @@ func setup(grid_: WorldGrid, spawn_points: Array, looks_: Array, defs_: Array, c
 	return self
 
 
+## The dead up and walking this wave (not the gaoler on his beat: he's no part of it).
 func alive_count() -> int:
 	var n := 0
 	for z: Zombie in zombies:
-		if z.alive:
+		if z.alive and z.patrol.is_empty():
 			n += 1
 	return n
 
@@ -202,6 +205,8 @@ func start_wave(r: int) -> void:
 
 
 func _end_wave() -> void:
+	if is_instance_valid(gaoler) and gaoler.alive:
+		gaoler.fade_out()   # (user: "if not killed and round ends he sort of fades away until he respawns")
 	state = "break"
 	timer = BREAK
 	events.append({ "kind": "wave_end", "round": round })
@@ -271,8 +276,6 @@ func _spawn_gaoler(hunter: Vector3) -> bool:
 			continue
 		if Vector2(s.x - hunter.x, s.y - hunter.z).length() < SPAWN_MIN or nav.dist_at(s.x, s.y) >= Nav.FAR:
 			continue
-		if float(nav.dist_at(s.x, s.y)) * nav.cell > LOST_PATH * 0.8:   # (he'd only be lost and recycled)
-			continue
 		cands.append(s)
 	if cands.is_empty():
 		return false
@@ -280,6 +283,19 @@ func _spawn_gaoler(hunter: Vector3) -> bool:
 	var z := spawn_at("gaoler", Vector3(s.x + randf_range(-0.4, 0.4), 0, s.y + randf_range(-0.4, 0.4)), wave_hp(round), true, hunter)
 	z.speed *= pace(round)
 	Gaoler.dress(z)
+	var beat_pts: Array = gaoler_beat.get("patrol", [])
+	if not beat_pts.is_empty():
+		if patrol_nav == null:
+			patrol_nav = Nav.new(nav.grid, nav.grid.bounds, nav.cell)
+			nav.mirror = patrol_nav
+		z.patrol = beat_pts
+		z.patrol_nav = patrol_nav
+		# off to the nearest point of his beat first
+		var near_i := 0
+		for i in beat_pts.size():
+			if (beat_pts[i] as Vector2).distance_to(s) < (beat_pts[near_i] as Vector2).distance_to(s):
+				near_i = i
+		z.patrol_to(near_i)
 	gaoler = z
 	events.append({ "kind": "gaoler", "at": z.pos })
 	return true
@@ -363,11 +379,11 @@ func _update_waves(dt: float, pl: Player) -> void:
 			start_wave(round + 1)
 		return
 	spawn_t -= dt
+	_gaoler_t -= dt
+	if gaoler_due() and _gaoler_t <= 0.0 and not _spawn_gaoler(pl.pos):
+		_gaoler_t = 1.0   # nowhere for him yet: try again shortly
 	if to_spawn > 0 and spawn_t <= 0.0 and alive_count() < max_alive(round):
-		if gaoler_due() and _spawn_gaoler(pl.pos):
-			to_spawn -= 1
-			spawn_t = spawn_gap(round) * randf_range(0.6, 1.3)
-		elif spawn(pick_variant(round), wave_hp(round), pl.pos):
+		if spawn(pick_variant(round), wave_hp(round), pl.pos):
 			to_spawn -= 1
 			spawn_t = spawn_gap(round) * randf_range(0.6, 1.3)
 		else:
@@ -375,8 +391,8 @@ func _update_waves(dt: float, pl: Player) -> void:
 	# stragglers lost, stuck or left far behind go back in the pot so a wave can always end
 	for i in range(zombies.size() - 1, -1, -1):
 		var z: Zombie = zombies[i]
-		if not z.alive or z.rise > 0.0:
-			continue
+		if not z.alive or z.rise > 0.0 or not z.patrol.is_empty():
+			continue   # (the gaoler walks his beat wherever the hunter is)
 		var far := float(nav.dist_at(z.pos.x, z.pos.z)) * nav.cell > LOST_PATH
 		z.lost = z.lost + dt if far else 0.0
 		if z.lost > LOST_T:

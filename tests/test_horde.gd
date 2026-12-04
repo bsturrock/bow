@@ -321,3 +321,56 @@ func test_gaoler_walks_half_the_rounds_on_his_beat() -> String:
 			out = "due once the cog's off him"
 	h.queue_free()
 	return out
+
+
+## The gaoler doesn't hunt (2026-12-04): he walks his beat's points, not toward the hunter; he never hurts him
+## even stood beside him; the wave's count leaves him out and ends without him; and at its end, still up, he
+## sinks away and is gone.
+func test_gaoler_walks_his_beat_and_fades() -> String:
+	var h := _horde([[15, 0, "v"], [-30, 0, "v"]])
+	h.gaoler_beat = { "beat": Vector2(-30, 0), "r": 6.0, "patrol": [Vector2(-30, 10), Vector2(-20, 10)] }
+	h.gaoler_wanted = true
+	h.roll = func() -> float: return 0.0
+	var pl := Player.new()
+	pl.pos = Vector3(15, 0, 0)
+	var hits := [0]
+	var ctx := _ctx(pl)
+	ctx.grid = h.grid
+	ctx.hurt_player = func(_d: float, _z: Zombie) -> void: hits[0] += 1
+	h.start_wave(3)
+	h.to_spawn = 0   # nobody but him
+	var out := ""
+	for i in 3:
+		h.update(DT, ctx)
+	var g := h.gaoler
+	if g == null:
+		h.queue_free()
+		return "he didn't rise"
+	if h.alive_count() != 0 or h.left() != 0:
+		out = "counted in the wave: %d left" % h.left()
+	g.rise = 0.0
+	# the wave's over without him: he's fading
+	if out == "" and (h.state != "break" or g.fade_t < 0.0):
+		out = "wave %s, fade %.2f" % [h.state, g.fade_t]
+	g.fade_t = -1.0   # (hold him up to watch him walk)
+	h.state = "active"
+	h.to_spawn = 1
+	h.spawn_t = 999.0
+	for i in int(8.0 / DT):
+		h.update(DT, ctx)
+	var at := Vector2(g.pos.x, g.pos.z)
+	if out == "" and at.distance_to(Vector2(-30, 10)) > 2.0 and at.distance_to(Vector2(-20, 10)) > 2.0 and at.y < 4.0:
+		out = "not walking his beat: at %s" % at
+	pl.pos = g.pos + Vector3(0.8, 0, 0)
+	for i in int(3.0 / DT):
+		h.update(DT, ctx)
+	if out == "" and hits[0] > 0:
+		out = "he swung at the hunter"
+	if out == "":
+		g.fade_out()
+		for i in int((Zombie.FADE_T + 0.5) / DT):
+			h.update(DT, ctx)
+		if is_instance_valid(g) and h.zombies.has(g):
+			out = "faded but still here"
+	h.queue_free()
+	return out

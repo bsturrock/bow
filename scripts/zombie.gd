@@ -76,6 +76,15 @@ var hp := 100.0
 var max_hp := 100.0
 var alive := true
 var lost := 0.0                 # seconds spent far from the hunter (Horde recycles)
+## A beat walked instead of the hunt (the gaoler, user 2026-12-04: "should not aggro on to the player, just
+## patrol"): its points in turn, a field to each (patrol_nav), a pause at each; never a swing at him. Not
+## counted in the wave (Horde). `fade_out` at a wave's end: it sinks into the ground and is gone.
+var patrol: Array = []          # Vector2 points, walked in a loop
+var patrol_i := 0
+var patrol_nav: Nav
+var patrol_wait := 0.0
+const FADE_T := 2.5             # s to sink away
+var fade_t := -1.0              # s into fading, -1 not
 var radius := RADIUS
 var pos := Vector3.ZERO
 var vel := Vector3.ZERO
@@ -304,7 +313,60 @@ func light_eyes(c: Color) -> void:
 
 ## Dead: its body is a ragdoll now and this node can go.
 func gone() -> bool:
-	return not alive
+	return not alive or fade_t >= FADE_T
+
+
+## Sink away (the gaoler, at a wave's end): gone once it's under.
+func fade_out() -> void:
+	if fade_t < 0.0:
+		fade_t = 0.0
+
+
+## Walk to point `i` of the beat next; one a shut gate cuts off is skipped (none reachable: stand).
+func patrol_to(i: int) -> void:
+	for k in patrol.size():
+		patrol_i = (i + k) % patrol.size()
+		var p: Vector2 = patrol[patrol_i]
+		if patrol_nav == null:
+			return
+		patrol_nav.update(p.x, p.y)
+		if patrol_nav.dist_at(pos.x, pos.z) < Nav.FAR:
+			return
+
+
+func _update_patrol(dt: float, grid: WorldGrid) -> void:
+	dist = 99.0
+	los = false
+	stagger = maxf(0.0, stagger - dt)
+	var p: Vector2 = patrol[patrol_i]
+	var to := p - Vector2(pos.x, pos.z)
+	var sp := 0.0
+	var d := Vector2.ZERO
+	if patrol_wait > 0.0:
+		patrol_wait -= dt
+		facing += sin(t * 0.9 + seed_) * dt * 0.6   # looking about
+	elif to.length() < 1.0:
+		patrol_wait = randf_range(1.5, 4.0)
+		patrol_to(patrol_i + 1)
+	else:
+		d = to.normalized()
+		if patrol_nav and patrol_nav.dist_at(pos.x, pos.z) < Nav.FAR:
+			var n := patrol_nav.dir_to(pos.x, pos.z)
+			if n != Vector2.ZERO:
+				d = n
+		steer_t -= dt
+		if steer_t <= 0.0:
+			steer_t = 0.2 + randf() * 0.1
+			steer_dir = grid.steer(pos, d.x, d.y, radius, 1.4)
+		d = steer_dir
+		var cold := Effects.CHILL_SLOW if chill > 0.0 else 1.0
+		sp = speed * 0.8 * cold * (0.1 if stagger > 0.0 else 1.0)
+	_move_toward(d.x, d.y, sp, 6.0, dt, grid)
+	if sp > 0.0:
+		facing = lerp_angle(facing, atan2(d.x, d.y), 1.0 - exp(-dt * 4.0))
+	atk = -1.0
+	_animate(dt)
+	_sync()
 
 
 # ------------------------------------------------------------------ behaviour
@@ -335,6 +397,19 @@ func update(dt: float, ctx: Dictionary) -> void:
 		return
 	if frozen > 0.0:
 		return  # frozen solid: a statue until it thaws (Effects counts it down)
+	if fade_t >= 0.0:
+		# sinking away into the ground, the lantern going out
+		fade_t += dt
+		var k := clampf(fade_t / FADE_T, 0.0, 1.0)
+		pos.y = -2.0 * k * k
+		var lamp := find_child("Gaoler_light", true, false) as OmniLight3D
+		if lamp:
+			lamp.light_energy = 2.4 * (1.0 - k)
+		_sync()
+		return
+	if not patrol.is_empty():
+		_update_patrol(dt, grid)
+		return
 	var pl: Player = ctx.player
 	var tx: float
 	var tz: float

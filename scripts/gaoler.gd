@@ -8,7 +8,9 @@ extends RefCounted
 ##
 ## Picked out of a crowd by ear and by eye: the ring of keys on his belt jangles as he walks (Game, JANGLE_*),
 ## and a lit lantern hangs at his hip (the one moving light in the night round); a dark hood, a leather jerkin.
-## He's a walker otherwise (Zombie.VARIANTS.gaoler): finding him is the work, not killing him.
+## He doesn't hunt (user, 2026-12-04): he walks his beat (Zombie.patrol: the lift house, through the chapel,
+## round the graveyard), never swings, isn't counted in the wave, and at its end, still up, sinks away (keeping
+## the cog) till a round he walks again. Finding him is the work, not killing him.
 
 const LIGHT := Color("#ffb860")
 const LEATHER := "#3b2a1c"

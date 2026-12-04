@@ -966,12 +966,12 @@ func _gaoler_frame(dt: float) -> void:
 		horde.gaoler = null
 		_gaoler_at = Vector3.INF
 		return
-	_gaoler_lost = g.lost > Horde.LOST_T - 0.5
+	_gaoler_lost = g.lost > Horde.LOST_T - 0.5 or g.fade_t >= 0.0   # (fading at a wave's end: he keeps it)
 	if g.alive:
 		if g.rise <= 0.0 and slice.grid.is_clear(g.pos.x, g.pos.z, 0.3):
 			_gaoler_at = g.pos
 		_jangle_t -= dt
-		if _jangle_t <= 0.0 and g.rise <= 0.0:
+		if _jangle_t <= 0.0 and g.rise <= 0.0 and g.fade_t < 0.0 and g.patrol_wait <= 0.0:
 			_jangle_t = randf_range(Gaoler.JANGLE_EVERY[0], Gaoler.JANGLE_EVERY[1])
 			sfx.play("keys_jangle", g.pos + Vector3(0, 0.9, 0))
 		return
