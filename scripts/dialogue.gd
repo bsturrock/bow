@@ -166,6 +166,20 @@ const LINES := {
 		[9.6, "and to render one penny at Michaelmas."],
 		[12.0, "Witness: Aldric, priest."],
 	] },
+	# Walter Crane's note, hidden under the straw of his pallet in the floodgate house (user, 2026-12-04: "Ansem
+	# ... is forcing him to keep the floodgate open, skepticism about the artifact (religious angle, demonic)"):
+	# why he chained his own gate shut, and so why he's in the first cell with its key. Read, not spoken.
+	"note_ferryman": { "file": "text/note_ferryman", "who": "A note, hidden in the straw", "end": 42.3, "text_only": true, "subs": [
+		[0.0, "Brother Anselm came again tonight. The gate is to stand open,"],
+		[4.4, "day and night, so the wheel turns for his Lord."],
+		[7.7, "Thirty years I have kept this water. I know what the lake gives up, and what it keeps."],
+		[13.9, "What they hauled out of it is no relic. It does not pray. It hums."],
+		[18.6, "Since the wheel began turning, the eels float belly up and the dog will not cross the yard."],
+		[25.1, "Our Lord was laid in a tomb, not dragged up out of the mud."],
+		[29.3, "Whatever answers Anselm's prayers, it is not God."],
+		[32.8, "Tomorrow I chain the gate and keep the key on me. Let him call it heresy."],
+		[38.0, "If it be heresy to fear the Devil, then I am a heretic. W.C."],
+	] },
 	"register_cells": { "file": "monk/register_1", "who": "Register of the penitents' cells", "end": 20.92, "subs": [
 		[0.08, "First cell. Walter Crane, ferryman."],
 		[3.54, "Spoke against the relic in the square."],

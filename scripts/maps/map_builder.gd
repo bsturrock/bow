@@ -1527,6 +1527,10 @@ func _gatehouse_dress(g: String, o: Vector2, wh: float, size: Array) -> void:
 	box([o.x + 0.1, o.y + 1.2, o.x + 0.9, o.y + 3.2], 0.25, "prop", { "surface": "wood" })
 	obox(g, Vector3(o.x + 0.5, 0.1, o.y + 2.2), Vector3(0.8, 0.2, 2.0), Vector3.ZERO, "#8a7a4a")
 	obox(g, Vector3(o.x + 0.52, 0.22, o.y + 2.6), Vector3(0.82, 0.05, 1.1), Vector3(0, 0.04, 0), "#5a3a2a")
+	# and under its straw, a corner of a folded page showing at the foot (Dialogue note_ferryman)
+	obox(g, Vector3(o.x + 0.78, 0.205, o.y + 1.38), Vector3(0.2, 0.012, 0.15), Vector3(0, 0.5, 0.06), "#d8ceb0")
+	obox(g, Vector3(o.x + 0.74, 0.214, o.y + 1.34), Vector3(0.12, 0.006, 0.006), Vector3(0, 0.5, 0.06), "#3a3428")
+	_journal("note_ferryman", Vector2(o.x + 0.78, o.y + 1.38), [o.x + 0.55, o.y + 1.15, o.x + 1.0, o.y + 1.6], "SOMETHING UNDER THE STRAW")
 	# the south side: a net hung on the west wall, a barrel and a crate in the corners, a lantern on a hook
 	for k in 6:
 		obox(g, Vector3(o.x + 0.12, 1.1 + 0.18 * (k % 3), o.y + 9.2 + 0.4 * k), Vector3(0.03, 1.4 - 0.15 * (k % 2), 0.02), Vector3(0.3 * (k % 2 - 0.5), 0, 0), "#6a6450")
