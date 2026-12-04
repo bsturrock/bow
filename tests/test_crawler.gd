@@ -149,7 +149,7 @@ func test_crawler_bites_from_close() -> String:
 		return "never bit (ended %.2f m away)" % d
 	if d > Zombie.BITE or d < 0.5:  # stops short of the bite range, not on top of him
 		return "bit from %.2f m" % d
-	return "" if absf(z.dmg - 10.0) < 1e-4 else "damage %.1f" % z.dmg
+	return "" if absf(z.dmg - float(Zombie.VARIANTS.walker.dmg)) < 1e-4 else "damage %.1f" % z.dmg
 
 
 func test_crawlers_count_for_the_wave() -> String:

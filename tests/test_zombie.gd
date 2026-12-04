@@ -85,7 +85,7 @@ func test_swipes_every_second_on_the_hit_frame() -> String:
 	z.queue_free()
 	if hits.size() != 3:
 		return "%d hits at %s" % [hits.size(), times]
-	if float(hits[0][0]) != 10.0:
+	if float(hits[0][0]) != float(Zombie.VARIANTS.walker.dmg):
 		return "dmg %s" % hits[0][0]
 	# timer 0.6 s, then the blow lands one wind-up later; one swing a second after that
 	if absf(times[0] - (0.6 + Zombie.WINDUP)) > 0.1 or absf(times[1] - times[0] - 1.0) > 0.1:

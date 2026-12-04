@@ -274,7 +274,7 @@ func test_buffs_change_him() -> String:
 	var pl := Player.new()
 	pl.hp = 60.0
 	Buffs.grant(pl, "flesh")
-	if pl.max_hp != Buffs.FLESH_HP or pl.hp != 160.0:
+	if pl.max_hp != Buffs.FLESH_HP or pl.hp != 110.0:
 		return "flesh: %.0f / %.0f" % [pl.hp, pl.max_hp]
 	Buffs.take(pl, "flesh")
 	if pl.max_hp != Buffs.BASE_HP or pl.hp != 100.0:

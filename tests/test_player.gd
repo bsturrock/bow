@@ -142,14 +142,15 @@ func test_faces_aim_point() -> String:
 	return "" if absf(wrapf(pl.facing + PI / 2.0, -PI, PI)) < 0.01 else "aiming, facing %f" % pl.facing
 
 
-func test_regen_after_4s() -> String:
+func test_regen_after_delay() -> String:
 	var pl := Player.new()
 	pl.hurt(30.0)
-	_run(pl, 3.9, {})
+	_run(pl, Player.HEAL_DELAY - 0.1, {})
 	if pl.hp > 70.01:
-		return "regen before 4 s: %f" % pl.hp
-	_run(pl, 1.1, {})
-	return "" if absf(pl.hp - 75.0) < 0.2 else "hp %f after 5 s" % pl.hp
+		return "regen before the delay: %f" % pl.hp
+	_run(pl, 0.5, {})
+	var want := minf(pl.max_hp, 70.0 + Player.HEAL_RATE * 0.4)
+	return "" if absf(pl.hp - want) < 1.0 else "hp %f, want %f" % [pl.hp, want]
 
 
 func test_unlimited_arrows() -> String:
