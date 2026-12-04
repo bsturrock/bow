@@ -63,6 +63,7 @@ static func make(name: String) -> AudioStreamWAV:
 		"clatter": return _wav(_clatter())
 		"melt": return _wav(_melt())
 		"organ_note": return _wav(_echo(_organ_note(), 0.29, 0.32, 4))
+		"hand_bell": return _wav(_echo(_hand_bell(), 0.16, 0.25, 2))
 	return null
 
 
@@ -421,3 +422,15 @@ static func _organ_note() -> PackedFloat32Array:
 		b[i] += randf_range(-n, n)
 		n *= 0.9985
 	return b
+
+
+## A hand bell shaken: three quick strikes of a small bronze bell.
+static func _hand_bell() -> PackedFloat32Array:
+	var one := bell(880.0, 1.1)
+	var out := _buf(1.6)
+	for k in 3:
+		var at := int((0.0 + k * 0.17) * RATE)
+		for i in one.size():
+			if at + i < out.size():
+				out[at + i] += one[i] * (0.5 - k * 0.1)
+	return out

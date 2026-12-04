@@ -165,3 +165,43 @@ func test_sealed_door() -> String:
 	if l.area_at(at.x, at.z) != "U":
 		return "the door's not in the Undercroft"
 	return "" if not n.is_empty() and not bool(n.ok) and String(n.prompt).contains("POWER") else "door: %s" % n
+
+
+## The gaoler's hand bell (2026-12-04): it hangs on the gibbet's post (Crafting's part), and the lift house's
+## hook takes it only carried; hung, it rings once a round; and rung, the gaoler walks the next round for sure.
+func test_the_gaolers_hand_bell() -> String:
+	var hb := HandBell.new().setup(b.quest, null)
+	var c := Crafting.new().setup(b.quest, null)
+	var out := ""
+	if not c.parts.has("bell") or hb.hook == Vector3.INF:
+		out = "no bell (%s) or hook (%s)" % [c.parts.keys(), hb.hook]
+	var at := hb.hook + Vector3(0, 0, 0.6)
+	at.y = 0.0
+	if out == "" and not b.full_grid().is_clear(at.x, at.z, 0.3):
+		out = "nowhere to stand at the hook"
+	if out == "" and not hb.near(at, false, 3).is_empty():
+		out = "the empty hook does something"
+	if out == "":
+		var n := hb.near(at, true, 3)
+		if String(n.get("prompt", "")) != "HANG THE GAOLER'S HAND BELL":
+			out = "carried, no hanging: %s" % n
+		else:
+			(n.use as Callable).call()
+	if out == "":
+		(hb.near(at, false, 3).use as Callable).call()
+		if hb.rung_round != 3 or bool(hb.near(at, false, 3).get("ok", true)):
+			out = "rang %d, again: %s" % [hb.rung_round, hb.near(at, false, 3)]
+	if out == "":
+		var h := Horde.new()
+		h.roll = func() -> float: return 0.99
+		h.gaoler_called = true
+		h.start_wave(4)
+		if not h.gaoler_walks:
+			out = "called, and he doesn't walk"
+		h.start_wave(5)
+		if out == "" and h.gaoler_walks:
+			out = "still called the round after"
+		h.free()
+	hb.free()
+	c.free()
+	return out

@@ -459,6 +459,7 @@
     "gaoler": {"beat": [40.0, -30.0], "r": 26.0,
       "patrol": [[48, -38], [41.5, -41.5], [34, -33], [24, -36], [28.5, -31], [28.5, -25], [17, -22], [24, -10], [36, -12],
         [42, -18], [46, -24], [28.5, -25], [28.5, -31], [34, -33], [41.5, -41.5]]},
+    "bell_hook": [48.8, -44.0, 1.55],
     "door": {"at": [0.35, 10.0], "width": 3.0, "h": 3.2}
   },
   "power": {
@@ -482,7 +483,8 @@
       "lamp": {"name": "OLD LAMP", "on": "shed"},
       "glass": {"name": "LAMP GLASS", "in": "I", "at": [9.6, 7.3], "y": 1.1},
       "oil": {"name": "LAMP OIL", "world": [-51.2, -44.6]},
-      "shovel": {"name": "SHOVEL", "world": [21.05, 14.6]}
+      "shovel": {"name": "SHOVEL", "world": [22.1, 13.3]},
+      "bell": {"name": "GAOLER'S HAND BELL", "world": [8.8, 16.3], "y": 1.45}
     }
   },
   "borders": {
@@ -557,7 +559,7 @@
     {"kind": "cottage", "area": "V", "rect": [-20, 30, -14, 35.5]},
     {"kind": "butt", "area": "V", "at": [-13.45, 34.6]},
     {"kind": "gibbet", "area": "V", "at": [6, 16]},
-    {"kind": "toolshed", "area": "V", "name": "TOOL SHED", "rect": [20.5, 12.0, 25.5, 16.0], "open": "s"},
+    {"kind": "toolshed", "area": "V", "name": "TOOL SHED", "rect": [21.6, 12.8, 24.8, 15.4]},
     {"kind": "well", "area": "V", "at": [-4, 22], "r": 1.15},
     {"kind": "smithy", "area": "V", "name": "Smithy", "rect": [10, 26.5, 22, 35], "door": "e", "door_w": 2.6},
     {"kind": "cart", "area": "V", "at": [-6, 13.5], "rot": 30},

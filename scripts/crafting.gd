@@ -17,7 +17,7 @@ const RECIPES := {
 	"lantern": { "name": "BELT LANTERN", "parts": ["lamp", "glass", "oil"] },
 }
 ## Things he takes and keeps that no recipe wants (yet): the tool shed's shovel (user, 2026-12-03: "for later").
-const KEPT := ["shovel"]
+const KEPT := ["shovel", "bell"]   # (the gaoler's hand bell: HandBell hangs it in the lift house)
 const LIGHT := 2.4               # the belt lantern's light (flicker() scales it)
 const TIN := "#6a6a64"
 const TIN_DARK := "#3a3a36"
@@ -135,12 +135,17 @@ func _build_items() -> void:
 				shapes.tube(g, Vector3(-0.09, 0.05, 0), Vector3(0.09, 0.05, 0), 0.05, Color("#cfe6e0"), 10)
 				shapes.mesh(g, Grey.glass("#a8d8d0", false), n)
 				st = null
+			"bell":   # the gaoler's hand bell, hung on a nail on the gibbet's post (HandBell)
+				shapes.ob(st, Vector3(0, 0.0, -0.04), Vector3(0.02, 0.02, 0.08), Vector3.ZERO, "#2e2f33")   # the nail
+				HandBell.model(shapes, st, Vector3(0, -0.01, 0), true)
 			"oil":   # a stoppered clay flask, a cord round its neck
 				shapes.lathe(st, Vector3.ZERO, [[0.0, 0.0], [0.07, 0.0], [0.085, 0.06], [0.075, 0.14], [0.03, 0.19], [0.025, 0.23], [0.0, 0.23]], Color("#7a5a3e"))
 				shapes.ob(st, Vector3(0, 0.25, 0), Vector3(0.035, 0.04, 0.035), Vector3.ZERO, "#8a6a42")
 				shapes.ring(st, Vector3(0, 0.2, 0), Vector3(0, 1, 0), 0.028, 0.038, 0.012, Color("#c8b48a"), 10)
 		if st:
 			shapes.mesh(st, _vc(), n)
+		if id == "bell":
+			n.scale = Vector3.ONE * 1.8   # (a hand bell's small at the game's distance)
 		items[id] = n
 		known[id] = true
 	shapes.free_root()

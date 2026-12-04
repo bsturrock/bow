@@ -125,6 +125,7 @@ const CUES := {
 	"organ_note": { "files": ["odditron/organ_note_01"], "db": -3.0, "synth": "organ_note", "jitter": 0.0, "falloff": 0.3 },
 	"odd_wake": { "files": ["odditron/wake_01"], "db": -1.0, "synth": "power", "jitter": 0.0 },
 	# the lake's surge (LakeGlow): a deep hum, near the water only, rising and falling with the light
+	"hand_bell": { "files": ["pickups/hand_bell_01"], "db": -4.0, "synth": "hand_bell", "jitter": 0.02, "falloff": 0.3 },   # the gaoler's (HandBell; stand-in)
 	"lurker_splash": { "files": ["lake/splash_01"], "db": -4.0, "synth": "vines_fall", "pitch": 0.6 },   # a lake alien out of the water (stand-in)
 	"lake_hum": { "files": ["lake/hum_01"], "db": -6.0, "synth": "drone", "jitter": 0.0, "pitch": 0.7 },
 	"odd_hum": { "files": ["odditron/hum_loop_01"], "db": -8.0, "synth": "hum", "jitter": 0.0 },

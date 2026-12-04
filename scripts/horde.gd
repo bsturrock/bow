@@ -42,6 +42,7 @@ var patrol_nav: Nav            # the gaoler's field to his next point (rebuilt w
 var _gaoler_t := 0.0            # s till he's tried for again
 var gaoler_walks := false       # he walks this round (rolled at its start: Gaoler.CHANCE, never MISS_MAX dry in a row)
 var gaoler_dry := 0             # rounds running he's not walked
+var gaoler_called := false      # his hand bell's been rung (HandBell): he walks the next round for certain
 var roll: Callable = randf      # the dice (tests load them)
 
 
@@ -200,7 +201,8 @@ func start_wave(r: int) -> void:
 	state = "active"
 	to_spawn = round_count(r)
 	spawn_t = 1.5
-	gaoler_walks = gaoler_dry >= Gaoler.MISS_MAX or float(roll.call()) < Gaoler.CHANCE
+	gaoler_walks = gaoler_called or gaoler_dry >= Gaoler.MISS_MAX or float(roll.call()) < Gaoler.CHANCE
+	gaoler_called = false
 	gaoler_dry = 0 if gaoler_walks else gaoler_dry + 1
 	events.append({ "kind": "wave_start", "round": r })
 

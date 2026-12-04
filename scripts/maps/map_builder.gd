@@ -16,6 +16,7 @@ const NEAR_GATE := 3.0          # no spawns this close to a gate
 const FOREST_GROUND := "#1b2a1e"
 const BLOCKED := ["#", "~", "=", ","]
 const SMITHY_DOOR := 101        # the smithy's locked door, a gate of its own (Quests opens it; paid gates are 1-8)
+const SHED_DOOR := 103          # the tool shed's latched door (Quests: E just opens it)
 const VINES_DOOR := 102         # the vines over the groundskeeper's shed door (the machete cuts them: Shrine)
 
 var layout: MapLayout
@@ -664,6 +665,9 @@ func _lift() -> void:
 			continue
 		var p: Vector2 = MapLayout._v2(pd.world) if pd.has("world") else layout.to_world(String(pd.in), MapLayout._v2(pd.at))
 		quest.lift.parts[id] = { "name": pd.name, "at": Vector3(p.x, 0, p.y), "rect": [p.x - 0.45, p.y - 0.45, p.x + 0.45, p.y + 0.45] }
+	if d.has("bell_hook"):   # the gaoler's hand bell's hook, on the wall by his desk (HandBell)
+		var bh: Array = d.bell_hook
+		quest.lift.bell_hook = Vector3(float(bh[0]), float(bh[2]), float(bh[1]) + WALL_T / 2.0 + 0.04)
 	var gd: Dictionary = d.get("gaoler", {})
 	if not gd.is_empty():
 		quest.lift.gaoler = { "beat": MapLayout._v2(gd.beat), "r": float(gd.r),
@@ -1398,38 +1402,87 @@ func _sag(g: String, a: Vector3, b: Vector3, col: String) -> void:
 		prev = p
 
 
-## The village tool shed (user, 2026-12-03: "a tool shed somewhere that has a shovel (for later) and a piece"):
-## open to the square on its south side, by the inn. The parish kept its heavy gear here: on the back wall a
-## rack of rakes, a scythe and a pitchfork; a spare coil of the lift's chain on the floor under it (Lift's
-## LIFT CHAIN); the shovel leant in the west corner (Crafting's SHOVEL, for later); a barrow, sacks.
+## The village tool shed (user, 2026-12-03: "a tool shed somewhere that has a shovel (for later)"; 2026-12-04:
+## "too big for what it is, should be a door that is just openable, smaller building, random tool decoration"):
+## a small plank shed by the inn, its door on the square latched, not locked (Quests: E opens it). Inside, the
+## parish's tools: a rack of rakes, a scythe and a pitchfork on the back wall, a saw and a sickle on nails, a
+## hoe and a broom in the corner, a bucket, a coil of rope, a whetstone on a stool, sacks; the shovel leant in
+## the west corner (Crafting's SHOVEL).
 func _toolshed(g: String, d: Dictionary) -> void:
-	_shed("toolshed", g, d)
+	var id := "toolshed"
 	var r := _floats(d.rect)
+	var o := Vector2(r[0], r[1])
+	var w: float = r[2] - r[0]
+	var dd: float = r[3] - r[1]
+	var wh := 2.45
+	var look := { "wall": "#6e5a44", "seam": "#5a4836", "trim": "#3a2a1c", "floor": "#4a4034", "floor_seam": "#3a3228",
+		"floor_kind": "planks" }
+	var dw := 1.1
+	var dx: float = r[0] + w * 0.6   # the door's middle, a little off centre
+	var walls := {
+		"n": { "from": [0, 0], "to": [w, 0], "gaps": [], "kind": "outer" },
+		"e": { "from": [w, 0], "to": [w, dd], "gaps": [], "kind": "outer", "windows": [[dd / 2.0, 1.0, 0.6, 1.6]] },
+		"s": { "from": [0, dd], "to": [w, dd], "gaps": [[dx - r[0] - dw / 2.0, dx - r[0] + dw / 2.0]], "kind": "outer" },
+		"w": { "from": [0, 0], "to": [0, dd], "gaps": [], "kind": "outer" },
+	}
+	var foot := [r[0], r[2], r[1], r[3]]
+	occluders[id] = { "kind": "building", "name": String(d.get("name", "Tool Shed")), "h": wh, "areas": [foot], "rooms": [foot] }
+	roofs[id] = { "kind": "building", "h": wh, "rects": [foot] }
+	piece("roof", id, r, 1.0, "#4e4842", wh, { "ridge": "x", "ov": 0.3, "shingle": "#3e3a36", "gable": look.wall })
+	for corner: Vector2 in [Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[0], r[3]), Vector2(r[2], r[3])]:
+		piece("post", id, [corner.x - 0.18, corner.y - 0.18, corner.x + 0.18, corner.y + 0.18], wh + 0.05, look.trim, 0.0,
+			{ "line": [3.0, corner.x, corner.y] })
+	_clear_tufts([r[0] - 0.3, r[1] - 0.3, r[2] + 0.3, r[3] + 0.5])
+	_floor(id, r, look)
+	for k: String in walls:
+		_wall(id, o, walls[k], wh, look)
+	# its door: latched, not locked (Quests: E opens it)
+	var at := Vector2(dx, r[3])
+	var gr := [at.x - dw / 2.0, at.y - 0.2, at.x + dw / 2.0, at.y + 0.2]
+	_late_gates.append({ "id": SHED_DOOR, "between": [g, g], "name": "Tool shed door", "style": "door", "cost": 0,
+		"lock": "latch", "at": at, "axis": "x", "width": dw, "building": id, "rect": gr,
+		"collider": { "type": "box", "min": [gr[0], gr[1]], "max": [gr[2], gr[3]], "h": wh, "kind": "building", "surface": "wood" } })
 	var wood := "#7a5a3a"
 	var iron := "#4a4b50"
-	var bz: float = r[1] + WALL_T + 0.06
-	# the rack: a rail on the back wall and the long tools hung on it
-	obox(g, Vector3((r[0] + r[2]) / 2.0, 1.7, bz), Vector3(r[2] - r[0] - 0.6, 0.08, 0.06), Vector3.ZERO, "#5a4030")
-	var x: float = r[0] + 1.6
-	for t: String in ["rake", "scythe", "fork", "rake"]:
-		obox(g, Vector3(x, 1.05, bz + 0.04), Vector3(0.04, 1.6, 0.04), Vector3(0, 0, 0.04), wood)
+	var occ := { "occ": id }
+	var bz: float = r[1] + WALL_T / 2.0 + 0.05
+	# the rack on the back wall: a rail, rakes, a scythe, a pitchfork
+	obox(id, Vector3(r[0] + w / 2.0, 1.6, bz), Vector3(w - 0.5, 0.07, 0.05), Vector3.ZERO, "#5a4030", occ)
+	var x: float = r[0] + 0.55
+	for t: String in ["rake", "fork", "scythe"]:
+		obox(id, Vector3(x, 0.95, bz + 0.04), Vector3(0.035, 1.45, 0.035), Vector3(0, 0, 0.05), wood, occ)
 		match t:
 			"rake":
-				obox(g, Vector3(x, 1.86, bz + 0.05), Vector3(0.42, 0.05, 0.05), Vector3.ZERO, iron)
-				for k in 6:
-					obox(g, Vector3(x - 0.18 + k * 0.072, 1.78, bz + 0.06), Vector3(0.015, 0.12, 0.015), Vector3.ZERO, iron)
-			"scythe":
-				obox(g, Vector3(x + 0.28, 1.85, bz + 0.06), Vector3(0.6, 0.06, 0.012), Vector3(0, 0, -0.25), "#8a8c92")
+				obox(id, Vector3(x, 1.7, bz + 0.05), Vector3(0.36, 0.045, 0.045), Vector3.ZERO, iron, occ)
+				for k in 5:
+					obox(id, Vector3(x - 0.15 + k * 0.075, 1.63, bz + 0.06), Vector3(0.014, 0.1, 0.014), Vector3.ZERO, iron, occ)
 			"fork":
 				for k in 3:
-					obox(g, Vector3(x - 0.07 + k * 0.07, 1.95, bz + 0.05), Vector3(0.015, 0.22, 0.015), Vector3.ZERO, iron)
-		x += 0.75
-	# a barrow in the east corner, tipped up; sacks by the opening
-	obox(g, Vector3(r[2] - 0.8, 0.35, r[1] + 1.7), Vector3(0.7, 0.5, 1.0), Vector3(0, 0.3, 0.3), "#6a4e34")
-	box([r[2] - 1.3, r[1] + 1.1, r[2] - 0.25, r[1] + 2.3], 0.8, "prop", { "surface": "wood" })
-	for k in 2:
-		round_piece("sack", g, r[2] - 0.5 - k * 0.5, r[3] - 0.7, 0.24, 0.5 - k * 0.1, "#8a7a5a")
-	quest.toolshed = { "rect": r }
+					obox(id, Vector3(x - 0.06 + k * 0.06, 1.78, bz + 0.05), Vector3(0.014, 0.2, 0.014), Vector3.ZERO, iron, occ)
+			"scythe":
+				obox(id, Vector3(x + 0.26, 1.7, bz + 0.06), Vector3(0.55, 0.055, 0.012), Vector3(0, 0, -0.25), "#8a8c92", occ)
+		x += 0.62
+	# a saw and a sickle on nails on the west wall
+	var wx: float = r[0] + WALL_T / 2.0 + 0.03
+	obox(id, Vector3(wx, 1.45, r[1] + 0.9), Vector3(0.01, 0.16, 0.6), Vector3(0.1, 0, 0), "#8a8c92", occ)
+	obox(id, Vector3(wx + 0.01, 1.42, r[1] + 1.25), Vector3(0.03, 0.12, 0.1), Vector3.ZERO, "#6a4a30", occ)
+	obox(id, Vector3(wx, 1.6, r[1] + 1.6), Vector3(0.01, 0.22, 0.04), Vector3(0.6, 0, 0), "#8a8c92", occ)
+	obox(id, Vector3(wx + 0.01, 1.45, r[1] + 1.66), Vector3(0.03, 0.12, 0.03), Vector3.ZERO, "#6a4a30", occ)
+	# a hoe and a broom leant in the east corner
+	obox(id, Vector3(r[2] - 0.3, 0.7, r[1] + 0.35), Vector3(0.035, 1.35, 0.035), Vector3(0.12, 0, -0.1), wood, occ)
+	obox(id, Vector3(r[2] - 0.38, 0.06, r[1] + 0.42), Vector3(0.16, 0.12, 0.03), Vector3(0, 0.4, 0), iron, occ)
+	obox(id, Vector3(r[2] - 0.5, 0.75, r[1] + 0.3), Vector3(0.03, 1.4, 0.03), Vector3(0.08, 0, 0.12), wood, occ)
+	obox(id, Vector3(r[2] - 0.58, 0.12, r[1] + 0.32), Vector3(0.2, 0.24, 0.1), Vector3(0, 0.2, 0.12), "#a8904a", occ)
+	# on the floor: a bucket, a coil of rope, a stool with a whetstone, sacks
+	round_piece("bucket", id, r[2] - 0.45, r[3] - 0.5, 0.16, 0.3, "#5a4430")
+	round_piece("hoop", id, r[2] - 0.45, r[3] - 0.5, 0.165, 0.03, iron)
+	pieces[-1].y0 = 0.22
+	round_piece("rope", id, r[0] + 1.3, r[1] + 0.5, 0.22, 0.08, "#8a7450")
+	round_piece("stool", id, r[0] + 0.45, r[3] - 0.55, 0.17, 0.45, "#6b5236")
+	obox(id, Vector3(r[0] + 0.45, 0.49, r[3] - 0.55), Vector3(0.2, 0.06, 0.07), Vector3(0, 0.5, 0), "#7a7a72", occ)
+	round_piece("sack", id, r[2] - 0.35, r[1] + 1.05, 0.2, 0.45, "#8a7a5a")
+	box([r[2] - 0.75, r[1] + 0.15, r[2] - 0.15, r[1] + 1.3], 0.6, "prop", { "surface": "wood" })
+	quest.toolshed = { "rect": r, "door": SHED_DOOR }
 
 
 ## The smithy (user, 2026-12-02: the first quest unlocks its anvil): a closed stone forge-house standing in

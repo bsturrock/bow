@@ -26,6 +26,7 @@ var said := {}                  # lines already said (or waiting to be): each on
 var say_id := ""                # the line waiting for its sound effect to end
 var _say_t := 0.0
 var _then: Array = []           # [s to go, Callable]: what happens when a sound before it ends
+var latched: Array = []         # doors only latched (the tool shed's): E opens them
 
 
 ## `quest` as MapBuilder.quest has it; Gates already set up with the builder's gates.
@@ -38,6 +39,8 @@ func setup(quest: Dictionary, gates_: Gates, dialogue_: Dialogue, sfx_: Sfx) -> 
 	for g: Dictionary in gates.list:
 		if int(g.id) == id:
 			door = g
+		if String(g.get("lock", "")) == "latch":
+			latched.append(g)
 	return self
 
 
@@ -59,11 +62,23 @@ func _process(dt: float) -> void:
 
 ## What E does where the hunter stands: { prompt, use: Callable } or {} if nothing.
 func near(pos: Vector3) -> Dictionary:
+	for g: Dictionary in latched:
+		if not g.open and is_same(gates.near(pos), g):
+			return { "prompt": "OPEN THE %s" % String(g.name).to_upper(), "use": open_latched.bind(g) }
 	if not cart.is_empty() and not has_key and _to_rect(cart.rect, pos) < CART_REACH:
 		return { "prompt": "SEARCH THE CART", "use": search_cart }
 	if not door.is_empty() and not opened and is_same(gates.near(pos), door):
 		return { "prompt": "UNLOCK THE SMITHY" if has_key else "TRY THE SMITHY DOOR", "use": use_door }
 	return {}
+
+
+## A door only latched (the tool shed's): it opens.
+func open_latched(g: Dictionary) -> void:
+	if g.open:
+		return
+	var c: Dictionary = g.collider
+	_sound("door_open", Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, 1.2, (float(c.min[1]) + float(c.max[1])) / 2.0))
+	gates.open(g)
 
 
 ## The cart: the key, its clink, and the Ranger's line.

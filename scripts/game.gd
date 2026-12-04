@@ -80,6 +80,7 @@ var shrine: Shrine              # the orchard's shrine and its quest: the hunter
 var odditron: Odditron          # the chapel's altar and its organ: the bow's powers
 var lift: Lift                  # the lift from the lift house down to the Undercroft
 var lift_look: LiftLook
+var hand_bell: HandBell         # the gaoler's bell, hung and rung in the lift house
 var mill: Mill                  # the mill's wheel and the power it makes (the Odditron's, the sealed door's)
 var crafting: Crafting           # the millwright's bench and what it makes (the belt lantern)
 var _flame_t := 0.0
@@ -188,6 +189,9 @@ func _ready() -> void:
 		if builder.quest.has("crafting"):
 			crafting = Crafting.new().setup(builder.quest, sfx)
 			add_child(crafting)
+		if builder.quest.get("lift", {}).has("bell_hook"):
+			hand_bell = HandBell.new().setup(builder.quest, sfx)
+			add_child(hand_bell)
 		if builder.quest.has("mill"):
 			mill = Mill.new().setup(builder.quest, sfx)
 			mill.has_shovel = func() -> bool: return crafting != null and crafting.parts.get("shovel", "") == "carried"
@@ -329,6 +333,9 @@ func _ready() -> void:
 	i = args.find("--lift")
 	if i >= 0 and lift:
 		_lift_demo(args[i + 1] if i + 1 < args.size() else "res://compare/lift")
+	i = args.find("--look")
+	if i >= 0:
+		_look_demo(args.slice(i + 1))
 	i = args.find("--gaoler")
 	if i >= 0 and lift:
 		_gaoler_demo(args[i + 1] if i + 1 < args.size() else "res://compare/gaoler")
@@ -401,6 +408,10 @@ func _press_e() -> void:
 				combat.points -= int(q.cost)
 			(q.use as Callable).call()
 		return   # the crank's held, not pressed (_odditron_frame)
+	q = _bell_near()
+	if not q.is_empty():
+		(q.use as Callable).call()
+		return
 	q = lift.near(player.pos) if lift else {}
 	if not q.is_empty():
 		(q.use as Callable).call()
@@ -812,7 +823,9 @@ func _process(delta: float) -> void:
 			sq = odditron.near(player.pos, player.weapon, player.bow)
 		if keys_open:
 			sq = { "prompt": "1 - 6   PLAY      E   STEP BACK", "hold": true }
-		var lq := lift.near(player.pos) if lift and player.alive and q.is_empty() and sq.is_empty() else {}
+		var lq := _bell_near() if player.alive and q.is_empty() and sq.is_empty() else {}
+		if lq.is_empty() and lift and player.alive and q.is_empty() and sq.is_empty():
+			lq = lift.near(player.pos)
 		if lq.is_empty() and mill and player.alive and q.is_empty() and sq.is_empty():
 			lq = mill.near(player.pos)
 		if lq.is_empty() and crafting and player.alive and q.is_empty() and sq.is_empty():
@@ -952,10 +965,34 @@ func _lift_frame(dt: float) -> void:
 	lift_look.update(dt)
 
 
+## What E does at the gaoler's bell's hook ({} if nothing there).
+func _bell_near() -> Dictionary:
+	if hand_bell == null or crafting == null:
+		return {}
+	return hand_bell.near(player.pos, crafting.parts.get("bell", "") == "carried", horde.round)
+
+
 ## The gaoler (Gaoler): whether the horde should raise him, his keys jangling as he walks, and the cog down
 ## where he fell once he's dead. Lost and recycled (freed on his feet), he keeps it, and rises again.
 func _gaoler_frame(dt: float) -> void:
 	horde.gaoler_wanted = lift.held()
+	if hand_bell:
+		for e: Dictionary in hand_bell.events:
+			match String(e.kind):
+				"hung":
+					crafting.parts["bell"] = "used"
+					hud.popup("THE BELL HANGS BY HIS DESK", false, Hud.GOLD)
+				"rung":
+					if lift.held():
+						horde.gaoler_called = true
+						# far off, his keys answer
+						get_tree().create_timer(1.4).timeout.connect(func() -> void:
+							sfx.play("keys_jangle", player.pos + Vector3(14, 1, -10), -6.0)
+							hud.popup("SOMETHING ANSWERS", false, Color("#c9b07a")))
+					else:
+						get_tree().create_timer(1.4).timeout.connect(func() -> void:
+							hud.popup("NOBODY ANSWERS", false, Color(0.8, 0.8, 0.8)))
+		hand_bell.events.clear()
 	var g := horde.gaoler
 	if g == null:
 		return
@@ -1886,6 +1923,34 @@ func _smithy_demo(dir: String) -> void:
 ## `-- --mill <dir>`: the mill's quest played through: shots of the wheel jammed, the stone, the sluice, the log
 ## shot free, the belt, and the power running.
 ## The gaoler: up close by day, then at night (his lantern the one light), killed, the cog where he fell.
+## Screenshots of the map wherever asked, to compare/look: each argument "name:x:z" (the hunter stood there,
+## the gates all open, by day), "night" after it for one more round of the same by night.
+func _look_demo(spots: Array) -> void:
+	var out := ProjectSettings.globalize_path("res://compare/look")
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.god = true
+	sight.on = false
+	for g: Dictionary in gates.list:
+		if String(g.get("lock", "")) == "":
+			gates.open(g)
+	var nights := [false, true] if spots.has("night") else [false]
+	for night: bool in nights:
+		daylight.set_time(0.0 if night else 1.0)
+		for s: String in spots:
+			var f := s.split(":")
+			if f.size() < 3:
+				continue
+			player.pos = Vector3(float(f[1]), 0, float(f[2]))
+			cam.snap(player.pos)
+			script_target = player.pos + Vector3(0, 0, 3)
+			await _frames(10)
+			await _secs(0.6)
+			await _shot(out, f[0] + ("_night" if night else ""))
+	get_tree().quit()
+
+
 func _gaoler_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
