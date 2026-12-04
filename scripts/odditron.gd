@@ -25,9 +25,6 @@ const RETURN_T := 0.45          # s: back to his hands
 const PRICE := 5000             # the first power; each after it dearer by STEP: 5000, 8000, 11000
 const STEP := 3000
 const MAX_PERKS := 3            # powers a bow can hold
-## Now and then it takes the bow's element and gives another in its place: a power still bought, the bow's
-## count the same.
-const SWAP_CHANCE := 1.0 / 6.0
 ## Without the mill's power (Mill) the crank fills the pipes this far and no farther:
 ## they flicker, wheeze and won't hold more.
 const STARVED := 0.3
@@ -46,7 +43,7 @@ var use := ""                   # "" | take | work | ready | back: the bow's tri
 var use_t := 0.0
 var perk := ""                  # what the machine is giving it (the roll's landing)
 var shown := ""                 # what it shows now, cycling
-var swap_from := ""             # the element it's taking away for `perk` ("": a new power, no swap)
+var upgrade := false            # `perk` is the bow's own element again: ELEMENT +
 var bought := 0
 var events: Array = []
 var roll: Callable = randf      # the dice (tests load them)
@@ -160,20 +157,31 @@ static func price(n: int) -> int:
 static func open_perks(bow: Dictionary) -> Array:
 	if (bow.get("perks", []) as Array).size() >= MAX_PERKS:
 		return []
-	return Bow.PERKS.keys().filter(func(id: String) -> bool: return not Bow.has_perk(bow, id) and Bow.conflict_with(bow, id) == "")
+	return Bow.PERKS.keys().filter(func(id: String) -> bool:
+		return Bow.can_upgrade(bow, id) or (not Bow.has_perk(bow, id) and Bow.conflict_with(bow, id) == ""))
 
 
-## One of `open` for a roll r (0..1), by each perk's `weight` (1 unless set: RIFT is rare).
-static func pick(open: Array, r: float) -> String:
+## One of `open` for a roll r (0..1), by each perk's `weight`. The bow's own element, open again as ELEMENT +,
+## carries every element's weight: the rolls that would have landed on another element land on it.
+static func pick(open: Array, r: float, bow: Dictionary = {}) -> String:
 	var total := 0.0
 	for id: String in open:
-		total += float(Bow.PERKS[id].get("weight", 1.0))
+		total += weight(id, bow)
 	var x := r * total
 	for id: String in open:
-		x -= float(Bow.PERKS[id].get("weight", 1.0))
+		x -= weight(id, bow)
 		if x < 0.0:
 			return id
 	return open[-1]
+
+
+static func weight(id: String, bow: Dictionary) -> float:
+	if Bow.can_upgrade(bow, id):
+		var all := 0.0
+		for el: String in Bow.elements():
+			all += float(Bow.PERKS[el].get("weight", 1.0))
+		return all
+	return float(Bow.PERKS[id].get("weight", 1.0))
 
 
 ## What E does where he stands: { prompt, use: Callable, cost? } or { prompt, hold: true } at the crank, or {}.
@@ -319,14 +327,8 @@ func begin(bow: Dictionary) -> void:
 	var open := open_perks(bow)
 	if open.is_empty():
 		return
-	var el := Bow.element_of(bow)
-	swap_from = ""
-	if el != "" and float(roll.call()) < SWAP_CHANCE:
-		var others := Bow.elements().filter(func(id: String) -> bool: return id != el)
-		perk = others[mini(int(float(roll.call()) * others.size()), others.size() - 1)]
-		swap_from = el
-	else:
-		perk = pick(open, float(roll.call()))
+	perk = pick(open, float(roll.call()), bow)
+	upgrade = Bow.has_perk(bow, perk)
 	shown = ""
 	bought += 1
 	use = "take"
@@ -367,14 +369,13 @@ func _using(dt: float) -> void:
 				_sound("odd_ready", data.float)
 				if look:
 					look.landed(String(Bow.PERKS[perk].color))
-				events.append({ "kind": "granted", "id": perk, "from": swap_from })
+				events.append({ "kind": "granted", "id": perk, "upgrade": upgrade })
 				events.append({ "kind": "ready" })
 				return
 			_tick -= dt
 			if _tick <= 0.0:
 				_tick = lerpf(0.06, 0.34, k * k)
-				# a swap only ever turns over the elements
-				var ids: Array = Bow.elements() if swap_from != "" else Bow.PERKS.keys()
+				var ids: Array = Bow.PERKS.keys()
 				var next := shown
 				for _try in 8:
 					next = ids[mini(int(float(roll.call()) * ids.size()), ids.size() - 1)]
@@ -398,9 +399,9 @@ func showing() -> Dictionary:
 	if shown == "" or not (use in ["work", "ready"]):
 		return {}
 	var p: Dictionary = Bow.PERKS[shown]
-	if use == "ready" and swap_from != "":
-		return { "text": "%s  →  %s" % [Bow.PERKS[swap_from].name, p.name], "color": Color(String(p.color)), "settled": true,
-			"desc": String(p.desc) }
+	if use == "ready" and upgrade:
+		return { "text": String(p.name) + " +", "color": Color(String(p.color)), "settled": true,
+			"desc": "Stronger: its effects take far more often (%d%% / %d%%)." % [roundi(Effects.MAJOR_PLUS * 100.0), roundi(Effects.MINOR_PLUS * 100.0)] }
 	return { "text": String(p.name), "color": Color(String(p.color)), "settled": use == "ready", "desc": String(p.desc) if use == "ready" else "" }
 
 
@@ -409,7 +410,7 @@ func cancel() -> void:
 	if use == "":
 		return
 	if use in ["take", "work"]:
-		events.append({ "kind": "granted", "id": perk, "from": swap_from })
+		events.append({ "kind": "granted", "id": perk, "upgrade": upgrade })
 	use = ""
 	shown = ""
 	events.append({ "kind": "returned" })

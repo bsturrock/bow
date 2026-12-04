@@ -3173,7 +3173,7 @@ func _powers_demo(dir: String) -> void:
 	print("graviton: hit ", row.filter(func(z: Variant) -> bool: return not is_instance_valid(z) or (z as Zombie).hp < 120.0).size(), " of 4, cells ", snappedf(player.cells, 0.1))
 	var o := odditron if odditron else Odditron.new()
 	o.shown = "acid"
-	o.swap_from = "rime"
+	o.upgrade = true
 	o.use = "ready"
 	if o != odditron:
 		hud.roll = o.showing()
@@ -3181,7 +3181,7 @@ func _powers_demo(dir: String) -> void:
 	await _shot_at(out, "s1_swap", player.pos)
 	o.use = ""
 	o.shown = ""
-	o.swap_from = ""
+	o.upgrade = false
 	hud.roll = {}
 	if o != odditron:
 		o.free()

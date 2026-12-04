@@ -34,37 +34,38 @@ func _offer(o: Odditron, bow: Dictionary) -> Dictionary:
 	return {}
 
 
-func test_element_swap() -> String:
+func test_element_upgrade() -> String:
 	var bow := Bow.create()
 	Bow.grant_perk(bow, "rime")
 	Bow.grant_perk(bow, "lance")
-	var o := _odd([0.05, 0.99])   # under SWAP_CHANCE: a swap, to the last of the others
+	var open := Odditron.open_perks(bow)
+	if not "rime" in open or "ember" in open:
+		return "open: %s" % [open]
+	if Odditron.weight("rime", bow) != 4.0:
+		return "RIME + weighs %.2f" % Odditron.weight("rime", bow)
+	var r := 0.0
+	while Odditron.pick(open, r, bow) != "rime":
+		r += 0.01
+	var o := _odd([r + 0.005])
 	var e := _offer(o, bow)
-	if String(e.get("from", "")) != "rime" or not (String(e.get("id", "")) in Bow.elements()) or e.id == "rime":
-		return "no swap: %s" % e
 	var shown := o.showing()
-	if not String(shown.text).contains("RIME") or not String(shown.text).contains(String(Bow.PERKS[e.id].name)):
-		return "shown: %s" % shown
-	Bow.grant_perk(bow, String(e.id))
-	if bow.perks.size() != 2 or Bow.has_perk(bow, "rime") or Bow.element_of(bow) != e.id:
-		return "after: %s" % [bow.perks]
 	o.free()
-	return ""
+	if String(e.get("id", "")) != "rime" or not bool(e.get("upgrade", false)) or String(shown.get("text", "")) != "RIME +":
+		return "offered %s, shown %s" % [e, shown]
+	Bow.grant_perk(bow, "rime")
+	if bow.perks != ["rime", "lance", "rime"] or not bow.element_plus or Bow.element_of(bow) != "rime":
+		return "after: %s plus %s" % [bow.perks, bow.element_plus]
+	Bow.drop_perk(bow, "rime")
+	return "" if not bow.element_plus and bow.perks == ["lance"] else "dropped: %s" % [bow.perks]
 
 
-func test_no_swap_mostly_or_without_an_element() -> String:
-	var bow := Bow.create()
-	Bow.grant_perk(bow, "ember")
-	var o := _odd([0.5, 0.0])     # over SWAP_CHANCE: a new power
-	var e := _offer(o, bow)
-	o.free()
-	if String(e.get("from", "x")) != "" or String(e.get("id", "")) in Bow.elements():
-		return "swapped on a high roll: %s" % e
-	var plain := Bow.create()
-	var o2 := _odd([0.0, 0.0])
-	var e2 := _offer(o2, plain)
-	o2.free()
-	return "" if String(e2.get("from", "x")) == "" else "swapped with no element: %s" % e2
+func test_element_plus_odds() -> String:
+	var ef := Effects.new()
+	var plain := [ef._major(), ef._any()]
+	ef.bow = { "element_plus": true }
+	var plus := [ef._major(), ef._any()]
+	ef.free()
+	return "" if plain == [0.15, 0.4] and plus == [0.25, 0.6] else "odds %s plain, %s plus" % [plain, plus]
 
 
 func test_trinity_and_splinter_are_one_or_the_other() -> String:

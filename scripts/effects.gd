@@ -20,6 +20,8 @@ const STUN_T := 0.9             # lightning locks one up this long
 # ACID: corrodes / melts. A burning zombie doesn't light whoever it touches.
 const MAJOR := 0.15
 const MINOR := 0.25
+const MAJOR_PLUS := 0.25        # the element bought twice (Bow.element_plus)
+const MINOR_PLUS := 0.35
 const IGNITE_CHANCE := MAJOR + MINOR   # EMBER: alight at all (flaring under MAJOR)
 const FREEZE_CHANCE := MAJOR    # RIME: frozen solid under this,
 const SLOW_CHANCE := MINOR      # slowed for the next this much, nothing past that
@@ -113,12 +115,12 @@ func pre_hit(a: Dictionary, z: Zombie) -> void:
 ## armour (the hit never reached it: corroding at most).
 func acid(z: Zombie, dmg: float, melts := true) -> void:
 	var r: float = roll.call()
-	if r < MELT_CHANCE:
+	if r < _major():
 		if melts:
 			melt(z)
 		else:
 			corrode(z, dmg)
-	elif r < MELT_CHANCE + CORRODE_CHANCE:
+	elif r < _any():
 		corrode(z, dmg)
 
 
@@ -145,9 +147,9 @@ func post_hit(a: Dictionary, z: Zombie, point: Vector3) -> void:
 	if not a.get("shock", false):
 		return
 	var r: float = roll.call()
-	if r >= ARC_CHANCE:
+	if r >= _any():
 		return
-	var locked := r < STUN_CHANCE
+	var locked := r < _major()
 	if locked and z.alive:
 		stun(z, STUN_T)
 	chain(point, z, a, float(a.dmg), 4, 6.0, false, locked)
@@ -155,14 +157,22 @@ func post_hit(a: Dictionary, z: Zombie, point: Vector3) -> void:
 		combat._sound("zap", point)
 
 
+func _major() -> float:
+	return MAJOR_PLUS if bool(bow.get("element_plus", false)) else MAJOR
+
+
+func _any() -> float:
+	return _major() + (MINOR_PLUS if bool(bow.get("element_plus", false)) else MINOR)
+
+
 ## EMBER's roll for one zombie hit for `dmg`: alight, alight and flaring (`flare`: false where it's
 ## reached second-hand, by the arc or the blast, so one flare doesn't set off another), or nothing.
 func ember(z: Zombie, dmg: float, quiet := false, flare := true) -> void:
 	var r: float = roll.call()
-	if r >= IGNITE_CHANCE:
+	if r >= _any():
 		return
 	ignite(z, dmg, quiet)
-	if r < MAJOR and flare:
+	if r < _major() and flare:
 		flare_from(z, dmg)
 
 
@@ -218,9 +228,9 @@ func _flames(dt: float) -> void:
 ## RIME's roll for one zombie: frozen solid, slowed, or nothing.
 func rime(z: Zombie, quiet := false) -> void:
 	var r: float = roll.call()
-	if r < FREEZE_CHANCE:
+	if r < _major():
 		freeze(z, quiet)
-	elif r < FREEZE_CHANCE + SLOW_CHANCE:
+	elif r < _any():
 		chill(z, quiet)
 
 
@@ -258,8 +268,8 @@ func blast_hit(z: Zombie, perks: Dictionary, dmg: float) -> void:
 func after_blast(at: Vector3, perks: Dictionary, dmg: float, reach: float) -> void:
 	if perks.get("shock", false):
 		var r: float = roll.call()
-		if r < ARC_CHANCE:
-			chain(at, null, perks, dmg, 5, reach + 3.0, true, r < STUN_CHANCE)
+		if r < _any():
+			chain(at, null, perks, dmg, 5, reach + 3.0, true, r < _major())
 	if _blast_took.get("burn", false) and combat:
 		combat._sound("ignite", at)
 	if perks.get("chill", false):

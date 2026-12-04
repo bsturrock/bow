@@ -151,6 +151,7 @@ static func create() -> Dictionary:
 		"converge": false,  # three lesser arrows meet on the mark (TRINITY)
 		"wave": false,      # gravity waves, not arrows (GRAVITON)
 		"gambler": false,   # headshot kills in a row multiply their points (THE GAMBLER)
+		"element_plus": false,   # its element bought twice: better odds (Effects.MAJOR_PLUS)
 		"perks": [],        # perk ids, in the order they were granted
 		"ranks": {},        # workbench stat -> ranks bought
 	}
@@ -167,6 +168,8 @@ static func rebuild(b: Dictionary) -> void:
 	for id: String in fresh.perks:
 		_apply(fresh, PERKS[id])
 	fresh.dmg = float(fresh.dmg) * pow(PERK_DMG, fresh.perks.size())
+	var el := element_of(fresh)
+	fresh.element_plus = el != "" and (fresh.perks as Array).count(el) >= 2
 	b.merge(fresh, true)
 
 
@@ -277,6 +280,10 @@ static func on_cells(b: Dictionary) -> String:
 
 ## Add a perk, replacing any it excludes. Returns the (first) replaced id ("" if none).
 static func grant_perk(b: Dictionary, id: String) -> String:
+	if can_upgrade(b, id):
+		b.perks = (b.get("perks", []) as Array) + [id]
+		rebuild(b)
+		return ""
 	var all := conflicts(b, id)
 	var gone: String = all[0] if not all.is_empty() else ""
 	var keep: Array = (b.get("perks", []) as Array).filter(func(p: String) -> bool: return not (p in all) and p != id)
@@ -284,6 +291,11 @@ static func grant_perk(b: Dictionary, id: String) -> String:
 	b.perks = keep
 	rebuild(b)
 	return gone
+
+
+## Its element, held once, can be bought again: ELEMENT +.
+static func can_upgrade(b: Dictionary, id: String) -> bool:
+	return PERKS[id].get("excl", "") == "element" and (b.get("perks", []) as Array).count(id) == 1
 
 
 static func drop_perk(b: Dictionary, id: String) -> void:
