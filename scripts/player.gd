@@ -80,6 +80,8 @@ var sense := Sight.NEAR            # m: the dead this close are seen wherever he
 var glean := 0.0                   # m: spent arrows this close fly back (The Gleaning; 0 none)
 var locked := false                # held in place (at the shrine): no moving, turning, shooting or swinging
 var riding := false                # on the lift as it moves (Lift): held, and nothing can reach him
+var hammer_t := -1.0               # s into a swing of the sledgehammer (Game: the walls, the padlock), -1 none
+var walked := false                # taken down or up the cellar stair (Cellar.pose): Game moves him, the walls don't push
 var lantern := false               # the belt lantern, made at the millwright's bench (Crafting): his till he dies
 var downed := 0.0                  # s left on the ground (Second Rising); untouchable meanwhile
 
@@ -154,7 +156,8 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 	speed *= 1.0 - (1.0 - float(bow.aimSlow)) * aim_hold
 	if swing_t >= 0.0:
 		speed *= 0.7  # planted for the swing
-	_move_toward(mv, speed, 4.5 if sprinting else 7.0, dt, grid)
+	if not walked:
+		_move_toward(mv, speed, 4.5 if sprinting else 7.0, dt, grid)
 
 	# shot quality: the bow's full range and speed aimed or not (right-click is the default way to aim now);
 	# the spread wider from the hip, a little tighter settled into an aim (HIP_SPREAD, AIM_SPREAD); moving

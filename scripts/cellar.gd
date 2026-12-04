@@ -11,7 +11,7 @@ extends Node3D
 ## "start" { to }, "swap" { to, at } (move him now: the screen is black), "landed" { to }.
 
 const REACH := 1.0
-const SPEED := 3.0              # m/s down or up the stair
+const SPEED := 2.6              # m/s down or up the stair (a walk: the gait is stride-matched)
 const DIP := 0.22               # s to black before the swap, and back after it
 const PUSH := 1.0               # m/s he must be walking into the stair to take it
 const DOWN := 1.0               # m the doors' steps drop to where it goes black
@@ -87,6 +87,15 @@ func pose() -> Vector3:
 	return p
 
 
+## The way he's going on the stair now (x z), for his facing.
+func heading() -> Vector2:
+	if not busy() or _legs.is_empty():
+		return Vector2.ZERO
+	var leg: Array = _legs[0 if t < _split else 1]
+	var d: Vector3 = (leg[1] as Vector3) - (leg[0] as Vector3)
+	return Vector2(d.x, d.z).normalized()
+
+
 ## How high a point on the stair is: down the doors' steps (above), up the cellar's (below).
 func _height(p: Vector3, under: bool) -> float:
 	if under:
@@ -128,10 +137,8 @@ func go(to: String, from: Vector3) -> void:
 		_legs = [[flat, _in_doors(from.z)], [_on_stair(), data.foot]]
 	else:
 		_legs = [[flat, _on_stair()], [_in_doors(float(data.top.z)), data.top]]
-	_split = maxf(DIP, (_legs[0][1] - _legs[0][0]).length() / SPEED)
+	_split = maxf(DIP + 0.15, (_legs[0][1] - _legs[0][0]).length() / SPEED)
 	_total = _split + maxf(DIP, (_legs[1][1] - _legs[1][0]).length() / SPEED)
-	if sfx:
-		sfx.play("step_wood", data.top if to == "down" else data.foot)
 	events.append({ "kind": "start", "to": to })
 
 
@@ -145,8 +152,6 @@ func update(dt: float) -> void:
 	if not _swapped and t >= _split:
 		_swapped = true
 		below = going == "down"
-		if sfx:
-			sfx.play("step_wood", data.foot if below else data.top)
 		events.append({ "kind": "swap", "to": going, "at": pose() })
 	if t >= _total:
 		t = -1.0

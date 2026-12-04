@@ -400,13 +400,21 @@ static func _pick_map(args: PackedStringArray) -> String:
 func _press_e() -> void:
 	if not gates or not player.alive:
 		return
+	if player.hammer_t >= 0.0:
+		return
 	var q := quests.near(player.pos) if quests else {}
 	if not q.is_empty():
-		(q.use as Callable).call()
+		if q.has("hammer"):   # the sledgehammer's work: out, up, down, and the blow lands as it comes down
+			_swing_hammer(q.hammer, q.use)
+		else:
+			(q.use as Callable).call()
 		return
 	q = quests.wall_near(player.pos) if quests else {}   # the old passage's bricked ends: no prompt, the hammer or a knock
 	if not q.is_empty():
-		quests.hit_wall(q, player.pos)
+		if quests.has_tool:
+			_swing_hammer(quests._gate_mid(q), quests.hit_wall.bind(q, player.pos))
+		else:
+			quests.hit_wall(q, player.pos)
 		return
 	if shrine:
 		shrine.round = horde.round
@@ -770,6 +778,7 @@ func _process(delta: float) -> void:
 		_lift_frame(dt)
 	if cellar:
 		_cellar_frame(dt)
+	_hammer_frame(dt)
 	if crafting:
 		_crafting_frame(dt)
 	if mill:
@@ -1025,6 +1034,7 @@ func _cellar_frame(dt: float) -> void:
 		match String(e.kind):
 			"start":
 				player.locked = true
+				player.walked = true
 				player.vel = Vector3.ZERO
 			"swap":
 				var to: Vector3 = e.at
@@ -1038,15 +1048,16 @@ func _cellar_frame(dt: float) -> void:
 					hud.popup(String(builder.layout.buildings[cellar.data.in].name).to_upper(), false, Color("#b9a4ff"))
 			"landed":
 				player.locked = false
+				player.walked = false
 				player.pos.y = 0.0
 	cellar.events.clear()
-	if cellar.busy():   # on the stair: walked there, his legs going, facing the way he goes
+	if cellar.busy():   # on the stair: walked there, his legs going, turning to face the way he goes
 		var p := cellar.pose()
 		player.pos = p
-		var st := Vector2(p.x - was.x, p.z - was.z)
-		player.step = st
-		if st.length() > 1e-4:
-			player.facing = atan2(st.x, st.y)
+		player.step = Vector2(p.x - was.x, p.z - was.z)
+		var hd := cellar.heading()
+		if hd != Vector2.ZERO:
+			player.facing = lerp_angle(player.facing, atan2(hd.x, hd.y), 1.0 - exp(-dt * 14.0))
 	hud.dark = cellar.dark()
 	if cellar.busy():
 		weather.under = cellar.under()
@@ -1054,6 +1065,42 @@ func _cellar_frame(dt: float) -> void:
 		weather.under = 1.0 if down_here else 0.0
 	if slice.lake:
 		slice.lake.visible = weather.under < 0.01
+
+
+## The sledgehammer: he turns to `at`, pulls it off his back, swings it up over his head and brings it down;
+## `blow` lands on the downswing (HAMMER_HIT), then he puts it away. Held still the while (HunterRig draws it).
+const HAMMER_T := 1.35
+const HAMMER_HIT := 0.74
+var _hammer_blow := Callable()
+var _hammer_at := Vector3.ZERO
+
+
+func _swing_hammer(at: Vector3, blow: Callable) -> void:
+	player.hammer_t = 0.0
+	player.locked = true
+	player.vel = Vector3.ZERO
+	_hammer_at = at
+	_hammer_blow = blow
+
+
+func _hammer_frame(dt: float) -> void:
+	if player.hammer_t < 0.0:
+		return
+	var t0 := player.hammer_t
+	player.hammer_t += dt
+	player.step = Vector2.ZERO
+	var to := Vector2(_hammer_at.x - player.pos.x, _hammer_at.z - player.pos.z)
+	if to.length() > 0.05:
+		player.facing = lerp_angle(player.facing, atan2(to.x, to.y), 1.0 - exp(-dt * 10.0))
+	if t0 < HAMMER_HIT - 0.16 and player.hammer_t >= HAMMER_HIT - 0.16:   # the downswing's rush
+		sfx.play("machete_swing", player.pos, -2.0)
+	if t0 < HAMMER_HIT and player.hammer_t >= HAMMER_HIT and _hammer_blow.is_valid():
+		_hammer_blow.call()
+		_hammer_blow = Callable()
+		cam.shake = minf(MAX_SHAKE, cam.shake + 0.15)
+	if player.hammer_t >= HAMMER_T:
+		player.hammer_t = -1.0
+		player.locked = false
 
 
 ## Whether a point's in a building under the ground (the Undercroft, the cellar, the passage between).
@@ -2234,6 +2281,9 @@ func _cellar_demo(dir: String) -> void:
 	print("knock: open %s" % bw.open)
 	quests.has_tool = true
 	_press_e()
+	for v: Array in [["h1_out", 0.22], ["h2_up", 0.36], ["h3_down", 0.14], ["h4_after", 0.25]]:
+		await _secs(v[1])
+		await _shot(out, String(v[0]))
 	await _secs(0.2)
 	await _shot(out, "p_breaking")
 	await _secs(1.8)

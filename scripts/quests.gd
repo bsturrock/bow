@@ -111,7 +111,7 @@ func near(pos: Vector3) -> Dictionary:
 		return { "prompt": "TAKE THE %s" % tool.name, "use": take_tool }
 	if not cell.is_empty() and not cell.open and is_same(gates.near(pos), cell):
 		if has_tool:
-			return { "prompt": "SMASH THE PADLOCK", "use": smash_cell }
+			return { "prompt": "SMASH THE PADLOCK", "use": smash_cell, "hammer": _gate_mid(cell) }
 		return { "prompt": "PADLOCKED  ·  THE LOCK IS RUSTED", "use": rattle_cell }
 	if not cart.is_empty() and not has_key and _to_rect(cart.rect, pos) < CART_REACH:
 		return { "prompt": "SEARCH THE CART", "use": search_cart }

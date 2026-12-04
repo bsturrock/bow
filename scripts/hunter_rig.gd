@@ -30,6 +30,7 @@ var vib := 0.0         # string vibration after a release, 1 -> 0
 var bow: Node3D
 var nocked: Node3D
 var machete: Node3D
+var hammer: Node3D             # the sledgehammer, in his right hand while he swings it (Player.hammer_t)
 var slung: Node3D
 var bow_away := false           # in the Odditron: not in his hands, not on his back
 var lantern: Node3D             # the belt lantern, once made (Crafting): at his left hip, for good
@@ -77,6 +78,11 @@ func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = 
 	nocked = model.find_child("nocked", true, false)
 	machete = model.find_child("machete", true, false)
 	slung = model.find_child("slung", true, false)
+	if machete:
+		hammer = _build_hammer()
+		machete.get_parent().add_child(hammer)
+		hammer.transform = machete.transform
+		hammer.visible = false
 	_show(false)
 	if bow and not bow_meta.is_empty():
 		var mi := MeshInstance3D.new()
@@ -201,6 +207,73 @@ func pose(dt: float, pl: Player) -> void:
 			n.quaternion = (_snap[part] as Quaternion).slerp(n.quaternion, k)
 		var t: Node3D = P["torso"]
 		t.position = (_snap.hip as Vector3).lerp(t.position, k)
+	_hammer_pose(pl)
+
+
+## The sledgehammer in the machete's grip (its +y out of the fist): an ash haft held near its end, the iron head
+## across it.
+func _build_hammer() -> Node3D:
+	var n := Node3D.new()
+	n.name = "sledgehammer"
+	var sh := Shapes.new()
+	var st := Shapes.begin()
+	sh.ob(st, Vector3(0, 0.3, 0), Vector3(0.045, 0.86, 0.045), Vector3.ZERO, "#8a6a42")
+	sh.ob(st, Vector3(0, -0.1, 0), Vector3(0.055, 0.08, 0.055), Vector3.ZERO, "#5a4430")
+	sh.ob(st, Vector3(0, 0.74, 0), Vector3(0.12, 0.12, 0.3), Vector3.ZERO, "#4a4c52")
+	for z: float in [-0.155, 0.155]:
+		sh.ob(st, Vector3(0, 0.74, z), Vector3(0.135, 0.135, 0.02), Vector3.ZERO, "#5c5e64")
+	sh.mesh(st, Grey.mat("#ffffff", "", true), n)
+	sh.free_root()
+	return n
+
+
+## Over the clips (or the procedural body): the sledgehammer's swing. Both arms on the haft: out off his back,
+## up over his head, down hard, a beat, and away. Keys: armUR x y, armLR x, armUL x y, armLL x, torso pitch.
+const HAMMER_KEYS := [
+	[0.0, [-0.5, 0.2, -1.0, -0.4, -0.2, -0.9, 0.0]],
+	[0.3, [-1.0, 0.55, -1.5, -1.0, -0.55, -1.5, 0.0]],      # out, held across him
+	[0.62, [-2.75, 0.3, -1.1, -2.75, -0.3, -1.1, -0.18]],   # up over his head
+	[0.74, [-1.2, 0.18, -0.1, -1.2, -0.18, -0.1, 0.38]],    # down
+	[0.98, [-1.25, 0.18, -0.15, -1.25, -0.18, -0.15, 0.32]],
+	[1.2, [-1.0, 0.55, -1.5, -1.0, -0.55, -1.5, 0.0]],
+]
+
+
+func _hammer_pose(pl: Player) -> void:
+	var t := pl.hammer_t
+	if hammer:
+		hammer.visible = t >= 0.12 and t < 1.22
+	if t < 0.0:
+		return
+	var w := smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(1.1, 1.35, t))
+	var v: Array = HAMMER_KEYS[-1][1]
+	for i in HAMMER_KEYS.size() - 1:
+		var a: Array = HAMMER_KEYS[i]
+		var b: Array = HAMMER_KEYS[i + 1]
+		if t < float(b[0]):
+			var k := (t - float(a[0])) / (float(b[0]) - float(a[0]))
+			k = k * k * k if i == 2 else k * k * (3.0 - 2.0 * k)   # the blow comes down fast
+			v = []
+			for j in (a[1] as Array).size():
+				v.append(lerpf(float(a[1][j]), float(b[1][j]), k))
+			break
+	var parts := [["armUR", v[0], v[1]], ["armLR", v[2], 0.0], ["armUL", v[3], v[4]], ["armLL", v[5], 0.0]]
+	for p: Array in parts:
+		var n: Node3D = P[p[0]]
+		var was := n.quaternion
+		set_rot(p[0], p[1], p[2], 0.0)
+		n.quaternion = was.slerp(n.quaternion, w)
+	var torso: Node3D = P["torso"]
+	torso.quaternion = torso.quaternion * Quaternion(Vector3.RIGHT, float(v[6]) * w)
+	if w > 0.3:
+		if bow:
+			bow.visible = false
+		if nocked:
+			nocked.visible = false
+		if machete:
+			machete.visible = false
+		if slung:
+			slung.visible = not bow_away
 
 
 ## The whole body from the clips (HunterAnim), the string and the nocked arrow as ever.

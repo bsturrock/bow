@@ -303,3 +303,17 @@ func test_decks_are_underfoot() -> String:
 			if top < 0.0 or top > 0.06:
 				return "a deck at %s, its top at %.2f" % [p.rect, top]
 	return "" if n > 0 else "no deck"
+
+
+## Every grave (its mound and headstone) well inside the area it's dressed in: none across a fence.
+func test_graves_lie_inside_their_area() -> String:
+	var l := MapLayout.load_file("res://assets/maps/hallowmere.json")
+	for d: Dictionary in l.data.dressing:
+		if String(d.kind) != "graves":
+			continue
+		for p: Vector2 in MapBuilder.grid_cells(d):
+			for c: Vector2 in [p, p + Vector2(float(d.size[0]), 0), p + Vector2(0, float(d.size[1])), p + Vector2(float(d.size[0]), float(d.size[1]))]:
+				for m: Vector2 in [Vector2(-0.4, -0.4), Vector2(0.4, 0.4)]:
+					if l.area_at((c + m).x, (c + m).y) != String(d.area):
+						return "the grave at %s reaches '%s'" % [p, l.area_at((c + m).x, (c + m).y)]
+	return ""
