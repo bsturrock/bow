@@ -150,7 +150,13 @@ static func _clear_water(m: ShaderMaterial, kind: String) -> void:
 		shape = max(shape * 0.75, 1.0 - smoothstep(0.35, 0.6, length(l / vec2(1.2, 1.0)) + (murk - 0.5) * 0.3));
 		float rim = exp(-pow((e - 1.08) * 5.0, 2.0));
 		float d = length(rel) / glow_r;
-		glow_k = 0.08 + exp(-d * d * 3.0) * (1.0 - shape * 0.4) + rim * exp(-d * d) * 0.22;
+		// (user, 2026-12-04: "circular glows coming from the ufo and out, pulsing. Not straight across the whole
+		// lake"): a core that breathes, and rings rolling out from it, dimming as they go; the far water near dark
+		float pulse = 0.8 + 0.2 * sin(TIME * 1.3);
+		float rd = length(rel) + (murk - 0.5) * 0.6;
+		float wave = 0.5 + 0.5 * sin(rd * 0.9 - TIME * 1.7);
+		float rings = pow(wave, 8.0) * exp(-d * 1.6) * smoothstep(0.08, 0.3, d);
+		glow_k = 0.02 + exp(-d * d * 4.0) * (1.0 - shape * 0.4) * pulse + rings * 0.9 + rim * exp(-d * d) * 0.22;
 		base *= 1.0 - shape * 0.25 * exp(-d * d);""")
 	var parts := [
 		["void fragment() {", """float bog_noise(vec2 p) {
