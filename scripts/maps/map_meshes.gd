@@ -25,6 +25,7 @@ var roof_nodes := {}            # roof id -> { node, mat }
 var lake_mat: ShaderMaterial
 var lake_rects: Array = []      # the lake's water, [x0, z0, x1, z1] each (LakeGlow)
 var water_rects: Array = []     # all of it, lake, river and bog (floating, sinking, the lake aliens)
+var deck_rects: Array = []      # boards over it (bridges, the jetty): dry, whatever's under them
 
 var _buckets := {}              # key -> { st: SurfaceTool, mat, occ }
 var _role := ROLE_CONTENTS      # the piece being built's (ROLE_*), on every vertex _tri writes
@@ -96,6 +97,7 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		var st := _bucket("flat|" + String(p.group), Grey.mat("#ffffff", "", true))
 		var lift: float = { "ground": 0.0, "floor": 0.02, "floorseam": 0.03 }.get(kind, 0.0)
 		if kind == "deck":
+			deck_rects.append(p.rect)
 			_box(st, p.rect, float(p.get("y0", 0.0)), float(p.get("y0", 0.0)) + h, c)
 		else:
 			_quad(st, p.rect, lift, c)

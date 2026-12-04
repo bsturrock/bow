@@ -69,6 +69,25 @@ var _fan := PackedFloat32Array()   # while a burst flings: how far each way roun
 var _fan_at := Vector3.INF
 
 
+## Blood on the water (user, 2026-12-03: "gore lands on the water which shouldn't happen... should maybe stain
+## the water but not land like its ground"): no stain on it as on the ground; a cloud of red in it that spreads
+## and thins away. { i (slot), x, z, r, t, dur, col }.
+const MAXW := 96
+const WATER_Y := -0.065         # just over the water's surface (-0.08)
+const CLOUD_SHADER := """
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ALPHA = COLOR.a;
+	ROUGHNESS = 0.25;
+}
+"""
+var clouds: Array = []
+var clouds_mm: MultiMesh
+var _cloud_i := 0
+
+
 func _init() -> void:
 	name = "Gore"
 	p_pos.resize(MAXP)
@@ -85,6 +104,13 @@ func _init() -> void:
 	drops_mm = _multimesh(box, MAXP, BhMat.make(BhMat.info({ "kind": "basic", "flat": false }), true, false, false, []), false)
 	decals_mm = _multimesh(_disc(7), MAXD, BhMat.make(BhMat.info({ "flat": false }), true, false, true, []), false)
 	gibs_mm = _multimesh(_icosahedron(), MAXG, BhMat.make(BhMat.info({}), true, false, true, []), true)
+	var cm := ShaderMaterial.new()
+	cm.shader = Shader.new()
+	cm.shader.code = CLOUD_SHADER
+	clouds_mm = _multimesh(_disc(10), MAXW, cm, false)
+	clouds_mm.visible_instance_count = MAXW
+	for k in MAXW:
+		clouds_mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(0.001, 1, 0.001)), Vector3(0, -50, 0)))
 	for i in MAXG:
 		gibs_list.append({ "pos": Vector3.ZERO, "vel": Vector3.ZERO, "q": Quaternion.IDENTITY, "ang": Vector3.ZERO,
 			"size": Vector3.ONE, "rest": true, "kind": "zombie", "active": false,
@@ -256,6 +282,9 @@ func gibs(point: Vector3, dir: Vector3, n: int, speed: float, kind := "zombie") 
 # ------------------------------------------------------------------ decals
 ## A stain on the ground: radius r, stretched along `angle` (radians from +z toward +x). Returns its slot.
 func decal(x: float, z: float, r: float, angle := NAN, stretch := 1.0, kind := "zombie") -> int:
+	if LakeGlow.wet(Vector3(x, 0, z)):
+		cloud(x, z, r * maxf(1.0, stretch * 0.7), kind)   # on the water: a cloud in it, not a stain
+		return -1
 	if is_nan(angle):
 		angle = randf() * TAU
 	# cut short of a wall, so it doesn't show through on the far side
@@ -279,6 +308,35 @@ func decal(x: float, z: float, r: float, angle := NAN, stretch := 1.0, kind := "
 	return i
 
 
+## A red cloud in the water at x, z: it spreads to a few times `r` and thins away over some seconds.
+func cloud(x: float, z: float, r: float, kind := "zombie") -> void:
+	if kind == "ice":
+		return
+	var i := _cloud_i
+	_cloud_i = (_cloud_i + 1) % MAXW
+	for k in range(clouds.size() - 1, -1, -1):
+		if clouds[k].i == i:
+			clouds.remove_at(k)
+	var c := _pick(_palette("decal", DECAL, kind))
+	clouds.append({ "i": i, "x": x, "z": z, "r": maxf(0.08, r), "t": 0.0, "dur": randf_range(6.0, 11.0), "col": c,
+		"ang": randf() * TAU, "y": WATER_Y + (i % 24) * 0.0006 })
+
+
+func _update_clouds(dt: float) -> void:
+	for k in range(clouds.size() - 1, -1, -1):
+		var c: Dictionary = clouds[k]
+		c.t += dt
+		var u: float = minf(1.0, c.t / c.dur)
+		var r: float = c.r * (1.0 + 2.6 * (1.0 - (1.0 - u) * (1.0 - u)))
+		var col: Color = c.col
+		col.a = 0.6 * pow(1.0 - u, 1.6) * minf(1.0, c.t * 6.0)
+		clouds_mm.set_instance_transform(c.i, Transform3D(Basis(Vector3.UP, c.ang + u * 0.4) * Basis.from_scale(Vector3(r, 1, r * 0.85)), Vector3(c.x, c.y, c.z)))
+		clouds_mm.set_instance_color(c.i, col)
+		if u >= 1.0:
+			clouds_mm.set_instance_transform(c.i, Transform3D(Basis.from_scale(Vector3(0.001, 1, 0.001)), Vector3(0, -50, 0)))
+			clouds.remove_at(k)
+
+
 func _set_decal(i: int, xf: Transform3D) -> void:
 	d_xf[i] = xf
 	decals_mm.set_instance_transform(i, xf)
@@ -286,6 +344,9 @@ func _set_decal(i: int, xf: Transform3D) -> void:
 
 ## A pool spreading under a body to radius r over 5–9 s.
 func pool(x: float, z: float, r: float, kind := "zombie") -> void:
+	if LakeGlow.wet(Vector3(x, 0, z)):
+		cloud(x, z, r * 0.6, kind)
+		return
 	r = minf(r, _room(x, z, r + 0.05) - 0.05)   # it grows from 0.05 to 0.05 + r
 	if r < 0.08:
 		return
@@ -407,6 +468,7 @@ func _room(x: float, z: float, want: float) -> float:
 
 # ------------------------------------------------------------------ update
 func update(dt: float) -> void:
+	_update_clouds(dt)
 	_update_drops(dt)
 	_update_gibs(dt)
 	_update_pools(dt)
@@ -465,6 +527,13 @@ func _update_gibs(dt: float) -> void:
 			_gib_aim(g)
 		g.q = (g.q * Quaternion.from_euler(g.ang * dt)).normalized()
 		var floor_y: float = g.size.y * 0.6
+		if g.pos.y < floor_y and LakeGlow.wet(g.pos):
+			# into the water: a cloud where it went in, and it sinks out of sight
+			cloud(g.pos.x, g.pos.z, randf_range(0.1, 0.2), g.kind)
+			g.active = false
+			g.rest = true
+			gibs_mm.set_instance_transform(gi, Transform3D(Basis.from_scale(Vector3(0.001, 0.001, 0.001)), Vector3(0, -50, 0)))
+			continue
 		if g.pos.y < floor_y:
 			g.pos.y = floor_y
 			if g.vel.y < -2.5 and g.kind != "ice":
@@ -522,3 +591,6 @@ func clear() -> void:
 	gibs_mm.visible_instance_count = 0
 	pools.clear()
 	emitters.clear()
+	for c: Dictionary in clouds:
+		clouds_mm.set_instance_transform(c.i, Transform3D(Basis.from_scale(Vector3(0.001, 1, 0.001)), Vector3(0, -50, 0)))
+	clouds.clear()

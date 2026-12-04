@@ -36,6 +36,33 @@ const WOOD_LIT := "#6a5236"
 const IRON := "#2b2a28"
 const STONE := "#77736a"
 const LEATHER := "#3a2418"
+## The race running (user, 2026-12-03: "the water in general should look like it's flowing once it's open"):
+## a sheet over the race's still water, under the decks, its streaks and glints running downstream (-x) to the
+## wheel, `flow` 0 (shut: nothing) to 1. World x/z drive it, so it lines up whatever size the sheet is.
+const FLOW_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+uniform float flow = 0.0;
+uniform vec4 foam : source_color = vec4(0.78, 0.86, 0.88, 1.0);
+uniform vec4 deep : source_color = vec4(0.10, 0.22, 0.25, 1.0);
+varying vec3 wp;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float t = TIME * 2.6;
+	// long streaks stretched along the flow, two layers at different speeds
+	float a = noise(vec2((wp.x + t) * 0.6, wp.z * 3.2));
+	float b = noise(vec2((wp.x + t * 1.7) * 1.3, wp.z * 6.0 + 7.0));
+	float streak = smoothstep(0.62, 0.9, a * 0.6 + b * 0.55);
+	float body = noise(vec2((wp.x + t * 0.8) * 0.35, wp.z * 1.2)) * 0.5;
+	ALBEDO = mix(deep.rgb, foam.rgb, streak);
+	ALPHA = flow * clamp(streak * 0.75 + body * 0.22, 0.0, 1.0);
+}
+"""
 
 var data := {}                  # MapBuilder.quest.mill
 var has_key := false
@@ -80,6 +107,7 @@ var belt_off_n: Node3D
 var belt_on_n: Node3D
 var needle_n: Node3D
 var glow: OmniLight3D
+var flow_mat: ShaderMaterial
 
 
 func setup(quest: Dictionary, sfx_: Sfx, fx_: Fx = null, look := true) -> Mill:
@@ -252,6 +280,8 @@ func update(dt: float) -> void:
 		if _rock_t > 1.6:
 			_rock_t = -1.0
 	_gate = move_toward(_gate, 1.0 if sluice_open else 0.0, dt / GATE_T)
+	if flow_mat:
+		flow_mat.set_shader_parameter("flow", _gate)
 	if key_n:
 		key_n.visible = not key_taken and key_known
 	if wheel_n:
@@ -301,8 +331,8 @@ func _water(dt: float) -> void:
 		return
 	var race: Array = data.race
 	if randf() < 0.6 * _gate:
-		var g: float = data.sluice.gate_x
-		fx.spawn(Vector3(g - 0.2, 0.05, randf_range(race[0] + 0.3, race[1] - 0.3)), Vector3(-randf_range(1.5, 3.0), randf_range(0.3, 1.0), 0),
+		var out_x: float = data.sluice.out_x   # where the race comes out from under the sluice walk
+		fx.spawn(Vector3(out_x - 0.1, 0.0, randf_range(race[0] + 0.3, race[1] - 0.3)), Vector3(-randf_range(1.5, 3.0), randf_range(0.2, 0.7), 0),
 			randf_range(0.06, 0.12), randf_range(0.4, 0.8), Color(0.85, 0.9, 0.92, 0.6), 4.0, 1.5)
 	if spin > 0.1 and randf() < 0.7:
 		var w: Vector3 = data.wheel
@@ -525,6 +555,19 @@ func _build() -> void:
 		shapes.ob(st, Vector3(0.21, 0.02, 0.03), Vector3(0.04, 0.025, 0.06), Vector3.ZERO, "#4a4844")
 		shapes.mesh(st, _vc(), key_n)
 		key_n.visible = false
+	# the race's running water: a sheet over it, its whole length, under the decks
+	var mb := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	var rx: Array = data.race_x
+	pm.size = Vector2(float(rx[1]) - float(rx[0]), float(race[1]) - float(race[0]))
+	mb.mesh = pm
+	mb.position = Vector3((float(rx[0]) + float(rx[1])) / 2.0, -0.07, (float(race[0]) + float(race[1])) / 2.0)
+	flow_mat = ShaderMaterial.new()
+	flow_mat.shader = Shader.new()
+	flow_mat.shader.code = FLOW_SHADER
+	mb.material_override = flow_mat
+	mb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mb)
 	# a cold blue light at the engine while it's making power
 	glow = OmniLight3D.new()
 	glow.light_color = Color("#8fd8ff")

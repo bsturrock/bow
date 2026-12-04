@@ -42,6 +42,7 @@ void fragment() {
 ## The lake's water for anything that wants to know if a point's in it (Ragdoll floats, Arrows sink): set by
 ## Slice with the map (empty: no lake).
 static var water: Array = []
+static var dry: Array = []      # boards over it (MapMeshes.deck_rects): not wet
 const SURFACE := -0.08          # the water's surface (MapMeshes draws it there)
 
 var rects: Array = []           # [x0, z0, x1, z1] the lake's water
@@ -61,6 +62,9 @@ var _clock := 0.0               # lake is glowing and humming like crazy")
 
 
 static func wet(p: Vector3, inset := 0.0) -> bool:
+	for r: Array in dry:
+		if p.x > float(r[0]) and p.x < float(r[2]) and p.z > float(r[1]) and p.z < float(r[3]):
+			return false
 	for r: Array in water:
 		if p.x > float(r[0]) + inset and p.x < float(r[2]) - inset and p.z > float(r[1]) + inset and p.z < float(r[3]) - inset:
 			return true

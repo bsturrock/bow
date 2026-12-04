@@ -1101,8 +1101,9 @@ func _mill() -> void:
 	var k := ko + MapLayout._v2(kd.at) if kd.has("at") else Vector2.INF
 	quest.mill = {
 		"wheel": Vector3(w.x, float(quest.power.axle.y), w.y), "radius": 3.5,
-		"race": [o.y + float(race[1]), o.y + float(race[3])],
-		"sluice": { "at": Vector3(s.x, 0, s.y), "gate_x": s.x + 0.75,
+		"race": [o.y + float(race[1]), o.y + float(race[3])], "race_x": [o.x + float(race[0]), o.x + float(race[2])],
+		# the gate just upstream (east) of the sluice walk, off its boards; the race out from under them west
+		"sluice": { "at": Vector3(s.x, 0, s.y), "gate_x": s.x + 1.2, "out_x": s.x - 1.0,
 			"rect": [s.x - 0.9, o.y + float(race[1]), s.x + 0.9, o.y + float(race[3])] },
 		"key": {} if k == Vector2.INF else { "at": Vector3(k.x, 0.02, k.y), "rect": [k.x - 0.3, k.y - 0.3, k.x + 0.3, k.y + 0.3] },
 		"stone": { "at": Vector3(st.x, 0.3, st.y), "rect": [st.x - 0.4, st.y - 0.6, st.x + 1.2, st.y + 0.6] },

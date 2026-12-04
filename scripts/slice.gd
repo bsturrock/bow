@@ -176,6 +176,7 @@ func _build_map() -> void:
 	if map_meshes.lake_mat:
 		anim_mats.append([map_meshes.lake_mat, "lake"])
 	LakeGlow.water = map_meshes.water_rects   # (user, 2026-12-03: the bog and the river count as water too)
+	LakeGlow.dry = map_meshes.deck_rects      # but not the boards over it
 	if not map_meshes.lake_rects.is_empty():
 		lake = LakeGlow.new().setup(map_meshes.lake_rects)
 		add_child(lake)

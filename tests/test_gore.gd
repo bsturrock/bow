@@ -194,3 +194,26 @@ func test_walls_stop_droplets_gibs_and_stains() -> String:
 			out = "a pool 0.5 m from the wall spread to %.2f" % xf.basis.x.length()
 	g.queue_free()
 	return out
+
+
+## On the water no stain lands: a cloud spreads in it and thins away; on the boards over it, a stain as on the
+## ground (user, 2026-12-03: "gore lands on the water which shouldn't happen... should maybe stain the water").
+func test_blood_on_water_clouds() -> String:
+	var keep_w := LakeGlow.water
+	var keep_d := LakeGlow.dry
+	LakeGlow.water = [[0.0, 0.0, 10.0, 10.0]]
+	LakeGlow.dry = [[4.0, 4.0, 6.0, 6.0]]
+	var g := Gore.new()
+	g.decal(2.0, 2.0, 0.3)
+	var wet_ok := g.d_count == 0 and g.clouds.size() == 1
+	g.decal(5.0, 5.0, 0.3)
+	var deck_ok := g.d_count == 1 and g.clouds.size() == 1
+	g.decal(20.0, 20.0, 0.3)
+	var land_ok := g.d_count == 2
+	for i in 60 * 12:
+		g.update(1.0 / 60.0)
+	var gone := g.clouds.is_empty()
+	g.free()
+	LakeGlow.water = keep_w
+	LakeGlow.dry = keep_d
+	return "" if wet_ok and deck_ok and land_ok and gone else "water %s deck %s land %s cloud gone %s" % [wet_ok, deck_ok, land_ok, gone]
