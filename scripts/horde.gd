@@ -81,6 +81,18 @@ static func wave_mix(r: int) -> Dictionary:
 	}
 
 
+## Past the easy waves the shamblers quicken (user, 2026-12-03: "increase walker zombie speed... every round...
+## up to a cap... starting in round 10", after round 30 felt easy on a triple-buffed bow): +2.5% a wave from
+## wave 11 to +50% at wave 30. Not runners: they already sprint near the hunter's own pace.
+const PACE_STEP := 0.025
+const PACE_CAP := 1.5
+const PACED := ["walker", "jogger", "brute", "knight", "hulk"]
+
+
+static func pace(r: int) -> float:
+	return minf(PACE_CAP, 1.0 + PACE_STEP * maxi(0, r - EASY))
+
+
 ## Scrap on ordinary zombies (user): none through wave 5, then more of them wear some each wave, to half.
 static func scrap_chance(r: int) -> float:
 	return clampf(0.06 * (r - 5), 0.0, 0.5)
@@ -213,6 +225,8 @@ func _spawn_on_land(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 			return null
 	var at := Vector3(s.x + randf_range(-0.4, 0.4), 0, s.y + randf_range(-0.4, 0.4))
 	var z := spawn_at(variant, at, base_hp, true, hunter)
+	if variant in PACED:   # (over the walk clip's own cap: the walk just plays faster)
+		z.speed *= pace(round)
 	if lake_round(round) and not z.quad:   # (an alien lights its own, and stays as it is)
 		z.light_eyes(LAKE_EYES)
 		z.hp *= LAKE_STRONG
