@@ -51,8 +51,16 @@ static func wave_count(r: int) -> int:
 ## (wave 15: 210, 20: 387, 30: 1313). It was 90 +25 a wave (315 at wave 10, x1.08 after): four shots and more
 ## by wave 10 with upgrades (user). Now the plain bow takes two torso shots to wave 6, three after; a damage
 ## rank two to wave 10, three ranks one.
+## Past wave 20, x1.195 a wave (user, 2026-12-03: a triple-perked bow one-shot wave 30): 387 at 20, ~2300 at 30
+## (it was 1313), so a body shot from the best bow no longer kills one outright.
+const LATE := 20
+const LATE_GROWTH := 1.195
+
+
 static func wave_hp(r: int) -> float:
-	return 60.0 + 6.0 * (r - 1) if r <= EASY else 114.0 * pow(1.13, r - EASY)
+	if r <= EASY:
+		return 60.0 + 6.0 * (r - 1)
+	return 114.0 * pow(1.13, mini(r, LATE) - EASY) * pow(LATE_GROWTH, maxi(0, r - LATE))
 
 
 ## How many may be up at once: 7 to 16 through the easy waves, then +2 a wave to 24.
