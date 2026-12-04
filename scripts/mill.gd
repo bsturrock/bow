@@ -60,6 +60,7 @@ var _was_powered := false
 var _spark := -1.0              # m along the cable the power's front has run (-1: not running)
 var _cable_len := 0.0
 var _log_v := Vector3.ZERO
+var _log_at := Vector3.ZERO     # where it's jammed (its node's rest position)
 var _log_t := -1.0              # s since it fell (-1: still jammed, or gone)
 var _run: AudioStreamPlayer3D   # the wheel and the engine running
 var _run_t := 0.0
@@ -265,7 +266,7 @@ func update(dt: float) -> void:
 		if glow.visible:
 			glow.light_energy = 0.6 + 0.25 * sin(_run_t * 31.0) * sin(_run_t * 7.0)
 		if (log_n as Node3D).visible and _log_t < 0.0 and _rock_t >= 0.0:
-			log_n.position = Vector3(0, rock * 2.0, 0)   # the log shudders as the wheel strains on it
+			log_n.position = _log_at + Vector3(0, rock * 2.0, 0)   # the log shudders as the wheel strains on it
 	_fall_log(dt)
 	_water(dt)
 	_power_run(dt)
@@ -438,6 +439,7 @@ func _build() -> void:
 	var la: Vector3 = data.log.a
 	var lb: Vector3 = data.log.b
 	log_n = _node((la + lb) / 2.0 + Vector3(0, 0.12, 0))
+	_log_at = log_n.position
 	st = Shapes.begin()
 	var half := (lb - la) / 2.0 * 1.1
 	var bark := Color("#9a917c")

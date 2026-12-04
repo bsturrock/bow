@@ -118,3 +118,18 @@ func test_door_barred_when_powered() -> String:
 	var ok := String(n.prompt).contains("BARRED") and lf.events.any(func(ev: Dictionary) -> bool: return ev.kind == "barred")
 	lf.free()
 	return "" if ok else "door: %s" % n
+
+
+## Straining against it, the log shudders where it's jammed (it jumped to the world's origin: user, 2026-12-03,
+## "the wheel is catching on something still" with no log to be seen).
+func test_log_stays_on_the_wheel_while_it_strains() -> String:
+	var m := Mill.new().setup(b.quest, null, null, true)
+	m.has_key = true
+	m.open_sluice()
+	var mid: Vector3 = ((m.data.log.a as Vector3) + (m.data.log.b as Vector3)) / 2.0
+	var worst := 0.0
+	for i in 600:
+		m.update(1.0 / 60.0)
+		worst = maxf(worst, m.log_n.position.distance_to(mid))
+	m.free()
+	return "" if worst < 0.5 else "the log strayed %.1f m off the wheel" % worst
