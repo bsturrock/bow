@@ -126,6 +126,7 @@ func test_strong_head_kill_bursts_the_head() -> String:
 	var cb: Combat = sc.combat
 	var z := _zombie(sc, Vector3.ZERO)
 	var a := { "ignore": [] }
+	cb.roll = func() -> float: return 0.0   # (a burst: Combat.HEAD_BURST)
 	var res := cb.kill(z, "head", _center(z, "head"), Vector3(0, 0, 1), 0.8, { "arrow": a })
 	var rd := z.corpse
 	if res != "pass" or not rd.part("head").destroyed or not a.ignore.has(rd):
@@ -136,6 +137,16 @@ func test_strong_head_kill_bursts_the_head() -> String:
 	res = cb.kill(z2, "head", _center(z2, "head"), Vector3(0, 0, 1), 0.4, { "arrow": { "ignore": [] } })
 	if res != "stick" or z2.corpse.part("head").destroyed:
 		return "a weak headshot burst it (%s)" % res
+	# (2026-12-04) the roll against it: the head stays on, the arrow in it; an arrow that's burst one bursts the next
+	cb.roll = func() -> float: return 0.99
+	var z3 := _zombie(sc, Vector3(8, 0, 0))
+	res = cb.kill(z3, "head", _center(z3, "head"), Vector3(0, 0, 1), 0.9, { "arrow": { "ignore": [] } })
+	if res != "stick" or z3.corpse.part("head").destroyed:
+		return "burst against the roll (%s)" % res
+	var z4 := _zombie(sc, Vector3(12, 0, 0))
+	res = cb.kill(z4, "head", _center(z4, "head"), Vector3(0, 0, 1), 0.9, { "arrow": a })
+	if res != "pass" or not z4.corpse.part("head").destroyed:
+		return "the bursting arrow didn't burst the next in line (%s)" % res
 	await _steps(2)
 	return ""
 

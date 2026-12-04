@@ -8,6 +8,11 @@ extends RefCounted
 
 const POINTS := { "hit": 10, "kill": 60, "head": 100 }
 const DMG_MULT := { "head": 2.6, "vital": 1.0, "limb": 0.55 }
+## How often a hard headshot kill bursts the head (user, 2026-12-04: "a headshot animation that doesn't explode
+## the head? we lose arrows with the head explosion (but it looks really cool and allows for multiple headshots
+## if you line them up"): otherwise the arrow lodges in the skull (there to be taken back) and the head snaps
+## back, blood out of it. An arrow that's burst one head bursts every head after it, so a lined-up row still goes.
+const HEAD_BURST := 0.4
 const PIN_REACH := 3.6          # a wall or tree this far behind a strong kill shot takes the body
 const BLAST_R := 2.5            # explosive arrow (spec: smaller than the web's 4.2)
 const HOST_MULT := 1.5          # the one it's lodged in takes the blast's centre damage this many times over,
@@ -287,7 +292,10 @@ func kill(z: Zombie, part: String, point: Vector3, dir: Vector3, power: float, o
 		gore.gibs(point, dir, roundi(2.0 + 5.0 * power), 4.0 + 8.0 * power, rd.kind)
 	var result := "stick"
 	var popped := false
-	if head and power > 0.5 and not o.get("lodge", false):
+	var arrow: Dictionary = o.get("arrow", {})
+	var burst: bool = head and power > 0.5 and not o.get("lodge", false) and (bool(arrow.get("burst", false)) or float(roll.call()) < HEAD_BURST)
+	if burst:
+		arrow["burst"] = true
 		explode_part(rd, part, dir)
 		stats.heads += 1
 		popup("HEADSHOT")
@@ -299,6 +307,16 @@ func kill(z: Zombie, part: String, point: Vector3, dir: Vector3, power: float, o
 		stats.heads += 1
 		popup("HEADSHOT")
 		popped = true
+		if not p.is_empty() and not p.destroyed and power > 0.5:
+			# the head snapped back on its neck, the arrow left in it, blood out of the wound and the back
+			var hb: RigidBody3D = p.body
+			var j := (6.0 + 10.0 * power) * minf(3.0, hb.mass)
+			rd.impulse(part, Vector3(dir.x * j, j * 0.45, dir.z * j), point)
+			if gore:
+				gore.burst(point + dir * 0.15, dir, roundi(10.0 + 10.0 * power), 4.0 + 4.0 * power, rd.kind)
+				var m := p.mesh as Node3D
+				if is_instance_valid(m):
+					gore.spurt(m, m.to_local(point), m.global_basis.inverse() * (-dir), 1.2, 30.0, 2.5, rd.kind)
 	elif def.get("limb", false) and power > 0.8 and roll.call() < 0.6:
 		sever_part(rd, part, dir, power)
 		popped = true
