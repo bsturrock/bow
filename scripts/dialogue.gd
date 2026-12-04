@@ -52,17 +52,20 @@ const LINES := {
 	# the organ and the priest (the user's takes, 2026-12-03).
 	# The organist's notebook on the organ's keydesk: the organ wakes the thing on the altar, by a crank. And
 	# Father Aldric's, by him in his cell under the church: why he's there, and why he has the crank.
-	"journal_organ": { "file": "monk/journal_3", "who": "Organist's notebook", "end": 12.32, "subs": [
+	# (2026-12-03: the hymn's line added, "when the hymn is sung as the windows tell it": its timing is a guess
+	# past the old take's end, till the line's recorded)
+	"journal_organ": { "file": "monk/journal_3", "who": "Organist's notebook", "end": 16.4, "retake": true, "subs": [
 		[0.08, "Brother Anselm says the Lord stirs only when the organ sings."],
 		[5.0, "Forty turns of the crank before matins,"],
 		[7.56, "and the light runs from the pipes to the altar."],
 		[10.82, "My arms ache."],
+		[12.6, "And only when the hymn is sung as the windows tell it."],
 	] },
-	"journal_priest": { "file": "priest/journal_1", "who": "Father Aldric's journal", "end": 24.81, "subs": [
+	"journal_priest": { "file": "priest/journal_1", "who": "Father Aldric's journal", "end": 24.81, "retake": true, "subs": [
 		[0.0, "They have locked me below with the bones."],
 		[3.14, "I took the handle from the organ before vespers,"],
 		[6.2, "and the thing upon the altar sleeps."],
-		[9.12, "I threw it in the rain barrel when they came to grab me."],
+		[9.12, "I threw it in the water, where the wheel drinks, when they came to grab me."],   # (2026-12-03; to be re-recorded)
 		[12.56, "Let them tear the church apart looking."],
 		[15.72, "Brother Anselm screams at the bars for it."],
 		[19.22, "Let him scream."],

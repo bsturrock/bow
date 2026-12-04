@@ -6,6 +6,9 @@ extends RefCounted
 ## obox pieces, or the shrine's own glowing meshes); 2D: `draw` on a CanvasItem.
 
 const SYMBOLS := ["sun", "water", "earth"]
+## The organ's stops and the chapel's three windows (Odditron): the shrine's three and three more of the same make.
+const ORGAN := ["sun", "water", "earth", "moon", "flame", "star"]
+const NAMES := { "sun": "THE SUN", "water": "THE WATER", "earth": "THE EARTH", "moon": "THE MOON", "flame": "THE FLAME", "star": "THE STAR" }
 
 
 ## The polylines of glyph `id` (Array of PackedVector2Array).
@@ -26,6 +29,23 @@ static func lines(id: String) -> Array:
 					w.append(Vector2(x, y + 0.16 * sin(x * PI * 1.25)))
 				out.append(w)
 			return out
+		"moon":   # a crescent: two arcs meeting at the horns
+			var outer := PackedVector2Array()
+			var inner := PackedVector2Array()
+			for i in 11:
+				var a := lerpf(PI * 0.3, PI * 1.7, i / 10.0)
+				outer.append(Vector2.from_angle(a) * 0.82)
+				inner.append(Vector2.from_angle(a) * 0.82 * Vector2(0.55, 1.0) + Vector2(0.1, 0) * (1.0 - absf(sin(a))) - Vector2(0.12, 0))
+			return [outer, inner]
+		"flame":   # a flame: a pointed drop, a smaller tongue inside it
+			var f := PackedVector2Array()
+			for i in 13:
+				var t := i / 12.0 * TAU
+				f.append(Vector2(sin(t) * 0.5 * (1.0 - 0.35 * (1.0 - cos(t)) * 0.5), -cos(t) * 0.85 + 0.1 * (1.0 - cos(t))) * Vector2(1, -1) + Vector2(0, -0.05))
+			return [f, PackedVector2Array([Vector2(-0.18, -0.55), Vector2(-0.05, 0.0), Vector2(0.15, -0.3), Vector2(0.0, -0.55)])]
+		"star":   # a six-pointed star: two triangles crossed
+			return [PackedVector2Array([Vector2(0, 0.88), Vector2(0.76, -0.44), Vector2(-0.76, -0.44), Vector2(0, 0.88)]),
+				PackedVector2Array([Vector2(0, -0.88), Vector2(0.76, 0.44), Vector2(-0.76, 0.44), Vector2(0, -0.88)])]
 		"earth":   # a triangle on its point, barred across (the old sign for earth)
 			return [PackedVector2Array([Vector2(-0.8, 0.62), Vector2(0.8, 0.62), Vector2(0, -0.78), Vector2(-0.8, 0.62)]),
 				PackedVector2Array([Vector2(-0.82, 0.08), Vector2(0.82, 0.08)])]

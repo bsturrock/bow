@@ -97,6 +97,7 @@ func test_runs_only_with_all_four() -> String:
 
 func test_organ_starved_without_it() -> String:
 	var o := Odditron.new().setup(b.quest, null)
+	o.set_stops_right()
 	o.fitted = true
 	o.state = "charging"
 	o.powered = false
@@ -142,6 +143,7 @@ func test_log_stays_on_the_wheel_while_it_strains() -> String:
 func test_pond_drains_and_shows_the_handle() -> String:
 	var m := Mill.new().setup(b.quest, null, null, false)
 	var od := Odditron.new().setup(b.quest, null)
+	od.set_stops_right()
 	od.handle_reachable = m.drained
 	var h: Dictionary = b.quest.odditron.handle
 	var stand := Vector3(float(h.rect[0]) - 0.5, 0, (float(h.rect[1]) + float(h.rect[3])) / 2.0)

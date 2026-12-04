@@ -63,6 +63,8 @@ var spin := 0.0                 # the rings' speed now
 var _t := 0.0
 var _bolt_t := 0.0
 var _rise := 0.0                # 0 resting in the talons, 1 up
+var stops: Array = [0, 0, 0]    # each stop's sign (Odditron.stops)
+var knob_faces: Array = []      # per stop, a node per sign (Glyphs.ORGAN), the one it's on shown
 
 
 func setup(quest: Dictionary, fx_: Fx, effects_: Effects, sfx_: Sfx) -> OdditronLook:
@@ -96,6 +98,45 @@ func setup(quest: Dictionary, fx_: Fx, effects_: Effects, sfx_: Sfx) -> Odditron
 	hum.position = q.orb
 	nave.add_child(hum)
 	return self
+
+
+## The hymn's signs: in the three windows' glass (leaded gold over the panes, lit from behind), and on the
+## faces of the organ's three stops, one of six showing on each.
+func build_hymn(order: Array, stops_: Array) -> void:
+	stops = stops_
+	var wins: Array = q.get("windows", [])
+	var lead := shapes.glow_mat("#c8a040", "#ffd27a", 1.4)
+	for i in mini(wins.size(), order.size()):
+		var w: Dictionary = wins[i]
+		var st := Shapes.begin()
+		var at: Vector3 = w.at
+		# a pale roundel behind the sign, so it reads against the coloured panes
+		shapes.ob(st, at + Vector3(0, 0, 0.005), Vector3(float(w.half) * 2.3, float(w.half) * 2.3, 0.01), Vector3.ZERO, "#e8dcb8")
+		shapes.mesh(st, shapes.glow_mat("#bfb08a", "#f2e2b0", 0.5), nave)
+		st = Shapes.begin()
+		for s: Dictionary in Glyphs.strokes(String(order[i]), at, Vector3.RIGHT, Vector3.UP, Vector3.BACK, float(w.half), 0.07, 0.03):
+			shapes.ob(st, s.at, s.size, s.rot, "#ffffff")
+		shapes.mesh(st, lead, nave)
+	var og: Dictionary = q.organ
+	var face := shapes.glow_mat("#d8cfb4", "#fff0c0", 0.25)
+	var ink := StandardMaterial3D.new()
+	ink.albedo_color = Color("#1a1410")
+	for i in (og.get("stops", []) as Array).size():
+		var p: Vector3 = og.stops[i]
+		var st := Shapes.begin()
+		shapes.tube(st, p + Vector3(0, 0, -0.06), p + Vector3(0, 0, 0.02), 0.025, Color("#3a281a"), 8)
+		shapes.ring(st, p + Vector3(0, 0, 0.025), Vector3.BACK, 0.0, 0.075, 0.03, Color("#d8cfb4"), 14)
+		shapes.mesh(st, face, nave)
+		var faces: Array = []
+		for sign: String in Glyphs.ORGAN:
+			var n := Node3D.new()
+			nave.add_child(n)
+			var gs := Shapes.begin()
+			for s: Dictionary in Glyphs.strokes(sign, p + Vector3(0, 0, 0.042), Vector3.RIGHT, Vector3.UP, Vector3.BACK, 0.055, 0.012, 0.004):
+				shapes.ob(gs, s.at, s.size, s.rot, "#ffffff")
+			shapes.mesh(gs, ink, n)
+			faces.append(n)
+		knob_faces.append(faces)
 
 
 func _exit_tree() -> void:
@@ -550,6 +591,9 @@ func _process(dt: float) -> void:
 	nave.visible = known
 	if handle:
 		handle.visible = handle_known and not bool(q.handle.get("hidden", false))
+	for i in knob_faces.size():
+		for k in (knob_faces[i] as Array).size():
+			(knob_faces[i][k] as Node3D).visible = k == int(stops[i])
 	_organ(dt)
 	_flow(dt)
 	_machine(dt)

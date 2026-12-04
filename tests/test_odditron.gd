@@ -13,6 +13,7 @@ func setup() -> void:
 
 func _odd() -> Odditron:
 	var o := Odditron.new().setup(b.quest, null)
+	o.set_stops_right()
 	var n := [0]
 	o.roll = func() -> float:
 		n[0] += 1
@@ -254,3 +255,48 @@ func test_unseen_zombies_still_take_arrows() -> String:
 	var r2 := Hitbox.ray_parts([m], [Vector3(0.3, 0.3, 0.3)], ["torso"], Vector3(0, 0, -3), Vector3(0, 0, 3))
 	root.free()
 	return "" if not r.is_empty() and r2.is_empty() else "hidden zombie hit %s, hidden part hit %s" % [not r.is_empty(), not r2.is_empty()]
+
+
+## The hymn (2026-12-03): the windows' three signs, random each game; the stops turn through the six from in
+## front of the keydesk; cranked full on the wrong hymn it sours (a sour event, the charge runs out, asleep
+## still); on the right one it wakes.
+func test_the_hymn() -> String:
+	var o := Odditron.new().setup(b.quest, null, 7)
+	if o.order.size() != 3 or (q_unique(o.order)).size() != 3 or o.stops_right():
+		return "order %s stops %s" % [o.order, o.stops]
+	if (b.quest.odditron.get("windows", []) as Array).size() != 3:
+		return "windows: %s" % b.quest.odditron.get("windows", [])
+	var s0: Vector3 = o.data.organ.stops[0]
+	var at := Vector3(s0.x, 0, s0.z + 0.4)
+	if not b.full_grid().is_clear(at.x, at.z, 0.3):
+		return "nowhere to stand at the stops"
+	var n := o.near(at, "bow", {})
+	if not String(n.get("prompt", "")).begins_with("TURN THE FIRST STOP"):
+		return "at the first stop: %s" % n
+	var was := int(o.stops[0])
+	(n.use as Callable).call()
+	if int(o.stops[0]) != (was + 1) % Glyphs.ORGAN.size():
+		return "didn't turn"
+	o.state = "charging"
+	o.fitted = true
+	o.powered = true
+	if o.stops_right():
+		o.stops[1] = (int(o.stops[1]) + 1) % Glyphs.ORGAN.size()
+	_run(o, Odditron.CRANK_T + 0.5, true)
+	if not o.events.any(func(e: Dictionary) -> bool: return e.kind == "sour") or o.state != "charging":
+		return "wrong hymn didn't sour: %s" % o.state
+	_run(o, Odditron.SOUR_T + 0.3, false)
+	if o.charge > 0.05:
+		return "sour charge didn't run out: %.2f" % o.charge
+	o.set_stops_right()
+	_run(o, Odditron.CRANK_T + 0.5, true)
+	_run(o, Odditron.FLOW_T + 0.3)
+	return "" if o.state == "awake" else "right hymn, not awake: %s" % o.state
+
+
+static func q_unique(a: Array) -> Array:
+	var out: Array = []
+	for x: Variant in a:
+		if not out.has(x):
+			out.append(x)
+	return out

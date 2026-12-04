@@ -59,12 +59,79 @@ var _ratchet := 0.0             # s to the crank's next click
 var powered := true             # the mill's running (Game sets it from Mill; tests leave it on)
 var handle_reachable: Callable = func() -> bool: return true   # Game: the pond it's in has drained (Mill.drained)
 var _starve_t := 0.0
+## The hymn (user, 2026-12-03): three stops on the organ, each set to one of six signs (Glyphs.ORGAN); the right
+## three, in order, are the chapel's three windows read from the door end to the altar (`order`: random each
+## game, three of the six). Cranked full with them wrong, the organ sounds sour, its charge runs out (SOUR_T)
+## and it draws the dead (Game: a surge); right, it wakes as ever. Turning the crank at all draws them.
+const SOUR_T := 1.6             # s for a sour charge to run out
+const SOUR_SURGE := 6           # the dead a sour charge brings (Horde.surge)
+const DRAW_EVERY := 2.5         # s of cranking per one more drawn
+const DRAW_MAX := 3             # and at most this many a charge
+var order: Array = []           # the windows' signs, door end to altar
+var stops: Array = [0, 0, 0]    # each stop's sign, an index into Glyphs.ORGAN
+var _sour := false              # a sour charge running out
 
 
-func setup(quest: Dictionary, sfx_: Sfx) -> Odditron:
+func setup(quest: Dictionary, sfx_: Sfx, seed_ := -1) -> Odditron:
 	data = quest.get("odditron", {})
 	sfx = sfx_
+	var rng := RandomNumberGenerator.new()
+	if seed_ >= 0:
+		rng.seed = seed_
+	else:
+		rng.randomize()
+	var signs: Array = Glyphs.ORGAN.duplicate()
+	for i in range(signs.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var t: Variant = signs[i]
+		signs[i] = signs[j]
+		signs[j] = t
+	order = signs.slice(0, 3)
+	for i in 3:   # set at random, but never already right
+		stops[i] = rng.randi_range(0, Glyphs.ORGAN.size() - 1)
+	if stops_right():
+		stops[0] = (stops[0] + 1) % Glyphs.ORGAN.size()
 	return self
+
+
+func stops_right() -> bool:
+	for i in 3:
+		if String(Glyphs.ORGAN[int(stops[i])]) != String(order[i]):
+			return false
+	return true
+
+
+## The stop he stands at, -1 if none: in front of the keydesk, the nearest knob along it.
+func stop_at(pos: Vector3) -> int:
+	var og: Dictionary = data.get("organ", {})
+	var best := -1
+	var bd := 0.3
+	for i in (og.get("stops", []) as Array).size():
+		var s: Vector3 = og.stops[i]
+		var dz := pos.z - s.z
+		if dz < 0.0 or dz > 1.0:
+			continue
+		if absf(pos.x - s.x) < bd:
+			bd = absf(pos.x - s.x)
+			best = i
+	return best
+
+
+## Every stop on the right sign (debug, demos, tests).
+func set_stops_right() -> void:
+	for i in 3:
+		stops[i] = Glyphs.ORGAN.find(order[i])
+	if look:
+		look.stops = stops
+
+
+## Turn stop `i` on to the next sign.
+func turn_stop(i: int) -> void:
+	stops[i] = (int(stops[i]) + 1) % Glyphs.ORGAN.size()
+	_sound("glyph_tick", data.organ.stops[i])
+	if look:
+		look.stops = stops
+	events.append({ "kind": "stop", "i": i, "sign": Glyphs.ORGAN[int(stops[i])] })
 
 
 func _process(dt: float) -> void:
@@ -107,6 +174,10 @@ static func pick(open: Array, r: float) -> String:
 func near(pos: Vector3, weapon: String, bow: Dictionary) -> Dictionary:
 	if data.is_empty():
 		return {}
+	var si := stop_at(pos) if state != "awake" and state != "flowing" else -1
+	if si >= 0:
+		return { "prompt": "TURN THE %s STOP  ·  %s" % [["FIRST", "SECOND", "THIRD"][si], Glyphs.NAMES[Glyphs.ORGAN[int(stops[si])]]],
+			"use": turn_stop.bind(si) }
 	var h: Dictionary = data.get("handle", {})
 	if not h.is_empty() and not handle_taken and Quests._to_rect(h.rect, pos) < REACH and handle_reachable.call():
 		return { "prompt": "TAKE THE IRON HANDLE", "use": take_handle }
@@ -175,8 +246,16 @@ func fit() -> void:
 ## Each frame: `held` is E held at the crank. Turning, the charge climbs; let go, it ebbs. Full, it's done.
 ## Unpowered (the mill's still) it climbs to STARVED and no higher.
 func crank(dt: float, held: bool) -> void:
-	cranking = held and state == "charging"
+	cranking = held and state == "charging" and not _sour
 	if state != "charging":
+		return
+	if _sour:   # a sour charge running out of the pipes: no cranking till it's gone
+		charge = maxf(0.0, charge - dt / SOUR_T)
+		if look:
+			look.charge = charge
+			look.cranking = false
+		if charge <= 0.0:
+			_sour = false
 		return
 	_starve_t -= dt
 	if cranking:
@@ -195,6 +274,14 @@ func crank(dt: float, held: bool) -> void:
 	if look:
 		look.charge = charge
 		look.cranking = cranking
+	if charge >= 1.0 and not stops_right():
+		# the wrong hymn: it sounds sour, and it brings them (Game)
+		_sour = true
+		cranking = false
+		_sound("shrine_wrong", data.organ.light)
+		_sound("organ_dead", data.organ.light)
+		events.append({ "kind": "sour" })
+		return
 	if charge >= 1.0:
 		state = "flowing"
 		cranking = false

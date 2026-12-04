@@ -112,6 +112,7 @@ var needle_n: Node3D
 var glow: OmniLight3D
 var flow_mat: ShaderMaterial
 var pond_n: MeshInstance3D      # the pond's water (the floodgate house's; drains)
+var dry_mat: StandardMaterial3D # the race's bed, near dry while the floodgate's shut (the water filling it once it opens)
 var pond_mat: StandardMaterial3D
 var _drain := 0.0               # 0 full .. 1 drained
 
@@ -326,6 +327,8 @@ func update(dt: float) -> void:
 		pond_mat.albedo_color.a = lerpf(0.94, 0.3, _drain)
 	if flow_mat:
 		flow_mat.set_shader_parameter("flow", _gate)
+	if dry_mat:
+		dry_mat.albedo_color.a = 0.93 * (1.0 - _gate)
 	if key_n:
 		key_n.visible = not key_taken and key_known
 	if wheel_n:
@@ -640,6 +643,20 @@ func _build() -> void:
 	mb.material_override = flow_mat
 	mb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mb)
+	# the race starved (user, 2026-12-03: "how does the floodgate stop the waterwheel"): with the gate shut
+	# nothing comes down it, so it's a muddy bed with a puddle or two, not water; it fills as the gate opens
+	var dry := MeshInstance3D.new()
+	var dm := PlaneMesh.new()
+	dm.size = pm.size
+	dry.mesh = dm
+	dry.position = mb.position + Vector3(0, 0.005, 0)
+	dry_mat = StandardMaterial3D.new()
+	dry_mat.albedo_color = Color("#3a3226")
+	dry_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dry_mat.roughness = 0.95
+	dry.material_override = dry_mat
+	dry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(dry)
 	# a cold blue light at the engine while it's making power
 	glow = OmniLight3D.new()
 	glow.light_color = Color("#8fd8ff")

@@ -86,6 +86,8 @@ var _flame_t := 0.0
 var _ride_off := Vector3.ZERO   # where he stands on the platform as it rides
 var _chain_t := 0.0
 var _jangle_t := 0.0            # s to the gaoler's keys' next jangle
+var _draw_t := 0.0              # s of cranking toward the organ's next draw of the dead
+var _drawn := 0                 # drawn this charge
 var _gaoler_at := Vector3.INF   # where he last stood on his feet (the cog drops there)
 var _gaoler_lost := false       # about to be recycled as lost
 var _cut_set := Vector2(INF, INF)
@@ -233,6 +235,7 @@ func _ready() -> void:
 	if odditron:
 		odditron.look = OdditronLook.new().setup(builder.quest, fx, effects, sfx)
 		add_child(odditron.look)
+		odditron.look.build_hymn(odditron.order, odditron.stops)
 	if lift:
 		lift.on_grid_change = func(r: Rect2) -> void: horde.nav.rebuild_rect(r)
 		lift_look = LiftLook.new().setup(lift)
@@ -1038,6 +1041,14 @@ func _odditron_frame(dt: float) -> void:
 	var at_crank := player.alive and odditron.near(player.pos, player.weapon, player.bow).has("hold")
 	var held := at_crank and (scripted_crank or (not scripted and Input.is_key_pressed(KEY_E)))
 	odditron.crank(dt, held)
+	# the organ draws the dead (user, 2026-12-03: "crank under pressure"): one more on its way every few seconds
+	# of cranking, so many a charge
+	if odditron.cranking and odditron.powered:
+		_draw_t += dt
+		if _draw_t >= Odditron.DRAW_EVERY and _drawn < Odditron.DRAW_MAX:
+			_draw_t = 0.0
+			_drawn += 1
+			horde.surge(1, player.pos)
 	if held:
 		var sp: Vector3 = odditron.data.organ.spindle
 		player.facing = atan2(sp.x - player.pos.x, sp.z - player.pos.z)
@@ -1049,6 +1060,11 @@ func _odditron_frame(dt: float) -> void:
 				hud.popup("IT FITS THE ORGAN", false, Hud.GOLD)
 			"charged":
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.25)
+			"sour":
+				hud.popup("THE ORGAN SOURS", false, Color("#c96a4a"))
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.3)
+				horde.surge(Odditron.SOUR_SURGE, player.pos)   # the wrong hymn brings them
+				_drawn = 0
 			"starved":
 				hud.popup("IT NEEDS POWER", false, Color("#6ae8ff"))
 			"awake":
@@ -2084,6 +2100,8 @@ func _odditron_demo(dir: String) -> void:
 		if String(g.get("lock", "")) == "":
 			gates.open(g)
 	var q: Dictionary = odditron.data
+	if mill:
+		mill.run()   # the floodgate up (the handle's pond dry) and the power on
 	var go := func(p: Vector3, look: Vector3) -> void:
 		player.pos = p
 		cam.snap(player.pos)
@@ -2132,6 +2150,31 @@ func _odditron_demo(dir: String) -> void:
 	use.call()   # fit it
 	await _secs(1.0)
 	await _shot(out, "o_fitted")
+	# the windows, and the stops (wrong at first): a full crank on the wrong hymn sours
+	var wins: Array = q.get("windows", [])
+	if not wins.is_empty():
+		var w1: Vector3 = (wins[1] as Dictionary).at
+		go.call(Vector3(w1.x, 0, w1.z + 3.0), Vector3(0, 0, -3))
+		await _secs(0.8)
+		await _shot(out, "o_windows")
+	var s1: Vector3 = (og.stops as Array)[1]
+	go.call(Vector3(s1.x, 0, s1.z + 0.4), Vector3(0, 0, -2))
+	await _secs(0.5)
+	await _shot(out, "o_stops")
+	print("  hymn %s, stops %s" % [odditron.order, odditron.stops.map(func(i: int) -> String: return Glyphs.ORGAN[i])])
+	go.call(at_crank, Vector3(0, 0, -3))
+	scripted_crank = true
+	while not odditron._sour:
+		await get_tree().process_frame
+	scripted_crank = false
+	await _secs(0.3)
+	await _shot(out, "o_sour")
+	await _secs(Odditron.SOUR_T + 0.3)
+	odditron.set_stops_right()
+	go.call(Vector3(s1.x, 0, s1.z + 0.4), Vector3(0, 0, -2))
+	await _secs(0.4)
+	await _shot(out, "o_stops_right")
+	go.call(at_crank, Vector3(0, 0, -3))
 	scripted_crank = true
 	await _secs(4.0)
 	scripted_crank = false
