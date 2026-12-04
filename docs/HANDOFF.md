@@ -843,6 +843,8 @@ User's list, all in `Bow.PERKS` (weights: elements 1, middling 0.5, "pretty rare
   VOID-mark and nibble at whatever stands in them.
 - **SPLINTER** (id `shrapnel`, 0.3; not SPLINTERSHOT): where an arrow stops (flesh, wall, ground, beam's end:
   `Arrows.on_stop`), shards fly on its way 6 m in a cone, through bodies and walls (`Effects.shrapnel`, 0.45 x dmg).
+- Debug menu (BOW PERKS): a "+" toggle under every element and every perk with a `plus`.
+- HOMING toned down (2026-12-04): 10 m ahead, a 0.3 rad cone, 3 rad/s of bend.
 - **SPLINTERSHOT +** (5 arrows, a wider shotgun fan), **TRINITY +** (5 converging), **BARRAGE +** (5): a perk with
   `plus` can be bought a second time like an element (`Bow.can_upgrade`), only once it's held; its `plus` applies
   in `Bow.rebuild`; the Odditron shows `plus_desc`.

@@ -1375,6 +1375,9 @@ func _build_debug() -> void:
 	debug.heading("BOW PERKS", "one element; powder / rift: one; splinter / trinity: one; graviton: no rift, homing, powder", 3)
 	for id: String in Bow.PERKS:
 		debug.toggle(String(Bow.PERKS[id].name).capitalize(), func() -> bool: return Bow.has_perk(player.bow, id), _set_perk.bind(id))
+		if Bow.PERKS[id].get("excl", "") == "element" or Bow.PERKS[id].has("plus"):   # its + (bought twice)
+			debug.toggle(String(Bow.PERKS[id].name).capitalize() + " +",
+				func() -> bool: return (player.bow.get("perks", []) as Array).count(id) >= 2, _set_perk_plus.bind(id))
 	debug.heading("WORKBENCH", "free here")
 	for key: String in Workbench.ORDER:
 		debug.live_action(_bench_label.bind(key), _bench_buy.bind(key))
@@ -1486,6 +1489,27 @@ func _set_perk(on: bool, id: String) -> void:
 		_rename_bow()
 		_bow_look()
 		hud.popup(name_ + " OFF", false, Hud.GOLD)
+	debug.refresh()
+
+
+## Debug: a perk's + on (granting it first if need be) or off (back to the one).
+func _set_perk_plus(on: bool, id: String) -> void:
+	var name_: String = Bow.PERKS[id].name
+	var ps: Array = player.bow.get("perks", [])
+	if on:
+		if not ps.has(id):
+			Bow.grant_perk(player.bow, id)
+		if Bow.can_upgrade(player.bow, id):
+			Bow.grant_perk(player.bow, id)
+		hud.popup(name_ + " +", false, Color(String(Bow.PERKS[id].color)))
+	else:
+		if ps.count(id) >= 2:
+			ps.remove_at(ps.find(id))
+			player.bow.perks = ps
+			Bow.rebuild(player.bow)
+		hud.popup(name_ + " + OFF", false, Hud.GOLD)
+	_rename_bow()
+	_bow_look()
 	debug.refresh()
 
 
