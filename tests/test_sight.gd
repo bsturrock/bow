@@ -150,3 +150,27 @@ func test_dark_rooms_hide_their_zombies() -> String:
 		return "sees a zombie in a dark room"
 	o.rooms[0].dark = 0.0
 	return "" if o.sees_into(Vector2(4, 4), near) else "can't see into it lit"
+
+
+## Areas he hasn't reached are veiled while he's indoors (or under): black, nothing in them seen; out in the open,
+## nothing is. Known (been there, or a way in opened), it lifts.
+func test_unreached_areas_are_veiled_from_inside() -> String:
+	var o := _occ([], {})
+	o.veils = [{ "area": "G", "rects": [[0.0, 8.0, 0.0, 8.0]], "top": 16.0, "dark": 0.0 }]
+	o.known["I"] = true
+	var at := Vector3(4, 0, 12)
+	o.here_outdoor = false
+	for i in 60:
+		o.update(DT, at, IsoCamera.view_dir())
+	if o.dark_at(4, 4) < 0.99 or o.sees_into(Vector2(4, 4), at) or o.knows_at(Vector3(4, 0, 4)):
+		return "indoors: dark %.2f" % o.dark_at(4, 4)
+	o.here_outdoor = true
+	for i in 60:
+		o.update(DT, at, IsoCamera.view_dir())
+	if o.dark_at(4, 4) > 0.0 or not o.sees_into(Vector2(4, 4), at):
+		return "outdoors: dark %.2f" % o.dark_at(4, 4)
+	o.here_outdoor = false
+	o.known["G"] = true
+	for i in 60:
+		o.update(DT, at, IsoCamera.view_dir())
+	return "" if o.dark_at(4, 4) == 0.0 else "known: dark %.2f" % o.dark_at(4, 4)

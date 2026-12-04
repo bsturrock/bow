@@ -207,7 +207,8 @@ void fragment() {
 	// a room the hunter can't see into: just darker, not black (user, 2026-12-02, after black and then a
 	// few fogs: "lets just have it be dark in there, but not black - simple")
 	if (dark > 0.0) {
-		float dim = mix(1.0, bh_room_dim, dark);
+		// a veil (A 0.5: a section he hasn't reached, Occlusion.veils) goes near black; a room only dims
+		float dim = mix(1.0, (dk.a > 0.25 && dk.a < 0.75) ? 0.04 : bh_room_dim, dark);
 		ALBEDO *= dim;
 #ifdef LIT
 		EMISSION *= dim;
@@ -356,7 +357,7 @@ void fragment() {
 	ALPHA = opacity * t.a;
 	vec3 wp = MODEL_MATRIX[3].xyz;
 	vec4 sdk = bh_dark_at(wp);
-	ALBEDO *= 1.0 - bh_dark(sdk, wp.y) * (sdk.a < 0.5 ? 1.0 : 1.0 - bh_room_dim);   // never been in: gone
+	ALBEDO *= 1.0 - bh_dark(sdk, wp.y) * (sdk.a < 0.75 ? 1.0 : 1.0 - bh_room_dim);   // never been in (or veiled): gone
 	if (use_fog) {
 		float fd = max(-VERTEX.z - bh_fog_offset, 0.0);
 		FOG = vec4(bh_fog_color, 1.0 - exp(-bh_fog_density * bh_fog_density * fd * fd));
