@@ -65,11 +65,11 @@ const PERK_DMG := 1.3
 ## effect perks set a flag the arrows carry and Effects acts on. Perks sharing an `excl` group
 ## replace each other.
 const PERKS := {
-	"splinter": { "name": "SPLINTERSHOT", "color": "#ffd36b", "excl": "volley", "min": { "shots": 3 },
+	"splinter": { "name": "SPLINTERSHOT", "weight": 0.5, "color": "#ffd36b", "excl": "volley", "min": { "shots": 3 },
 		"desc": "Every release looses a fan of three arrows. Costs one." },
-	"lance": { "name": "LANCE", "color": "#c9ecff", "add": { "pierce": 3 },
+	"lance": { "name": "LANCE", "weight": 0.5, "color": "#c9ecff", "add": { "pierce": 3 },
 		"desc": "Arrows punch clean through three bodies and keep going." },
-	"powder": { "name": "POWDER KEG", "color": "#ff5a2a", "excl": "head", "set": { "explosive": true },
+	"powder": { "name": "POWDER KEG", "weight": 0.5, "color": "#ff5a2a", "excl": "head", "set": { "explosive": true },
 		"desc": "Arrows stick, hiss for a moment, then blow everything near them apart." },
 	"livewire": { "name": "LIVEWIRE", "color": "#6fb8ff", "excl": "element", "set": { "shock": true },
 		"desc": "Hits arc lightning through up to four more zombies and lock them up." },
@@ -82,39 +82,37 @@ const PERKS := {
 		"desc": "Hits corrode: armour melts away, and now and then a zombie melts where it stands." },
 	# user, 2026-12-02: "turns arrows into lasers... no arc, really fast, high impact, high accuracy... a light
 	# beam basically". Player._fire makes the shot a beam (BEAM_*), Arrows flies it straight and leaves nothing.
-	# Rare (user): `weight` against the others' 1 in the Odditron's roll. Not with POWDER KEG (user: a beam doesn't stick, so there's nothing to go off): one or the other ("head").
+	# `weight` in the Odditron's roll (user, 2026-12-04: "four elements should be most common, then splintershot/lance/
+	# powderkeg/homing/ricochet are rarer, reaper/rift/graviton are rarest"): the elements 1, those (and TRINITY) 0.5,
+	# REAPER, RIFT and GRAVITON 0.2. Not with POWDER KEG (user: a beam doesn't stick, so there's nothing to go off): one or the other ("head").
 	"rift": { "name": "RIFT", "color": "#dc1430",   # crimson (user, 2026-12-03; was violet)
-		 "excl": "head", "weight": 0.25, "set": { "beam": true },
+		 "excl": "head", "weight": 0.2, "set": { "beam": true },
 		"desc": "Arrows become beams of light: dead straight, near instant, they hit like a hammer and cost no arrows." },
 	# The powers to go with the elements (user, 2026-12-02: "more buffs that can go with elements so we will
 	# have diversity"). HOMING: arrows bend toward the nearest zombie ahead (Arrows.update, `seek`); beams don't
 	# bend, they're drawn to it at the release (Game._aim_arrow).
-	"homing": { "name": "HOMING", "color": "#ff5fd2", "set": { "homing": true },
+	"homing": { "name": "HOMING", "weight": 0.5, "color": "#ff5fd2", "set": { "homing": true },
 		"desc": "Arrows bend in flight toward the nearest zombie ahead. Beams find their mark." },
 	# RICOCHET: an arrow that would stop in a zombie (or glance off its armour) springs off to the next one
 	# near, RICOCHETS times.
-	"ricochet": { "name": "RICOCHET", "color": "#3dffc4", "set": { "ricochet": 2 },
+	"ricochet": { "name": "RICOCHET", "weight": 0.5, "color": "#3dffc4", "set": { "ricochet": 2 },
 		"desc": "Arrows that stop in a zombie spring off into the next one near. Twice." },
 	# REAPER (user): every kill gives back an arrow, or a cell of RIFT's battery (Game._reap).
-	"reaper": { "name": "REAPER", "color": "#e0204a", "set": { "reaper": true },
+	"reaper": { "name": "REAPER", "weight": 0.2, "color": "#e0204a", "set": { "reaper": true },
 		"desc": "Every kill gives back an arrow (or a cell, with RIFT)." },
 	# TRINITY (user, 2026-12-02: "three smaller arrows that arc out and then converge on the crosshairs... more
 	# single target damage while split shot is for groups... Maybe three", each 0.5x): one or the other with
 	# SPLINTERSHOT ("volley"). Arrows.volley flies them on curves to the mark; beams fly straight from apart.
-	"trinity": { "name": "TRINITY", "color": "#fff1c4", "excl": "volley", "set": { "converge": true },
+	"trinity": { "name": "TRINITY", "weight": 0.5, "color": "#fff1c4", "excl": "volley", "set": { "converge": true },
 		"desc": "Three lesser arrows fly wide and meet on the mark, half damage each. Costs one." },
 	# GRAVITON (user, 2026-12-03: "doesn't shoot arrows now it shoots gravity waves that go through all enemies...
 	# no arrow, but does damage to all zombies it hits. incompatible with rift/homing/powderkeg"). Player._fire
 	# makes the shot a wave, GravWaves flies it. Runs on the battery as RIFT does (no arrows to spend). `not`:
 	# the perks it won't go with, either way round. Rare, as RIFT is: it changes the whole bow.
-	"graviton": { "name": "GRAVITON", "color": "#8f7dff", "weight": 0.25, "not": ["rift", "homing", "powder"],
+	"graviton": { "name": "GRAVITON", "color": "#8f7dff", "weight": 0.2, "not": ["rift", "homing", "powder"],
 		"set": { "wave": true },
 		"desc": "No arrows: each release is a wave of gravity through every zombie in its path. Runs on a battery." },
-	# THE GAMBLER (user, 2026-12-03: "gives points multiplier for consecutive headshot kills"): each arrow
-	# headshot kill in a row raises the kill's points x1, x2, x3... to GAMBLER_MAX; an arrow kill anywhere
-	# else loses the streak (Combat.kill). Kills by anything but the bow's arrows leave it be.
-	"gambler": { "name": "THE GAMBLER", "color": "#3fd68a", "set": { "gambler": true },
-		"desc": "Headshot kills in a row multiply their points, up to x5. A kill below the neck loses the streak." },
+	# (THE GAMBLER is the shrine's now, his not the bow's: Buffs "gambler", user 2026-12-04)
 }
 const GAMBLER_MAX := 5
 const RICOCHET_R := 9.0         # m: how far off an arrow finds the next zombie

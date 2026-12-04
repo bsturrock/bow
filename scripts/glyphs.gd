@@ -101,6 +101,12 @@ static func lines(id: String) -> Array:
 				dish.append(Vector2.from_angle(PI * (1.1 - 1.2 * i / 8.0)) * 0.85 * Vector2(1, -0.45) + Vector2(0, -0.2))
 			return [dish, Transform2D(0, Vector2(0.32, 0.12)) * _ring(0.17, 8), Transform2D(0, Vector2(-0.32, 0.12)) * _ring(0.17, 8),
 				PackedVector2Array([Vector2(-0.32, 0.38), Vector2(-0.38, 0.85)]), PackedVector2Array([Vector2(0.32, 0.38), Vector2(0.38, 0.85)])]
+		"gambler":   # a die, its five pips
+			var die := PackedVector2Array([Vector2(-0.6, -0.6), Vector2(0.6, -0.6), Vector2(0.6, 0.6), Vector2(-0.6, 0.6), Vector2(-0.6, -0.6)])
+			var out: Array = [die]
+			for c: Vector2 in [Vector2(-0.3, -0.3), Vector2(0.3, -0.3), Vector2(0, 0), Vector2(-0.3, 0.3), Vector2(0.3, 0.3)]:
+				out.append(Transform2D(0, c) * _ring(0.08, 6))
+			return out
 		"tithe":   # a cup, and a drop over it
 			return [PackedVector2Array([Vector2(-0.55, 0.45), Vector2(-0.42, 0.0), Vector2(0, -0.2), Vector2(0.42, 0.0), Vector2(0.55, 0.45), Vector2(-0.55, 0.45)]),
 				PackedVector2Array([Vector2(0, -0.2), Vector2(0, -0.66)]), PackedVector2Array([Vector2(-0.35, -0.75), Vector2(0.35, -0.75)]),

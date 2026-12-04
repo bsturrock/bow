@@ -293,6 +293,9 @@ func test_gambler_streak() -> String:
 		got.append(c.gamble(head))
 	if got != [1, 2, 3, 4, 5, 5, 1, 1]:
 		return "multipliers %s" % [got]
-	var bw := Bow.create()
-	Bow.grant_perk(bw, "gambler")
-	return "" if bw.gambler and not Bow.create().gambler else "the perk doesn't set it"
+	# the shrine's buff now (2026-12-04), not a bow perk: it sets the bow he shoots
+	var pl := Player.new()
+	Buffs.grant(pl, "gambler")
+	var on := bool(pl.bow.gambler)
+	Buffs.take(pl, "gambler")
+	return "" if on and not pl.bow.gambler and not Bow.PERKS.has("gambler") else "the buff doesn't set it"

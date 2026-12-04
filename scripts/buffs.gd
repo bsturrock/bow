@@ -17,6 +17,8 @@ const LIST := {
 	"quickened": { "name": "Quickened Blood", "desc": "Wounds close sooner and faster", "color": "#ff7a9a" },
 	"tithe": { "name": "Blood Tithe", "desc": "Each kill gives back 5 health", "color": "#d4884a" },
 	"lucy": { "name": "Saint Lucy's Eyes", "desc": "See in the dark: night and the deep places", "color": "#c8e8b0" },
+	# (was the bow's, user 2026-12-04: "the gambler should be a shrine personal buff not a weapon buff")
+	"gambler": { "name": "The Gambler", "desc": "Headshot kills in a row multiply their points, up to x5", "color": "#3fd68a" },
 }
 const PRICE0 := 1500            # the first gift (user: "costs money to use"; numbers mine)
 const PRICE_STEP := 1000        # and each after costs this much more ("price goes up every time")
@@ -89,3 +91,4 @@ static func apply(pl: Player) -> void:
 	pl.heal_rate = HEAL_RATE if quick else Player.HEAL_RATE
 	pl.sense = SENSE if has.call("vigil") else Sight.NEAR
 	pl.glean = GLEAN if has.call("gleaning") else 0.0
+	pl.bow.gambler = has.call("gambler")   # (Combat reads it off the bow it shoots)
