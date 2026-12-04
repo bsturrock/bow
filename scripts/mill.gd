@@ -29,7 +29,7 @@ const SPIN_UP := 0.25           # rad/s² it gets there at
 const STRAIN_EVERY := 3.2       # s between its groans, jammed with the race running
 const GATE_UP := 1.3            # m the sluice gate winds up
 const GATE_T := 2.2             # s it takes
-const LOG_R := 0.4              # m: an arrow this close to the log's line hits it
+const LOG_R := 0.5              # m: an arrow this close to the log's line hits it
 const SPARK_SPEED := 22.0       # m/s: the power running along the cable when it comes on
 const WOOD := "#4a3826"
 const WOOD_LIT := "#6a5236"
@@ -433,16 +433,25 @@ func _build() -> void:
 	shapes.ob(st, Vector3(0, 0, 0), Vector3(0.5, 0.42, 0.55), Vector3(0.3, 0.5, 0.2), STONE)
 	shapes.ob(st, Vector3(0.12, 0.12, 0.08), Vector3(0.3, 0.3, 0.3), Vector3(0.1, 1.1, 0.5), "#8a867c")
 	shapes.mesh(st, _vc(), stone_n)
-	# the log jammed across the paddles outside: a trunk, a few stubs of branches, a ragged end
+	# the log jammed across the paddles outside: a pale, weathered trunk (not the wheel's brown: it has to read
+	# against it, user: "idk if I can see the log on the wheel"), stubs of branches with leaves still on them
 	var la: Vector3 = data.log.a
 	var lb: Vector3 = data.log.b
-	log_n = _node((la + lb) / 2.0)
+	log_n = _node((la + lb) / 2.0 + Vector3(0, 0.12, 0))
 	st = Shapes.begin()
-	var half := (lb - la) / 2.0
-	shapes.tube(st, -half, half, 0.17, Color("#5a4632"), 9)
-	shapes.tube(st, -half * 0.3, -half * 0.3 + Vector3(0, 0.45, 0.2), 0.05, Color("#5a4632"), 6)
-	shapes.tube(st, half * 0.5, half * 0.5 + Vector3(0.1, -0.2, -0.4), 0.05, Color("#5a4632"), 6)
-	shapes.tube(st, -half, -half * 1.15 + Vector3(0, 0.05, 0), 0.12, Color("#6e5a40"), 7)
+	var half := (lb - la) / 2.0 * 1.1
+	var bark := Color("#9a917c")
+	shapes.tube(st, -half, half, 0.24, bark, 10)
+	shapes.ring(st, half, half.normalized(), 0.0, 0.2, 0.02, Color("#d8c9a0"), 10)   # its sawn-pale broken end
+	shapes.ring(st, -half, -half.normalized(), 0.0, 0.2, 0.02, Color("#d8c9a0"), 10)
+	var twigs := [[-0.35, Vector3(0, 0.7, 0.3)], [0.15, Vector3(0.1, 0.6, -0.45)], [0.55, Vector3(-0.1, 0.75, 0.2)], [-0.7, Vector3(0.05, 0.4, -0.5)]]
+	for tw: Array in twigs:
+		var base := half * float(tw[0])
+		var tip: Vector3 = base + tw[1]
+		shapes.tube(st, base, tip, 0.05, bark.darkened(0.2), 6)
+		for k in 3:   # a clump of leaves at the tip
+			shapes.ob(st, tip + Vector3(randf_range(-0.15, 0.15), randf_range(-0.05, 0.12), randf_range(-0.15, 0.15)),
+				Vector3(0.28, 0.08, 0.22), Vector3(randf_range(-0.5, 0.5), randf() * TAU, randf_range(-0.5, 0.5)), ["#5f8a3a", "#7aa04a", "#4e7232"][k])
 	shapes.mesh(st, _vc(), log_n)
 	# the engine's pulley, on its shaft (z), and the dial's needle
 	engine_pulley_n = _node(data.engine_pulley)
