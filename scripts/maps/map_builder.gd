@@ -703,8 +703,8 @@ func _window(key: String, band: Callable, op: Dictionary, t: float, trim: String
 	piece("trim", key, band.call(a - 0.07, a + 0.005, -ft, ft), head - sill, trim, sill, ln)
 	piece("trim", key, band.call(b - 0.005, b + 0.07, -ft, ft), head - sill, trim, sill, ln)
 	piece("trim", key, band.call(a - 0.07, b + 0.07, -ft, ft), 0.07, trim, head, ln)
-	if op.get("style", "") == "rose":
-		return   # its tracery is its own (_stained)
+	if op.get("style", "") in ["rose", "hymn"]:
+		return   # its tracery is its own (_stained, OdditronLook)
 	var mid := (a + b) / 2.0
 	piece("trim", key, band.call(mid - 0.025, mid + 0.025, -0.03, 0.03), head - sill, trim, sill, ln)
 	piece("trim", key, band.call(a, b, -0.03, 0.03), 0.05, trim, (sill + head) / 2.0 - 0.025, ln)
@@ -723,6 +723,8 @@ func _stained(key: String, band: Callable, op: Dictionary, ln: Dictionary) -> vo
 	var head: float = op.head
 	var lead := "#15181a"
 	piece("trim", key, band.call(a, b, -0.01, 0.01), head - sill, lead, sill, ln)   # the lead behind
+	if op.style == "hymn":
+		return   # the hymn's windows: their glass is OdditronLook's (the sign in each is the game's own)
 	var cols := 2
 	var rows := maxi(2, roundi((head - sill) / 0.42))
 	if op.style == "rose":

@@ -105,18 +105,8 @@ func setup(quest: Dictionary, fx_: Fx, effects_: Effects, sfx_: Sfx) -> Odditron
 func build_hymn(order: Array, stops_: Array) -> void:
 	stops = stops_
 	var wins: Array = q.get("windows", [])
-	var lead := shapes.glow_mat("#c8a040", "#ffd27a", 1.4)
 	for i in mini(wins.size(), order.size()):
-		var w: Dictionary = wins[i]
-		var st := Shapes.begin()
-		var at: Vector3 = w.at
-		# a pale roundel behind the sign, so it reads against the coloured panes
-		shapes.ob(st, at + Vector3(0, 0, 0.005), Vector3(float(w.half) * 2.3, float(w.half) * 2.3, 0.01), Vector3.ZERO, "#e8dcb8")
-		shapes.mesh(st, shapes.glow_mat("#bfb08a", "#f2e2b0", 0.5), nave)
-		st = Shapes.begin()
-		for s: Dictionary in Glyphs.strokes(String(order[i]), at, Vector3.RIGHT, Vector3.UP, Vector3.BACK, float(w.half), 0.07, 0.03):
-			shapes.ob(st, s.at, s.size, s.rot, "#ffffff")
-		shapes.mesh(st, lead, nave)
+		_hymn_window(wins[i], String(order[i]), i)
 	var og: Dictionary = q.organ
 	var face := shapes.glow_mat("#d8cfb4", "#fff0c0", 0.25)
 	var ink := StandardMaterial3D.new()
@@ -137,6 +127,102 @@ func build_hymn(order: Array, stops_: Array) -> void:
 			shapes.mesh(gs, ink, n)
 			faces.append(n)
 		knob_faces.append(faces)
+
+
+## One of the hymn's windows, its sign in the glass (user, 2026-12-03: "look like stained glass windows that
+## contain the symbol"): a ruby-and-gold border, a field of small panes in blue, green and amber with a broken
+## one or two, and in the upper half a roundel: a ruby ring round a blue disc, the sign leaded into it in gold.
+## A small red boss low down. Lit from behind like the chapel's other glass; lead between every piece.
+const HYMN_FIELD := ["#1f3f8a", "#24356e", "#2a6a3a", "#b8862a", "#1f3f8a", "#5a2a7a"]
+const RUBY := "#8a1e24"
+const AMBER := "#c89a2a"
+const LEAD := "#15181a"
+
+
+func _hymn_window(w: Dictionary, sign: String, n: int) -> void:
+	var at: Vector3 = w.at
+	var ww: float = w.w
+	var wh: float = w.h
+	var glass := {}   # colour -> SurfaceTool (each colour its own glow)
+	var lead := Shapes.begin()
+	var tool := func(col: String) -> SurfaceTool:
+		if not glass.has(col):
+			glass[col] = Shapes.begin()
+		return glass[col]
+	var pane := func(x0: float, y0: float, x1: float, y1: float, col: String) -> void:
+		shapes.ob(tool.call(col), at + Vector3((x0 + x1) / 2.0, (y0 + y1) / 2.0, 0.0), Vector3(x1 - x0, y1 - y0, 0.012), Vector3.ZERO, col)
+	var bar := func(a: Vector2, b: Vector2) -> void:
+		var d := b - a
+		shapes.ob(lead, at + Vector3((a.x + b.x) / 2.0, (a.y + b.y) / 2.0, 0.01), Vector3(d.length() + 0.022, 0.022, 0.016),
+			Vector3(0, 0, d.angle()), LEAD)
+	var hx := ww / 2.0
+	var hy := wh / 2.0
+	var bw := 0.1   # the border's width
+	# the border: up each side in short lengths, ruby and gold by turns; ruby across the top and bottom
+	var k := 0
+	var y := -hy + bw
+	while y < hy - bw - 0.01:
+		var y1 := minf(y + 0.28, hy - bw)
+		for s: float in [-1.0, 1.0]:
+			pane.call(minf(s * hx, s * (hx - bw)), y, maxf(s * hx, s * (hx - bw)), y1, RUBY if (k + int(s > 0)) % 2 == 0 else AMBER)
+			bar.call(Vector2(s * (hx - bw), y1), Vector2(s * hx, y1))
+		y = y1
+		k += 1
+	for s: float in [-1.0, 1.0]:
+		pane.call(-hx, minf(s * hy, s * (hy - bw)), hx, maxf(s * hy, s * (hy - bw)), RUBY)
+		bar.call(Vector2(s * (hx - bw), -hy), Vector2(s * (hx - bw), hy))
+		bar.call(Vector2(-hx, s * (hy - bw)), Vector2(hx, s * (hy - bw)))
+	# the field: small panes, two or three knocked out low down (the lead's dark behind: run down)
+	var cols := 3
+	var rows := 7
+	var fx0 := -hx + bw
+	var fy0 := -hy + bw
+	var pw := (ww - bw * 2.0) / cols
+	var ph := (wh - bw * 2.0) / rows
+	for c in cols:
+		for r in rows:
+			if r < 2 and (n * 5 + c * 7 + r * 3) % 5 == 1:
+				continue
+			pane.call(fx0 + c * pw, fy0 + r * ph, fx0 + (c + 1) * pw, fy0 + (r + 1) * ph,
+				HYMN_FIELD[(n + c * 2 + r * 3 + c * r) % HYMN_FIELD.size()])
+	for c in range(1, cols):
+		bar.call(Vector2(fx0 + c * pw, fy0), Vector2(fx0 + c * pw, -fy0))
+	for r in range(1, rows):
+		bar.call(Vector2(fx0, fy0 + r * ph), Vector2(-fx0, fy0 + r * ph))
+	# the roundel, standing just in front of the field: a ruby ring, a blue disc, the sign in gold
+	var rc := at + Vector3(0, hy * 0.28, 0.02)
+	var ro := hx - bw - 0.03
+	var ri := ro - 0.1
+	shapes.ring(tool.call(RUBY), rc, Vector3.BACK, ri, ro, 0.012, Color(RUBY), 32)
+	var disc := Shapes.begin()
+	shapes.ring(disc, rc, Vector3.BACK, 0.0, ri, 0.012, Color("#2c58b0"), 32)
+	for r: float in [ri, ro]:
+		shapes.ring(lead, rc + Vector3(0, 0, 0.01), Vector3.BACK, r - 0.013, r + 0.013, 0.014, Color(LEAD), 32)
+	var gold := Shapes.begin()
+	var half := ri * 0.72
+	for s: Dictionary in Glyphs.strokes(sign, rc + Vector3(0, 0, 0.006), Vector3.RIGHT, Vector3.UP, Vector3.BACK, half, 0.12, 0.006):
+		shapes.ob(lead, s.at, s.size, s.rot, LEAD)   # the sign's lead, a rim round its gold
+	for s: Dictionary in Glyphs.strokes(sign, rc + Vector3(0, 0, 0.011), Vector3.RIGHT, Vector3.UP, Vector3.BACK, half, 0.075, 0.006):
+		shapes.ob(gold, s.at, s.size, s.rot, "#ffffff")
+	# a small boss low down: a red disc, four gold lobes
+	var lc := at + Vector3(0, -hy * 0.55, 0.02)
+	shapes.ring(tool.call(RUBY), lc, Vector3.BACK, 0.0, 0.17, 0.012, Color(RUBY), 20)
+	shapes.ring(lead, lc + Vector3(0, 0, 0.01), Vector3.BACK, 0.158, 0.184, 0.014, Color(LEAD), 20)
+	for q4 in 4:
+		var d := Vector3(cos(TAU * q4 / 4.0), sin(TAU * q4 / 4.0), 0)
+		shapes.ring(tool.call(AMBER), lc + d * 0.065 + Vector3(0, 0, 0.005), Vector3.BACK, 0.0, 0.05, 0.012, Color(AMBER), 12)
+	for col: String in glass:
+		_glass_mesh(glass[col], col, 0.6)
+	_glass_mesh(disc, "#2c58b0", 0.8)
+	var gm := shapes.mesh(gold, BhMat.make(BhMat.info({ "color": "#ffd060", "emissive": "#ffc040", "emissiveIntensity": 1.6 }), true, false, true, []), nave)
+	gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lm := shapes.mesh(lead, BhMat.make(BhMat.info({ "color": "#ffffff" }), true, false, true, []), nave)
+	lm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _glass_mesh(st: SurfaceTool, col: String, k: float) -> void:
+	var m := shapes.mesh(st, BhMat.make(BhMat.info({ "color": col, "emissive": col, "emissiveIntensity": k }), true, false, true, []), nave)
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _exit_tree() -> void:

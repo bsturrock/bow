@@ -274,11 +274,12 @@ func _organ() -> void:
 	var c: Dictionary = mb.layout.buildings.C
 	var wins: Array = []
 	for op: Array in (c.walls[0] as Dictionary).get("windows", []):
-		if op.size() > 4 and String(op[4]) == "glass" and float(op[0]) < 15.0:
+		if op.size() > 4 and String(op[4]) == "hymn":
 			wins.append(op)
 	wins.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	# each: its opening's middle on the glass's plane (just inside the lead), its width and height
 	mb.quest.odditron.windows = wins.map(func(op: Array) -> Dictionary: return {
-		"at": W(float(op[0]), (float(op[1]) + float(op[3])) / 2.0, MapBuilder.WALL_T / 2.0 + 0.04), "half": float(op[2]) * 0.34 })
+		"at": W(float(op[0]), (float(op[1]) + float(op[3])) / 2.0, 0.012), "w": float(op[2]), "h": float(op[3]) - float(op[1]) })
 
 
 # ------------------------------------------------------------------ the rail, the lectern
