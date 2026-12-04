@@ -8,6 +8,9 @@ extends Node3D
 
 const REACH := 1.2              # m from the gate's collider to the hunter: right up to it
 const OPEN_T := 0.8             # seconds the block takes to drop away
+const BRICK_T := 1.6            # seconds a broken wall's bricks take to fly and settle
+const BRICK := ["#6a4a3a", "#5e3f31", "#76523f", "#553a2e", "#644437"]
+const MORTAR := "#3a3129"
 
 signal opened(gate: Dictionary)
 
@@ -36,6 +39,8 @@ func setup(gates_: Array, grid_: WorldGrid, with_bodies := true) -> Gates:
 func _block(g: Dictionary) -> Node3D:
 	if g.style == "cell":
 		return _cell(g)
+	if g.style == "bricks":
+		return _bricks(g)
 	var root := Node3D.new()
 	var c: Dictionary = g.collider
 	var lo := Vector3(float(c.min[0]), 0, float(c.min[1]))
@@ -135,6 +140,127 @@ func _cell(g: Dictionary) -> Node3D:
 	root.add_child(label)
 	g.label = label
 	return root
+
+
+## A bricked-up doorway: courses of brick on a bed of mortar, filling the gap to the head of the old door ("Wall").
+## Broken (Quests.smash_wall, which sets `push`, the side they go to: +1 or -1 along the wall's normal), it's gone
+## and its middle flies through as chunks that tumble and settle as rubble ("Chunks"); ragged bricks stay in the
+## jambs and under the head ("Broken").
+func _bricks(g: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	var r: Array = g.rect
+	var vert := String(g.axis) == "z"
+	var e := (float(r[0]) + float(r[2])) / 2.0 if vert else (float(r[1]) + float(r[3])) / 2.0
+	var a := float(r[1]) if vert else float(r[0])
+	var b := float(r[3]) if vert else float(r[2])
+	var t := float(g.get("thick", 0.3)) - 0.04
+	var top := 2.39
+	var at := func(s_: float, y: float, n: float) -> Vector3:
+		return Vector3(e + n, y, s_) if vert else Vector3(s_, y, e + n)
+	var sz := func(ss: float, sy: float, sn: float) -> Vector3:
+		return Vector3(sn, sy, ss) if vert else Vector3(ss, sy, sn)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(g.id) * 7919
+	var sh := Shapes.new()
+	var wall := Node3D.new()
+	wall.name = "Wall"
+	root.add_child(wall)
+	var broken := Node3D.new()
+	broken.name = "Broken"
+	broken.visible = false
+	root.add_child(broken)
+	var st := Shapes.begin()
+	var bst := Shapes.begin()
+	sh.ob(st, at.call((a + b) / 2.0, top / 2.0, 0.0), sz.call(b - a, top, t), Vector3.ZERO, MORTAR)
+	var course := 0.2
+	var blen := 0.42
+	var w := b - a
+	var mid := (a + b) / 2.0
+	var rows := int(round(top / course))
+	var chunks: Array = []
+	for k in rows:
+		var y := k * course + course / 2.0
+		var s0 := a - (blen / 2.0 if k % 2 == 1 else 0.0)
+		# the hole: narrower at the top, a ragged line down each side
+		var hole := w * (0.42 if k < rows - 2 else 0.3) + rng.randf_range(-0.12, 0.12)
+		var s := s0
+		while s < b - 0.01:
+			var lo := maxf(s + 0.01, a + 0.005)
+			var hi := minf(s + blen - 0.01, b - 0.005)
+			if hi - lo > 0.05:
+				var c := String(BRICK[rng.randi() % BRICK.size()])
+				var cs := (lo + hi) / 2.0
+				for side: float in [-1.0, 1.0]:
+					sh.ob(st, at.call(cs, y, side * (t / 2.0 + 0.006)), sz.call(hi - lo, course - 0.025, 0.014), Vector3.ZERO, c)
+				if absf(cs - mid) > hole / 2.0 or k >= rows - 1:   # stays when broken
+					sh.ob(bst, at.call(cs, y, 0.0), sz.call(hi - lo, course - 0.02, t + 0.01), Vector3.ZERO, c)
+				elif chunks.size() < 40:
+					chunks.append({ "p": at.call(cs, y, 0.0), "size": sz.call(hi - lo, course - 0.02, t * rng.randf_range(0.5, 1.0)),
+						"c": c, "ax": Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized(),
+						"spin": rng.randf_range(3.0, 9.0), "v": rng.randf_range(1.2, 3.6), "side": rng.randf_range(-0.9, 0.9), "up": rng.randf_range(0.0, 2.2) })
+			s += blen
+	sh.mesh(st, Grey.mat("#ffffff", "", true), wall)
+	sh.mesh(bst, Grey.mat("#ffffff", "", true), broken)
+	# rubble at the foot of the hole on both sides: low heaps of broken brick and mortar dust
+	var rst := Shapes.begin()
+	for side: float in [-1.0, 1.0]:
+		for k in 7:
+			var p: Vector3 = at.call(mid + rng.randf_range(-w * 0.35, w * 0.35), 0.05, side * rng.randf_range(0.2, 0.9))
+			sh.ob(rst, p, sz.call(rng.randf_range(0.12, 0.3), rng.randf_range(0.06, 0.12), rng.randf_range(0.1, 0.25)),
+				Vector3(rng.randf() * 0.3, rng.randf() * TAU, rng.randf() * 0.3), String(BRICK[k % BRICK.size()]))
+		sh.ob(rst, at.call(mid, 0.012, side * 0.5), sz.call(w * 0.8, 0.02, 0.9), Vector3.ZERO, "#4a4038")
+	sh.mesh(rst, Grey.mat("#ffffff", "", true), broken)
+	var cn := Node3D.new()
+	cn.name = "Chunks"
+	cn.visible = false
+	root.add_child(cn)
+	for c: Dictionary in chunks:
+		var cst := Shapes.begin()
+		sh.ob(cst, Vector3.ZERO, c.size, Vector3.ZERO, String(c.c))
+		var mi := sh.mesh(cst, Grey.mat("#ffffff", "", true), cn)
+		mi.position = c.p
+		c.node = mi
+	sh.free_root()
+	g.chunks = chunks
+	g.normal = Vector3(1, 0, 0) if vert else Vector3(0, 0, 1)
+	g.along = Vector3(0, 0, 1) if vert else Vector3(1, 0, 0)
+	var label := Label3D.new()
+	label.visible = false
+	root.add_child(label)
+	g.label = label
+	return root
+
+
+## The bricks this frame as the wall comes down: each chunk flies off through the hole (`push` side), tumbles,
+## lands and slides to a stop.
+func _bricks_fly(g: Dictionary, dt: float) -> void:
+	var n: Node3D = g.node
+	(n.get_node("Wall") as Node3D).visible = false
+	(n.get_node("Broken") as Node3D).visible = true
+	(n.get_node("Chunks") as Node3D).visible = true
+	var push := float(g.get("push", 1.0))
+	for c: Dictionary in g.chunks:
+		var mi: MeshInstance3D = c.node
+		if not c.has("vel"):
+			c.vel = (g.normal as Vector3) * push * float(c.v) + (g.along as Vector3) * float(c.side) + Vector3(0, float(c.up), 0)
+			c.rest = false
+		if c.rest:
+			continue
+		var half := minf((c.size as Vector3).y, minf((c.size as Vector3).x, (c.size as Vector3).z)) / 2.0
+		c.vel += Vector3(0, -9.8, 0) * dt
+		mi.position += (c.vel as Vector3) * dt
+		mi.rotate((c.ax as Vector3), float(c.spin) * dt)
+		if mi.position.y < half:   # down: bounce a little, slide, stop
+			mi.position.y = half
+			c.vel = Vector3(c.vel.x * 0.45, absf(c.vel.y) * 0.25, c.vel.z * 0.45)
+			c.spin = float(c.spin) * 0.4
+			if (c.vel as Vector3).length() < 0.4 or g.anim >= 1.0:
+				c.rest = true
+				mi.rotation = Vector3(0, mi.rotation.y, 0)
+		if float(g.anim) >= 1.0 and not c.rest:   # time's up: down where it is
+			mi.position.y = half
+			mi.rotation = Vector3(0, mi.rotation.y, 0)
+			c.rest = true
 
 
 ## A door choked with vines (the groundskeeper's shed): strands hanging across it and leaves standing out from
@@ -252,6 +378,10 @@ func _process(dt: float) -> void:
 		var n: Node3D = g.node
 		if g.style == "cell":   # swings in on its hinge, and stays
 			n.rotation.y = 1.5 * (1.0 - pow(1.0 - float(g.anim), 3.0))
+			continue
+		if g.style == "bricks":   # broken through: the bricks fly, and stay where they land
+			g.anim = minf(1.0, float(g.anim) - dt / OPEN_T + dt / BRICK_T)
+			_bricks_fly(g, dt)
 			continue
 		var e: float = g.anim * g.anim
 		n.position.y = -e * float(g.collider.h)

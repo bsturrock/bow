@@ -64,6 +64,44 @@ static func cellar(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d._brewhouse()
 
 
+## The old passage from the cellar to the Undercroft: the brewer's way to sell to the church (or the church's to
+## drink unseen), shored with timber, bricked up at both ends when the church fell out with the inn. A cask they
+## never fetched, a lantern gone cold, a crate stove in, rat bones, a candle stub in a niche, a puddle.
+static func passage(mb_: MapBuilder, key: String, o_: Vector2) -> void:
+	var d := InnDress.new()
+	d.mb = mb_
+	d.g = key
+	d.o = o_
+	d.rng.seed = 41
+	d._passage()
+
+
+func _passage() -> void:
+	const PROP := "#4a3a28"
+	for x: float in [1.1, 3.0, 4.9]:   # the props: a post against each wall, a corbel on each, a sill under
+		for z: float in [0.24, 2.16]:
+			_box(x - 0.08, z - 0.07, x + 0.08, z + 0.07, 2.3, PROP)
+			_ob(Vector3(x, 2.25, z + (0.06 if z < 1.0 else -0.06)), Vector3(0.18, 0.1, 0.26), Vector3.ZERO, "#3e3022")
+		_box(x - 0.1, 0.16, x + 0.1, 2.24, 0.04, "#3e3022")
+	_cask(Vector3(4.15, 0.36, 0.72), PI / 2.0 + 0.2, 0.75, 0.34, "#5a4030")
+	_collide(3.7, 0.3, 4.6, 1.12, 0.7)
+	# a crate stove in, its boards about
+	_box(1.7, 1.55, 2.3, 2.12, 0.42, "#6a5236")
+	_box(1.74, 1.59, 2.26, 2.08, 0.02, "#241c14", 0.41)
+	_ob(Vector3(2.55, 0.03, 1.5), Vector3(0.6, 0.03, 0.1), Vector3(0, 0.7, 0), "#6a5236")
+	_ob(Vector3(2.35, 0.03, 1.25), Vector3(0.5, 0.03, 0.1), Vector3(0, -0.3, 0), "#6a5236")
+	_collide(1.65, 1.5, 2.35, 2.16, 0.45)
+	# the lantern, on its side, cold
+	_ob(Vector3(3.6, 0.08, 1.7), Vector3(0.16, 0.16, 0.14), Vector3(0, 0.4, PI / 2.0), "#3a3a36")
+	_ob(Vector3(3.6, 0.08, 1.7), Vector3(0.1, 0.12, 0.1), Vector3(0, 0.4, PI / 2.0), "#5a6058")
+	# rat bones, a candle stub in a niche in the north wall, a puddle where it seeps
+	for k in 5:
+		_ob(Vector3(0.7 + k * 0.05, 0.015, 1.2 + rng.randf_range(-0.08, 0.08)), Vector3(0.09, 0.015, 0.015), Vector3(0, rng.randf() * PI, 0), BONE)
+	_box(2.85, 0.1, 3.15, 0.16, 0.02, "#2a241e", 1.4)
+	_round(3.0, 0.13, 0.025, 0.06, "#d8ceb2", 1.42)
+	_box(4.6, 1.3, 5.7, 2.0, 0.004, "#2c3236", 0.01)
+
+
 # --- small things ---------------------------------------------------------------------------------------------
 
 ## A cask on its side: an octagon in section, `length` along its axis (yaw turns the axis from z), iron hoops.

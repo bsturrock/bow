@@ -397,6 +397,10 @@ func _press_e() -> void:
 	if not q.is_empty():
 		(q.use as Callable).call()
 		return
+	q = quests.wall_near(player.pos) if quests else {}   # the old passage's bricked ends: no prompt, the hammer or a knock
+	if not q.is_empty():
+		quests.hit_wall(q, player.pos)
+		return
 	if shrine:
 		shrine.round = horde.round
 	q = shrine.near(player.pos, player.buffs) if shrine else {}
@@ -939,6 +943,8 @@ func _lift_frame(dt: float) -> void:
 				hud.popup("IT NEEDS POWER", false, Color("#6ae8ff"))
 			"barred":
 				hud.popup("SOMETHING SHIFTS BEHIND IT", false, Color("#c96a4a"))
+			"calling":
+				hud.popup("THE CHAIN RUNS", false, Hud.GOLD)
 			"start":
 				if lift.level == "up":
 					barks.once("lift_first_ride", 0.8)
@@ -991,6 +997,11 @@ func _lift_frame(dt: float) -> void:
 ## the light underground while he's down there.
 func _cellar_frame(dt: float) -> void:
 	cellar.powered = mill != null and mill.powered()
+	# below or not by where he is, not by how he got there: the old passage joins the cellar and the Undercroft,
+	# so he can go down by one and come up by the other
+	var down_here := _underground(player.pos)
+	if not cellar.busy():
+		cellar.below = down_here
 	cellar.update(dt)
 	slice.area_dim[Cellar.PIPE] = cellar.glow
 	for e: Dictionary in cellar.events:
@@ -1011,9 +1022,18 @@ func _cellar_frame(dt: float) -> void:
 				player.locked = false
 	cellar.events.clear()
 	hud.dark = cellar.dark()
-	weather.under = maxf(weather.under if lift else 0.0, cellar.under())
+	if cellar.busy():
+		weather.under = cellar.under()
+	elif not (lift and lift.riding()):
+		weather.under = 1.0 if down_here else 0.0
 	if slice.lake:
 		slice.lake.visible = weather.under < 0.01
+
+
+## Whether a point's in a building under the ground (the Undercroft, the cellar, the passage between).
+func _underground(p: Vector3) -> bool:
+	var a := builder.layout.area_at(p.x, p.z)
+	return a != "" and bool((builder.layout.buildings.get(a, {}) as Dictionary).get("under", false))
 
 
 ## What E does at the gaoler's bell's hook ({} if nothing there).
@@ -1154,6 +1174,13 @@ func _quests_frame() -> void:
 				hud.popup("A " + String(e.name), false, Hud.GOLD)
 			"padlocked":
 				hud.popup("PADLOCKED  ·  IT MIGHT BREAK", false, Color("#c96a4a"))
+			"broke":   # the bricks come down: dust, a shake, and nothing said
+				var at: Vector3 = e.at
+				fx.burst(at, 26, { "colors": "stone", "speed": 3.5, "up": 1.2, "size": [0.04, 0.12], "life": [0.4, 0.9], "grav": 9.0 })
+				fx.burst(at + (e.push as Vector3) * 0.6, 22, { "colors": "smoke", "speed": 1.2, "up": 0.6, "size": [0.2, 0.5], "life": [0.9, 1.8], "grav": -0.3 })
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.35)
+			"knock":
+				fx.burst(e.at, 4, { "colors": "smoke", "speed": 0.4, "up": 0.2, "size": [0.05, 0.1], "life": [0.4, 0.8], "grav": 0.5 })
 			"smashed":
 				hud.popup("THE PADLOCK GIVES", false, Hud.GOLD)
 				fx.burst(e.at, 18, { "colors": "spark", "speed": 4.0, "up": 1.5, "size": [0.03, 0.07], "life": [0.2, 0.5], "grav": 9.0 })
@@ -2093,7 +2120,9 @@ func _cellar_demo(dir: String) -> void:
 	horde.timer = INF
 	player.god = true
 	sight.on = false
-	gates.open_all()
+	for g: Dictionary in gates.list:
+		if String(g.get("lock", "")) == "":
+			gates.open(g)
 	daylight.set_time(1.0)
 	var o := builder.layout.to_world("I", Vector2.ZERO)
 	var at := func(x: float, z: float) -> Vector3: return Vector3(o.x + x, 0, o.y + z)
@@ -2135,6 +2164,47 @@ func _cellar_demo(dir: String) -> void:
 	await _secs(2.5)
 	print("mill powered %s: pipe glow %.2f" % [mill.powered(), cellar.glow])
 	await _shot(out, "c_brew_powered")
+	# the old passage: the bricked end in the brewhouse, a knock, the hammer, through it, the far end, the Undercroft
+	var bw: Dictionary = quests.bricks.filter(func(x: Dictionary) -> bool: return x.building == "D")[0]
+	var uw: Dictionary = quests.bricks.filter(func(x: Dictionary) -> bool: return x.building == "U")[0]
+	var ba: Vector2 = bw.at
+	var ua: Vector2 = uw.at
+	player.pos = Vector3(ba.x - 0.8, 0, ba.y)
+	player.facing = 0.0
+	player.lantern = true
+	cam.snap(player.pos + Vector3(-1.5, 0, -1.5))
+	await _secs(0.6)
+	print("at the bricks: prompt '%s'" % hud.prompt)
+	await _shot(out, "p_bricked")
+	_press_e()
+	await _secs(0.3)
+	print("knock: open %s" % bw.open)
+	quests.has_tool = true
+	_press_e()
+	await _secs(0.2)
+	await _shot(out, "p_breaking")
+	await _secs(1.8)
+	await _shot(out, "p_broken")
+	player.lantern = true
+	player.pos = Vector3(ba.x + 3.2, 0, ba.y)
+	cam.snap(player.pos)
+	await _secs(0.6)
+	print("in the passage: %s, under %.1f" % [builder.layout.area_at(player.pos.x, player.pos.z), weather.under])
+	await _shot(out, "p_passage")
+	player.pos = Vector3(ua.x - 0.8, 0, ua.y)
+	await _secs(0.3)
+	_press_e()
+	await _secs(2.0)
+	await _shot(out, "p_through")
+	player.pos = Vector3(ua.x + 2.5, 0, ua.y)
+	cam.snap(player.pos)
+	await _secs(0.6)
+	await _shot(out, "p_undercroft_side")
+	player.lantern = false
+	player.pos = Vector3(ua.x + 2.5, 0, ua.y - 4.0)
+	cam.snap(player.pos)
+	await _secs(0.6)
+	await _shot(out, "p_undercroft_far")
 	player.pos = cellar.data.foot
 	cam.snap(player.pos)
 	await _frames(3)

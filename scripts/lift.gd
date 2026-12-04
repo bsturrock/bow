@@ -28,6 +28,8 @@ var data := {}                  # MapBuilder.quest.lift
 var parts := {}                 # id -> "held" (one of the dead has it) | "lying" | "carried" | "fitted"
 var level := "up"               # where the platform is: "up" (the lift house) or "down" (the Undercroft)
 var t := -1.0                   # s into a ride, -1 at rest
+var call_t := -1.0              # s till a called platform comes to his end empty (-1: not called)
+var _call_to := ""
 var going := "down"
 var events: Array = []
 var sfx: Sfx
@@ -93,7 +95,7 @@ func on_platform(pos: Vector3) -> bool:
 
 
 func near(pos: Vector3) -> Dictionary:
-	if data.is_empty() or riding():
+	if data.is_empty() or riding() or call_t >= 0.0:
 		return {}
 	for id: String in parts:
 		if parts[id] == "lying" and Quests._to_rect(data.parts[id].rect, pos) < REACH:
@@ -107,6 +109,12 @@ func near(pos: Vector3) -> Dictionary:
 		if not fixed():
 			return { "prompt": "THE LIFT IS BROKEN", "use": broken, "ok": false }
 		return { "prompt": "LOWER THE LIFT" if level == "up" else "RAISE THE LIFT", "use": ride, "ok": true }
+	if fixed():   # at the end it isn't (he came the other way, by the old passage): call it
+		var other := "down" if level == "up" else "up"
+		var s := spot(other)
+		var h := float(data.half) + REACH
+		if absf(pos.x - s.x) < h and absf(pos.z - s.z) < h:
+			return { "prompt": "CALL THE LIFT", "use": call_lift.bind(other), "ok": true }
 	var door: Dictionary = data.get("door", {})
 	if not door.is_empty() and Quests._to_rect(door.rect, pos) < REACH + 0.6:
 		return { "prompt": "BARRED FROM WITHIN" if powered else "SEALED  ·  NO POWER", "use": try_door, "ok": false }
@@ -152,8 +160,19 @@ func mend() -> void:
 	events.append({ "kind": "fixed" })
 
 
+## Bring the platform to `to` empty: the chain runs a while, it arrives.
+func call_lift(to: String) -> void:
+	if riding() or call_t >= 0.0 or to == level or not fixed():
+		return
+	_call_to = to
+	call_t = RIDE_T * 0.6
+	_sound("lift_clunk", spot(to))
+	_sound("lift_chain", spot(to))
+	events.append({ "kind": "calling" })
+
+
 func ride() -> void:
-	if riding() or not fixed():
+	if riding() or not fixed() or call_t >= 0.0:
 		return
 	going = "down" if level == "up" else "up"
 	t = 0.0
@@ -234,6 +253,13 @@ func upper_shaft() -> bool:
 
 
 func update(dt: float) -> void:
+	if call_t >= 0.0:
+		call_t -= dt
+		if call_t < 0.0:
+			level = _call_to
+			_hole_on(level == "down")
+			_sound("lift_clunk", spot(level))
+			events.append({ "kind": "called", "level": level })
 	if not riding():
 		return
 	var was := frame()

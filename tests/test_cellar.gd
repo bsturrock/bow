@@ -95,3 +95,108 @@ func test_inn_sits_against_the_graveyard() -> String:
 	if b.layout.area_at(wake.x, wake.y - 1.0) != "G":
 		return "the wake door opens onto '%s'" % b.layout.area_at(wake.x, wake.y - 1.0)
 	return ""
+
+
+func _quests() -> Quests:
+	var gates := Gates.new()
+	var grid := WorldGrid.new(b.colliders.duplicate())
+	var box: Dictionary = b.world().box
+	grid.bounds = Rect2(box.x0, box.z0, float(box.x1) - float(box.x0), float(box.z1) - float(box.z0))
+	gates.setup(b.gates, grid, false)
+	return Quests.new().setup(b.quest, gates, null, null)
+
+
+## Whether he can walk from the cellar's stair foot to the Undercroft's lift well (0.25 m steps, 0.3 m about him).
+func _walks_through(grid: WorldGrid) -> bool:
+	var start: Vector3 = b.quest.cellar.foot
+	var goal: Vector3 = b.quest.lift.bottom
+	var step := 0.25
+	var key := func(x: float, z: float) -> Vector2i: return Vector2i(roundi(x / step), roundi(z / step))
+	var seen := { key.call(start.x, start.z): true }
+	var todo: Array = [Vector2(start.x, start.z)]
+	while not todo.is_empty():
+		var p: Vector2 = todo.pop_back()
+		if p.distance_to(Vector2(goal.x, goal.z)) < 1.5:
+			return true
+		for d: Vector2 in [Vector2(step, 0), Vector2(-step, 0), Vector2(0, step), Vector2(0, -step)]:
+			var q := p + d
+			var k: Vector2i = key.call(q.x, q.y)
+			if seen.has(k) or b.layout.area_at(q.x, q.y) not in ["D", "P", "U"] or not grid.is_clear(q.x, q.y, 0.3):
+				continue
+			seen[k] = true
+			todo.append(q)
+	return false
+
+
+func test_the_old_passage_is_bricked_at_both_ends() -> String:
+	var q := _quests()
+	var err := ""
+	if q.bricks.size() != 2:
+		err = "%d bricked ends" % q.bricks.size()
+	else:
+		var ins: Array = q.bricks.map(func(g: Dictionary) -> String: return String(g.building))
+		ins.sort()
+		if ins != ["D", "U"]:
+			err = "bricked ends in %s" % [ins]
+		for g: Dictionary in q.bricks:   # each opens onto the passage
+			var at: Vector2 = g.at
+			if b.layout.area_at(at.x + 0.6 * (1.0 if g.building == "D" else -1.0), at.y) != "P":
+				err = "%s's bricks don't open onto the passage" % g.building
+		if err == "" and _walks_through(q.gates.grid):
+			err = "through before the walls are broken"
+		if err == "":
+			q.gates.open(q.bricks[0])
+			if _walks_through(q.gates.grid):
+				err = "through with one wall still up"
+			q.gates.open(q.bricks[1])
+			if err == "" and not _walks_through(q.gates.grid):
+				err = "not through with both walls down"
+	q.gates.free()
+	q.free()
+	return err
+
+
+func test_no_prompt_a_knock_without_the_hammer_and_it_breaks_with() -> String:
+	var q := _quests()
+	var g: Dictionary = q.bricks.filter(func(x: Dictionary) -> bool: return x.building == "D")[0]
+	var at: Vector2 = g.at
+	var stand := Vector3(at.x - 0.6, 0, at.y)   # in the brewhouse, facing it
+	var err := ""
+	if not q.near(stand).is_empty():
+		err = "a prompt at the wall: %s" % q.near(stand)
+	elif not is_same(q.wall_near(stand), g):
+		err = "not near the wall"
+	else:
+		q.hit_wall(g, stand)
+		if g.open or q.events.is_empty() or String(q.events[-1].kind) != "knock":
+			err = "without the hammer: open %s, %s" % [g.open, q.events]
+		else:
+			q.has_tool = true
+			q.hit_wall(g, stand)
+			if not g.open or String(q.events[-1].kind) != "broke" or float(g.push) != 1.0:
+				err = "with the hammer: open %s, push %s" % [g.open, g.get("push")]
+			elif not q.wall_near(stand).is_empty():
+				err = "still near a wall once it's down"
+	q.gates.free()
+	q.free()
+	return err
+
+
+func test_the_lift_can_be_called_to_either_end() -> String:
+	var lf := Lift.new().setup(b.quest, null, false)
+	var err := ""
+	var bottom: Vector3 = lf.data.bottom
+	var by := bottom + Vector3(float(lf.data.half) + 0.5, 0, 0)
+	var n := lf.near(by)
+	if String(n.get("prompt", "")) != "CALL THE LIFT":
+		err = "at the foot with it up: %s" % [n]
+	else:
+		(n.use as Callable).call()
+		for k in 120:
+			lf.update(0.1)
+		if lf.level != "down" or lf.riding():
+			err = "called down: level %s" % lf.level
+		elif String(lf.near(bottom).get("prompt", "")) != "RAISE THE LIFT":
+			err = "on it below: %s" % [lf.near(bottom)]
+	lf.free()
+	return err

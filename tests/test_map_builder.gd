@@ -199,6 +199,8 @@ func test_no_flush_faces_in_different_colours() -> String:
 	var grid := WorldGrid.new(b.colliders.duplicate())
 	gates.setup(b.gates, grid, false)
 	for g: Dictionary in gates.list:
+		if g.style == "bricks":   # (recessed in their gap, built of many bricks: not one box)
+			continue
 		var mi: MeshInstance3D = g.node.get_child(0)
 		var s: Vector3 = (mi.mesh as BoxMesh).size
 		var c := mi.position

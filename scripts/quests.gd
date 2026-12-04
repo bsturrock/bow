@@ -28,6 +28,7 @@ var _then: Array = []           # [s to go, Callable]: what happens when a sound
 var latched: Array = []         # doors only latched (the tool shed's): E opens them
 var cell := {}                  # the ferryman's cell door (lock "cell"): the sledgehammer breaks its padlock
 var tool := {}                  # { name, at: Vector3, yaw, rect }: where the sledgehammer lies this game
+var bricks: Array = []          # the old passage's bricked-up ends (lock "bricks"): the sledgehammer breaks them, no prompt
 var has_tool := false
 var tool_known := false         # Game: the hunter's seen where it lies (it shows from then on)
 var tool_n: Node3D
@@ -48,6 +49,8 @@ func setup(quest: Dictionary, gates_: Gates, dialogue_: Dialogue, sfx_: Sfx) -> 
 			latched.append(g)
 		if not cq.is_empty() and int(g.id) == int(cq.door):
 			cell = g
+		if String(g.get("lock", "")) == "bricks":
+			bricks.append(g)
 	if not cq.is_empty():
 		var spots: Array = cq.spots
 		place_tool(String(cq.tool), spots[randi() % spots.size()])
@@ -115,6 +118,30 @@ func near(pos: Vector3) -> Dictionary:
 	if not door.is_empty() and not opened and is_same(gates.near(pos), door):
 		return { "prompt": "UNLOCK THE SMITHY" if has_key else "TRY THE SMITHY DOOR", "use": use_door }
 	return {}
+
+
+## A bricked-up end of the old passage within reach, shut ({} if none). Nothing says it's there: E at it with the
+## sledgehammer breaks it (smash_wall); without, it only knocks (it sounds hollow).
+func wall_near(pos: Vector3) -> Dictionary:
+	var g := gates.near(pos) if gates else {}
+	return g if bricks.has(g) else {}
+
+
+## E at a bricked-up doorway: with the sledgehammer, it comes down toward the far side from `from`; without, a knock.
+func hit_wall(g: Dictionary, from: Vector3) -> void:
+	if g.is_empty() or g.open:
+		return
+	var at := _gate_mid(g)
+	if not has_tool:
+		_sound("hit_stone", at)
+		events.append({ "kind": "knock", "at": at })
+		return
+	var n: Vector3 = g.get("normal", Vector3(1, 0, 0) if String(g.axis) == "z" else Vector3(0, 0, 1))
+	g.push = 1.0 if (at - from).dot(n) >= 0.0 else -1.0
+	_sound("stone_prise", at)
+	_sound("log_break", at)
+	gates.open(g)
+	events.append({ "kind": "broke", "at": at, "push": n * float(g.push) })
 
 
 ## A door barred on the inside (the floodgate house's back door): it joins two areas, so it's only a short cut: lifted from inside, and only once the

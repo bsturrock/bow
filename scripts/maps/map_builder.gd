@@ -18,6 +18,7 @@ const BLOCKED := ["#", "~", "=", ","]
 const SMITHY_DOOR := 101        # the smithy's locked door, a gate of its own (Quests opens it; paid gates are 1-8)
 const SHED_DOOR := 103          # the tool shed's latched door (Quests: E just opens it)
 const VINES_DOOR := 102
+const BRICKS := 105             # the bricked-up ends of the old passage, cellar to Undercroft (Quests: the sledgehammer, 105, 106...)
 const CELL_DOOR := 104          # the ferryman's cell under the church, padlocked (Quests: the sledgehammer breaks it)         # the vines over the groundskeeper's shed door (the machete cuts them: Shrine)
 
 var layout: MapLayout
@@ -594,7 +595,7 @@ func _building(key: String) -> void:
 		{ "ridge": rf.get("ridge", "x"), "ov": float(rf.get("ov", 0.3)), "shingle": rf.get("shingle", "#2e2a28"),
 			"gable": look.get("wall", "#8a8478") })
 	var trim: String = look.get("trim", "#4a3a2a")
-	for corner: Vector2 in [Vector2(foot[0], foot[2]), Vector2(foot[1], foot[2]), Vector2(foot[0], foot[3]), Vector2(foot[1], foot[3])]:
+	for corner: Vector2 in ([] if not b.get("posts", true) else [Vector2(foot[0], foot[2]), Vector2(foot[1], foot[2]), Vector2(foot[0], foot[3]), Vector2(foot[1], foot[3])]):
 		piece("post", key, [corner.x - 0.2, corner.y - 0.2, corner.x + 0.2, corner.y + 0.2], wh + 0.05, trim, 0.0,
 			{ "line": [3.0, corner.x, corner.y] })
 	if b.has("tower"):
@@ -647,6 +648,8 @@ func _building(key: String) -> void:
 			InnDress.dress(self, key, o)
 		"cellar":
 			InnDress.cellar(self, key, o)
+		"passage":
+			InnDress.passage(self, key, o)
 	if b.has("wheel") and not layout.data.has("mill"):   # (with the mill's quest, Mill builds a wheel that turns)
 		var p := o + Vector2(float(b.wheel[0]), float(b.wheel[1]))
 		piece("wheel", key, [p.x - 0.6, p.y - 3.6, p.x + 0.6, p.y + 3.6], 7.2, "#4a3826", -3.0)
@@ -682,7 +685,7 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) ->
 	# openings: doors (full height, a frame and a header) and windows (wall below the sill and over the head)
 	var opens: Array = []
 	for g: Array in wall.gaps:
-		opens.append({ "a": base + float(g[0]), "b": base + float(g[1]), "door": true })
+		opens.append({ "a": base + float(g[0]), "b": base + float(g[1]), "door": true, "bricked": g.size() > 2 and String(g[2]) == "bricked" })
 	for w: Array in wall.get("windows", []):
 		var at := base + float(w[0])
 		opens.append({ "a": at - float(w[1]) / 2.0, "b": at + float(w[1]) / 2.0, "door": false, "sill": float(w[2]), "head": float(w[3]),
@@ -713,8 +716,11 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) ->
 	for op: Dictionary in opens:
 		solid.call(cur, op.a, 0.0, h, h)
 		if op.door:
-			if walled:
+			if op.bricked:   # an old doorway bricked up: no frame, the infill's a gate the sledgehammer breaks
+				_bricked(key, vertical, e, op.a, op.b, t)
+			if walled and not op.bricked:
 				_door_frame(key, vertical, e, op.a, op.b, minf(2.4, wh), kind == "outer")
+			if walled:
 				if h > 2.6 and not _is_water_gap(key, vertical, e, op.a, op.b):
 					solid.call(op.a, op.b, 2.4, h, 0.0)   # the wall over the doorway
 		else:
@@ -723,6 +729,20 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) ->
 			_window(key, band, op, t, trim, ln)
 		cur = op.b
 	solid.call(cur, hi + t / 2.0, 0.0, h, h)
+
+
+## An old doorway bricked up (a gap marked "bricked"): its infill is a gate (Gates style "bricks", lock "bricks")
+## that only the sledgehammer breaks (Quests.smash_wall). It stops walkers, eyes and arrows till then.
+func _bricked(key: String, vertical: bool, e: float, a: float, b: float, t: float) -> void:
+	if not quest.has("bricks"):
+		quest.bricks = []
+	var id: int = BRICKS + (quest.bricks as Array).size()
+	var r := [e - t / 2.0 + 0.02, a, e + t / 2.0 - 0.02, b] if vertical else [a, e - t / 2.0 + 0.02, b, e + t / 2.0 - 0.02]
+	_late_gates.append({ "id": id, "between": [key, key], "name": "Bricked-up doorway", "style": "bricks", "cost": 0, "lock": "bricks",
+		"at": Vector2(e, (a + b) / 2.0) if vertical else Vector2((a + b) / 2.0, e), "axis": "z" if vertical else "x", "width": b - a,
+		"building": key, "rect": r, "thick": t,
+		"collider": { "type": "box", "min": [r[0], r[1]], "max": [r[2], r[3]], "h": 2.4, "kind": "building", "surface": "stone" } })
+	quest.bricks.append(id)
 
 
 ## A row of iron bars (a cell's front), floor to ceiling, with gaps for doors: they stop walkers, not eyes or
