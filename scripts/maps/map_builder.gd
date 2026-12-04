@@ -53,6 +53,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	for key: String in l.buildings:
 		b._building(key)
 	b._lift()
+	b._cellar()
 	b._dressing()
 	b._crafting()   # after the dressing: a part lies on the groundskeeper's bench
 	b._power()
@@ -332,23 +333,55 @@ func _border_seg(kind: String, vertical: bool, e: float, s0: float, s1: float, a
 			var r: Array = band.call(-0.2, 0.2)
 			box(r, 1.4, "stone")
 			piece("wall", "V", r, 1.4, "#6e6a62")
-		"vaults":
-			# mausoleums shoulder to shoulder on the graveyard's side; low enough (1.8 m) to see over
-			var inside := -1.0 if a == "G" else 1.0
-			var r: Array = band.call(minf(0.0, inside * 2.4), maxf(0.0, inside * 2.4))
-			box(r, 1.8, "stone")
-			var w := s1 - s0
-			for k in 2:  # two tombs a segment, for the look
-				var q: Array = r.duplicate()
-				if vertical:
-					q[1] = s0 + w * k / 2.0 + 0.1
-					q[3] = s0 + w * (k + 1) / 2.0 - 0.1
-				else:
-					q[0] = s0 + w * k / 2.0 + 0.1
-					q[2] = s0 + w * (k + 1) / 2.0 - 0.1
-				piece("tomb", "G", q, 1.8, "#77738a")
+		"fence":
+			_fence_seg(vertical, e, s0, s1)
 		"reeds":
 			pass   # (the bog's shores: _bog_dress)
+
+
+const FENCE_H := 2.0
+var _fence_piers := {}           # Vector2 -> true: a pier already stands there (two segments meet)
+
+
+## The graveyard's fence along one 4 m edge: a low stone plinth, wrought-iron pickets with spear points
+## between two rails, a stone pier with a cap and a ball at each end, here and there a picket gone. Feet
+## stop at it; eyes and arrows go through the bars.
+func _fence_seg(vertical: bool, e: float, s0: float, s1: float) -> void:
+	const STONE := "#6e6a62"
+	const CAP := "#7c776d"
+	const IRON := "#26272b"
+	var span := func(a0: float, a1: float, t0: float, t1: float) -> Array:
+		return [e + t0, a0, e + t1, a1] if vertical else [a0, e + t0, a1, e + t1]
+	var p3 := func(s: float, y: float) -> Vector3:
+		return Vector3(e, y, s) if vertical else Vector3(s, y, e)
+	box(span.call(s0, s1, -0.14, 0.14), FENCE_H, "railing", { "noRay": true, "surface": "metal" })
+	piece("wall", "G", span.call(s0, s1, -0.16, 0.16), 0.32, STONE)
+	piece("wall", "G", span.call(s0, s1, -0.18, 0.18), 0.05, CAP, 0.32)
+	var yaw := 0.0 if vertical else PI / 2.0
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = hash(Vector2(e, s0))
+	var gap := r2.randi_range(3, 18) if r2.randf() < 0.3 else -1
+	for y: float in [0.62, 1.5]:
+		obox("G", p3.call((s0 + s1) / 2.0, y), Vector3(0.03, 0.04, s1 - s0 - 0.5), Vector3(0, yaw, 0), IRON)
+	var s := s0 + 0.4
+	var k := 0
+	while s < s1 - 0.3:
+		if k != gap:
+			obox("G", p3.call(s, 1.0), Vector3(0.028, 1.26, 0.028), Vector3.ZERO, IRON)
+			obox("G", p3.call(s, 1.66), Vector3(0.05, 0.05, 0.05), Vector3(0, yaw, PI / 4.0), IRON)
+			obox("G", p3.call(s, 1.72), Vector3(0.012, 0.08, 0.012), Vector3.ZERO, IRON)
+		s += 0.16
+		k += 1
+	for p: float in [s0, s1]:
+		var key := Vector2(e, p) if vertical else Vector2(p, e)
+		if _fence_piers.has(key):
+			continue
+		_fence_piers[key] = true
+		box([key.x - 0.26, key.y - 0.26, key.x + 0.26, key.y + 0.26], FENCE_H, "stone")
+		piece("block", "G", [key.x - 0.24, key.y - 0.24, key.x + 0.24, key.y + 0.24], 1.78, STONE)
+		piece("block", "G", [key.x - 0.3, key.y - 0.3, key.x + 0.3, key.y + 0.3], 0.1, CAP, 1.78)
+		round_piece("furn", "G", key.x, key.y, 0.13, 0.22, CAP)
+		pieces[-1].y0 = 1.88
 
 
 ## The bog. Along each 4 m of its shore: wet mud spilled over the edge both ways (out onto the ground a metre or
@@ -607,8 +640,13 @@ func _building(key: String) -> void:
 			round_piece("font", key, p.x, p.y, 0.5, 1.0, "#8a867c")
 	if b.has("odditron"):
 		ChapelDress.build(self, key, o, MapLayout._v2(b.odditron.at))   # the high altar and the church's insides
-	if b.get("dress", "") == "under":
-		UnderDress.dress(self, key, o)   # the Undercroft: cells, the dead priest, the sealed door
+	match String(b.get("dress", "")):
+		"under":
+			UnderDress.dress(self, key, o)   # the Undercroft: cells, the dead priest, the sealed door
+		"inn":
+			InnDress.dress(self, key, o)
+		"cellar":
+			InnDress.cellar(self, key, o)
 	if b.has("wheel") and not layout.data.has("mill"):   # (with the mill's quest, Mill builds a wheel that turns)
 		var p := o + Vector2(float(b.wheel[0]), float(b.wheel[1]))
 		piece("wheel", key, [p.x - 0.6, p.y - 3.6, p.x + 0.6, p.y + 3.6], 7.2, "#4a3826", -3.0)
@@ -799,6 +837,22 @@ func _in_wall(r: Array) -> bool:
 		if c.kind == "building" and c.type == "box" and float(r[0]) < float(c.max[0]) and float(r[2]) > float(c.min[0]) 				and float(r[1]) < float(c.max[1]) and float(r[3]) > float(c.min[1]):
 			return true
 	return false
+
+
+## The inn's cellar doors (round the back of the Drowned Lantern) and the foot of the stair below (Cellar).
+func _cellar() -> void:
+	var d: Dictionary = layout.data.get("cellar", {})
+	if d.is_empty():
+		return
+	var h := _floats(d.hatch)
+	box(h, 0.8, "prop", { "surface": "wood" })
+	var foot := layout.to_world(String(d.in), MapLayout._v2(d.foot))
+	var st: Array = d.stair
+	var s0 := layout.to_world(String(d.in), Vector2(float(st[0]), float(st[1])))
+	var s1 := layout.to_world(String(d.in), Vector2(float(st[2]), float(st[3])))
+	quest.cellar = { "in": String(d.in), "hatch": h, "wall_x": float(h[2]),
+		"top": Vector3(float(h[0]) - 0.7, 0, (float(h[1]) + float(h[3])) / 2.0),
+		"foot": Vector3(foot.x, 0, foot.y), "stair": [s0.x, s0.y, s1.x, s1.y], "glow": quest.get("pipe_glow", []) }
 
 
 ## The lift: the lift house's winch frame and the beam the chain runs over, and where everything is for Lift and

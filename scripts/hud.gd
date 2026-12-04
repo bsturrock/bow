@@ -50,6 +50,8 @@ var vignette: ColorRect
 var vignette_mat: ShaderMaterial
 var flash_mat: ShaderMaterial
 var hint: Label
+var blackout: ColorRect
+var dark := 0.0                  # the screen going black (down or up the cellar stairs)
 
 var pl: Player
 var mouse := Vector2.ZERO
@@ -135,6 +137,11 @@ func _init() -> void:
 	flash_mat.shader = fsh
 	flash.material = flash_mat
 	add_child(flash)
+	blackout = ColorRect.new()
+	blackout.set_anchors_preset(Control.PRESET_FULL_RECT)
+	blackout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	blackout.color = Color(0, 0, 0, 0)
+	add_child(blackout)
 
 	canvas = Control.new()
 	canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -176,6 +183,7 @@ func update(dt: float, player: Player, cam: Camera3D, aim_point: Vector3, mouse_
 	t += dt
 	pl = player
 	mouse = mouse_pos
+	blackout.color.a = dark
 	lock_t += dt
 	flash_t += dt
 	if subtitle != "":

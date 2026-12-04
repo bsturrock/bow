@@ -85,6 +85,7 @@ var lift_look: LiftLook
 var hand_bell: HandBell
 var mill: Mill
 var crafting: Crafting
+var cellar: Cellar
 var _flame_t := 0.0
 var _ride_off := Vector3.ZERO   # where he stands on the platform as it rides
 var _chain_t := 0.0
@@ -192,6 +193,9 @@ func _ready() -> void:
 		if builder.quest.has("crafting"):
 			crafting = Crafting.new().setup(builder.quest, sfx)
 			add_child(crafting)
+		if builder.quest.has("cellar"):
+			cellar = Cellar.new().setup(builder.quest, sfx)
+			add_child(cellar)
 		if builder.quest.get("lift", {}).has("bell_hook"):
 			hand_bell = HandBell.new().setup(builder.quest, sfx)
 			add_child(hand_bell)
@@ -339,6 +343,9 @@ func _ready() -> void:
 	i = args.find("--look")
 	if i >= 0:
 		_look_demo(args.slice(i + 1))
+	i = args.find("--cellar")
+	if i >= 0 and cellar:
+		_cellar_demo(args[i + 1] if i + 1 < args.size() else "res://compare/cellar")
 	i = args.find("--gaoler")
 	if i >= 0 and lift:
 		_gaoler_demo(args[i + 1] if i + 1 < args.size() else "res://compare/gaoler")
@@ -420,6 +427,10 @@ func _press_e() -> void:
 		(q.use as Callable).call()
 		return
 	q = mill.near(player.pos) if mill else {}
+	if not q.is_empty():
+		(q.use as Callable).call()
+		return
+	q = cellar.near(player.pos) if cellar else {}
 	if not q.is_empty():
 		(q.use as Callable).call()
 		return
@@ -741,6 +752,8 @@ func _process(delta: float) -> void:
 		_odditron_frame(dt)
 	if lift:
 		_lift_frame(dt)
+	if cellar:
+		_cellar_frame(dt)
 	if crafting:
 		_crafting_frame(dt)
 	if mill:
@@ -831,6 +844,8 @@ func _process(delta: float) -> void:
 			lq = lift.near(player.pos)
 		if lq.is_empty() and mill and player.alive and q.is_empty() and sq.is_empty():
 			lq = mill.near(player.pos)
+		if lq.is_empty() and cellar and player.alive and q.is_empty() and sq.is_empty():
+			lq = cellar.near(player.pos)
 		if lq.is_empty() and crafting and player.alive and q.is_empty() and sq.is_empty():
 			lq = crafting.near(player.pos)
 		var g := gates.near(player.pos) if player.alive and q.is_empty() and sq.is_empty() and lq.is_empty() else {}
@@ -970,6 +985,35 @@ func _lift_frame(dt: float) -> void:
 		for id: String in lift.data.parts:
 			lift_look.known[id] = slice.occlusion.knows_at(lift.data.parts[id].at)
 	lift_look.update(dt)
+
+
+## The cellar stairs: black while he goes down or up them, moved below or back to the doors while it's black,
+## the light underground while he's down there.
+func _cellar_frame(dt: float) -> void:
+	cellar.powered = mill != null and mill.powered()
+	cellar.update(dt)
+	slice.area_dim[Cellar.PIPE] = cellar.glow
+	for e: Dictionary in cellar.events:
+		match String(e.kind):
+			"start":
+				player.locked = true
+				player.vel = Vector3.ZERO
+			"swap":
+				var to: Vector3 = e.at
+				var jump := Vector3(to.x - player.pos.x, 0, to.z - player.pos.z)
+				player.pos = Vector3(to.x, 0, to.z)
+				player.vel = Vector3.ZERO
+				aim_point += jump
+				cam.snap(player.pos)
+				if String(e.to) == "down":
+					hud.popup(String(builder.layout.buildings[cellar.data.in].name).to_upper(), false, Color("#b9a4ff"))
+			"landed":
+				player.locked = false
+	cellar.events.clear()
+	hud.dark = cellar.dark()
+	weather.under = maxf(weather.under if lift else 0.0, cellar.under())
+	if slice.lake:
+		slice.lake.visible = weather.under < 0.01
 
 
 ## What E does at the gaoler's bell's hook ({} if nothing there).
@@ -2036,6 +2080,68 @@ func _look_demo(spots: Array) -> void:
 			await _frames(10)
 			await _secs(0.6)
 			await _shot(out, f[0] + ("_night" if night else ""))
+	get_tree().quit()
+
+
+## The Drowned Lantern and its cellar: the taproom, the bar's back shelf, the wake room, the kitchen and its stair,
+## the yard and the sign, the graveyard's fence, round the back to the cellar doors, opened, down, the cellar and
+## its brewhouse, back up. Headless it plays through.
+func _cellar_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.god = true
+	sight.on = false
+	gates.open_all()
+	daylight.set_time(1.0)
+	var o := builder.layout.to_world("I", Vector2.ZERO)
+	var at := func(x: float, z: float) -> Vector3: return Vector3(o.x + x, 0, o.y + z)
+	for v: Array in [["i_taproom", at.call(9.0, 12.0)], ["i_bar", at.call(13.5, 2.2)], ["i_hearth", at.call(4.5, 11.0)],
+			["i_wake", at.call(21.0, 5.0)], ["i_kitchen", at.call(21.5, 12.5)], ["i_yard", at.call(12.0, 25.0)],
+			["i_front", at.call(4.0, 23.5)], ["i_fence", Vector3(20, 0, 11)], ["i_back", at.call(-3.5, 2.0)]]:
+		player.pos = v[1]
+		cam.snap(player.pos)
+		script_target = player.pos + Vector3(0, 0, 3)
+		await _frames(10)
+		await _secs(0.6)
+		await _shot(out, String(v[0]))
+	player.pos = cellar.data.top
+	cam.snap(player.pos)
+	await _frames(5)
+	print("at the doors: '%s'" % hud.prompt)
+	_press_e()
+	await _secs(0.5)
+	await _shot(out, "c_opened")
+	print("opened: '%s'" % hud.prompt)
+	_press_e()
+	await _secs(Cellar.FADE)
+	await _shot(out, "c_black")
+	await _secs(Cellar.FADE + Cellar.HOLD + 0.6)
+	print("below %s at %s (%s), under %.1f, prompt '%s'" % [cellar.below, player.pos, builder.layout.area_at(player.pos.x, player.pos.z), weather.under, hud.prompt])
+	await _shot(out, "c_foot")
+	var d := builder.layout.to_world("D", Vector2.ZERO)
+	for v: Array in [["c_casks", Vector3(d.x + 6.0, 0, d.y + 8.0)], ["c_brew", Vector3(d.x + 13.0, 0, d.y + 5.5)]]:
+		player.pos = v[1]
+		cam.snap(player.pos)
+		await _frames(10)
+		await _secs(0.6)
+		await _shot(out, String(v[0]))
+	player.lantern = true
+	await _secs(0.3)
+	await _shot(out, "c_brew_lantern")
+	player.lantern = false
+	mill.run()
+	await _secs(2.5)
+	print("mill powered %s: pipe glow %.2f" % [mill.powered(), cellar.glow])
+	await _shot(out, "c_brew_powered")
+	player.pos = cellar.data.foot
+	cam.snap(player.pos)
+	await _frames(3)
+	_press_e()
+	await _secs(Cellar.FADE * 2.0 + Cellar.HOLD + 0.5)
+	print("back up: below %s at %s, under %.1f" % [cellar.below, player.pos, weather.under])
+	await _shot(out, "c_back_up")
 	get_tree().quit()
 
 

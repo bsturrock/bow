@@ -1,7 +1,7 @@
 class_name Crafting
 extends Node3D
 ## Making things. The bench is the millwright's, in the mill's office (MapBuilder._crafting): getting into the mill is all it takes. The first thing it
-## makes is the belt lantern, from the groundskeeper's OLD LAMP (on his bench in the shed, its glass long gone) and LAMP GLASS (on the bar of the inn:
+## makes is the belt lantern, from the groundskeeper's OLD LAMP (on his bench in the shed, its glass long gone) and LAMP GLASS (on the back shelf of the inn's bar:
 ## the Drowned Lantern kept spares for the lamp it's named for), and LAMP OIL (a stoppered flask in the corner of the fishermen's ruined hostel by the
 ## lake: they trimmed their lamps there for the night fishing). E takes a part; E at the bench makes what he has the parts for, or says what's wanting.
 ## Built, the lantern hangs at his belt for good (Player.lantern, HunterRig.lantern).
@@ -126,11 +126,10 @@ func _build_items() -> void:
 				shapes.ob(st, Vector3(0.12, 0.75, 0), Vector3(0.035, 1.1, 0.035), lean, "#8a6a42")
 				shapes.ob(st, Vector3(0.22, 1.33, 0), Vector3(0.03, 0.03, 0.14), lean, "#6a4a30")
 				shapes.ob(st, Vector3(0.0, 0.14, 0), Vector3(0.05, 0.28, 0.22), lean, "#5a5c62")
-			"glass":   # a glass chimney on its side
-				var g := Shapes.begin()
-				shapes.tube(g, Vector3(-0.09, 0.05, 0), Vector3(0.09, 0.05, 0), 0.05, Color("#cfe6e0"), 10)
-				shapes.mesh(g, Grey.glass("#a8d8d0", false), n)
-				st = null
+			"glass":   # a lamp chimney stood among the bottles on the inn's back shelf, as dusty as they are: no shine to give it away
+				shapes.lathe(st, Vector3.ZERO, [[0.0, 0.0], [0.042, 0.0], [0.04, 0.03], [0.062, 0.09], [0.06, 0.15], [0.036, 0.21],
+					[0.034, 0.26], [0.0, 0.26]], Color("#8fa39a"))
+				shapes.ring(st, Vector3(0, 0.005, 0), Vector3(0, 1, 0), 0.038, 0.047, 0.012, Color(TIN_DARK), 10)
 			"bell":   # the gaoler's hand bell, hung on a nail on the gibbet's post (HandBell)
 				shapes.ob(st, Vector3(0, 0.0, -0.04), Vector3(0.02, 0.02, 0.08), Vector3.ZERO, "#2e2f33")   # the nail
 				HandBell.model(shapes, st, Vector3(0, -0.01, 0), true)

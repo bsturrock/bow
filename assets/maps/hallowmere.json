@@ -21,14 +21,14 @@
     "==OMMMMMMOWW,,,,,,,GGGGGGGGGG###",
     "==OMMMMMMOO,,,,,,,,GGGGGGGGGG###",
     "==OOOOOOOOO,,,,,,,,GGGGGGGGGG###",
-    "==OOOOOOOOO,,,,,,,,GGGGGGGGGG###",
-    "==OOOOOOOOO,,,,,,,,GGGGGGGGGG###",
-    "==OOOOOOOOOVVVVVVVVVVVVVIIIIIII#",
-    "==OOOOOOOOOVVVVVVVVVVVVVIIIIIII#",
-    "==OOOOOOOOOVVVVVVVVVVVVVIIIIIII#",
-    "==OOOOOOOOOVVVVVVVVVVVVVIIIIIII#",
-    "==OOOOOOOOOVVVVVVVVVVVVVIIIIIII#",
-    "==OOOOOOOOOVVVVVVVVVVVVVVVVVVVV#",
+    "==OOOOOOOOO,,,,,,,,GGGGIIIIIII##",
+    "==OOOOOOOOO,,,,,,,,GGGGIIIIIII##",
+    "==OOOOOOOOOVVVVVVVVVVVVIIIIIII##",
+    "==OOOOOOOOOVVVVVVVVVVVVIIIIIII##",
+    "==OOOOOOOOOVVVVVVVVVVVVIIIIIII##",
+    "==OOOOOOOOOVVVVVVVVVVVVVVVVVVV##",
+    "==OOOOOOOOOVVVVVVVVVVVVVVVVVVV##",
+    "==OOOOOOOOOVVVVVVVVVVVVVVVVVVV##",
     "==OOOOOOOOOVVVVVVVVVVVVV########",
     "==OOOOOOOOOSSSSSSSSSS###########",
     "==OOOOOOOOOSSSSSSSSSS###########",
@@ -60,7 +60,7 @@
       "grass": ["#4a5a2c", "#56602f", "#3f5028"],
       "step": "stone"
     },
-    "I": {"name": "The Drowned Lantern", "short": "Inn", "color": "#d59a6a", "kind": "building", "label": [46, 31]},
+    "I": {"name": "The Drowned Lantern", "short": "Inn", "color": "#d59a6a", "kind": "building", "label": [37, 13]},
     "G": {
       "name": "Graveyard",
       "short": "Graveyard",
@@ -85,6 +85,7 @@
     "M": {"name": "Weir Mill", "short": "Mill", "color": "#c79a62", "kind": "building", "label": [-40, -27]},
     "K": {"name": "Lift House", "short": "Lift", "color": "#9a8f80", "kind": "building", "label": [48, -38]},
     "U": {"name": "The Undercroft", "short": "Undercroft", "color": "#6a6458", "kind": "building", "label": [34.5, 122]},
+    "D": {"name": "The Cellar", "short": "Cellar", "color": "#7a5a3a", "kind": "building", "label": [-47, 118]},
     "W": {"name": "Floodgate House", "short": "Floodgate", "color": "#8a7a62", "kind": "building", "label": [-20, -14]},
     "O": {
       "name": "The Orchard",
@@ -122,7 +123,7 @@
       "name": "Inn Doors",
       "style": "door",
       "cost": 1000,
-      "at": [38.5, 28],
+      "at": [34.5, 20],
       "axis": "x"
     },
     {
@@ -140,7 +141,7 @@
       "name": "Wake Door",
       "style": "door",
       "cost": 1250,
-      "at": [49.75, 8],
+      "at": [49.75, 0],
       "axis": "x"
     },
     {
@@ -248,49 +249,49 @@
     },
     "I": {
       "name": "The Drowned Lantern",
-      "at": [32, 8],
+      "at": [28, 0],
       "size": [28, 20],
       "color": "#d59a6a",
       "wall_h": 2.9,
-      "rooms": [["Taproom", 0, 0, 16, 20], ["Wake room", 16, 0, 28, 10], ["Kitchen", 16, 10, 28, 20]],
+      "dress": "inn",
+      "rooms": [["Taproom", 0, 0, 17, 20], ["Wake room", 17, 0, 28, 9], ["Kitchen", 17, 9, 28, 20]],
       "walls": [
         {
           "from": [0, 0],
           "to": [28, 0],
-          "gaps": [[16.5, 19]],
+          "gaps": [[20.5, 23]],
           "kind": "outer",
-          "windows": [[5, 1.2, 1.0, 2.1], [11, 1.2, 1.0, 2.1], [24, 1.0, 1.0, 2.1]]
+          "windows": [[14.9, 1.2, 1.0, 2.1], [26, 1.0, 1.0, 2.1]]
         },
         {
           "from": [28, 0],
           "to": [28, 20],
           "gaps": [],
           "kind": "outer",
-          "windows": [[5, 1.1, 1.0, 2.1], [15, 1.1, 1.0, 2.1]]
+          "windows": [[4.5, 1.1, 1.0, 2.1], [12, 1.1, 1.0, 2.1]]
         },
         {
           "from": [0, 20],
           "to": [28, 20],
           "gaps": [[5, 8]],
           "kind": "outer",
-          "windows": [[11.5, 1.4, 1.0, 2.1], [20, 1.0, 1.0, 2.1], [25, 1.0, 1.0, 2.1]]
+          "windows": [[2.4, 1.2, 1.0, 2.1], [11.5, 1.4, 1.0, 2.1], [21, 1.0, 1.0, 2.1], [25.5, 1.0, 1.0, 2.1]]
         },
         {
           "from": [0, 0],
           "to": [0, 20],
           "gaps": [],
           "kind": "outer",
-          "windows": [[5, 1.2, 1.0, 2.1], [10, 1.2, 1.0, 2.1], [15, 1.2, 1.0, 2.1]]
+          "windows": [[5.6, 1.2, 1.0, 2.1], [16.5, 1.2, 1.0, 2.1]]
         },
-        {"from": [16, 0], "to": [16, 20], "gaps": [[3.5, 6.5], [13.5, 16.5]], "kind": "wall"},
-        {"from": [16, 10], "to": [28, 10], "gaps": [[24, 26]], "kind": "wall"}
+        {"from": [17, 0], "to": [17, 20], "gaps": [[5, 7.5], [10.2, 12.6]], "kind": "wall"},
+        {"from": [17, 9], "to": [28, 9], "gaps": [], "kind": "wall"}
       ],
-      "doors": {"3": [6.5, 20], "5": [17.75, 0]},
-      "things": [{"kind": "bar", "rect": [9, 6, 10.2, 14]}, {"kind": "biers", "rect": [21, 1, 27, 2.4]}],
+      "doors": {"3": [6.5, 20], "5": [21.75, 0]},
+      "things": [],
       "marks": [
-        {"name": "hearth", "at": [2, 18], "kind": "dot"},
-        {"name": "cellar", "at": [20.5, 17.5], "kind": "down"},
-        {"name": "stair up", "at": [25.5, 17.5], "kind": "up"}
+        {"name": "hearth", "at": [0.8, 11], "kind": "dot"},
+        {"name": "stair up", "at": [21, 9.8], "kind": "up"}
       ],
       "look": {
         "wall": "#8a7c62",
@@ -456,8 +457,38 @@
         "frame": "#3a2c20"
       },
       "roof": {"ridge": "x", "rise": 0.3, "ov": 0.0, "color": "#0a0a0b", "shingle": "#0a0a0b"}
+    },
+    "D": {
+      "name": "The Cellar",
+      "at": [-56, 112],
+      "size": [18, 12],
+      "color": "#7a5a3a",
+      "wall_h": 3.0,
+      "under": true,
+      "lit": false,
+      "dress": "cellar",
+      "rooms": [["Cask cellar", 0, 0, 11, 12], ["Brewhouse", 11, 0, 18, 12]],
+      "walls": [
+        {"from": [0, 0], "to": [18, 0], "gaps": [], "kind": "outer"},
+        {"from": [18, 0], "to": [18, 12], "gaps": [], "kind": "outer"},
+        {"from": [0, 12], "to": [18, 12], "gaps": [], "kind": "outer"},
+        {"from": [0, 0], "to": [0, 12], "gaps": [], "kind": "outer"},
+        {"from": [11, 0], "to": [11, 12], "gaps": [[4.2, 7.8]], "kind": "wall"}
+      ],
+      "doors": {},
+      "look": {
+        "wall": "#5e4a3a",
+        "seam": "#4c3c2e",
+        "trim": "#33261a",
+        "floor": "#4a4238",
+        "floor_seam": "#38322a",
+        "floor_kind": "flags",
+        "frame": "#3a2c20"
+      },
+      "roof": {"ridge": "x", "rise": 0.3, "ov": 0.0, "color": "#0a0a0b", "shingle": "#0a0a0b"}
     }
   },
+  "cellar": {"in": "D", "hatch": [26.3, 1.0, 27.85, 3.4], "foot": [5.9, 1.4], "stair": [0.3, 0.25, 5.2, 2.0]},
   "cell_door": {"in": "U", "door": [13.9, 15.4], "wall_z": 5.0,
     "tool": {"name": "SLEDGEHAMMER", "spots": [[19.6, 15.1, 0.9, 0.4], [24.4, 18.3, 0.0, 1.2], [9.8, 1.3, 0.0, 2.0], [1.6, 17.8, 0.0, 0.3],
       [10.6, 18.4, 0.0, 2.6], [34.6, 18.2, 0.0, 1.0], [18.4, 3.6, 0.0, 0.8], [24.5, 11.5, 0.0, 1.6]]}},
@@ -500,17 +531,17 @@
     "bench": {"in": "M", "rect": [22.85, 12.7, 23.8, 15.4]},
     "parts": {
       "lamp": {"name": "OLD LAMP", "on": "shed"},
-      "glass": {"name": "LAMP GLASS", "in": "I", "at": [9.6, 7.3], "y": 1.1},
+      "glass": {"name": "LAMP GLASS", "in": "I", "at": [10.55, 0.36], "y": 1.43},
       "oil": {"name": "LAMP OIL", "world": [-51.2, -44.6]},
       "shovel": {"name": "SHOVEL", "world": [22.1, 13.3]},
       "bell": {"name": "GAOLER'S HAND BELL", "world": [8.8, 16.3], "y": 1.45}
     }
   },
   "borders": {
-    "G|L": "railing",
-    "G|,": "railing",
+    "G|L": "fence",
+    "G|,": "fence",
     "S|V": "barricade",
-    "G|V": "vaults",
+    "G|V": "fence",
     "O|S": "hedge",
     "O|V": "terrace",
     ",|L": "reeds",
@@ -520,8 +551,7 @@
   "later": [
     {"kind": "up", "name": "Bell tower", "at": [16, -48]},
     {"kind": "down", "name": "Crypt (story end)", "at": [41, -49]},
-    {"kind": "up", "name": "Inn upstairs", "at": [57.5, 25.5]},
-    {"kind": "down", "name": "Inn cellar", "at": [52.5, 25.5]},
+    {"kind": "up", "name": "Inn upstairs", "at": [49, 9.8]},
     {"kind": "up", "name": "Mill loft", "at": [-31, -6.5]}
   ],
   "dead_ends": [
@@ -535,14 +565,16 @@
     [2, 36],
     [2, 22],
     [22, 24.5],
-    [34, 30],
-    [38.5, 30],
-    [38.5, 28],
-    [40, 20],
-    [48, 13],
-    [49.75, 10],
-    [49.75, 8],
-    [42, -6],
+    [30, 23.5],
+    [34.5, 22.5],
+    [34.5, 20],
+    [38, 13],
+    [45, 6.25],
+    [48.5, 4],
+    [49.75, 2],
+    [49.75, 0],
+    [49.75, -2],
+    [42, -7],
     [30, -20],
     [28.5, -28],
     [28.5, -32],
@@ -592,14 +624,15 @@
     {
       "kind": "graves",
       "area": "G",
-      "rect": [16, -24, 43, 4],
+      "rect": [16, -24, 43, -1],
       "step": [3, 4],
       "size": [1.2, 2],
       "skip": [[28, -24], [28, -20], [31, -24], [31, -20], [25, -24]]
     },
+    {"kind": "graves", "area": "G", "rect": [15, 0.6, 24, 8], "step": [3, 3.6], "size": [1.2, 2], "skip": [[21, 4.2]]},
     {"kind": "yew", "area": "G", "at": [18, -18], "r": 1.5},
-    {"kind": "yew", "area": "G", "at": [40, -2], "r": 1.5},
-    {"kind": "yew", "area": "G", "at": [22, 2], "r": 1.5},
+    {"kind": "yew", "area": "G", "at": [45.5, -3.2], "r": 1.5},
+    {"kind": "yew", "area": "G", "at": [23.4, 5.6], "r": 1.5},
     {"kind": "charnel", "area": "G", "name": "CHARNEL HOUSE", "rect": [44, -16, 52, -8]},
     {"kind": "jetty", "area": "L", "rect": [-7.2, -62, -4.8, -48]},
     {"kind": "boat", "area": "L", "rect": [-20, -44, -15.5, -42.2]},

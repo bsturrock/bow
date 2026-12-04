@@ -1,0 +1,97 @@
+extends RefCounted
+## The Drowned Lantern's cellar: its doors round the back on the graveyard side, the trip down and up, the
+## pipe that only glows with the mill's power; and the inn moved up against the graveyard.
+
+const PATH := "res://assets/maps/hallowmere.json"
+
+var b: MapBuilder
+
+
+func setup() -> void:
+	b = MapBuilder.build(MapLayout.load_file(PATH))
+
+
+func test_doors_are_round_the_back_and_the_stair_below() -> String:
+	var c: Dictionary = b.quest.get("cellar", {})
+	if c.is_empty():
+		return "no cellar"
+	var l := b.layout
+	var top: Vector3 = c.top
+	var foot: Vector3 = c.foot
+	if l.area_at(top.x, top.z) != "G":
+		return "the doors open onto '%s', not the graveyard" % l.area_at(top.x, top.z)
+	if l.area_at(foot.x, foot.z) != "D":
+		return "the stair's foot is in '%s'" % l.area_at(foot.x, foot.z)
+	var grid := b.full_grid()
+	for p: Vector3 in [top, foot]:
+		if not grid.is_clear(p.x, p.z, 0.35):
+			return "nowhere to stand at %s" % p
+	return ""
+
+
+func test_down_and_back_up() -> String:
+	var ce := Cellar.new().setup(b.quest, null)
+	var err := ""
+	var top: Vector3 = ce.data.top
+	var n := ce.near(top)
+	if n.is_empty() or String(n.prompt) != "OPEN THE CELLAR DOORS":
+		err = "at the doors: %s" % [n]
+	else:
+		(n.use as Callable).call()
+		n = ce.near(top)
+		if not ce.opened or String(n.get("prompt", "")) != "GO DOWN":
+			err = "opened %s, then %s" % [ce.opened, n]
+		else:
+			(n.use as Callable).call()
+			var swapped: Vector3 = Vector3.INF
+			var black := 0.0
+			for k in 120:
+				ce.update(1.0 / 60.0)
+				black = maxf(black, ce.dark())
+				for e: Dictionary in ce.events:
+					if String(e.kind) == "swap":
+						swapped = e.at
+				ce.events.clear()
+			if not ce.below or swapped != ce.data.foot or black < 0.99 or ce.dark() > 0.0 or ce.under() != 1.0:
+				err = "below %s, moved to %s, black %.2f" % [ce.below, swapped, black]
+			elif String(ce.near(ce.data.foot).get("prompt", "")) != "CLIMB OUT" or not ce.near(top).is_empty():
+				err = "below: '%s' at the foot" % ce.near(ce.data.foot)
+			else:
+				(ce.near(ce.data.foot).use as Callable).call()
+				for k in 120:
+					ce.update(1.0 / 60.0)
+				if ce.below or ce.under() != 0.0:
+					err = "didn't come back up"
+	ce.free()
+	return err
+
+
+func test_pipe_glows_only_with_the_mill_running() -> String:
+	var ce := Cellar.new().setup(b.quest, null)
+	var err := ""
+	if (ce.data.get("glow", []) as Array).is_empty():
+		err = "no glow in the pipe"
+	for k in 60:
+		ce.update(0.1)
+	if err == "" and ce.glow > 0.0:
+		err = "glows without power: %.2f" % ce.glow
+	ce.powered = true
+	for k in 60:
+		ce.update(0.1)
+	if err == "" and ce.glow < 1.0:
+		err = "powered, glow %.2f" % ce.glow
+	for lt: Dictionary in b.lights:
+		if String(lt.get("area", "")) == Cellar.PIPE and b.layout.area_at(float(lt.pos[0]), float(lt.pos[2])) != "D":
+			err = "a pipe light outside the cellar"
+	ce.free()
+	return err
+
+
+func test_inn_sits_against_the_graveyard() -> String:
+	var r: Rect2 = b.layout.buildings["I"].rect
+	if r.position.y > 0.01:
+		return "the inn's north wall at z %.1f" % r.position.y
+	var wake := b.layout.door_world("I", 5)
+	if b.layout.area_at(wake.x, wake.y - 1.0) != "G":
+		return "the wake door opens onto '%s'" % b.layout.area_at(wake.x, wake.y - 1.0)
+	return ""

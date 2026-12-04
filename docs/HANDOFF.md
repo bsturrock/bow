@@ -783,3 +783,35 @@ Debug: "Run mill". Demo: `-- --mill <dir>`. Sounds are synth stand-ins (`mill/*`
 Bow perk `gambler`: arrow headshot kills in a row multiply the kill's points x1..x5 (`Bow.GAMBLER_MAX`); an arrow
 kill below the neck loses the streak (`Combat.gamble`, `Combat.streak`). Kills by blasts, waves or the machete
 don't touch it.
+
+## The Drowned Lantern rebuilt, its cellar, the graveyard fence (2026-12-04)
+- **Moved** 8 m north and 4 m west, up against the graveyard (`I` at (28, 0), 28 x 20): the Wake Door opens straight
+  onto the graves at (49.75, 0), the Inn Doors face south at (34.5, 20) onto a new inn yard (V, z 20..32). The
+  graveyard keeps a pocket west of the inn (x 12..28, z 0..8). Route, graves (a second small plot in the pocket),
+  yews and `later` updated.
+- **The fence** (user: "an actual fence instead of the blocks"): border kind `fence` (`MapBuilder._fence_seg`) on
+  every graveyard edge (G|V, G|L, G|,), replacing the vault blocks and the railing: stone plinth, iron pickets with
+  spear points between two rails, capped piers with a ball (one per corner, `_fence_piers`), a missing picket here
+  and there. Stops feet, not eyes or arrows (collider kind `railing`, noRay).
+- **Floor plan and dressing** (`scripts/maps/inn_dress.gd`, building `dress: "inn"`): taproom (west: the bar along
+  the north wall, open at its east end, casks on a stillage and the back shelf behind it, a chalk tally slate struck
+  through row by row, the hearth on the west wall with settles, rug, antlers, laid tables, one tipped over, a dead
+  regular slumped at his supper), wake room (NE: three shrouded biers, candle stands, a coffin, salt across the
+  threshold of the door to the graves), kitchen (SE: range and bread oven, work table, dresser, flour, churn, and
+  the back stair up its north wall, barricaded at the top). Outside: the sign (a lantern under painted water), a
+  yard with a trough, hitching rail, tables, a brewer's dray, barrels, woodpile, midden.
+- **Upstairs**: not built. The stair is there, barricaded, as a hook for later (`later` "Inn upstairs").
+- **LAMP GLASS** now stands on the back shelf behind the bar among the bottles (`crafting.parts.glass` at
+  (10.55, 0.36), y 1.43), opaque and dusty like them (no emissive glass): only the prompt gives it away, and only
+  from behind the bar.
+- **The cellar** (user: "not obvious, out back/around"): slanted doors against the inn's west wall on the graveyard
+  side, behind the woodpile (`cellar.hatch`; `MapBuilder._cellar`, kerb in `InnDress._round_back`). `scripts/cellar.gd`:
+  E opens them (leaves swing up against the wall), E again: the screen goes black (`Hud.dark`), he's moved to the
+  stair's foot below, it comes up with the light underground (`Weather.under`); E at the stair's foot: back up.
+  The cellar (`D`, off the map like the Undercroft, `InnDress.cellar`): stair down with grey daylight at its head,
+  casks along the west wall, stores and hams, a stove-in cask, and through an arch the brewhouse: copper, two vats,
+  the dead brewer, and a lead pipe in from the lake whose joints weep the lake's light and drip into a pool
+  **only once the mill's power runs** (user; `Cellar.powered` from `Mill.powered`, lights on area `Cellar.PIPE`
+  through `Slice.area_dim`). No prompt anywhere says there's a cellar till he's at its doors.
+- Demo: `-- --cellar <dir>` (the inn's rooms, yard, fence, round the back, down, the cellar, the pipe dark, with the
+  lantern, powered, back up). Tests: `tests/test_cellar.gd`.
