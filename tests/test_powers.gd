@@ -358,7 +358,7 @@ func test_overload_every_fifth() -> String:
 	Bow.grant_perk(p.bow, "overload")
 	var got: Array = []
 	for k in 10:
-		got.append(p._shot().get("overload", false))
+		got.append(p._fire().get("overload", false))
 	return "" if got == [false, false, false, false, true, false, false, false, false, true] else "%s" % [got]
 
 
@@ -399,4 +399,31 @@ func test_barrage_with_trinity_and_splintershot() -> String:
 				got += 1
 		if got != 3 or p.ammo != 9:
 			return "%s: %d releases for %d arrows" % [pk, got, 10 - p.ammo]
+	return ""
+
+
+## BARRAGE + OVERLOAD: a volley is one release; the fifth volley comes all charged.
+func test_overload_counts_barrage_volleys() -> String:
+	var p := Player.new()
+	p.bow = Bow.create()
+	Bow.grant_perk(p.bow, "barrage")
+	Bow.grant_perk(p.bow, "overload")
+	p.infinite_ammo = true
+	var grid := WorldGrid.new([])
+	var volleys: Array = []
+	var k := 0
+	while volleys.size() < 5 and k < 2000:
+		var s: Dictionary = p.update(1.0 / 60.0, { "fire_down": true, "fire_pressed": true }, grid)
+		if not s.is_empty():
+			if p.volley_left == int(p.bow.barrage) - 1:
+				volleys.append([])
+			volleys[-1].append(bool(s.get("overload", false)))
+		k += 1
+	if volleys.size() < 5:
+		return "%d volleys" % volleys.size()
+	for i in 5:
+		var want := i == 4
+		for o: bool in volleys[i]:
+			if o != want:
+				return "volley %d: %s" % [i + 1, volleys[i]]
 	return ""

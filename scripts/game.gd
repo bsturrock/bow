@@ -3563,7 +3563,9 @@ func _new_powers_demo(dir: String) -> void:
 	var at2 := player.pos + Vector3(6.0, 1.0, -12.0)
 	await aim.call(at2)
 	for k in 5:
-		var s: Dictionary = player._shot()
+		player.cool = 0.0
+		var s: Dictionary = player._fire()
+		player.volley_left = 0
 		await fire.call(s, at2)
 		if s.get("overload", false):
 			print("overloaded: arrow %d, speed %.0f dmg %.0f" % [k + 1, float(s.speed), float(s.dmg)])

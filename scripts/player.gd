@@ -47,7 +47,8 @@ var since_shot := 99.0
 var since_dry := 99.0
 var last_hurt := 99.0
 var fire_buffer := 0.0
-var shots_n := 0                   # releases so far (OVERLOAD charges every Bow.OVERLOAD_EVERY-th)
+var shots_n := 0                   # releases so far (OVERLOAD charges every Bow.OVERLOAD_EVERY-th; a BARRAGE volley is one)
+var charged := false               # this release is OVERLOAD's: every arrow of it (a whole volley) is charged
 var volley_left := 0               # BARRAGE: arrows still to come in this volley
 var volley_t := 0.0                # s till the next of them
 var trigger := false               # LMB held (the pose keeps the bow up)
@@ -260,6 +261,8 @@ func reap(n: int) -> void:
 
 
 func _fire() -> Dictionary:
+	shots_n += 1
+	charged = bool(bow.get("overload", false)) and shots_n % Bow.OVERLOAD_EVERY == 0
 	var shot := _shot()
 	var beam := bool(shot.get("beam", false))
 	var wave := bool(shot.get("wave", false))
@@ -295,7 +298,6 @@ func overload_next() -> bool:
 
 ## One arrow's (or fan's, beam's, wave's) worth of the bow as it is now: what flies, not what it costs.
 func _shot() -> Dictionary:
-	shots_n += 1
 	var shot := {
 		"speed": float(bow.speed) * draw_k,
 		"power": float(bow.power),
@@ -338,8 +340,8 @@ func _shot() -> Dictionary:
 		shot.dmg = float(shot.get("dmg", 0.0)) * Bow.WAVE_DMG
 		shot.color = Bow.PERKS.graviton.color
 		shot.power = maxf(float(bow.power), GravWaves.POWER)
-	# OVERLOAD: every fifth charged, twice as fast and twice as hard
-	if bool(bow.get("overload", false)) and shots_n % Bow.OVERLOAD_EVERY == 0:
+	# OVERLOAD: every fifth release charged (all of a volley), twice as fast and twice as hard
+	if charged:
 		shot.overload = true
 		shot.speed = float(shot.speed) * 2.0
 		shot.dmg = float(shot.dmg) * 2.0
