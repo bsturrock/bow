@@ -122,7 +122,7 @@ const CUES := {
 	"odd_work": { "files": ["odditron/work_01"], "db": -3.0, "synth": "whirr" },
 	"armor_clang": { "files": ["arrow/impact_metal/hit_metal_01"], "db": 2.0 },
 	"armor_pierce": { "files": ["arrow/impact_metal/hit_metal_01"], "db": -3.0, "pitch": 0.7 },
-	"armor_fall": { "files": ["armor/fall_01"], "db": 0.0, "synth": "clatter" },
+	"armor_fall": { "files": ["arrow/impact_metal/hit_metal_01", "arrow/impact_metal/hit_metal_02", "arrow/impact_metal/hit_metal_03", "arrow/impact_metal/hit_metal_04"], "db": -2.0, "pitch": 0.6 },
 	# the lift (Lift): stand-ins till takes come
 	"lift_fit": { "files": ["lift/fit_01"], "db": -2.0, "synth": "clatter", "pitch": 0.7 },
 	"lift_clunk": { "files": ["lift/clunk_01"], "db": 0.0, "synth": "clatter", "pitch": 0.45, "jitter": 0.0 },
