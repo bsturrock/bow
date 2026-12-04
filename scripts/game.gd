@@ -1088,6 +1088,10 @@ func _mill_frame(dt: float) -> void:
 				hud.popup("CHAINED AND LOCKED", false, Color("#c96a4a"))
 			"sluice":
 				hud.popup("THE FLOODGATE OPENS", false, Hud.GOLD)
+				if not mill.hatch_open:
+					get_tree().create_timer(2.5).timeout.connect(func() -> void:
+						if not mill.hatch_open:
+							hud.popup("THE WATER RUNS PAST THE WHEEL  ·  ITS HATCH IS SHUT", false, Color("#c9b07a")))
 			"drained":
 				hud.popup("THE POND RUNS DRY", false, Hud.GOLD)
 			"dry":
