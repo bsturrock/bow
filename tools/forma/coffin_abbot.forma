@@ -1,0 +1,14 @@
+# An abbot's coffin (MapBuilder._tomb_vault): grander than the brothers': on lion's-paw feet, a deeper chest with
+# its arcade, colonettes, a moulded lid, and on it the abbot himself carved lying in his cowl, his hands folded on
+# his breast, his crozier beside him. The lid's foot (-y, south) is left plain for the sign MonkLock cuts. 1.0 x 2.0
+# on the ground; the lid's top at 0.92.
+feet = sphere(0.09, at=(0.4, 0.88, 0.07)) | add(sphere(0.09, at=(-0.4, 0.88, 0.07))) | add(sphere(0.09, at=(0.4, -0.88, 0.07))) | add(sphere(0.09, at=(-0.4, -0.88, 0.07))) | mat("stone", color=(0.52, 0.5, 0.47))
+_niche = box(0.12, 0.2, 0.32) | add(cyl(0.1, 0.12, segs=10, axis=x, at=(0, 0, 0.16)))
+chest = box(0.9, 1.9, 0.68) | move(0, 0, 0.46) | cut(_niche, at=[(0.45, -0.62 + i * 0.41, 0.42) for i in range(4)]) | cut(_niche, at=[(-0.45, -0.62 + i * 0.41, 0.42) for i in range(4)]) | mat("stone", color=(0.6, 0.58, 0.53))
+columns = cyl(0.05, 0.68, segs=8, at=(0.45, 0.95, 0.46)) | add(cyl(0.05, 0.68, segs=8, at=(-0.45, 0.95, 0.46))) | add(cyl(0.05, 0.68, segs=8, at=(0.45, -0.95, 0.46))) | add(cyl(0.05, 0.68, segs=8, at=(-0.45, -0.95, 0.46))) | mat("stone", color=(0.66, 0.64, 0.58))
+lid = box(1.02, 2.0, 0.12, at=(0, 0, 0.86)) | bevel(sharp, 0.03) | mat("stone", color=(0.64, 0.62, 0.57))
+effigy = box(0.46, 1.0, 0.16, at=(0, 0.1, 0.98)) | bevel(sharp, 0.06) | mat("stone", color=(0.7, 0.68, 0.62))
+cowl = sphere(0.15, at=(0, 0.72, 1.0)) | scale(1.0, 1.1, 0.8) | mat("stone", color=(0.66, 0.64, 0.58))
+face = sphere(0.09, at=(0, 0.62, 1.04)) | mat("stone", color=(0.74, 0.72, 0.66))
+hands = box(0.18, 0.12, 0.1, at=(0, 0.25, 1.09)) | bevel(sharp, 0.03) | mat("stone", color=(0.74, 0.72, 0.66))
+crozier = tube([(0.32, -0.32, 0.95), (0.32, 0.78, 0.95)], r=0.025) | add(torus(0.07, 0.02, at=(0.32, 0.85, 0.95), rot=(0, 90, 0))) | mat("stone", color=(0.72, 0.62, 0.42))

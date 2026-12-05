@@ -9,7 +9,7 @@ func setup() -> void:
 	b = MapBuilder.build(MapLayout.load_file("res://assets/maps/hallowmere.json"))
 
 
-func test_the_vault_holds_five_rows_of_five_and_its_abbots_say_the_ways() -> String:
+func test_the_vault_holds_three_rows_of_three_and_its_abbots_say_the_ways() -> String:
 	var ml := MonkLock.new().setup(b.quest, null, 3)
 	var err := ""
 	var coffins: Array = b.quest.tomb.coffins
@@ -18,7 +18,7 @@ func test_the_vault_holds_five_rows_of_five_and_its_abbots_say_the_ways() -> Str
 		var k := String(coffins[i].key)
 		if k != "":
 			keys[k] = i
-	if coffins.size() != 25 or keys.size() != 4:
+	if coffins.size() != 9 or keys.size() != 4:
 		err = "%d coffins, abbots %s" % [coffins.size(), keys]
 	else:
 		var c: Dictionary = coffins[keys.W]

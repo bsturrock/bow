@@ -1,21 +1,22 @@
 class_name MonkLock
 extends Node3D
 ## The sealed door's lock (user, 2026-12-05): four stone brothers on plinths before the door in the Undercroft, each
-## turned a quarter round by E (clockwise from above: south, west, north, east). Each is his own by what he holds and
+## turned a quarter round by E (clockwise from above: south, west, north, east). Each (modelled in Forma: MONKS.model)
+## is his own by what he holds and
 ## by his sign, cut in his plinth's face: the Lamplighter (a lantern held out; flame), the Gravedigger (leaning on his
 ## spade; earth), the Fisher (a fish in his hand, his net over his shoulder; water), the Reader (his cowl down, a book
 ## held open; star). Each must face his own way, random each game. The way is told in the monks' vault in the old
-## tomb (MapBuilder._tomb_vault): of its five rows of five coffins, the four abbots' in the middle of each side carry
+## tomb (MapBuilder._tomb_vault): of its three rows of three coffins, the four abbots' in the middle of each side carry
 ## the sign of the brother who must face that way (the west abbot's: the one who faces west); the rest carry signs
 ## at random. All four turned right, the lock gives. What's behind the door is the user's to design: it stays shut.
 ##
 ## `near` gives the prompt ({ prompt, use, ok }); `events`: "clue" { sym }, "turn" { i }, "solved".
 
-const MONKS := [
-	{ "name": "LAMPLIGHTER", "sym": "flame" },
-	{ "name": "GRAVEDIGGER", "sym": "earth" },
-	{ "name": "FISHER", "sym": "water" },
-	{ "name": "READER", "sym": "star" },
+const MONKS := [   # model: tools/forma/<model>.forma
+	{ "name": "LAMPLIGHTER", "sym": "flame", "model": "monk_lamp" },
+	{ "name": "GRAVEDIGGER", "sym": "earth", "model": "monk_spade" },
+	{ "name": "FISHER", "sym": "water", "model": "monk_fish" },
+	{ "name": "READER", "sym": "star", "model": "monk_book" },
 ]
 const SYMS := ["sun", "water", "earth", "moon", "flame", "star"]
 const DIRS := ["S", "W", "N", "E"]   # facing 0..3: each turn goes on to the next (clockwise from above)
@@ -152,7 +153,7 @@ func _build_statues() -> void:
 		n.position = p
 		add_child(n)
 		var st := Shapes.begin()
-		_brother(st, m)
+		shapes.mm._model_xf(st, String(MONKS[m].model), Transform3D(), Color.WHITE)
 		shapes.mesh(st, mat, n)
 		_nodes.append(n)
 		# his sign on the plinth's south face (it doesn't turn)
@@ -163,59 +164,16 @@ func _build_statues() -> void:
 		n.rotation.y = -float(facing[i]) * PI / 2.0
 		if m == 0:   # the Lamplighter's lantern still burns
 			var l := OmniLight3D.new()
-			l.position = Vector3(0.0, 1.05, 0.42)
+			l.position = Vector3(0.22, 1.05, 0.52)
 			l.light_color = Color("#ffb46a")
 			l.light_energy = 0.9
 			l.omni_range = 3.5
 			l.shadow_enabled = false
 			n.add_child(l)
 			var g := Shapes.begin()
-			shapes.ob(g, Vector3(0.0, 1.0, 0.42), Vector3(0.08, 0.1, 0.08), Vector3.ZERO, "#ffffff")
+			shapes.ob(g, Vector3(0.22, 1.0, 0.52), Vector3(0.09, 0.12, 0.09), Vector3.ZERO, "#ffffff")
 			shapes.mesh(g, Grey.glow("#ffb46a"), n)
 	shapes.free_root()
-
-
-## A brother, standing on the origin facing +z: robe, cowl, the face in it, his sleeves; then what makes him his.
-func _brother(st: SurfaceTool, m: int) -> void:
-	var ob := func(at: Vector3, size: Vector3, rot: Vector3, col: String) -> void: shapes.ob(st, at, size, rot, col)
-	ob.call(Vector3(0, 0.45, 0), Vector3(0.56, 0.9, 0.42), Vector3.ZERO, STONE)       # the robe's skirt
-	ob.call(Vector3(0, 1.15, 0), Vector3(0.48, 0.55, 0.34), Vector3.ZERO, STONE)      # his chest
-	ob.call(Vector3(0, 1.45, -0.02), Vector3(0.6, 0.12, 0.38), Vector3.ZERO, STONE)   # shoulders
-	ob.call(Vector3(0, 0.95, 0.0), Vector3(0.52, 0.05, 0.38), Vector3.ZERO, STONE_DARK)   # the cord at his waist
-	if m == 3:   # the Reader: his cowl down on his shoulders, his head bare and tonsured
-		ob.call(Vector3(0, 1.48, -0.12), Vector3(0.42, 0.12, 0.2), Vector3(0.3, 0, 0), STONE_DARK)
-		ob.call(Vector3(0, 1.66, 0.02), Vector3(0.22, 0.26, 0.22), Vector3.ZERO, "#9a968c")
-		ob.call(Vector3(0, 1.8, 0.0), Vector3(0.16, 0.02, 0.16), Vector3.ZERO, STONE_DARK)
-	else:   # the cowl up, the face shadowed in it
-		ob.call(Vector3(0, 1.66, -0.02), Vector3(0.32, 0.34, 0.34), Vector3.ZERO, STONE)
-		ob.call(Vector3(0, 1.62, 0.15), Vector3(0.2, 0.22, 0.03), Vector3.ZERO, "#3a3832")
-		ob.call(Vector3(0, 1.62, 0.13), Vector3(0.14, 0.16, 0.02), Vector3.ZERO, "#9a968c")
-	match m:
-		0:   # the Lamplighter: his right arm out before him, the lantern hanging from his hand
-			ob.call(Vector3(0.2, 1.22, 0.24), Vector3(0.13, 0.13, 0.42), Vector3(-0.3, 0, 0), STONE)
-			ob.call(Vector3(-0.27, 1.05, 0.04), Vector3(0.12, 0.5, 0.13), Vector3.ZERO, STONE)
-			ob.call(Vector3(0.0, 1.12, 0.42), Vector3(0.02, 0.12, 0.02), Vector3.ZERO, STONE_DARK)
-			ob.call(Vector3(0.0, 1.0, 0.42), Vector3(0.16, 0.18, 0.16), Vector3.ZERO, STONE_DARK)
-			ob.call(Vector3(0.0, 1.1, 0.42), Vector3(0.18, 0.03, 0.18), Vector3.ZERO, STONE)
-		1:   # the Gravedigger: leaning on his spade, its blade at his feet before him
-			ob.call(Vector3(0.18, 1.05, 0.2), Vector3(0.12, 0.5, 0.13), Vector3(0.3, 0, 0), STONE)
-			ob.call(Vector3(-0.18, 1.05, 0.2), Vector3(0.12, 0.5, 0.13), Vector3(0.3, 0, 0), STONE)
-			ob.call(Vector3(0.0, 0.75, 0.34), Vector3(0.05, 1.3, 0.05), Vector3(0.12, 0, 0), STONE_DARK)
-			ob.call(Vector3(0.0, 0.14, 0.28), Vector3(0.24, 0.3, 0.04), Vector3(0.12, 0, 0), STONE_DARK)
-			ob.call(Vector3(0.0, 1.42, 0.42), Vector3(0.18, 0.05, 0.05), Vector3.ZERO, STONE_DARK)
-		2:   # the Fisher: a fish held up in his right hand, the net over his left shoulder trailing down his back
-			ob.call(Vector3(0.24, 1.28, 0.16), Vector3(0.12, 0.42, 0.12), Vector3(-0.6, 0, 0.2), STONE)
-			ob.call(Vector3(0.3, 1.52, 0.34), Vector3(0.08, 0.36, 0.05), Vector3(0, 0, 0.2), STONE_DARK)
-			ob.call(Vector3(0.3, 1.31, 0.34), Vector3(0.14, 0.08, 0.03), Vector3(0, 0, 0.2), STONE_DARK)
-			ob.call(Vector3(-0.27, 1.05, 0.04), Vector3(0.12, 0.5, 0.13), Vector3.ZERO, STONE)
-			for k in 5:   # the net: a sag of cords over the shoulder and down his back
-				ob.call(Vector3(-0.18 + k * 0.03, 1.1 - k * 0.12, -0.2), Vector3(0.36, 0.02, 0.02), Vector3(0, 0, 0.5 - k * 0.15), STONE_DARK)
-				ob.call(Vector3(-0.3 + k * 0.08, 0.95, -0.21), Vector3(0.02, 0.7, 0.02), Vector3(0, 0, 0.15), STONE_DARK)
-		3:   # the Reader: the book open in both hands before his chest
-			ob.call(Vector3(0.2, 1.2, 0.18), Vector3(0.12, 0.13, 0.36), Vector3(-0.4, 0, 0), STONE)
-			ob.call(Vector3(-0.2, 1.2, 0.18), Vector3(0.12, 0.13, 0.36), Vector3(-0.4, 0, 0), STONE)
-			ob.call(Vector3(-0.1, 1.32, 0.36), Vector3(0.2, 0.03, 0.26), Vector3(-0.6, 0, 0.2), "#a29e92")
-			ob.call(Vector3(0.1, 1.32, 0.36), Vector3(0.2, 0.03, 0.26), Vector3(-0.6, 0, -0.2), "#a29e92")
 
 
 ## Each coffin's sign cut at its lid's foot.

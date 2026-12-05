@@ -2915,7 +2915,7 @@ func _keeper_shed(g: String, d: Dictionary) -> void:
 
 ## The old tomb (`style: tomb`; user, 2026-12-05): the monks' vault. Ashlar walls on a plinth under a cornice,
 ## pilasters at its corners, a low slab roof, the pillared front facing the graves (south) with its iron doors,
-## latched (E opens them), moss up its foot, vines down its face. Inside, the brothers in five rows of five stone
+## latched (E opens them), moss up its foot, vines down its face. Inside, the brothers in three rows of three stone
 ## coffins (`_tomb_vault`): the signs cut in their lids are the clues to the statues below the church (MonkLock).
 func _tomb_building(g: String, d: Dictionary) -> void:
 	var id := "tomb"
@@ -2982,64 +2982,58 @@ func _tomb_building(g: String, d: Dictionary) -> void:
 	_tomb_vault(id, r, at)
 
 
-## Inside the tomb: the brothers in their stone coffins, five rows of five, feet to the south; in the middle of each
-## side an abbot's, larger, a monk carved lying on its lid with his hands folded and candles burning at his head;
-## the rest plain-lidded, one with its lid shoved half off and the dark inside it (the dead come up out of it: a
-## lair). Each lid has a sign cut at its foot (MonkLock cuts them: which is random each game). Cobwebs, bones, a slit
-## of light from the north wall. `quest.tomb.coffins`: each { at (the lid's middle, on top), foot (where its sign
-## is cut), half, key ("N", "S", "W", "E" or "") }.
+## Inside the tomb: the brothers in their stone coffins (Forma: coffin_base, coffin_lid, coffin_abbot), three rows
+## of three, feet to the south, lanes a metre wide between them and round them all; in the middle of each side an
+## abbot's, his effigy carved on its lid, candles lit at his head; the rest plain-lidded, one (a corner) with its lid
+## shoved half off and the dark inside (the dead come up out of it: a lair). Each lid has a sign cut at its foot
+## (MonkLock cuts them: random each game, the abbots' tell the statues' ways). Cobwebs, bones, a slit of light from
+## the north wall. `quest.tomb.coffins`: each { at (the lid's middle, on top), foot (where its sign is cut), half,
+## key ("N", "S", "W", "E" or ""), yaw }.
+const COFFIN_TOP := 0.802       # a brother's lid's panel, from the ground (coffin_base 0.7 + coffin_lid's slab 0.1)
+const ABBOT_TOP := 0.941        # an abbot's lid (coffin_abbot: 0.92, sat up 0.02 on its paws)
+
+
 func _tomb_vault(id: String, r: Array, door: Vector2) -> void:
 	var occ := { "occ": id }
 	var coffins: Array = []
 	var cx: float = (r[0] + r[2]) / 2.0
-	var stone := "#8a867c"
-	var lid := "#7e7a70"
-	for row in 5:
-		for col in 5:
+	for row in 3:
+		for col in 3:
 			var key := ""
-			if row == 2 and col == 0:
+			if row == 1 and col == 0:
 				key = "W"
-			elif row == 2 and col == 4:
+			elif row == 1 and col == 2:
 				key = "E"
-			elif row == 0 and col == 2:
+			elif row == 0 and col == 1:
 				key = "N"
-			elif row == 4 and col == 2:
+			elif row == 2 and col == 1:
 				key = "S"
-			var big := key != ""
-			var c := Vector2(cx + (col - 2) * 2.05, r[1] + 1.2 + row * 2.2)
-			var hw := 0.55 if big else 0.45
-			var hl := 1.05 if big else 0.92
-			var h := 0.85 if big else 0.72
-			obox(id, Vector3(c.x, h / 2.0, c.y), Vector3(hw * 2.0, h, hl * 2.0), Vector3.ZERO, stone, occ)
-			obox(id, Vector3(c.x, h / 2.0, c.y), Vector3(hw * 2.0 + 0.06, 0.08, hl * 2.0 + 0.06), Vector3.ZERO, "#76726a", occ)   # a moulding round it
-			box([c.x - hw, c.y - hl, c.x + hw, c.y + hl], h, "stone")
-			var open := row == 1 and col == 3
-			var top := h + 0.06
-			if open:   # its lid shoved half off, askew, the dark inside
-				obox(id, Vector3(c.x, h - 0.01, c.y), Vector3(hw * 2.0 - 0.14, 0.02, hl * 2.0 - 0.14), Vector3.ZERO, "#0e0c0a", occ)
-				obox(id, Vector3(c.x + 0.4, h + 0.08, c.y + 0.3), Vector3(hw * 2.0 + 0.1, 0.12, hl * 2.0 + 0.1), Vector3(0.04, 0.35, -0.08), lid, occ)
-				lairs.append({ "kind": "grave", "at": c + Vector2(0.0, hl + 0.7), "area": "G" })
-				coffins.append({ "at": Vector3(c.x + 0.4, h + 0.15, c.y + 0.3), "foot": Vector3(c.x + 0.4, h + 0.145, c.y + 0.3) +
-					Basis(Vector3.UP, 0.35) * Vector3(0, 0, hl * 0.55), "half": 0.2, "key": key, "yaw": 0.35 })
-				continue
-			obox(id, Vector3(c.x, h + 0.06, c.y), Vector3(hw * 2.0 + 0.1, 0.12, hl * 2.0 + 0.1), Vector3.ZERO, lid, occ)
-			if big:   # the abbot carved on his lid: robe, cowl, folded hands, his feet; candles at his head
-				var e := Vector3(c.x, top + 0.06, c.y)
-				obox(id, e + Vector3(0, 0.08, -0.05), Vector3(0.5, 0.18, 1.1), Vector3.ZERO, "#9a968a", occ)
-				obox(id, e + Vector3(0, 0.12, -0.78), Vector3(0.3, 0.24, 0.32), Vector3.ZERO, "#a29e92", occ)
-				obox(id, e + Vector3(0, 0.22, -0.32), Vector3(0.22, 0.1, 0.14), Vector3.ZERO, "#a8a498", occ)
-				obox(id, e + Vector3(0, 0.08, 0.55), Vector3(0.36, 0.14, 0.14), Vector3.ZERO, "#928e82", occ)
-				for sx: float in [-0.35, 0.35]:
-					var cp := Vector2(c.x + sx, c.y - hl + 0.12)
+			var c := Vector2(cx + (col - 1) * 2.2, r[1] + 2.15 + row * 3.0)
+			box([c.x - 0.5, c.y - 1.0, c.x + 0.5, c.y + 1.0], 0.9, "stone")
+			if key != "":   # an abbot, lying on his lid; candles burning at his head
+				model(id, "coffin_abbot", Vector3(c.x, 0, c.y))
+				for sx: float in [-0.38, 0.38]:
+					var cp := Vector2(c.x + sx, c.y - 0.85)
 					round_piece("candle", id, cp.x, cp.y, 0.035, 0.14, "#e6dcc2")
-					pieces[-1].y0 = top + 0.06
-					pieces.append({ "kind": "flame", "group": id, "at": [cp.x, cp.y], "r": 0.03, "h": 0.08, "y0": top + 0.2, "color": "#ffb24a" })
-				_late_lights.append({ "type": "point", "pos": [c.x, top + 0.6, c.y - hl], "color": "ffb46a", "intensity": 2.2, "distance": 6.5,
+					pieces[-1].y0 = ABBOT_TOP
+					pieces.append({ "kind": "flame", "group": id, "at": [cp.x, cp.y], "r": 0.03, "h": 0.08, "y0": ABBOT_TOP + 0.14, "color": "#ffb24a" })
+				_late_lights.append({ "type": "point", "pos": [c.x, ABBOT_TOP + 0.6, c.y - 0.9], "color": "ffb46a", "intensity": 2.4, "distance": 6.5,
 					"decay": 1.4, "area": id })
-			coffins.append({ "at": Vector3(c.x, top + 0.06, c.y), "foot": Vector3(c.x, top + 0.061, c.y + (0.85 if big else hl - 0.32)),
-				"half": 0.17 if big else 0.18, "key": key, "yaw": 0.0 })
+				coffins.append({ "at": Vector3(c.x, ABBOT_TOP, c.y), "foot": Vector3(c.x, ABBOT_TOP + 0.001, c.y + 0.7), "half": 0.17, "key": key, "yaw": 0.0 })
+				continue
+			model(id, "coffin_base", Vector3(c.x, 0, c.y))
+			if row == 0 and col == 2:   # its lid shoved half off, askew, the dark inside
+				obox(id, Vector3(c.x, 0.702, c.y), Vector3(0.8, 0.004, 1.76), Vector3.ZERO, "#0e0c0a", occ)
+				model(id, "coffin_lid", Vector3(c.x + 0.45, 0.62, c.y + 0.35), Vector3(0.06, 0.4, -0.12))
+				lairs.append({ "kind": "grave", "at": c + Vector2(0.0, 1.6), "area": "G" })
+				var b := Basis.from_euler(Vector3(0.06, 0.4, -0.12))
+				coffins.append({ "at": Vector3(c.x + 0.45, 0.74, c.y + 0.35), "foot": Vector3(c.x + 0.45, 0.62, c.y + 0.35) + b * Vector3(0, 0.102, 0.55),
+					"half": 0.18, "key": "", "yaw": 0.4 })
+				continue
+			model(id, "coffin_lid", Vector3(c.x, 0.7, c.y))
+			coffins.append({ "at": Vector3(c.x, COFFIN_TOP, c.y), "foot": Vector3(c.x, COFFIN_TOP + 0.001, c.y + 0.55), "half": 0.18, "key": "", "yaw": 0.0 })
 	for k in 6:   # bones on the flags, cobwebs strung in the corners
-		obox(id, Vector3(rng_local(k, r[0] + 0.6, r[2] - 0.6), 0.03, rng_local(k + 30, r[1] + 0.6, r[3] - 1.4)), Vector3(0.3, 0.04, 0.05),
+		obox(id, Vector3(rng_local(k, r[0] + 0.5, r[2] - 0.5), 0.03, rng_local(k + 30, r[1] + 0.5, r[3] - 1.4)), Vector3(0.3, 0.04, 0.05),
 			Vector3(0, rng_local(k + 60, 0.0, TAU), 0), "#d8cfb8", occ)
 	for corner: Vector2 in [Vector2(r[0] + 0.3, r[1] + 0.3), Vector2(r[2] - 0.3, r[1] + 0.3), Vector2(r[0] + 0.3, r[3] - 0.5)]:
 		obox(id, Vector3(corner.x, 2.6, corner.y), Vector3(0.9, 0.01, 0.9), Vector3(0.5, 0.785, 0.3), "#b8b4aa", occ)
