@@ -2006,6 +2006,9 @@ func _update_zombies(dt: float) -> void:
 			_splash(e.at, 1.0, true)
 		elif e.kind == "lair":
 			_lair_cue(String(e.lair), e.at)
+		elif e.kind == "lone_runs":   # the wave's last one, left too long: it comes running
+			sfx.play("zombie_aggro", e.at, 4.0)
+			hud.popup("THE LAST ONE RUNS", false, Color("#d86a4a"))
 		elif e.kind == "gaoler_killed":
 			if lift:
 				lift.drop("cog", _cog_spot(e.at))

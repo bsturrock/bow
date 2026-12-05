@@ -454,3 +454,29 @@ func test_a_resident_keeps_out_of_the_waves() -> String:
 			err = "dormant, it walked %.2f m" % z.pos.distance_to(was)
 	h.queue_free()
 	return err
+
+
+## The wave's last zombie, left alone: after LONE_RUN s it runs faster than it walked; after LONE_END s it sinks
+## away and the wave ends.
+func test_the_last_one_runs_then_the_wave_ends() -> String:
+	var h := _horde([[20, 0, "v"]])
+	var pl := Player.new()
+	h.start_wave(1)
+	h.to_spawn = 0
+	h.nav.update(0, 0)
+	var z := h.spawn_at("walker", Vector3(20, 0, 0), 60.0, false, Vector3.ZERO)
+	var walk := z.speed
+	var err := ""
+	_run(h, pl, Horde.LONE_RUN - 1.0)
+	if not is_equal_approx(z.speed, walk):
+		err = "running early: %.2f" % z.speed
+	else:
+		_run(h, pl, 12.0)
+		if z.speed < walk * 1.6:
+			err = "after %.0f s alone, pace x%.2f" % [Horde.LONE_RUN + 11.0, z.speed / walk]
+		else:
+			_run(h, pl, Horde.LONE_END - Horde.LONE_RUN - 8.0)
+			if h.state != "break":
+				err = "after %.0f s alone the wave's still %s (%d up)" % [Horde.LONE_END + 3.0, h.state, h.alive_count()]
+	h.queue_free()
+	return err

@@ -12,6 +12,12 @@ const SPAWN_MIN := 11.0
 const SPAWN_MAX := 48.0
 const LOST_PATH := 64.0         # m of path from the hunter
 const LOST_T := 8.0             # seconds that far before a zombie is recycled
+## The last of a wave can't be left to drag it out (user, 2026-12-05): alone LONE_RUN s, it starts to run, faster and
+## faster to LONE_MAX x its pace; alone LONE_END s, it sinks away and the wave's over.
+const LONE_RUN := 20.0
+const LONE_RAMP := 0.05         # x its pace gained a second once it runs
+const LONE_MAX := 2.6
+const LONE_END := 120.0
 const NAV_EVERY := 0.25
 ## The first waves are easy: more zombies each wave, but they stay soft, slow and few at a time; the climb
 ## starts after.
@@ -45,6 +51,7 @@ var _gaoler_t := 0.0            # s till he's tried for again
 var gaoler_walks := false       # he walks this round (only if his hand bell was rung the round before)
 var gaoler_called := false      # his hand bell's been rung (HandBell): he walks the next round for certain
 var roll: Callable = randf      # the dice (tests load them)
+var lone_t := 0.0               # s the wave's been down to its last one (to come or up)
 
 
 ## A wave's zombies, the classic round-based solo curve: 6, 8, 13, 18, then 24 x r/5 to wave 9, 24 x 0.15r
@@ -262,6 +269,29 @@ func _spawn_on_land(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 	return z
 
 
+## The wave's last one, left alone: after LONE_RUN s it runs, quicker every second; after LONE_END s it sinks away
+## (Zombie.fade_out) and, gone, the wave ends. Timed by the wave, not the zombie, so a straggler recycled near him
+## doesn't start the clock again.
+func _lone(dt: float) -> void:
+	if to_spawn + alive_count() != 1:
+		lone_t = 0.0
+		return
+	var was := lone_t
+	lone_t += dt
+	for z: Zombie in zombies:
+		if not z.alive or not z.patrol.is_empty() or z.resident != "" or z.rise > 0.0 or z.fade_t >= 0.0:
+			continue
+		if not z.has_meta("pace"):
+			z.set_meta("pace", z.speed)
+		if lone_t >= LONE_END:
+			z.fade_out()
+			events.append({ "kind": "lone_gone", "at": z.pos })
+		elif lone_t >= LONE_RUN:
+			z.speed = float(z.get_meta("pace")) * minf(LONE_MAX, 1.4 + (lone_t - LONE_RUN) * LONE_RAMP)
+			if was < LONE_RUN:
+				events.append({ "kind": "lone_runs", "at": z.pos })
+
+
 ## Whether the gaoler should rise next: a dark round, the cog still on him, and he isn't up already.
 func gaoler_due() -> bool:
 	# not while he lies dead and not yet cleared away either: a second would rise over the first
@@ -396,6 +426,7 @@ func _update_waves(dt: float, pl: Player) -> void:
 			spawn_t = spawn_gap(round) * randf_range(0.6, 1.3)
 		else:
 			spawn_t = 0.3
+	_lone(dt)
 	# stragglers lost, stuck or left far behind go back in the pot so a wave can always end
 	for i in range(zombies.size() - 1, -1, -1):
 		var z: Zombie = zombies[i]
