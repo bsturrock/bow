@@ -50,6 +50,8 @@ var _bell_t := {}               # symbol -> s until it rings again
 var _tick := [0.0, 0.0]
 var _then: Array = []           # [s, Callable]
 var roll: Callable = randf      # the dice (tests load them)
+var offerings: Offerings        # what he can lay on it (null: none)
+var placed := ""                # the gift an offering laid on it calls (Offerings): the next judgement offers it alone
 var said := {}                  # line id -> true: each said once
 var _to_say := 0                # lines waiting for their sound to end
 
@@ -123,7 +125,12 @@ func near(pos: Vector3, held: Array = []) -> Dictionary:
 				return { "prompt": "IT HAS NOTHING MORE TO GIVE", "use": click }
 			if bought_round == round:
 				return { "prompt": "IT IS SILENT  ·  RETURN NEXT ROUND", "use": click }
-			return { "prompt": "STAND IN JUDGEMENT", "cost": Buffs.price(bought), "use": begin.bind(held) }
+			if offerings and placed == "":
+				for id: String in offerings.carried():
+					if not held.has(id):
+						return { "prompt": "LAY THE %s ON THE SHRINE" % offerings.data[id].name, "use": lay.bind(id) }
+			var asks := "  ·  IT ASKS MORE NOW" if held.size() >= Buffs.FREE else ""
+			return { "prompt": "STAND IN JUDGEMENT" + asks, "cost": Buffs.price(bought), "use": begin.bind(held) }
 	return { "prompt": "TOUCH THE SHRINE", "use": click }
 
 
@@ -253,9 +260,25 @@ func wake() -> void:
 	events.append({ "kind": "awake" })
 
 
-## E at the awake shrine (Game has taken the price): he's held; the cards cycle and settle on what's on offer.
+## An offering laid on it: the next judgement offers its gift alone.
+func lay(id: String) -> void:
+	if offerings == null or not offerings.carried().has(id):
+		return
+	offerings.lay(id)
+	placed = id
+	_sound("shrine_click", _dial())
+	if look:
+		look.laid()
+	events.append({ "kind": "laid", "id": id })
+
+
+## E at the awake shrine (Game has taken the price): he's held; the cards cycle and settle on what's on offer
+## (the offering's gift alone, if one's been laid).
 func begin(held: Array) -> void:
 	offer = Buffs.offer(held, 2, roll)
+	if placed != "" and not held.has(placed):
+		offer = [placed]
+	placed = ""
 	if offer.is_empty() or use_t >= 0.0:
 		return
 	bought += 1

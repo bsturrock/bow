@@ -69,6 +69,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	b._lift()
 	b._cellar()
 	b._upstairs()
+	b._offerings()
 	b._dressing()
 	ShoreDress.dress(b)
 	CampDress.dress(b)
@@ -1231,6 +1232,18 @@ func _upstairs() -> void:
 		"foot_end": [lo.x + foot_x, lo.y + st[1], lo.x + foot_x + 1.0, lo.y + st[3] + 0.3],   # walking west into its foot
 		"head_zone": [hi.x + top_x - 1.1, hi.y + st[1], hi.x + top_x + 0.1, hi.y + st[3]] }
 	box([hi.x + top_x, hi.y + st[1] - 0.05, hi.x + foot_x + 0.05, hi.y + st[3] + 0.08], 1.0, "prop", { "surface": "wood" })   # the well's rail
+
+
+## The shrine's offerings (Offerings): each gift's thing where it lies, by its buff id.
+func _offerings() -> void:
+	var d: Dictionary = layout.data.get("offerings", {})
+	if d.is_empty():
+		return
+	quest.offerings = {}
+	for id: String in d:
+		var at := Vector3(float(d[id][0]), float(d[id][1]), float(d[id][2]))
+		quest.offerings[id] = { "name": String(Offerings.ITEMS.get(id, id.to_upper())), "at": at,
+			"rect": [at.x - 0.3, at.z - 0.3, at.x + 0.3, at.z + 0.3] }
 
 
 ## The lift: the lift house's winch frame and the beam the chain runs over, and where everything is for Lift and

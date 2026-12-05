@@ -971,3 +971,19 @@ rock_a/b/c (decimated: faceted and light). `MapBuilder.model(group, name, at, ro
   shoots one.
 - The stars far east of the square: the sky past the map's east edge (it's wider now); no purpose yet.
 
+## Offerings, the shrine's price, Velocity (2026-12-05)
+
+- **Velocity** no longer pierces: `shred` (x what an arrow takes off armour, 1.2 to 2.3) and `bypass` (the chance
+  it slips past armour into the body for full damage, 6% to 36%; Armor.arrow "bypass"). Speed and impact still rise
+  (limbs, pins). LANCE keeps pierce.
+- **Offerings** (scripts/offerings.gd, map `offerings`: buff id -> [x, y, z]; names Offerings.ITEMS): one innocuous
+  thing per gift (the crow's feather under the gibbet: Pilgrim's Stride; the hand mirror on the wake room's basin:
+  The Vigil; the egg in the burnt house: Second Rising; barley and a fleece on the square's stalls; the stained
+  glass by the chapel's south wall; honey by the hives; a silver coin on the old tomb's step; the innkeeper's
+  spectacles upstairs; dice on a taproom table; a spyglass in the camp's watch post). E takes it (CARRYING lists it);
+  at the awake shrine LAY THE ... (Shrine.lay, `placed`): the next judgement offers that gift alone.
+- **The shrine's price** (Buffs.FREE 3, BANES, curse, taint): every gift past the third brings a bane he hasn't got
+  (Short Breath, Thin Blood, Slow Mending, Narrowing Sight, The Palsy, Leaden Feet) at level gifts-past-FREE, applied
+  in Buffs.apply; a red popup says it. ShrineLook.set_taint reddens the machine's light, the candle light and flames,
+  the engulfing beam, and wells a red light at its foot. The prompt warns: STAND IN JUDGEMENT · IT ASKS MORE NOW.
+

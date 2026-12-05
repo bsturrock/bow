@@ -406,6 +406,46 @@ func wake(_order: Array) -> void:
 		_end_arc()
 
 
+## An offering laid on it: a flicker of its light at the dial.
+func laid() -> void:
+	if fx and dial:
+		fx.flash(dial.global_position if dial.is_inside_tree() else dial.position, _tainted(Color(GLOW)), 4.0, 0.5, 6.0)
+
+
+var taint := 0.0                # 0..1: how far it's turned (Buffs.taint): its light reddens, its candles burn red
+var _blood: OmniLight3D
+
+
+## Turned by the gifts past Buffs.FREE: the machine's cold light and the candles' warm one go toward blood red, the
+## flames redden, and a low red glow wells up at its foot.
+func set_taint(k: float) -> void:
+	taint = clampf(k, 0.0, 1.0)
+	if machine_light:
+		machine_light.light_color = _tainted(Color(GLOW))
+	if candle_light:
+		candle_light.light_color = Color("#ffb060").lerp(Color("#c8241a"), taint)
+	var outer := Grey.glow(Color(CANDLE).lerp(Color("#d01a10"), taint).to_html(false))
+	var core := Grey.glow(Color("#fff1b0").lerp(Color("#ff6a40"), taint).to_html(false))
+	for f: Array in flames:
+		var node: Node3D = f[0]
+		if node.get_child_count() >= 2:
+			(node.get_child(0) as MeshInstance3D).material_override = outer
+			(node.get_child(1) as MeshInstance3D).material_override = core
+	if beam_mat:
+		var c := _tainted(Color(0.55, 0.95, 1.0))
+		beam_mat.albedo_color = Color(c.r, c.g, c.b, beam_mat.albedo_color.a)
+	if taint > 0.0 and _blood == null and q.has("shrine"):
+		var c: Vector2 = q.shrine.front if q.shrine.has("front") else Vector2(machine_light.position.x, machine_light.position.z)
+		_blood = _light(Vector3(c.x, 0.4, c.y), Color("#a8100c"), 6.0)
+	if _blood:
+		_blood.visible = taint > 0.0
+		_blood.light_energy = 2.5 * taint
+
+
+func _tainted(c: Color) -> Color:
+	return c.lerp(Color("#ff2a1a"), taint * 0.85)
+
+
 func use_start() -> void:
 	using = true
 

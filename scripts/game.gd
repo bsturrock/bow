@@ -85,6 +85,7 @@ var lift_look: LiftLook
 var hand_bell: HandBell
 var mill: Mill
 var crafting: Crafting
+var offerings: Offerings
 var cellar: Cellar
 var upstairs: Upstairs
 var _flame_t := 0.0
@@ -198,6 +199,9 @@ func _ready() -> void:
 		if builder.quest.has("crafting"):
 			crafting = Crafting.new().setup(builder.quest, sfx)
 			add_child(crafting)
+		if builder.quest.has("offerings"):
+			offerings = Offerings.new().setup(builder.quest, sfx)
+			add_child(offerings)
 		if builder.quest.has("cellar"):
 			cellar = Cellar.new().setup(builder.quest, sfx)
 			add_child(cellar)
@@ -253,6 +257,7 @@ func _ready() -> void:
 	waves.fx = fx
 	add_child(waves)
 	if shrine:
+		shrine.offerings = offerings
 		shrine.look = ShrineLook.new().setup(builder.quest, shrine.order, fx, effects, sfx)
 		add_child(shrine.look)
 	if odditron:
@@ -463,6 +468,10 @@ func _press_e() -> void:
 		(q.use as Callable).call()
 		return
 	q = crafting.near(player.pos) if crafting else {}
+	if not q.is_empty():
+		(q.use as Callable).call()
+		return
+	q = offerings.near(player.pos) if offerings else {}
 	if not q.is_empty():
 		(q.use as Callable).call()
 		return
@@ -884,6 +893,8 @@ func _process(delta: float) -> void:
 			lq = cellar.near(player.pos)
 		if lq.is_empty() and crafting and player.alive and q.is_empty() and sq.is_empty():
 			lq = crafting.near(player.pos)
+		if lq.is_empty() and offerings and player.alive and q.is_empty() and sq.is_empty():
+			lq = offerings.near(player.pos)
 		var g := gates.near(player.pos) if player.alive and q.is_empty() and sq.is_empty() and lq.is_empty() else {}
 		if String(g.get("lock", "")) != "":
 			g = {}
@@ -933,6 +944,12 @@ func _shrine_events() -> void:
 				Buffs.grant(player, String(e.id))
 				var b: Dictionary = Buffs.LIST[e.id]
 				hud.popup(String(b.name).to_upper(), true, Color(String(b.color)))
+				var bane := Buffs.curse(player)   # past the first few, the shrine takes its price
+				if not bane.is_empty():
+					var bd: Dictionary = Buffs.BANES[bane.id]
+					hud.popup("%s  ·  %s" % [String(bd.name).to_upper(), String(bd.desc).to_upper()], false, Color("#c8241a"))
+				if shrine.look:
+					shrine.look.set_taint(Buffs.taint(player))
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.35)
 				debug.refresh()
 			"done":
@@ -1305,6 +1322,9 @@ func _inventory() -> Array:
 		out.append({ "name": "IRON HANDLE", "color": Color("#8a8c92") })
 	if shrine and shrine.has_cell:
 		out.append({ "name": "STRANGE OBJECT", "color": Hud.HOLY })
+	if offerings:
+		for id: String in offerings.carried():
+			out.append({ "name": String(offerings.data[id].name), "color": Color(String(Buffs.LIST[id].color)) if Buffs.LIST.has(id) else Hud.HOLY })
 	return out
 
 
