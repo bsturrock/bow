@@ -72,3 +72,22 @@ func test_knights_from_wave_twelve() -> String:
 	if float(Horde.wave_mix(11).get("knight", 0.0)) > 0.0 or float(Horde.wave_mix(14).get("knight", 0.0)) <= 0.0:
 		return "knights: wave 11 %s, 14 %s" % [Horde.wave_mix(11).knight, Horde.wave_mix(14).knight]
 	return "" if Horde.scrap_chance(5) == 0.0 and Horde.scrap_chance(10) > 0.2 else "scrap odds"
+
+
+## Velocity (the anti-armour stat): `shred` multiplies what an arrow takes off a piece; `bypass` is the chance it
+## finds a gap and goes in as if the armour weren't there (the piece hardly marked).
+func test_velocity_shreds_and_slips_past() -> String:
+	var z := _zombie(Armor.PARTS)
+	Armor.dress(z, "plate", ["torso", "head"], 100.0)   # 200 hp each
+	var never := func() -> float: return 0.99
+	var always := func() -> float: return 0.0
+	Armor.arrow(z, "torso", { "dmg": 40.0, "power": 0.55 }, Vector3.ZERO, Vector3.FORWARD, never)
+	var plain := 200.0 - float(z.armor.torso.hp)
+	Armor.arrow(z, "head", { "dmg": 40.0, "power": 0.55, "shred": 2.0 }, Vector3.ZERO, Vector3.FORWARD, never)
+	var shredded := 200.0 - float(z.armor.head.hp)
+	var r := Armor.arrow(z, "torso", { "dmg": 40.0, "power": 0.55, "bypass": 0.3 }, Vector3.ZERO, Vector3.FORWARD, always)
+	var r2 := Armor.arrow(z, "torso", { "dmg": 40.0, "power": 0.55, "bypass": 0.3 }, Vector3.ZERO, Vector3.FORWARD, never)
+	z.free()
+	if not is_equal_approx(shredded, plain * 2.0):
+		return "shred x2 took %.1f, plain %.1f" % [shredded, plain]
+	return "" if r == "bypass" and r2 == "deflect" else "bypass: %s, missed: %s" % [r, r2]

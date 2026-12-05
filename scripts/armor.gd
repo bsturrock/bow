@@ -141,12 +141,17 @@ static func piece_kind(z: Zombie, part: String, or_else: String) -> String:
 
 ## An arrow `a` into armoured `part`: "deflect" (it glances off) or "through" (it punches in; `a.dmg` is
 ## lowered for the body: Combat puts it back). Wears the piece either way; it may fall off.
-static func arrow(z: Zombie, part: String, a: Dictionary, point: Vector3, dir: Vector3) -> String:
+static func arrow(z: Zombie, part: String, a: Dictionary, point: Vector3, dir: Vector3, roll: Callable = randf) -> String:
 	var pc: Dictionary = z.armor[part]
 	var k: Dictionary = KINDS[pc.kind]
 	var dmg := float(a.dmg)
 	var wear := 0.0
 	var res := "deflect"
+	var shred := float(a.get("shred", 1.0))
+	if not a.get("explosive", false) and not a.get("beam", false) and float(roll.call()) < float(a.get("bypass", 0.0)):
+		# Velocity: it finds a gap (a seam, a strap, the edge of a plate) and goes into him as if it weren't there
+		wear_piece(z, part, dmg * float(k.chip) * 0.25 * shred, dir)
+		return "bypass"
 	if a.get("explosive", false):
 		res = "lodge"   # a charge's head lodges in the joints of it: the blast does the rest
 		wear = dmg * float(k.chip)
@@ -157,7 +162,7 @@ static func arrow(z: Zombie, part: String, a: Dictionary, point: Vector3, dir: V
 		wear = dmg * float(k.chip)
 	if a.get("acid", false):
 		wear += dmg * ACID_WEAR
-	wear_piece(z, part, wear, dir)
+	wear_piece(z, part, wear * shred, dir)
 	return res
 
 

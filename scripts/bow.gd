@@ -28,11 +28,15 @@ const STATS := {
 		{ "set": { "dmg": 70.0 } }, { "set": { "dmg": 100.0 } }, { "set": { "dmg": 140.0 } },
 		{ "set": { "dmg": 190.0 } }, { "set": { "dmg": 260.0 } }, { "set": { "dmg": 350.0 } },
 	] },
+	# (user, 2026-12-05: no piercing: the anti-armour stat, and the arrows fly faster) `shred`: x what an arrow takes
+	# off armour; `bypass`: the chance it finds a gap and goes into the body under as if there were none
 	"velocity": { "name": "Velocity", "ranks": [
-		{ "set": { "speed": 66.0, "power": 0.61 } }, { "set": { "speed": 74.0, "power": 0.67, "pierce": 1 } },
-		{ "set": { "speed": 82.0, "power": 0.73, "pierce": 1 } }, { "set": { "speed": 90.0, "power": 0.79, "pierce": 2 } },
-		{ "set": { "speed": 100.0, "power": 0.85, "pierce": 2 }, "note": "takes limbs" },
-		{ "set": { "speed": 110.0, "power": 0.9, "pierce": 3 }, "note": "pins bodies" },
+		{ "set": { "speed": 66.0, "power": 0.61, "shred": 1.2, "bypass": 0.06 } },
+		{ "set": { "speed": 74.0, "power": 0.67, "shred": 1.4, "bypass": 0.12 } },
+		{ "set": { "speed": 82.0, "power": 0.73, "shred": 1.6, "bypass": 0.18 } },
+		{ "set": { "speed": 90.0, "power": 0.79, "shred": 1.8, "bypass": 0.24 } },
+		{ "set": { "speed": 100.0, "power": 0.85, "shred": 2.0, "bypass": 0.30 }, "note": "takes limbs" },
+		{ "set": { "speed": 110.0, "power": 0.9, "shred": 2.3, "bypass": 0.36 }, "note": "pins bodies" },
 	] },
 	"accuracy": { "name": "Accuracy", "ranks": [
 		{ "set": { "hipSpread": 0.058, "head": 2.9, "aimTime": 0.89 } },
@@ -172,7 +176,9 @@ static func create() -> Dictionary:
 		"quiver": 50,       # arrows carried
 		"pickup": 1.7,      # walk-over pickup radius, m
 		"shots": 1,         # arrows per release
-		"pierce": 0,        # extra bodies an arrow passes through
+		"pierce": 0,        # extra bodies an arrow passes through (LANCE)
+		"shred": 1.0,       # x what an arrow takes off armour (Velocity)
+		"bypass": 0.0,      # the chance an arrow finds a gap in armour and goes in as if it weren't there (Velocity)
 		"explosive": false, # arrows lodge and burst after a short fuse
 		"shock": false,     # hits arc lightning on
 		"burn": false,      # hits set zombies alight
@@ -279,10 +285,8 @@ static func rank_desc(b: Dictionary, key: String) -> String:
 			d = "%d -> %d" % [roundi(float(b.dmg)), roundi(float(s.dmg))]
 		"velocity":
 			d = "%d -> %d m/s" % [roundi(float(b.speed)), roundi(float(s.speed))]   # impact rises with it
-			var k := rank_of(b, key)
-			var was := 0 if k == 0 else int(STATS[key].ranks[k - 1].set.get("pierce", 0))
-			if int(s.get("pierce", 0)) > was:
-				d += ", pierces %d more" % (int(s.get("pierce", 0)) - was)
+			d += ", armour x%.1f -> x%.1f, past it %d%% -> %d%%" % [float(b.get("shred", 1.0)), float(s.shred),
+				roundi(float(b.get("bypass", 0.0)) * 100.0), roundi(float(s.bypass) * 100.0)]
 		"accuracy":
 			d = "spread %.1f -> %.1f deg, headshots x%.1f -> x%.1f" % [rad_to_deg(float(b.hipSpread)),
 				rad_to_deg(float(s.hipSpread)), float(b.head), float(s.head)]

@@ -85,8 +85,9 @@ func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 	var through := 1.0
 	if hit.target is Zombie and (hit.target as Zombie).alive and Armor.covers(hit.target, part):
 		var az: Zombie = hit.target
-		var ar := Armor.arrow(az, part, a, point, dir)
-		_armor_spark(point, normal, ar == "deflect")
+		var ar := Armor.arrow(az, part, a, point, dir, roll)
+		if ar != "bypass":   # (past it through a gap: no clang, it's in him)
+			_armor_spark(point, normal, ar == "deflect")
 		if ar == "deflect":
 			if effects and a.get("acid", false):
 				effects.acid(az, float(a.dmg), false)   # the acid may get on it all the same

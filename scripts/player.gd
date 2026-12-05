@@ -306,6 +306,7 @@ func _shot() -> Dictionary:
 		"head": float(bow.head),
 		"range": shot_range,
 		"pierce": int(bow.pierce),
+		"shred": float(bow.get("shred", 1.0)), "bypass": float(bow.get("bypass", 0.0)),
 		"shots": int(bow.get("shots", 1)),   # a fan of them (SPLINTERSHOT), for one arrow
 		# POWDER KEG goes off on a roll, not every arrow; the rest fly as ordinary arrows
 		"explosive": bool(bow.get("explosive", false)) and randf() < Effects.EXPLODE_CHANCE,

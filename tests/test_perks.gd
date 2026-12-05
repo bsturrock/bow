@@ -150,9 +150,11 @@ func test_workbench_ranks_level_and_price() -> String:
 		return "velocity's impact: %.2f, rank 4 %.2f" % [float(b.power), float(Bow.STATS.velocity.ranks[3].set.power)]
 	# perks rebuild on top of the ranks, never instead of them
 	Bow.grant_perk(b, "lance")
-	# (LANCE's three on top of velocity's; every power x PERK_DMG damage)
-	if not is_equal_approx(float(b.dmg), 100.0 * Bow.PERK_DMG) or int(b.quiver) != 65 or int(b.pierce) != 6:
+	# (LANCE's three: velocity doesn't pierce, it shreds armour and slips past it; every power x PERK_DMG damage)
+	if not is_equal_approx(float(b.dmg), 100.0 * Bow.PERK_DMG) or int(b.quiver) != 65 or int(b.pierce) != 3:
 		return "after a perk: dmg %.0f quiver %d pierce %d" % [float(b.dmg), int(b.quiver), int(b.pierce)]
+	if not is_equal_approx(float(b.shred), 2.3) or not is_equal_approx(float(b.bypass), 0.36):
+		return "velocity maxed: shred %.1f bypass %.2f" % [float(b.shred), float(b.bypass)]
 	return ""
 
 
