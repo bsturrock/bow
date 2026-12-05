@@ -68,6 +68,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 		b._building(key)
 	b._lift()
 	b._cellar()
+	b._upstairs()
 	b._dressing()
 	ShoreDress.dress(b)
 	CampDress.dress(b)
@@ -902,6 +903,8 @@ func _building(key: String) -> void:
 			InnDress.cellar(self, key, o)
 		"passage":
 			InnDress.passage(self, key, o)
+		"upstairs":
+			InnDress.upstairs(self, key, o)
 	if b.has("wheel") and not layout.data.has("mill"):   # (with the mill's quest, Mill builds a wheel that turns)
 		var p := o + Vector2(float(b.wheel[0]), float(b.wheel[1]))
 		piece("wheel", key, [p.x - 0.6, p.y - 3.6, p.x + 0.6, p.y + 3.6], 7.2, "#4a3826", -3.0)
@@ -1141,6 +1144,33 @@ func _cellar() -> void:
 	quest.cellar = { "in": String(d.in), "hatch": h, "wall_x": float(h[2]),
 		"top": Vector3(float(h[0]) - 0.7, 0, (float(h[1]) + float(h[3])) / 2.0),
 		"foot": Vector3(foot.x, 0, foot.y), "stair": [s0.x, s0.y, s1.x, s1.y], "glow": quest.get("pipe_glow", []) }
+
+
+## The inn's back stair up to its upper floor (built off the map like the cellar; Upstairs walks it): where it
+## climbs in the kitchen and where it comes up through the landing's floor, both by the stair's own coordinates.
+## `low`: the kitchen floor at its foot, the bottom step, the swap (part way up); `high`: the swap's height under
+## the upper floor (as far below it as it's short of the top), the stairhead, a step onto the landing. Walking north
+## into the stair's side (`foot_zone`) takes him up; east into the stairwell's head (`head_zone`) takes him down.
+func _upstairs() -> void:
+	var d: Dictionary = layout.data.get("upstairs", {})
+	if d.is_empty():
+		return
+	var lo := MapLayout._v2(layout.buildings[d.from].at)
+	var hi := MapLayout._v2(layout.buildings[d.in].at)
+	var st := _floats(d.stair)
+	var z: float = (st[1] + st[3]) / 2.0
+	var top_x: float = st[0]
+	var foot_x: float = st[2]
+	var per := float(d.rise) / float(d.run)
+	var full := (foot_x - top_x) * per
+	var sw := float(d.swap)
+	var h_sw := (foot_x - sw) * per
+	quest.upstairs = { "in": String(d.in), "from": String(d.from),
+		"low": [Vector3(lo.x + foot_x - 1.6, 0, lo.y + st[3] + 0.4), Vector3(lo.x + foot_x - 0.3, 0.1, lo.y + z), Vector3(lo.x + sw, h_sw, lo.y + z)],
+		"high": [Vector3(hi.x + sw, h_sw - full, hi.y + z), Vector3(hi.x + top_x, 0, hi.y + z), Vector3(hi.x + top_x - 0.9, 0, hi.y + z + 0.8)],
+		"foot_zone": [lo.x + foot_x - 3.4, lo.y + st[3], lo.x + foot_x - 0.9, lo.y + st[3] + 0.9],
+		"head_zone": [hi.x + top_x - 1.1, hi.y + st[1], hi.x + top_x + 0.1, hi.y + st[3]] }
+	box([hi.x + top_x, hi.y + st[1] - 0.05, hi.x + foot_x + 0.05, hi.y + st[3] + 0.08], 1.0, "prop", { "surface": "wood" })   # the well's rail
 
 
 ## The lift: the lift house's winch frame and the beam the chain runs over, and where everything is for Lift and

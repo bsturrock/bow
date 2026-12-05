@@ -86,6 +86,7 @@ var hand_bell: HandBell
 var mill: Mill
 var crafting: Crafting
 var cellar: Cellar
+var upstairs: Upstairs
 var _flame_t := 0.0
 var _ride_off := Vector3.ZERO   # where he stands on the platform as it rides
 var _chain_t := 0.0
@@ -197,6 +198,9 @@ func _ready() -> void:
 		if builder.quest.has("cellar"):
 			cellar = Cellar.new().setup(builder.quest, sfx)
 			add_child(cellar)
+		if builder.quest.has("upstairs"):
+			upstairs = Upstairs.new().setup(builder.quest)
+			add_child(upstairs)
 		if builder.quest.get("lift", {}).has("bell_hook"):
 			hand_bell = HandBell.new().setup(builder.quest, sfx)
 			add_child(hand_bell)
@@ -821,6 +825,8 @@ func _process(delta: float) -> void:
 		_lift_frame(dt)
 	if cellar:
 		_cellar_frame(dt)
+	if upstairs:
+		_upstairs_frame(dt)
 	_hammer_frame(dt)
 	if crafting:
 		_crafting_frame(dt)
@@ -1108,6 +1114,46 @@ func _cellar_frame(dt: float) -> void:
 		weather.under = 1.0 if down_here else 0.0
 	if slice.lake:
 		slice.lake.visible = weather.under < 0.01
+
+
+## The inn's back stair (Upstairs): walked like the cellar's, black for a blink at the swap, moved up or down then.
+func _upstairs_frame(dt: float) -> void:
+	if not upstairs.busy():
+		upstairs.up = builder.layout.area_at(player.pos.x, player.pos.z) == String(upstairs.data.get("in", ""))
+		if player.alive and not player.locked and not (cellar and cellar.busy()):
+			var to := upstairs.walk_in(player.pos, Vector2(player.vel.x, player.vel.z))
+			if to != "":
+				upstairs.go(to, player.pos)
+	var was := player.pos
+	upstairs.update(dt)
+	for e: Dictionary in upstairs.events:
+		match String(e.kind):
+			"start":
+				player.locked = true
+				player.walked = true
+				player.vel = Vector3.ZERO
+			"swap":
+				var to: Vector3 = e.at
+				aim_point += Vector3(to.x - player.pos.x, 0, to.z - player.pos.z)
+				player.pos = to
+				was = to
+				player.vel = Vector3.ZERO
+				cam.snap(player.pos)
+				if String(e.to) == "up":
+					hud.popup(String(builder.layout.buildings[upstairs.data.in].name).to_upper(), false, Color("#e0b080"))
+			"landed":
+				player.locked = false
+				player.walked = false
+				player.pos.y = 0.0
+	upstairs.events.clear()
+	if upstairs.busy():
+		var p := upstairs.pose()
+		player.pos = p
+		player.step = Vector2(p.x - was.x, p.z - was.z)
+		var hd := upstairs.heading()
+		if hd != Vector2.ZERO:
+			player.facing = lerp_angle(player.facing, atan2(hd.x, hd.y), 1.0 - exp(-dt * 14.0))
+	hud.dark = maxf(hud.dark, upstairs.dark())
 
 
 ## The sledgehammer: he turns to `at`, pulls it off his back, swings it up over his head and brings it down;

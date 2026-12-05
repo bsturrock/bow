@@ -76,6 +76,256 @@ static func passage(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d._passage()
 
 
+## The inn's upper floor (built off the map; Upstairs walks the back stair up to it): the landing, five rooms let
+## to travellers and the innkeeper's own, the linen store. The barricade at the stairhead broken through and thrown
+## back across the landing. In the rooms what was left: a shared room's two beds, one room wrecked (the bed over, the
+## feathers everywhere), a guest who died in his bed and was left under a sheet with the candles burnt down, the
+## maid's room, the innkeeper's room with his ledger open by a candle still burning, the linen store, and the corner
+## room someone shut himself into, the wardrobe pushed against its door and pushed over again.
+static func upstairs(mb_: MapBuilder, key: String, o_: Vector2) -> void:
+	var d := InnDress.new()
+	d.mb = mb_
+	d.g = key
+	d.o = o_
+	d.rng.seed = 43
+	d._stairhead()
+	d._landing()
+	d._shared_room()
+	d._wrecked_room()
+	d._innkeeper()
+	d._dead_guest()
+	d._maids_room()
+	d._linen()
+	d._shut_room()
+
+
+const LINEN := "#d8d0bc"
+const TICKING := "#b8ad90"
+const WOOL := ["#6a3a2a", "#4a5a6a", "#6a6a4a", "#5a4a6a"]
+
+
+## A bed, its head against the `head` wall ("n", "s", "e", "w") in the rect: frame, mattress, a blanket over the
+## foot two thirds (`made`; else thrown back), a pillow, the headboard.
+func _bed(x0: float, z0: float, x1: float, z1: float, head: String, made := true, wool := "#6a3a2a") -> void:
+	_box(x0, z0, x1, z1, 0.32, WOOD)
+	_box(x0 + 0.04, z0 + 0.04, x1 - 0.04, z1 - 0.04, 0.14, TICKING, 0.32)
+	var hx := { "n": 0.0, "s": 0.0, "e": 1.0, "w": -1.0 }[head] as float
+	var hz := { "n": -1.0, "s": 1.0, "e": 0.0, "w": 0.0 }[head] as float
+	var cx := (x0 + x1) / 2.0
+	var cz := (z0 + z1) / 2.0
+	var lx := x1 - x0
+	var lz := z1 - z0
+	# the pillow at the head
+	_ob(Vector3(cx + hx * (lx / 2.0 - 0.3), 0.52, cz + hz * (lz / 2.0 - 0.3)), Vector3(0.45 if hx != 0.0 else lx - 0.3, 0.1, lz - 0.3 if hx != 0.0 else 0.4),
+		Vector3.ZERO, LINEN)
+	# the blanket, over the foot two thirds, or thrown back to the foot
+	var k := 0.62 if made else 0.3
+	var bc := Vector3(cx - hx * lx * (1.0 - k) / 2.0, 0.49, cz - hz * lz * (1.0 - k) / 2.0)
+	_ob(bc, Vector3(lx * (k if hx != 0.0 else 1.0) + 0.06, 0.05, lz * (k if hz != 0.0 else 1.0) + 0.06), Vector3.ZERO, wool)
+	# the headboard
+	var hb := Vector3(cx + hx * lx / 2.0, 0.5, cz + hz * lz / 2.0)
+	_ob(hb, Vector3(0.07 if hx != 0.0 else lx + 0.06, 1.0, lz + 0.06 if hx != 0.0 else 0.07), Vector3.ZERO, WOOD_DARK)
+	_collide(x0, z0, x1, z1, 0.55)
+
+
+## A chest: iron-bound oak, `lid` open (thrown back) or shut.
+func _chest(cx: float, cz: float, along_x := true, lid := false) -> void:
+	var w := 0.9 if along_x else 0.5
+	var dpt := 0.5 if along_x else 0.9
+	_box(cx - w / 2.0, cz - dpt / 2.0, cx + w / 2.0, cz + dpt / 2.0, 0.45, OAK)
+	for f: float in [-0.3, 0.3]:
+		_ob(Vector3(cx + (f * w if along_x else 0.0), 0.23, cz + (0.0 if along_x else f * dpt)), Vector3(0.05 if along_x else w + 0.02, 0.46, dpt + 0.02 if along_x else 0.05),
+			Vector3.ZERO, IRON)
+	if lid:
+		_ob(Vector3(cx, 0.68, cz - (dpt / 2.0 if along_x else 0.0)) + (Vector3.ZERO if along_x else Vector3(-w / 2.0, 0, 0)),
+			Vector3(w if along_x else 0.05, 0.46, 0.05 if along_x else dpt), Vector3.ZERO, OAK)
+		_ob(Vector3(cx, 0.4, cz), Vector3(w - 0.12, 0.08, dpt - 0.12), Vector3(0, 0.2, 0), "#7a6a5a")   # clothes in it, turned over
+	else:
+		_box(cx - w / 2.0 - 0.02, cz - dpt / 2.0 - 0.02, cx + w / 2.0 + 0.02, cz + dpt / 2.0 + 0.02, 0.06, WOOD_DARK, 0.45)
+	_collide(cx - w / 2.0, cz - dpt / 2.0, cx + w / 2.0, cz + dpt / 2.0, 0.5)
+
+
+## A washstand: a small table, its bowl and jug, a cloth over the rail.
+func _washstand(cx: float, cz: float) -> void:
+	_box(cx - 0.35, cz - 0.25, cx + 0.35, cz + 0.25, 0.05, OAK, 0.75)
+	for sx: float in [-0.3, 0.3]:
+		for sz: float in [-0.2, 0.2]:
+			_box(cx + sx - 0.025, cz + sz - 0.025, cx + sx + 0.025, cz + sz + 0.025, 0.75, WOOD)
+	_bowl(cx - 0.08, cz, 0.8)
+	_jug(cx + 0.2, cz + 0.05, 0.8)
+	_ob(Vector3(cx, 0.6, cz + 0.27), Vector3(0.5, 0.3, 0.02), Vector3.ZERO, LINEN)
+	_collide(cx - 0.35, cz - 0.25, cx + 0.35, cz + 0.25, 0.8)
+
+
+## A wardrobe stood in the rect, its doors' seam and handles.
+func _wardrobe(x0: float, z0: float, x1: float, z1: float, front: Vector3) -> void:
+	_box(x0, z0, x1, z1, 2.0, WOOD_DARK)
+	var c := Vector3((x0 + x1) / 2.0, 1.0, (z0 + z1) / 2.0) + front * (((x1 - x0) if front.x != 0.0 else (z1 - z0)) / 2.0 + 0.005)
+	_ob(c, Vector3(0.012 if front.x != 0.0 else 0.02, 1.8, 0.02 if front.x != 0.0 else 0.012), Vector3.ZERO, "#1e140c")
+	_collide(x0, z0, x1, z1, 2.0)
+
+
+## The barricade the innkeeper built at the stairhead, broken through from below: the table thrown back on its side
+## across the landing, the chairs flung, the planks torn off; his blood up the wall where it caught him.
+func _stairhead() -> void:
+	# the stair coming up through the floor from the kitchen, its lower steps lost in the dark
+	var top := 21.83
+	var run := 0.43
+	var rise := 0.205
+	for k in 14:
+		var x0 := top + k * run
+		_box(x0, 9.15, x0 + run, 10.3, 0.06, "#5a4030" if k % 2 == 0 else "#543c2c", -(k + 1) * rise - 0.06)
+		_box(x0, 9.15, x0 + 0.03, 10.3, rise, "#3e2a1c", -(k + 1) * rise)
+	_box(top + 0.1, 9.1, 27.9, 9.15, 0.02, "#2e2016", -0.02)
+	for k in range(0, 15, 2):   # the rail round the well, its balusters
+		_box(top + 0.05 + k * 0.42, 10.34, top + 0.1 + k * 0.42, 10.39, 0.9, WOOD_DARK)
+	_box(top, 10.32, 27.9, 10.42, 0.07, OAK, 0.9)
+	_box(top - 0.12, 10.25, top + 0.08, 10.45, 1.15, WOOD_DARK)   # the newel post
+	_pose([[Vector3(0, 0.38, 0), Vector3(1.6, 0.07, 0.85)], [Vector3(-0.6, 0.0, -0.3), Vector3(0.08, 0.7, 0.08)], [Vector3(0.6, 0.0, -0.3), Vector3(0.08, 0.7, 0.08)],
+		[Vector3(-0.6, 0.0, 0.3), Vector3(0.08, 0.7, 0.08)], [Vector3(0.6, 0.0, 0.3), Vector3(0.08, 0.7, 0.08)]],
+		W(15.6, 0, 10.75), Basis(Vector3.UP, 0.25) * Basis(Vector3.RIGHT, 1.5), [OAK, WOOD])
+	_collide(14.7, 10.3, 16.5, 11.2, 0.9)
+	_chair(17.6, 10.9, Basis(Vector3.UP, 2.2) * Basis(Vector3.FORWARD, 1.5))
+	_chair(20.8, 11.05, Basis(Vector3.UP, -0.8) * Basis(Vector3.RIGHT, 1.4))
+	for k in 5:
+		_ob(Vector3(rng.randf_range(15.5, 21.0), 0.06, rng.randf_range(9.4, 11.1)), Vector3(rng.randf_range(0.8, 1.3), 0.04, 0.14),
+			Vector3(0, rng.randf() * TAU, 0), "#6a5038")
+	_ob(Vector3(21.4, 1.3, 9.13), Vector3(0.6, 0.9, 0.01), Vector3(0, 0, 0.3), "#3a1612")   # the smear up the wall
+	_ob(Vector3(21.1, 0.04, 9.6), Vector3(0.9, 0.004, 0.6), Vector3(0, 0.4, 0), "#2a100c")
+
+
+## The landing: a runner down it, a long-case clock stopped at the west end, a lamp on a bracket still burning.
+func _landing() -> void:
+	_ob(Vector3(9.0, 0.035, 10.25), Vector3(15.5, 0.01, 1.0), Vector3.ZERO, "#5a2a22")
+	_ob(Vector3(9.0, 0.04, 10.25), Vector3(15.2, 0.004, 0.7), Vector3.ZERO, "#7a4a2a")
+	_box(0.25, 9.95, 0.7, 10.55, 2.1, WOOD_DARK)   # the clock
+	_ob(Vector3(0.72, 1.75, 10.25), Vector3(0.02, 0.32, 0.32), Vector3.ZERO, "#d8d0b4")
+	_ob(Vector3(0.74, 1.78, 10.22), Vector3(0.01, 0.12, 0.02), Vector3(0.6, 0, 0), "#1a1a1a")
+	_ob(Vector3(0.74, 1.72, 10.28), Vector3(0.01, 0.1, 0.02), Vector3(-1.2, 0, 0), "#1a1a1a")
+	_collide(0.2, 9.9, 0.75, 10.6, 2.1)
+	_ob(Vector3(10.6, 1.9, 9.2), Vector3(0.14, 0.06, 0.3), Vector3.ZERO, IRON)   # the lamp's bracket
+	_ob(Vector3(10.6, 1.78, 9.36), Vector3(0.16, 0.24, 0.16), Vector3.ZERO, "#3a3a36")
+	mb.pieces.append({ "kind": "glow", "group": g, "rect": R(10.54, 9.3, 10.66, 9.42), "h": 0.16, "color": "#ffc070", "y0": 1.7 })
+	_light(10.6, 1.9, 9.7, "ffc27a", 3.2, 9.0)
+	_light(25.0, 1.9, 10.6, "ffc27a", 1.6, 6.0)   # (what comes up the stairwell)
+
+
+## The north room: two narrow beds for travellers sharing, a chest between, a washstand.
+func _shared_room() -> void:
+	_bed(0.4, 0.35, 1.4, 2.4, "n", true, WOOL[1])
+	_bed(5.8, 0.35, 6.8, 2.4, "n", false, WOOL[2])
+	_chest(3.6, 0.6, true, true)
+	_washstand(8.4, 4.0)
+	_rug(3.6, 4.5, 2.4, 1.6)
+	_stool(1.0, 6.5)
+	_light(4.5, 2.0, 4.5, "a8b8d8", 2.4, 8.0)   # the window's grey
+
+
+## The middle room: wrecked. The bed thrown over against the wall, its blanket dragged off, the pillow burst and
+## feathers everywhere, a chair in pieces, the washstand down.
+func _wrecked_room() -> void:
+	_pose([[Vector3(0, 0.16, 0), Vector3(1.1, 0.32, 2.0)], [Vector3(0, 0.39, 0), Vector3(1.0, 0.14, 1.9)], [Vector3(0, 0.5, -1.0), Vector3(1.16, 1.0, 0.07)]],
+		W(10.3, 0, 2.2), Basis(Vector3.FORWARD, 1.45), [WOOD, TICKING, WOOD_DARK])
+	_collide(9.4, 1.0, 11.2, 3.3, 1.0)
+	_ob(Vector3(13.2, 0.045, 4.4), Vector3(1.6, 0.03, 1.2), Vector3(0, 0.7, 0.05), WOOL[0])
+	for k in 40:   # feathers
+		_ob(Vector3(rng.randf_range(9.6, 16.4), 0.03 + rng.randf() * 0.02, rng.randf_range(0.6, 8.4)), Vector3(0.06, 0.006, 0.025),
+			Vector3(0, rng.randf() * TAU, 0), LINEN)
+	_ob(Vector3(12.6, 0.06, 3.0), Vector3(0.5, 0.1, 0.35), Vector3(0, 0.4, 0.2), LINEN)   # the burst pillow
+	for k in 4:
+		_ob(Vector3(14.5 + rng.randf_range(-0.5, 0.5), 0.04, 6.8 + rng.randf_range(-0.5, 0.5)), Vector3(0.05, 0.05, 0.45),
+			Vector3(0, rng.randf() * TAU, 0), WOOD)
+	_ob(Vector3(14.3, 0.05, 7.1), Vector3(0.42, 0.05, 0.42), Vector3(0.2, 0.5, 0), OAK)
+	_ob(Vector3(16.3, 0.2, 5.5), Vector3(0.7, 0.05, 0.5), Vector3(0, 0.3, 1.3), OAK)   # the washstand on its side
+	_ob(Vector3(15.7, 0.03, 5.8), Vector3(0.7, 0.004, 0.5), Vector3(0, 0.2, 0), "#2a2a26")
+	for k in 4:
+		_ob(Vector3(15.6 + rng.randf_range(-0.3, 0.3), 0.03, 5.6 + rng.randf_range(-0.3, 0.3)), Vector3(0.1, 0.02, 0.07), Vector3(0, rng.randf() * TAU, 0), CLAY)
+	_ob(Vector3(13.0, 0.03, 6.0), Vector3(1.4, 0.004, 0.9), Vector3(0, 1.1, 0), "#2a100c")
+
+
+## The innkeeper's room: the big bed against the east wall, his desk under the north window with the ledger open and
+## a candle still burning down beside it, the strongbox, his coat on its peg, a rug.
+func _innkeeper() -> void:
+	_bed(25.6, 0.6, 27.7, 2.6, "e", false, WOOL[3])
+	_rug(23.0, 4.5, 2.6, 2.0)
+	_box(20.6, 0.35, 22.4, 1.05, 0.06, OAK, 0.74)   # the desk
+	for sx: float in [20.7, 22.3]:
+		_box(sx - 0.04, 0.4, sx + 0.04, 1.0, 0.74, WOOD)
+	_collide(20.6, 0.35, 22.4, 1.05, 0.8)
+	_ob(Vector3(21.3, 0.81, 0.7), Vector3(0.5, 0.025, 0.36), Vector3(0, 0.1, 0), "#d8cca8")   # the ledger, open
+	_ob(Vector3(21.3, 0.815, 0.7), Vector3(0.012, 0.03, 0.36), Vector3(0, 0.1, 0), "#6a4a2a")
+	_ob(Vector3(21.9, 0.8, 0.55), Vector3(0.06, 0.06, 0.06), Vector3.ZERO, "#1a1a2a")   # ink
+	_ob(Vector3(21.95, 0.88, 0.58), Vector3(0.01, 0.16, 0.01), Vector3(0.3, 0, 0.3), "#e8e0d0")
+	_candle(22.15, 0.85, 0.77, 0.03, 0.09, true)
+	_light(22.15, 1.1, 0.95, "ffb24a", 2.2, 6.5)
+	_chair(21.5, 1.6, Basis(Vector3.UP, PI + 0.3))
+	_box(17.4, 7.8, 18.3, 8.6, 0.5, "#3a3a3c")   # the strongbox, its lid prised
+	_ob(Vector3(17.85, 0.72, 7.8), Vector3(0.9, 0.04, 0.45), Vector3(-1.2, 0, 0), "#3a3a3c")
+	_collide(17.4, 7.8, 18.3, 8.6, 0.5)
+	_ob(Vector3(27.85, 1.6, 6.0), Vector3(0.08, 0.06, 0.06), Vector3.ZERO, WOOD_DARK)   # his coat on its peg
+	_ob(Vector3(27.78, 1.1, 6.0), Vector3(0.12, 1.0, 0.5), Vector3.ZERO, "#3a3028")
+	_wardrobe(25.9, 7.7, 27.8, 8.7, Vector3(0, 0, -1))
+	_light(23.0, 2.0, 4.0, "a8b8d8", 2.2, 8.0)
+
+
+## The south room: a guest who died in his bed and was left, the sheet drawn up over him, the candles at his head
+## burnt down to their sticks; his boots by the bed, his chair.
+func _dead_guest() -> void:
+	_bed(0.5, 17.4, 2.6, 19.6, "w", true, LINEN)
+	_ob(Vector3(1.55, 0.62, 18.5), Vector3(1.7, 0.22, 0.5), Vector3.ZERO, LINEN)   # under the sheet
+	_ob(Vector3(0.85, 0.66, 18.5), Vector3(0.3, 0.26, 0.32), Vector3.ZERO, LINEN)
+	for sz: float in [17.1, 19.9]:
+		_round(0.6, sz, 0.05, 0.06, "#6a5a4a", 0.0)
+		_candle(0.6, sz, 0.06, 0.03, 0.05)
+	_ob(Vector3(2.9, 0.12, 17.5), Vector3(0.14, 0.24, 0.3), Vector3.ZERO, "#2a2018")
+	_ob(Vector3(3.1, 0.12, 17.45), Vector3(0.14, 0.24, 0.3), Vector3(0, 0.3, 0), "#2a2018")
+	_chair(3.5, 18.9, Basis(Vector3.UP, -PI / 2.0))
+	_chest(7.6, 19.3, true)
+	_washstand(8.4, 14.0)
+
+
+## The maid's room: a narrow bed under the window, her chair with the mending in a basket beside it, a little shelf.
+func _maids_room() -> void:
+	_bed(9.4, 18.0, 11.4, 19.6, "w", true, WOOL[1])
+	_chair(13.2, 18.6, Basis(Vector3.UP, PI))
+	_round(14.0, 19.1, 0.22, 0.25, "#8a7448")
+	_ob(Vector3(14.0, 0.28, 19.1), Vector3(0.3, 0.06, 0.25), Vector3(0, 0.4, 0), "#9a8a7a")
+	_box(16.5, 12.2, 16.75, 14.0, 0.03, OAK, 1.5)
+	for k in 3:
+		_ob(Vector3(16.6, 1.62, 12.5 + k * 0.5), Vector3(0.12, 0.2, 0.08), Vector3.ZERO, [CLAY, PEWTER, "#4a3a2a"][k])
+	_light(13.0, 2.0, 16.0, "a8b8d8", 2.2, 7.0)
+
+
+## The linen store: shelves round it stacked with folded sheets, a tin bath, a basket.
+func _linen() -> void:
+	for side: Array in [[17.3, 12.0, 17.8, 19.6], [21.2, 12.0, 21.7, 19.6]]:
+		for y: float in [0.5, 1.1, 1.7]:
+			_box(side[0], side[1], side[2], side[3], 0.04, OAK, y)
+			var z: float = side[1] + 0.15
+			while z < float(side[3]) - 0.4:
+				_box(side[0] + 0.05, z, side[2] - 0.05, z + 0.4, rng.randf_range(0.12, 0.3), [LINEN, "#cfc6b0", "#c8bea8"][rng.randi() % 3], y + 0.04)
+				z += 0.48
+		_collide(side[0], side[1], side[2], side[3], 2.0)
+	_ob(Vector3(19.5, 0.22, 17.5), Vector3(1.5, 0.44, 0.75), Vector3.ZERO, "#6a6c6e")   # the bath
+	_ob(Vector3(19.5, 0.43, 17.5), Vector3(1.36, 0.02, 0.6), Vector3.ZERO, "#2a2c2e")
+	_collide(18.75, 17.1, 20.25, 17.9, 0.45)
+	_round(19.5, 13.5, 0.3, 0.4, "#8a7448")
+
+
+## The corner room: someone shut himself in, the wardrobe dragged across the door; it was pushed over from outside
+## and lies on its face across the floor. The bed stripped to the boards and its sheets knotted at the window.
+func _shut_room() -> void:
+	_pose([[Vector3(0, 0.25, 0), Vector3(1.0, 0.5, 2.0)]], W(25.0, 0, 13.6), Basis(Vector3.UP, 0.3), [WOOD_DARK])
+	_collide(24.3, 12.5, 25.8, 14.7, 0.6)
+	_box(23.0, 17.6, 24.0, 19.6, 0.32, WOOD)   # the bed stripped
+	_box(22.95, 19.62, 24.05, 19.7, 0.9, WOOD_DARK)
+	_collide(23.0, 17.6, 24.0, 19.6, 0.4)
+	for k in 4:   # the sheets knotted into a rope, to the window
+		_ob(Vector3(26.4 + k * 0.25, 0.6 + k * 0.18, 19.6 - k * 0.05), Vector3(0.12, 0.4, 0.12), Vector3(0.2, 0, 0.4), LINEN)
+	_ob(Vector3(25.0, 1.2, 19.85), Vector3(0.9, 0.03, 0.03), Vector3.ZERO, WOOD)
+	_chair(26.8, 15.6, Basis(Vector3.UP, 1.0) * Basis(Vector3.RIGHT, 1.45))
+
+
 func _passage() -> void:
 	const PROP := "#4a3a28"
 	var n := 8

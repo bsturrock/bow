@@ -90,6 +90,7 @@
     "K": {"name": "Lift House", "short": "Lift", "color": "#9a8f80", "kind": "building", "label": [48, -38]},
     "U": {"name": "The Undercroft", "short": "Undercroft", "color": "#6a6458", "kind": "building", "label": [34.5, 146]},
     "D": {"name": "The Cellar", "short": "Cellar", "color": "#7a5a3a", "kind": "building", "label": [39, 190]},
+    "H": {"name": "The Lantern's Upper Floor", "short": "Upstairs", "color": "#c98a5a", "kind": "building", "label": [-46, 150]},
     "P": {"name": "The Old Passage", "short": "Passage", "color": "#5a4c3c", "kind": "building", "label": [38.5, 170]},
     "W": {"name": "Floodgate House", "short": "Floodgate", "color": "#8a7a62", "kind": "building", "label": [-20, -14]},
     "O": {
@@ -494,6 +495,7 @@
       },
       "roof": {"ridge": "x", "rise": 0.3, "ov": 0.0, "color": "#0a0a0b", "shingle": "#0a0a0b"}
     },
+    "H": {"name": "The Lantern's Upper Floor", "at": [-60, 140], "size": [28, 20], "color": "#c98a5a", "wall_h": 2.6, "under": true, "lit": false, "dress": "upstairs", "rooms": [["Landing", 0, 9, 28, 11.5], ["The north room", 0, 0, 9, 9], ["The middle room", 9, 0, 17, 9], ["The innkeeper's room", 17, 0, 28, 9], ["The south room", 0, 11.5, 9, 20], ["The small room", 9, 11.5, 17, 20], ["Linen store", 17, 11.5, 22, 20], ["The corner room", 22, 11.5, 28, 20]], "walls": [{"from": [0, 0], "to": [28, 0], "gaps": [], "kind": "outer", "windows": [[4.5, 1.0, 1.0, 2.1], [13, 1.0, 1.0, 2.1], [22.5, 1.0, 1.0, 2.1]]}, {"from": [28, 0], "to": [28, 20], "gaps": [], "kind": "outer", "windows": [[4.5, 1.0, 1.0, 2.1], [15.75, 1.0, 1.0, 2.1]]}, {"from": [0, 20], "to": [28, 20], "gaps": [], "kind": "outer", "windows": [[4.5, 1.0, 1.0, 2.1], [13, 1.0, 1.0, 2.1], [19.5, 1.0, 1.0, 2.1], [25, 1.0, 1.0, 2.1]]}, {"from": [0, 0], "to": [0, 20], "gaps": [], "kind": "outer", "windows": [[4.5, 1.0, 1.0, 2.1], [15.75, 1.0, 1.0, 2.1]]}, {"from": [0, 9], "to": [28, 9], "gaps": [[3.5, 5], [12, 13.5], [18.5, 20]], "kind": "wall"}, {"from": [0, 11.5], "to": [28, 11.5], "gaps": [[3.5, 5], [12, 13.5], [18.8, 20.3], [24.3, 25.8]], "kind": "wall"}, {"from": [9, 0], "to": [9, 9], "gaps": [], "kind": "wall"}, {"from": [17, 0], "to": [17, 9], "gaps": [], "kind": "wall"}, {"from": [9, 11.5], "to": [9, 20], "gaps": [], "kind": "wall"}, {"from": [17, 11.5], "to": [17, 20], "gaps": [], "kind": "wall"}, {"from": [22, 11.5], "to": [22, 20], "gaps": [], "kind": "wall"}], "doors": {}, "holes": [[21.8, 9.1, 27.9, 10.35]], "look": {"wall": "#8a7c62", "seam": "#6e624c", "trim": "#3a2a1c", "floor": "#4a3524", "floor_seam": "#3a291c", "floor_kind": "planks"}, "roof": {"ridge": "x", "rise": 0.3, "ov": 0.0, "color": "#0a0a0b", "shingle": "#0a0a0b"}},
     "P": {
       "name": "The Old Passage",
       "at": [37.3, 156],
@@ -524,6 +526,7 @@
     }
   },
   "cellar": {"in": "D", "hatch": [26.3, 1.0, 27.85, 3.4], "foot": [5.9, 1.4], "stair": [0.3, 0.25, 5.2, 2.0]},
+  "upstairs": {"in": "H", "from": "I", "stair": [21.83, 9.15, 27.85, 10.3], "rise": 0.205, "run": 0.43, "swap": 24.0},
   "cell_door": {"in": "U", "door": [13.9, 15.4], "wall_z": 5.0,
     "tool": {"name": "SLEDGEHAMMER", "spots": [[19.6, 15.1, 0.9, 0.4], [24.4, 18.3, 0.0, 1.2], [9.8, 1.3, 0.0, 2.0], [1.6, 17.8, 0.0, 0.3],
       [10.6, 18.4, 0.0, 2.6], [34.6, 18.2, 0.0, 1.0], [18.4, 3.6, 0.0, 0.8], [24.5, 11.5, 0.0, 1.6]]}},
@@ -586,7 +589,6 @@
   "later": [
     {"kind": "up", "name": "Bell tower", "at": [16, -48]},
     {"kind": "down", "name": "Crypt (story end)", "at": [41, -49]},
-    {"kind": "up", "name": "Inn upstairs", "at": [49, 9.8]},
     {"kind": "up", "name": "Mill loft", "at": [-31, -6.5]}
   ],
   "dead_ends": [

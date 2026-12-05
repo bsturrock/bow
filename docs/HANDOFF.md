@@ -935,3 +935,17 @@ rock_a/b/c (decimated: faceted and light). `MapBuilder.model(group, name, at, ro
 - Camp east: carcass pit, high seat, skinning frame and table, pelts, fallen tree, cart, snare line; ferns follow the
   wood's edge.
 
+## The inn's upper floor (2026-12-05)
+
+- Building **H**, "The Lantern's Upper Floor": off the map like the cellar (`"under": true`, at [-60, 140], 48 m
+  clear of the Undercroft), the inn's footprint: a landing, the north/middle/south/small/corner rooms, the
+  innkeeper's room, the linen store; a hole in its floor for the stairwell (`holes`). Dressed by `InnDress.upstairs`:
+  the stair coming up through the well with its rail, the stairhead barricade broken through, the stopped clock, a
+  lamp, beds (`_bed`), chests, washstands, a wardrobe; window light as cold lights, a lamp and a candle warm.
+- **Upstairs** (scripts/upstairs.gd), walked like the cellar's stair: `MapBuilder._upstairs` (map `upstairs`: the
+  kitchen stair's rect, rise, run, the swap x) gives `low` (kitchen floor, bottom step, swap) and `high` (the swap's
+  height under the upper floor, the stairhead, onto the landing); walking north into the stair's side from the
+  kitchen (`foot_zone`) goes up, east into the stairhead (`head_zone`) comes down. `Game._upstairs_frame`.
+  tests/test_upstairs.gd walks it and checks every room can be reached from the landing.
+- The map's `later` list still has the mill loft and the bell tower: the same treatment would give them floors.
+
