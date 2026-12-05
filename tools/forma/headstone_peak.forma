@@ -1,0 +1,5 @@
+# The graveyard's peaked headstone (MapMeshes._model, "headstone"): a slab under a low gable, a sunk panel on its
+# face. Drawn flat and stood up: Forma's front (-y) is the glb's +z, toward the mound.
+stone = extrude2d([(-0.48, 0), (0.48, 0), (0.48, 0.72), (0.4, 0.8), (0, 0.98), (-0.4, 0.8), (-0.48, 0.72)], -0.12, 0.12) | rot(90, 0, 0) | bevel(sharp, 0.02)
+stone = stone | cut(box(0.6, 0.06, 0.44), at=(0, -0.12, 0.42))
+stone = stone | mat("stone", color=(0.56, 0.54, 0.6), roughness=0.95) | align_z0(0)

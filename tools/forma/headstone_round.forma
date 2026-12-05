@@ -1,0 +1,5 @@
+# The graveyard's round-topped headstone (MapMeshes._model, "headstone"): fit to its piece's rect and height
+# in game, so only the proportions matter. Forma is Z-up, its front (-y) the glb's +z: the cross faces the mound.
+stone = box(0.96, 0.24, 0.5) | add(cyl(0.48, 0.24, segs=20, axis=y), at=(0, 0, 0.25)) | bevel(sharp, 0.02)
+stone = stone | cut(box(0.08, 0.06, 0.46), at=(0, -0.12, 0.26)) | cut(box(0.34, 0.06, 0.08), at=(0, -0.12, 0.36))
+stone = stone | mat("stone", color=(0.56, 0.54, 0.6), roughness=0.95) | align_z0(0)

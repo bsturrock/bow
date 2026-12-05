@@ -875,3 +875,15 @@ The lift never had a black: it's a ride.
   `Game._know_through` samples both sides of an opened gate, so breaking the bricks knows the passage) is painted with
   A 0.5 into the dark map, which BhMat draws near black and hides everything in it (`sees_into`, `knows_at`).
   Out in the open nothing's veiled (he sees over fences). Debug toggle "Veils".
+
+## Modelled props (Forma)
+
+Some props are modelled in Forma (github.com/wrong-nebula/forma, a headless CSG modeller, run through npm:
+no install). Sources: `tools/forma/<name>.forma`; `sh tools/forma/build.sh [name...]` writes
+`assets/models/<name>.glb` (committed) and a 4-view `tools/forma/<name>.png` to look at (not committed).
+`MapMeshes.MODELED` names which piece kinds are drawn from models instead of boxes (so far the graveyard's
+headstones: round with a carved cross, or peaked with a sunk panel, picked by position). `MapMeshes._model`
+fits a model to its piece's rect and height, colours it the piece's colour and bakes box-style shading, into the
+same vertex-coloured mesh as everything else; colliders are still the piece's box. Forma is Z-up with its front
+on -y, which comes out as +z in the glb: the camera's side. tests/test_models.gd checks every glb is closed,
+faces out and stands on y 0.

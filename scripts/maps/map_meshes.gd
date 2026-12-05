@@ -17,6 +17,10 @@ const ROLE_FLOOR := 0.5
 const ROLE_CONTENTS := 0.25
 const BUILT := ["wall", "trim", "post", "column", "doorpost", "threshold", "rail", "beam", "roof", "glass"]
 const ROOF := "#3a3c40"
+## Pieces drawn from a model (tools/forma, assets/models/<name>.glb) in place of their box, one of these picked
+## by where it stands: fit to the piece's rect and height, coloured its colour, shaded like a box.
+const MODELED := { "headstone": ["headstone_round", "headstone_peak"] }
+const MODELS := "res://assets/models/"
 
 var root := Node3D.new()
 var occ_nodes := {}             # occluder id -> [MeshInstance3D] (cut_h set per instance)
@@ -30,6 +34,7 @@ var water_rects: Array = []     # all of it, lake, river and bog (floating, sink
 var deck_rects: Array = []      # boards over it (bridges, the jetty): dry, whatever's under them
 
 var _buckets := {}              # key -> { st: SurfaceTool, mat, occ }
+static var _models := {}        # model name -> { tris: [[a, b, c, albedo]...] (Godot's winding), box: AABB }
 var _role := ROLE_CONTENTS      # the piece being built's (ROLE_*), on every vertex _tri writes
 
 
@@ -173,6 +178,11 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 	else:
 		cx = float(p.at[0])
 		cz = float(p.at[1])
+	if MODELED.has(kind) and p.has("rect"):
+		var names: Array = MODELED[kind]
+		_model(_bucket("solid|" + String(p.group), Grey.mat("#ffffff", "", true)), names[absi(int(cx * 7.0 + cz * 13.0)) % names.size()],
+			p.rect, y0, h, col)
+		return
 	var occ := _occ_at(b, cx, cz) if kind in CUT_KINDS else ""
 	var key := ("cut|" + occ) if occ != "" else ("solid|" + String(p.group))
 	var st := _bucket(key, Grey.mat("#ffffff", "cut" if occ != "" else "", true), occ)
@@ -184,6 +194,58 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		_box(st, p.rect, y0, y0 + h, col)
 	else:
 		_cylinder(st, cx, cz, float(p.r), y0, y0 + h, col)
+
+
+## A model's triangles, read once from its glb: { tris: [[a, b, c, albedo], ...] in Godot's winding, box }.
+static func model(name: String) -> Dictionary:
+	if not _models.has(name):
+		var root := Slice.load_glb(MODELS + name + ".glb")
+		var tris: Array = []
+		var box := AABB()
+		for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+			var xf := Transform3D()
+			var n: Node = mi
+			while n != root:
+				xf = (n as Node3D).transform * xf
+				n = n.get_parent()
+			for s in mi.mesh.get_surface_count():
+				var a := mi.mesh.surface_get_arrays(s)
+				var mat := mi.mesh.surface_get_material(s)
+				var col: Color = (mat as BaseMaterial3D).albedo_color if mat is BaseMaterial3D else Color.WHITE
+				var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(vs.size()))
+				for i in range(0, ix.size() - 2, 3):
+					var t := [xf * vs[ix[i]], xf * vs[ix[i + 1]], xf * vs[ix[i + 2]], col]
+					for k in 3:
+						box = AABB(t[k], Vector3.ZERO) if tris.is_empty() and k == 0 else box.expand(t[k])
+					tris.append(t)
+		root.free()
+		_models[name] = { "tris": tris, "box": box }
+	return _models[name]
+
+
+## A model (`model`) stood in `rect` from y0, `h` tall, its front (+z) to the rect's long side's +z (+x if it's
+## deeper than wide); in `col` if given, else its own colours. Shaded like _obox: tops lit, sides and undersides darker.
+func _model(st: SurfaceTool, name: String, rect: Array, y0: float, h: float, col: Color) -> void:
+	var m := model(name)
+	var box: AABB = m.box
+	var w := float(rect[2]) - float(rect[0])
+	var d := float(rect[3]) - float(rect[1])
+	var turn := d > w
+	var c := Vector3((float(rect[0]) + float(rect[2])) / 2.0, y0, (float(rect[1]) + float(rect[3])) / 2.0)
+	var k := Vector3((d if turn else w) / maxf(box.size.x, 1e-4), h / maxf(box.size.y, 1e-4), (w if turn else d) / maxf(box.size.z, 1e-4))
+	var bs := Basis(Vector3.UP, PI / 2.0) if turn else Basis()
+	var mid := Vector3(box.get_center().x, box.position.y, box.get_center().z)
+	for t: Array in m.tris:
+		var p: Array = []
+		for i in 3:
+			p.append(c + bs * (((t[i] as Vector3) - mid) * k))
+		var n: Vector3 = ((p[2] as Vector3) - p[0]).cross((p[1] as Vector3) - p[0])
+		if n.length_squared() < 1e-12:
+			continue
+		n = n.normalized()
+		var base: Color = col if col != Color.WHITE else t[3]
+		_tri(st, n, base.darkened(0.12 * (1.0 - n.y) if n.y >= 0.0 else 0.12 - 0.2 * n.y), p[0], p[1], p[2])
 
 
 ## Which line a cut piece stands on, for the shader's in-front test (BhMat bh_front): the one
