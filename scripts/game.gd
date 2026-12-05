@@ -1862,8 +1862,9 @@ func _perf_frame(delta: float) -> void:
 func _update_sight(dt: float) -> void:
 	var face := Vector2(sin(player.facing), cos(player.facing))
 	sight.near = player.sense
+	sight.cone = player.cone
 	sight.update(dt, player.pos, face, horde.zombies)
-	var hc := Sight.half_cos(Sight.CONE)
+	var hc := Sight.half_cos(player.cone)
 	if slice.occlusion:
 		slice.occlusion.face = face
 		slice.occlusion.cone_cos = hc if sight.on else -2.0

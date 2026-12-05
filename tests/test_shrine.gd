@@ -386,3 +386,25 @@ func test_his_say() -> String:
 	s.free()
 	gates.free()
 	return err
+
+
+## The Watchman's Eye opens his cone of sight (Sight) from 120 to 220 degrees: one 80 degrees off where he faces
+## is out of view without it, in view with it; one straight behind him stays unseen either way.
+func test_the_watchmans_eye_widens_the_cone() -> String:
+	var pl := Player.new()
+	if pl.cone != Sight.CONE:
+		return "plain cone %.0f" % pl.cone
+	Buffs.grant(pl, "watch")
+	if pl.cone != Buffs.WATCH_CONE:
+		return "with the Eye, cone %.0f" % pl.cone
+	var face := Vector2(0, 1)
+	var side := Vector2.from_angle(PI / 2.0 - deg_to_rad(80.0)) * 10.0   # 80 degrees off his facing (+z)
+	var behind := Vector2(0, -10)
+	if Sight.in_view(Vector2.ZERO, face, side, Sight.half_cos(Sight.CONE), Sight.NEAR):
+		return "80 degrees off, seen without the Eye"
+	if not Sight.in_view(Vector2.ZERO, face, side, Sight.half_cos(pl.cone), Sight.NEAR):
+		return "80 degrees off, unseen with the Eye"
+	if Sight.in_view(Vector2.ZERO, face, behind, Sight.half_cos(pl.cone), Sight.NEAR):
+		return "straight behind, seen with the Eye"
+	Buffs.take(pl, "watch")
+	return "" if pl.cone == Sight.CONE else "taken, cone %.0f" % pl.cone

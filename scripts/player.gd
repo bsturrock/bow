@@ -78,6 +78,7 @@ var regen_k := 1.0                 # and its refill, x
 var heal_delay := HEAL_DELAY
 var heal_rate := HEAL_RATE
 var sense := Sight.NEAR            # m: the dead this close are seen wherever he faces (Sight.NEAR)
+var cone := Sight.CONE             # degrees: his cone of sight (The Watchman's Eye opens it)
 var glean := 0.0                   # m: spent arrows this close fly back (The Gleaning; 0 none)
 var locked := false                # held in place (at the shrine): no moving, turning, shooting or swinging
 var riding := false                # on the lift as it moves (Lift): held, and nothing can reach him

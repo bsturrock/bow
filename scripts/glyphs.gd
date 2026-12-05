@@ -67,6 +67,19 @@ static func lines(id: String) -> Array:
 				top.append(Vector2(x, y))
 				bottom.append(Vector2(x, -y))
 			return [top, bottom, _ring(0.2, 8), PackedVector2Array([Vector2(0, 0.62), Vector2(0, 0.9)])]
+		"watch":   # an eye with its lids flung wide, rays fanned out round it
+			var top := PackedVector2Array()
+			var bottom := PackedVector2Array()
+			for i in 7:
+				var x := -0.5 + 1.0 * i / 6.0
+				var y := 0.32 * (1.0 - x * x / 0.25)
+				top.append(Vector2(x, y))
+				bottom.append(Vector2(x, -y))
+			var out: Array = [top, bottom, _ring(0.12, 6)]
+			for k in 7:
+				var a := PI * (0.05 + 0.9 * k / 6.0)
+				out.append(PackedVector2Array([Vector2.from_angle(a) * 0.5, Vector2.from_angle(a) * 0.9]))
+			return out
 		"rising":   # up from the ground, an arc over it
 			var arc := PackedVector2Array()
 			for i in 7:

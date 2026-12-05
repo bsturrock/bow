@@ -3,8 +3,8 @@ extends RefCounted
 ## The hunter's buffs: gifts of the shrine in the orchard, his not the bow's (the bow's are its perks). He
 ## can hold any number, never one twice; each costs more than the last. Player keeps the ids in `buffs`;
 ## `apply` sets his numbers from them, so granting and taking are just a list change and a reapply. Heaven's
-## Wrath, Second Rising and Blood Tithe act in Game and Player (they react to blows and kills); The Vigil in
-## Sight; The Gleaning in Arrows.
+## Wrath, Second Rising and Blood Tithe act in Game and Player (they react to blows and kills); The Vigil and The
+## Watchman's Eye in Sight; The Gleaning in Arrows.
 
 ## In the order the debug panel lists them. glyph: Glyphs.lines id.
 const LIST := {
@@ -18,6 +18,7 @@ const LIST := {
 	"tithe": { "name": "Blood Tithe", "desc": "Each kill gives back 5 health", "color": "#d4884a" },
 	"lucy": { "name": "Saint Lucy's Eyes", "desc": "See in the dark: night and the deep places", "color": "#c8e8b0" },
 	"gambler": { "name": "The Gambler", "desc": "Headshot kills in a row multiply their points, up to x5", "color": "#3fd68a" },
+	"watch": { "name": "The Watchman's Eye", "desc": "Your sight opens wide: see nearly all round you", "color": "#e8d08a" },
 }
 const PRICE0 := 1500
 const PRICE_STEP := 1000
@@ -36,6 +37,7 @@ const WRATH_R := 5.5            # m: Heaven's Wrath's gravity wave reaches this 
 const WRATH_STUN := 1.6         # s: what it can't throw (frozen) it stuns
 const WRATH_EVERY := 10.0       # s before it can come again
 const RISE_R := 6.0             # m: Second Rising's wave
+const WATCH_CONE := 220.0       # degrees: The Watchman's Eye's cone of sight (Sight.CONE without it; user, 2026-12-05)
 
 
 ## What the shrine's next gift costs after `bought` of them.
@@ -89,5 +91,6 @@ static func apply(pl: Player) -> void:
 	pl.heal_delay = HEAL_DELAY if quick else Player.HEAL_DELAY
 	pl.heal_rate = HEAL_RATE if quick else Player.HEAL_RATE
 	pl.sense = SENSE if has.call("vigil") else Sight.NEAR
+	pl.cone = WATCH_CONE if has.call("watch") else Sight.CONE
 	pl.glean = GLEAN if has.call("gleaning") else 0.0
 	pl.bow.gambler = has.call("gambler")   # (Combat reads it off the bow it shoots)

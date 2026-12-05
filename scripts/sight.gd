@@ -19,6 +19,7 @@ var occlusion: Occlusion        # what stops the eye (null: nothing does)
 var on := true                  # off: every zombie drawn, no cone (debug)
 var fade := true                # dissolve in and out; false: pop
 var near := NEAR                # m: the sense ring for zombies (The Vigil widens it; the shaders' stays NEAR)
+var cone := CONE                # degrees: the cone of sight (The Watchman's Eye opens it)
 
 
 ## Whether `p` is in view from `from` facing `face` (unit): within `near`, or inside the cone whose half
@@ -37,8 +38,8 @@ static func half_cos(deg: float) -> float:
 ## seen_los, look_t, geo and Node3D's visible, for tests).
 func update(dt: float, hunter: Vector3, face: Vector2, zombies: Array) -> void:
 	var h := Vector2(hunter.x, hunter.z)
-	var c_in := half_cos(CONE)
-	var c_keep := half_cos(CONE + 2.0 * MARGIN)
+	var c_in := half_cos(cone)
+	var c_keep := half_cos(minf(360.0, cone + 2.0 * MARGIN))
 	for z: Variant in zombies:
 		if not is_instance_valid(z):
 			continue

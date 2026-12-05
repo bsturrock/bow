@@ -110,8 +110,13 @@ func _build() -> void:
 		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# over the shore's sand and mud where it spills past the water's edge (at 2 cm it fought them for the same depth
+	# and they flickered through every surge), not over the jetty's deck
+	var cut: Array = []
 	for r: Array in rects:
-		var y := 0.02
+		cut.append_array(MapBuilder.cut(r, LakeGlow.dry))
+	for r: Array in cut:
+		var y := 0.05
 		var a := Vector3(r[0], y, r[1])
 		var b := Vector3(r[2], y, r[1])
 		var c := Vector3(r[2], y, r[3])
