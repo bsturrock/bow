@@ -129,8 +129,7 @@ func near(pos: Vector3, held: Array = []) -> Dictionary:
 				for id: String in offerings.carried():
 					if not held.has(id):
 						return { "prompt": "LAY THE %s ON THE SHRINE" % offerings.data[id].name, "use": lay.bind(id) }
-			var asks := "  ·  IT ASKS MORE NOW" if held.size() >= Buffs.FREE else ""
-			return { "prompt": "STAND IN JUDGEMENT" + asks, "cost": Buffs.price(bought), "use": begin.bind(held) }
+			return { "prompt": "STAND IN JUDGEMENT", "cost": Buffs.price(bought), "use": begin.bind(held) }
 	return { "prompt": "TOUCH THE SHRINE", "use": click }
 
 

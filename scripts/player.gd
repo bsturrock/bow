@@ -79,8 +79,6 @@ var heal_delay := HEAL_DELAY
 var heal_rate := HEAL_RATE
 var sense := Sight.NEAR            # m: the dead this close are seen wherever he faces (Sight.NEAR)
 var cone := Sight.CONE             # degrees: his cone of sight (The Watchman's Eye opens it)
-var banes: Array = []              # the shrine's price: [{ id, level }] (Buffs.curse)
-var spread_k := 1.0                # x his spread (The Palsy)
 var glean := 0.0                   # m: spent arrows this close fly back (The Gleaning; 0 none)
 var locked := false                # held in place (at the shrine): no moving, turning, shooting or swinging
 var riding := false                # on the lift as it moves (Lift): held, and nothing can reach him
@@ -167,7 +165,7 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 	# the spread wider from the hip, a little tighter settled into an aim (HIP_SPREAD, AIM_SPREAD); moving
 	# shakes it
 	var moving := minf(1.0, step.length() / dt / WALK) if dt > 0.0 else 0.0
-	spread = float(bow.hipSpread) * lerpf(HIP_SPREAD, AIM_SPREAD, aim_ease) * (1.0 + 0.6 * moving) * (1.6 if sprinting else 1.0) * spread_k
+	spread = float(bow.hipSpread) * lerpf(HIP_SPREAD, AIM_SPREAD, aim_ease) * (1.0 + 0.6 * moving) * (1.6 if sprinting else 1.0)
 	shot_range = float(bow.aimRange)
 	draw_k = 1.0
 

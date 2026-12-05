@@ -1,6 +1,6 @@
 extends RefCounted
 ## The shrine's offerings (Offerings): one for every gift, each where a body can stand to pick it up; laid on the
-## shrine, the next judgement offers that gift alone. Past Buffs.FREE gifts, each comes with a bane, worse each time.
+## shrine, the next judgement offers that gift alone. Past Buffs.FREE gifts the shrine turns.
 
 var b: MapBuilder
 
@@ -54,21 +54,12 @@ func test_an_offering_decides_the_judgement() -> String:
 	return err
 
 
-func test_gifts_past_three_bring_banes_worse_each_time() -> String:
+func test_the_shrine_turns_past_three_gifts() -> String:
 	var pl := Player.new()
 	var ids: Array = Buffs.LIST.keys()
-	var banes: Array = []
-	for i in 6:
+	for i in Buffs.FREE:
 		Buffs.grant(pl, ids[i])
-		var bane := Buffs.curse(pl, func() -> float: return 0.0)
-		if i < Buffs.FREE and not bane.is_empty():
-			return "a bane with gift %d" % (i + 1)
-		if i >= Buffs.FREE:
-			if bane.is_empty():
-				return "no bane with gift %d" % (i + 1)
-			banes.append(bane)
-	if int(banes[0].level) != 1 or int(banes[2].level) != 3 or banes[0].id == banes[1].id:
-		return "banes %s" % [banes]
-	var plain := Player.new()
-	return "" if pl.walk_k < 1.15 or pl.max_hp < 150.0 or pl.drain_k > 0.5 or pl.heal_delay > Buffs.HEAL_DELAY or pl.cone < Sight.CONE or pl.spread_k > 1.0 \
-		else "the banes changed nothing (%s)" % [pl.banes]
+	if Buffs.taint(pl) != 0.0:
+		return "turned after %d gifts: %.2f" % [Buffs.FREE, Buffs.taint(pl)]
+	Buffs.grant(pl, ids[Buffs.FREE])
+	return "" if Buffs.taint(pl) > 0.0 else "not turned after %d gifts" % (Buffs.FREE + 1)

@@ -944,10 +944,6 @@ func _shrine_events() -> void:
 				Buffs.grant(player, String(e.id))
 				var b: Dictionary = Buffs.LIST[e.id]
 				hud.popup(String(b.name).to_upper(), true, Color(String(b.color)))
-				var bane := Buffs.curse(player)   # past the first few, the shrine takes its price
-				if not bane.is_empty():
-					var bd: Dictionary = Buffs.BANES[bane.id]
-					hud.popup("%s  ·  %s" % [String(bd.name).to_upper(), String(bd.desc).to_upper()], false, Color("#c8241a"))
 				if shrine.look:
 					shrine.look.set_taint(Buffs.taint(player))
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.35)

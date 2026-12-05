@@ -20,18 +20,9 @@ const LIST := {
 	"gambler": { "name": "The Gambler", "desc": "Headshot kills in a row multiply their points, up to x5", "color": "#3fd68a" },
 	"watch": { "name": "The Watchman's Eye", "desc": "Your sight opens wide: see nearly all round you", "color": "#e8d08a" },
 }
-## The shrine's price (user, 2026-12-05): the first FREE gifts are clean; every one after comes with a bane, one he
-## doesn't have yet, at the level of how far past FREE he's gone (minor first, worse each time), and the shrine
-## goes red with it (ShrineLook.set_taint).
+## The shrine turns as he takes from it (ShrineLook.set_taint): past FREE gifts its light reddens. (Banes with
+## the later gifts were tried and taken out, 2026-12-05: "they just counter the point of the buffs".)
 const FREE := 3
-const BANES := {
-	"weary": { "name": "Short Breath", "desc": "Sprinting tires you sooner" },
-	"frail": { "name": "Thin Blood", "desc": "Less health" },
-	"slow": { "name": "Slow Mending", "desc": "Wounds wait longer to close" },
-	"dim": { "name": "Narrowing Sight", "desc": "Your sight narrows" },
-	"shake": { "name": "The Palsy", "desc": "Your aim shakes" },
-	"heavy": { "name": "Leaden Feet", "desc": "Slower on foot" },
-}
 const PRICE0 := 1500
 const PRICE_STEP := 1000
 const BASE_HP := 100.0
@@ -50,24 +41,6 @@ const WRATH_STUN := 1.6         # s: what it can't throw (frozen) it stuns
 const WRATH_EVERY := 10.0       # s before it can come again
 const RISE_R := 6.0             # m: Second Rising's wave
 const WATCH_CONE := 220.0       # degrees: The Watchman's Eye's cone of sight (Sight.CONE without it; user, 2026-12-05)
-
-
-## A bane for the gift just given, if he's past FREE: one he hasn't got, at his level past it. {} if none.
-static func curse(pl: Player, roll: Callable = randf) -> Dictionary:
-	var level := pl.buffs.size() - FREE
-	if level <= 0:
-		return {}
-	var held: Array = pl.banes.map(func(b: Dictionary) -> String: return String(b.id))
-	var pool: Array = BANES.keys().filter(func(id: String) -> bool: return not held.has(id))
-	if pool.is_empty():   # (all six on him: the oldest grows worse instead)
-		var worst: Dictionary = pl.banes[0]
-		worst.level = int(worst.level) + 1
-		apply(pl)
-		return worst
-	var b := { "id": pool[mini(int(float(roll.call()) * pool.size()), pool.size() - 1)], "level": level }
-	pl.banes.append(b)
-	apply(pl)
-	return b
 
 
 ## How far gone the shrine is, 0..1, by his gifts past FREE.
@@ -127,23 +100,5 @@ static func apply(pl: Player) -> void:
 	pl.heal_rate = HEAL_RATE if quick else Player.HEAL_RATE
 	pl.sense = SENSE if has.call("vigil") else Sight.NEAR
 	pl.cone = WATCH_CONE if has.call("watch") else Sight.CONE
-	pl.spread_k = 1.0
-	for b: Dictionary in pl.banes:   # the shrine's price
-		var lv := float(b.level)
-		match String(b.id):
-			"weary":
-				pl.drain_k *= 1.0 + 0.25 * lv
-			"frail":
-				pl.max_hp = maxf(40.0, pl.max_hp - 10.0 * lv)
-				pl.hp = minf(pl.hp, pl.max_hp)
-			"slow":
-				pl.heal_delay += 1.5 * lv
-			"dim":
-				pl.cone = maxf(60.0, pl.cone - 15.0 * lv)
-			"shake":
-				pl.spread_k = 1.0 + 0.2 * lv
-			"heavy":
-				pl.walk_k *= maxf(0.6, 1.0 - 0.06 * lv)
-				pl.sprint_k *= maxf(0.6, 1.0 - 0.06 * lv)
 	pl.glean = GLEAN if has.call("gleaning") else 0.0
 	pl.bow.gambler = has.call("gambler")   # (Combat reads it off the bow it shoots)

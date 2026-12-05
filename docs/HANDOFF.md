@@ -982,8 +982,7 @@ rock_a/b/c (decimated: faceted and light). `MapBuilder.model(group, name, at, ro
   glass by the chapel's south wall; honey by the hives; a silver coin on the old tomb's step; the innkeeper's
   spectacles upstairs; dice on a taproom table; a spyglass in the camp's watch post). E takes it (CARRYING lists it);
   at the awake shrine LAY THE ... (Shrine.lay, `placed`): the next judgement offers that gift alone.
-- **The shrine's price** (Buffs.FREE 3, BANES, curse, taint): every gift past the third brings a bane he hasn't got
-  (Short Breath, Thin Blood, Slow Mending, Narrowing Sight, The Palsy, Leaden Feet) at level gifts-past-FREE, applied
-  in Buffs.apply; a red popup says it. ShrineLook.set_taint reddens the machine's light, the candle light and flames,
-  the engulfing beam, and wells a red light at its foot. The prompt warns: STAND IN JUDGEMENT · IT ASKS MORE NOW.
+- **The shrine turns** (Buffs.FREE 3, Buffs.taint): past the third gift ShrineLook.set_taint reddens the machine's
+  light, the candle light and flames, the engulfing beam, and wells a red light at its foot. (Banes with the later
+  gifts were tried and taken out: "they just counter the point of the buffs". The user's thinking about another cost.)
 
