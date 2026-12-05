@@ -119,6 +119,25 @@ func _init() -> void:
 		"opacity": 0.6, "transparent": true, "depthWrite": false }), false, false, false, [])
 
 
+## Draw each status material once at the start, out of sight just under the ground at `at` (in the camera's view,
+## so the renderer builds it now): the first zombie iced over used to stall the game for a moment while RIME's ice
+## shaders compiled.
+func prewarm(at: Vector3) -> void:
+	var warm: Array = []
+	for mat: Material in [_crust_mat, _shell_mat]:
+		var m := _ice(mat)
+		m.position = at + Vector3(0, -0.4, 0)
+		m.scale = Vector3.ONE * 0.05
+		add_child(m)
+		warm.append(m)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for m: MeshInstance3D in warm:
+		if is_instance_valid(m):
+			m.queue_free()
+
+
 ## Before damage: statuses go on first, so a killing blow burns or shatters the body. Each is a roll;
 ## one that takes is heard at the zombie (the arrow's hit carries a softer touch of its element anyway).
 func pre_hit(a: Dictionary, z: Zombie) -> void:

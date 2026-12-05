@@ -179,7 +179,7 @@ func _build_map() -> void:
 	LakeGlow.dry = map_meshes.deck_rects      # but not the boards over it
 	if map_meshes.lake_mat and map_meshes.crash != Vector3.INF:
 		map_meshes.lake_mat.set_shader_parameter("glow_at", map_meshes.crash)
-		map_meshes.lake_mat.set_shader_parameter("glow_r", 16.0)
+		map_meshes.lake_mat.set_shader_parameter("glow_r", 26.0)
 		map_meshes.lake_mat.set_shader_parameter("glow_yaw", -map_meshes.crash_yaw)
 	if not map_meshes.lake_rects.is_empty():
 		lake = LakeGlow.new().setup(map_meshes.lake_rects, map_meshes.crash)
@@ -296,7 +296,7 @@ func update(dt: float, hunter_pos: Vector3) -> void:
 	for a in anim_mats:
 		var k := 0.0
 		match a[1]:
-			"lake": k = 0.45 + sin(t * 0.7) * 0.08 + (lake.level() * 0.7 if lake else 0.0)
+			"lake": k = 0.45 + sin(t * 0.7) * 0.08 + (lake.level() * 0.2 if lake else 0.0)   # (the pulses carry a surge, not the whole lake)
 			"ship": k = 0.6 + sin(t * 1.3) * 0.25
 			"coals": k = 1.2 + sin(t * 3.1) * 0.3 + randf() * 0.2
 		a[0].set_shader_parameter("emissive_intensity", k)

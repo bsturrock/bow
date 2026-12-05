@@ -688,30 +688,36 @@ func _water_dress() -> void:
 	var yaw := float(cd.get("yaw", 0.0))
 	var deep := MapMeshes.BED_DEPTH["lake"] as float
 	var frame := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, 0.28) * Basis(Vector3.FORWARD, 0.12)
-	var c := Vector3(cp.x, -deep + 0.1, cp.y)
+	var k_ := 1.7   # (larger, 2026-12-05: "the UFO needs to be larger")
+	var c := Vector3(cp.x, -deep + 0.1 * k_, cp.y)
 	var hull := "#22262b"
 	var put := func(local: Vector3, size: Vector3, spin: float, col: String) -> void:
 		var b := frame * Basis(Vector3.UP, spin)
-		obox("lake", c + frame * local, size, b.get_euler(), col)
+		obox("lake", c + frame * (local * k_), size * k_, b.get_euler(), col)
 	for k in 4:   # the disc: an octagon of four boxes, 5.6 m across
 		put.call(Vector3.ZERO, Vector3(5.6, 0.32, 2.32), PI / 4.0 * k, hull)
 		put.call(Vector3(0, -0.16, 0), Vector3(4.6, 0.3, 1.9), PI / 4.0 * k + PI / 8.0, "#1b1e22")
 	for k in 2:   # the dome
 		put.call(Vector3(0, 0.38, 0), Vector3(2.1, 0.5, 0.88), PI / 2.0 * k + PI / 4.0, "#2a2f35")
 	put.call(Vector3(0, 0.68, 0), Vector3(0.9, 0.22, 0.9), 0.3, "#2a2f35")
+	for k in 12:   # lights round its rim, still burning: pricks of cold light through the murk, no more
+		var a := TAU * k / 12.0
+		var lp := c + frame * (Vector3(cos(a) * 2.65, 0.05, sin(a) * 2.65) * k_)
+		pieces.append({ "kind": "glow", "group": "lake", "rect": [lp.x - 0.13, lp.z - 0.13, lp.x + 0.13, lp.z + 0.13], "h": 0.18,
+			"color": "#9ffcff" if k % 3 else "#d0b8ff", "y0": lp.y })
 	for k in 3:   # plates torn off its rim, lying about
 		var a := yaw + PI + r2.randf_range(-0.8, 0.8)
-		var d := r2.randf_range(3.4, 5.5)
-		obox("lake", Vector3(cp.x + sin(a) * d, -deep + 0.05, cp.y + cos(a) * d), Vector3(r2.randf_range(0.6, 1.2), 0.06, r2.randf_range(0.4, 0.8)),
+		var d := r2.randf_range(3.4, 5.5) * k_
+		obox("lake", Vector3(cp.x + sin(a) * d, -deep + 0.05, cp.y + cos(a) * d), Vector3(r2.randf_range(0.6, 1.2), 0.06, r2.randf_range(0.4, 0.8)) * k_,
 			Vector3(r2.randf_range(-0.3, 0.3), r2.randf() * TAU, r2.randf_range(-0.3, 0.3)), hull)
 	# the furrow it ploughed, behind it, and the mud thrown up either side
 	var back := Vector2(-sin(yaw), -cos(yaw))
 	for k in 5:
-		var p := cp + back * (3.4 + k * 1.3)
-		obox("lake", Vector3(p.x, -deep + 0.005, p.y), Vector3(1.6 - k * 0.2, 0.01, 1.5), Vector3(0, yaw, 0), "#121815")
+		var p := cp + back * (3.4 + k * 1.3) * k_
+		obox("lake", Vector3(p.x, -deep + 0.005, p.y), Vector3(1.6 - k * 0.2, 0.01, 1.5) * k_, Vector3(0, yaw, 0), "#121815")
 		for s: float in [-1.0, 1.0]:
-			var q := p + Vector2(back.y, -back.x) * s * (1.0 - k * 0.1)
-			obox("lake", Vector3(q.x, -deep + 0.12, q.y), Vector3(0.4, 0.25, 1.3), Vector3(0, yaw, s * 0.3), "#232b26")
+			var q := p + Vector2(back.y, -back.x) * s * (1.0 - k * 0.1) * k_
+			obox("lake", Vector3(q.x, -deep + 0.12 * k_, q.y), Vector3(0.4, 0.25, 1.3) * k_, Vector3(0, yaw, s * 0.3), "#232b26")
 
 
 ## The lake's and the river's shores (user, 2026-12-05: "I love what you did with the bog ... the lake is different

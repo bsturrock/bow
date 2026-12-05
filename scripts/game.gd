@@ -275,6 +275,7 @@ func _ready() -> void:
 		return rig.bow_tip() if player.alive and player.weapon == "bow" else Vector3.INF
 	var start := START if not builder else Vector3(builder.layout.start.x, 0, builder.layout.start.y)
 	player.pos = start
+	effects.prewarm(start)   # (the first RIME used to hitch while its ice compiled)
 	cam = IsoCamera.new()
 	add_child(cam)
 	cam.make_current()
@@ -2302,6 +2303,9 @@ func _look_demo(spots: Array) -> void:
 			script_target = player.pos + Vector3(0, 0, 3)
 			await _frames(10)
 			await _secs(0.6)
+			if spots.has("surge") and slice.lake:   # (a surge under way: its pulses out on the water)
+				slice.lake.surge()
+				await _secs(1.4)
 			await _shot(out, f[0] + ("_night" if night else ""))
 	get_tree().quit()
 

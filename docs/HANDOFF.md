@@ -945,3 +945,29 @@ rock_a/b/c (decimated: faceted and light). `MapBuilder.model(group, name, at, ro
   tests/test_upstairs.gd walks it and checks every room can be reached from the landing.
 - The map's `later` list still has the mill loft and the bell tower: the same treatment would give them floors.
 
+## Feedback pass (2026-12-05, evening)
+
+- **Veils** reverted (a60aa00). The old passage is `known` (map buildings: shown from the start, not black till
+  stood in).
+- **The smith**: the smithy key is on the nightstand in the smith's room upstairs at the inn (`quest.smith_key`,
+  Quests.take_key: TAKE THE KEY; a key mesh till taken). The smith himself, turned (Smith.dress: apron, cap,
+  hammer), is raised the first time the hunter comes up (`Game._raise_smith`, `quest.smith`): a brute,
+  `Zombie.resident` (not in any wave's count, not recycled), `dormant` (stands still) while the hunter's out of H.
+  The square's cart no longer has the smith under it (`smith` on the cart dressing); `_cart` no longer sets
+  `quest.cart` (the last cart built took the key: the duplicates are gone, the camp has a handcart instead).
+- Upper floor lit (three lamps on the landing, brighter rooms); the kitchen stair is 1.25 m off the east wall
+  (foot 26.6; `foot_end` takes him up walking west into it); its stairhead barricade is only upstairs now.
+- The orchard's cart tracks are gone. The graveyard shed is a stone tomb (`style: tomb`, THE OLD TOMB; vines door,
+  lamp and shrine cell kept on its altar slab; purpose to rework). The gibbet rebuilt (`_gibbet`): cage on a chain;
+  the notice board moved back to (0.5, 13.2).
+- **Flicker**: flat obox patches near the ground get a position-hashed height offset (MapBuilder.obox).
+- **OVERLOAD orb on every arrow**: BowAura.glow_over on the nocked arrow copies only the arrow (it had copied the
+  orb hung on it).
+- **RIME's first-use hitch**: Effects.prewarm draws the ice materials under the hunter's feet for three frames.
+- **Lake**: four rows north (origin z -80); bed 4 m deep (shelves to it at the shores); the water tinted by its
+  depth from the depth buffer (Grey._clear_water: clear and pale in the shallows, dark over the deep); the crash at
+  (-15, -66), 1.7x, a ring of dim lights round its rim; surges (LakeGlow) are a flash at the crash and four pulses
+  rolling out in circles (PULSES, PULSE_V, REACH); the whole lake's glow only rises a little with them. `--look surge`
+  shoots one.
+- The stars far east of the square: the sky past the map's east edge (it's wider now); no purpose yet.
+

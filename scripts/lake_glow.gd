@@ -1,7 +1,9 @@
 class_name LakeGlow
 extends Node3D
-## Something under the lake: now and then a surge of light comes up from the deep middle of the lake and rolls
-## out across the water as a ring, lighting the shore in a cold colour, with a low hum heard near the water.
+## Something under the lake: now and then a surge of light comes up from the crash in the deep middle of the lake,
+## a flash at its heart and bright pulses rolling out from it in circles one after another (user, 2026-12-05: "bright
+## pulses coming out circularly from the ufo center", not a line across the lake), lighting the shore in a cold
+## colour, with a low hum heard near the water.
 ## Rare by day, about twice as often at night (`night`, Game), and once at once when the Odditron wakes
 ## (`surge`, Game). It comes from the crash on the lake's bed (the map's `lake_crash`, MapBuilder._water_dress),
 ## barely seen through the murk: the UFO is the story's end (HANDOFF).
@@ -12,7 +14,10 @@ extends Node3D
 const EVERY := Vector2(60.0, 150.0)   # s between surges by day (random in this range)
 const NIGHT_K := 0.5                  # x that at night
 const SURGE_T := 6.0                  # s: up, out, and down again
-const RING_T := 4.2                   # s for the ring to reach the shore
+const PULSES := [0.25, 1.0, 1.75, 2.5]   # s into a surge each pulse leaves the centre
+const PULSE_V := 15.0                 # m/s a pulse rolls out
+const REACH := 48.0                   # m out it fades to nothing
+const PULSE_W := 1.3                  # m a pulse's bright band
 const COLOR := Color("#8ffff0")       # cold, a little off the lake's teal
 const RIM := Color("#b9a4ff")         # the ring's leading edge, the machine's violet
 const LIGHT := 1.4                    # the shore light's energy at the peak
@@ -22,19 +27,25 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, 
 uniform vec3 centre = vec3(0.0);
 uniform float radius = 10.0;
 uniform float core = 0.0;     // 0..1 the light under the middle
-uniform float ring = 0.0;     // 0..1 how far out the ring has rolled
-uniform float ring_a = 0.0;   // its brightness
+uniform vec4 pulses[4];      // each: x m out from the centre, y its brightness
+uniform float reach = 48.0;
+uniform float band = 2.2;
 uniform vec4 col : source_color;
 uniform vec4 rim : source_color;
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
-	float d = length(wp.xz - centre.xz) / radius;
-	float c = core * exp(-d * d * 7.0);
-	float e = (d - ring) * 9.0;
-	float r = ring_a * exp(-e * e) * max(0.0, 1.0 - d * 0.5);
-	float shimmer = 0.75 + 0.25 * sin(d * 40.0 - TIME * 3.0 + sin(wp.x * 0.7) * 2.0);
-	ALBEDO = col.rgb * c * shimmer * 0.7 + rim.rgb * r * 0.6;
+	float dm = length(wp.xz - centre.xz);
+	float wob = sin(atan(wp.z - centre.z, wp.x - centre.x) * 3.0 + dm * 0.2) * 0.12;   // not quite true circles: water
+	float c = core * exp(-dm * dm / 10.0);
+	float r = 0.0;
+	for (int i = 0; i < 4; i++) {
+		float e = (dm + wob - pulses[i].x) / band;
+		r += pulses[i].y * exp(-e * e);
+	}
+	r *= max(0.0, 1.0 - dm / reach);
+	float shimmer = 0.8 + 0.2 * sin(wp.x * 1.3 + TIME * 2.0) * sin(wp.z * 1.1 - TIME * 1.6);
+	ALBEDO = col.rgb * c * 0.9 + mix(col.rgb, rim.rgb, 0.4) * r * shimmer * 1.2;
 	ALPHA = 1.0;
 }
 """
@@ -118,6 +129,8 @@ func _build() -> void:
 	_mat.set_shader_parameter("radius", radius)
 	_mat.set_shader_parameter("col", COLOR)
 	_mat.set_shader_parameter("rim", RIM)
+	_mat.set_shader_parameter("reach", REACH)
+	_mat.set_shader_parameter("band", PULSE_W)
 	_mat.render_priority = 1   # (over the lake's own clear water)
 	mi.material_override = _mat
 	add_child(mi)
@@ -129,7 +142,7 @@ func _build() -> void:
 	_light.shadow_enabled = false
 	_light.visible = false
 	add_child(_light)
-	_apply(0.0, 0.0, 0.0)
+	_apply(0.0, [])
 
 
 func _next() -> void:
@@ -162,18 +175,31 @@ func update(dt: float) -> void:
 		wait -= dt * (1.0 + 8.0 * frenzy)
 		if wait <= 0.0:
 			surge()
-		elif frenzy > 0.0:
-			_apply(level(), 0.0, 0.0)
+		elif frenzy > 0.0:   # the lake round: pulses keep coming, smaller
+			var fp: Array = []
+			for k in 4:
+				fp.append(Vector2(fposmod(_clock * PULSE_V * 0.6 + k * REACH / 4.0, REACH), 0.5 * frenzy))
+			_apply(level(), fp)
 		return
 	t += dt
-	var lv := level()
-	var ring := clampf(t / RING_T, 0.0, 1.2)
-	var ring_a := sin(clampf(t / RING_T, 0.0, 1.0) * PI) * 0.9
-	_apply(lv, ring, ring_a)
+	_apply(level(), pulses_at(t))
 	if t >= SURGE_T:
 		t = -1.0
-		_apply(0.0, 0.0, 0.0)
+		_apply(0.0, [])
 		_next()
+
+
+## The surge's pulses `ts` s into it: each Vector2(m out, brightness), bright as it leaves, fading as it goes.
+static func pulses_at(ts: float) -> Array:
+	var out: Array = []
+	for t0: float in PULSES:
+		var age := ts - t0
+		if age < 0.0:
+			out.append(Vector2(0.0, 0.0))
+			continue
+		var d := age * PULSE_V
+		out.append(Vector2(d, clampf(age * 6.0, 0.0, 1.0) * pow(maxf(0.0, 1.0 - d / REACH), 1.3) * 1.4))
+	return out
 
 
 ## The hum: one player of the lake's own, looping, never restarted (Sfx's shared players get taken by the
@@ -223,11 +249,17 @@ func _hum_stream() -> AudioStream:
 	return l[0] if not l.is_empty() else null
 
 
-func _apply(core: float, ring: float, ring_a: float) -> void:
+func _apply(lv: float, pulses: Array) -> void:
 	if _mat == null:
 		return
-	_mat.set_shader_parameter("core", core)
-	_mat.set_shader_parameter("ring", ring)
-	_mat.set_shader_parameter("ring_a", ring_a)
-	_light.light_energy = LIGHT * core * (1.0 + 1.5 * frenzy)
-	_light.visible = core > 0.01
+	var pv: Array[Vector4] = []
+	for k in 4:
+		var p: Vector2 = pulses[k] if k < pulses.size() else Vector2.ZERO
+		pv.append(Vector4(p.x, p.y, 0.0, 0.0))
+	_mat.set_shader_parameter("core", lv)
+	_mat.set_shader_parameter("pulses", pv)
+	var bright := lv
+	for p: Vector4 in pv:
+		bright = maxf(bright, p.y * 0.6)
+	_light.light_energy = LIGHT * bright * (1.0 + 1.5 * frenzy)
+	_light.visible = bright > 0.01

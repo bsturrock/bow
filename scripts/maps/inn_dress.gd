@@ -961,14 +961,8 @@ func _stair() -> void:
 	_box(top + 0.3, 10.3, top + 1.3, 10.33, 1.4, "#3a2a1c", 0.1)   # a cupboard door under its high end
 	_ob(Vector3(top + 1.1, 0.8, 10.36), Vector3(0.04, 0.08, 0.04), Vector3.ZERO, IRON)
 	_collide(top, 9.15, foot, 10.35, 1.2)
-	# the barricade at its head
-	var hy := n * rise
-	_ob(Vector3(top + 0.5, hy + 0.55, 9.75), Vector3(0.08, 1.1, 1.0), Vector3(0, 0, 0.2), OAK)
-	_ob(Vector3(top + 0.8, hy + 0.35, 9.7), Vector3(0.9, 0.06, 0.7), Vector3(0.1, 0.3, 0.9), OAK)
-	_pose(_chair_parts(), Vector3(top + 1.2, hy - 0.2, 9.7), Basis(Vector3.UP, 0.6) * Basis(Vector3.FORWARD, 1.3), [OAK, WOOD], false)
-	for k in 3:
-		_ob(Vector3(top + 0.65, hy + 0.3 + k * 0.32, 9.72), Vector3(0.04, 0.12, 1.15), Vector3(rng.randf_range(-0.15, 0.15), 0, 0), "#6a5038")
-	_ob(Vector3(top + 1.6, hy - 0.1, 9.8), Vector3(0.8, 0.05, 0.12), Vector3(0.0, 0.5, 0.5), "#6a5038")   # a plank torn loose
+	# (the innkeeper's barricade was at its head; it's broken through and thrown across the landing upstairs now:
+	# _stairhead. Up here it hung in the air over the dropped walls.)
 
 
 ## The sign over the front door: a lantern half under painted water, on an iron bracket out from the wall.

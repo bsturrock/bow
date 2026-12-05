@@ -153,10 +153,23 @@ static func _clear_water(m: ShaderMaterial, kind: String) -> void:
 		bog_sheen = smoothstep(0.66, 0.92, s1 * 0.6 + s2 * 0.4);
 		a = clamp(a * (0.85 + 0.35 * s1) + bog_sheen * 0.15, 0.0, 1.0);
 		a = mix(a, OTHER_A, mouth_k);
+		// how deep the water is here (to the bed under it, from the depth buffer): clear and lit with the bed's
+		// colour in the shallows, closing to dark murk over the deep (user, 2026-12-05: "capture depth in the lake")
+		{
+			float raw = texture(water_depth, SCREEN_UV).r;
+			vec4 vp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw, 1.0);
+			vp.xyz /= vp.w;
+			float bed_y = (INV_VIEW_MATRIX * vec4(vp.xyz, 1.0)).y;
+			float deep = clamp(world_p.y - bed_y, 0.0, 8.0);
+			float dk = 1.0 - exp(-deep * DEPTH_K);
+			base = mix(base * 1.3 + vec3(0.02, 0.03, 0.025), base * 0.42, dk);
+			a = mix(a * 0.5, max(a, 0.82), dk);
+		}
 		GLOW
 	}
 	ALBEDO = base;"""
 	body = body.replace("OTHER_A", "0.84" if river else "0.62").replace("MOUTH_R", "%.1f" % MapMeshes.MOUTH_RAMP)
+	body = body.replace("DEPTH_K", "1.1" if river else "0.55")
 	if river:
 		body = body.replace("SPEED", "0.55").replace("TILT", "1.3").replace("GLOW", "")
 	else:
@@ -166,9 +179,9 @@ static func _clear_water(m: ShaderMaterial, kind: String) -> void:
 		float sn = sin(glow_yaw);
 		vec2 l = vec2(rel.x * cs - rel.y * sn, rel.x * sn + rel.y * cs);
 		float murk = bog_noise(q * 0.9 + vec2(t * 0.05, t * 0.03));
-		float e = length(l / vec2(3.0, 2.1)) + (murk - 0.5) * 0.25;
+		float e = length(l / vec2(5.1, 3.6)) + (murk - 0.5) * 0.25;
 		float shape = 1.0 - smoothstep(0.82, 1.1, e);
-		shape = max(shape * 0.75, 1.0 - smoothstep(0.35, 0.6, length(l / vec2(1.2, 1.0)) + (murk - 0.5) * 0.3));
+		shape = max(shape * 0.75, 1.0 - smoothstep(0.35, 0.6, length(l / vec2(2.0, 1.7)) + (murk - 0.5) * 0.3));
 		float rim = exp(-pow((e - 1.08) * 5.0, 2.0));
 		float d = length(rel) / glow_r;
 		// (user, 2026-12-04: "circular glows coming from the ufo and out, pulsing. Not straight across the whole
@@ -190,6 +203,7 @@ static func _clear_water(m: ShaderMaterial, kind: String) -> void:
 	float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
 	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
+uniform sampler2D water_depth : hint_depth_texture, filter_nearest;
 uniform vec3 glow_at = vec3(0.0);
 uniform float glow_r = 14.0;
 uniform float glow_yaw = 0.5;
