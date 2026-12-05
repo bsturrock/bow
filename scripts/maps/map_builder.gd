@@ -381,6 +381,55 @@ func _open_grave(g: String, p: Vector2, w: float, len_: float, r2: RandomNumberG
 		obox(g, c + Vector3(0, 0.05, len_ * 0.38), Vector3(w + 0.3, 0.04, 0.22), Vector3(0, 0.1, 0), "#5a4a36")
 
 
+## The gibbet in the square: a squared post on a footing of stones, a brace up to the beam, and from the beam's end
+## a chain down to the cage: iron bars round, hoops, a domed top, the hanging man inside slumped against the bars,
+## his rags through them; under it the ground stained dark and a bone fallen through (the crows on the beam:
+## _square_dress). The chain
+## and the stain below tie the cage to its place, so it reads as hanging, not standing.
+func _gibbet(g: String, p: Vector2) -> void:
+	var px := p.x + 2.8
+	var wood := "#3a2a1c"
+	var iron := "#26272b"
+	circle(px, p.y, 0.24, 5.6, "tree")
+	obox(g, Vector3(px, 2.8, p.y), Vector3(0.26, 5.6, 0.26), Vector3.ZERO, wood)
+	for k in 5:   # its footing of stones
+		var a := TAU * k / 5.0 + 0.3
+		obox(g, Vector3(px + cos(a) * 0.32, 0.1, p.y + sin(a) * 0.32), Vector3(0.32, 0.2, 0.26), Vector3(0, a, 0), ["#6a665e", "#5a564e"][k % 2])
+	obox(g, Vector3(p.x + 1.15, 5.3, p.y), Vector3(4.0, 0.22, 0.22), Vector3.ZERO, wood)   # the beam, past the post
+	obox(g, Vector3(px - 0.55, 4.75, p.y), Vector3(0.12, 1.45, 0.12), Vector3(0, 0, -0.78), wood)   # the brace
+	# the chain from the beam's end down to the cage's ring
+	var top := 3.55
+	var y := 5.18
+	var k := 0
+	while y > top + 0.05:
+		obox(g, Vector3(p.x, y - 0.06, p.y), Vector3(0.05 if k % 2 == 0 else 0.015, 0.12, 0.015 if k % 2 == 0 else 0.05), Vector3.ZERO, iron)
+		y -= 0.1
+		k += 1
+	var cr := 0.36
+	var c0 := 1.85   # the cage's floor
+	for i in 8:   # its bars
+		var a := TAU * i / 8.0
+		obox(g, Vector3(p.x + cos(a) * cr, (c0 + top) / 2.0, p.y + sin(a) * cr), Vector3(0.035, top - c0, 0.035), Vector3.ZERO, iron)
+	for hy: float in [c0, c0 + 0.6, top - 0.15]:   # hoops: eight short straight pieces each
+		for i in 8:
+			var a := TAU * (i + 0.5) / 8.0
+			obox(g, Vector3(p.x + cos(a) * cr, hy, p.y + sin(a) * cr), Vector3(0.05, 0.05, 2.0 * cr * sin(PI / 8.0) + 0.04), Vector3(0, -a, 0), iron)
+	for i in 4:   # the dome: straps over the top to the ring
+		obox(g, Vector3(p.x, top + 0.05, p.y), Vector3(2.0 * cr * 0.9, 0.04, 0.04), Vector3(0, PI / 4.0 * i, 0.0), iron)
+	obox(g, Vector3(p.x, c0 - 0.03, p.y), Vector3(0.6, 0.04, 0.6), Vector3(0, 0.39, 0), iron)
+	# him: slumped in it, skull down on his chest against the bars, an arm out between them, his rags
+	obox(g, Vector3(p.x - 0.04, c0 + 0.55, p.y), Vector3(0.3, 0.6, 0.22), Vector3(0, 0, 0.12), "#4a4236")
+	obox(g, Vector3(p.x + 0.06, c0 + 1.0, p.y + 0.04), Vector3(0.2, 0.22, 0.2), Vector3(0.4, 0.3, 0.2), "#d8cfb8")
+	obox(g, Vector3(p.x + 0.3, c0 + 0.6, p.y + 0.12), Vector3(0.38, 0.06, 0.06), Vector3(0, -0.4, -0.5), "#d8cfb8")
+	obox(g, Vector3(p.x - 0.1, c0 + 0.12, p.y - 0.05), Vector3(0.28, 0.24, 0.24), Vector3.ZERO, "#3e382e")
+	for i in 3:   # rags through the bars
+		var a := TAU * i / 3.0 + 0.6
+		obox(g, Vector3(p.x + cos(a) * (cr + 0.04), c0 + 0.35 + i * 0.25, p.y + sin(a) * (cr + 0.04)), Vector3(0.12, 0.35, 0.02), Vector3(0, -a, 0.15), "#5a5040")
+	# under it, the ground stained, a bone come through
+	obox(g, Vector3(p.x, 0.008, p.y), Vector3(1.3, 0.01, 1.0), Vector3(0, 0.3, 0), "#2a241c")
+	obox(g, Vector3(p.x + 0.25, 0.03, p.y - 0.1), Vector3(0.32, 0.04, 0.05), Vector3(0, 0.9, 0), "#d8cfb8")
+
+
 ## The poacher's barricade (S|V) along a stretch `r` (`vertical`: it runs along z): whatever came to hand, piled to
 ## about the collider's height: crates, a crate on crates, barrels, logs, bales of hay; sharpened stakes driven in
 ## along its north face, leaning out at the village. Its own rng (by where it is).
@@ -1478,12 +1527,7 @@ func _dressing() -> void:
 			"fletcher":
 				_fletcher(g, d)
 			"gibbet":
-				var p := Vector2(float(d.at[0]), float(d.at[1]))
-				circle(p.x + 2.8, p.y, 0.24, 5.6, "tree")
-				round_piece("post", g, p.x + 2.8, p.y, 0.18, 5.6, "#3a2a1c")
-				piece("beam", g, [p.x - 0.5, p.y - 0.12, p.x + 3.0, p.y + 0.12], 0.24, "#3a2a1c", 5.2)
-				round_piece("cage", g, p.x, p.y, 0.42, 1.6, "#2a2a2e")
-				pieces[-1].y0 = 2.1
+				_gibbet(g, Vector2(float(d.at[0]), float(d.at[1])))
 			"well":
 				circle(float(d.at[0]), float(d.at[1]), float(d.r), 1.0, "stone")
 				round_piece("well", g, float(d.at[0]), float(d.at[1]), float(d.r), 1.0, "#6a675e")
@@ -2280,7 +2324,7 @@ func _square_dress(g: String) -> void:
 	piece("trough", g, tr, 0.55, "#6a675e")
 	obox(g, Vector3((tr[0] + tr[2]) / 2.0, 0.5, (tr[1] + tr[3]) / 2.0), Vector3(tr[2] - tr[0] - 0.2, 0.02, tr[3] - tr[1] - 0.2), Vector3.ZERO, "#1e2a2a")
 	# the notice board, by the gibbet: two posts, a board, a little roof, papers
-	var nb := Vector2(3.8, 12.2)
+	var nb := Vector2(0.5, 13.2)   # (back from the gibbet, clear of it: in front, the two ran together)
 	circle(nb.x, nb.y, 0.5, 2.0, "prop", { "surface": "wood" })
 	for s: float in [-1.0, 1.0]:
 		obox(g, Vector3(nb.x + s * 0.75, 1.0, nb.y), Vector3(0.12, 2.0, 0.12), Vector3.ZERO, dark)
@@ -2747,22 +2791,30 @@ func _keeper_shed(g: String, d: Dictionary) -> void:
 	var o := Vector2(r[0], r[1])
 	var w: float = r[2] - r[0]
 	var dd: float = r[3] - r[1]
-	var wh := 2.8
+	var tomb := String(d.get("style", "")) == "tomb"   # (a family tomb now, its use to come: user, 2026-12-05)
+	var wh := 3.2 if tomb else 2.8
 	var look := { "wall": "#6a5842", "seam": "#54452f", "trim": "#3a2a1c", "floor": "#4a4034", "floor_seam": "#3a3228",
 		"floor_kind": "planks" }
+	if tomb:
+		look = { "wall": "#7a766c", "seam": "#5e5a52", "trim": "#4a4740", "floor": "#4e4b44", "floor_seam": "#3c3a34",
+			"floor_kind": "flags", "joints": 1.0 }
 	var dw := 1.6
 	var walls := {
 		"n": { "from": [0, 0], "to": [w, 0], "gaps": [], "kind": "outer" },
-		"e": { "from": [w, 0], "to": [w, dd], "gaps": [], "kind": "outer", "windows": [[dd / 2.0, 0.8, 1.2, 1.9]] },
+		"e": { "from": [w, 0], "to": [w, dd], "gaps": [], "kind": "outer", "windows": [[dd / 2.0, 1.4, 0.4, 2.2]] if tomb else [[dd / 2.0, 0.8, 1.2, 1.9]] },
 		"s": { "from": [0, dd], "to": [w, dd], "gaps": [[w / 2.0 - dw / 2.0, w / 2.0 + dw / 2.0]], "kind": "outer" },
 		"w": { "from": [0, 0], "to": [0, dd], "gaps": [], "kind": "outer" },
 	}
 	var foot := [r[0], r[2], r[1], r[3]]
 	occluders[id] = { "kind": "building", "name": String(d.get("name", "Shed")), "h": wh, "areas": [foot], "rooms": [foot] }
 	roofs[id] = { "kind": "building", "h": wh, "rects": [foot] }
-	piece("roof", id, r, 1.3, "#45503a", wh, { "ridge": "x", "ov": 0.35, "shingle": "#36422c", "gable": look.wall })   # moss on it
+	if tomb:   # a low stone roof of slabs, moss in its joints
+		piece("roof", id, r, 0.9, "#5e5b54", wh, { "ridge": "z", "ov": 0.25, "shingle": "#4a5040", "gable": look.wall })
+	else:
+		piece("roof", id, r, 1.3, "#45503a", wh, { "ridge": "x", "ov": 0.35, "shingle": "#36422c", "gable": look.wall })   # moss on it
 	for corner: Vector2 in [Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[0], r[3]), Vector2(r[2], r[3])]:
-		piece("post", id, [corner.x - 0.18, corner.y - 0.18, corner.x + 0.18, corner.y + 0.18], wh + 0.05, look.trim, 0.0,
+		var cp := 0.3 if tomb else 0.18   # (a tomb's corners: stone pilasters)
+		piece("post", id, [corner.x - cp, corner.y - cp, corner.x + cp, corner.y + cp], wh + 0.05, "#6a665e" if tomb else look.trim, 0.0,
 			{ "line": [3.0, corner.x, corner.y] })
 	_clear_tufts([r[0] - 0.4, r[1] - 0.4, r[2] + 0.4, r[3] + 0.6])
 	_floor(id, r, look)
@@ -2788,6 +2840,14 @@ func _keeper_shed(g: String, d: Dictionary) -> void:
 			_vine(id, p, rng.randf_range(0.6, 2.4) if absf(s - at.x) > dw / 2.0 or n.x > 0.5 else rng.randf_range(0.3, 0.55),
 				along, n, greens, f[5])
 			s += rng.randf_range(0.28, 0.5)
+	if tomb:
+		_tomb_front(id, r, at, dw, wh)
+		_tomb_inside(id, r)
+		var slab := [r[0] + 2.4, r[1] + 0.3, r[0] + 5.0, r[1] + 1.05]   # the altar slab (Crafting's OLD LAMP stands on it)
+		box(slab, 0.85, "stone")
+		piece("bench", id, slab, 0.85, "#8a867c")
+		quest.shed = { "rect": r, "door": VINES_DOOR, "vines": gr, "bench": slab, "cell": Vector3(slab[0] + 1.6, 0.85, slab[1] + 0.4) }
+		return
 	# inside: firewood stacked along the west wall, ends out; tools on the east wall; a bench against the back
 	# (north) wall with the cell on it, in plain view once the front walls drop (on the west wall the door
 	# frame, which stays up, hid it)
@@ -2823,6 +2883,42 @@ func _keeper_shed(g: String, d: Dictionary) -> void:
 	for k in 2:
 		round_piece("sack", id, r[0] + 0.5 + k * 0.55, r[3] - 0.6, 0.26, 0.55 - k * 0.1, "#8a7a5a")
 	quest.shed = { "rect": r, "door": VINES_DOOR, "vines": gr, "bench": bench, "cell": Vector3(bench[0] + 1.6, 0.85, bench[1] + 0.4) }
+
+
+## A tomb's front: two pillars either side of the door and a pediment over it, a plate with its name worn off
+## above the lintel, steps down to it.
+func _tomb_front(id: String, r: Array, at: Vector2, dw: float, wh: float) -> void:
+	var ln := { "occ": id, "line": [2.0, r[3]] }
+	for sx: float in [-1.0, 1.0]:
+		var px := at.x + sx * (dw / 2.0 + 0.35)
+		obox(id, Vector3(px, wh / 2.0, r[3] + 0.25), Vector3(0.42, wh, 0.42), Vector3.ZERO, "#8a867c", ln)
+		obox(id, Vector3(px, wh + 0.06, r[3] + 0.25), Vector3(0.56, 0.12, 0.56), Vector3.ZERO, "#6e6a62", ln)
+		obox(id, Vector3(px, 0.08, r[3] + 0.25), Vector3(0.56, 0.16, 0.56), Vector3.ZERO, "#6e6a62", ln)
+	obox(id, Vector3(at.x, wh + 0.2, r[3] + 0.25), Vector3(dw + 1.5, 0.28, 0.6), Vector3.ZERO, "#7a766c", ln)   # the entablature
+	for sx: float in [-1.0, 1.0]:   # the pediment's raking sides
+		obox(id, Vector3(at.x + sx * 0.62, wh + 0.55, r[3] + 0.25), Vector3(1.45, 0.16, 0.62), Vector3(0, 0, -sx * 0.42), "#7a766c", ln)
+	obox(id, Vector3(at.x, wh - 0.38, r[3] + 0.13), Vector3(1.1, 0.3, 0.04), Vector3.ZERO, "#5e5a52", ln)   # the name plate
+	for k in 4:
+		obox(id, Vector3(at.x - 0.35 + k * 0.24, wh - 0.38, r[3] + 0.155), Vector3(0.14, 0.04, 0.01), Vector3.ZERO, "#4a4740", ln)
+	for k in 2:   # steps
+		obox(id, Vector3(at.x, 0.08 + k * 0.0, r[3] + 0.75 + k * 0.4), Vector3(dw + 1.2 - k * 0.3, 0.16 - k * 0.07, 0.42), Vector3.ZERO, ["#6e6a62", "#66625a"][k])
+
+
+## Inside the tomb: the dead in stone shelves along both side walls, sealed plates, one fallen open; urns.
+func _tomb_inside(id: String, r: Array) -> void:
+	for side: float in [r[0] + 0.45, r[2] - 0.45]:
+		for row in 3:
+			for k in 3:
+				var z: float = r[1] + 1.4 + k * 1.3
+				obox(id, Vector3(side, 0.35 + row * 0.85, z), Vector3(0.7, 0.72, 1.15), Vector3.ZERO, "#6e6a62")
+				var open: bool = row == 1 and k == 2 and side < r[0] + 1.0
+				obox(id, Vector3(side + (0.36 if side < r[0] + 1.0 else -0.36), 0.35 + row * 0.85, z), Vector3(0.03, 0.6, 1.0), Vector3.ZERO,
+					"#1a1816" if open else "#8a867c")
+		box([side - 0.4, r[1] + 0.7, side + 0.4, r[3] - 0.6], 2.6, "stone")
+	obox(id, Vector3(r[0] + 1.3, 0.05, r[1] + 4.0), Vector3(0.04, 0.6, 1.0), Vector3(0, 0.3, 1.5), "#8a867c")   # its plate, down
+	for k in 3:
+		round_piece("urn", id, r[0] + 3.0 + k * 0.7, r[3] - 0.55, 0.14, 0.4 - k * 0.05, ["#7a6a52", "#6a5a46", "#8a7a5e"][k])
+
 
 
 ## The fletcher's table at the camp: shafts laid out on it, fletched and headed, feathers, a glue pot, a
