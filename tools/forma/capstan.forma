@@ -1,0 +1,4 @@
+# A boat winch (MapMeshes model): a waisted oak drum on a timber base, two bars through its head.
+base = box(1.0, 1.0, 0.16) | bevel(sharp, 0.03) | align_z0(0) | mat("oak", color=(0.36, 0.27, 0.18))
+drum = revolve([(0, 0.16), (0.24, 0.16), (0.17, 0.4), (0.17, 0.62), (0.22, 0.72), (0.22, 0.86), (0, 0.86)], segs=10) | mat("oak", color=(0.45, 0.34, 0.22))
+bars = box(1.5, 0.06, 0.06, at=(0, 0, 0.79)) | add(box(0.06, 1.5, 0.06, at=(0, 0, 0.79))) | mat("ash", color=(0.55, 0.44, 0.3))

@@ -886,4 +886,30 @@ headstones: round with a carved cross, or peaked with a sunk panel, picked by po
 fits a model to its piece's rect and height, colours it the piece's colour and bakes box-style shading, into the
 same vertex-coloured mesh as everything else; colliders are still the piece's box. Forma is Z-up with its front
 on -y, which comes out as +z in the glb: the camera's side. tests/test_models.gd checks every glb is closed,
-faces out and stands on y 0.
+faces out.
+
+More models (tools/forma): boat, oar, barrel, bucket, cauldron, eeltrap, rope, log, stump, axe, capstan, tent,
+rock_a/b/c (decimated: faceted and light). `MapBuilder.model(group, name, at, rot, scale, color)` puts one anywhere
+(a "model" piece: its foot's middle at `at`); `MapMeshes._model_xf` bakes it into the area's mesh.
+
+## The camp, the lake shore, the river (2026-12-05)
+
+- **Ground** (`MapMeshes._ground_quad`, `ground_color`): outdoor ground's corners coloured from the area's palette by
+  value noise, with darker grassy patches from its `grass` colours: no more checkerboard of 2 m squares.
+- **Shores** (`MapBuilder._shore_dress`, like `_bog_dress`): every lake and river edge onto open ground or forest.
+  Lake: a strand of sand and shingle over the straight edge, pebbles, Forma boulders (`_boulder`; big ones on dry
+  land get a collider unless near the path), reeds, driftwood. River: dark cut bank, grass leaning out, reeds,
+  tussocks, stones in the current. Skipped by buildings and the jetty's foot (`_by_shore_works`). Under the water
+  the beds now shelve up to a shore (`MapMeshes._shelf`, `SHELF`, `SHALLOWS`) instead of a sheer wall.
+- **ShoreDress** (scripts/maps/shore_dress.gd): the boats (one beached with its oars, one keel-up on trestles being
+  tarred), net racks hung with nets, crates with barrels, eel traps and rope, the winch, mooring posts, the jetty's
+  planks, stringers, piles, ladder, a boat tied alongside and a lantern (a light) by the bell; the hostel ruin's
+  broken posts, fallen beam, slates, chimney stack (collider), bunks (collider), and a fish drying rack outside.
+  The lamp oil's corner (north-west inside) is kept clear.
+- **CampDress** (scripts/maps/camp_dress.gd): the fire's tripod and pot, log seats, trodden earth; the lean-to (open
+  west to the fire, hide and boughs, bedroll, pack, gin trap); tent; hide frame; game pole; woodpile, chopping stump
+  and axe; the watch post's timbers; stumps; ferns along the south edge.
+- **Ruin walls** (`MapBuilder._ragged`): every ruin's walls in stretches of their own heights, coping stones, moss,
+  fallen stones. **Barricade** (`_barricade`): crates, barrels, logs, hay, plank walls, stakes leaning at the
+  village. **Hedge** (`_hedge`): lumps and sprigs. Colliders unchanged.
+- New dressing uses its own RandomNumberGenerators, so the rest of the map (graves, trees) is laid out as before.

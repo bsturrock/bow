@@ -1,0 +1,3 @@
+# A barrel (MapMeshes model): bellied oak staves (a revolve), a head sunk in its top, three iron hoops.
+staves = revolve([(0, 0), (0.24, 0), (0.29, 0.2), (0.31, 0.42), (0.29, 0.64), (0.24, 0.84), (0, 0.84)], segs=14) | cut(cyl(0.21, 0.1, segs=14, at=(0, 0, 0.84))) | mat("oak", color=(0.42, 0.3, 0.19))
+hoops = revolve([(0.243, 0.05), (0.262, 0.05), (0.262, 0.11), (0.243, 0.11)], segs=14) | add(revolve([(0.302, 0.5), (0.322, 0.5), (0.322, 0.56), (0.302, 0.56)], segs=14)) | add(revolve([(0.243, 0.73), (0.262, 0.73), (0.262, 0.79), (0.243, 0.79)], segs=14)) | mat("iron", color=(0.17, 0.17, 0.18))

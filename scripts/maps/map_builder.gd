@@ -51,11 +51,14 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	b._crown_wall()
 	b._bog_dress()
 	b._water_dress()
+	b._shore_dress()
 	for key: String in l.buildings:
 		b._building(key)
 	b._lift()
 	b._cellar()
 	b._dressing()
+	ShoreDress.dress(b)
+	CampDress.dress(b)
 	b._crafting()   # after the dressing: a part lies on the groundskeeper's bench
 	b._power()
 	b._mill()
@@ -127,6 +130,14 @@ func obox(group: String, at: Vector3, size: Vector3, rot: Vector3, color: String
 		"rot": [rot.x, rot.y, rot.z], "y0": 0.0, "h": size.y, "color": color }
 	p.merge(extra)
 	pieces.append(p)
+
+
+## A model (tools/forma -> assets/models/<name>.glb, MapMeshes._model_xf): the middle of its foot at `at`, turned
+## by `rot` (Euler, rad, YXZ), sized by `scale` (each axis, 1: as modelled, in metres), in `color` if given
+## (else its own). Pieces only: the collider is the caller's.
+func model(group: String, name: String, at: Vector3, rot := Vector3.ZERO, scale := Vector3.ONE, color := "") -> void:
+	pieces.append({ "kind": "model", "group": group, "name": name, "at": [at.x, at.y, at.z], "rot": [rot.x, rot.y, rot.z],
+		"scale": [scale.x, scale.y, scale.z], "color": color, "y0": at.y, "h": 0.0 })
 
 
 ## Mark the last piece's style (a tree's shape).
@@ -325,11 +336,11 @@ func _border_seg(kind: String, vertical: bool, e: float, s0: float, s1: float, a
 		"barricade":
 			for r: Array in cut(band.call(-0.5, 0.5), gate_cuts):
 				box(r, 1.2, "prop", { "surface": "wood" })
-				piece("barricade", "S", r, 1.2, "#8a5a2e")
+				_barricade(r, vertical)
 		"hedge":
 			for r: Array in cut(band.call(-0.6, 0.6), gate_cuts):
 				box(r, 1.4, "tree", { "surface": "wood" })
-				piece("hedge", "O", r, 1.4, "#3e5a2c")
+				_hedge(r, vertical)
 		"terrace":
 			var r: Array = band.call(-0.2, 0.2)
 			box(r, 1.4, "stone")
@@ -338,6 +349,96 @@ func _border_seg(kind: String, vertical: bool, e: float, s0: float, s1: float, a
 			_fence_seg(vertical, e, s0, s1)
 		"reeds":
 			pass   # (the bog's shores: _bog_dress)
+
+
+## The poacher's barricade (S|V) along a stretch `r` (`vertical`: it runs along z): whatever came to hand, piled to
+## about the collider's height: crates, a crate on crates, barrels, logs, bales of hay; sharpened stakes driven in
+## along its north face, leaning out at the village. Its own rng (by where it is).
+func _barricade(r: Array, vertical: bool) -> void:
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = hash(Vector2i(int(r[0] * 10.0), int(r[1] * 10.0))) + 5
+	var g := "S"
+	var len_: float = (r[3] - r[1]) if vertical else (r[2] - r[0])
+	var at := func(s: float, across := 0.0) -> Vector3:
+		return Vector3((r[0] + r[2]) / 2.0 + across, 0, r[1] + s) if vertical else Vector3(r[0] + s, 0, (r[1] + r[3]) / 2.0 + across)
+	var yaw := PI / 2.0 if vertical else 0.0
+	var s := 0.1
+	while s < len_ - 0.3:
+		var kind := r2.randi() % 5
+		var room := len_ - s
+		if kind == 0 and room > 1.0:   # crates, one up on two
+			for k in 2:
+				var p: Vector3 = at.call(s + 0.4 + k * 0.82, r2.randf_range(-0.1, 0.1))
+				_crate(g, p, 0.8, yaw + r2.randf_range(-0.1, 0.1))
+			_crate(g, (at.call(s + 0.8, 0.0) as Vector3) + Vector3(0, 0.8, 0), 0.7, yaw + r2.randf_range(-0.3, 0.3))
+			s += 1.7
+		elif kind == 1:   # barrels
+			for k in 2:
+				model(g, "barrel", at.call(s + 0.32 + k * 0.62, r2.randf_range(-0.15, 0.15)), Vector3(0, r2.randf() * TAU, 0))
+			s += 1.3
+		elif kind == 2 and room > 1.6:   # logs piled lengthways
+			for row in 3:
+				for k in 3 - row:
+					model(g, "log", (at.call(s + 0.8, -0.3 + (k + row * 0.5) * 0.3) as Vector3) + Vector3(0, row * 0.26, 0),
+						Vector3(0, yaw + r2.randf_range(-0.08, 0.08), 0), Vector3(1.6, 1.0, 1.0))
+			s += 1.7
+		elif kind == 3 and room > 1.1:   # hay bales, two and one
+			for k in 2:
+				obox(g, (at.call(s + 0.5, -0.2 + k * 0.45) as Vector3) + Vector3(0, 0.25, 0), Vector3(1.0, 0.5, 0.45), Vector3(0, yaw + r2.randf_range(-0.1, 0.1), 0), STRAW_BALE)
+			obox(g, (at.call(s + 0.55, 0.0) as Vector3) + Vector3(0, 0.75, 0), Vector3(1.0, 0.5, 0.45), Vector3(0, yaw + r2.randf_range(-0.3, 0.3), 0), "#9a8650")
+			s += 1.15
+		else:   # a cart wheel leant on a plank wall
+			var p: Vector3 = at.call(s + 0.6, 0.0)
+			obox(g, p + Vector3(0, 0.55, 0), Vector3(1.3, 1.1, 0.08), Vector3(0, yaw, r2.randf_range(-0.05, 0.05)), "#5a4430")
+			for k in 3:
+				obox(g, p + Vector3(0, 0.2 + k * 0.38, 0) + Basis(Vector3.UP, yaw) * Vector3(0, 0, 0.05), Vector3(1.32, 0.04, 0.02), Vector3(0, yaw, 0), "#3e2e20")
+			s += 1.3
+	var k := 0
+	var st := 0.25
+	while st < len_ - 0.1:   # the stakes, leaning north (vertical: west) at the village
+		var p: Vector3 = at.call(st, -0.45)
+		var lean := Vector3(-0.7, yaw, 0) if not vertical else Vector3(0, 0, 0.7)
+		var l := r2.randf_range(1.4, 1.9)
+		var b := Basis.from_euler(lean)
+		obox(g, p + b * Vector3(0, l / 2.0, 0), Vector3(0.07, l, 0.07), lean, "#5a4a36" if k % 2 == 0 else "#4e3e2c")
+		obox(g, p + b * Vector3(0, l + 0.04, 0), Vector3(0.05, 0.12, 0.05), lean, "#b8a07a")
+		st += r2.randf_range(0.45, 0.75)
+		k += 1
+
+
+const STRAW_BALE := "#a8945a"
+
+
+## A crate at `p` (its foot), `w` wide, turned `yaw`: boards round it, a darker frame at its edges.
+func _crate(g: String, p: Vector3, w: float, yaw: float) -> void:
+	obox(g, p + Vector3(0, w / 2.0, 0), Vector3(w, w, w), Vector3(0, yaw, 0), "#6b5236")
+	for y: float in [0.04, w - 0.04]:
+		obox(g, p + Vector3(0, y, 0), Vector3(w + 0.02, 0.08, w + 0.02), Vector3(0, yaw, 0), "#4e3a26")
+	obox(g, p + Vector3(0, w / 2.0, 0), Vector3(w + 0.015, w * 0.9, 0.06), Vector3(0, yaw + PI / 4.0, 0), "#5a4430")
+
+
+## The orchard's hedge (O|S) along `r`: lumps of it in greens each its own height and girth, overlapping, sprigs
+## standing up from the tops.
+func _hedge(r: Array, vertical: bool) -> void:
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = hash(Vector2i(int(r[0] * 10.0), int(r[1] * 10.0))) + 9
+	var g := "O"
+	var len_: float = (r[3] - r[1]) if vertical else (r[2] - r[0])
+	var greens := ["#3e5a2c", "#36502a", "#46622f", "#33492a"]
+	var s := 0.0
+	while s < len_:
+		var w := r2.randf_range(0.8, 1.3)
+		var h := r2.randf_range(1.25, 1.65)
+		var m := minf(s + w / 2.0, len_ - 0.3)
+		var c := Vector3((r[0] + r[2]) / 2.0 + r2.randf_range(-0.1, 0.1), h / 2.0, r[1] + m) if vertical else Vector3(r[0] + m, h / 2.0, (r[1] + r[3]) / 2.0 + r2.randf_range(-0.1, 0.1))
+		var sz := Vector3(1.25, h, w) if vertical else Vector3(w, h, 1.25)
+		obox(g, c, sz, Vector3(0, r2.randf_range(-0.12, 0.12), 0), greens[r2.randi() % greens.size()])
+		obox(g, c + Vector3(r2.randf_range(-0.2, 0.2), h / 2.0 + 0.08, r2.randf_range(-0.2, 0.2)), sz * Vector3(0.6, 0.0, 0.6) + Vector3(0, 0.2, 0),
+			Vector3(0, r2.randf() * TAU, 0), greens[(r2.randi() + 1) % greens.size()])
+		for k in 3:   # sprigs
+			obox(g, c + Vector3(r2.randf_range(-0.4, 0.4), h / 2.0 + 0.2, r2.randf_range(-0.4, 0.4)), Vector3(0.05, 0.35, 0.05),
+				Vector3(r2.randf_range(-0.4, 0.4), 0, r2.randf_range(-0.4, 0.4)), "#4a6a34")
+		s += w * 0.8
 
 
 const FENCE_H := 2.0
@@ -528,6 +629,128 @@ func _water_dress() -> void:
 		for s: float in [-1.0, 1.0]:
 			var q := p + Vector2(back.y, -back.x) * s * (1.0 - k * 0.1)
 			obox("lake", Vector3(q.x, -deep + 0.12, q.y), Vector3(0.4, 0.25, 1.3), Vector3(0, yaw, s * 0.3), "#232b26")
+
+
+## The lake's and the river's shores (user, 2026-12-05: "I love what you did with the bog ... the lake is different
+## but it's a body of water all the same - same with the river"), dressed along each 4 m of bank like the bog's
+## but each its own: the lake's a strand of shingle and grey sand spilled out over the tiles' straight edge,
+## pebbles, boulders half in the water, driftwood bleached pale, a few reeds; the river's a cut bank of dark
+## earth, grass hanging over it, reeds thick at the margin, stones in the current. Not by buildings (the mill),
+## the jetty's foot or off the map. The beds under both shelve up to meet them (MapMeshes._bed_meshes).
+const SAND := ["#4a4638", "#454134", "#4f4a3b", "#413d31"]
+const SHINGLE := ["#55534c", "#4b4a44", "#5d5b53", "#44433e", "#504e47"]
+const BANK_EARTH := ["#3a3226", "#32291f", "#40372a", "#2c261d"]
+const ROCKS := ["rock_a", "rock_b", "rock_c"]
+
+
+func _shore_dress() -> void:
+	var l := layout
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = 91
+	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for j in l.h:
+		for i in l.w:
+			var c := l.tile(i, j)
+			if c != MapLayout.LAKE and c != MapLayout.WATER:
+				continue
+			var river := c == MapLayout.WATER
+			var g := "river" if river else "lake"
+			var t := l.tile_rect(i, j)
+			for d: Vector2i in dirs:
+				var ni := i + d.x
+				var nj := j + d.y
+				if ni < 0 or nj < 0 or ni >= l.w or nj >= l.h:
+					continue
+				var nc := l.tile(ni, nj)
+				if nc in [MapLayout.LAKE, MapLayout.WATER, MapLayout.BOG] or (l.is_area(nc) and l.areas[nc].kind != "outdoor"):
+					continue
+				var land := Vector2(d)
+				var side := Vector2(-land.y, land.x)
+				var mid := t.get_center() + land * l.cell / 2.0
+				var s := -l.cell / 2.0 + r2.randf_range(0.0, 0.6)
+				while s < l.cell / 2.0:
+					var at := mid + side * s
+					s += r2.randf_range(0.9, 1.5)
+					if _by_shore_works(at):
+						continue
+					if river:
+						_river_bank(g, at, land, side, r2, nc == MapLayout.FOREST)
+					else:
+						_lake_strand(g, at, land, side, r2, nc == MapLayout.FOREST)
+
+
+## Whether a stretch of shore at `p` is kept clear: a building's (the mill on its race), the jetty's foot.
+func _by_shore_works(p: Vector2) -> bool:
+	for key: String in layout.buildings:
+		if (layout.buildings[key].rect as Rect2).grow(1.5).has_point(p):
+			return true
+	for r: Array in carve:
+		if Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]).grow(2.2).has_point(p):
+			return true
+	return false
+
+
+## One step along the lake's strand at `at` (on the waterline; `land` out of the water, `side` along it).
+func _lake_strand(g: String, at: Vector2, land: Vector2, side: Vector2, r2: RandomNumberGenerator, wood: bool) -> void:
+	var ang := atan2(side.y, -side.x)
+	if not wood:
+		# shingle and sand spilled across the edge: wet and dark at the water, paler up the beach; under it all a
+		# strip along the waterline so the patches run together
+		var band := at + land * 0.35
+		obox(g, Vector3(band.x, 0.005, band.y), Vector3(1.9, 0.01, 1.5), Vector3(0, ang, 0), "#3e3b31")
+		var reach := r2.randf_range(1.6, 3.4)
+		obox(g, Vector3((at + land * (reach / 2.0 - 0.7)).x, 0.008, (at + land * (reach / 2.0 - 0.7)).y), Vector3(r2.randf_range(1.8, 2.6), 0.012, reach + 0.6),
+			Vector3(0, ang + r2.randf_range(-0.25, 0.25), 0), SAND[r2.randi() % SAND.size()])
+		var wet := at + land * r2.randf_range(-0.5, 0.0) + side * r2.randf_range(-0.4, 0.4)
+		obox(g, Vector3(wet.x, 0.014, wet.y), Vector3(r2.randf_range(1.4, 2.2), 0.012, r2.randf_range(0.6, 1.0)),
+			Vector3(0, ang + r2.randf_range(-0.2, 0.2), 0), "#322f27")
+		for k in r2.randi_range(2, 5):   # pebbles
+			var q := at + land * r2.randf_range(-0.6, reach - 0.6) + side * r2.randf_range(-0.7, 0.7)
+			var sz := r2.randf_range(0.07, 0.2)
+			obox(g, Vector3(q.x, sz * 0.2, q.y), Vector3(sz, sz * 0.5, sz * r2.randf_range(0.6, 1.0)),
+				Vector3(r2.randf_range(-0.2, 0.2), r2.randf() * TAU, r2.randf_range(-0.2, 0.2)), SHINGLE[r2.randi() % SHINGLE.size()])
+	if r2.randf() < (0.3 if not wood else 0.5):   # a boulder, half in the water or up the beach
+		var q := at + land * r2.randf_range(-1.2, 1.0) + side * r2.randf_range(-0.5, 0.5)
+		_boulder(g, q, r2.randf_range(0.5, 1.25), r2, q.dot(land) - at.dot(land) > 0.2)
+	if r2.randf() < (0.22 if not wood else 0.45):   # reeds where it's sheltered
+		_reed_clump(g, at - land * r2.randf_range(0.2, 0.9), r2, r2.randi_range(4, 9))
+	if not wood and r2.randf() < 0.08:   # driftwood: a bleached limb thrown up, a stub of branch
+		var q := at + land * r2.randf_range(0.4, 1.6)
+		var a := ang + r2.randf_range(-0.5, 0.5)
+		var len_ := r2.randf_range(1.4, 2.6)
+		obox(g, Vector3(q.x, 0.08, q.y), Vector3(len_, 0.15, 0.17), Vector3(0, a, r2.randf_range(-0.05, 0.05)), "#7e766a")
+		var stub := q + Vector2(cos(a), -sin(a)) * len_ * 0.25
+		obox(g, Vector3(stub.x, 0.14, stub.y), Vector3(0.5, 0.07, 0.08), Vector3(0, a + 0.8, 0.25), "#8a8274")
+
+
+## One step along the river's bank: dark earth cut by the water, grass hanging over, reeds, stones.
+func _river_bank(g: String, at: Vector2, land: Vector2, side: Vector2, r2: RandomNumberGenerator, wood: bool) -> void:
+	var ang := atan2(side.y, -side.x)
+	var reach := r2.randf_range(0.5, 1.3)
+	obox(g, Vector3((at + land * (reach / 2.0 - 0.3)).x, 0.008, (at + land * (reach / 2.0 - 0.3)).y), Vector3(r2.randf_range(1.1, 1.8), 0.012, reach + 0.4),
+		Vector3(0, ang + r2.randf_range(-0.3, 0.3), 0), BANK_EARTH[r2.randi() % BANK_EARTH.size()])
+	for k in r2.randi_range(1, 3):   # grass leaning out over the water from the bank's lip
+		var q := at + land * r2.randf_range(0.1, 0.6) + side * r2.randf_range(-0.6, 0.6)
+		pieces.append({ "kind": "tuft", "group": g, "at": [q.x, q.y], "r": r2.randf_range(0.2, 0.32), "h": r2.randf_range(0.35, 0.6),
+			"color": ["#4a5e30", "#56683a", "#3e5028"][k % 3], "y0": 0.0 })
+	if r2.randf() < 0.6:
+		_reed_clump(g, at - land * r2.randf_range(0.15, 0.7), r2, r2.randi_range(6, 12))
+	if r2.randf() < 0.25:
+		_tussock(g, at - land * r2.randf_range(0.3, 0.9), r2)
+	if r2.randf() < 0.22:   # a stone in the current
+		_boulder(g, at - land * r2.randf_range(0.3, 1.6) + side * r2.randf_range(-0.5, 0.5), r2.randf_range(0.3, 0.6), r2, false)
+	if wood and r2.randf() < 0.3:
+		_boulder(g, at + land * r2.randf_range(0.2, 0.8), r2.randf_range(0.5, 0.9), r2, true)
+
+
+## A boulder (a Forma rock, ROCKS) at `p`, `k` its size, sunk a little into the ground or the shallows, turned
+## any way; on dry land (`dry`) feet go round it.
+func _boulder(g: String, p: Vector2, k: float, r2: RandomNumberGenerator, dry: bool) -> void:
+	var name: String = ROCKS[r2.randi() % ROCKS.size()]
+	var col: String = ["#5c5c56", "#52524c", "#66655c", "#4a4a46"][r2.randi() % 4]
+	model(g, name, Vector3(p.x, -0.12 * k, p.y), Vector3(r2.randf_range(-0.12, 0.12), r2.randf() * TAU, r2.randf_range(-0.12, 0.12)), Vector3.ONE * k, col)
+	if dry and k > 0.6 and path_dist(p.x, p.y) > 1.8:
+		circle(p.x, p.y, 0.42 * k, 0.5 * k, "stone")
 
 
 ## A clump of reeds standing in the water: thin stalks leaning every way, a few flat blades, and some with
@@ -1136,10 +1359,9 @@ func _dressing() -> void:
 					piece("log", g, [p.x + cos(a) * 0.25 - 0.08, p.y + sin(a) * 0.25 - 0.08, p.x + cos(a) * 0.25 + 0.08, p.y + sin(a) * 0.25 + 0.08], 0.16, "#4a3420", 0.02)
 				pieces.append({ "kind": "flame", "group": g, "at": [p.x, p.y], "r": 0.32, "h": 0.9, "color": "#ff8a3a", "y0": 0.05 })
 				pieces.append({ "kind": "flame", "group": g, "at": [p.x + 0.12, p.y - 0.08], "r": 0.2, "h": 0.6, "color": "#ffcf5a", "y0": 0.05 })
-			"leanto", "boat":
+			"leanto", "boat":   # (drawn by CampDress, ShoreDress)
 				var h := { "leanto": 1.0, "boat": 0.8 }[d.kind] as float
 				box(_floats(d.rect), h, "prop", { "surface": "wood" })
-				piece(d.kind, g, _floats(d.rect), h, "#6a5236")
 			"stall":
 				var r := _floats(d.rect)
 				box(r, 1.0, "prop", { "surface": "wood" })
@@ -1153,8 +1375,7 @@ func _dressing() -> void:
 				box(r, 0.8, "prop", { "surface": "wood" })
 				piece("crate", g, r, 0.8, "#6b5236")
 			"netrack":
-				box(_floats(d.rect), 1.8, "prop", { "noRay": true, "surface": "wood" })
-				piece("netrack", g, _floats(d.rect), 1.8, "#a7b7bd")
+				box(_floats(d.rect), 1.8, "prop", { "noRay": true, "surface": "wood" })   # (ShoreDress draws it)
 			"ruin":
 				_ruin(g, _floats(d.rect), String(d.get("door", "s")), String(d.get("wall", "#6e6c66")), float(d.get("h", 1.0)))
 				if bool(d.get("burnt", false)):
@@ -1271,7 +1492,39 @@ func _ruin(g: String, r: Array, door: String, col := "#6e6c66", h := 1.0) -> voi
 			parts = cut(s, [[mid - 0.9, s[1] - 1, mid + 0.9, s[3] + 1]] if horiz else [[s[0] - 1, mid - 0.9, s[2] + 1, mid + 0.9]])
 		for p: Array in parts:
 			box(p, h, "stone")
-			piece("wall", g, p, h, col)
+			_ragged(g, p, h, col)
+
+
+## A ruined wall's length (rect `r`, `h` its collider's height) drawn as it stands: stretches of stone each to its
+## own height (fallen lower here, a course higher there), a coping stone or two still on, moss on the tops, and
+## what came off lying at its foot. Its own rng (seeded by where it is), so the map's stays as it was.
+func _ragged(g: String, r: Array, h: float, col: String) -> void:
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = hash(Vector2i(int(r[0] * 10.0), int(r[1] * 10.0)))
+	var along_x: bool = r[2] - r[0] >= r[3] - r[1]
+	var len_: float = (r[2] - r[0]) if along_x else (r[3] - r[1])
+	var t: float = (r[3] - r[1]) if along_x else (r[2] - r[0])
+	var c0 := Color(col)
+	var s := 0.0
+	while s < len_ - 0.01:
+		var w := minf(r2.randf_range(0.55, 1.3), len_ - s)
+		var hh := h * r2.randf_range(0.5, 1.25)
+		var m: float = s + w / 2.0
+		var at := Vector3(r[0] + m, hh / 2.0, (r[1] + r[3]) / 2.0) if along_x else Vector3((r[0] + r[2]) / 2.0, hh / 2.0, r[1] + m)
+		var sz := Vector3(w + 0.02, hh, t) if along_x else Vector3(t, hh, w + 0.02)
+		var c := c0.darkened(r2.randf_range(0.0, 0.14)) if r2.randf() < 0.6 else c0.lightened(r2.randf_range(0.0, 0.06))
+		obox(g, at, sz, Vector3.ZERO, c.to_html(false))
+		if r2.randf() < 0.35:   # a coping stone
+			obox(g, at + Vector3(r2.randf_range(-0.1, 0.1), hh / 2.0 + 0.06, 0), Vector3(sz.x * 0.7 + 0.08, 0.12, sz.z * 0.7 + 0.08) if along_x
+				else Vector3(sz.x * 0.7 + 0.08, 0.12, sz.z * 0.7 + 0.08), Vector3(0, r2.randf_range(-0.1, 0.1), 0), c0.darkened(0.1).to_html(false))
+		elif r2.randf() < 0.4:   # moss
+			obox(g, at + Vector3(0, hh / 2.0 + 0.012, 0), Vector3(sz.x * 0.8, 0.025, sz.z * 0.8), Vector3(0, r2.randf_range(-0.2, 0.2), 0), "#3e4e2c")
+		if r2.randf() < 0.3:   # a stone fallen off it
+			var side := 1.0 if r2.randf() < 0.5 else -1.0
+			var q := at + (Vector3(0, 0, side * (t / 2.0 + r2.randf_range(0.25, 0.6))) if along_x else Vector3(side * (t / 2.0 + r2.randf_range(0.25, 0.6)), 0, 0))
+			obox(g, Vector3(q.x, 0.1, q.z), Vector3(r2.randf_range(0.25, 0.4), 0.2, r2.randf_range(0.18, 0.3)),
+				Vector3(r2.randf_range(-0.2, 0.2), r2.randf() * TAU, r2.randf_range(-0.2, 0.2)), c.darkened(0.05).to_html(false))
+		s += w
 
 
 ## A house burnt out (the square's): inside its broken walls, ash on the floor, the roof's beams fallen in charred

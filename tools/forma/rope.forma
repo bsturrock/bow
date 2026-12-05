@@ -1,0 +1,2 @@
+# A coil of rope lying flat (MapMeshes model): a spiral tube, round on round.
+coil = tube([(cos(i * 0.4) * (0.32 - i * 0.0042), sin(i * 0.4) * (0.32 - i * 0.0042), 0.028 + 0.0004 * i) for i in range(52)], r=0.026) | mat("hemp", color=(0.6, 0.52, 0.36))

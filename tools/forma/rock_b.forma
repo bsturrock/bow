@@ -1,0 +1,2 @@
+# A long low boulder, a flat top and a chipped end (MapMeshes model).
+rock = box(1.4, 0.7, 0.45) | bevel(all, 0.12, segs=2) | cut(box(0.6, 1.2, 0.6, at=(0.85, 0, 0.42), rot=(0, 30, 20))) | deform("lattice", corners=[(-0.75, -0.3, -0.22), (0.7, -0.4, -0.22), (-0.7, 0.36, -0.22), (0.72, 0.33, -0.22), (-0.62, -0.25, 0.2), (0.6, -0.3, 0.25), (-0.66, 0.3, 0.22), (0.58, 0.28, 0.2)]) | decimate(0.012) | align_z0(0) | mat("stone", color=(0.42, 0.42, 0.4))

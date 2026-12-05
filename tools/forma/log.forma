@@ -1,0 +1,4 @@
+# A sawn log (MapMeshes model): bark along x, 1 m, pale cut ends with a darker heart.
+log = cyl(0.15, 1.0, segs=8, axis=x) | mat("bark", color=(0.3, 0.23, 0.16))
+ends = cyl(0.13, 1.02, segs=8, axis=x) | mat("sap", color=(0.68, 0.56, 0.38))
+heart = cyl(0.05, 1.03, segs=6, axis=x) | mat("heart", color=(0.5, 0.36, 0.22))

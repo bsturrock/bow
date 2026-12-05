@@ -110,7 +110,9 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 			return
 		var st := _bucket("flat|" + String(p.group), Grey.mat("#ffffff", "", true))
 		var lift: float = { "ground": 0.0, "floor": 0.02, "floorseam": 0.03 }.get(kind, 0.0)
-		if kind == "deck":
+		if kind == "ground" and b.layout.is_area(String(p.group)) and (b.layout.areas[p.group].get("floor", []) as Array).size() > 1:
+			_ground_quad(st, p.rect, b.layout.areas[p.group].floor, b.layout.areas[p.group].get("grass", []))
+		elif kind == "deck":
 			deck_rects.append(p.rect)
 			_box(st, p.rect, float(p.get("y0", 0.0)), float(p.get("y0", 0.0)) + h, c)
 		else:
@@ -164,6 +166,16 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		if oc != "":
 			sto.set_custom(0, cut_line(p))
 		_obox(sto, p)
+		return
+	if kind == "model":
+		# a model stood anywhere (MapBuilder.model): its foot's middle at `at`, turned by `rot`, sized by `scale`
+		var at: Array = p.at
+		var sc: Array = p.get("scale", [1.0, 1.0, 1.0])
+		var ro: Array = p.get("rot", [0.0, 0.0, 0.0])
+		var xf := Transform3D(Basis.from_euler(Vector3(float(ro[0]), float(ro[1]), float(ro[2]))).scaled_local(
+			Vector3(float(sc[0]), float(sc[1]), float(sc[2]))), Vector3(float(at[0]), float(at[1]), float(at[2])))
+		_model_xf(_bucket("solid|" + String(p.group), Grey.mat("#ffffff", "", true)), String(p.name), xf,
+			Color(p.color) if String(p.get("color", "")) != "" else Color.WHITE)
 		return
 	if kind == "path":
 		var st := _bucket("flat|" + String(p.group), Grey.mat("#ffffff", "", true))
@@ -225,21 +237,27 @@ static func model(name: String) -> Dictionary:
 
 
 ## A model (`model`) stood in `rect` from y0, `h` tall, its front (+z) to the rect's long side's +z (+x if it's
-## deeper than wide); in `col` if given, else its own colours. Shaded like _obox: tops lit, sides and undersides darker.
+## deeper than wide).
 func _model(st: SurfaceTool, name: String, rect: Array, y0: float, h: float, col: Color) -> void:
-	var m := model(name)
-	var box: AABB = m.box
+	var box: AABB = model(name).box
 	var w := float(rect[2]) - float(rect[0])
 	var d := float(rect[3]) - float(rect[1])
 	var turn := d > w
 	var c := Vector3((float(rect[0]) + float(rect[2])) / 2.0, y0, (float(rect[1]) + float(rect[3])) / 2.0)
 	var k := Vector3((d if turn else w) / maxf(box.size.x, 1e-4), h / maxf(box.size.y, 1e-4), (w if turn else d) / maxf(box.size.z, 1e-4))
-	var bs := Basis(Vector3.UP, PI / 2.0) if turn else Basis()
+	_model_xf(st, name, Transform3D((Basis(Vector3.UP, PI / 2.0) if turn else Basis()).scaled_local(k), c), col)
+
+
+## A model (`model`) put by `xf` (its foot's middle, the bottom of its box's middle, to the origin first); in `col`
+## if given (not white), else its own colours. Shaded like _obox: tops lit, sides and undersides darker.
+func _model_xf(st: SurfaceTool, name: String, xf: Transform3D, col: Color) -> void:
+	var m := model(name)
+	var box: AABB = m.box
 	var mid := Vector3(box.get_center().x, box.position.y, box.get_center().z)
 	for t: Array in m.tris:
 		var p: Array = []
 		for i in 3:
-			p.append(c + bs * (((t[i] as Vector3) - mid) * k))
+			p.append(xf * ((t[i] as Vector3) - mid))
 		var n: Vector3 = ((p[2] as Vector3) - p[0]).cross((p[1] as Vector3) - p[0])
 		if n.length_squared() < 1e-12:
 			continue
@@ -285,6 +303,8 @@ func _reeds(b: MapBuilder, p: Dictionary) -> void:
 const BED_DEPTH := { "river": 1.0, "lake": 2.4 }
 const BED := { "river": "#2c3226", "lake": "#1c2420" }
 const BANK := "#2e2a22"
+const SHELF := { "river": 1.8, "lake": 5.0 }      # m the bed takes to shelve down from a shore
+const SHALLOWS := { "river": "#4a4834", "lake": "#706a52" }
 ## Where the lake takes in shallower water (the river's mouth) its bed climbs to meet that bed over this many
 ## metres, instead of dropping away under a wall; the surfaces blend over the same band (Grey._clear_water).
 const MOUTH_RAMP := 6.0
@@ -336,6 +356,13 @@ func _bed_meshes() -> void:
 				if mouth:
 					_ramp(st, p0, p1, inward, top, -deep, Color(_bed_color_at(mid.x, mid.y)), Color(BED[bd[1]]))
 					continue
+				if top > -0.01 and SHELF.has(bd[1]):
+					# a shore: a lip of bank, then the bed shelving down from the shallows to the deep
+					var lip := -0.14
+					_quad_toward(st, inward, Color(BANK), Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y),
+						Vector3(p1.x, lip, p1.y), Vector3(p0.x, lip, p0.y))
+					_shelf(st, p0, p1, inward, lip, -deep + 0.015, float(SHELF[bd[1]]), Color(SHALLOWS[bd[1]]), Color(BED[bd[1]]))
+					continue
 				_quad_toward(st, inward, Color(BANK), Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y),
 					Vector3(p1.x, -deep, p1.y), Vector3(p0.x, -deep, p0.y))
 			if run_from != Vector2.INF:
@@ -354,6 +381,20 @@ func _bed_color_at(x: float, z: float) -> String:
 func _mouth(a: Vector2, b: Vector2) -> void:
 	if mouths.size() < MOUTHS_MAX:
 		mouths.append(Vector4(a.x, a.y, b.x, b.y))
+
+
+## The bed rising to a shore over `wide` m: steep at first off the lip, then easing into the deep, its colour from
+## the shallows' sand to the bed's.
+func _shelf(st: SurfaceTool, p0: Vector2, p1: Vector2, inward: Vector3, top: float, bottom: float, wide: float, c0: Color, c1: Color) -> void:
+	var steps := 5
+	var d := Vector2(inward.x, inward.z) * wide
+	for k in steps:
+		var u0 := float(k) / steps
+		var u1 := float(k + 1) / steps
+		var y0 := lerpf(top, bottom, sqrt(u0))
+		var y1 := lerpf(top, bottom, sqrt(u1))
+		_quad_toward(st, Vector3.UP, c0.lerp(c1, (u0 + u1) / 2.0), Vector3((p0 + d * u0).x, y0, (p0 + d * u0).y),
+			Vector3((p1 + d * u0).x, y0, (p1 + d * u0).y), Vector3((p1 + d * u1).x, y1, (p1 + d * u1).y), Vector3((p0 + d * u1).x, y1, (p0 + d * u1).y))
 
 
 func _ramp(st: SurfaceTool, p0: Vector2, p1: Vector2, inward: Vector3, top: float, bottom: float, c0: Color, c1: Color) -> void:
@@ -589,6 +630,52 @@ func _face(st: SurfaceTool, n: Vector3, c: Color, a: Vector3, b: Vector3, d: Vec
 	# a b d e counter-clockwise seen from the normal's side; Godot's front faces are clockwise
 	_tri(st, n, c, a, d, b)
 	_tri(st, n, c, a, e, d)
+
+
+## Open ground (an outdoor area's, MapBuilder._ground): each corner coloured from the area's palette by where it
+## is, so the colours run into each other in broad patches instead of a checkerboard of 2 m squares.
+func _ground_quad(st: SurfaceTool, r: Array, palette: Array, grass: Array) -> void:
+	var x0 := float(r[0])
+	var z0 := float(r[1])
+	var x1 := float(r[2])
+	var z1 := float(r[3])
+	var a := Vector3(x0, 0, z1)
+	var b := Vector3(x1, 0, z1)
+	var d := Vector3(x1, 0, z0)
+	var e := Vector3(x0, 0, z0)
+	st.set_normal(Vector3.UP)
+	for v: Vector3 in [a, d, b, a, e, d]:
+		var c := ground_color(v.x, v.z, palette, grass)
+		c.a = _role
+		st.set_color(c)
+		st.add_vertex(v)
+
+
+## The ground's colour at x z from an area's palette: a slow drift through it, a quicker mottle over that, and
+## where the grass grows thick (its `grass` colours, darkened) broad patches of it.
+static func ground_color(x: float, z: float, palette: Array, grass := []) -> Color:
+	var n := palette.size()
+	var u := _vnoise(x * 0.11, z * 0.11) * 0.75 + _vnoise(x * 0.37 + 11.0, z * 0.37 + 5.0) * 0.25
+	var f := clampf(u, 0.0, 0.999) * (n - 1)
+	var i := int(f)
+	var c := Color(palette[i]).lerp(Color(palette[mini(i + 1, n - 1)]), f - i)
+	if not grass.is_empty():
+		var lush := smoothstep(0.5, 0.78, _vnoise(x * 0.16 - 23.0, z * 0.16 + 41.0))
+		c = c.lerp(Color(grass[0]).darkened(0.3), lush * 0.55)
+	var m := (_vnoise(x * 0.9 + 3.0, z * 0.9 - 7.0) - 0.5) * 2.0
+	return c.darkened(m * 0.08) if m > 0.0 else c.lightened(-m * 0.05)
+
+
+## Smooth value noise, 0..1.
+static func _vnoise(x: float, z: float) -> float:
+	var ix := floorf(x)
+	var iz := floorf(z)
+	var fx := x - ix
+	var fz := z - iz
+	fx = fx * fx * (3.0 - 2.0 * fx)
+	fz = fz * fz * (3.0 - 2.0 * fz)
+	var h := func(i: float, j: float) -> float: return fposmod(sin(i * 127.1 + j * 311.7) * 43758.5453, 1.0)
+	return lerpf(lerpf(h.call(ix, iz), h.call(ix + 1.0, iz), fx), lerpf(h.call(ix, iz + 1.0), h.call(ix + 1.0, iz + 1.0), fx), fz)
 
 
 func _quad(st: SurfaceTool, r: Array, y: float, c: Color) -> void:

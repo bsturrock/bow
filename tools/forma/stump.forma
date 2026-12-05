@@ -1,0 +1,4 @@
+# A sawn stump (MapMeshes model): flared roots, rough bark, a pale cut top with its rings.
+stump = revolve([(0, 0), (0.42, 0), (0.36, 0.06), (0.28, 0.16), (0.26, 0.42), (0, 0.42)], segs=9) | mat("bark", color=(0.3, 0.23, 0.16))
+top = cyl(0.24, 0.02, segs=9, at=(0, 0, 0.42)) | mat("heart", color=(0.66, 0.54, 0.36))
+rings = pipe(0.14, 0.125, 0.025, at=(0, 0, 0.42)) | mat("ring", color=(0.52, 0.4, 0.26))

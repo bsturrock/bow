@@ -1,0 +1,5 @@
+# A ridge tent (MapMeshes model): canvas over a ridge, hollow, its front (Forma -y, the glb's +z) open; the ridge
+# pole out past both ends.
+canvas = extrude2d([(-1.1, 0), (1.1, 0), (0, 1.5)], -1.3, 1.3) | cut(extrude2d([(-1.02, -0.1), (1.02, -0.1), (0, 1.4)], -1.24, 1.5)) | rot(90, 0, 0) | mat("canvas", color=(0.54, 0.49, 0.38))
+ridge = cyl(0.035, 3.0, segs=6, axis=y, at=(0, 0, 1.52)) | mat("pole", color=(0.35, 0.27, 0.18))
+poles = cyl(0.03, 1.55, segs=6, at=(0, -1.35, 0.76)) | add(cyl(0.03, 1.55, segs=6, at=(0, 1.35, 0.76))) | mat("pole", color=(0.35, 0.27, 0.18))

@@ -1,0 +1,8 @@
+# A rowing boat (MapMeshes model): a lofted clinker-dark hull, hollowed, three thwarts, a keel. Length along x
+# (bow at 0), beam along y, up z; the glb's y up.
+def sec(w=0.6, d=0.5, lift=0.0, top=0.0) = [(-w, top), (-w, d + lift), (-w * 0.92, d * 0.55 + lift), (-w * 0.6, d * 0.18 + lift), (-w * 0.2, lift), (w * 0.2, lift), (w * 0.6, d * 0.18 + lift), (w * 0.92, d * 0.55 + lift), (w, d + lift), (w, top)]
+_hull = loft([(0.0, sec(0.05, 0.42, 0.22, 0.64)), (0.35, sec(0.3, 0.5, 0.1, 0.6)), (1.0, sec(0.56, 0.52, 0.02, 0.54)), (1.9, sec(0.66, 0.52, 0.0, 0.52)), (2.8, sec(0.58, 0.5, 0.02, 0.52)), (3.4, sec(0.44, 0.46, 0.08, 0.54))])
+_in = loft([(0.12, sec(0.02, 0.9, 0.26, 1.2)), (0.4, sec(0.25, 0.9, 0.14, 1.2)), (1.0, sec(0.51, 0.9, 0.06, 1.2)), (1.9, sec(0.61, 0.9, 0.04, 1.2)), (2.8, sec(0.53, 0.9, 0.06, 1.2)), (3.36, sec(0.4, 0.9, 0.12, 1.2))])
+hull = _hull | cut(_in) | rot(90, 0, 0) | rot(0, 0, 90) | mat("tarred", color=(0.3, 0.23, 0.16), roughness=0.8)
+seats = box(0.22, 1.0, 0.04, at=(1.1, 0, 0.36)) | add(box(0.22, 1.14, 0.04, at=(2.0, 0, 0.36))) | add(box(0.3, 0.84, 0.04, at=(3.05, 0, 0.36))) | mat("deal", color=(0.52, 0.42, 0.3))
+keel = box(2.5, 0.06, 0.06, at=(1.95, 0, 0.0)) | mat("tarred", color=(0.18, 0.14, 0.1))
