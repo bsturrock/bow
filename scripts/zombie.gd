@@ -270,6 +270,27 @@ func setup(look_: Node3D, defs: Array, clips_: ZombieClips, variant_: String, ba
 	return self
 
 
+var eyes: Array = []            # its lit eyes' nodes (light_eyes): the points and their halos
+static var _dead_eye: StandardMaterial3D
+
+
+## Its eyes go out (dead, or its head off): the points dull grey, the halos gone (user, 2026-12-05).
+func dull_eyes() -> void:
+	if _dead_eye == null:
+		_dead_eye = StandardMaterial3D.new()
+		_dead_eye.albedo_color = Color("#7c7c78")
+		_dead_eye.roughness = 1.0
+	for e: Variant in eyes:
+		if not is_instance_valid(e):
+			continue
+		var mi := e as MeshInstance3D
+		if mi.mesh is QuadMesh:
+			mi.visible = false
+		else:
+			mi.material_override = _dead_eye
+	eyes.clear()
+
+
 ## Eyes alight (the lake round, Horde): two hot points of `c` on the face, through a helm's slit if it wears
 ## one, and a soft halo round each.
 func light_eyes(c: Color) -> void:
@@ -300,12 +321,14 @@ func light_eyes(c: Color) -> void:
 		var e := MeshInstance3D.new()
 		e.mesh = dot
 		e.material_override = hot
+		eyes.append(e)
 		e.position = at
 		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		head.add_child(e)
 		var g := MeshInstance3D.new()
 		g.mesh = glow
 		g.material_override = halo
+		eyes.append(g)
 		g.position = at + Vector3(0, 0, 0.02)
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		head.add_child(g)
@@ -586,6 +609,7 @@ func _land(grid: WorldGrid) -> void:
 func die(_dir: Vector3, _power: float) -> Ragdoll:
 	alive = false
 	atk = -1.0
+	dull_eyes()
 	if air:
 		corpse = air
 		air = null
@@ -607,6 +631,8 @@ func sever(part: String) -> Ragdoll:
 		return null
 	pos.y = maxf(pos.y, 0.0)
 	_sync()
+	if _subtree(part).has("torso" if quad else "head"):
+		dull_eyes()
 	var rd := _ragdoll(_subtree(part), Vector3(vel.x, 0, vel.z))
 	if defs_by[part].get("leg", false) and not crawler:
 		crawler = true

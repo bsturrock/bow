@@ -480,3 +480,23 @@ func test_the_last_one_runs_then_the_wave_ends() -> String:
 				err = "after %.0f s alone the wave's still %s (%d up)" % [Horde.LONE_END + 3.0, h.state, h.alive_count()]
 	h.queue_free()
 	return err
+
+
+## A dead zombie's lit eyes go out: grey, their halos gone.
+func test_dead_eyes_go_grey() -> String:
+	var h := _horde([[20, 0, "v"]])
+	var z := h.spawn_at("walker", Vector3(5, 0, 5), 60.0, false, Vector3.ZERO)
+	z.light_eyes(Color("#ff3020"))
+	var lit: Array = z.eyes.duplicate()
+	z.die(Vector3.ZERO, 0.0)
+	var err := ""
+	for e: Variant in lit:
+		if not is_instance_valid(e):
+			continue
+		var mi := e as MeshInstance3D
+		if mi.mesh is QuadMesh and mi.visible:
+			err = "a halo still glows"
+		elif not (mi.mesh is QuadMesh) and (mi.material_override as StandardMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+			err = "an eye still lit"
+	h.queue_free()
+	return err
