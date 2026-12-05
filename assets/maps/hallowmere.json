@@ -502,7 +502,7 @@
       "size": [2.4, 28],
       "color": "#5a4c3c",
       "wall_h": 2.6,
-      "under": true,
+      "under": true, "known": true,
       "lit": false,
       "posts": false,
       "dress": "passage",

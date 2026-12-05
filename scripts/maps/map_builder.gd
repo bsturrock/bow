@@ -2963,11 +2963,8 @@ func _orchard(g: String, d: Dictionary) -> void:
 		for i in range(side.size() - 1):
 			best = minf(best, Geometry2D.get_closest_point_to_segment(Vector2(x, z), MapLayout._v2(side[i]), MapLayout._v2(side[i + 1])).distance_to(Vector2(x, z)))
 		return best
-	var tracks := [14.2, 30.2]
-	for tz: float in tracks:   # the cart tracks between the plots: a worn strip, ruts in it
-		pieces.append({ "kind": "path", "group": g, "a": [r[0], tz], "b": [r[2], tz], "w": 1.8, "color": "#4e4434", "h": 0.0, "y0": 0.008 })
-		for s: float in [-0.45, 0.45]:
-			pieces.append({ "kind": "path", "group": g, "a": [r[0], tz + s], "b": [r[2], tz + s], "w": 0.22, "color": "#3e3628", "h": 0.0, "y0": 0.011 })
+	# (the cart tracks between the plots are gone: they ran straight across the loop and the shrine's path; user,
+	# 2026-12-05: "look unnatural")
 	var plots := [[r[1] + 1.0, 12.6, ["apple"]], [16.0, 28.6, ["pear", "plum", "pear"]], [32.0, r[3] - 0.5, ["apple"]]]
 	var leaves := { "apple": ["#3e5a2a", "#46622e", "#3a5428", "#4a5e2c"], "pear": ["#4a6230", "#526a34", "#466030"],
 		"plum": ["#34482a", "#3a4a2c", "#30442a"], "young": ["#5a7a3a", "#567636"], "dead": ["#000000"] }

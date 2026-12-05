@@ -427,3 +427,20 @@ func test_overload_counts_barrage_volleys() -> String:
 			if o != want:
 				return "volley %d: %s" % [i + 1, volleys[i]]
 	return ""
+
+
+## The nocked arrow's power glow copies the arrow, never OVERLOAD's orb hung on it (copied at a rebuild, the orb
+## glowed on every arrow after).
+func test_the_arrow_glow_leaves_the_orb_out() -> String:
+	var nocked := MeshInstance3D.new()
+	nocked.mesh = BoxMesh.new()
+	var orb := Node3D.new()
+	nocked.add_child(orb)
+	var ball := MeshInstance3D.new()
+	ball.mesh = SphereMesh.new()
+	orb.add_child(ball)
+	BowAura.glow_over(nocked, [Color.WHITE])
+	var g := nocked.get_node_or_null("PowerGlow")
+	var n := g.get_child_count() if g else -1
+	nocked.free()
+	return "" if n == 1 else "%d glow copies on the nocked arrow" % n

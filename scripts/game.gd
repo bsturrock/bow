@@ -154,6 +154,10 @@ func _ready() -> void:
 	weather.daylight = daylight
 	sight = Sight.new()
 	sight.occlusion = slice.occlusion
+	if slice.occlusion and builder:   # buildings marked `known` show from the start (the old passage: user, 2026-12-05)
+		for key: String in builder.layout.buildings:
+			if bool((builder.layout.buildings[key] as Dictionary).get("known", false)):
+				slice.occlusion.opened[key] = true
 	gore = Gore.new()
 	gore.grid = slice.grid
 	add_child(gore)

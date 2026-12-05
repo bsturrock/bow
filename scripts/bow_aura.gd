@@ -219,10 +219,10 @@ static func glow_over(target: Node3D, colors: Array) -> void:
 	var holder := Node3D.new()
 	holder.name = "PowerGlow"
 	var meshes: Array = target.find_children("*", "MeshInstance3D", true, false)
-	if target is MeshInstance3D:   # (the nocked arrow is a mesh itself, with nothing under it)
-		meshes.push_front(target)
+	if target is MeshInstance3D:   # the nocked arrow: itself only, not what hangs on it (OVERLOAD's orb, which
+		meshes = [target]          # comes and goes: copied, it glowed on every arrow after a rebuild)
 	for mi: MeshInstance3D in meshes:
-		if mi.mesh == null or holder.is_ancestor_of(mi) or mi.get_parent().name == "PowerGlow":
+		if mi.mesh == null or holder.is_ancestor_of(mi) or (mi.get_parent() != null and mi.get_parent().name == "PowerGlow"):
 			continue
 		var g := MeshInstance3D.new()
 		g.mesh = mi.mesh
