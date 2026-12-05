@@ -19,6 +19,7 @@ const SMITHY_DOOR := 101        # the smithy's locked door, a gate of its own (Q
 const SHED_DOOR := 103          # the tool shed's latched door (Quests: E just opens it)
 const VINES_DOOR := 102
 const BRICKS := 105             # the bricked-up ends of the old passage, cellar to Undercroft (Quests: the sledgehammer, 105, 106...)
+const TOMB_DOOR := 120          # the old tomb's iron doors, latched (Quests: E opens them; clear of BRICKS' run)
 const CELL_DOOR := 104          # the ferryman's cell under the church, padlocked (Quests: the sledgehammer breaks it)         # the vines over the groundskeeper's shed door (the machete cuts them: Shrine)
 
 var layout: MapLayout
@@ -70,7 +71,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	b._cellar()
 	b._upstairs()
 	b._offerings()
-	b._code_lock()
+	b._monk_statues()
 	b._dressing()
 	ShoreDress.dress(b)
 	CampDress.dress(b)
@@ -1235,22 +1236,20 @@ func _upstairs() -> void:
 	box([hi.x + top_x, hi.y + st[1] - 0.05, hi.x + foot_x + 0.05, hi.y + st[3] + 0.08], 1.0, "prop", { "surface": "wood" })   # the well's rail
 
 
-## The sealed door's code (CodeLock): the door (the lift's), and where its four marks are cut in the church: the
-## open book on the lectern, the saint's plinth's face, the font's rim, the old altar's top. Each a plane: its
-## middle, its right and up, its face's normal, and how big the sign is cut.
-func _code_lock() -> void:
-	if not quest.has("lift") or not quest.lift.has("door") or not layout.buildings.has("C"):
+## The four monks before the sealed door (MonkLock): stone plinths in the Undercroft's antechamber, two either side
+## of the way to the door, each to carry a brother's statue (MonkLock builds and turns them).
+func _monk_statues() -> void:
+	if not quest.has("lift") or not quest.lift.has("door") or not layout.buildings.has("U"):
 		return
-	var o := MapLayout._v2(layout.buildings.C.at)
-	var page := Basis.from_euler(Vector3(-0.35, 0, 0))   # (the book lies tilted on the eagle's wings: ChapelDress._lectern)
-	var clue := func(local: Vector3, right: Vector3, up: Vector3, normal: Vector3, half: float) -> Dictionary:
-		return { "at": Vector3(o.x + local.x, local.y, o.y + local.z), "right": right, "up": up, "normal": normal, "half": half }
-	quest.code_lock = { "door": quest.lift.door, "clues": [
-		clue.call(Vector3(13.14, 1.43, 5.65) + page * Vector3(0, 0.014, 0), page * Vector3.RIGHT, page * Vector3.FORWARD, page * Vector3.UP, 0.08),
-		clue.call(Vector3(9.2, 0.48, 1.506), Vector3.RIGHT, Vector3.UP, Vector3.BACK, 0.2),
-		clue.call(Vector3(4.0, 1.004, 16.0), Vector3.RIGHT, Vector3.FORWARD, Vector3.UP, 0.18),
-		clue.call(Vector3(29.0, 1.004, 12.6), Vector3.RIGHT, Vector3.FORWARD, Vector3.UP, 0.24),
-	] }
+	var o := MapLayout._v2(layout.buildings.U.at)
+	var at: Array = []
+	for p: Vector2 in [Vector2(4.6, 6.4), Vector2(8.0, 6.4), Vector2(4.6, 13.6), Vector2(8.0, 13.6)]:
+		var c := o + p
+		box([c.x - 0.45, c.y - 0.45, c.x + 0.45, c.y + 0.45], 2.2, "stone")
+		piece("plinth", "U", [c.x - 0.45, c.y - 0.45, c.x + 0.45, c.y + 0.45], 0.6, "#6e6a62")
+		piece("plinth", "U", [c.x - 0.52, c.y - 0.52, c.x + 0.52, c.y + 0.52], 0.08, "#5e5a54", 0.6)
+		at.append(Vector3(c.x, 0.68, c.y))
+	quest.monks = { "statues": at, "door": quest.lift.door }
 
 
 ## The shrine's offerings (Offerings): each gift's thing where it lies, by its buff id.
@@ -1541,16 +1540,14 @@ func _dressing() -> void:
 				piece("roof", id, r, 1.6, "#6e5a34", 2.6, { "ridge": "z", "ov": 0.35, "shingle": "#58482a", "gable": "#7a6a52" })
 			"charnel":
 				var r := _floats(d.rect)
-				box(r, 3.0, "building")
-				piece("block", g, r, 3.0, "#7e7a70" if String(d.get("style", "")) == "tomb" else "#6c677c")
 				if String(d.get("style", "")) == "tomb":
-					_tomb(g, r)
+					_tomb_building(g, d)
+					continue
+				box(r, 3.0, "building")
+				piece("block", g, r, 3.0, "#6c677c")
 				occluders["charnel"] = { "kind": "building", "name": d.name, "h": 3.0, "areas": [[r[0], r[2], r[1], r[3]]], "rooms": [] }
 				roofs["charnel"] = { "kind": "building", "h": 3.0, "rects": [[r[0], r[2], r[1], r[3]]] }
-				if String(d.get("style", "")) == "tomb":   # a low roof of stone slabs, moss in the joints
-					piece("roof", "charnel", r, 1.0, "#6a665e", 3.0, { "ridge": "x", "ov": 0.3, "shingle": "#4e5444", "gable": "#7e7a70" })
-				else:
-					piece("roof", "charnel", r, 1.4, "#3a3c40", 3.0, { "ridge": "x", "ov": 0.3, "shingle": "#2e3034", "gable": "#6c677c" })
+				piece("roof", "charnel", r, 1.4, "#3a3c40", 3.0, { "ridge": "x", "ov": 0.3, "shingle": "#2e3034", "gable": "#6c677c" })
 			"shed":
 				_shed("shed%d" % n, g, d)
 			"toolshed":
@@ -2916,41 +2913,139 @@ func _keeper_shed(g: String, d: Dictionary) -> void:
 	quest.shed = { "rect": r, "door": VINES_DOOR, "vines": gr, "bench": bench, "cell": Vector3(bench[0] + 1.6, 0.85, bench[1] + 0.4) }
 
 
-## The old tomb (the charnel house's block, `style: tomb`; its use to come: user, 2026-12-05): ashlar, a plinth and
-## a cornice round it, pilasters at its corners, the pillared front and iron doors facing the graves (south), moss
-## up its foot, vines down its face. Drops with its block when he's behind it (occ "charnel").
-func _tomb(g: String, r: Array) -> void:
-	var id := "charnel"
-	var wh := 3.0
-	var at := Vector2((r[0] + r[2]) / 2.0, r[3])
-	var ln := { "occ": id, "line": [2.0, r[3]] }
-	var c := Vector2((r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0)
+## The old tomb (`style: tomb`; user, 2026-12-05): the monks' vault. Ashlar walls on a plinth under a cornice,
+## pilasters at its corners, a low slab roof, the pillared front facing the graves (south) with its iron doors,
+## latched (E opens them), moss up its foot, vines down its face. Inside, the brothers in five rows of five stone
+## coffins (`_tomb_vault`): the signs cut in their lids are the clues to the statues below the church (MonkLock).
+func _tomb_building(g: String, d: Dictionary) -> void:
+	var id := "tomb"
+	var r := _floats(d.rect)
+	var o := Vector2(r[0], r[1])
 	var w: float = r[2] - r[0]
-	var d: float = r[3] - r[1]
-	obox(g, Vector3(c.x, 0.15, c.y), Vector3(w + 0.3, 0.3, d + 0.3), Vector3.ZERO, "#66625a", ln)   # the plinth
-	obox(g, Vector3(c.x, wh - 0.1, c.y), Vector3(w + 0.3, 0.2, d + 0.3), Vector3.ZERO, "#6e6a62", ln)   # the cornice
-	for k in 4:   # its courses
-		obox(g, Vector3(c.x, 0.7 + k * 0.55, r[3] + 0.005), Vector3(w, 0.02, 0.02), Vector3.ZERO, "#66625a", ln)
-	for corner: Vector2 in [Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[0], r[3]), Vector2(r[2], r[3])]:
-		obox(g, Vector3(corner.x, wh / 2.0, corner.y), Vector3(0.5, wh, 0.5), Vector3.ZERO, "#8a867c", { "occ": id, "line": [3.0, corner.x, corner.y] })
-	_tomb_front(id, r, at, 1.8, wh)
-	for sx: float in [-1.0, 1.0]:   # the iron doors, shut, a ring on each
-		obox(g, Vector3(at.x + sx * 0.44, 1.1, r[3] + 0.03), Vector3(0.86, 2.2, 0.05), Vector3.ZERO, "#2e3034", ln)
-		obox(g, Vector3(at.x + sx * 0.12, 1.1, r[3] + 0.07), Vector3(0.09, 0.09, 0.03), Vector3.ZERO, "#5a4a2a", ln)
-	obox(g, Vector3(at.x, 1.1, r[3] + 0.06), Vector3(0.02, 2.2, 0.02), Vector3.ZERO, "#1a1a1c", ln)
+	var dd: float = r[3] - r[1]
+	var wh := 3.2
+	var look := { "wall": "#7e7a70", "seam": "#66625a", "trim": "#5a564e", "floor": "#4e4b44", "floor_seam": "#3c3a34",
+		"floor_kind": "flags", "joints": 1.0 }
+	var dw := 1.8
+	var walls := {
+		"n": { "from": [0, 0], "to": [w, 0], "gaps": [], "kind": "outer", "windows": [[w / 2.0, 2.2, 0.5, 2.8]] },
+		"e": { "from": [w, 0], "to": [w, dd], "gaps": [], "kind": "outer" },
+		"s": { "from": [0, dd], "to": [w, dd], "gaps": [[w / 2.0 - dw / 2.0, w / 2.0 + dw / 2.0]], "kind": "outer" },
+		"w": { "from": [0, 0], "to": [0, dd], "gaps": [], "kind": "outer" },
+	}
+	var foot := [r[0], r[2], r[1], r[3]]
+	occluders[id] = { "kind": "building", "name": String(d.get("name", "The Old Tomb")), "h": wh, "areas": [foot], "rooms": [foot] }
+	roofs[id] = { "kind": "building", "h": wh, "rects": [foot] }
+	piece("roof", id, r, 1.0, "#6a665e", wh, { "ridge": "x", "ov": 0.3, "shingle": "#4e5444", "gable": look.wall })
+	for corner: Vector2 in [Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[0], r[3]), Vector2(r[2], r[3])]:   # pilasters
+		piece("post", id, [corner.x - 0.3, corner.y - 0.3, corner.x + 0.3, corner.y + 0.3], wh + 0.05, "#8a867c", 0.0,
+			{ "line": [3.0, corner.x, corner.y] })
+	_clear_tufts([r[0] - 0.4, r[1] - 0.4, r[2] + 0.4, r[3] + 1.2])
+	_floor(id, r, look)
+	for k: String in walls:
+		_wall(id, o, walls[k], wh, look)
+	var at := Vector2(r[0] + w / 2.0, r[3])
+	var gr := [at.x - dw / 2.0, at.y - 0.2, at.x + dw / 2.0, at.y + 0.2]
+	_late_gates.append({ "id": TOMB_DOOR, "between": [g, g], "name": "Tomb doors", "style": "door", "cost": 0,
+		"lock": "latch", "at": at, "axis": "x", "width": dw, "building": id, "rect": gr,
+		"collider": { "type": "box", "min": [gr[0], gr[1]], "max": [gr[2], gr[3]], "h": wh, "kind": "building", "surface": "metal" } })
+	var ln := { "occ": id, "line": [2.0, r[3]] }
+	for side: Array in [[r[0], r[3], r[2], r[3], 0, 1], [r[0], r[1], r[2], r[1], 0, -1], [r[0], r[1], r[0], r[3], -1, 0], [r[2], r[1], r[2], r[3], 1, 0]]:
+		# the plinth and the cornice round its walls, outside (not across the doorway)
+		var a2 := Vector2(float(side[0]), float(side[1]))
+		var b2 := Vector2(float(side[2]), float(side[3]))
+		var nrm := Vector2(float(side[4]), float(side[5]))
+		var m := (a2 + b2) / 2.0 + nrm * 0.18
+		var len_ := a2.distance_to(b2) + 0.3
+		var sz := Vector3(len_, 0.3, 0.16) if nrm.x == 0.0 else Vector3(0.16, 0.3, len_)
+		var lnk := { "occ": id, "line": [2.0, a2.y] if nrm.x == 0.0 else [1.0, a2.x] }
+		if nrm.y > 0.0:   # the front: either side of the doorway
+			for sx: float in [-1.0, 1.0]:
+				var half_len := (w - dw) / 4.0 + 0.075
+				obox(g, Vector3(at.x + sx * (dw / 2.0 + half_len), 0.15, m.y), Vector3(half_len * 2.0, 0.3, 0.16), Vector3.ZERO, "#66625a", lnk)
+		else:
+			obox(g, Vector3(m.x, 0.15, m.y), sz, Vector3.ZERO, "#66625a", lnk)
+		obox(g, Vector3(m.x, wh - 0.1, m.y), sz, Vector3.ZERO, "#6e6a62", lnk)
+	_tomb_front(id, r, at, dw, wh)
 	for k in 9:   # moss up its foot
 		var x: float = r[0] + 0.4 + k * (w - 0.8) / 8.0
-		obox(g, Vector3(x, 0.32, r[3] + 0.17), Vector3(rng_local(k, 0.5, 0.9), rng_local(k + 7, 0.15, 0.35), 0.02), Vector3.ZERO, "#3e4e2c", ln)
+		if absf(x - at.x) > dw / 2.0 + 0.2:
+			obox(g, Vector3(x, 0.32, r[3] + 0.2), Vector3(rng_local(k, 0.5, 0.9), rng_local(k + 7, 0.15, 0.35), 0.02), Vector3.ZERO, "#3e4e2c", ln)
 	var greens := ["#2f5a24", "#3d6a2a", "#264a1e", "#4a7a30"]
 	var keep := rng.state   # (_vine draws on the map's rng: put it back after, so the trees and graves stay put)
-	var s: float = r[0] + 0.4
-	var k := 0
-	while s < r[2] - 0.4:   # vines down the face from the cornice, kept off the doorway
-		if absf(s - at.x) > 1.7:
-			_vine(id, Vector3(s, wh - 0.15, r[3] + 0.06), 0.6 + fmod(s * 3.7, 1.4), Vector3(1, 0, 0), Vector3(0, 0, 1), greens, ln)
-		s += 0.35 + fmod(s * 1.3, 0.25)
-		k += 1
+	var sv: float = r[0] + 0.4
+	while sv < r[2] - 0.4:   # vines down the face from the cornice, kept off the doorway
+		if absf(sv - at.x) > 1.7:
+			_vine(id, Vector3(sv, wh - 0.15, r[3] + 0.06), 0.6 + fmod(sv * 3.7, 1.4), Vector3(1, 0, 0), Vector3(0, 0, 1), greens, ln)
+		sv += 0.35 + fmod(sv * 1.3, 0.25)
 	rng.state = keep
+	_tomb_vault(id, r, at)
+
+
+## Inside the tomb: the brothers in their stone coffins, five rows of five, feet to the south; in the middle of each
+## side an abbot's, larger, a monk carved lying on its lid with his hands folded and candles burning at his head;
+## the rest plain-lidded, one with its lid shoved half off and the dark inside it (the dead come up out of it: a
+## lair). Each lid has a sign cut at its foot (MonkLock cuts them: which is random each game). Cobwebs, bones, a slit
+## of light from the north wall. `quest.tomb.coffins`: each { at (the lid's middle, on top), foot (where its sign
+## is cut), half, key ("N", "S", "W", "E" or "") }.
+func _tomb_vault(id: String, r: Array, door: Vector2) -> void:
+	var occ := { "occ": id }
+	var coffins: Array = []
+	var cx: float = (r[0] + r[2]) / 2.0
+	var stone := "#8a867c"
+	var lid := "#7e7a70"
+	for row in 5:
+		for col in 5:
+			var key := ""
+			if row == 2 and col == 0:
+				key = "W"
+			elif row == 2 and col == 4:
+				key = "E"
+			elif row == 0 and col == 2:
+				key = "N"
+			elif row == 4 and col == 2:
+				key = "S"
+			var big := key != ""
+			var c := Vector2(cx + (col - 2) * 2.05, r[1] + 1.2 + row * 2.2)
+			var hw := 0.55 if big else 0.45
+			var hl := 1.05 if big else 0.92
+			var h := 0.85 if big else 0.72
+			obox(id, Vector3(c.x, h / 2.0, c.y), Vector3(hw * 2.0, h, hl * 2.0), Vector3.ZERO, stone, occ)
+			obox(id, Vector3(c.x, h / 2.0, c.y), Vector3(hw * 2.0 + 0.06, 0.08, hl * 2.0 + 0.06), Vector3.ZERO, "#76726a", occ)   # a moulding round it
+			box([c.x - hw, c.y - hl, c.x + hw, c.y + hl], h, "stone")
+			var open := row == 1 and col == 3
+			var top := h + 0.06
+			if open:   # its lid shoved half off, askew, the dark inside
+				obox(id, Vector3(c.x, h - 0.01, c.y), Vector3(hw * 2.0 - 0.14, 0.02, hl * 2.0 - 0.14), Vector3.ZERO, "#0e0c0a", occ)
+				obox(id, Vector3(c.x + 0.4, h + 0.08, c.y + 0.3), Vector3(hw * 2.0 + 0.1, 0.12, hl * 2.0 + 0.1), Vector3(0.04, 0.35, -0.08), lid, occ)
+				lairs.append({ "kind": "grave", "at": c + Vector2(0.0, hl + 0.7), "area": "G" })
+				coffins.append({ "at": Vector3(c.x + 0.4, h + 0.15, c.y + 0.3), "foot": Vector3(c.x + 0.4, h + 0.145, c.y + 0.3) +
+					Basis(Vector3.UP, 0.35) * Vector3(0, 0, hl * 0.55), "half": 0.2, "key": key, "yaw": 0.35 })
+				continue
+			obox(id, Vector3(c.x, h + 0.06, c.y), Vector3(hw * 2.0 + 0.1, 0.12, hl * 2.0 + 0.1), Vector3.ZERO, lid, occ)
+			if big:   # the abbot carved on his lid: robe, cowl, folded hands, his feet; candles at his head
+				var e := Vector3(c.x, top + 0.06, c.y)
+				obox(id, e + Vector3(0, 0.08, -0.05), Vector3(0.5, 0.18, 1.1), Vector3.ZERO, "#9a968a", occ)
+				obox(id, e + Vector3(0, 0.12, -0.78), Vector3(0.3, 0.24, 0.32), Vector3.ZERO, "#a29e92", occ)
+				obox(id, e + Vector3(0, 0.22, -0.32), Vector3(0.22, 0.1, 0.14), Vector3.ZERO, "#a8a498", occ)
+				obox(id, e + Vector3(0, 0.08, 0.55), Vector3(0.36, 0.14, 0.14), Vector3.ZERO, "#928e82", occ)
+				for sx: float in [-0.35, 0.35]:
+					var cp := Vector2(c.x + sx, c.y - hl + 0.12)
+					round_piece("candle", id, cp.x, cp.y, 0.035, 0.14, "#e6dcc2")
+					pieces[-1].y0 = top + 0.06
+					pieces.append({ "kind": "flame", "group": id, "at": [cp.x, cp.y], "r": 0.03, "h": 0.08, "y0": top + 0.2, "color": "#ffb24a" })
+				_late_lights.append({ "type": "point", "pos": [c.x, top + 0.6, c.y - hl], "color": "ffb46a", "intensity": 2.2, "distance": 6.5,
+					"decay": 1.4, "area": id })
+			coffins.append({ "at": Vector3(c.x, top + 0.06, c.y), "foot": Vector3(c.x, top + 0.061, c.y + (0.85 if big else hl - 0.32)),
+				"half": 0.17 if big else 0.18, "key": key, "yaw": 0.0 })
+	for k in 6:   # bones on the flags, cobwebs strung in the corners
+		obox(id, Vector3(rng_local(k, r[0] + 0.6, r[2] - 0.6), 0.03, rng_local(k + 30, r[1] + 0.6, r[3] - 1.4)), Vector3(0.3, 0.04, 0.05),
+			Vector3(0, rng_local(k + 60, 0.0, TAU), 0), "#d8cfb8", occ)
+	for corner: Vector2 in [Vector2(r[0] + 0.3, r[1] + 0.3), Vector2(r[2] - 0.3, r[1] + 0.3), Vector2(r[0] + 0.3, r[3] - 0.5)]:
+		obox(id, Vector3(corner.x, 2.6, corner.y), Vector3(0.9, 0.01, 0.9), Vector3(0.5, 0.785, 0.3), "#b8b4aa", occ)
+	_late_lights.append({ "type": "point", "pos": [cx, 2.6, r[1] + 0.8], "color": "c8d8e0", "intensity": 2.0, "distance": 9.0,
+		"decay": 1.3, "area": id })
+	quest.tomb = { "coffins": coffins, "door": TOMB_DOOR }
 
 
 ## A steady number in [a, b) from `k` (no rng drawn: the map's stays as it was).

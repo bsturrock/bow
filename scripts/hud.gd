@@ -77,8 +77,7 @@ var sky_t := 1.0                # the light (Daylight.t): 1 day, 0 night
 var phase := ""                 # DAY, DUSK, NIGHT or DAWN, under the dial
 var bench := {}                 # the workbench's panel while it's open (Game._bench_panel), {} shut
 var keys := {}                  # the organ's keyboard while it's open (Game: { lit: [0..1 per key], notes }), {} shut
-var dials := {}                 # the sealed door's dials while they're up (Game: { syms: [4 ids], solved }), {} shut
-var clue := {}                  # a code mark looked at (Game: { sym, n, t }): shown a while, large
+var clue := {}                  # a sign looked at (Game: { sym, n (notches, 0 none), t }): shown a while, large
 var _weapon_vp: SubViewport
 var _weapon_spin: Node3D
 var _dial := 0.0
@@ -308,8 +307,6 @@ func _draw_hud() -> void:
 		_draw_bench(vs0)
 	if not keys.is_empty():
 		_draw_keys(vs0)
-	if not dials.is_empty():
-		_draw_dials(vs0)
 	if not clue.is_empty():
 		_draw_clue(vs0)
 	if not cards.is_empty():
@@ -612,26 +609,7 @@ func _draw_keys(vs: Vector2) -> void:
 		_text(Vector2(down.get_center().x, down.end.y - 14), str(i + 1), 14, Color("#2a1e14"), true, HORIZONTAL_ALIGNMENT_CENTER)
 
 
-## The sealed door's dials, low in the middle: four, each its sign and the key that turns it.
-func _draw_dials(vs: Vector2) -> void:
-	var c := canvas
-	var w := 4 * 96.0 + 40.0
-	var box := Rect2(vs.x * 0.5 - w * 0.5, vs.y - 300.0, w, 190.0)
-	var solved := bool(dials.get("solved", false))
-	var col := GOLD if solved else Color("#c8c0a8")
-	c.draw_rect(box, Color(0.06, 0.05, 0.04, 0.88))
-	c.draw_rect(box, Color(col, 0.45), false, 1.0)
-	_text(Vector2(box.get_center().x, box.position.y + 22), "THE LOCK" if not solved else "IT GIVES", 11, Color(col, 0.85), true, HORIZONTAL_ALIGNMENT_CENTER)
-	var syms: Array = dials.get("syms", [])
-	for i in syms.size():
-		var ctr := Vector2(box.position.x + 20.0 + 48.0 + i * 96.0, box.position.y + 96.0)
-		c.draw_circle(ctr, 40.0, Color("#2a2620"))
-		c.draw_arc(ctr, 40.0, 0.0, TAU, 32, Color(col, 0.7), 2.0)
-		Glyphs.draw(c, String(syms[i]), ctr, 24.0, col, 2.2, 0.5 if solved else 0.0)
-		_text(Vector2(ctr.x, box.end.y - 18), str(i + 1), 14, Color(INK, 0.8), true, HORIZONTAL_ALIGNMENT_CENTER)
-
-
-## A code mark looked at: its sign large, and its notches beside it (its place), fading after a few seconds.
+## A sign looked at (a coffin's, MonkLock): large, any notches beside it, fading after a few seconds.
 func _draw_clue(vs: Vector2) -> void:
 	clue.t = float(clue.get("t", 0.0)) + get_process_delta_time()
 	var a := clampf(4.5 - float(clue.t), 0.0, 1.0)
@@ -642,11 +620,11 @@ func _draw_clue(vs: Vector2) -> void:
 	var ctr := Vector2(vs.x * 0.5, vs.y * 0.38)
 	c.draw_rect(Rect2(ctr - Vector2(130, 90), Vector2(260, 180)), Color(0.06, 0.05, 0.04, 0.8 * a))
 	var col := Color("#d8cfb8", a)
-	Glyphs.draw(c, String(clue.sym), ctr - Vector2(30, 0), 56.0, col, 3.0)
+	Glyphs.draw(c, String(clue.sym), ctr - Vector2(30 if int(clue.n) > 0 else 0, 0), 56.0, col, 3.0)
 	for j in int(clue.n):
 		var x := ctr.x + 52.0 + j * 14.0
 		c.draw_line(Vector2(x, ctr.y - 28), Vector2(x, ctr.y + 28), col, 3.0)
-	_text(Vector2(ctr.x, ctr.y + 78), "A MARK CUT HERE", 10, Color(INK, 0.6 * a), true, HORIZONTAL_ALIGNMENT_CENTER)
+	_text(Vector2(ctr.x, ctr.y + 78), "CUT IN THE STONE", 10, Color(INK, 0.6 * a), true, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _bench_box(vs: Vector2) -> Rect2:

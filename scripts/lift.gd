@@ -24,7 +24,7 @@ const SWEEP := 3.0              # how fast the cut comes down over the first met
 const LEAVE := 3.5              # m down by when everything above ground is gone
 const SINK_FLOOR := -4.0        # bh_floor_y when he's landed (all of the room shown)
 
-var coded := false              # the sealed door has its code lock (CodeLock: it says what E does there)
+var coded := false              # the sealed door has its lock (MonkLock: it says what E does there)
 var data := {}                  # MapBuilder.quest.lift
 var parts := {}                 # id -> "held" (one of the dead has it) | "lying" | "carried" | "fitted"
 var level := "up"               # where the platform is: "up" (the lift house) or "down" (the Undercroft)

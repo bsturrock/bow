@@ -86,8 +86,7 @@ var hand_bell: HandBell
 var mill: Mill
 var crafting: Crafting
 var offerings: Offerings
-var code_lock: CodeLock
-var dials_open := false          # the sealed door's dials are up (CodeLock; Hud.dials)
+var monk_lock: MonkLock
 var cellar: Cellar
 var upstairs: Upstairs
 var _flame_t := 0.0
@@ -204,9 +203,9 @@ func _ready() -> void:
 		if builder.quest.has("offerings"):
 			offerings = Offerings.new().setup(builder.quest, sfx)
 			add_child(offerings)
-		if builder.quest.has("code_lock"):
-			code_lock = CodeLock.new().setup(builder.quest, sfx)
-			add_child(code_lock)
+		if builder.quest.has("monks"):
+			monk_lock = MonkLock.new().setup(builder.quest, sfx)
+			add_child(monk_lock)
 		if builder.quest.has("cellar"):
 			cellar = Cellar.new().setup(builder.quest, sfx)
 			add_child(cellar)
@@ -480,7 +479,7 @@ func _press_e() -> void:
 	if not q.is_empty():
 		(q.use as Callable).call()
 		return
-	q = code_lock.near(player.pos) if code_lock else {}
+	q = monk_lock.near(player.pos) if monk_lock else {}
 	if not q.is_empty():
 		(q.use as Callable).call()
 		return
@@ -565,15 +564,6 @@ func _unhandled_input(e: InputEvent) -> void:
 				return
 			if e.keycode in [KEY_E, KEY_Q, KEY_N]:
 				return   # held before it: no switching weapons, no calling a wave
-		if dials_open:
-			# the sealed door's dials: 1-4 turn them, E or Esc step back
-			var d: int = [KEY_1, KEY_2, KEY_3, KEY_4].find(e.keycode)
-			if d >= 0:
-				code_lock.turn(d)
-				return
-			if e.keycode == KEY_ESCAPE or e.keycode == KEY_E:
-				dials_open = false
-				return
 		if keys_open:
 			# the organ's keyboard: 1-6 play, E or Esc step back (the rest of the keys as ever)
 			var n: int = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6].find(e.keycode)
@@ -819,8 +809,8 @@ func _process(delta: float) -> void:
 	_hammer_frame(dt)
 	if crafting:
 		_crafting_frame(dt)
-	if code_lock:
-		_code_lock_frame()
+	if monk_lock:
+		_monk_lock_frame(dt)
 	if mill:
 		_mill_frame(dt)
 	if quests:
@@ -915,10 +905,8 @@ func _process(delta: float) -> void:
 			lq = crafting.near(player.pos)
 		if lq.is_empty() and offerings and player.alive and q.is_empty() and sq.is_empty():
 			lq = offerings.near(player.pos)
-		if dials_open:
-			lq = { "prompt": "1 - 4   TURN A DIAL      E   STEP BACK", "hold": true }
-		elif lq.is_empty() and code_lock and player.alive and q.is_empty() and sq.is_empty():
-			lq = code_lock.near(player.pos)
+		if lq.is_empty() and monk_lock and player.alive and q.is_empty() and sq.is_empty():
+			lq = monk_lock.near(player.pos)
 		var g := gates.near(player.pos) if player.alive and q.is_empty() and sq.is_empty() and lq.is_empty() else {}
 		if String(g.get("lock", "")) != "":
 			g = {}
@@ -1348,30 +1336,20 @@ func _inventory() -> Array:
 	return out
 
 
-## The sealed door's code (CodeLock): a mark looked at shows large; the dials come up at the door and go when he
-## steps away or is hit; the lock giving, said.
-var _dials_hp := 0.0
-
-
-func _code_lock_frame() -> void:
+## The four brothers before the sealed door (MonkLock): their turning, a coffin's sign looked at (shown large), the
+## lock giving.
+func _monk_lock_frame(dt: float) -> void:
 	if lift:
 		lift.coded = true
-	for e: Dictionary in code_lock.events:
+	monk_lock.update(dt)
+	for e: Dictionary in monk_lock.events:
 		match String(e.kind):
 			"clue":
-				hud.clue = { "sym": String(e.sym), "n": int(e.n), "t": 0.0 }
-			"dials":
-				dials_open = true
-				_dials_hp = player.hp
+				hud.clue = { "sym": String(e.sym), "n": 0, "t": 0.0 }
 			"solved":
 				hud.popup("THE LOCK GIVES", false, Hud.GOLD)
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.25)
-	code_lock.events.clear()
-	if dials_open and (not player.alive or player.hp < _dials_hp - 0.01 or Quests._to_rect(code_lock.data.door.rect, player.pos) > CodeLock.REACH + 0.4):
-		dials_open = false
-	if dials_open:
-		_dials_hp = maxf(_dials_hp, player.hp)
-	hud.dials = { "syms": code_lock.showing(), "solved": code_lock.solved } if dials_open else {}
+	monk_lock.events.clear()
 
 
 ## The sledgehammer shows once seen; its pick-up and the ferryman's padlock, said.

@@ -986,14 +986,18 @@ rock_a/b/c (decimated: faceted and light). `MapBuilder.model(group, name, at, ro
   light, the candle light and flames, the engulfing beam, and wells a red light at its foot. (Banes with the later
   gifts were tried and taken out: "they just counter the point of the buffs". The user's thinking about another cost.)
 
-## The sealed door's code (2026-12-05)
+## The sealed door's lock: four brothers, the old tomb's vault (2026-12-05)
 
-- **CodeLock** (scripts/code_lock.gd): the Undercroft's sealed door takes a code of four different signs from six
-  (`SYMS`: sun, water, earth, moon, flame, star), random each game. Its four marks are cut in the church only
-  (`MapBuilder._code_lock`, `quest.code_lock.clues`): the open book on the lectern, the saint's plinth's face, the
-  font's rim, the old altar's top. Each mark is a sign and notches for its place (1-4); which mark is which place is
-  shuffled (`marks`). E at a mark: LOOK CLOSER, Hud.clue shows it large. E at the door: TURN THE DIALS, Hud.dials
-  (1-4 turn, E or Esc step back; shuts when he steps away or is hit). Right: THE LOCK GIVES; the door still doesn't
-  open (THE LOCK HAS GIVEN · IT WILL NOT OPEN YET): what's behind it (the insane brother's) is the user's to design.
-  `Lift.coded` hands the door's prompt over. tests/test_code_lock.gd.
-
+- **MonkLock** (scripts/monk_lock.gd) replaced the dial code: four stone brothers on plinths before the sealed door
+  in the Undercroft's antechamber (`MapBuilder._monk_statues`, `quest.monks`), each turned a quarter round clockwise
+  by E (S, W, N, E). The Lamplighter (lantern, lit; flame), the Gravedigger (spade; earth), the Fisher (fish, net;
+  water), the Reader (cowl down, book; star): each sign cut in his plinth's south face. Which plinth each stands on,
+  which way each must face and their starting turns are random each game (`stand`, `want`, `facing`).
+- **The old tomb** (`_tomb_building`, the charnel dressing with `style: tomb`, rect [43, -20.5, 54, -8]) is now
+  enterable: ashlar walls, flags, a slab roof, iron doors latched (TOMB_DOOR 120, E opens). Its vault
+  (`_tomb_vault`, `quest.tomb.coffins`): five rows of five stone coffins; the abbots' in the middle of each side
+  larger, an effigy on the lid, candles lit at his head; the west abbot carries the sign of the brother who must face
+  west, and so on; the other 21 carry signs at random (MonkLock cuts them at each lid's foot). One coffin's lid
+  shoved off: a grave lair. E at a coffin: LOOK CLOSER (Hud.clue shows the sign large). Set right: THE LOCK GIVES;
+  the door stays shut (THE LOCK HAS GIVEN · IT WILL NOT OPEN YET) till the brother's area is designed.
+  tests/test_monk_lock.gd.
