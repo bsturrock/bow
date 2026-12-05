@@ -864,17 +864,13 @@ down; walking west into the cellar stair from its foot takes him up. A trip is t
 side of the swap, and he comes into the cellar 2 m up its stair. Game drives his position, legs and facing from `pose`.
 The lift never had a black: it's a ride.
 
-## Sledgehammer swing, OVERLOAD's orb, veils (2026-12-04)
+## Sledgehammer swing, OVERLOAD's orb (2026-12-04)
 - **Hammer**: E at a bricked wall (with the hammer) or SMASH THE PADLOCK (`hammer` in Quests.near's dict) runs
   `Game._swing_hammer`: he's held 1.35 s (`Player.hammer_t`), HunterRig builds a sledgehammer in the machete's grip and
   poses both arms over the clips (`HAMMER_KEYS`: out, overhead, down, hold, away); the blow lands at `HAMMER_HIT` 0.74 s.
 - **OVERLOAD**: `Player.overload_next()`; HunterRig hangs a breathing ball of light (+ light) on the nocked arrow's head.
 - **Roofs**: seeing in through a doorway or window no longer opens a building (the old PEEK rule is gone).
-- **Veils** (`Occlusion.veils`, `known`, `here_outdoor`): every area is a veil (outdoor ones their merged cells,
-  buildings their rects). While he's indoors or under, any area he hasn't reached (stood in, or a way into it opened:
-  `Game._know_through` samples both sides of an opened gate, so breaking the bricks knows the passage) is painted with
-  A 0.5 into the dark map, which BhMat draws near black and hides everything in it (`sees_into`, `knows_at`).
-  Out in the open nothing's veiled (he sees over fences). Debug toggle "Veils".
+- **Veils**: tried (unexplored areas black from indoors) and taken out (user, 2026-12-05: "doesn't work").
 
 ## Modelled props (Forma)
 

@@ -13,8 +13,8 @@ extends RefCounted
 ## round him (`near`), so a room behind him goes dark when he turns from its doorway. Outside, a building keeps its
 ## roof on: seeing in through a doorway or window doesn't open it (it did, and the church came open as he walked
 ## past its porch). A room he doesn't know (not been in, its building's door or gate not opened: `opened`) stays dark
-## and shows none of the zombies in it. Veils: whole areas he hasn't reached (`veils`, `known`) are black, outdoors
-## only while he's indoors or under, so the next section is blind till he gets there or opens the way. Trees: canopies the ray passes through (between him and the camera) dither out to 30%.
+## and shows none of the zombies in it. Trees: canopies the ray passes through (between him and the camera) dither
+## out to 30%.
 
 const FROM_Y := 0.6             # the ray leaves from his hips, so a wall he stands behind always drops
 const CUT := 0.35               # lowered walls in front of him drop to ankle height (the shader keeps those behind); door frames stay up, so doorways read
@@ -51,10 +51,6 @@ var face := Vector2(0, 1)       # where he faces (unit, x z): his cone of vision
 var cone_cos := -2.0            # cosine of its half angle; -2: he sees all round
 var near := 2.0                 # m round him seen whatever way he faces
 var opened := {}                # occluder id -> true: its door or gate has been opened (Game)
-var veils: Array = []           # { area, rects [[x0, x1, z0, z1]...], top, dark (0..1) }: whole areas, black till known
-var known := {}                 # area -> true: he's been there, or a way into it has been opened (Game)
-var here_outdoor := true        # whether he stands outdoors (out in the open, nothing's veiled: he sees over fences)
-var veils_on := true            # (debug)
 var _tree_xz := PackedVector2Array()
 var _near := PackedInt32Array() # trees within reach of the last refresh point
 var _near_at := Vector2(1e9, 1e9)
@@ -247,26 +243,6 @@ func update(dt: float, hunter: Vector3, to_cam: Vector3) -> void:
 			r.dark = d
 			dirty = true
 	_update_trees(dt, p0, to_cam)
-	for v: Dictionary in veils:
-		var d := move_toward(float(v.dark), 1.0 if _veiled(v) else 0.0, dt / DARK_T)
-		if d != float(v.dark):
-			v.dark = d
-			dirty = true
-
-
-## A section he hasn't reached: blind while he's indoors or under (out in the open he sees over the fences, and
-## buildings keep their roofs on).
-func _veiled(v: Dictionary) -> bool:
-	return veils_on and not here_outdoor and not known.has(v.area)
-
-
-## The veil over p ({} if none).
-func _veil_at(p: Vector3) -> Dictionary:
-	for v: Dictionary in veils:
-		for rc: Array in v.rects:
-			if _inside(p, rc):
-				return v
-	return {}
 
 
 ## Re-check sight into the rooms of open occluders, a few rooms a frame, round-robin. The rest aren't seen.
@@ -300,9 +276,6 @@ func _knows(r: Dictionary) -> bool:
 ## Whether he knows the room p is in (been in it, or its building opened): what's in one he doesn't shows
 ## nothing. True outside every room.
 func knows_at(p: Vector3) -> bool:
-	var v := _veil_at(p)
-	if not v.is_empty() and _veiled(v):
-		return false
 	for r: Dictionary in rooms:
 		if _inside(p, r.rect):
 			return _knows(r)
@@ -321,9 +294,6 @@ func in_occluder(p: Vector3, id: String) -> bool:
 ## know and he's outside its building, nor in a room drawn dark, one he can't see into now.
 func sees_into(p: Vector2, hunter: Vector3) -> bool:
 	var q := Vector3(p.x, 0, p.y)
-	var v := _veil_at(q)
-	if not v.is_empty() and float(v.dark) >= 0.5:
-		return false
 	for r: Dictionary in rooms:
 		if not _inside(q, r.rect):
 			continue
@@ -457,9 +427,6 @@ func roof_off(id: String) -> bool:
 
 ## How dark a point is (0 lit.. 1 black), as the shaders will see it.
 func dark_at(x: float, z: float) -> float:
-	var v := _veil_at(Vector3(x, 0, z))
-	if not v.is_empty() and float(v.dark) > 0.0:
-		return float(v.dark)
 	for r: Dictionary in rooms:
 		if occ[r.occ].lowered > 0.0 and _inside(Vector3(x, 0, z), r.rect):
 			return r.dark
@@ -496,15 +463,4 @@ func paint(img: Image, origin: Vector2, texel: float) -> void:
 			var px := Rect2i(roundi(cx - half), row, maxi(1, roundi(2.0 * half)), 1).intersection(bounds)
 			if px.has_area():
 				img.fill_rect(px, Color(0, 0, float(tree_fade[i]), 0))
-	for v: Dictionary in veils:   # over the rooms and the trees: what's under a veil shows nothing
-		if float(v.dark) <= 0.0:
-			continue
-		for rc: Array in v.rects:
-			var x0 := roundi((float(rc[0]) - origin.x) / texel)
-			var x1 := roundi((float(rc[1]) - origin.x) / texel)
-			var z0 := roundi((float(rc[2]) - origin.y) / texel)
-			var z1 := roundi((float(rc[3]) - origin.y) / texel)
-			var px := Rect2i(x0, z0, x1 - x0, z1 - z0).intersection(bounds)
-			if px.has_area():
-				img.fill_rect(px, Color(float(v.dark), float(v.top) / TOP_SCALE, 0, 0.5))   # A 0.5: a veil (BhMat: near black)
 	dirty = false

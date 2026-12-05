@@ -178,7 +178,6 @@ func _ready() -> void:
 		gates = Gates.new().setup(builder.gates, slice.grid)
 		add_child(gates)
 		gates.after_open = _gate_opened
-		_setup_veils()
 		quests = Quests.new().setup(builder.quest, gates, dialogue, sfx)
 		add_child(quests)
 		workbench = Workbench.new().setup(builder.quest)
@@ -483,52 +482,10 @@ func _press_e() -> void:
 	combat.points -= gates.buy(g, combat.points)
 
 
-## Every area as a veil (Occlusion): the outdoor ones as their merged 4 m cells, the buildings (and those under
-## the ground) as their rects. Known from the start: where he starts, and through any way that's open already.
-func _setup_veils() -> void:
-	var l := builder.layout
-	var oc := slice.occlusion
-	oc.veils.clear()
-	for key: String in l.areas:
-		var rects: Array = []
-		if l.buildings.has(key):
-			var r: Rect2 = l.buildings[key].rect
-			rects = [[r.position.x, r.end.x, r.position.y, r.end.y]]
-		else:
-			var cells: Array = []
-			for j in l.h:
-				for i in l.w:
-					if l.tile(i, j) == key:
-						var tr := l.tile_rect(i, j)
-						cells.append([tr.position.x, tr.end.x, tr.position.y, tr.end.y])
-			rects = Occlusion.merge_cells(cells)
-		if not rects.is_empty():
-			oc.veils.append({ "area": key, "rects": rects, "top": 16.0, "dark": 0.0 })
-	oc.known[l.area_at(l.start.x, l.start.y)] = true
-	for g: Dictionary in gates.list:
-		if g.open:
-			_know_through(g)
-
-
-## A way opened: both sides of it are known (the wake room's door shows the graveyard; the bricks broken, the passage).
-func _know_through(g: Dictionary) -> void:
-	if slice.occlusion == null or builder == null:
-		return
-	var c: Dictionary = g.collider
-	var mid := Vector2((float(c.min[0]) + float(c.max[0])) / 2.0, (float(c.min[1]) + float(c.max[1])) / 2.0)
-	var sides: Array = (g.get("between", []) as Array).duplicate()
-	for d: Vector2 in [Vector2(1.2, 0), Vector2(-1.2, 0), Vector2(0, 1.2), Vector2(0, -1.2)]:
-		sides.append(builder.layout.area_at(mid.x + d.x, mid.y + d.y))
-	for a: Variant in sides:
-		if String(a) != "":
-			slice.occlusion.known[String(a)] = true
-
-
 ## A gate came down (bought, or from the debug panel): sight lines catch up, the arrows stuck in it
 ## go back in the quiver, dust, and the name of whatever opened up.
 func _gate_opened(g: Dictionary) -> void:
 	slice.occlusion.rebuild_sight()
-	_know_through(g)
 	if String(g.get("building", "")) != "":
 		slice.occlusion.opened[g.building] = true
 	var c: Dictionary = g.collider
@@ -1518,8 +1475,6 @@ func _build_debug() -> void:
 		if slice.lake:
 			slice.lake.surge())
 	debug.toggle("Sight", func() -> bool: return sight.on, func(on: bool) -> void: sight.on = on)
-	debug.toggle("Veils", func() -> bool: return slice.occlusion.veils_on, func(on: bool) -> void:
-		slice.occlusion.veils_on = on)
 	debug.toggle("Sight fade", func() -> bool: return sight.fade, func(on: bool) -> void: sight.fade = on)
 	# the Mixamo Pro Longbow Pack over his whole body, or the old procedural body (to compare)
 	debug.toggle("Mixamo anims", func() -> bool: return rig.use_clips and rig.clips != null, func(on: bool) -> void: rig.use_clips = on)
@@ -1884,11 +1839,6 @@ func _update_sight(dt: float) -> void:
 	sight.near = player.sense
 	sight.update(dt, player.pos, face, horde.zombies)
 	var hc := Sight.half_cos(Sight.CONE)
-	if slice.occlusion and builder:   # the sections he's reached (Occlusion veils the rest while he's inside)
-		var here := builder.layout.area_at(player.pos.x, player.pos.z)
-		if here != "":
-			slice.occlusion.known[here] = true
-		slice.occlusion.here_outdoor = here == "" or String((builder.layout.areas.get(here, {}) as Dictionary).get("kind", "outdoor")) == "outdoor"
 	if slice.occlusion:
 		slice.occlusion.face = face
 		slice.occlusion.cone_cos = hc if sight.on else -2.0
