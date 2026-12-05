@@ -1980,7 +1980,7 @@ func _lair_cue(lair: String, at: Vector3) -> void:
 				var v := Vector3(randf_range(-1.0, 1.0), randf_range(1.2, 3.0), randf_range(-1.0, 1.0))
 				fx.spawn(at + Vector3(randf_range(-0.35, 0.35), 0.05, randf_range(-0.35, 0.35)), v, randf_range(0.04, 0.09),
 					randf_range(0.4, 0.8), Color("#2a2a1e") if lair == "mire" else Color("#9ab8bc"), 9.0, 0.5)
-			sfx.play("step_mud" if lair == "mire" else "hit_water", at, -2.0)
+			sfx.play("step_mud", at, -7.0)   # (a squelch: the water's splash sounded wrong out of the shallows)
 		"trail":
 			for k in 12:
 				var v := Vector3(randf_range(-0.8, 0.8), randf_range(0.6, 2.0), randf_range(-0.8, 0.8))

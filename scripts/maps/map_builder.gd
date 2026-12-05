@@ -1510,10 +1510,15 @@ func _dressing() -> void:
 			"charnel":
 				var r := _floats(d.rect)
 				box(r, 3.0, "building")
-				piece("block", g, r, 3.0, "#6c677c")
+				piece("block", g, r, 3.0, "#7e7a70" if String(d.get("style", "")) == "tomb" else "#6c677c")
+				if String(d.get("style", "")) == "tomb":
+					_tomb(g, r)
 				occluders["charnel"] = { "kind": "building", "name": d.name, "h": 3.0, "areas": [[r[0], r[2], r[1], r[3]]], "rooms": [] }
 				roofs["charnel"] = { "kind": "building", "h": 3.0, "rects": [[r[0], r[2], r[1], r[3]]] }
-				piece("roof", "charnel", r, 1.4, "#3a3c40", 3.0, { "ridge": "x", "ov": 0.3, "shingle": "#2e3034", "gable": "#6c677c" })
+				if String(d.get("style", "")) == "tomb":   # a low roof of stone slabs, moss in the joints
+					piece("roof", "charnel", r, 1.0, "#6a665e", 3.0, { "ridge": "x", "ov": 0.3, "shingle": "#4e5444", "gable": "#7e7a70" })
+				else:
+					piece("roof", "charnel", r, 1.4, "#3a3c40", 3.0, { "ridge": "x", "ov": 0.3, "shingle": "#2e3034", "gable": "#6c677c" })
 			"shed":
 				_shed("shed%d" % n, g, d)
 			"toolshed":
@@ -2801,30 +2806,22 @@ func _keeper_shed(g: String, d: Dictionary) -> void:
 	var o := Vector2(r[0], r[1])
 	var w: float = r[2] - r[0]
 	var dd: float = r[3] - r[1]
-	var tomb := String(d.get("style", "")) == "tomb"   # (a family tomb now, its use to come: user, 2026-12-05)
-	var wh := 3.2 if tomb else 2.8
+	var wh := 2.8
 	var look := { "wall": "#6a5842", "seam": "#54452f", "trim": "#3a2a1c", "floor": "#4a4034", "floor_seam": "#3a3228",
 		"floor_kind": "planks" }
-	if tomb:
-		look = { "wall": "#7a766c", "seam": "#5e5a52", "trim": "#4a4740", "floor": "#4e4b44", "floor_seam": "#3c3a34",
-			"floor_kind": "flags", "joints": 1.0 }
 	var dw := 1.6
 	var walls := {
 		"n": { "from": [0, 0], "to": [w, 0], "gaps": [], "kind": "outer" },
-		"e": { "from": [w, 0], "to": [w, dd], "gaps": [], "kind": "outer", "windows": [[dd / 2.0, 1.4, 0.4, 2.2]] if tomb else [[dd / 2.0, 0.8, 1.2, 1.9]] },
+		"e": { "from": [w, 0], "to": [w, dd], "gaps": [], "kind": "outer", "windows": [[dd / 2.0, 0.8, 1.2, 1.9]] },
 		"s": { "from": [0, dd], "to": [w, dd], "gaps": [[w / 2.0 - dw / 2.0, w / 2.0 + dw / 2.0]], "kind": "outer" },
 		"w": { "from": [0, 0], "to": [0, dd], "gaps": [], "kind": "outer" },
 	}
 	var foot := [r[0], r[2], r[1], r[3]]
 	occluders[id] = { "kind": "building", "name": String(d.get("name", "Shed")), "h": wh, "areas": [foot], "rooms": [foot] }
 	roofs[id] = { "kind": "building", "h": wh, "rects": [foot] }
-	if tomb:   # a low stone roof of slabs, moss in its joints
-		piece("roof", id, r, 0.9, "#5e5b54", wh, { "ridge": "z", "ov": 0.25, "shingle": "#4a5040", "gable": look.wall })
-	else:
-		piece("roof", id, r, 1.3, "#45503a", wh, { "ridge": "x", "ov": 0.35, "shingle": "#36422c", "gable": look.wall })   # moss on it
+	piece("roof", id, r, 1.3, "#45503a", wh, { "ridge": "x", "ov": 0.35, "shingle": "#36422c", "gable": look.wall })   # moss on it
 	for corner: Vector2 in [Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[0], r[3]), Vector2(r[2], r[3])]:
-		var cp := 0.3 if tomb else 0.18   # (a tomb's corners: stone pilasters)
-		piece("post", id, [corner.x - cp, corner.y - cp, corner.x + cp, corner.y + cp], wh + 0.05, "#6a665e" if tomb else look.trim, 0.0,
+		piece("post", id, [corner.x - 0.18, corner.y - 0.18, corner.x + 0.18, corner.y + 0.18], wh + 0.05, look.trim, 0.0,
 			{ "line": [3.0, corner.x, corner.y] })
 	_clear_tufts([r[0] - 0.4, r[1] - 0.4, r[2] + 0.4, r[3] + 0.6])
 	_floor(id, r, look)
@@ -2850,14 +2847,6 @@ func _keeper_shed(g: String, d: Dictionary) -> void:
 			_vine(id, p, rng.randf_range(0.6, 2.4) if absf(s - at.x) > dw / 2.0 or n.x > 0.5 else rng.randf_range(0.3, 0.55),
 				along, n, greens, f[5])
 			s += rng.randf_range(0.28, 0.5)
-	if tomb:
-		_tomb_front(id, r, at, dw, wh)
-		_tomb_inside(id, r)
-		var slab := [r[0] + 2.4, r[1] + 0.3, r[0] + 5.0, r[1] + 1.05]   # the altar slab (Crafting's OLD LAMP stands on it)
-		box(slab, 0.85, "stone")
-		piece("bench", id, slab, 0.85, "#8a867c")
-		quest.shed = { "rect": r, "door": VINES_DOOR, "vines": gr, "bench": slab, "cell": Vector3(slab[0] + 1.6, 0.85, slab[1] + 0.4) }
-		return
 	# inside: firewood stacked along the west wall, ends out; tools on the east wall; a bench against the back
 	# (north) wall with the cell on it, in plain view once the front walls drop (on the west wall the door
 	# frame, which stays up, hid it)
@@ -2895,6 +2884,48 @@ func _keeper_shed(g: String, d: Dictionary) -> void:
 	quest.shed = { "rect": r, "door": VINES_DOOR, "vines": gr, "bench": bench, "cell": Vector3(bench[0] + 1.6, 0.85, bench[1] + 0.4) }
 
 
+## The old tomb (the charnel house's block, `style: tomb`; its use to come: user, 2026-12-05): ashlar, a plinth and
+## a cornice round it, pilasters at its corners, the pillared front and iron doors facing the graves (south), moss
+## up its foot, vines down its face. Drops with its block when he's behind it (occ "charnel").
+func _tomb(g: String, r: Array) -> void:
+	var id := "charnel"
+	var wh := 3.0
+	var at := Vector2((r[0] + r[2]) / 2.0, r[3])
+	var ln := { "occ": id, "line": [2.0, r[3]] }
+	var c := Vector2((r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0)
+	var w: float = r[2] - r[0]
+	var d: float = r[3] - r[1]
+	obox(g, Vector3(c.x, 0.15, c.y), Vector3(w + 0.3, 0.3, d + 0.3), Vector3.ZERO, "#66625a", ln)   # the plinth
+	obox(g, Vector3(c.x, wh - 0.1, c.y), Vector3(w + 0.3, 0.2, d + 0.3), Vector3.ZERO, "#6e6a62", ln)   # the cornice
+	for k in 4:   # its courses
+		obox(g, Vector3(c.x, 0.7 + k * 0.55, r[3] + 0.005), Vector3(w, 0.02, 0.02), Vector3.ZERO, "#66625a", ln)
+	for corner: Vector2 in [Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[0], r[3]), Vector2(r[2], r[3])]:
+		obox(g, Vector3(corner.x, wh / 2.0, corner.y), Vector3(0.5, wh, 0.5), Vector3.ZERO, "#8a867c", { "occ": id, "line": [3.0, corner.x, corner.y] })
+	_tomb_front(id, r, at, 1.8, wh)
+	for sx: float in [-1.0, 1.0]:   # the iron doors, shut, a ring on each
+		obox(g, Vector3(at.x + sx * 0.44, 1.1, r[3] + 0.03), Vector3(0.86, 2.2, 0.05), Vector3.ZERO, "#2e3034", ln)
+		obox(g, Vector3(at.x + sx * 0.12, 1.1, r[3] + 0.07), Vector3(0.09, 0.09, 0.03), Vector3.ZERO, "#5a4a2a", ln)
+	obox(g, Vector3(at.x, 1.1, r[3] + 0.06), Vector3(0.02, 2.2, 0.02), Vector3.ZERO, "#1a1a1c", ln)
+	for k in 9:   # moss up its foot
+		var x: float = r[0] + 0.4 + k * (w - 0.8) / 8.0
+		obox(g, Vector3(x, 0.32, r[3] + 0.17), Vector3(rng_local(k, 0.5, 0.9), rng_local(k + 7, 0.15, 0.35), 0.02), Vector3.ZERO, "#3e4e2c", ln)
+	var greens := ["#2f5a24", "#3d6a2a", "#264a1e", "#4a7a30"]
+	var keep := rng.state   # (_vine draws on the map's rng: put it back after, so the trees and graves stay put)
+	var s: float = r[0] + 0.4
+	var k := 0
+	while s < r[2] - 0.4:   # vines down the face from the cornice, kept off the doorway
+		if absf(s - at.x) > 1.7:
+			_vine(id, Vector3(s, wh - 0.15, r[3] + 0.06), 0.6 + fmod(s * 3.7, 1.4), Vector3(1, 0, 0), Vector3(0, 0, 1), greens, ln)
+		s += 0.35 + fmod(s * 1.3, 0.25)
+		k += 1
+	rng.state = keep
+
+
+## A steady number in [a, b) from `k` (no rng drawn: the map's stays as it was).
+static func rng_local(k: int, a: float, b: float) -> float:
+	return a + (b - a) * fposmod(sin(k * 12.9898) * 43758.5453, 1.0)
+
+
 ## A tomb's front: two pillars either side of the door and a pediment over it, a plate with its name worn off
 ## above the lintel, steps down to it.
 func _tomb_front(id: String, r: Array, at: Vector2, dw: float, wh: float) -> void:
@@ -2912,22 +2943,6 @@ func _tomb_front(id: String, r: Array, at: Vector2, dw: float, wh: float) -> voi
 		obox(id, Vector3(at.x - 0.35 + k * 0.24, wh - 0.38, r[3] + 0.155), Vector3(0.14, 0.04, 0.01), Vector3.ZERO, "#4a4740", ln)
 	for k in 2:   # steps
 		obox(id, Vector3(at.x, 0.08 + k * 0.0, r[3] + 0.75 + k * 0.4), Vector3(dw + 1.2 - k * 0.3, 0.16 - k * 0.07, 0.42), Vector3.ZERO, ["#6e6a62", "#66625a"][k])
-
-
-## Inside the tomb: the dead in stone shelves along both side walls, sealed plates, one fallen open; urns.
-func _tomb_inside(id: String, r: Array) -> void:
-	for side: float in [r[0] + 0.45, r[2] - 0.45]:
-		for row in 3:
-			for k in 3:
-				var z: float = r[1] + 1.4 + k * 1.3
-				obox(id, Vector3(side, 0.35 + row * 0.85, z), Vector3(0.7, 0.72, 1.15), Vector3.ZERO, "#6e6a62")
-				var open: bool = row == 1 and k == 2 and side < r[0] + 1.0
-				obox(id, Vector3(side + (0.36 if side < r[0] + 1.0 else -0.36), 0.35 + row * 0.85, z), Vector3(0.03, 0.6, 1.0), Vector3.ZERO,
-					"#1a1816" if open else "#8a867c")
-		box([side - 0.4, r[1] + 0.7, side + 0.4, r[3] - 0.6], 2.6, "stone")
-	obox(id, Vector3(r[0] + 1.3, 0.05, r[1] + 4.0), Vector3(0.04, 0.6, 1.0), Vector3(0, 0.3, 1.5), "#8a867c")   # its plate, down
-	for k in 3:
-		round_piece("urn", id, r[0] + 3.0 + k * 0.7, r[3] - 0.55, 0.14, 0.4 - k * 0.05, ["#7a6a52", "#6a5a46", "#8a7a5e"][k])
 
 
 
