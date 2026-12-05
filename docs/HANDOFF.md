@@ -986,3 +986,14 @@ rock_a/b/c (decimated: faceted and light). `MapBuilder.model(group, name, at, ro
   light, the candle light and flames, the engulfing beam, and wells a red light at its foot. (Banes with the later
   gifts were tried and taken out: "they just counter the point of the buffs". The user's thinking about another cost.)
 
+## The sealed door's code (2026-12-05)
+
+- **CodeLock** (scripts/code_lock.gd): the Undercroft's sealed door takes a code of four different signs from six
+  (`SYMS`: sun, water, earth, moon, flame, star), random each game. Its four marks are cut in the church only
+  (`MapBuilder._code_lock`, `quest.code_lock.clues`): the open book on the lectern, the saint's plinth's face, the
+  font's rim, the old altar's top. Each mark is a sign and notches for its place (1-4); which mark is which place is
+  shuffled (`marks`). E at a mark: LOOK CLOSER, Hud.clue shows it large. E at the door: TURN THE DIALS, Hud.dials
+  (1-4 turn, E or Esc step back; shuts when he steps away or is hit). Right: THE LOCK GIVES; the door still doesn't
+  open (THE LOCK HAS GIVEN · IT WILL NOT OPEN YET): what's behind it (the insane brother's) is the user's to design.
+  `Lift.coded` hands the door's prompt over. tests/test_code_lock.gd.
+

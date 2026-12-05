@@ -70,6 +70,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	b._cellar()
 	b._upstairs()
 	b._offerings()
+	b._code_lock()
 	b._dressing()
 	ShoreDress.dress(b)
 	CampDress.dress(b)
@@ -1232,6 +1233,24 @@ func _upstairs() -> void:
 		"foot_end": [lo.x + foot_x, lo.y + st[1], lo.x + foot_x + 1.0, lo.y + st[3] + 0.3],   # walking west into its foot
 		"head_zone": [hi.x + top_x - 1.1, hi.y + st[1], hi.x + top_x + 0.1, hi.y + st[3]] }
 	box([hi.x + top_x, hi.y + st[1] - 0.05, hi.x + foot_x + 0.05, hi.y + st[3] + 0.08], 1.0, "prop", { "surface": "wood" })   # the well's rail
+
+
+## The sealed door's code (CodeLock): the door (the lift's), and where its four marks are cut in the church: the
+## open book on the lectern, the saint's plinth's face, the font's rim, the old altar's top. Each a plane: its
+## middle, its right and up, its face's normal, and how big the sign is cut.
+func _code_lock() -> void:
+	if not quest.has("lift") or not quest.lift.has("door") or not layout.buildings.has("C"):
+		return
+	var o := MapLayout._v2(layout.buildings.C.at)
+	var page := Basis.from_euler(Vector3(-0.35, 0, 0))   # (the book lies tilted on the eagle's wings: ChapelDress._lectern)
+	var clue := func(local: Vector3, right: Vector3, up: Vector3, normal: Vector3, half: float) -> Dictionary:
+		return { "at": Vector3(o.x + local.x, local.y, o.y + local.z), "right": right, "up": up, "normal": normal, "half": half }
+	quest.code_lock = { "door": quest.lift.door, "clues": [
+		clue.call(Vector3(13.14, 1.43, 5.65) + page * Vector3(0, 0.014, 0), page * Vector3.RIGHT, page * Vector3.FORWARD, page * Vector3.UP, 0.08),
+		clue.call(Vector3(9.2, 0.48, 1.506), Vector3.RIGHT, Vector3.UP, Vector3.BACK, 0.2),
+		clue.call(Vector3(4.0, 1.004, 16.0), Vector3.RIGHT, Vector3.FORWARD, Vector3.UP, 0.18),
+		clue.call(Vector3(29.0, 1.004, 12.6), Vector3.RIGHT, Vector3.FORWARD, Vector3.UP, 0.24),
+	] }
 
 
 ## The shrine's offerings (Offerings): each gift's thing where it lies, by its buff id.

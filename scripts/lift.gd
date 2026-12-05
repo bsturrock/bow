@@ -24,6 +24,7 @@ const SWEEP := 3.0              # how fast the cut comes down over the first met
 const LEAVE := 3.5              # m down by when everything above ground is gone
 const SINK_FLOOR := -4.0        # bh_floor_y when he's landed (all of the room shown)
 
+var coded := false              # the sealed door has its code lock (CodeLock: it says what E does there)
 var data := {}                  # MapBuilder.quest.lift
 var parts := {}                 # id -> "held" (one of the dead has it) | "lying" | "carried" | "fitted"
 var level := "up"               # where the platform is: "up" (the lift house) or "down" (the Undercroft)
@@ -116,7 +117,7 @@ func near(pos: Vector3) -> Dictionary:
 		if absf(pos.x - s.x) < h and absf(pos.z - s.z) < h:
 			return { "prompt": "CALL THE LIFT", "use": call_lift.bind(other), "ok": true }
 	var door: Dictionary = data.get("door", {})
-	if not door.is_empty() and Quests._to_rect(door.rect, pos) < REACH + 0.6:
+	if not door.is_empty() and not coded and Quests._to_rect(door.rect, pos) < REACH + 0.6:
 		return { "prompt": "BARRED FROM WITHIN" if powered else "SEALED  ·  NO POWER", "use": try_door, "ok": false }
 	return {}
 
