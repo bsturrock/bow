@@ -101,7 +101,7 @@ func test_pipe_glows_only_with_the_mill_running() -> String:
 	return err
 
 
-## Underground is laid out under what's over it (the lift's `under`: the same x, z + 160): the cellar under the
+## Underground is laid out under what's over it (the lift's `under`: the same x, z + 184): the cellar under the
 ## inn, the Undercroft under the chapel, the passage under the graveyard.
 func test_underground_lies_under_what_is_over_it() -> String:
 	var off: Vector2 = MapLayout._v2(b.layout.data.lift.under)

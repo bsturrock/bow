@@ -19,6 +19,9 @@ const EASY := 10
 
 var zombies: Array = []         # Zombie, alive and dead (bodies stay until they've sunk)
 var spawns: Array[Vector2] = []
+var spawn_kinds: Array[String] = []   # each spawn's lair (MapBuilder.lairs: "trail", "grave", "mire", "strand", "pit", "hatch"), "" for the walls'
+## Lairs a zombie walks out of standing, rather than clawing up out of the ground.
+const WALK_OUT := ["trail"]
 var grid: WorldGrid
 var nav: Nav
 var looks: Array = []          # zombie look templates (hidden children of `templates`, duplicated per zombie)
@@ -152,6 +155,7 @@ func setup(grid_: WorldGrid, spawn_points: Array, looks_: Array, defs_: Array, c
 	nav = Nav.new(grid, grid.bounds)
 	for s in spawn_points:
 		spawns.append(s if s is Vector2 else Vector2(float(s[0]), float(s[1])))
+		spawn_kinds.append(String(s[3]) if s is Array and s.size() > 3 else "")
 	templates = Node3D.new()
 	templates.name = "templates"
 	templates.visible = false
@@ -224,20 +228,25 @@ func spawn(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 
 func _spawn_on_land(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 	var cands: Array = []
-	for s in spawns:
+	for i in spawns.size():
+		var s := spawns[i]
 		var d := Vector2(s.x - hunter.x, s.y - hunter.z).length()
 		if d < SPAWN_MIN or d > SPAWN_MAX or nav.dist_at(s.x, s.y) >= Nav.FAR:
 			continue
-		cands.append([d, s])
+		cands.append([d, i])
 	if cands.is_empty():
 		return null
 	cands.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	var s: Vector2 = cands[randi() % mini(10, cands.size())][1]
+	var si: int = cands[randi() % mini(10, cands.size())][1]
+	var s := spawns[si]
+	var lair: String = spawn_kinds[si] if si < spawn_kinds.size() else ""
 	for z: Zombie in zombies:
 		if z.alive and absf(z.pos.x - s.x) < 1.0 and absf(z.pos.z - s.y) < 1.0:
 			return null
 	var at := Vector3(s.x + randf_range(-0.4, 0.4), 0, s.y + randf_range(-0.4, 0.4))
-	var z := spawn_at(variant, at, base_hp, true, hunter)
+	var z := spawn_at(variant, at, base_hp, not lair in WALK_OUT, hunter)
+	if lair != "":
+		events.append({ "kind": "lair", "lair": lair, "at": at })
 	if variant in PACED:   # (over the walk clip's own cap: the walk just plays faster)
 		z.speed *= pace(round)
 	if lake_round(round) and not z.quad:   # (an alien lights its own, and stays as it is)

@@ -5,26 +5,26 @@ extends RefCounted
 const PATH := "res://assets/maps/hallowmere.json"
 
 
-func test_grid_is_32_by_32_of_known_tiles() -> String:
+func test_grid_is_36_by_36_of_known_tiles() -> String:
 	var m := MapLayout.load_file(PATH)
-	if m.w != 32 or m.h != 32:
+	if m.w != 36 or m.h != 36:
 		return "grid %d x %d" % [m.w, m.h]
 	for j in m.h:
-		if m.rows[j].length() != 32:
+		if m.rows[j].length() != 36:
 			return "row %d is %d long" % [j, m.rows[j].length()]
 		for i in m.w:
 			var c := m.tile(i, j)
 			if not (m.is_area(c) or c in [MapLayout.LAKE, MapLayout.WATER, MapLayout.BOG, MapLayout.FOREST]):
 				return "unknown tile '%s' at %d, %d" % [c, i, j]
-	# the grid's 128 m square, and what's underground (the Undercroft, the cellar, the passage) off it to the south
-	# with room round it (Lift)
+	# the grid's 144 m square (grown east and south, 2026-12-05: the camp, the graveyard, the village), and what's
+	# underground (the Undercroft, the cellar, the passage) off it to the south with room round it (Lift)
 	var u: Rect2 = m.buildings.U.rect
-	var want := Rect2(-64, -64, 128, 128)
+	var want := Rect2(-64, -64, 144, 144)
 	for k: String in ["U", "D", "P"]:
 		want = want.merge((m.buildings[k].rect as Rect2).grow(MapLayout.UNDER_MARGIN))
 	if m.bounds() != want:
 		return "bounds %s" % m.bounds()
-	if u.position.y - MapLayout.UNDER_MARGIN < 64.0 + 30.0:
+	if u.position.y - MapLayout.UNDER_MARGIN < 80.0 + 30.0:
 		return "the Undercroft's in sight of the map's south edge: %s" % u
 	return ""
 

@@ -406,3 +406,25 @@ func test_gaoler_killed_says_where() -> String:
 		if out != "":
 			return out
 	return ""
+
+
+## Out of a lair (MapBuilder.lairs): up a trail it walks out standing, out of a grave it claws up; either way Game
+## hears where and what (a "lair" event) for its cue.
+func test_lairs_say_how_they_come() -> String:
+	var err := ""
+	for lair: String in ["trail", "grave"]:
+		var h := _horde([[20, 0, "g", lair]])
+		var pl := Player.new()
+		h.nav.update(0, 0)
+		var z := h.spawn("walker", 90.0, pl.pos)
+		var ev: Array = h.events.filter(func(e: Dictionary) -> bool: return e.kind == "lair")
+		if z == null:
+			err = "nothing out of the %s" % lair
+		elif (z.rise > 0.0) != (lair == "grave"):
+			err = "out of the %s: rising %.2f" % [lair, z.rise]
+		elif ev.size() != 1 or String(ev[0].lair) != lair:
+			err = "the %s's events: %s" % [lair, h.events]
+		h.queue_free()
+		if err != "":
+			break
+	return err

@@ -93,7 +93,8 @@ func test_spawns_stand_clear_in_their_areas() -> String:
 	for s: Array in b.spawns:
 		if not grid.is_clear(float(s[0]), float(s[1]), 0.45):
 			return "spawn at %.1f, %.1f is blocked" % [s[0], s[1]]
-		if b.layout.area_at(float(s[0]), float(s[1])) != s[2]:
+		var trail: bool = s.size() > 3 and s[3] == "trail"   # (back in the trees, a few metres from its area)
+		if b.layout.area_at(float(s[0]), float(s[1])) != (MapLayout.FOREST if trail else s[2]) 				and not (trail and b.layout.area_at(float(s[0]), float(s[1])) == ""):
 			return "spawn at %.1f, %.1f is tagged %s but stands in '%s'" % [s[0], s[1], s[2], b.layout.area_at(float(s[0]), float(s[1]))]
 		per[s[2]] = int(per.get(s[2], 0)) + 1
 	for key: String in RING:
@@ -316,4 +317,33 @@ func test_graves_lie_inside_their_area() -> String:
 				for m: Vector2 in [Vector2(-0.4, -0.4), Vector2(0.4, 0.4)]:
 					if l.area_at((c + m).x, (c + m).y) != String(d.area):
 						return "the grave at %s reaches '%s'" % [p, l.area_at((c + m).x, (c + m).y)]
+	return ""
+
+
+## The dead come from places in the scenery (MapBuilder.lairs, LairDress): every kind is on the map; a trail's
+## back is clear and the trees behind it aren't (it's a notch, not a way through); each outdoor area of the ring
+## has some.
+func test_lairs_are_built_into_the_scenery() -> String:
+	var grid := b.full_grid()
+	var kinds := {}
+	var per := {}
+	for s: Array in b.spawns:
+		if s.size() > 3:
+			kinds[s[3]] = int(kinds.get(s[3], 0)) + 1
+			per[s[2]] = int(per.get(s[2], 0)) + 1
+	for k: String in ["trail", "grave", "mire", "strand", "pit", "hatch"]:
+		if int(kinds.get(k, 0)) == 0:
+			return "no %s lairs (%s)" % [k, kinds]
+	for t: Dictionary in b.trails:
+		var m: Vector2 = t.mouth
+		var dv: Vector2 = t.dir
+		var back := m + dv * (MapBuilder.TRAIL_DEEP + 0.4)
+		if grid.is_clear(back.x, back.y, 0.2):
+			return "the trees behind the trail at %s are open" % m
+		var mid := m + dv * 1.5
+		if not grid.is_clear(mid.x, mid.y, 0.5):
+			return "the trail at %s is blocked" % m
+	for key: String in ["S", "V", "G", "L", "O"]:
+		if int(per.get(key, 0)) < 3:
+			return "%s has %d lairs" % [key, int(per.get(key, 0))]
 	return ""

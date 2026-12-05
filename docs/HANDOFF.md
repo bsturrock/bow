@@ -913,3 +913,25 @@ rock_a/b/c (decimated: faceted and light). `MapBuilder.model(group, name, at, ro
   fallen stones. **Barricade** (`_barricade`): crates, barrels, logs, hay, plank walls, stakes leaning at the
   village. **Hedge** (`_hedge`): lumps and sprigs. Colliders unchanged.
 - New dressing uses its own RandomNumberGenerators, so the rest of the map (graves, trees) is laid out as before.
+
+## Bigger map, and lairs (2026-12-05)
+
+- **Grown** to 36 x 36 cells (144 m): zones grew out into the forest rather than anything moving. The camp east (to
+  x 40) and south (to z 68, past the crown wall, now a ragged wall across it), the graveyard east (to x 72), the
+  village east (to x 72). The orchard's south stays forest (the hidden glade). Underground moved 24 m further south
+  (`lift.under` [0, 184]) to stay out of sight of the new south edge. Long-term the user wants the map round a
+  round lake.
+- **Lairs** (`MapBuilder.lairs`, user: "strategic zombie spawn locations built into the environment"): outdoors the
+  dead now come only from places in the scenery (an area with fewer than four keeps the old edge spots):
+  - `trail`: `_plan_trails` (before the tiles) cuts notches TRAIL_W x TRAIL_DEEP into the forest's colliders every
+    TRAIL_GAP m along outdoor edges, only where trees are all round; a zombie appears standing at the back and walks
+    out (Horde.WALK_OUT). LairDress draws the track, brambles with rags, trees over it.
+  - `grave`: open graves (`graves` dressing `open` share: `_open_grave`) and restless ones (`restless`, default 0.12:
+    split turf). `cross: true` makes paupers' wooden crosses. The graveyard's east half has both.
+  - `mire` (the bog's reed edges, a black hollow), `strand` (lake and river, a wet scar and dragged weed), `pit` (the
+    camp's carcass pit, dressing kind "pit"), `hatch` (a cellar hatch, dressing kind "hatch": in the reeve's house ruin).
+  - Spawns are [x, z, area, kind]; Horde.spawn_kinds; a "lair" event; Game._lair_cue throws earth, mud, water or
+    leaves and plays a sound.
+- Camp east: carcass pit, high seat, skinning frame and table, pelts, fallen tree, cart, snare line; ferns follow the
+  wood's edge.
+

@@ -28,7 +28,7 @@ func test_its_places() -> String:
 	if l.area_at(q.key.at.x, q.key.at.z) != "U":
 		return "the key's not under the church"
 	# through the bars: from the passage side, in reach, and clear to stand
-	var kp := Vector3(q.key.at.x, 0, q.key.at.z + 0.9)
+	var kp := Vector3(q.key.at.x, 0, q.key.at.z + 0.95)
 	if Quests._to_rect(q.key.rect, kp) >= Mill.REACH or not b.full_grid().is_clear(kp.x, kp.z, 0.3):
 		return "the key's out of reach from %s" % kp
 	var g := b.full_grid()

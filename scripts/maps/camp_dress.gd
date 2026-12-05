@@ -40,6 +40,10 @@ static func dress(mb_: MapBuilder) -> void:
 	d._game_pole(Vector2(7.8, 50.8))
 	d._woodpile(Vector2(15.2, 45.6))
 	d._clearing()
+	d._high_seat(Vector2(35.5, 60.5))
+	d._skinning(Vector2(23.5, 48.0))
+	d._fallen_tree(Vector2(33.5, 51.0), 0.5)
+	d._snares()
 
 
 func _model(name: String, at: Vector3, rot := Vector3.ZERO, scale := Vector3.ONE, col := "") -> void:
@@ -243,11 +247,22 @@ func _clearing() -> void:
 		_model("stump", Vector3(p.x, 0, p.y), Vector3(0, rng.randf() * TAU, 0), Vector3.ONE * rng.randf_range(0.7, 1.1))
 		if not _on_path(p, 0.4):
 			mb.circle(p.x, p.y, 0.3, 0.42, "prop", { "surface": "wood" })
-	var x := -19.0
-	while x < 19.5:   # ferns along the south edge, under the trees
-		var p := Vector2(x + rng.randf_range(-0.5, 0.5), 59.0 - rng.randf_range(0.0, 2.2))
-		_fern(p)
-		x += rng.randf_range(1.2, 2.6)
+	var l := mb.layout   # ferns along the edge of the trees, south and east (not across a trail's mouth)
+	for j in l.h:
+		for i in l.w:
+			if l.tile(i, j) != "S":
+				continue
+			for dd: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]:
+				if l.tile(i + dd.x, j + dd.y) != MapLayout.FOREST:
+					continue
+				var t := l.tile_rect(i, j)
+				var dv := Vector2(dd)
+				var s := -1.6
+				while s < 1.8:
+					var p := t.get_center() + dv * rng.randf_range(0.6, 1.8) + Vector2(-dv.y, dv.x) * (s + rng.randf_range(-0.3, 0.3))
+					if not mb._in_trail(p, 2.0):
+						_fern(p)
+					s += rng.randf_range(1.2, 2.2)
 	for seg: Array in [[Vector2(2.0, 48.0), Vector2(12.5, 50.2)], [Vector2(2.0, 48.0), Vector2(9.5, 47.6)]]:
 		var a: Vector2 = seg[0]
 		var b: Vector2 = seg[1]
@@ -266,3 +281,92 @@ func _fern(p: Vector2) -> void:
 		var l := rng.randf_range(0.5, 0.8)
 		var d := Vector3(cos(a), 0, sin(a))
 		_ob(Vector3(p.x, 0.2, p.y) + d * l * 0.45, Vector3(l, 0.02, 0.16), Vector3(0, -a, -0.55), ["#3e5a2a", "#4a6630", "#365026"][k % 3])
+
+
+## A high seat at the wood's edge: four splayed legs, a ladder, a railed platform up where he could see the clearing
+## and shoot down into it; a sack on it, his spare bow.
+func _high_seat(c: Vector2) -> void:
+	var top := 2.6
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var foot := Vector3(c.x + sx * 0.95, 0, c.y + sz * 0.95)
+			var head := Vector3(c.x + sx * 0.6, top, c.y + sz * 0.6)
+			var dir := (head - foot).normalized()
+			var xa := dir.cross(Vector3.FORWARD).normalized()
+			_ob((foot + head) / 2.0, Vector3(0.1, foot.distance_to(head) + 0.1, 0.1), Basis(xa, dir, xa.cross(dir)).get_euler(), WOOD_DARK)
+			mb.circle(foot.x, foot.z, 0.1, 2.6, "prop", { "surface": "wood" })
+	for y: float in [0.9, 1.7]:   # cross braces
+		_ob(Vector3(c.x, y, c.y - 0.82 + y * 0.1), Vector3(1.7, 0.06, 0.06), Vector3(0, 0, 0.5 if y < 1.0 else -0.5), WOOD)
+	_ob(Vector3(c.x, top, c.y), Vector3(1.5, 0.08, 1.5), Vector3.ZERO, "#5a4630")
+	for k in 4:   # rails
+		var a := PI / 2.0 * k
+		_ob(Vector3(c.x + cos(a) * 0.72, top + 0.55, c.y + sin(a) * 0.72), Vector3(1.5 if k % 2 else 0.06, 0.06, 0.06 if k % 2 else 1.5), Vector3.ZERO, WOOD_DARK)
+		_ob(Vector3(c.x + cos(a + PI / 4.0) * 1.0, top + 0.28, c.y + sin(a + PI / 4.0) * 1.0), Vector3(0.06, 0.56, 0.06), Vector3.ZERO, WOOD_DARK)
+	for sx: float in [-0.25, 0.25]:   # the ladder up its south side
+		_ob(Vector3(c.x + sx, top / 2.0, c.y + 1.35), Vector3(0.06, top + 0.3, 0.06), Vector3(-0.32, 0, 0), WOOD)
+	for k in 7:
+		var y := 0.3 + k * 0.36
+		_ob(Vector3(c.x, y, c.y + 1.35 - (y - top / 2.0) * 0.33), Vector3(0.5, 0.04, 0.04), Vector3.ZERO, WOOD)
+	_ob(Vector3(c.x - 0.3, top + 0.2, c.y - 0.3), Vector3(0.35, 0.32, 0.28), Vector3(0, 0.4, 0), "#6a5a3e")
+	_ob(Vector3(c.x + 0.45, top + 0.4, c.y), Vector3(0.03, 0.03, 1.2), Vector3(0.4, 0, 0.3), "#5a4028")
+
+
+## Where he skinned and dressed what he took: a gambrel frame with a carcass hung from it, a trestle table with his
+## knives, a stack of pelts, a bucket under the frame.
+func _skinning(c: Vector2) -> void:
+	for sx: float in [-0.9, 0.9]:
+		_ob(Vector3(c.x + sx, 1.1, c.y), Vector3(0.1, 2.2, 0.1), Vector3(0, 0, -sx * 0.06), WOOD_DARK)
+	_ob(Vector3(c.x, 2.15, c.y), Vector3(2.1, 0.08, 0.08), Vector3.ZERO, WOOD_DARK)
+	# a roe deer, hung by the hind legs, skinned to the shoulders
+	_ob(Vector3(c.x, 1.95, c.y), Vector3(0.5, 0.06, 0.04), Vector3.ZERO, IRON)
+	for sx: float in [-0.18, 0.18]:
+		_ob(Vector3(c.x + sx, 1.75, c.y), Vector3(0.06, 0.4, 0.06), Vector3(0, 0, sx * 0.5), "#8a3a2a")
+	_ob(Vector3(c.x, 1.3, c.y), Vector3(0.36, 0.7, 0.3), Vector3.ZERO, "#9a4a36")
+	_ob(Vector3(c.x, 0.82, c.y), Vector3(0.32, 0.3, 0.28), Vector3.ZERO, "#7a5a3e")
+	_ob(Vector3(c.x, 0.6, c.y + 0.04), Vector3(0.14, 0.24, 0.22), Vector3(0.3, 0, 0), "#6a4a32")
+	_model("bucket", Vector3(c.x + 0.1, 0, c.y + 0.3))
+	_ob(Vector3(c.x + 0.1, 0.006, c.y + 0.1), Vector3(1.0, 0.008, 0.8), Vector3(0, 0.3, 0), "#3a1a14")   # what dripped
+	_collide(c.x - 1.0, c.y - 0.15, c.x + 1.0, c.y + 0.15, 2.2)
+	var t := c + Vector2(2.4, 0.4)   # the trestle table
+	_ob(Vector3(t.x, 0.78, t.y), Vector3(1.8, 0.06, 0.7), Vector3(0, 0.1, 0), "#6b5236")
+	for sx: float in [-0.7, 0.7]:
+		for sz: float in [-1.0, 1.0]:
+			_ob(Vector3(t.x + sx, 0.38, t.y + sz * 0.25), Vector3(0.06, 0.78, 0.06), Vector3(sz * 0.15, 0, 0), WOOD_DARK)
+	for k in 3:
+		_ob(Vector3(t.x - 0.4 + k * 0.3, 0.82, t.y + 0.1), Vector3(0.26, 0.012, 0.04), Vector3(0, 0.3 * k, 0), "#8a8c92")
+	_collide_along(t, -0.1, 1.8, 0.7, 0.8)
+	for k in 5:   # pelts stacked, a fox's on top
+		_ob(Vector3(t.x + 0.2, 0.04 + k * 0.05, t.y + 1.3), Vector3(1.0 - k * 0.06, 0.05, 0.7 - k * 0.04), Vector3(0, rng.randf_range(-0.3, 0.3), 0),
+			HIDE[k % HIDE.size()] if k < 4 else "#b8642a")
+
+
+## A tree come down across the clearing: its trunk, the root plate stood up at its foot with the earth in it, the
+## stubs of its branches.
+func _fallen_tree(c: Vector2, yaw: float) -> void:
+	var len_ := 7.0
+	_model("log", Vector3(c.x, 0.0, c.y), Vector3(0, yaw, 0), Vector3(len_, 2.4, 2.4))
+	var ax := Vector2(cos(yaw), -sin(yaw))
+	var foot := c - ax * len_ / 2.0
+	_ob(Vector3(foot.x, 0.9, foot.y), Vector3(0.4, 1.9, 2.0), Vector3(0, yaw, 0), "#3a3024")
+	for k in 5:
+		var p := foot + Vector2(rng.randf_range(-0.2, 0.2), 0) + Vector2(-ax.y, ax.x) * rng.randf_range(-0.8, 0.8)
+		_ob(Vector3(p.x, rng.randf_range(0.4, 1.6), p.y), Vector3(0.1, 0.5, 0.1), Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.8, 0.8)), "#4a3a28")
+	for k in 5:
+		var p := c + ax * rng.randf_range(-1.5, len_ / 2.0 - 0.3)
+		var up := rng.randf() < 0.5
+		_ob(Vector3(p.x, 0.55 if up else 0.3, p.y), Vector3(0.09, 0.8, 0.09), Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.9, 0.9) if up else 1.3), "#4a3a28")
+	_collide_along(c, yaw, len_ - 0.4, 0.75, 0.8)
+
+
+## His snare line along the south of the clearing, under the trees: pegs with wire loops set in the runs.
+func _snares() -> void:
+	var x := -16.0
+	while x < 36.0:
+		var p := Vector2(x + rng.randf_range(-0.5, 0.5), 65.6 + rng.randf_range(-0.6, 0.6))
+		if not mb._in_trail(p, 1.5):
+			_ob(Vector3(p.x, 0.15, p.y), Vector3(0.03, 0.3, 0.03), Vector3(0, 0, 0.1), WOOD)
+			for k in 4:
+				var a := TAU * k / 4.0
+				_ob(Vector3(p.x + 0.12 + cos(a) * 0.08, 0.12 + sin(a) * 0.08, p.y), Vector3(0.008, 0.06, 0.008), Vector3(0, 0, a), "#9a9a98")
+		x += rng.randf_range(3.5, 6.0)
+

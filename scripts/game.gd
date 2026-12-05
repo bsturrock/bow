@@ -1941,6 +1941,32 @@ func _splash(at: Vector3, power: float, glow := false) -> void:
 	sfx.play("lurker_splash", at, -6.0 * (1.0 - power))
 
 
+## What the hunter sees and hears as one comes out of a lair (Horde "lair"): earth thrown up out of a grave, a pit
+## or a hatch; mud and water out of the bog and the shallows; leaves and twigs shaken out of a trail's mouth.
+func _lair_cue(lair: String, at: Vector3) -> void:
+	if fx == null:
+		return
+	match lair:
+		"grave", "pit", "hatch":
+			for k in 16:
+				var v := Vector3(randf_range(-1.2, 1.2), randf_range(1.5, 3.5), randf_range(-1.2, 1.2))
+				fx.spawn(at + Vector3(randf_range(-0.35, 0.35), 0.05, randf_range(-0.35, 0.35)), v, randf_range(0.05, 0.11),
+					randf_range(0.5, 0.9), Color("#4a3c2a") if k % 3 else Color("#2e2618"), 9.0, 0.5)
+			sfx.play("hit_earth", at, -2.0)
+		"mire", "strand":
+			for k in 14:
+				var v := Vector3(randf_range(-1.0, 1.0), randf_range(1.2, 3.0), randf_range(-1.0, 1.0))
+				fx.spawn(at + Vector3(randf_range(-0.35, 0.35), 0.05, randf_range(-0.35, 0.35)), v, randf_range(0.04, 0.09),
+					randf_range(0.4, 0.8), Color("#2a2a1e") if lair == "mire" else Color("#9ab8bc"), 9.0, 0.5)
+			sfx.play("step_mud" if lair == "mire" else "hit_water", at, -2.0)
+		"trail":
+			for k in 12:
+				var v := Vector3(randf_range(-0.8, 0.8), randf_range(0.6, 2.0), randf_range(-0.8, 0.8))
+				fx.spawn(at + Vector3(randf_range(-0.8, 0.8), randf_range(0.6, 1.8), randf_range(-0.8, 0.8)), v, randf_range(0.04, 0.08),
+					randf_range(0.7, 1.2), [Color("#3a4a26"), Color("#5a4a2a"), Color("#2e3a20")][k % 3], 3.0, 0.5)
+			sfx.play("step_dry_grass", at, 2.0)
+
+
 func _update_zombies(dt: float) -> void:
 	horde.update(dt, { "player": player, "grid": slice.grid, "hurt_player": hurt_player })
 	if slice.lake:
@@ -1956,6 +1982,8 @@ func _update_zombies(dt: float) -> void:
 				round_sting.play()
 		elif e.kind == "splash":
 			_splash(e.at, 1.0, true)
+		elif e.kind == "lair":
+			_lair_cue(String(e.lair), e.at)
 		elif e.kind == "gaoler_killed":
 			if lift:
 				lift.drop("cog", _cog_spot(e.at))

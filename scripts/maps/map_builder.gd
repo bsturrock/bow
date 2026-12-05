@@ -32,6 +32,17 @@ var gates: Array = []           # the layout's gate + { collider, rect }
 var pieces: Array = []          # { kind, group, rect | at + r, y0, h, color }
 var homes := {}                 # area -> Vector2: a clear spot inside it
 var carve: Array = []           # rects cut out of the water (the jetty)
+## Where the dead come from outdoors (user, 2026-12-05: "strategic zombie spawn locations built into the
+## environment"): { kind, at: Vector2 (where one appears), area (the outdoor area it comes into) }. Kinds: "trail" (a
+## track into the trees: it walks out of the dark), "grave" (claws up out of a grave), "mire" (the bog's edge),
+## "strand" (out of the lake's or river's shallows), "pit" (the poacher's carcass pit), "hatch" (a cellar under a
+## ruin). LairDress draws them; _spawns hands them to the Horde as [x, z, area, kind].
+var lairs: Array = []
+var trails: Array = []          # { mouth: Vector2, dir: Vector2 (into the trees), area }
+var trail_cuts: Array = []      # rects cut out of the forest's colliders for the trails
+const TRAIL_GAP := 15.0         # m at least between trails' mouths
+const TRAIL_DEEP := 3.4         # m a trail runs into the trees
+const TRAIL_W := 2.4
 var quest := {}                 # where the quests' things are: smithy, cart, shrine, shed, bells... (Quests, Workbench, Shrine)
 var _late_lights: Array = []    # lights inside dressing (the smithy's), added after the lantern posts
 var _late_gates: Array = []     # doors in the dressing (the smithy's), after the layout's gates
@@ -45,6 +56,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	for d: Dictionary in l.data.get("dressing", []):
 		if d.kind == "jetty":
 			b.carve.append(_floats(d.rect))
+	b._plan_trails()
 	b._tiles()
 	b._paths()
 	b._borders()
@@ -59,6 +71,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	b._dressing()
 	ShoreDress.dress(b)
 	CampDress.dress(b)
+	LairDress.dress(b)
 	b._crafting()   # after the dressing: a part lies on the groundskeeper's bench
 	b._power()
 	b._mill()
@@ -213,7 +226,8 @@ func _tiles() -> void:
 			var r := [t.position.x, t.position.y, t.position.x + (k - i) * l.cell, t.end.y]
 			match c:
 				MapLayout.FOREST:
-					box(r, 6.0, "tree", { "noRay": true })
+					for rc: Array in cut(r, trail_cuts):
+						box(rc, 6.0, "tree", { "noRay": true })
 					piece("ground", "forest", r, 0.0, FOREST_GROUND)
 				MapLayout.LAKE, MapLayout.WATER, MapLayout.BOG:
 					var kind := "bog" if c == MapLayout.BOG else ("lake" if c == MapLayout.LAKE else "river")
@@ -349,6 +363,21 @@ func _border_seg(kind: String, vertical: bool, e: float, s0: float, s1: float, a
 			_fence_seg(vertical, e, s0, s1)
 		"reeds":
 			pass   # (the bog's shores: _bog_dress)
+
+
+## A grave dug open: the hole dark down into the clay, the spoil heaped beside it, a board across one end; what was
+## in it gone.
+func _open_grave(g: String, p: Vector2, w: float, len_: float, r2: RandomNumberGenerator) -> void:
+	var c := Vector3(p.x + w / 2.0, 0, p.y + 0.25 + (len_ - 0.25) / 2.0)
+	obox(g, c + Vector3(0, 0.006, 0), Vector3(w * 0.8, 0.01, len_ - 0.45), Vector3(0, r2.randf_range(-0.05, 0.05), 0), "#0e0c0a")
+	for sx: float in [-1.0, 1.0]:   # its clay walls showing at the lip
+		obox(g, c + Vector3(sx * w * 0.42, 0.02, 0), Vector3(0.08, 0.04, len_ - 0.4), Vector3.ZERO, "#5a4a34")
+	var heap := c + Vector3(w * 0.5 + 0.55, 0, r2.randf_range(-0.3, 0.3))
+	for k in 4:
+		obox(g, heap + Vector3(r2.randf_range(-0.2, 0.2), 0.1 + k * 0.05, r2.randf_range(-0.5, 0.5)), Vector3(0.7 - k * 0.12, 0.2, 1.1 - k * 0.2),
+			Vector3(0, r2.randf_range(-0.4, 0.4), r2.randf_range(-0.1, 0.1)), ["#4a3c2a", "#3e3224", "#54442e"][k % 3])
+	if r2.randf() < 0.5:
+		obox(g, c + Vector3(0, 0.05, len_ * 0.38), Vector3(w + 0.3, 0.04, 0.22), Vector3(0, 0.1, 0), "#5a4a36")
 
 
 ## The poacher's barricade (S|V) along a stretch `r` (`vertical`: it runs along z): whatever came to hand, piled to
@@ -1428,10 +1457,33 @@ func _dressing() -> void:
 				circle(float(d.at[0]), float(d.at[1]), float(d.r), 1.0, "stone")
 				round_piece("well", g, float(d.at[0]), float(d.at[1]), float(d.r), 1.0, "#6a675e")
 			"graves":
+				# `open`: the share of them dug open and empty (a lair each); `restless`: of the rest, the share whose
+				# dead come up through the mound (lairs too); `cross`: paupers' graves, a wooden cross at the head
+				var r2 := RandomNumberGenerator.new()
+				r2.seed = hash(Vector2i(int(float(d.rect[0]) * 10.0), int(float(d.rect[1]) * 10.0)))
 				for p: Vector2 in grid_cells(d):
 					# a low mound you can walk over, and the headstone at its head: the cover
 					var w := float(d.size[0])
-					piece("mound", g, [p.x + 0.05, p.y + 0.25, p.x + w - 0.05, p.y + float(d.size[1])], 0.14, "#3a3428")
+					var len_ := float(d.size[1])
+					var dug := r2.randf() < float(d.get("open", 0.0))
+					var mid := Vector2(p.x + w / 2.0, p.y + 0.25 + (len_ - 0.25) / 2.0)
+					if dug:
+						_open_grave(g, p, w, len_, r2)
+						lairs.append({ "kind": "grave", "at": mid, "area": g })
+					else:
+						piece("mound", g, [p.x + 0.05, p.y + 0.25, p.x + w - 0.05, p.y + len_], 0.14, "#3a3428")
+						if r2.randf() < float(d.get("restless", 0.12)):
+							lairs.append({ "kind": "grave", "at": mid, "area": g })
+							for k in 3:   # the turf split along it
+								obox(g, Vector3(mid.x + r2.randf_range(-0.3, 0.3), 0.15, mid.y + r2.randf_range(-0.6, 0.6)), Vector3(0.5, 0.02, 0.06),
+									Vector3(0, r2.randf_range(-0.6, 0.6), 0), "#1e1a14")
+					if bool(d.get("cross", false)):
+						var c := Vector3(p.x + w / 2.0, 0, p.y + 0.12)
+						var lean := Vector3(r2.randf_range(-0.12, 0.12), 0, r2.randf_range(-0.15, 0.15))
+						obox(g, c + Basis.from_euler(lean) * Vector3(0, 0.5, 0), Vector3(0.08, 1.0, 0.06), lean, "#4a3c2c")
+						obox(g, c + Basis.from_euler(lean) * Vector3(0, 0.72, 0), Vector3(0.5, 0.08, 0.06), lean, "#4a3c2c")
+						circle(c.x, c.z, 0.12, 1.0, "prop", { "surface": "wood" })
+						continue
 					var hs := [p.x + 0.12, p.y, p.x + w - 0.12, p.y + 0.24]
 					var hh := rng.randf_range(0.75, 1.05)
 					box(hs, hh, "stone")
@@ -3080,12 +3132,73 @@ func _forest_edge() -> void:
 				var col: String = ["#22351f", "#26391f", "#1f3220"][rng.randi() % 3]
 				# none whose canopy reaches a building: one by the inn grew through its north wall.
 				# Rolled first either way, so every other tree stays where it was.
-				if _crosses_building(Vector2(x, z), cr + 0.3):
+				if _crosses_building(Vector2(x, z), cr + 0.3) or _in_trail(Vector2(x, z), 0.9):
 					continue
 				circle(x, z, 0.35, h, "tree")
 				trees.append([x, z, cr, h])
 				round_piece("tree", "forest", x, z, cr, h, col)
 				b_style("pine")
+
+
+## Tracks into the trees round the outdoor areas, one every TRAIL_GAP m or so along their edges (not by a gate, a
+## building, the hidden glade, nor where the trees are a single tile thick): a notch TRAIL_W wide cut TRAIL_DEEP m
+## into the forest, its back a trail lair. Before the tiles, so the forest's colliders leave them open.
+func _plan_trails() -> void:
+	var l := layout
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = 211
+	var glades: Array = []
+	for d: Dictionary in l.data.get("dressing", []):
+		if d.kind == "glade":
+			glades.append(Rect2(float(d.rect[0]), float(d.rect[1]), float(d.rect[2]) - float(d.rect[0]), float(d.rect[3]) - float(d.rect[1])).grow(6.0))
+	var cands: Array = []
+	for j in l.h:
+		for i in l.w:
+			if l.tile(i, j) != MapLayout.FOREST:
+				continue
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var c := l.tile(i - d.x, j - d.y)   # the area it borders; d points from it into the trees
+				if not (l.is_area(c) and l.areas[c].kind == "outdoor"):
+					continue
+				if l.tile(i + d.x, j + d.y) != MapLayout.FOREST:
+					continue
+				var dv := Vector2(d)
+				cands.append([l.tile_rect(i, j).get_center() - dv * l.cell / 2.0, dv, c])
+	for k in range(cands.size() - 1, 0, -1):
+		var o := r2.randi_range(0, k)
+		var tmp: Array = cands[k]
+		cands[k] = cands[o]
+		cands[o] = tmp
+	for cd: Array in cands:
+		var dv: Vector2 = cd[1]
+		var side := Vector2(-dv.y, dv.x)
+		var m: Vector2 = (cd[0] as Vector2) + side * r2.randf_range(-0.8, 0.8)
+		if _near_gate(m.x, m.y) or _crosses_building(m + dv * 1.5, 5.0) or glades.any(func(g: Rect2) -> bool: return g.has_point(m)):
+			continue
+		if trails.any(func(t: Dictionary) -> bool: return (t.mouth as Vector2).distance_to(m) < TRAIL_GAP):
+			continue
+		var a := m - side * TRAIL_W / 2.0
+		var b := m + side * TRAIL_W / 2.0 + dv * TRAIL_DEEP
+		var deep_in := true   # trees all round it (a metre and a half past its sides and back), or it's a gap, not a notch
+		for u: float in [0.3, 1.5, TRAIL_DEEP + 1.5]:
+			for w: float in [-(TRAIL_W / 2.0 + 1.5), 0.0, TRAIL_W / 2.0 + 1.5]:
+				var q := m + dv * u + side * w
+				if l.tile(int(floor((q.x - l.origin.x) / l.cell)), int(floor((q.y - l.origin.y) / l.cell))) != MapLayout.FOREST:
+					deep_in = false
+		if not deep_in:
+			continue
+		trail_cuts.append([minf(a.x, b.x), minf(a.y, b.y), maxf(a.x, b.x), maxf(a.y, b.y)])
+		trails.append({ "mouth": m, "dir": dv, "area": String(cd[2]) })
+		var at := m + dv * 2.3
+		lairs.append({ "kind": "trail", "at": at, "area": String(cd[2]) })
+
+
+## Whether `p` is in (or within `pad` of) a trail's notch.
+func _in_trail(p: Vector2, pad: float) -> bool:
+	for r: Array in trail_cuts:
+		if p.x > r[0] - pad and p.x < r[2] + pad and p.y > r[1] - pad and p.y < r[3] + pad:
+			return true
+	return false
 
 
 func _crosses_building(c: Vector2, r: float) -> bool:
@@ -3124,14 +3237,22 @@ func _near_gate(x: float, z: float) -> bool:
 	return false
 
 
-## Outdoors the dead claw up along the edge of the trees, the water and the bog; indoors they come
-## out of the walls (web map.js buildSpawns).
+## Outdoors the dead come from the lairs (`lairs`: the trails into the trees, graves, the bog's edge, the
+## shallows, the pit); an area with fewer than four gets the old spots too, along the edge of the trees, the water
+## and the bog. Indoors they come out of the walls (web map.js buildSpawns).
 func _spawns(grid: WorldGrid) -> void:
 	var l := layout
+	var per := {}
+	for lr: Dictionary in lairs:
+		var at: Vector2 = lr.at
+		if _near_gate(at.x, at.y) or not grid.is_clear(at.x, at.y, 0.5):
+			continue
+		spawns.append([at.x, at.y, String(lr.area), String(lr.kind)])
+		per[lr.area] = int(per.get(lr.area, 0)) + 1
 	for j in l.h:
 		for i in l.w:
 			var c := l.tile(i, j)
-			if not (l.is_area(c) and l.areas[c].kind == "outdoor"):
+			if not (l.is_area(c) and l.areas[c].kind == "outdoor") or int(per.get(c, 0)) >= 4:
 				continue
 			var t := l.tile_rect(i, j)
 			var ctr := t.get_center()
