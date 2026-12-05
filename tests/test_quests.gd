@@ -27,7 +27,7 @@ func _at_door() -> Vector3:
 
 
 func test_the_smithy_is_closed_with_wide_doors_the_camera_sees() -> String:
-	if not b.quest.has("smithy") or not b.quest.has("cart"):
+	if not b.quest.has("smithy") or not b.quest.has("smith_key"):
 		return "quest data: %s" % [b.quest.keys()]
 	if not b.occluders.has("smithy") or b.occluders.smithy.rooms.size() != 1 or not b.roofs.has("smithy"):
 		return "the smithy has no room or roof"
@@ -84,12 +84,11 @@ func test_the_key_opens_the_smithy() -> String:
 			err = "the locked door opened (%s)" % [q.events]
 	if err == "" and gates.buy(q.door, 99999) != 0:
 		err = "the smithy's doors could be bought"
-	var c: Vector2 = b.quest.cart.at
-	var cr: Array = b.quest.cart.rect
-	var by_cart := Vector3(c.x, 0, float(cr[3]) + 0.8)
+	var cr: Array = b.quest.smith_key.rect
+	var by_cart := Vector3((float(cr[0]) + float(cr[2])) / 2.0, 0, float(cr[3]) + 0.45)
 	n = q.near(by_cart)
-	if err == "" and n.get("prompt", "") != "SEARCH THE CART":
-		err = "by the cart: %s" % [n]
+	if err == "" and n.get("prompt", "") != "TAKE THE KEY":
+		err = "by the smith's nightstand: %s" % [n]
 	if err == "":
 		(n.use as Callable).call()
 		if not q.has_key or not q.near(by_cart).is_empty():
@@ -108,18 +107,18 @@ func test_the_key_opens_the_smithy() -> String:
 	return err
 
 
-## Prompts only right up against the thing: none from 2 m off the cart or the doors.
+## Prompts only right up against the thing: none from 2 m off the nightstand or the doors.
 func test_prompts_only_up_close() -> String:
 	var gates := _gates()
 	var q := Quests.new().setup(b.quest, gates, null, null)
-	var cr: Array = b.quest.cart.rect
-	var c: Vector2 = b.quest.cart.at
+	var cr: Array = b.quest.smith_key.rect
+	var cx := (float(cr[0]) + float(cr[2])) / 2.0
 	var door := _at_door()
 	var err := ""
-	if not q.near(Vector3(c.x, 0, float(cr[3]) + 2.0)).is_empty():
-		err = "the cart prompts from 2 m"
-	elif q.near(Vector3(c.x, 0, float(cr[3]) + 0.6)).is_empty():
-		err = "no prompt at the cart"
+	if not q.near(Vector3(cx, 0, float(cr[3]) + 2.0)).is_empty():
+		err = "the nightstand prompts from 2 m"
+	elif q.near(Vector3(cx, 0, float(cr[3]) + 0.45)).is_empty():
+		err = "no prompt at the nightstand"
 	elif not q.near(door + Vector3(1.2, 0, 0)).is_empty():
 		err = "the doors prompt from 2 m"
 	q.free()
@@ -173,7 +172,7 @@ func test_lines_wait_for_their_sounds() -> String:
 	var d := Dialogue.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(d)
 	var q := Quests.new().setup(b.quest, gates, d, null)
-	q.search_cart()
+	q.take_key()
 	var err := "" if d.line == "" and q.say_id == "smithy_key" else "said at once: %s" % d.line
 	q._process(Quests.SAY_GAP - 0.05)
 	if err == "" and d.line != "":

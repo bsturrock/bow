@@ -77,6 +77,8 @@ var lost := 0.0                 # seconds spent far from the hunter (Horde recyc
 ## A beat walked instead of the hunt (the gaoler, who never aggroes, just
 ## patrols): its points in turn, a field to each (patrol_nav), a pause at each; never a swing at him. Not
 ## counted in the wave (Horde). `fade_out` at a wave's end: it sinks into the ground and is gone.
+var resident := ""              # an area it keeps to and isn't counted in the waves for (the smith, upstairs at the inn)
+var dormant := false            # a resident with the hunter away: it stands where it is (Game)
 var patrol: Array = []          # Vector2 points, walked in a loop
 var patrol_i := 0
 var patrol_nav: Nav
@@ -405,6 +407,11 @@ func update(dt: float, ctx: Dictionary) -> void:
 		return
 	if not patrol.is_empty():
 		_update_patrol(dt, grid)
+		return
+	if dormant:   # (a resident, the hunter gone out of its building: it waits)
+		step = Vector2.ZERO
+		_animate(dt)
+		_sync()
 		return
 	var pl: Player = ctx.player
 	var tx: float

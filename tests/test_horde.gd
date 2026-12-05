@@ -428,3 +428,29 @@ func test_lairs_say_how_they_come() -> String:
 		if err != "":
 			break
 	return err
+
+
+## A resident (the smith upstairs at the inn) is no part of the waves: not counted, so a wave can end with him up;
+## dormant (the hunter out of his building), he stands where he is.
+func test_a_resident_keeps_out_of_the_waves() -> String:
+	var h := _horde([[20, 0, "v"]])
+	var pl := Player.new()
+	h.nav.update(0, 0)
+	var z := h.spawn_at("brute", Vector3(5, 0, 5), 300.0, false, Vector3.ZERO)
+	z.resident = "H"
+	z.dormant = true
+	var err := ""
+	if h.alive_count() != 0:
+		err = "counted: %d" % h.alive_count()
+	else:
+		var was := z.pos
+		var ctx := _ctx(pl)
+		ctx.grid = h.grid
+		ctx.nav = h.nav
+		ctx.others = h.zombies
+		for i in 60:
+			z.update(DT, ctx)
+		if z.pos.distance_to(was) > 0.01:
+			err = "dormant, it walked %.2f m" % z.pos.distance_to(was)
+	h.queue_free()
+	return err

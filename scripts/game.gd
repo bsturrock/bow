@@ -1098,6 +1098,7 @@ func _upstairs_frame(dt: float) -> void:
 				cam.snap(player.pos)
 				if String(e.to) == "up":
 					hud.popup(String(builder.layout.buildings[upstairs.data.in].name).to_upper(), false, Color("#e0b080"))
+					_raise_smith()
 			"landed":
 				player.locked = false
 				player.walked = false
@@ -1111,6 +1112,25 @@ func _upstairs_frame(dt: float) -> void:
 		if hd != Vector2.ZERO:
 			player.facing = lerp_angle(player.facing, atan2(hd.x, hd.y), 1.0 - exp(-dt * 14.0))
 	hud.dark = maxf(hud.dark, upstairs.dark())
+	var here := builder.layout.area_at(player.pos.x, player.pos.z)
+	for z: Zombie in horde.zombies:   # a resident waits in its room while he's out of its building
+		if z.resident != "":
+			z.dormant = here != z.resident
+
+
+## The smith (Smith), in his room upstairs: raised the first time the hunter comes up the back stair, standing (not
+## out of the floor), facing his door; tough, no part of any wave, and once killed gone for good.
+var _smith_raised := false
+
+
+func _raise_smith() -> void:
+	var sd: Dictionary = builder.quest.get("smith", {})
+	if _smith_raised or sd.is_empty():
+		return
+	_smith_raised = true
+	var z := horde.spawn_at("brute", sd.at, Horde.wave_hp(maxi(horde.round, 3)) * 3.0, false, sd.face)
+	z.resident = String(sd.in)
+	Smith.dress(z)
 
 
 ## The sledgehammer: he turns to `at`, pulls it off his back, swings it up over his head and brings it down;
@@ -2178,8 +2198,9 @@ func _smithy_demo(dir: String) -> void:
 	player.god = true
 	var door: Dictionary = quests.door
 	var at: Vector2 = door.at
-	var cart: Vector2 = builder.quest.cart.at
-	var cr: Array = builder.quest.cart.rect
+	var kr: Array = builder.quest.smith_key.rect
+	var cart := Vector2((float(kr[0]) + float(kr[2])) / 2.0, (float(kr[1]) + float(kr[3])) / 2.0)
+	var cr := kr
 	var go := func(p: Vector3, look: Vector3) -> void:
 		player.pos = p
 		cam.snap(player.pos)

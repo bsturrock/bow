@@ -44,6 +44,8 @@ func walk_in(pos: Vector3, vel: Vector2) -> String:
 		return ""
 	if not up and _in(data.foot_zone, pos) and vel.y < -PUSH:
 		return "up"
+	if not up and data.has("foot_end") and _in(data.foot_end, pos) and vel.x < -PUSH:
+		return "up"
 	if up and _in(data.head_zone, pos) and vel.x > PUSH:
 		return "down"
 	return ""

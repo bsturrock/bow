@@ -1,13 +1,13 @@
 class_name Quests
 extends Node
 ## The village's first quest: unlocking the smithy, where the anvil is. Its doors are locked: trying them rattles the
-## latch and the Ranger says so. The key is with the smith, pinned under his cart, overturned in the square:
-## searching it, the key clinks and he says what he's found. Back at the doors with it, the key turns, and as it
+## latch and the Ranger says so. The key's on the smith's nightstand in his room at the inn, upstairs, where he
+## lodged (and where he still is, turned: Game's resident): taking it, the key clinks and he says what he's found. Back at the doors with it, the key turns, and as it
 ## finishes the doors creak open. Each line waits for its sound effect to finish, and at least SAY_GAP, and each is
 ## said once: the doors tried again only rattle. Game asks near what E does where the hunter stands, and calls its
 ## `use`.
 
-const CART_REACH := 1.0         # m from the cart's box: right up to it, like the doors (Gates.REACH)
+const CART_REACH := 1.0         # m from the nightstand (or the hammer): right up to it, like the doors (Gates.REACH)
 const RATTLE_EVERY := 1.2       # s: E mashed at a locked door rattles it this often at most
 const SAY_GAP := 1.0            # s: the least a line waits after its sound effect starts
 const LINES := { "locked": "smithy_locked", "key": "smithy_key", "opened": "smithy_open" }
@@ -16,7 +16,8 @@ var gates: Gates
 var dialogue: Dialogue          # null: no lines (tests)
 var sfx: Sfx                    # null: no sounds (tests)
 var door := {}                  # the smithy's gate (an entry of gates.list)
-var cart := {}                  # { at: Vector2, rect: [x0, z0, x1, z1] }
+var key_spot := {}              # { at: Vector3, rect: [x0, z0, x1, z1] }: the smithy's key on the smith's nightstand
+var key_n: Node3D
 var has_key := false
 var opened := false
 var events: Array = []          # { kind: "locked" | "key" | "opened" }
@@ -39,7 +40,7 @@ func setup(quest: Dictionary, gates_: Gates, dialogue_: Dialogue, sfx_: Sfx) -> 
 	gates = gates_
 	dialogue = dialogue_
 	sfx = sfx_
-	cart = quest.get("cart", {})
+	key_spot = quest.get("smith_key", {})
 	var id := int(quest.get("smithy", {}).get("door", -1))
 	var cq: Dictionary = quest.get("cell", {})
 	for g: Dictionary in gates.list:
@@ -67,6 +68,18 @@ func place_tool(tool_name: String, spot: Array) -> void:
 
 
 func _ready() -> void:
+	if not key_spot.is_empty():   # the key, lying on the nightstand
+		key_n = Node3D.new()
+		add_child(key_n)
+		key_n.position = key_spot.at
+		key_n.rotation.y = 0.5
+		var ks := Shapes.begin()
+		var ksh := Shapes.new()
+		ksh.ring(ks, Vector3(-0.07, 0.008, 0), Vector3.UP, 0.02, 0.035, 0.012, Color("#5a5a5e"), 10)   # the bow
+		ksh.ob(ks, Vector3(0.03, 0.008, 0), Vector3(0.14, 0.014, 0.016), Vector3.ZERO, "#5a5a5e")        # the shank
+		ksh.ob(ks, Vector3(0.09, 0.008, 0.015), Vector3(0.03, 0.014, 0.03), Vector3.ZERO, "#5a5a5e")     # the bit
+		ksh.mesh(ks, Grey.mat("#ffffff", "", true), key_n)
+		key_n.scale = Vector3.ONE * 1.6   # (read at the game's distance)
 	if tool.is_empty():
 		return
 	tool_n = Node3D.new()
@@ -86,6 +99,8 @@ func _process(dt: float) -> void:
 	_rattle_t = maxf(0.0, _rattle_t - dt)
 	if tool_n:
 		tool_n.visible = tool_known and not has_tool
+	if key_n:
+		key_n.visible = not has_key
 	for i in range(_then.size() - 1, -1, -1):
 		_then[i][0] -= dt
 		if _then[i][0] <= 0.0:
@@ -113,8 +128,8 @@ func near(pos: Vector3) -> Dictionary:
 		if has_tool:
 			return { "prompt": "SMASH THE PADLOCK", "use": smash_cell, "hammer": _gate_mid(cell) }
 		return { "prompt": "PADLOCKED  ·  THE LOCK IS RUSTED", "use": rattle_cell }
-	if not cart.is_empty() and not has_key and _to_rect(cart.rect, pos) < CART_REACH:
-		return { "prompt": "SEARCH THE CART", "use": search_cart }
+	if not key_spot.is_empty() and not has_key and _to_rect(key_spot.rect, pos) < CART_REACH:
+		return { "prompt": "TAKE THE KEY", "use": take_key }
 	if not door.is_empty() and not opened and is_same(gates.near(pos), door):
 		return { "prompt": "UNLOCK THE SMITHY" if has_key else "TRY THE SMITHY DOOR", "use": use_door }
 	return {}
@@ -207,12 +222,14 @@ func _gate_mid(g: Dictionary) -> Vector3:
 	return Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, 1.0, (float(c.min[1]) + float(c.max[1])) / 2.0)
 
 
-## The cart: the key, its clink, and the Ranger's line.
-func search_cart() -> void:
+## The smith's nightstand: the key, its clink, and the Ranger's line.
+func take_key() -> void:
 	if has_key:
 		return
 	has_key = true
-	_then_say(_sound("key_pickup", Vector3(float(cart.at.x), 0.4, float(cart.at.y))), LINES.key)
+	if key_n:
+		key_n.visible = false
+	_then_say(_sound("key_pickup", key_spot.at if not key_spot.is_empty() else Vector3.ZERO), LINES.key)
 	events.append({ "kind": "key" })
 
 

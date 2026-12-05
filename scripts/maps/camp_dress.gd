@@ -44,6 +44,7 @@ static func dress(mb_: MapBuilder) -> void:
 	d._skinning(Vector2(23.5, 48.0))
 	d._fallen_tree(Vector2(33.5, 51.0), 0.5)
 	d._snares()
+	d._handcart(Vector2(26.5, 58.5), 0.7)
 
 
 func _model(name: String, at: Vector3, rot := Vector3.ZERO, scale := Vector3.ONE, col := "") -> void:
@@ -369,4 +370,32 @@ func _snares() -> void:
 				var a := TAU * k / 4.0
 				_ob(Vector3(p.x + 0.12 + cos(a) * 0.08, 0.12 + sin(a) * 0.08, p.y), Vector3(0.008, 0.06, 0.008), Vector3(0, 0, a), "#9a9a98")
 		x += rng.randf_range(3.5, 6.0)
+
+
+## His handcart: a box bed on two wheels, its shafts down on the ground, loaded with what he takes to sell (pelts,
+## a bundle of traps, a sack), a tarpaulin half over it.
+func _handcart(c: Vector2, yaw: float) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	var tilt := Basis(Vector3.FORWARD, -0.18)   # the shafts down: its front lower
+	var put := func(local: Vector3, size: Vector3, col: String) -> void:
+		var bb := b * tilt
+		_ob(Vector3(c.x, 0, c.y) + b * Vector3(0, 0.55, 0) + bb * local, size, bb.get_euler(), col)
+	put.call(Vector3(0, 0, 0), Vector3(1.6, 0.06, 1.0), WOOD)
+	for sz: float in [-0.47, 0.47]:
+		put.call(Vector3(0, 0.18, sz), Vector3(1.6, 0.32, 0.05), WOOD_DARK)
+	put.call(Vector3(0.78, 0.18, 0), Vector3(0.05, 0.32, 0.94), WOOD_DARK)
+	for sz: float in [-0.35, 0.35]:   # the shafts, to the ground
+		put.call(Vector3(-1.45, -0.05, sz), Vector3(1.5, 0.06, 0.06), WOOD)
+	for sz: float in [-0.6, 0.6]:   # two wheels
+		var w := Vector3(c.x, 0, c.y) + b * Vector3(0.2, 0.48, sz)
+		for k in 8:
+			var a := TAU * k / 8.0
+			_ob(w + b * Vector3(cos(a) * 0.45, sin(a) * 0.45, 0), Vector3(0.38, 0.06, 0.06), Vector3(0, yaw, a + PI / 2.0), WOOD_DARK)
+		_ob(w, Vector3(0.84, 0.04, 0.04), Vector3(0, yaw, 0.6), WOOD)
+		_ob(w, Vector3(0.84, 0.04, 0.04), Vector3(0, yaw, -0.9), WOOD)
+	for k in 4:   # its load
+		put.call(Vector3(rng.randf_range(-0.4, 0.4), 0.12 + k * 0.06, rng.randf_range(-0.2, 0.2)), Vector3(0.9, 0.06, 0.7), HIDE[k % HIDE.size()])
+	put.call(Vector3(0.45, 0.4, 0.15), Vector3(0.4, 0.4, 0.35), "#7a6a4a")
+	put.call(Vector3(-0.2, 0.36, -0.1), Vector3(1.1, 0.04, 0.95), "#4a5038")   # the tarpaulin
+	_collide_along(c, yaw, 2.4, 1.3, 1.0)
 

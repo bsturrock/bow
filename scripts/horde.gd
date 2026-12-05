@@ -168,11 +168,11 @@ func setup(grid_: WorldGrid, spawn_points: Array, looks_: Array, defs_: Array, c
 	return self
 
 
-## The dead up and walking this wave (not the gaoler on his beat: he's no part of it).
+## The dead up and walking this wave (not the gaoler on his beat, nor a resident: they're no part of it).
 func alive_count() -> int:
 	var n := 0
 	for z: Zombie in zombies:
-		if z.alive and z.patrol.is_empty():
+		if z.alive and z.patrol.is_empty() and z.resident == "":
 			n += 1
 	return n
 
@@ -399,8 +399,8 @@ func _update_waves(dt: float, pl: Player) -> void:
 	# stragglers lost, stuck or left far behind go back in the pot so a wave can always end
 	for i in range(zombies.size() - 1, -1, -1):
 		var z: Zombie = zombies[i]
-		if not z.alive or z.rise > 0.0 or not z.patrol.is_empty():
-			continue   # (the gaoler walks his beat wherever the hunter is)
+		if not z.alive or z.rise > 0.0 or not z.patrol.is_empty() or z.resident != "":
+			continue   # (the gaoler walks his beat wherever the hunter is; a resident keeps to its room)
 		var far := float(nav.dist_at(z.pos.x, z.pos.z)) * nav.cell > LOST_PATH
 		z.lost = z.lost + dt if far else 0.0
 		if z.lost > LOST_T:

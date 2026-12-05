@@ -1169,6 +1169,7 @@ func _upstairs() -> void:
 		"low": [Vector3(lo.x + foot_x - 1.6, 0, lo.y + st[3] + 0.4), Vector3(lo.x + foot_x - 0.3, 0.1, lo.y + z), Vector3(lo.x + sw, h_sw, lo.y + z)],
 		"high": [Vector3(hi.x + sw, h_sw - full, hi.y + z), Vector3(hi.x + top_x, 0, hi.y + z), Vector3(hi.x + top_x - 0.9, 0, hi.y + z + 0.8)],
 		"foot_zone": [lo.x + foot_x - 3.4, lo.y + st[3], lo.x + foot_x - 0.9, lo.y + st[3] + 0.9],
+		"foot_end": [lo.x + foot_x, lo.y + st[1], lo.x + foot_x + 1.0, lo.y + st[3] + 0.3],   # walking west into its foot
 		"head_zone": [hi.x + top_x - 1.1, hi.y + st[1], hi.x + top_x + 0.1, hi.y + st[3]] }
 	box([hi.x + top_x, hi.y + st[1] - 0.05, hi.x + foot_x + 0.05, hi.y + st[3] + 0.08], 1.0, "prop", { "surface": "wood" })   # the well's rail
 
@@ -2553,9 +2554,10 @@ func _smithy_sign(id: String, side: String, door: Vector2, wh: float) -> void:
 	mark.call(0.03, 0.16, 0.42, 0.025, -0.45)
 
 
-## The smith's cart (the first quest): over on its back in the square, its raised side toward the camera
-## (`rot`, degrees), one wheel still on, the other broken off, and the smith pinned under it, his skull
-## and an arm out from under the edge. The key is with him (Quests). Turned pieces; a box collider round it.
+## The smith's cart: over on its back in the square, its raised side toward the camera (`rot`, degrees), one wheel
+## still on, the other broken off; `smith`: him pinned under it, his skull and an arm out from under the edge (no
+## longer: he lodged at the inn, and he's upstairs there, turned, the smithy's key on his nightstand). Turned
+## pieces; a box collider round it.
 func _cart(g: String, d: Dictionary) -> void:
 	var c := Vector2(float(d.at[0]), float(d.at[1]))
 	var yaw := deg_to_rad(float(d.get("rot", 0.0)))
@@ -2588,41 +2590,42 @@ func _cart(g: String, d: Dictionary) -> void:
 		var a := TAU * k / 10.0
 		obox(g, wp + flat * Vector3(sin(a) * wr, 0, cos(a) * wr), Vector3(TAU * wr / 10.0 + 0.03, 0.07, 0.08),
 			Vector3(0, yaw + a, 0), dark)
-	# the smith: under the raised side, skull and an arm out toward the camera
-	var bone := "#ece3cc"
-	var lie := func(local: Vector3, size: Vector3, turn: float) -> void:
-		obox(g, Vector3(c.x, 0, c.y) + flat * local, size, Vector3(0, yaw + turn, 0), bone)
-	var spine := -0.45   # he lies across the cart's edge, head out toward the camera
-	lie.call(Vector3(0.3, 0.06, 0.78), Vector3(0.7, 0.07, 0.07), spine)
-	for k in 4:   # ribs, across the spine
-		lie.call(Vector3(0.12 + 0.13 * k, 0.09, 0.7 + 0.06 * k), Vector3(0.06, 0.06, 0.46 - 0.05 * k), spine)
-	lie.call(Vector3(-0.12, 0.07, 0.56), Vector3(0.3, 0.1, 0.3), spine)     # hips, under the edge
-	lie.call(Vector3(0.72, 0.16, 1.05), Vector3(0.32, 0.3, 0.34), 0.35)     # skull
-	lie.call(Vector3(0.84, 0.05, 1.18), Vector3(0.2, 0.07, 0.17), 0.35)     # jaw
-	lie.call(Vector3(0.28, 0.05, 1.12), Vector3(0.44, 0.07, 0.07), 0.75)    # an arm, reaching out
-	lie.call(Vector3(-0.06, 0.05, 1.42), Vector3(0.4, 0.06, 0.06), 1.05)
-	lie.call(Vector3(-0.22, 0.03, 1.62), Vector3(0.16, 0.04, 0.14), 1.05)   # its hand
-	# dressed as the smith: a leather apron in tatters over the ribs, a rag of a linen sleeve, a boot out
-	# past the cart's end; his hammer just past his reach, tongs among the spilled iron
-	var wear := func(local: Vector3, size: Vector3, turn: float, col: String, roll := 0.0) -> void:
-		obox(g, Vector3(c.x, 0, c.y) + flat * local, size, Vector3(roll, yaw + turn, 0), col)
-	var leather := "#4a2e1c"
-	var linen := "#9c917a"
-	var iron := "#3a3b40"
-	wear.call(Vector3(0.24, 0.135, 0.76), Vector3(0.32, 0.02, 0.24), spine + 0.12, leather)        # the apron, torn:
-	wear.call(Vector3(-0.08, 0.13, 0.72), Vector3(0.38, 0.02, 0.4), spine - 0.08, leather)         # the bib gone, ribs through
-	wear.call(Vector3(0.06, 0.07, 1.0), Vector3(0.24, 0.02, 0.18), 0.6, leather, 0.45)             # a flap hanging loose
-	wear.call(Vector3(0.48, 0.13, 0.92), Vector3(0.36, 0.02, 0.04), spine + 1.3, leather)         # its neck strap
-	wear.call(Vector3(0.3, 0.085, 1.1), Vector3(0.2, 0.09, 0.12), 0.75, linen)                    # a sleeve in rags
-	wear.call(Vector3(0.5, 0.012, 1.34), Vector3(0.2, 0.012, 0.12), 1.4, linen)                   # a scrap of it
-	wear.call(Vector3(-1.38, 0.09, 0.5), Vector3(0.3, 0.18, 0.13), 0.1, "#2a2018")                # a boot
-	wear.call(Vector3(-1.26, 0.05, 0.36), Vector3(0.14, 0.1, 0.12), 0.1, "#2a2018")
-	var hd := Vector3(0.6, 0, -0.8)                                                                # the hammer: its head
-	var hh := Vector3(-0.75, 0.06, 1.95)                                                           # past his fingers
-	wear.call(hh + hd * 0.3 + Vector3(0, -0.025, 0), Vector3(0.52, 0.05, 0.05), 0.927, "#6b5236")
-	wear.call(hh, Vector3(0.12, 0.11, 0.27), 0.927, iron)
-	wear.call(Vector3(1.35, 0.02, 1.35), Vector3(0.6, 0.03, 0.035), 0.42, iron)                    # tongs
-	wear.call(Vector3(1.37, 0.05, 1.33), Vector3(0.6, 0.03, 0.035), 0.68, iron)
+	if bool(d.get("smith", false)):   # (he was under it; now he lodges upstairs at the inn, turned: InnDress._smiths_room)
+		# the smith: under the raised side, skull and an arm out toward the camera
+		var bone := "#ece3cc"
+		var lie := func(local: Vector3, size: Vector3, turn: float) -> void:
+			obox(g, Vector3(c.x, 0, c.y) + flat * local, size, Vector3(0, yaw + turn, 0), bone)
+		var spine := -0.45   # he lies across the cart's edge, head out toward the camera
+		lie.call(Vector3(0.3, 0.06, 0.78), Vector3(0.7, 0.07, 0.07), spine)
+		for k in 4:   # ribs, across the spine
+			lie.call(Vector3(0.12 + 0.13 * k, 0.09, 0.7 + 0.06 * k), Vector3(0.06, 0.06, 0.46 - 0.05 * k), spine)
+		lie.call(Vector3(-0.12, 0.07, 0.56), Vector3(0.3, 0.1, 0.3), spine)     # hips, under the edge
+		lie.call(Vector3(0.72, 0.16, 1.05), Vector3(0.32, 0.3, 0.34), 0.35)     # skull
+		lie.call(Vector3(0.84, 0.05, 1.18), Vector3(0.2, 0.07, 0.17), 0.35)     # jaw
+		lie.call(Vector3(0.28, 0.05, 1.12), Vector3(0.44, 0.07, 0.07), 0.75)    # an arm, reaching out
+		lie.call(Vector3(-0.06, 0.05, 1.42), Vector3(0.4, 0.06, 0.06), 1.05)
+		lie.call(Vector3(-0.22, 0.03, 1.62), Vector3(0.16, 0.04, 0.14), 1.05)   # its hand
+		# dressed as the smith: a leather apron in tatters over the ribs, a rag of a linen sleeve, a boot out
+		# past the cart's end; his hammer just past his reach, tongs among the spilled iron
+		var wear := func(local: Vector3, size: Vector3, turn: float, col: String, roll := 0.0) -> void:
+			obox(g, Vector3(c.x, 0, c.y) + flat * local, size, Vector3(roll, yaw + turn, 0), col)
+		var leather := "#4a2e1c"
+		var linen := "#9c917a"
+		var iron := "#3a3b40"
+		wear.call(Vector3(0.24, 0.135, 0.76), Vector3(0.32, 0.02, 0.24), spine + 0.12, leather)        # the apron, torn:
+		wear.call(Vector3(-0.08, 0.13, 0.72), Vector3(0.38, 0.02, 0.4), spine - 0.08, leather)         # the bib gone, ribs through
+		wear.call(Vector3(0.06, 0.07, 1.0), Vector3(0.24, 0.02, 0.18), 0.6, leather, 0.45)             # a flap hanging loose
+		wear.call(Vector3(0.48, 0.13, 0.92), Vector3(0.36, 0.02, 0.04), spine + 1.3, leather)         # its neck strap
+		wear.call(Vector3(0.3, 0.085, 1.1), Vector3(0.2, 0.09, 0.12), 0.75, linen)                    # a sleeve in rags
+		wear.call(Vector3(0.5, 0.012, 1.34), Vector3(0.2, 0.012, 0.12), 1.4, linen)                   # a scrap of it
+		wear.call(Vector3(-1.38, 0.09, 0.5), Vector3(0.3, 0.18, 0.13), 0.1, "#2a2018")                # a boot
+		wear.call(Vector3(-1.26, 0.05, 0.36), Vector3(0.14, 0.1, 0.12), 0.1, "#2a2018")
+		var hd := Vector3(0.6, 0, -0.8)                                                                # the hammer: its head
+		var hh := Vector3(-0.75, 0.06, 1.95)                                                           # past his fingers
+		wear.call(hh + hd * 0.3 + Vector3(0, -0.025, 0), Vector3(0.52, 0.05, 0.05), 0.927, "#6b5236")
+		wear.call(hh, Vector3(0.12, 0.11, 0.27), 0.927, iron)
+		wear.call(Vector3(1.35, 0.02, 1.35), Vector3(0.6, 0.03, 0.035), 0.42, iron)                    # tongs
+		wear.call(Vector3(1.37, 0.05, 1.33), Vector3(0.6, 0.03, 0.035), 0.68, iron)
 	# spilled from it: a crate, iron bars
 	var cp := flat * Vector3(1.75, 0, 0.75)
 	var cr := [c.x + cp.x - 0.32, c.y + cp.z - 0.32, c.x + cp.x + 0.32, c.y + cp.z + 0.32]
@@ -2640,7 +2643,6 @@ func _cart(g: String, d: Dictionary) -> void:
 		hi = Vector2(maxf(hi.x, c.x + p.x), maxf(hi.y, c.y + p.z))
 	var cb := [lo.x, lo.y, hi.x, hi.y]
 	box(cb, 1.0, "prop", { "surface": "wood" })
-	quest.cart = { "at": c, "rect": cb }
 
 
 ## The old shrine: open-air, in a clearing at the orchard's west edge, its back to the river and its face to

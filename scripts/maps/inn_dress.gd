@@ -91,7 +91,7 @@ static func upstairs(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d._stairhead()
 	d._landing()
 	d._shared_room()
-	d._wrecked_room()
+	d._smiths_room()
 	d._innkeeper()
 	d._dead_guest()
 	d._maids_room()
@@ -169,29 +169,29 @@ func _wardrobe(x0: float, z0: float, x1: float, z1: float, front: Vector3) -> vo
 ## across the landing, the chairs flung, the planks torn off; his blood up the wall where it caught him.
 func _stairhead() -> void:
 	# the stair coming up through the floor from the kitchen, its lower steps lost in the dark
-	var top := 21.83
+	var top := 20.58
 	var run := 0.43
 	var rise := 0.205
 	for k in 14:
 		var x0 := top + k * run
 		_box(x0, 9.15, x0 + run, 10.3, 0.06, "#5a4030" if k % 2 == 0 else "#543c2c", -(k + 1) * rise - 0.06)
 		_box(x0, 9.15, x0 + 0.03, 10.3, rise, "#3e2a1c", -(k + 1) * rise)
-	_box(top + 0.1, 9.1, 27.9, 9.15, 0.02, "#2e2016", -0.02)
+	_box(top + 0.1, 9.1, 26.65, 9.15, 0.02, "#2e2016", -0.02)
 	for k in range(0, 15, 2):   # the rail round the well, its balusters
 		_box(top + 0.05 + k * 0.42, 10.34, top + 0.1 + k * 0.42, 10.39, 0.9, WOOD_DARK)
-	_box(top, 10.32, 27.9, 10.42, 0.07, OAK, 0.9)
+	_box(top, 10.32, 26.65, 10.42, 0.07, OAK, 0.9)
 	_box(top - 0.12, 10.25, top + 0.08, 10.45, 1.15, WOOD_DARK)   # the newel post
 	_pose([[Vector3(0, 0.38, 0), Vector3(1.6, 0.07, 0.85)], [Vector3(-0.6, 0.0, -0.3), Vector3(0.08, 0.7, 0.08)], [Vector3(0.6, 0.0, -0.3), Vector3(0.08, 0.7, 0.08)],
 		[Vector3(-0.6, 0.0, 0.3), Vector3(0.08, 0.7, 0.08)], [Vector3(0.6, 0.0, 0.3), Vector3(0.08, 0.7, 0.08)]],
 		W(15.6, 0, 10.75), Basis(Vector3.UP, 0.25) * Basis(Vector3.RIGHT, 1.5), [OAK, WOOD])
 	_collide(14.7, 10.3, 16.5, 11.2, 0.9)
 	_chair(17.6, 10.9, Basis(Vector3.UP, 2.2) * Basis(Vector3.FORWARD, 1.5))
-	_chair(20.8, 11.05, Basis(Vector3.UP, -0.8) * Basis(Vector3.RIGHT, 1.4))
+	_chair(19.4, 11.05, Basis(Vector3.UP, -0.8) * Basis(Vector3.RIGHT, 1.4))
 	for k in 5:
 		_ob(Vector3(rng.randf_range(15.5, 21.0), 0.06, rng.randf_range(9.4, 11.1)), Vector3(rng.randf_range(0.8, 1.3), 0.04, 0.14),
 			Vector3(0, rng.randf() * TAU, 0), "#6a5038")
-	_ob(Vector3(21.4, 1.3, 9.13), Vector3(0.6, 0.9, 0.01), Vector3(0, 0, 0.3), "#3a1612")   # the smear up the wall
-	_ob(Vector3(21.1, 0.04, 9.6), Vector3(0.9, 0.004, 0.6), Vector3(0, 0.4, 0), "#2a100c")
+	_ob(Vector3(20.2, 1.3, 9.13), Vector3(0.6, 0.9, 0.01), Vector3(0, 0, 0.3), "#3a1612")   # the smear up the wall
+	_ob(Vector3(19.9, 0.04, 9.6), Vector3(0.9, 0.004, 0.6), Vector3(0, 0.4, 0), "#2a100c")
 
 
 ## The landing: a runner down it, a long-case clock stopped at the west end, a lamp on a bracket still burning.
@@ -206,8 +206,13 @@ func _landing() -> void:
 	_ob(Vector3(10.6, 1.9, 9.2), Vector3(0.14, 0.06, 0.3), Vector3.ZERO, IRON)   # the lamp's bracket
 	_ob(Vector3(10.6, 1.78, 9.36), Vector3(0.16, 0.24, 0.16), Vector3.ZERO, "#3a3a36")
 	mb.pieces.append({ "kind": "glow", "group": g, "rect": R(10.54, 9.3, 10.66, 9.42), "h": 0.16, "color": "#ffc070", "y0": 1.7 })
-	_light(10.6, 1.9, 9.7, "ffc27a", 3.2, 9.0)
-	_light(25.0, 1.9, 10.6, "ffc27a", 1.6, 6.0)   # (what comes up the stairwell)
+	_light(10.6, 1.9, 9.7, "ffc27a", 5.0, 11.0)
+	for lx: float in [3.5, 17.6]:   # two more lamps along it, so the landing's lit end to end
+		_ob(Vector3(lx, 1.9, 9.2), Vector3(0.14, 0.06, 0.3), Vector3.ZERO, IRON)
+		_ob(Vector3(lx, 1.78, 9.36), Vector3(0.16, 0.24, 0.16), Vector3.ZERO, "#3a3a36")
+		mb.pieces.append({ "kind": "glow", "group": g, "rect": R(lx - 0.06, 9.3, lx + 0.06, 9.42), "h": 0.16, "color": "#ffc070", "y0": 1.7 })
+		_light(lx, 1.9, 9.7, "ffc27a", 4.2, 10.0)
+	_light(23.4, 1.9, 10.6, "ffc27a", 2.6, 7.0)   # (what comes up the stairwell)
 
 
 ## The north room: two narrow beds for travellers sharing, a chest between, a washstand.
@@ -218,29 +223,58 @@ func _shared_room() -> void:
 	_washstand(8.4, 4.0)
 	_rug(3.6, 4.5, 2.4, 1.6)
 	_stool(1.0, 6.5)
-	_light(4.5, 2.0, 4.5, "a8b8d8", 2.4, 8.0)   # the window's grey
+	_light(4.5, 2.0, 4.5, "a8b8d8", 3.0, 9.0)   # the window's grey
 
 
-## The middle room: wrecked. The bed thrown over against the wall, its blanket dragged off, the pillow burst and
-## feathers everywhere, a chair in pieces, the washstand down.
-func _wrecked_room() -> void:
-	_pose([[Vector3(0, 0.16, 0), Vector3(1.1, 0.32, 2.0)], [Vector3(0, 0.39, 0), Vector3(1.0, 0.14, 1.9)], [Vector3(0, 0.5, -1.0), Vector3(1.16, 1.0, 0.07)]],
-		W(10.3, 0, 2.2), Basis(Vector3.FORWARD, 1.45), [WOOD, TICKING, WOOD_DARK])
-	_collide(9.4, 1.0, 11.2, 3.3, 1.0)
-	_ob(Vector3(13.2, 0.045, 4.4), Vector3(1.6, 0.03, 1.2), Vector3(0, 0.7, 0.05), WOOL[0])
-	for k in 40:   # feathers
-		_ob(Vector3(rng.randf_range(9.6, 16.4), 0.03 + rng.randf() * 0.02, rng.randf_range(0.6, 8.4)), Vector3(0.06, 0.006, 0.025),
-			Vector3(0, rng.randf() * TAU, 0), LINEN)
-	_ob(Vector3(12.6, 0.06, 3.0), Vector3(0.5, 0.1, 0.35), Vector3(0, 0.4, 0.2), LINEN)   # the burst pillow
-	for k in 4:
-		_ob(Vector3(14.5 + rng.randf_range(-0.5, 0.5), 0.04, 6.8 + rng.randf_range(-0.5, 0.5)), Vector3(0.05, 0.05, 0.45),
-			Vector3(0, rng.randf() * TAU, 0), WOOD)
-	_ob(Vector3(14.3, 0.05, 7.1), Vector3(0.42, 0.05, 0.42), Vector3(0.2, 0.5, 0), OAK)
-	_ob(Vector3(16.3, 0.2, 5.5), Vector3(0.7, 0.05, 0.5), Vector3(0, 0.3, 1.3), OAK)   # the washstand on its side
-	_ob(Vector3(15.7, 0.03, 5.8), Vector3(0.7, 0.004, 0.5), Vector3(0, 0.2, 0), "#2a2a26")
-	for k in 4:
-		_ob(Vector3(15.6 + rng.randf_range(-0.3, 0.3), 0.03, 5.6 + rng.randf_range(-0.3, 0.3)), Vector3(0.1, 0.02, 0.07), Vector3(0, rng.randf() * TAU, 0), CLAY)
-	_ob(Vector3(13.0, 0.03, 6.0), Vector3(1.4, 0.004, 0.9), Vector3(0, 1.1, 0), "#2a100c")
+## The smith's room: he lodged here, not over the forge (the inn kept him, and his custom). The bed under the north
+## wall and the nightstand by it with the smithy's key on it; his leather apron and a scorched coat on pegs, his
+## hammer and tongs laid on the chest at the bed's foot with a pair of burnt gloves, a bick iron on a stump for the
+## small work, horseshoes nailed over the door the right way up, a bucket of quench water, a dish of nails. The
+## chair's over and the door's scored from inside: he's still in here (Game: the smith, turned; quest.smith).
+func _smiths_room() -> void:
+	_bed(9.45, 0.4, 10.7, 2.5, "n", false, "#5a4a3a")
+	_box(10.85, 0.4, 11.45, 0.95, 0.58, OAK)   # the nightstand
+	_box(10.83, 0.38, 11.47, 0.97, 0.04, WOOD_DARK, 0.58)
+	_collide(10.85, 0.4, 11.45, 0.95, 0.62)
+	_candle(11.3, 0.55, 0.62, 0.025, 0.06)
+	mb.quest.smith_key = { "at": W(11.08, 0.63, 0.7), "rect": R(10.85, 0.4, 11.45, 0.95) }
+	_chest(10.1, 3.1, true)
+	_ob(Vector3(9.9, 0.5, 3.1), Vector3(0.45, 0.05, 0.05), Vector3(0, 0.3, 0), "#6b5236")   # his hammer on it
+	_ob(Vector3(10.08, 0.53, 3.02), Vector3(0.09, 0.09, 0.16), Vector3(0, 0.3, 0), IRON)
+	for k in 2:   # tongs
+		_ob(Vector3(10.35, 0.48 + k * 0.01, 3.2), Vector3(0.5, 0.02, 0.025), Vector3(0, 0.5 + k * 0.15, 0), IRON)
+	for k in 2:   # the gloves
+		_ob(Vector3(9.75 + k * 0.18, 0.48, 3.3), Vector3(0.14, 0.04, 0.22), Vector3(0, 0.4 * k, 0), "#3a2418")
+	_ob(Vector3(16.85, 1.6, 2.2), Vector3(0.06, 0.06, 0.08), Vector3.ZERO, WOOD_DARK)   # pegs, the apron, the coat
+	_ob(Vector3(16.8, 1.05, 2.2), Vector3(0.06, 1.0, 0.6), Vector3.ZERO, "#4a2e1c")
+	_ob(Vector3(16.85, 1.6, 3.4), Vector3(0.06, 0.06, 0.08), Vector3.ZERO, WOOD_DARK)
+	_ob(Vector3(16.78, 1.0, 3.4), Vector3(0.12, 1.1, 0.55), Vector3.ZERO, "#2a2622")
+	# the bick iron on its stump, a hammer's worth of small work about it
+	_round(15.6, 6.2, 0.26, 0.55, "#5a4630")
+	_ob(Vector3(15.6, 0.62, 6.2), Vector3(0.36, 0.12, 0.14), Vector3(0, 0.4, 0), "#2e2f33")
+	_ob(Vector3(15.6 + 0.24, 0.63, 6.2 + 0.1), Vector3(0.18, 0.05, 0.05), Vector3(0, 0.4, 0.3), "#2e2f33")
+	_collide(15.3, 5.9, 15.9, 6.5, 0.6)
+	for k in 6:   # nails and shoes about it
+		_ob(Vector3(15.6 + rng.randf_range(-0.6, 0.6), 0.03, 6.2 + rng.randf_range(-0.6, 0.6)), Vector3(0.05, 0.01, 0.01), Vector3(0, rng.randf() * TAU, 0), IRON)
+	for k in 3:   # horseshoes over the door, inside, the right way up (the luck kept in)
+		var x := 12.15 + k * 0.6
+		for part: Array in [[Vector3(-0.07, 2.35, 8.88), Vector3(0.025, 0.14, 0.02), 0.2], [Vector3(0.07, 2.35, 8.88), Vector3(0.025, 0.14, 0.02), -0.2],
+				[Vector3(0, 2.27, 8.88), Vector3(0.12, 0.025, 0.02), 0.0]]:
+			_ob(Vector3(x, 0, 0) + (part[0] as Vector3), part[1], Vector3(0, 0, float(part[2])), "#4a4a4e")
+	_model("bucket", W(14.2, 0, 1.0))
+	_ob(Vector3(14.2, 0.27, 1.0), Vector3(0.26, 0.01, 0.26), Vector3.ZERO, "#1a2a2a")
+	_washstand(16.4, 0.8)
+	_ob(Vector3(16.4, 0.6, 1.07), Vector3(0.5, 0.3, 0.02), Vector3.ZERO, "#6a6050")   # its towel, black with his hands
+	_chair(13.2, 4.4, Basis(Vector3.UP, 0.8) * Basis(Vector3.RIGHT, -1.45))   # over
+	for k in 5:   # the door scored from inside
+		_ob(Vector3(12.25 + k * 0.22, 1.1 + rng.randf_range(-0.2, 0.2), 8.88), Vector3(0.02, 0.5, 0.01), Vector3(0, 0, rng.randf_range(-0.2, 0.2)), "#c8b090")
+	_ob(Vector3(12.0, 2.05, 9.1), Vector3(0.14, 0.06, 0.3), Vector3.ZERO, IRON)   # a lamp in the room, low
+	_light(13.0, 2.0, 4.0, "ffb46a", 3.4, 9.0)
+	mb.quest.smith = { "at": W(14.0, 0, 6.6), "face": W(12.75, 0, 9.0), "in": g }
+
+
+func _model(name: String, at: Vector3, rot := Vector3.ZERO) -> void:
+	mb.model(g, name, at, rot)
 
 
 ## The innkeeper's room: the big bed against the east wall, his desk under the north window with the ledger open and
@@ -257,7 +291,7 @@ func _innkeeper() -> void:
 	_ob(Vector3(21.9, 0.8, 0.55), Vector3(0.06, 0.06, 0.06), Vector3.ZERO, "#1a1a2a")   # ink
 	_ob(Vector3(21.95, 0.88, 0.58), Vector3(0.01, 0.16, 0.01), Vector3(0.3, 0, 0.3), "#e8e0d0")
 	_candle(22.15, 0.85, 0.77, 0.03, 0.09, true)
-	_light(22.15, 1.1, 0.95, "ffb24a", 2.2, 6.5)
+	_light(22.15, 1.1, 0.95, "ffb24a", 3.0, 8.0)
 	_chair(21.5, 1.6, Basis(Vector3.UP, PI + 0.3))
 	_box(17.4, 7.8, 18.3, 8.6, 0.5, "#3a3a3c")   # the strongbox, its lid prised
 	_ob(Vector3(17.85, 0.72, 7.8), Vector3(0.9, 0.04, 0.45), Vector3(-1.2, 0, 0), "#3a3a3c")
@@ -265,7 +299,7 @@ func _innkeeper() -> void:
 	_ob(Vector3(27.85, 1.6, 6.0), Vector3(0.08, 0.06, 0.06), Vector3.ZERO, WOOD_DARK)   # his coat on its peg
 	_ob(Vector3(27.78, 1.1, 6.0), Vector3(0.12, 1.0, 0.5), Vector3.ZERO, "#3a3028")
 	_wardrobe(25.9, 7.7, 27.8, 8.7, Vector3(0, 0, -1))
-	_light(23.0, 2.0, 4.0, "a8b8d8", 2.2, 8.0)
+	_light(23.0, 2.0, 4.0, "a8b8d8", 2.8, 9.0)
 
 
 ## The south room: a guest who died in his bed and was left, the sheet drawn up over him, the candles at his head
@@ -293,7 +327,7 @@ func _maids_room() -> void:
 	_box(16.5, 12.2, 16.75, 14.0, 0.03, OAK, 1.5)
 	for k in 3:
 		_ob(Vector3(16.6, 1.62, 12.5 + k * 0.5), Vector3(0.12, 0.2, 0.08), Vector3.ZERO, [CLAY, PEWTER, "#4a3a2a"][k])
-	_light(13.0, 2.0, 16.0, "a8b8d8", 2.2, 7.0)
+	_light(13.0, 2.0, 16.0, "a8b8d8", 2.8, 8.0)
 
 
 ## The linen store: shelves round it stacked with folded sheets, a tin bath, a basket.
@@ -905,10 +939,11 @@ func _kitchen() -> void:
 			["#5a6a3a", "#6a6a42", "#4a5a32"][k % 3])
 
 
-## The back stair, up the kitchen's north wall from the east, to rooms nobody's been in since: the innkeeper's
-## barricade across its top, a table on its end and chairs jammed in under the planks, and it didn't hold.
+## The back stair, up the kitchen's north wall from the east (its foot clear of the east wall: a step's turn of
+## floor there), to the upper floor (Upstairs): the innkeeper's barricade across its top, a table on its end and
+## chairs jammed in under the planks, and it didn't hold.
 func _stair() -> void:
-	var foot := 27.85
+	var foot := 26.6
 	var run := 0.43
 	var rise := 0.205
 	var n := 14
