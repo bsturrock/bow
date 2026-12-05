@@ -140,6 +140,10 @@ func piece(kind: String, group: String, r: Array, h: float, color: String, y0 :=
 ## A box turned any way (MapMeshes._obox): `at` its centre, `rot` Euler angles (rad, YXZ). For what an
 ## axis-aligned box can't show: a cart on its back, bones, an anvil. Pieces only; colliders stay boxes.
 func obox(group: String, at: Vector3, size: Vector3, rot: Vector3, color: String, extra := {}) -> void:
+	if size.y <= 0.02 and at.y < 0.03 and absf(rot.x) < 0.01 and absf(rot.z) < 0.01:
+		# a flat patch on the ground (mud, sand, trodden earth): each a hair off the next by where it lies, or two
+		# overlapping in different colours share a plane and flicker as the camera moves
+		at.y += float(absi(hash(Vector2i(roundi(at.x * 100.0), roundi(at.z * 100.0)))) % 41) * 0.0001
 	var p := { "kind": "obox", "group": group, "at": [at.x, at.y, at.z], "size": [size.x, size.y, size.z],
 		"rot": [rot.x, rot.y, rot.z], "y0": 0.0, "h": size.y, "color": color }
 	p.merge(extra)
