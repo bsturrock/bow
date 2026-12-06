@@ -160,16 +160,16 @@ static func _clear_water(m: ShaderMaterial, kind: String) -> void:
 			vec4 vp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw, 1.0);
 			vp.xyz /= vp.w;
 			float bed_y = (INV_VIEW_MATRIX * vec4(vp.xyz, 1.0)).y;
-			float deep = clamp(world_p.y - bed_y, 0.0, 8.0);
+			float deep = clamp(world_p.y - bed_y, 0.0, 16.0);
 			float dk = 1.0 - exp(-deep * DEPTH_K);
-			base = mix(base * 1.3 + vec3(0.02, 0.03, 0.025), base * 0.42, dk);
+			base = mix(base * 1.3 + vec3(0.02, 0.03, 0.025), base * DEEP_DIM, dk);
 			a = mix(a * 0.5, max(a, 0.82), dk);
 		}
 		GLOW
 	}
 	ALBEDO = base;"""
 	body = body.replace("OTHER_A", "0.84" if river else "0.62").replace("MOUTH_R", "%.1f" % MapMeshes.MOUTH_RAMP)
-	body = body.replace("DEPTH_K", "1.1" if river else "0.55")
+	body = body.replace("DEPTH_K", "1.1" if river else "0.3").replace("DEEP_DIM", "0.42" if river else "0.26")
 	if river:
 		body = body.replace("SPEED", "0.55").replace("TILT", "1.3").replace("GLOW", "")
 	else:

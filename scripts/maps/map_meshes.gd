@@ -300,10 +300,10 @@ func _reeds(b: MapBuilder, p: Dictionary) -> void:
 
 ## What lies under the clear water (Grey._clear_water): its bed at its depth, and banks down to it wherever
 ## its edge meets ground (or shallower water). The bog's opaque: no bed.
-const BED_DEPTH := { "river": 1.0, "lake": 4.0 }   # (the lake deepened, 2026-12-05: depth to see into)
+const BED_DEPTH := { "river": 1.0, "lake": 9.0 }   # (the lake deepened, 2026-12-05 and again 2026-12-06: "need the lake to be deeper")
 const BED := { "river": "#2c3226", "lake": "#1c2420" }
 const BANK := "#2e2a22"
-const SHELF := { "river": 1.8, "lake": 5.0 }      # m the bed takes to shelve down from a shore
+const SHELF := { "river": 1.8, "lake": 9.0 }      # m the bed takes to shelve down from a shore (the lake's: a long drop-off)
 const SHALLOWS := { "river": "#4a4834", "lake": "#706a52" }
 ## Where the lake takes in shallower water (the river's mouth) its bed climbs to meet that bed over this many
 ## metres, instead of dropping away under a wall; the surfaces blend over the same band (Grey._clear_water).
