@@ -1248,6 +1248,12 @@ func _monk_statues() -> void:
 		box([c.x - 0.45, c.y - 0.45, c.x + 0.45, c.y + 0.45], 2.2, "stone")
 		piece("plinth", "U", [c.x - 0.45, c.y - 0.45, c.x + 0.45, c.y + 0.45], 0.6, "#6e6a62")
 		piece("plinth", "U", [c.x - 0.52, c.y - 0.52, c.x + 0.52, c.y + 0.52], 0.08, "#5e5a54", 0.6)
+		for sx: float in [-0.32, 0.32]:   # votive candles at his feet, burning: he's seen in the dark
+			var cp := Vector2(c.x + sx, c.y + 0.62)
+			round_piece("candle", "U", cp.x, cp.y, 0.04, 0.2, "#e6dcc2")
+			pieces.append({ "kind": "flame", "group": "U", "at": [cp.x, cp.y], "r": 0.035, "h": 0.09, "y0": 0.2, "color": "#ffb24a" })
+		_late_lights.append({ "type": "point", "pos": [c.x, 1.1, c.y + 1.1], "color": "ffb46a", "intensity": 2.8, "distance": 5.5,
+			"decay": 1.3, "area": "U", "votive": true })
 		at.append(Vector3(c.x, 0.68, c.y))
 	quest.monks = { "statues": at, "door": quest.lift.door }
 

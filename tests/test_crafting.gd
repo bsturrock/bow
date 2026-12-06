@@ -89,7 +89,7 @@ func test_journals_by_the_organ_and_the_priest() -> String:
 func test_one_torch_left_below() -> String:
 	var n := 0
 	for l: Dictionary in b._late_lights:
-		if String(l.get("area", "")) == "U":
+		if String(l.get("area", "")) == "U" and not l.get("votive", false):   # (the brothers' candles before the door aren't torches)
 			n += 1
 	return "" if n == 1 else "%d torches lit below" % n
 
