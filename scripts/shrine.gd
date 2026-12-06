@@ -125,11 +125,17 @@ func near(pos: Vector3, held: Array = []) -> Dictionary:
 				return { "prompt": "IT HAS NOTHING MORE TO GIVE", "use": click }
 			if bought_round == round:
 				return { "prompt": "IT IS SILENT  ·  RETURN NEXT ROUND", "use": click }
-			if offerings and placed == "":
+			# E always stands in judgement (two cards, user 2026-12-06); an offering carried is laid by F, its own
+			# choice: the next judgement then offers its gift alone
+			var out := { "prompt": "STAND IN JUDGEMENT", "cost": Buffs.price(bought), "use": begin.bind(held) }
+			if placed != "":
+				out.prompt = "STAND IN JUDGEMENT  ·  THE %s LAID" % offerings.data[placed].name
+			elif offerings:
 				for id: String in offerings.carried():
 					if not held.has(id):
-						return { "prompt": "LAY THE %s ON THE SHRINE" % offerings.data[id].name, "use": lay.bind(id) }
-			return { "prompt": "STAND IN JUDGEMENT", "cost": Buffs.price(bought), "use": begin.bind(held) }
+						out.alt = { "prompt": "LAY THE %s" % offerings.data[id].name, "use": lay.bind(id) }
+						break
+			return out
 	return { "prompt": "TOUCH THE SHRINE", "use": click }
 
 

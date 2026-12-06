@@ -1010,3 +1010,10 @@ User: "its a bit tedious killing 60+ zombies". `Horde.wave_count` = the old curv
 wave 7, tapering to 0.65 by wave 15, capped at 45 (CAP). `wave_hp` = the old health (`base_hp`) x `toughen`
 (raw / new count), so each wave's total health is unchanged. Wave 10: 31 (was 36), x1.16 health; 15: 35 (54),
 x1.54; 20: 45 (72), x1.6; 30: 45 (108), x2.4. `max_alive` and spawn gaps unchanged.
+
+## Offerings are laid with F (2026-12-06)
+
+User: "the shrine should still give 2 buffs to choose from unless you offer an item". Carrying an offering used to
+turn the shrine's E into LAY THE ..., so pressing E twice gave one card. Now E always stands in judgement (two
+cards); `Shrine.near` adds `alt` { prompt, use } when an offering's carried, shown as "F   LAY THE ..." and used
+by KEY_F in Game. Laid, the prompt reads STAND IN JUDGEMENT · THE ... LAID, and that judgement offers its gift alone.

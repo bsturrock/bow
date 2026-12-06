@@ -54,6 +54,30 @@ func test_an_offering_decides_the_judgement() -> String:
 	return err
 
 
+## Carrying an offering doesn't lay it: E still stands in judgement for two cards; F lays it, its own choice.
+func test_carrying_an_offering_still_gives_two_cards() -> String:
+	var o := Offerings.new().setup(b.quest, null)
+	var s := Shrine.new()
+	s.data = b.quest
+	s.state = "awake"
+	s.offerings = o
+	o.take("stride")
+	var front: Vector3 = Vector3(float(b.quest.shrine.rect[2]) + 0.3, 0, (float(b.quest.shrine.rect[1]) + float(b.quest.shrine.rect[3])) / 2.0)
+	var q := s.near(front, [])
+	var err := ""
+	if String(q.get("prompt", "")) != "STAND IN JUDGEMENT" or not q.has("alt") or not String(q.alt.prompt).contains("FEATHER"):
+		err = "at the shrine with the feather: %s" % [q]
+	else:
+		(q.use as Callable).call()
+		if s.offer.size() != 2:
+			err = "E with the feather carried gave %s" % [s.offer]
+		elif s.placed != "" or o.carried() != ["stride"]:
+			err = "the feather was laid without F"
+	o.free()
+	s.free()
+	return err
+
+
 func test_the_shrine_turns_past_three_gifts() -> String:
 	var pl := Player.new()
 	var ids: Array = Buffs.LIST.keys()

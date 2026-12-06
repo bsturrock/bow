@@ -606,6 +606,12 @@ func _unhandled_input(e: InputEvent) -> void:
 				_set_unlimited(not player.infinite_ammo)
 			KEY_E:
 				_press_e()
+			KEY_F:   # the second thing to do here (the shrine: lay an offering)
+				if shrine and player.alive:
+					shrine.round = horde.round
+					var q := shrine.near(player.pos, player.buffs)
+					if q.has("alt"):
+						(q.alt.use as Callable).call()
 			KEY_R:
 				if not player.alive:
 					get_tree().reload_current_scene()
@@ -925,7 +931,7 @@ func _process(delta: float) -> void:
 			hud.prompt = "QUIVER FULL" if full else "E   CRAFT ARROWS   %d" % Fletcher.COST
 			hud.prompt_ok = not full and combat.points >= Fletcher.COST
 		elif not sq.is_empty():
-			hud.prompt = (String(sq.prompt) if sq.has("hold") else "E   %s" % sq.prompt) + ("   %d" % int(sq.cost) if sq.has("cost") else "")
+			hud.prompt = (String(sq.prompt) if sq.has("hold") else "E   %s" % sq.prompt) + ("   %d" % int(sq.cost) if sq.has("cost") else "") 				+ ("      F   %s" % sq.alt.prompt if sq.has("alt") else "")
 			hud.prompt_ok = not sq.has("cost") or combat.points >= int(sq.cost)
 		elif not lq.is_empty():
 			hud.prompt = "E   %s" % lq.prompt
