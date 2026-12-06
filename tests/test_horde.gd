@@ -482,21 +482,26 @@ func test_the_last_one_runs_then_the_wave_ends() -> String:
 	return err
 
 
-## A dead zombie's lit eyes go out: grey, their halos gone.
+## A dead zombie's eyes go out: the model's own red ones and any lit ones grey, the halos gone.
 func test_dead_eyes_go_grey() -> String:
 	var h := _horde([[20, 0, "v"]])
 	var z := h.spawn_at("walker", Vector3(5, 0, 5), 60.0, false, Vector3.ZERO)
 	z.light_eyes(Color("#ff3020"))
 	var lit: Array = z.eyes.duplicate()
+	var own: Array = []
+	for c: Node in z.mesh_of("head").find_children("*", "MeshInstance3D", true, false):
+		var src: Material = (c as MeshInstance3D).mesh.surface_get_material(0)
+		if src and Zombie.EYE_MATS.has(src.resource_name):
+			own.append(c)
 	z.die(Vector3.ZERO, 0.0)
-	var err := ""
-	for e: Variant in lit:
+	var err := "" if not own.is_empty() else "no eyes found on the model"
+	for e: Variant in lit + own:
 		if not is_instance_valid(e):
 			continue
 		var mi := e as MeshInstance3D
 		if mi.mesh is QuadMesh and mi.visible:
 			err = "a halo still glows"
-		elif not (mi.mesh is QuadMesh) and (mi.material_override as StandardMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
-			err = "an eye still lit"
+		elif not (mi.mesh is QuadMesh) and mi.material_override != Zombie._dead_eye:
+			err = "an eye still red"
 	h.queue_free()
 	return err

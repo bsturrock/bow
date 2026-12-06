@@ -271,15 +271,22 @@ func setup(look_: Node3D, defs: Array, clips_: ZombieClips, variant_: String, ba
 
 
 var eyes: Array = []            # its lit eyes' nodes (light_eyes): the points and their halos
-static var _dead_eye: StandardMaterial3D
+static var _dead_eye: Material
+const EYE_MATS := ["BH328"]     # the look models' own eyes (zombies.glb: two small red unlit meshes on the head)
 
 
-## Its eyes go out (dead, or its head off): the points dull grey, the halos gone (user, 2026-12-05).
+## Its eyes go out (dead, or its head off): the model's red eyes and any lit ones (light_eyes) dull to grey, the
+## halos gone (user, 2026-12-05).
 func dull_eyes() -> void:
 	if _dead_eye == null:
-		_dead_eye = StandardMaterial3D.new()
-		_dead_eye.albedo_color = Color("#7c7c78")
-		_dead_eye.roughness = 1.0
+		_dead_eye = BhMat.make(BhMat.info({ "color": "#5c5b56" }), true, false, true, [])
+	var head := mesh_of("torso" if quad else "head")
+	if head:
+		for c: Node in head.find_children("*", "MeshInstance3D", true, false):
+			var mi := c as MeshInstance3D
+			var src: Material = mi.mesh.surface_get_material(0) if mi.mesh and mi.mesh.get_surface_count() > 0 else null
+			if src and EYE_MATS.has(src.resource_name):
+				mi.material_override = _dead_eye
 	for e: Variant in eyes:
 		if not is_instance_valid(e):
 			continue
