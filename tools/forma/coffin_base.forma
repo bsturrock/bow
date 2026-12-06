@@ -1,8 +1,0 @@
-# A brother's stone coffin, its body (MapBuilder._tomb_vault; its lid is coffin_lid): a stepped plinth, the chest
-# with a blind arcade of round-headed niches down each side and across its foot, a colonette at each corner.
-# Length along y, its foot at -y (the glb's +z: south). 1.0 x 2.0 on the ground; its top at 0.7.
-plinth = box(1.0, 2.0, 0.1) | bevel(sharp, 0.02) | align_z0(0) | mat("stone", color=(0.5, 0.49, 0.46))
-_niche = box(0.12, 0.2, 0.28) | add(cyl(0.1, 0.12, segs=10, axis=x, at=(0, 0, 0.14)))
-_fniche = box(0.2, 0.12, 0.28) | add(cyl(0.1, 0.12, segs=10, axis=y, at=(0, 0, 0.14)))
-chest = box(0.88, 1.86, 0.6) | move(0, 0, 0.4) | cut(_niche, at=[(0.44, -0.62 + i * 0.41, 0.34) for i in range(4)]) | cut(_niche, at=[(-0.44, -0.62 + i * 0.41, 0.34) for i in range(4)]) | cut(_fniche, at=[(-0.2 + i * 0.4, -0.93, 0.34) for i in range(2)]) | mat("stone", color=(0.58, 0.56, 0.52))
-columns = cyl(0.045, 0.6, segs=8, at=(0.44, 0.93, 0.4)) | add(cyl(0.045, 0.6, segs=8, at=(-0.44, 0.93, 0.4))) | add(cyl(0.045, 0.6, segs=8, at=(0.44, -0.93, 0.4))) | add(cyl(0.045, 0.6, segs=8, at=(-0.44, -0.93, 0.4))) | mat("stone", color=(0.64, 0.62, 0.57))

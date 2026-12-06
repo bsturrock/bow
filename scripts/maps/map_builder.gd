@@ -2915,8 +2915,8 @@ func _keeper_shed(g: String, d: Dictionary) -> void:
 
 ## The old tomb (`style: tomb`; user, 2026-12-05): the monks' vault. Ashlar walls on a plinth under a cornice,
 ## pilasters at its corners, a low slab roof, the pillared front facing the graves (south) with its iron doors,
-## latched (E opens them), moss up its foot, vines down its face. Inside, the brothers in three rows of three stone
-## coffins (`_tomb_vault`): the signs cut in their lids are the clues to the statues below the church (MonkLock).
+## latched (E opens them), moss up its foot, vines down its face. Inside, the brothers' upright tombs, three rows
+## of three (`_tomb_vault`): the figures in the abbots' niches are the clues to the statues below the church.
 func _tomb_building(g: String, d: Dictionary) -> void:
 	var id := "tomb"
 	var r := _floats(d.rect)
@@ -2982,20 +2982,16 @@ func _tomb_building(g: String, d: Dictionary) -> void:
 	_tomb_vault(id, r, at)
 
 
-## Inside the tomb: the brothers in their stone coffins (Forma: coffin_base, coffin_lid, coffin_abbot), three rows
-## of three, feet to the south, lanes a metre wide between them and round them all; in the middle of each side an
-## abbot's, his effigy carved on its lid, candles lit at his head; the rest plain-lidded, one (a corner) with its lid
-## shoved half off and the dark inside (the dead come up out of it: a lair). Each lid has a sign cut at its foot
-## (MonkLock cuts them: random each game, the abbots' tell the statues' ways). Cobwebs, bones, a slit of light from
-## the north wall. `quest.tomb.coffins`: each { at (the lid's middle, on top), foot (where its sign is cut), half,
-## key ("N", "S", "W", "E" or ""), yaw }.
-const COFFIN_TOP := 0.802       # a brother's lid's panel, from the ground (coffin_base 0.7 + coffin_lid's slab 0.1)
-const ABBOT_TOP := 0.941        # an abbot's lid (coffin_abbot: 0.92, sat up 0.02 on its paws)
-
-
+## Inside the tomb: the brothers' upright tombs (Forma: tomb_upright, tomb_abbot), three rows of three, all facing
+## south, a metre and more round each so he can walk between and round them all. Each is opened in a niche where a
+## brother's carved figure stands (MonkLock puts them: random each game); the abbots' tombs in the middle of each
+## side, taller, candles burning on their ledges, hold the brothers the statues below the church are: the west
+## abbot's niche holds the one who must face west, and so on. One corner tomb is broken, its figure fallen out on the
+## flags before it and the dark behind (the dead come out of it: a lair). Cobwebs, bones, a slit of light.
+## `quest.tomb.tombs`: each { niche (where its figure stands), scale, key ("N", "S", "W", "E" or ""), fallen }.
 func _tomb_vault(id: String, r: Array, door: Vector2) -> void:
 	var occ := { "occ": id }
-	var coffins: Array = []
+	var tombs: Array = []
 	var cx: float = (r[0] + r[2]) / 2.0
 	for row in 3:
 		for col in 3:
@@ -3008,30 +3004,29 @@ func _tomb_vault(id: String, r: Array, door: Vector2) -> void:
 				key = "N"
 			elif row == 2 and col == 1:
 				key = "S"
-			var c := Vector2(cx + (col - 1) * 2.2, r[1] + 2.15 + row * 3.0)
-			box([c.x - 0.5, c.y - 1.0, c.x + 0.5, c.y + 1.0], 0.9, "stone")
-			if key != "":   # an abbot, lying on his lid; candles burning at his head
-				model(id, "coffin_abbot", Vector3(c.x, 0, c.y))
-				for sx: float in [-0.38, 0.38]:
-					var cp := Vector2(c.x + sx, c.y - 0.85)
-					round_piece("candle", id, cp.x, cp.y, 0.035, 0.14, "#e6dcc2")
-					pieces[-1].y0 = ABBOT_TOP
-					pieces.append({ "kind": "flame", "group": id, "at": [cp.x, cp.y], "r": 0.03, "h": 0.08, "y0": ABBOT_TOP + 0.14, "color": "#ffb24a" })
-				_late_lights.append({ "type": "point", "pos": [c.x, ABBOT_TOP + 0.6, c.y - 0.9], "color": "ffb46a", "intensity": 2.4, "distance": 6.5,
+			var c := Vector2(cx + (col - 1) * 2.5, r[1] + 1.6 + row * 3.0)
+			if key != "":   # an abbot's: taller, candles on its ledges
+				model(id, "tomb_abbot", Vector3(c.x, 0, c.y))
+				box([c.x - 0.75, c.y - 0.5, c.x + 0.75, c.y + 0.5], 3.0, "stone")
+				for sx: float in [-0.72, 0.72]:
+					var cp := Vector2(c.x + sx, c.y + 0.36)
+					round_piece("candle", id, cp.x, cp.y, 0.035, 0.16, "#e6dcc2")
+					pieces[-1].y0 = 1.03
+					pieces.append({ "kind": "flame", "group": id, "at": [cp.x, cp.y], "r": 0.03, "h": 0.08, "y0": 1.19, "color": "#ffb24a" })
+				_late_lights.append({ "type": "point", "pos": [c.x, 1.6, c.y + 1.0], "color": "ffb46a", "intensity": 2.6, "distance": 6.5,
 					"decay": 1.4, "area": id })
-				coffins.append({ "at": Vector3(c.x, ABBOT_TOP, c.y), "foot": Vector3(c.x, ABBOT_TOP + 0.001, c.y + 0.7), "half": 0.17, "key": key, "yaw": 0.0 })
+				tombs.append({ "niche": Vector3(c.x, 0.38, c.y + 0.36), "scale": 0.72, "key": key, "fallen": false })
 				continue
-			model(id, "coffin_base", Vector3(c.x, 0, c.y))
-			if row == 0 and col == 2:   # its lid shoved half off, askew, the dark inside
-				obox(id, Vector3(c.x, 0.702, c.y), Vector3(0.8, 0.004, 1.76), Vector3.ZERO, "#0e0c0a", occ)
-				model(id, "coffin_lid", Vector3(c.x + 0.45, 0.62, c.y + 0.35), Vector3(0.06, 0.4, -0.12))
-				lairs.append({ "kind": "grave", "at": c + Vector2(0.0, 1.6), "area": "G" })
-				var b := Basis.from_euler(Vector3(0.06, 0.4, -0.12))
-				coffins.append({ "at": Vector3(c.x + 0.45, 0.74, c.y + 0.35), "foot": Vector3(c.x + 0.45, 0.62, c.y + 0.35) + b * Vector3(0, 0.102, 0.55),
-					"half": 0.18, "key": "", "yaw": 0.4 })
-				continue
-			model(id, "coffin_lid", Vector3(c.x, 0.7, c.y))
-			coffins.append({ "at": Vector3(c.x, COFFIN_TOP, c.y), "foot": Vector3(c.x, COFFIN_TOP + 0.001, c.y + 0.55), "half": 0.18, "key": "", "yaw": 0.0 })
+			model(id, "tomb_upright", Vector3(c.x, 0, c.y))
+			box([c.x - 0.6, c.y - 0.4, c.x + 0.6, c.y + 0.4], 2.4, "stone")
+			var broken := row == 0 and col == 2
+			if broken:   # its niche dark and empty, the stone cracked; its figure out on the flags
+				obox(id, Vector3(c.x, 0.9, c.y + 0.02), Vector3(0.62, 0.9, 0.02), Vector3.ZERO, "#0e0c0a", occ)
+				for k in 4:
+					obox(id, Vector3(c.x + rng_local(k, -0.5, 0.5), 0.06, c.y + 0.9 + rng_local(k + 9, 0.0, 0.5)), Vector3(0.22, 0.12, 0.16),
+						Vector3(0.3, rng_local(k + 20, 0.0, TAU), 0.2), "#5a5850", occ)
+				lairs.append({ "kind": "grave", "at": c + Vector2(-0.9, 1.4), "area": "G" })
+			tombs.append({ "niche": Vector3(c.x, 0.42, c.y + 0.3), "scale": 0.6, "key": "", "fallen": broken })
 	for k in 6:   # bones on the flags, cobwebs strung in the corners
 		obox(id, Vector3(rng_local(k, r[0] + 0.5, r[2] - 0.5), 0.03, rng_local(k + 30, r[1] + 0.5, r[3] - 1.4)), Vector3(0.3, 0.04, 0.05),
 			Vector3(0, rng_local(k + 60, 0.0, TAU), 0), "#d8cfb8", occ)
@@ -3039,7 +3034,7 @@ func _tomb_vault(id: String, r: Array, door: Vector2) -> void:
 		obox(id, Vector3(corner.x, 2.6, corner.y), Vector3(0.9, 0.01, 0.9), Vector3(0.5, 0.785, 0.3), "#b8b4aa", occ)
 	_late_lights.append({ "type": "point", "pos": [cx, 2.6, r[1] + 0.8], "color": "c8d8e0", "intensity": 2.0, "distance": 9.0,
 		"decay": 1.3, "area": id })
-	quest.tomb = { "coffins": coffins, "door": TOMB_DOOR }
+	quest.tomb = { "tombs": tombs, "door": TOMB_DOOR }
 
 
 ## A steady number in [a, b) from `k` (no rng drawn: the map's stays as it was).

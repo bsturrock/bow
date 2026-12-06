@@ -991,16 +991,15 @@ rock_a/b/c (decimated: faceted and light). `MapBuilder.model(group, name, at, ro
 - **MonkLock** (scripts/monk_lock.gd) replaced the dial code: four stone brothers on plinths before the sealed door
   in the Undercroft's antechamber (`MapBuilder._monk_statues`, `quest.monks`), each turned a quarter round clockwise
   by E (S, W, N, E). Modelled in Forma (tools/forma/monk_*.forma, one shared robed body: scapular, folds, cord,
-  pendant cross). The Lamplighter (lantern, lit; flame), the Gravedigger (spade; earth), the Fisher (fish, net;
-  water), the Reader (cowl down, book; star): each sign cut in his plinth's south face. Which plinth each stands on,
+  pendant cross). The Lamplighter (lantern, lit), the Gravedigger (spade), the Fisher (fish, net), the Reader (cowl
+  down, book). Which plinth each stands on,
   which way each must face and their starting turns are random each game (`stand`, `want`, `facing`).
-- **The old tomb** (`_tomb_building`, the charnel dressing with `style: tomb`, rect [44, -18.5, 52, -8], clear of the
-  groundskeeper's shed) is now
-  enterable: ashlar walls, flags, a slab roof, iron doors latched (TOMB_DOOR 120, E opens). Its vault
-  (`_tomb_vault`, `quest.tomb.coffins`): three rows of three stone coffins with metre lanes round them all (Forma:
-  coffin_base, coffin_lid, coffin_abbot); the abbots' always the middle of each side (user's choice: never a corner),
-  an effigy with a crozier on the lid, candles lit at his head; the west abbot carries the sign of the brother who
-  must face west, and so on; the other five carry signs at random (MonkLock cuts them at each lid's foot). One coffin's lid
-  shoved off: a grave lair. E at a coffin: LOOK CLOSER (Hud.clue shows the sign large). Set right: THE LOCK GIVES;
+- **The old tomb** (`_tomb_building`, the charnel dressing with `style: tomb`, rect [43.5, -18.5, 52.5, -8], clear of
+  the groundskeeper's shed): enterable, ashlar walls, flags, a slab roof, iron doors latched (TOMB_DOOR 120, E opens).
+  Its vault (`_tomb_vault`, `quest.tomb.tombs`): nine upright tombs (Forma: tomb_upright, tomb_abbot) in three rows of
+  three, facing south, lanes round them all. No signs (user: "no symbols we need visualizations - vertical tombs"):
+  each niche holds a brother's figure, the statue models at 0.6 (MonkLock._build_figures). The abbots' tombs, always
+  the middle of each side, taller, candles on their ledges, hold the brother who must face that way; the others hold
+  brothers at random; a corner one is broken, its figure fallen out before it (a lair). Set right: THE LOCK GIVES;
   the door stays shut (THE LOCK HAS GIVEN · IT WILL NOT OPEN YET) till the brother's area is designed.
   tests/test_monk_lock.gd.

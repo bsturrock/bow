@@ -1,0 +1,12 @@
+# A brother's upright tomb (MapBuilder._tomb_vault): a standing monument of stone, its front (-y: the glb's +z, south,
+# the camera's side) opened in a round-headed niche where his figure stands (MonkLock puts it there: the niche's floor
+# 0.42 up, 0.1 back from the front), pilasters either side, a blank tablet under the niche, a gable over it with a cross.
+# 1.2 x 0.8 on the ground; 2.4 to the cross's top.
+base = box(1.2, 0.8, 0.14) | bevel(sharp, 0.03) | align_z0(0) | add(box(1.12, 0.74, 0.1, at=(0, 0.02, 0.19)) | bevel(sharp, 0.02)) | mat("stone", color=(0.5, 0.49, 0.46))
+_arch = box(0.64, 0.6, 0.9, at=(0, -0.3, 0.87)) | add(cyl(0.32, 0.6, segs=16, axis=y, at=(0, -0.3, 1.32)))
+body = box(1.04, 0.66, 1.62, at=(0, 0.03, 1.05)) | cut(_arch) | mat("stone", color=(0.6, 0.58, 0.53))
+pilasters = box(0.14, 0.12, 1.5, at=(0.44, -0.3, 1.0)) | add(box(0.14, 0.12, 1.5, at=(-0.44, -0.3, 1.0))) | add(box(0.2, 0.16, 0.08, at=(0.44, -0.31, 1.78))) | add(box(0.2, 0.16, 0.08, at=(-0.44, -0.31, 1.78))) | mat("stone", color=(0.66, 0.64, 0.58))
+archivolt = pipe(0.36, 0.32, 0.06, axis=y, at=(0, -0.31, 1.32)) | bisect(normal=(0, 0, 1), offset=1.32, clear_inner=true) | mat("stone", color=(0.68, 0.66, 0.6))
+tablet = box(0.6, 0.04, 0.22, at=(0, -0.3, 0.33)) | bevel(sharp, 0.015) | mat("stone", color=(0.64, 0.62, 0.57))
+gable = extrude2d([(-0.6, 0), (0.6, 0), (0, 0.4)], -0.38, 0.42) | rot(90, 0, 0) | move(0, 0.02, 1.86) | mat("stone", color=(0.56, 0.54, 0.5))
+cross = box(0.06, 0.06, 0.3, at=(0, -0.0, 2.36)) | add(box(0.2, 0.06, 0.06, at=(0, 0, 2.42))) | mat("stone", color=(0.62, 0.6, 0.55))
