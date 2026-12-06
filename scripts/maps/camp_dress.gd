@@ -320,6 +320,7 @@ func _skinning(c: Vector2) -> void:
 	_ob(Vector3(c.x, 2.15, c.y), Vector3(2.1, 0.08, 0.08), Vector3.ZERO, WOOD_DARK)
 	# a roe deer, hung by the hind legs, skinned to the shoulders
 	_ob(Vector3(c.x, 1.95, c.y), Vector3(0.5, 0.06, 0.04), Vector3.ZERO, IRON)
+	_ob(Vector3(c.x, 2.04, c.y), Vector3(0.025, 0.14, 0.025), Vector3.ZERO, IRON)   # its hook up to the beam
 	for sx: float in [-0.18, 0.18]:
 		_ob(Vector3(c.x + sx, 1.75, c.y), Vector3(0.06, 0.4, 0.06), Vector3(0, 0, sx * 0.5), "#8a3a2a")
 	_ob(Vector3(c.x, 1.3, c.y), Vector3(0.36, 0.7, 0.3), Vector3.ZERO, "#9a4a36")
@@ -368,7 +369,7 @@ func _snares() -> void:
 			_ob(Vector3(p.x, 0.15, p.y), Vector3(0.03, 0.3, 0.03), Vector3(0, 0, 0.1), WOOD)
 			for k in 4:
 				var a := TAU * k / 4.0
-				_ob(Vector3(p.x + 0.12 + cos(a) * 0.08, 0.12 + sin(a) * 0.08, p.y), Vector3(0.008, 0.06, 0.008), Vector3(0, 0, a), "#9a9a98")
+				_ob(Vector3(p.x + 0.095 + cos(a) * 0.08, 0.1 + sin(a) * 0.08, p.y), Vector3(0.008, 0.06, 0.008), Vector3(0, 0, a), "#9a9a98")   # (off the peg)
 		x += rng.randf_range(3.5, 6.0)
 
 

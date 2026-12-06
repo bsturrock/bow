@@ -121,7 +121,7 @@ func box(r: Array, h: float, kind: String, extra := {}) -> Dictionary:
 	return c
 
 
-static var trace := false        # (x/dump_map.gd: each collider notes the line that made it)
+static var trace := false        # (x/dump_map.gd, tools/audit: each collider and obox notes the line that made it)
 
 
 func circle(x: float, z: float, r: float, h: float, kind: String, extra := {}) -> Dictionary:
@@ -150,6 +150,10 @@ func obox(group: String, at: Vector3, size: Vector3, rot: Vector3, color: String
 	var p := { "kind": "obox", "group": group, "at": [at.x, at.y, at.z], "size": [size.x, size.y, size.z],
 		"rot": [rot.x, rot.y, rot.z], "y0": 0.0, "h": size.y, "color": color }
 	p.merge(extra)
+	if trace:   # (tools/audit: which line made it)
+		var st := get_stack()
+		var up: Dictionary = st[1] if st.size() > 1 and String(st[1].function) not in ["_ob", "_pose", "put"] else (st[2] if st.size() > 2 else {})
+		p.src = "%s:%d %s" % [String(up.get("source", "")).get_file(), int(up.get("line", 0)), up.get("function", "")]
 	pieces.append(p)
 
 
@@ -299,6 +303,40 @@ func route_point_in(key: String) -> Array:
 	return []
 
 
+## How far a path keeps things off it: its half width (1.1) and a hand more. (Cleanup pass, user 2026-12-06: "a path
+## by definition shouldn't have things in the middle of it".)
+const PATH_CLEAR := 1.5
+
+
+## The nearest the route's line comes to rect `r` ([x0, z0, x1, z1]), sampled over it.
+func rect_path_dist(r: Array) -> float:
+	var best := INF
+	for i in 5:
+		for j in 5:
+			best = minf(best, path_dist(lerpf(float(r[0]), float(r[2]), i / 4.0), lerpf(float(r[1]), float(r[3]), j / 4.0)))
+	return best
+
+
+## Point `p` pushed off the route to `clear` m from its line, if it's nearer (straight out from the nearest point).
+func off_path(p: Vector2, clear: float) -> Vector2:
+	var route: Array = layout.data.get("route", [])
+	var best := INF
+	var near := p
+	var along := Vector2.RIGHT
+	for i in range(route.size() - 1):
+		var a := Vector2(float(route[i][0]), float(route[i][1]))
+		var b := Vector2(float(route[i + 1][0]), float(route[i + 1][1]))
+		var q := Geometry2D.get_closest_point_to_segment(p, a, b)
+		if q.distance_to(p) < best:
+			best = q.distance_to(p)
+			near = q
+			along = (b - a).normalized()
+	if best >= clear:
+		return p
+	var out := (p - near).normalized() if best > 0.01 else along.orthogonal()
+	return near + out * clear
+
+
 func path_dist(x: float, z: float) -> float:
 	var route: Array = layout.data.get("route", [])
 	var best := INF
@@ -320,6 +358,14 @@ func _paths() -> void:
 		var area := layout.area_at(mid.x, mid.y)
 		if area == "" or layout.areas[area].kind != "outdoor":
 			continue
+		for d: Dictionary in layout.data.get("dressing", []):   # it leads to a fire, not through it
+			if d.kind == "campfire":
+				var f := Vector2(float(d.at[0]), float(d.at[1]))
+				var stop := float(d.get("r", 0.7)) + 1.4
+				if a.distance_to(f) < stop:
+					a = a.move_toward(b, stop - a.distance_to(f))
+				if b.distance_to(f) < stop:
+					b = b.move_toward(a, stop - b.distance_to(f))
 		# neighbours overlap at the joins (which is where the gates are): a step apart, or they z-fight
 		pieces.append({ "kind": "path", "group": area, "a": [a.x, a.y], "b": [b.x, b.y], "w": 2.2,
 			"color": cols[i % cols.size()], "h": 0.0, "y0": 0.012 + 0.006 * (i % 2) })
@@ -498,7 +544,7 @@ const STRAW_BALE := "#a8945a"
 ## A crate at `p` (its foot), `w` wide, turned `yaw`: boards round it, a darker frame at its edges.
 func _crate(g: String, p: Vector3, w: float, yaw: float) -> void:
 	obox(g, p + Vector3(0, w / 2.0, 0), Vector3(w, w, w), Vector3(0, yaw, 0), "#6b5236")
-	for y: float in [0.04, w - 0.04]:
+	for y: float in [0.045, w - 0.045]:   # (the bands just short of its top and foot: flush, they flicker)
 		obox(g, p + Vector3(0, y, 0), Vector3(w + 0.02, 0.08, w + 0.02), Vector3(0, yaw, 0), "#4e3a26")
 	obox(g, p + Vector3(0, w / 2.0, 0), Vector3(w + 0.015, w * 0.9, 0.06), Vector3(0, yaw + PI / 4.0, 0), "#5a4430")
 
@@ -1211,8 +1257,9 @@ func _cellar() -> void:
 ## The inn's back stair up to its upper floor (built off the map like the cellar; Upstairs walks it): where it
 ## climbs in the kitchen and where it comes up through the landing's floor, both by the stair's own coordinates.
 ## `low`: the kitchen floor at its foot, the bottom step, the swap (part way up); `high`: the swap's height under
-## the upper floor (as far below it as it's short of the top), the stairhead, a step onto the landing. Walking north
-## into the stair's side (`foot_zone`) takes him up; east into the stairwell's head (`head_zone`) takes him down.
+## the upper floor (as far below it as it's short of the top), the stairhead, a step onto the landing. Only walked
+## onto straight, as anyone takes a stair (user, 2026-12-06): west onto its foot from the floor before it
+## (`foot_end`) takes him up, east into the stairwell's head (`head_zone`) takes him down.
 func _upstairs() -> void:
 	var d: Dictionary = layout.data.get("upstairs", {})
 	if d.is_empty():
@@ -1228,10 +1275,9 @@ func _upstairs() -> void:
 	var sw := float(d.swap)
 	var h_sw := (foot_x - sw) * per
 	quest.upstairs = { "in": String(d.in), "from": String(d.from),
-		"low": [Vector3(lo.x + foot_x - 1.6, 0, lo.y + st[3] + 0.4), Vector3(lo.x + foot_x - 0.3, 0.1, lo.y + z), Vector3(lo.x + sw, h_sw, lo.y + z)],
+		"low": [Vector3(lo.x + foot_x + 0.75, 0, lo.y + z), Vector3(lo.x + foot_x - 0.3, 0.1, lo.y + z), Vector3(lo.x + sw, h_sw, lo.y + z)],
 		"high": [Vector3(hi.x + sw, h_sw - full, hi.y + z), Vector3(hi.x + top_x, 0, hi.y + z), Vector3(hi.x + top_x - 0.9, 0, hi.y + z + 0.8)],
-		"foot_zone": [lo.x + foot_x - 3.4, lo.y + st[3], lo.x + foot_x - 0.9, lo.y + st[3] + 0.9],
-		"foot_end": [lo.x + foot_x, lo.y + st[1], lo.x + foot_x + 1.0, lo.y + st[3] + 0.3],   # walking west into its foot
+		"foot_end": [lo.x + foot_x - 0.05, lo.y + st[1] - 0.05, lo.x + foot_x + 1.25, lo.y + st[3] + 0.25],   # walking west onto its foot
 		"head_zone": [hi.x + top_x - 1.1, hi.y + st[1], hi.x + top_x + 0.1, hi.y + st[3]] }
 	box([hi.x + top_x, hi.y + st[1] - 0.05, hi.x + foot_x + 0.05, hi.y + st[3] + 0.08], 1.0, "prop", { "surface": "wood" })   # the well's rail
 
@@ -1590,6 +1636,8 @@ func _dressing() -> void:
 					# a low mound you can walk over, and the headstone at its head: the cover
 					var w := float(d.size[0])
 					var len_ := float(d.size[1])
+					if rect_path_dist([p.x, p.y, p.x + w, p.y + len_]) < PATH_CLEAR:   # nothing dug in the path
+						continue
 					var dug := r2.randf() < float(d.get("open", 0.0))
 					var mid := Vector2(p.x + w / 2.0, p.y + 0.25 + (len_ - 0.25) / 2.0)
 					if dug:
@@ -2054,9 +2102,9 @@ func _gatehouse_dress(g: String, o: Vector2, wh: float, size: Array) -> void:
 	# it.)
 	var dk := Vector2(o.x + 3.5, o.y + 11.5)
 	box([dk.x - 0.62, dk.y - 0.32, dk.x + 0.62, dk.y + 0.32], 0.8, "prop", { "surface": "wood" })
-	var desk := func(at: Vector3, size: Vector3, ry: float, col: String) -> void:   # (laid out along z, turned onto x)
+	var desk := func(at: Vector3, size: Vector3, ry: float, col: String) -> void:   # (laid out along z, turned onto x: once)
 		var v := at - Vector3(dk.x, 0, dk.y)
-		obox(g, Vector3(dk.x - v.z, at.y, dk.y + v.x), Vector3(size.z, size.y, size.x), Vector3(0, ry + PI / 2.0, 0), col)
+		obox(g, Vector3(dk.x - v.z, at.y, dk.y + v.x), Vector3(size.z, size.y, size.x), Vector3(0, ry, 0), col)
 	desk.call(Vector3(dk.x, 0.77, dk.y), Vector3(0.62, 0.06, 1.24), 0.0, "#5e4630")
 	desk.call(Vector3(dk.x + 0.25, 0.4, dk.y), Vector3(0.1, 0.72, 1.2), 0.0, WOOD)   # its back
 	for c: float in [-0.56, 0.56]:
@@ -2139,9 +2187,8 @@ func _mill_dress(key: String) -> void:
 	obox(key, W.call(9.2, 0.9, 6.85), Vector3(1.1, 0.02, 1.0), Vector3.ZERO, FLOUR)
 	obox(key, W.call(9.2, 1.25, 7.4), Vector3(1.2, 0.7, 0.05), Vector3(-0.35, 0, 0), DARK)
 	circle(o.x + 15.6, o.y + 7.0, 0.45, 0.6, "prop", { "surface": "wood" })
-	obox(key, W.call(15.6, 0.45, 7.0), Vector3(0.7, 0.25, 1.0), Vector3(0, 1.3, 0.1), WOOD)
-	obox(key, W.call(15.2, 0.3, 6.6), Vector3(0.1, 0.36, 0.1), Vector3(0, 1.3, 0), IRON)
-	sack.call(15.6, 0.55, 7.0, 1.3)
+	obox(key, W.call(15.6, 0.14, 7.0), Vector3(0.7, 0.25, 1.0), Vector3(0, 1.3, 0.04), WOOD)   # a barrow down on its legs, a sack on it
+	sack.call(15.6, 0.26, 7.0, 1.3)
 	# a shelf on the north wall: tins and a scoop
 	obox(key, W.call(22.0, 1.5, 0.2), Vector3(1.8, 0.05, 0.3), Vector3.ZERO, WOOD)
 	for k in 5:
@@ -2174,6 +2221,9 @@ func _mill_dress(key: String) -> void:
 	circle(o.x + 19.4, o.y + 18.2, 0.24, 0.5, "prop", { "surface": "wood" })
 	obox(key, W.call(19.4, 0.45, 18.2), Vector3(0.45, 0.06, 0.45), Vector3.ZERO, WOOD)
 	obox(key, W.call(19.4, 0.8, 17.98), Vector3(0.45, 0.6, 0.05), Vector3.ZERO, WOOD)
+	for lx: float in [-0.19, 0.19]:   # its legs
+		for lz: float in [-0.19, 0.19]:
+			obox(key, W.call(19.4 + lx, 0.21, 18.2 + lz), Vector3(0.04, 0.42, 0.04), Vector3.ZERO, WOOD)
 	# wheel room: a tool rack on the north wall, a grease barrel, buckets, spare paddles leant on the west wall,
 	# crates and a coil of rope in the south half
 	obox(key, W.call(6.0, 1.6, 0.18), Vector3(1.8, 0.1, 0.06), Vector3.ZERO, WOOD)
@@ -2313,24 +2363,26 @@ func _house(g: String, d: Dictionary, n: int) -> void:
 	var sign: String = d.get("sign", "")
 	if sign != "":
 		var sy := minf(h - 0.25, 2.55)
-		put.call(door_u + 0.9, sy, 0.45, Vector3(0.05, 0.05, 0.9), "#2e2f33")
+		put.call(door_u + 1.2, sy, 0.5, Vector3(1.0, 0.05, 0.05), "#2e2f33")   # the bracket, out from the wall
+		for ho: float in [0.5, 1.0]:   # the board hung from it
+			put.call(door_u + 1.2, sy - 0.07, ho, Vector3(0.02, 0.1, 0.02), "#2e2f33")
 		put.call(door_u + 1.2, sy - 0.42, 0.75, Vector3(0.62, 0.62, 0.05), "#6a5236", 0.0)
 		var pc: String = { "bread": "#c8964a", "candle": "#e8dcb8", "barrel": "#7a5a3a", "spindle": "#c8b48a" }.get(sign, "#c8b48a")
 		match sign:
 			"bread":
-				put.call(door_u + 1.2, sy - 0.42, 0.79, Vector3(0.36, 0.18, 0.03), pc)
+				put.call(door_u + 1.2, sy - 0.42, 0.79, Vector3(0.36, 0.18, 0.08), pc)   # (painted on both faces)
 				for k in 3:
-					put.call(door_u + 1.08 + k * 0.12, sy - 0.36, 0.81, Vector3(0.03, 0.08, 0.02), "#8a5a2a", 0.6)
+					put.call(door_u + 1.2, sy - 0.36, 0.69 + k * 0.12, Vector3(0.03, 0.08, 0.09), "#8a5a2a", 0.6)
 			"candle":
-				put.call(door_u + 1.2, sy - 0.48, 0.79, Vector3(0.1, 0.32, 0.03), pc)
-				put.call(door_u + 1.2, sy - 0.24, 0.8, Vector3(0.06, 0.1, 0.03), "#e8a040")
+				put.call(door_u + 1.2, sy - 0.48, 0.79, Vector3(0.1, 0.32, 0.08), pc)
+				put.call(door_u + 1.2, sy - 0.24, 0.8, Vector3(0.06, 0.1, 0.08), "#e8a040")
 			"barrel":
-				put.call(door_u + 1.2, sy - 0.42, 0.79, Vector3(0.3, 0.36, 0.03), pc)
+				put.call(door_u + 1.2, sy - 0.42, 0.79, Vector3(0.3, 0.36, 0.08), pc)
 				for k in 2:
-					put.call(door_u + 1.2, sy - 0.54 + k * 0.24, 0.81, Vector3(0.32, 0.03, 0.02), "#2e2f33")
+					put.call(door_u + 1.2, sy - 0.54 + k * 0.24, 0.79, Vector3(0.32, 0.03, 0.09), "#2e2f33")
 			"spindle":
-				put.call(door_u + 1.2, sy - 0.42, 0.79, Vector3(0.05, 0.4, 0.03), "#6a4a30")
-				put.call(door_u + 1.2, sy - 0.42, 0.8, Vector3(0.18, 0.16, 0.03), pc)
+				put.call(door_u + 1.2, sy - 0.42, 0.79, Vector3(0.05, 0.4, 0.08), "#6a4a30")
+				put.call(door_u + 1.2, sy - 0.42, 0.8, Vector3(0.18, 0.16, 0.085), pc)
 	# the chimney, up through the roof at one end
 	var cu: float = a0 + 0.9 if bool(d.get("chimney_start", true)) else a1 - 0.9
 	var cbase := at.call(cu, 0.0, -0.6) as Vector3
@@ -2388,7 +2440,7 @@ func _square_dress(g: String) -> void:
 		obox(g, cp, Vector3(0.22, 0.12, 0.1), Vector3(0, float(c[1]), 0.2), "#141416")
 		obox(g, cp + Vector3(0.12, 0.08, 0), Vector3(0.08, 0.08, 0.08), Vector3(0, float(c[1]), 0), "#141416")
 	# goods left on the stalls: turnips, apples, cloth, pots
-	var stalls := [[-4.25, 29.0, "turnips"], [1.75, 29.0, "cloth"], [7.75, 29.0, "apples"]]
+	var stalls := [[-4.25, 29.0, "turnips"], [-8.75, 29.0, "cloth"], [7.75, 29.0, "apples"]]
 	for st: Array in stalls:
 		var sx := float(st[0])
 		var sz := float(st[1])
@@ -2971,7 +3023,7 @@ func _tomb_building(g: String, d: Dictionary) -> void:
 				obox(g, Vector3(at.x + sx * (dw / 2.0 + half_len), 0.15, m.y), Vector3(half_len * 2.0, 0.3, 0.16), Vector3.ZERO, "#66625a", lnk)
 		else:
 			obox(g, Vector3(m.x, 0.15, m.y), sz, Vector3.ZERO, "#66625a", lnk)
-		obox(g, Vector3(m.x, wh - 0.1, m.y), sz, Vector3.ZERO, "#6e6a62", lnk)
+		obox(g, Vector3(m.x, wh - 0.09, m.y), sz, Vector3.ZERO, "#6e6a62", lnk)   # (a hair over the corner posts' tops)
 	_tomb_front(id, r, at, dw, wh)
 	for k in 9:   # moss up its foot
 		var x: float = r[0] + 0.4 + k * (w - 0.8) / 8.0
@@ -3060,9 +3112,9 @@ func _tomb_front(id: String, r: Array, at: Vector2, dw: float, wh: float) -> voi
 	obox(id, Vector3(at.x, wh + 0.2, r[3] + 0.25), Vector3(dw + 1.5, 0.28, 0.6), Vector3.ZERO, "#7a766c", ln)   # the entablature
 	for sx: float in [-1.0, 1.0]:   # the pediment's raking sides
 		obox(id, Vector3(at.x + sx * 0.62, wh + 0.55, r[3] + 0.25), Vector3(1.45, 0.16, 0.62), Vector3(0, 0, -sx * 0.42), "#7a766c", ln)
-	obox(id, Vector3(at.x, wh - 0.38, r[3] + 0.13), Vector3(1.1, 0.3, 0.04), Vector3.ZERO, "#5e5a52", ln)   # the name plate
+	obox(id, Vector3(at.x, wh - 0.38, r[3] + 0.165), Vector3(1.1, 0.3, 0.04), Vector3.ZERO, "#5e5a52", ln)   # the name plate (proud of the wall)
 	for k in 4:
-		obox(id, Vector3(at.x - 0.35 + k * 0.24, wh - 0.38, r[3] + 0.155), Vector3(0.14, 0.04, 0.01), Vector3.ZERO, "#4a4740", ln)
+		obox(id, Vector3(at.x - 0.35 + k * 0.24, wh - 0.38, r[3] + 0.19), Vector3(0.14, 0.04, 0.01), Vector3.ZERO, "#4a4740", ln)
 	for k in 2:   # steps
 		obox(id, Vector3(at.x, 0.08 + k * 0.0, r[3] + 0.75 + k * 0.4), Vector3(dw + 1.2 - k * 0.3, 0.16 - k * 0.07, 0.42), Vector3.ZERO, ["#6e6a62", "#66625a"][k])
 
@@ -3567,13 +3619,27 @@ func _in_room(b: Dictionary, key: String, p: Vector2) -> bool:
 	return false
 
 
+## Where an area's lamp post stands: by `want`, off the path (at its edge), clear of anything built there (a
+## headstone, a stall): tried outward in rings till it's clear.
+func _lamp_spot(want: Vector2, grid: WorldGrid) -> Vector2:
+	var first := off_path(want, 1.8)
+	for ring in 8:
+		for k in (1 if ring == 0 else 8):
+			var p := off_path(first + Vector2.from_angle(TAU * k / 8.0) * 0.6 * ring, 1.8)
+			if grid.is_clear(p.x, p.y, 0.45):
+				return p
+	return first
+
+
 func _lights() -> void:
 	var l := layout
+	var grid := full_grid()
 	for key: String in l.areas:
 		var a: Dictionary = l.areas[key]
 		if a.kind != "outdoor":
 			continue
-		lights.append({ "type": "point", "pos": [float(a.label[0]), 2.4, float(a.label[1]) + 3.0], "color": "ffb45a",
+		var lp := _lamp_spot(Vector2(float(a.label[0]), float(a.label[1]) + 3.0), grid)   # at the path's edge, not in it
+		lights.append({ "type": "point", "pos": [lp.x, 2.4, lp.y], "color": "ffb45a",
 			"intensity": 8.0, "distance": 18.0, "decay": 1.3, "area": key })
 	for lt: Dictionary in lights:
 		var p := Vector2(float(lt.pos[0]), float(lt.pos[2]))

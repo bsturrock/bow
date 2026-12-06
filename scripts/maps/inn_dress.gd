@@ -264,7 +264,7 @@ func _smiths_room() -> void:
 	_model("bucket", W(14.2, 0, 1.0))
 	_ob(Vector3(14.2, 0.27, 1.0), Vector3(0.26, 0.01, 0.26), Vector3.ZERO, "#1a2a2a")
 	_washstand(16.4, 0.8)
-	_ob(Vector3(16.4, 0.6, 1.07), Vector3(0.5, 0.3, 0.02), Vector3.ZERO, "#6a6050")   # its towel, black with his hands
+	_ob(Vector3(16.4, 0.6, 1.09), Vector3(0.52, 0.31, 0.02), Vector3.ZERO, "#6a6050")   # its towel, black with his hands (over the clean one)
 	_chair(13.2, 4.4, Basis(Vector3.UP, 0.8) * Basis(Vector3.RIGHT, -1.45))   # over
 	for k in 5:   # the door scored from inside
 		_ob(Vector3(12.25 + k * 0.22, 1.1 + rng.randf_range(-0.2, 0.2), 8.88), Vector3(0.02, 0.5, 0.01), Vector3(0, 0, rng.randf_range(-0.2, 0.2)), "#c8b090")
@@ -324,7 +324,7 @@ func _maids_room() -> void:
 	_chair(13.2, 18.6, Basis(Vector3.UP, PI))
 	_round(14.0, 19.1, 0.22, 0.25, "#8a7448")
 	_ob(Vector3(14.0, 0.28, 19.1), Vector3(0.3, 0.06, 0.25), Vector3(0, 0.4, 0), "#9a8a7a")
-	_box(16.5, 12.2, 16.75, 14.0, 0.03, OAK, 1.5)
+	_box(16.5, 12.2, 16.9, 14.0, 0.03, OAK, 1.5)   # (into the wall)
 	for k in 3:
 		_ob(Vector3(16.6, 1.62, 12.5 + k * 0.5), Vector3(0.12, 0.2, 0.08), Vector3.ZERO, [CLAY, PEWTER, "#4a3a2a"][k])
 	_light(13.0, 2.0, 16.0, "a8b8d8", 2.8, 8.0)
@@ -333,6 +333,9 @@ func _maids_room() -> void:
 ## The linen store: shelves round it stacked with folded sheets, a tin bath, a basket.
 func _linen() -> void:
 	for side: Array in [[17.3, 12.0, 17.8, 19.6], [21.2, 12.0, 21.7, 19.6]]:
+		for zz: float in [float(side[1]) + 0.04, (float(side[1]) + float(side[3])) / 2.0, float(side[3]) - 0.04]:   # its uprights (in from its edges)
+			for xx: float in [float(side[0]) + 0.04, float(side[2]) - 0.04]:
+				_box(xx - 0.025, zz - 0.025, xx + 0.025, zz + 0.025, 1.78, WOOD_DARK)
 		for y: float in [0.5, 1.1, 1.7]:
 			_box(side[0], side[1], side[2], side[3], 0.04, OAK, y)
 			var z: float = side[1] + 0.15
@@ -341,7 +344,7 @@ func _linen() -> void:
 				z += 0.48
 		_collide(side[0], side[1], side[2], side[3], 2.0)
 	_ob(Vector3(19.5, 0.22, 17.5), Vector3(1.5, 0.44, 0.75), Vector3.ZERO, "#6a6c6e")   # the bath
-	_ob(Vector3(19.5, 0.43, 17.5), Vector3(1.36, 0.02, 0.6), Vector3.ZERO, "#2a2c2e")
+	_ob(Vector3(19.5, 0.39, 17.5), Vector3(1.36, 0.02, 0.6), Vector3.ZERO, "#2a2c2e")   # (the water under the rim)
 	_collide(18.75, 17.1, 20.25, 17.9, 0.45)
 	_round(19.5, 13.5, 0.3, 0.4, "#8a7448")
 
@@ -354,8 +357,8 @@ func _shut_room() -> void:
 	_box(23.0, 17.6, 24.0, 19.6, 0.32, WOOD)   # the bed stripped
 	_box(22.95, 19.62, 24.05, 19.7, 0.9, WOOD_DARK)
 	_collide(23.0, 17.6, 24.0, 19.6, 0.4)
-	for k in 4:   # the sheets knotted into a rope, to the window
-		_ob(Vector3(26.4 + k * 0.25, 0.6 + k * 0.18, 19.6 - k * 0.05), Vector3(0.12, 0.4, 0.12), Vector3(0.2, 0, 0.4), LINEN)
+	for k in 5:   # the sheets knotted into a rope, up off the floor to the window
+		_ob(Vector3(26.2 + k * 0.22, 0.2 + k * 0.24, 19.6 - k * 0.04), Vector3(0.12, 0.4, 0.12), Vector3(0.2, 0, 0.4), LINEN)
 	_ob(Vector3(25.0, 1.2, 19.85), Vector3(0.9, 0.03, 0.03), Vector3.ZERO, WOOD)
 	_chair(26.8, 15.6, Basis(Vector3.UP, 1.0) * Basis(Vector3.RIGHT, 1.45))
 
@@ -367,7 +370,7 @@ func _passage() -> void:
 		var z := 1.9 + k * 3.5
 		for x: float in [0.24, 2.16]:
 			_box(x - 0.07, z - 0.08, x + 0.07, z + 0.08, 2.3, PROP)
-			_ob(Vector3(x + (0.06 if x < 1.0 else -0.06), 2.25, z), Vector3(0.26, 0.1, 0.18), Vector3.ZERO, "#3e3022")
+			_ob(Vector3(x + (0.06 if x < 1.0 else -0.06), 2.26, z), Vector3(0.25, 0.1, 0.18), Vector3.ZERO, "#3e3022")
 		_box(0.16, z - 0.1, 2.24, z + 0.1, 0.04, "#3e3022")
 	# a cask they never fetched, on its side against the east wall
 	_cask(Vector3(1.7, 0.36, 20.4), 0.15, 0.75, 0.34, "#5a4030")
@@ -804,7 +807,8 @@ func _taproom_odds() -> void:
 	# a rack of crooks and staffs by the east doorway; a lantern on a hook, cold
 	_ob(Vector3(16.6, 0.9, 14.0), Vector3(0.04, 1.8, 0.04), Vector3(0.1, 0, 0.08), "#7a5c3a")
 	_ob(Vector3(16.55, 0.85, 14.3), Vector3(0.04, 1.7, 0.04), Vector3(-0.06, 0, 0.1), "#6a4a30")
-	_ob(Vector3(16.75, 2.05, 8.9), Vector3(0.1, 0.03, 0.03), Vector3.ZERO, IRON)
+	_ob(Vector3(16.79, 2.05, 8.9), Vector3(0.24, 0.03, 0.03), Vector3.ZERO, IRON)   # (its bracket into the wall)
+	_ob(Vector3(16.68, 2.0, 8.9), Vector3(0.015, 0.09, 0.015), Vector3.ZERO, IRON)   # the lamp's hook
 	_ob(Vector3(16.68, 1.86, 8.9), Vector3(0.14, 0.2, 0.14), Vector3.ZERO, "#3a3a36")
 	_ob(Vector3(16.68, 1.86, 8.9), Vector3(0.1, 0.14, 0.15), Vector3.ZERO, "#8a8a70")
 
@@ -884,6 +888,8 @@ func _kitchen() -> void:
 	_round(18.2, 15.1, 0.2, 0.24, "#1e1e20", 0.55)
 	_ob(Vector3(18.3, 0.75, 14.4), Vector3(0.03, 0.03, 0.9), Vector3.ZERO, IRON)  # the spit, a bird on it
 	_ob(Vector3(18.3, 0.75, 14.35), Vector3(0.18, 0.14, 0.24), Vector3(0, 0, 0.3), "#8a4a2a")
+	for sz: float in [13.97, 14.83]:   # the firedogs the spit turns on
+		_ob(Vector3(18.3, 0.39, sz), Vector3(0.04, 0.78, 0.04), Vector3.ZERO, IRON)
 	_logs(17.2, 18.9, 5, 4, 0.8)
 	_collide(17.15, 18.85, 18.05, 19.85, 0.75)
 	# the work table
@@ -917,10 +923,11 @@ func _kitchen() -> void:
 	for k in 8:
 		_ob(Vector3(19.7 + k * 0.52, 1.08, 19.65), Vector3(0.24, 0.24, 0.015), Vector3(0.15, 0, 0), [PEWTER, CLAY][k % 2])
 	# the east side: flour in barrels, sacks, a churn, the water butt, buckets
-	_barrel(27.3, 11.4, 0.4, 0.9, "#6a5440")
-	_barrel(27.3, 12.3, 0.4, 0.9, "#5e4a38")
-	_round(27.3, 11.4, 0.36, 0.006, "#e0d8c8", 0.92)
-	_collide(26.85, 10.95, 27.85, 12.75, 0.95)
+	# (down the wall from the stair's foot: the floor before it is clear to walk onto it straight)
+	_barrel(27.3, 13.9, 0.4, 0.9, "#6a5440")
+	_barrel(27.3, 14.8, 0.4, 0.9, "#5e4a38")
+	_round(27.3, 13.9, 0.36, 0.006, "#e0d8c8", 0.92)
+	_collide(26.85, 13.45, 27.85, 15.25, 0.95)
 	for k in 4:
 		_ob(Vector3(27.2 - (k % 2) * 0.4, 0.22 + int(k / 2.0) * 0.36, 18.9 + (k % 2) * 0.3), Vector3(0.55, 0.42, 0.45),
 			Vector3(0, 0.3 * k, 0.05), "#a89a72")
@@ -1037,7 +1044,7 @@ func _yard() -> void:
 		[Vector3(-1.9, 0.62, -0.35), Vector3(1.4, 0.07, 0.07)], [Vector3(0.3, 0.42, 0), Vector3(0.1, 0.1, 1.7)]], c, b,
 		[OAK, WOOD_DARK, WOOD_DARK, IRON], false)
 	_wheel(c + b * Vector3(0.3, 0.45, 0.82), 0.35 + PI / 2.0, 0.45)
-	_ob(c + Vector3(0.6, 0.12, -1.25), Vector3(0.9, 0.9, 0.08), Vector3(PI / 2.0, 0.4, 0), "#4a3626")   # the other, fallen
+	_ob(c + Vector3(0.6, 0.04, -1.25), Vector3(0.9, 0.9, 0.08), Vector3(PI / 2.0, 0.4, 0), "#4a3626")   # the other, fallen flat
 	for k in 3:
 		_cask(c + b * Vector3(-0.85 + k * 0.85, 1.0, 0.0), 0.35, 0.95, 0.36, "#5a4430")
 	_collide_along(Vector2(c.x - 0.3, c.z - 0.1), 0.35, 3.4, 1.4, 1.3)

@@ -344,7 +344,7 @@ func _stores() -> void:
 	for k in 12:   # spare chain in a heap
 		var a := rng.randf() * TAU
 		var rr := rng.randf() * 0.35
-		_ob(Vector3(34.8 + cos(a) * rr, 0.04 + 0.03 * (k % 3), 6.0 + sin(a) * rr), Vector3(0.1, 0.03, 0.05), Vector3(0, rng.randf() * TAU, 0), IRON)
+		_ob(Vector3(34.8 + cos(a) * rr, 0.015 + 0.012 * (k % 3), 6.0 + sin(a) * rr), Vector3(0.1, 0.03, 0.05), Vector3(0, rng.randf() * TAU, 0), IRON)
 	_round(29.0, 18.8, 0.4, 1.0, "#4a3a28")
 	_round(29.0, 18.8, 0.42, 0.06, IRON, 0.75)
 	mb.circle(o.x + 29.0, o.y + 18.8, 0.4, 1.0, "prop", { "surface": "wood" })

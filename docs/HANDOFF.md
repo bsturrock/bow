@@ -1017,3 +1017,24 @@ User: "the shrine should still give 2 buffs to choose from unless you offer an i
 turn the shrine's E into LAY THE ..., so pressing E twice gave one card. Now E always stands in judgement (two
 cards); `Shrine.near` adds `alt` { prompt, use } when an offering's carried, shown as "F   LAY THE ..." and used
 by KEY_F in Game. Laid, the prompt reads STAND IN JUDGEMENT · THE ... LAID, and that judgement offers its gift alone.
+
+## Cleanup pass (2026-12-06)
+
+User: "a path by definition shouldn't have things in the middle of it"; floating meshes, indoor flicker, the inn's
+stair foot. Audit tools in tools/audit (headless: `-s res://tools/audit/audit.gd -- paths|float|flush`,
+`water.gd`, `near.gd -- x z r`); `MapBuilder.trace` now also tags each obox with the line that made it (`src`).
+- Paths: graves skip any plot within PATH_CLEAR (1.5 m) of the route (`rect_path_dist`); area lamp posts stand at
+  the path's edge clear of anything (`off_path`, `_lamp_spot`); the path stops at the campfire's ring; the
+  village's middle stall (and its cloth) moved off the road to [-10.5, 28, -7, 30]; the camp's watch-post ruin
+  south off the path; a graveyard yew off it; the route's corner by the Floodgate House eased to [-25.4, -21.4]
+  off its corner. test_map_builder.test_nothing_stands_in_the_paths keeps them clear.
+- Inn stair: taken head on only (Upstairs.STRAIGHT): west onto its foot (`foot_end`), east into the stairhead;
+  the side trigger (`foot_zone`) is gone; the two barrels that shut the floor before its foot moved down the wall;
+  coming down he steps off its foot.
+- Floating: house trade signs (the bracket ran along the wall 0.45 m out; now out from it, the board hung from it,
+  its picture on both faces), the floodgate desk (sizes turned twice: its top across its legs), linen shelves
+  (uprights), the kitchen spit (firedogs), the yard's fallen wheel, the shut room's sheet rope, a shelf, the
+  mill's barrow and stool (legs), the skinning frame's hook, scrap iron, the taproom lamp's hook.
+- Flicker (flush faces): crate bands, the bath's water, the smith's towel over the washstand's, the tomb's name
+  plate and cornice, the passage's corbels.
+

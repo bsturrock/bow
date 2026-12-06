@@ -14,15 +14,20 @@ func setup() -> void:
 func test_walk_up_and_back_down() -> String:
 	var up := Upstairs.new().setup(b.quest)
 	var err := ""
-	var zone: Array = up.data.foot_zone
-	var at := Vector3((float(zone[0]) + float(zone[2])) / 2.0, 0, (float(zone[1]) + float(zone[3])) / 2.0)
+	var zone: Array = up.data.foot_end
+	var at := Vector3(float(zone[2]) - 0.4, 0, (float(zone[1]) + float(zone[3])) / 2.0)
 	var grid := b.full_grid()
+	var side := Vector3(at.x - 2.5, 0, float(zone[3]) + 0.5)   # beside the stair, under it
 	if not grid.is_clear(at.x, at.z, 0.3):
 		err = "nowhere to stand at the stair's foot %s" % at
 	elif b.layout.area_at(at.x, at.z) != "I":
 		err = "the stair's foot is in '%s'" % b.layout.area_at(at.x, at.z)
-	elif up.walk_in(at, Vector2(0, 4)) != "" or up.walk_in(at, Vector2(0, -4)) != "up":
-		err = "walking north into the stair: '%s'" % up.walk_in(at, Vector2(0, -4))
+	elif up.walk_in(at, Vector2(4, 0)) != "" or up.walk_in(at, Vector2(-4, 0)) != "up":
+		err = "walking west onto the stair's foot: '%s'" % up.walk_in(at, Vector2(-4, 0))
+	elif up.walk_in(at, Vector2(-2, -3)) != "" or up.walk_in(side, Vector2(0, -4)) != "":
+		err = "took the stair slantwise or from its side"
+	elif not _walk_to(grid, Vector2(at.x - 6.0, at.z + 2.5), Vector2(at.x, at.z)):
+		err = "can't walk from the kitchen floor to the stair's foot %s" % at
 	else:
 		up.go("up", at)
 		var black := 0.0
@@ -58,6 +63,25 @@ func test_walk_up_and_back_down() -> String:
 					err = "didn't come back down"
 	up.free()
 	return err
+
+
+## Whether a body (r 0.3) can walk from `a` to `b` (a flood over 0.2 m steps, within 12 m of `b`).
+static func _walk_to(grid: WorldGrid, a: Vector2, b: Vector2) -> bool:
+	var step := 0.2
+	var seen := { Vector2i(roundi(a.x / step), roundi(a.y / step)): true }
+	var todo: Array = [a]
+	while not todo.is_empty():
+		var p: Vector2 = todo.pop_back()
+		if p.distance_to(b) < 0.3:
+			return true
+		for d: Vector2 in [Vector2(step, 0), Vector2(-step, 0), Vector2(0, step), Vector2(0, -step)]:
+			var q := p + d
+			var key := Vector2i(roundi(q.x / step), roundi(q.y / step))
+			if seen.has(key) or q.distance_to(b) > 12.0 or not grid.is_clear(q.x, q.y, 0.3):
+				continue
+			seen[key] = true
+			todo.append(q)
+	return false
 
 
 ## Every room upstairs can be walked to from the landing (nothing dressed in it shuts a door).

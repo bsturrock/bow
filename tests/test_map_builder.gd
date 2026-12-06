@@ -347,3 +347,38 @@ func test_lairs_are_built_into_the_scenery() -> String:
 		if int(per.get(key, 0)) < 3:
 			return "%s has %d lairs" % [key, int(per.get(key, 0))]
 	return ""
+
+
+## Nothing stands in the paths (user, 2026-12-06: "a path by definition shouldn't have things in the middle of it"):
+## no piece knee high or more, below head height, reaches a hand's breadth into a path's strip. (Trees by their
+## trunks: their crowns may hang over; lintels over doorways are above the head.)
+func test_nothing_stands_in_the_paths() -> String:
+	var paths := b.pieces.filter(func(p: Dictionary) -> bool: return p.kind == "path")
+	for p: Dictionary in b.pieces:
+		if p.kind in ["ground", "tuft", "path", "water", "floor", "floorseam", "glow", "weed", "pad", "inlay", "threshold", "roof",
+				"flame", "mound", "doorpost"]:
+			continue
+		var c := Vector2.INF
+		var rad := 0.0
+		var y0 := float(p.get("y0", 0.0))
+		var y1 := y0 + float(p.get("h", 0.0))
+		if p.has("rect"):
+			var r: Array = p.rect
+			c = Vector2((float(r[0]) + float(r[2])) / 2.0, (float(r[1]) + float(r[3])) / 2.0)
+			rad = minf(float(r[2]) - float(r[0]), float(r[3]) - float(r[1])) / 2.0
+		elif p.kind == "obox":
+			var s: Array = p.size
+			c = Vector2(float(p.at[0]), float(p.at[2]))
+			rad = minf(float(s[0]), float(s[2])) / 2.0
+			y0 = float(p.at[1]) - float(s[1]) / 2.0
+			y1 = float(p.at[1]) + float(s[1]) / 2.0
+		elif p.has("at") and p.kind != "model":
+			c = Vector2(float(p.at[0]), float(p.at[1]))
+			rad = 0.3 if p.kind in ["tree", "fruit_tree"] else float(p.get("r", 0.2))
+		if c == Vector2.INF or y1 < 0.3 or y0 > 2.0:
+			continue
+		for q: Dictionary in paths:
+			var d := Geometry2D.get_closest_point_to_segment(c, Vector2(q.a[0], q.a[1]), Vector2(q.b[0], q.b[1])).distance_to(c)
+			if float(q.w) / 2.0 + rad - d > 0.3:
+				return "%s %s at (%.1f, %.1f) stands %.2f m into the %s path" % [p.group, p.kind, c.x, c.y, float(q.w) / 2.0 + rad - d, q.group]
+	return ""

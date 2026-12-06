@@ -11,6 +11,7 @@ extends Node
 const SPEED := 2.4              # m/s along the way (a walk)
 const DIP := 0.22               # s to black before the swap, and back after it
 const PUSH := 1.0               # m/s he must be walking into it to take it
+const STRAIGHT := 0.6           # across / along his walk at most (about 30 degrees): a stair's taken head on
 
 var data := {}                  # MapBuilder.quest.upstairs
 var up := false                 # he's on the upper floor
@@ -37,16 +38,15 @@ static func _in(r: Array, p: Vector3) -> bool:
 	return p.x >= float(r[0]) and p.x <= float(r[2]) and p.z >= float(r[1]) and p.z <= float(r[3])
 
 
-## "up" if he's walking (`vel`, x z) north into the stair from the kitchen, "down" east into the stairwell's head
-## upstairs, else "".
+## "up" if he's walking (`vel`, x z) west onto the stair's foot in the kitchen, "down" east into the stairwell's
+## head upstairs, else "". Head on only (user, 2026-12-06: "only do stairs animation when approaching the stairs
+## straight"): not from its side, not slanting across it.
 func walk_in(pos: Vector3, vel: Vector2) -> String:
 	if data.is_empty() or busy() or vel.length() < PUSH:
 		return ""
-	if not up and _in(data.foot_zone, pos) and vel.y < -PUSH:
+	if not up and _in(data.foot_end, pos) and vel.x < -PUSH and absf(vel.y) < -vel.x * STRAIGHT:
 		return "up"
-	if not up and data.has("foot_end") and _in(data.foot_end, pos) and vel.x < -PUSH:
-		return "up"
-	if up and _in(data.head_zone, pos) and vel.x > PUSH:
+	if up and _in(data.head_zone, pos) and vel.x > PUSH and absf(vel.y) < vel.x * STRAIGHT:
 		return "down"
 	return ""
 
