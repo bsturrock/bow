@@ -57,12 +57,35 @@ var lone_t := 0.0               # s the wave's been down to its last one (to com
 ## A wave's zombies, the classic round-based solo curve: 6, 8, 13, 18, then 24 x r/5 to wave 9, 24 x 0.15r
 ## after (wave 10: 36, 15: 54, 18: 65, 20: 72).
 static func wave_count(r: int) -> int:
+	return mini(roundi(raw_count(r) * trim(r)), CAP)
+
+
+## Fewer and tougher later on (user, 2026-12-06: "its a bit tedious killing 60+ zombies"): from wave 8 the count
+## tapers to TRIM_TO of the old curve by wave 15, never past CAP; each zombie's health makes up what the wave lost
+## (`toughen`), so a wave's whole is as hard as it was.
+const TRIM_FROM := 7
+const TRIM_OVER := 8
+const TRIM_TO := 0.65
+const CAP := 45
+
+
+## The old curve: 6, 8, 13, 18, then 24 x r/5 to wave 9, 24 x 0.15r after.
+static func raw_count(r: int) -> int:
 	if r <= 4:
 		return [6, 8, 13, 18][maxi(r, 1) - 1]
 	return roundi(24.0 * (r / 5.0 if r < 10 else 0.15 * r))
 
 
-## A wave's zombie health (x a type's `hp`): 60, +6 a wave to 114 at wave 10 (EASY), then x1.13 a wave (wave
+static func trim(r: int) -> float:
+	return 1.0 - (1.0 - TRIM_TO) * clampf(float(r - TRIM_FROM) / TRIM_OVER, 0.0, 1.0)
+
+
+## x each zombie's health for the ones the wave no longer brings.
+static func toughen(r: int) -> float:
+	return float(raw_count(r)) / float(maxi(1, wave_count(r)))
+
+
+## A wave's zombie health (x a type's `hp`; then x `toughen` from wave 8): 60, +6 a wave to 114 at wave 10 (EASY), then x1.13 a wave (wave
 ## 15: 210, 20: 387). The plain bow takes two torso shots to wave 6, three after; a damage rank two to wave
 ## 10, three ranks one. Past wave 20, x1.195 a wave: 387 at 20, ~2300 at 30, so a body shot from the best bow
 ## doesn't kill one outright.
@@ -71,6 +94,10 @@ const LATE_GROWTH := 1.195
 
 
 static func wave_hp(r: int) -> float:
+	return base_hp(r) * toughen(r)
+
+
+static func base_hp(r: int) -> float:
 	if r <= EASY:
 		return 60.0 + 6.0 * (r - 1)
 	return 114.0 * pow(1.13, mini(r, LATE) - EASY) * pow(LATE_GROWTH, maxi(0, r - LATE))

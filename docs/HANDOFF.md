@@ -1003,3 +1003,10 @@ rock_a/b/c (decimated: faceted and light). `MapBuilder.model(group, name, at, ro
   brothers at random; a corner one is broken, its figure fallen out before it (a lair). Set right: THE LOCK GIVES;
   the door stays shut (THE LOCK HAS GIVEN · IT WILL NOT OPEN YET) till the brother's area is designed.
   tests/test_monk_lock.gd.
+
+## Fewer, tougher late waves (2026-12-06)
+
+User: "its a bit tedious killing 60+ zombies". `Horde.wave_count` = the old curve (`raw_count`) x `trim`: whole to
+wave 7, tapering to 0.65 by wave 15, capped at 45 (CAP). `wave_hp` = the old health (`base_hp`) x `toughen`
+(raw / new count), so each wave's total health is unchanged. Wave 10: 31 (was 36), x1.16 health; 15: 35 (54),
+x1.54; 20: 45 (72), x1.6; 30: 45 (108), x2.4. `max_alive` and spawn gaps unchanged.

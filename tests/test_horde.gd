@@ -55,12 +55,18 @@ func test_wave_numbers() -> String:
 	var counts := []
 	for r in range(1, 8):
 		counts.append(Horde.wave_count(r))
-	if counts != [6, 8, 13, 18, 24, 29, 34] or Horde.wave_count(10) != 36 or Horde.wave_count(18) != 65:
+	if counts != [6, 8, 13, 18, 24, 29, 34] or Horde.wave_count(10) != 31 or Horde.wave_count(18) != 42 or Horde.wave_count(30) != Horde.CAP:
 		return "counts %s" % [counts]
-	if Horde.wave_hp(1) != 60.0 or Horde.wave_hp(2) != 66.0 or Horde.wave_hp(10) != 114.0:
-		return "hp %s %s %s" % [Horde.wave_hp(1), Horde.wave_hp(2), Horde.wave_hp(10)]
-	if absf(Horde.wave_hp(12) - 114.0 * 1.13 * 1.13) > 1e-3:
-		return "hp 12 %s" % Horde.wave_hp(12)
+	if Horde.wave_hp(1) != 60.0 or Horde.wave_hp(2) != 66.0 or Horde.base_hp(10) != 114.0:
+		return "hp %s %s %s" % [Horde.wave_hp(1), Horde.wave_hp(2), Horde.base_hp(10)]
+	if absf(Horde.base_hp(12) - 114.0 * 1.13 * 1.13) > 1e-3:
+		return "hp 12 %s" % Horde.base_hp(12)
+	# fewer, tougher: from wave 8 a wave's whole health is as it was (to rounding), each zombie holding more
+	for r in [7, 10, 15, 20, 30]:
+		var was := Horde.raw_count(r) * Horde.base_hp(r)
+		var now := Horde.wave_count(r) * Horde.wave_hp(r)
+		if absf(now - was) > was * 0.001:
+			return "wave %d: %.0f health in all, was %.0f" % [r, now, was]
 	if Horde.max_alive(1) != 7 or Horde.max_alive(10) != 16 or Horde.max_alive(14) != 24 or Horde.max_alive(30) != 24:
 		return "max alive %d %d %d" % [Horde.max_alive(1), Horde.max_alive(10), Horde.max_alive(14)]
 	if not is_equal_approx(Horde.spawn_gap(1), 2.14) or not is_equal_approx(Horde.spawn_gap(10), 1.6) or Horde.spawn_gap(25) != 0.5:
