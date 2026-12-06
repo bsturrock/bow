@@ -77,6 +77,7 @@ var sky_t := 1.0                # the light (Daylight.t): 1 day, 0 night
 var phase := ""                 # DAY, DUSK, NIGHT or DAWN, under the dial
 var bench := {}                 # the workbench's panel while it's open (Game._bench_panel), {} shut
 var keys := {}                  # the organ's keyboard while it's open (Game: { lit: [0..1 per key], notes }), {} shut
+var boss := {}                  # a boss fighting (Game: { name, k: health 0..1, fed: the pylons feed him })
 var clue := {}                  # a sign looked at (Game: { sym, n (notches, 0 none), t }): shown a while, large
 var _weapon_vp: SubViewport
 var _weapon_spin: Node3D
@@ -302,6 +303,8 @@ func _draw_hud() -> void:
 		c.draw_string(font_sub, sp + Vector2(0, 1), wave_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0, 0, 0, 0.8))
 		c.draw_string(font_sub, sp, wave_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(INK, 0.75))
 	_draw_dial(vs0)
+	if not boss.is_empty():
+		_draw_boss(vs0)
 	_draw_buffs()
 	if not bench.is_empty():
 		_draw_bench(vs0)
@@ -465,6 +468,21 @@ func _draw_buffs() -> void:
 
 ## What he's carrying, always up under the arrows: a small header and a row for each thing, a swatch in its
 ## colour; "nothing" when his hands are empty.
+## The boss's name and his health across the top, under the wave: cyan-edged while the pylons feed him (he feels
+## nothing), red while he's in pain.
+func _draw_boss(vs: Vector2) -> void:
+	var c := canvas
+	var w := minf(460.0, vs.x * 0.5)
+	var r := Rect2(vs.x * 0.5 - w * 0.5, 96, w, 9)
+	var fed: bool = boss.get("fed", false)
+	_text(Vector2(vs.x * 0.5, r.position.y - 6), String(boss.name), 12, Color(INK, 0.9), true, HORIZONTAL_ALIGNMENT_CENTER, 3)
+	c.draw_rect(r.grow(2), Color(0, 0, 0, 0.6))
+	c.draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(float(boss.k), 0.0, 1.0), r.size.y)), Color("#8a1a14") if fed else Color("#e0303a"))
+	c.draw_rect(r.grow(2), HOLY if fed else Color("#ff8a7a"), false, 1.5)
+	if fed:
+		_text(Vector2(vs.x * 0.5, r.end.y + 14), "THE PYLONS FEED HIM", 10, Color(HOLY, 0.8), false, HORIZONTAL_ALIGNMENT_CENTER)
+
+
 func _draw_inventory() -> void:
 	var c := canvas
 	var y := 146.0

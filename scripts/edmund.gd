@@ -1,0 +1,600 @@
+class_name Edmund
+extends Node3D
+## Brother Edmund (spec docs/superpowers/specs/2026-12-06-edmund-lab-design.md): alive in his cage in Anselm's
+## laboratory, and what he becomes. He's a Zombie on the zombie's own skeleton and clips (so arrows, hits and his
+## ragdoll work as ever) whose moves are this script's (Zombie.driver).
+##
+## Modes: "caged" (pacing, turning to the hunter), "out" (the cage down: he walks out and stands, talking), "turning"
+## (the font pours itself into him: he grows to SCALE x, his eyes light), "boss" (Edmund, the Unfeeling), "dead".
+##
+## The boss: slower than anything (SPEED), bigger than a hulk, heavy (no shove, throw, freeze or severing). Moves:
+## a swipe in reach; the rift (fists into the floor, a crack of light out toward the hunter, a warning, then it
+## erupts); the charge (a roar, then a run in a line: into the hunter knocks him flat, into a wall or pier stuns
+## him, into a lit pylon overloads it and stuns him longer); the throw (a slab torn up and hurled, a ring where it
+## lands). At 60% he roars and the specimen tanks burst (Lab.burst_tanks); at 30% the font floods the floor's
+## channels (Lab.flood) and he comes on faster. While any pylon is up (Lab.fed) he takes FED_TAKE of every blow
+## and heals; with none up he's in pain (`pain`: down on his knees, then hurt like anything else).
+##
+## `events` ({ kind }): "turning", "boss", "say" { line }.
+
+const SCALE := 2.3
+const TURN_T := 4.5
+const OUT_WAIT := 9.8           # s he stands talking before it takes him (his line)
+const SPEED := 1.1
+const SPEED3 := 1.4
+const REACH := 2.6
+const SWIPE_DMG := 90.0
+const RIFT_WIND := 1.1
+const RIFT_LEN := 14.0
+const RIFT_W := 0.8
+const RIFT_DMG := 55.0
+const CHARGE_WIND := 0.9
+const CHARGE_SPEED := 7.5
+const CHARGE_T := 1.8
+const CHARGE_DMG := 70.0
+const THROW_WIND := 0.8
+const THROW_FLIGHT := 1.1
+const THROW_R := 2.4
+const THROW_DMG := 45.0
+const FED_TAKE := 0.1
+const REGEN := 0.005            # of his health a second, for each pylon up
+const KNEEL_T := 2.2
+const STUN_WALL := 1.5
+const STUN_PYLON := 3.0
+const ROAR_T := 1.8
+const CYAN := Color("#5ff2e0")
+const HABIT := "#3a2a22"
+const HABIT_DARK := "#2a1e18"
+const CORD := "#b8a880"
+
+var z: Zombie
+var lab: Lab
+var mode := "caged"
+var st := "chase"
+var st_t := 0.0
+var st_len := 0.0
+var phase := 1
+var cds := { "swipe": 0.0, "rift": 4.0, "charge": 7.0, "throw": 5.0 }
+var dir := Vector2.ZERO
+var events: Array = []
+var hurt_player := Callable()   # (dmg, src) Game's
+var knock := Callable()         # (dir: Vector3, speed) shove the hunter
+var shake := Callable()         # (amount)
+var sfx: Sfx
+var fx: Fx
+var _home := Vector3.ZERO
+var _out_to := Vector3.ZERO
+var _t := 0.0
+var _bark_t := 0.0
+var _act := ""                  # what a roar does at its height: "tanks", "flood"
+var _marks: Array = []
+var _mark_mat: StandardMaterial3D
+var _rift: Array = []           # [a, b] (x z) of the rift being wound up
+var _slab: MeshInstance3D
+var _ring: MeshInstance3D
+var _ring_mat: StandardMaterial3D
+var _slab_from := Vector3.ZERO
+var _slab_to := Vector3.ZERO
+var _slab_t := -1.0
+
+
+## Edmund as a Zombie in his cage, facing out (not in the horde's list: arrows don't find him till he's the boss).
+static func make(horde: Horde, at: Vector3, face: Vector3) -> Zombie:
+	var nz := Zombie.new()
+	nz.corpses = horde.corpses
+	horde.add_child(nz)
+	nz.setup((horde.looks[0] as Node3D).duplicate(), horde.defs, horde.clips, "edmund", 100.0, at, false, face)
+	nz.resident = "X"
+	dress(nz)
+	return nz
+
+
+func setup(z_: Zombie, lab_: Lab) -> Edmund:
+	z = z_
+	lab = lab_
+	z.driver = self
+	_home = z.pos
+	_mark_mat = Lab._glow(CYAN, 2.0, 0.7)
+	_ring_mat = Lab._glow(Color("#ffd0a0"), 1.6, 0.6)
+	var sb := BoxMesh.new()
+	sb.size = Vector3(1.0, 0.38, 0.75)
+	_slab = MeshInstance3D.new()
+	_slab.mesh = sb
+	_slab.material_override = Grey.mat("#4a4743")
+	_slab.visible = false
+	add_child(_slab)
+	var tm := TorusMesh.new()
+	tm.inner_radius = THROW_R - 0.1
+	tm.outer_radius = THROW_R
+	_ring = MeshInstance3D.new()
+	_ring.mesh = tm
+	_ring.material_override = _ring_mat
+	_ring.visible = false
+	add_child(_ring)
+	for k in 20:
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.55, 0.03, 0.22)
+		var mi := MeshInstance3D.new()
+		mi.mesh = bm
+		mi.material_override = _mark_mat
+		mi.visible = false
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		_marks.append(mi)
+	return self
+
+
+## His habit: a robe over him, the scapular down its front, a cord with three knots, the hood down his back; the
+## tonsure; his eyes a living man's, dark (the dead's red put out).
+static func dress(nz: Zombie) -> void:
+	var shapes := Shapes.new()
+	var mat := BhMat.make(BhMat.info({ "color": "#ffffff" }), true, false, true, [])
+	var torso := nz.mesh_of("torso")
+	if torso:
+		var h: Vector3 = nz.half[nz.parts.find("torso")]
+		var st := Shapes.begin()
+		shapes.ob(st, Vector3(0, 0, 0), h * 2.0 * Vector3(1.14, 1.02, 1.16), Vector3.ZERO, HABIT)
+		shapes.ob(st, Vector3(0, -h.y * 0.2, h.z * 1.18), Vector3(h.x * 0.9, h.y * 1.9, 0.02), Vector3.ZERO, HABIT_DARK)
+		shapes.ob(st, Vector3(0, -h.y * 1.55, 0), h * 2.0 * Vector3(1.2, 0.75, 1.2), Vector3.ZERO, HABIT)   # the skirt, to the knee
+		shapes.ob(st, Vector3(0, -h.y * 0.85, 0), h * 2.0 * Vector3(1.2, 0.06, 1.22), Vector3.ZERO, CORD)
+		for k in 3:
+			shapes.ob(st, Vector3(h.x * 0.35, -h.y * (1.0 + 0.3 * k), h.z * 1.25), Vector3(0.03, 0.03, 0.03), Vector3.ZERO, CORD)
+		shapes.ob(st, Vector3(0, h.y * 1.0, -h.z * 0.95), Vector3(h.x * 1.4, h.y * 0.5, h.z * 0.5), Vector3(0.3, 0, 0), HABIT_DARK)   # the hood, down
+		Gaoler._hang(shapes, st, mat, torso, "Edmund_habit")
+	for arm: String in ["armUL", "armUR"]:
+		var m := nz.mesh_of(arm)
+		if m:
+			var h: Vector3 = nz.half[nz.parts.find(arm)]
+			var st := Shapes.begin()
+			shapes.ob(st, Vector3(0, h.y * 0.1, 0), h * 2.0 * Vector3(1.25, 0.95, 1.25), Vector3.ZERO, HABIT)   # sleeves
+			Gaoler._hang(shapes, st, mat, m, "Edmund_sleeve")
+	var head := nz.mesh_of("head")
+	if head:
+		var h: Vector3 = nz.half[nz.parts.find("head")]
+		var st := Shapes.begin()
+		for s: Vector2 in [Vector2(0, 1), Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0)]:   # the ring of hair round the tonsure
+			shapes.ob(st, Vector3(s.x * h.x * 0.98, h.y * 0.35, s.y * h.z * 0.98), Vector3(h.x * (0.4 if s.x != 0.0 else 2.0), h.y * 0.35, h.z * (2.0 if s.x != 0.0 else 0.4)),
+				Vector3.ZERO, "#4a3a2a")
+		Gaoler._hang(shapes, st, mat, head, "Edmund_tonsure")
+		var alive := BhMat.make(BhMat.info({ "color": "#241a14" }), true, false, true, [])
+		for c: Node in head.find_children("*", "MeshInstance3D", true, false):
+			var mi := c as MeshInstance3D
+			var src: Material = mi.mesh.surface_get_material(0) if mi.mesh and mi.mesh.get_surface_count() > 0 else null
+			if src and Zombie.EYE_MATS.has(src.resource_name):
+				mi.material_override = alive
+	shapes.free_root()
+
+
+## The light in him (turned): veins of it down his chest and arms, his eyes lit.
+func _veins() -> void:
+	var glow := Lab._glow(CYAN, 1.6)
+	for part: String in ["torso", "armUL", "armUR", "armLL", "armLR"]:
+		var m := z.mesh_of(part)
+		if m == null:
+			continue
+		var h: Vector3 = z.half[z.parts.find(part)]
+		for k in 3:
+			var mi := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.02, h.y * randf_range(0.8, 1.6), 0.02)
+			mi.mesh = bm
+			mi.material_override = glow
+			mi.position = Vector3(randf_range(-h.x, h.x) * 0.7, randf_range(-h.y, h.y) * 0.4, h.z * 1.2)
+			mi.rotation.z = randf_range(-0.5, 0.5)
+			m.add_child(mi)
+	z.light_eyes(CYAN)
+
+
+func _sound(cue: String, at: Vector3) -> void:
+	if sfx:
+		sfx.play(cue, at)
+
+
+func _say(line: String) -> void:
+	events.append({ "kind": "say", "line": line })
+
+
+func _shake(k: float) -> void:
+	if shake.is_valid():
+		shake.call(k)
+
+
+## The cage down: he walks out toward the font (`to`) and stands.
+func release(to: Vector3) -> void:
+	mode = "out"
+	_out_to = to
+	st_t = 0.0
+
+
+## He's out of time: the font takes him (Game gives his health as a boss).
+func turn(hp: float) -> void:
+	mode = "turning"
+	st_t = 0.0
+	z.max_hp = hp
+	z.hp = hp
+	z.heavy = true
+	z.V = Zombie.VARIANTS.edmund_boss
+	events.append({ "kind": "turning" })
+	_sound("shrine_wake", z.pos)
+
+
+## All the pylons down (Lab): he feels it. Down on his knees a moment.
+func pain() -> void:
+	if mode != "boss":
+		return
+	_start("kneel", KNEEL_T)
+	_say("edmund_pain")
+	_hide_marks()
+
+
+func on_damage(_z: Zombie, _raw: float) -> void:
+	if mode == "boss" and lab and lab.fed() > 0:
+		if fx:
+			fx.flash(z.pos + Vector3(0, 2.4, 0), CYAN, 2.5, 0.2, 5.0)
+		if _bark_t <= 0.0:
+			_bark_t = 14.0
+			_say("edmund_nopain")
+
+
+func _start(s: String, len_ := 0.0) -> void:
+	st = s
+	st_t = 0.0
+	st_len = len_
+
+
+## Where his chest is (the beams go there).
+func chest() -> Vector3:
+	return z.pos + Vector3(0, 1.25 * z.body_scale, 0)
+
+
+func drive(nz: Zombie, dt: float, ctx: Dictionary) -> void:
+	_t += dt
+	_bark_t -= dt
+	var pl: Player = ctx.player
+	match mode:
+		"caged":
+			_caged(dt, pl)
+		"out":
+			_out(dt, pl, ctx.grid)
+		"turning":
+			_turning(dt)
+		"boss":
+			if nz.dormant:
+				nz.step = Vector2.ZERO
+			else:
+				_boss(dt, pl, ctx.grid)
+	_slab_frame(dt, pl)
+	nz._animate(dt)
+	nz._sync()
+
+
+## Pacing his cage: slow rounds of it; the hunter near, he turns to him.
+func _caged(dt: float, pl: Player) -> void:
+	var a := _t * 0.3
+	var want := _home + Vector3(cos(a), 0, sin(a)) * 0.55
+	_step_to(want, 0.35, dt)
+	var to := pl.pos - z.pos
+	if Vector2(to.x, to.z).length() < 9.0:
+		z.facing = lerp_angle(z.facing, atan2(to.x, to.z), 1.0 - exp(-dt * 3.0))
+
+
+## Straight to `want` at `sp` without the grid (in the cage its collider's round him); his legs follow the step.
+func _step_to(want: Vector3, sp: float, dt: float) -> void:
+	var d := Vector2(want.x - z.pos.x, want.z - z.pos.z)
+	var n := minf(d.length(), sp * dt)
+	var mv := d.normalized() * n if d.length() > 1e-4 else Vector2.ZERO
+	z.pos.x += mv.x
+	z.pos.z += mv.y
+	z.step = mv
+	if mv.length() > 1e-5:
+		z.facing = lerp_angle(z.facing, atan2(mv.x, mv.y), 1.0 - exp(-dt * 4.0))
+
+
+func _out(dt: float, pl: Player, grid: WorldGrid) -> void:
+	st_t += dt
+	var d := Vector2(_out_to.x - z.pos.x, _out_to.z - z.pos.z)
+	if d.length() > 0.2:
+		z._move_toward(d.normalized().x, d.normalized().y, 0.6, 4.0, dt, grid)
+		z.facing = lerp_angle(z.facing, atan2(d.x, d.y), 1.0 - exp(-dt * 4.0))
+	else:
+		z.step = Vector2.ZERO
+		var to := pl.pos - z.pos
+		z.facing = lerp_angle(z.facing, atan2(to.x, to.z), 1.0 - exp(-dt * 3.0))
+	if st_t > OUT_WAIT:
+		events.append({ "kind": "taken" })
+
+
+func _turning(dt: float) -> void:
+	st_t += dt
+	var k := smoothstep(0.0, TURN_T, st_t)
+	_grow(lerpf(1.0, SCALE, k))
+	z.step = Vector2.ZERO
+	z.stagger = 0.4 * (1.0 - k)
+	_shake(dt * 0.6)
+	if fx and randf() < dt * 30.0:
+		var f: Vector3 = lab.data.font if lab else z.pos
+		var from := f + Vector3(randf_range(-1.0, 1.0), 2.6, randf_range(-1.0, 1.0))
+		fx.spawn(from, (chest() - from) * 1.6, randf_range(0.05, 0.1), 0.6, CYAN, 0.0, 0.5)
+	if st_t >= TURN_T:
+		_grow(SCALE)
+		_veins()
+		mode = "boss"
+		_start("roar", ROAR_T)
+		_act = ""
+		_say("edmund_turn")
+		_sound("second_rising", z.pos)
+		_shake(0.6)
+		events.append({ "kind": "boss" })
+
+
+func _grow(s: float) -> void:
+	z.body_scale = s
+	z.look.scale = Vector3.ONE * s
+	z.radius = Zombie.RADIUS * s
+
+
+func _clear(grid: WorldGrid, a: Vector3, b: Vector3) -> bool:
+	return not grid.wall_between(a.x, a.z, b.x, b.z)
+
+
+func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
+	for k: String in cds:
+		cds[k] = float(cds[k]) - dt
+	st_t += dt
+	var fed := lab.fed() if lab else 0
+	z.dmg_in = FED_TAKE if fed > 0 else 1.0
+	if fed > 0 and z.hp < z.max_hp:
+		z.hp = minf(z.max_hp, z.hp + z.max_hp * REGEN * fed * dt)
+	var ratio := z.hp / z.max_hp
+	if phase == 1 and ratio < 0.6 and st == "chase":
+		phase = 2
+		_act = "tanks"
+		_start("roar", ROAR_T)
+		_say("edmund_phase2")
+	elif phase == 2 and ratio < 0.3 and st == "chase":
+		phase = 3
+		_act = "flood"
+		_start("roar", ROAR_T)
+		_say("edmund_phase3")
+	var quick := 0.7 if phase == 3 else 1.0
+	var to := Vector2(pl.pos.x - z.pos.x, pl.pos.z - z.pos.z)
+	var d := maxf(to.length(), 1e-4)
+	var tn := to / d
+	var look := func(rate: float) -> void:
+		z.facing = lerp_angle(z.facing, atan2(tn.x, tn.y), 1.0 - exp(-dt * rate))
+	z.step = Vector2.ZERO
+	z.pos.y = move_toward(z.pos.y, 0.0, dt * 0.5) if st != "kneel" else z.pos.y
+	match st:
+		"chase":
+			if not pl.alive:
+				return
+			var clear := _clear(grid, z.pos, pl.pos)
+			if d < REACH and float(cds.swipe) <= 0.0:
+				_start("swipe")
+				z.atk = 0.0
+				z.atk_done = false
+			elif d > 8.0 and float(cds.charge) <= 0.0 and clear:
+				_start("charge_wind", CHARGE_WIND)
+				_sound("zombie_aggro", z.pos)
+				_shake(0.2)
+			elif d > 3.5 and d < 13.0 and float(cds.rift) <= 0.0 and clear:
+				_start("rift_wind", RIFT_WIND)
+				_wind_rift(grid, tn)
+				z.atk = 0.0
+				z.atk_done = false
+			elif d > 5.0 and float(cds.throw) <= 0.0 and clear:
+				_start("throw_wind", THROW_WIND)
+				z.atk = 0.0
+				z.atk_done = false
+			else:
+				var n := tn
+				var s := grid.steer(z.pos, n.x, n.y, z.radius, 1.6)
+				z._move_toward(s.x, s.y, SPEED3 if phase == 3 else SPEED, 4.0, dt, grid)
+				look.call(4.0)
+		"swipe":
+			look.call(3.0)
+			z.atk += dt * z.atk_rate * 0.75
+			if not z.atk_done and z.atk >= z.atk_hit:
+				z.atk_done = true
+				_sound("machete_swing", z.pos)
+				var fwd := Vector2(sin(z.facing), cos(z.facing))
+				if d < REACH + 0.7 and fwd.dot(tn) > 0.2:
+					_hurt(SWIPE_DMG)
+					_shake(0.35)
+			if z.atk >= z.atk_len:
+				z.atk = -1.0
+				cds.swipe = 1.6 * quick
+				_start("chase")
+		"rift_wind":
+			z.atk = minf(z.atk + dt * z.atk_hit / RIFT_WIND, z.atk_hit)
+			var flick := 0.4 + 0.6 * absf(sin(st_t * 16.0))
+			_mark_mat.albedo_color = Color(CYAN.r * 2.0, CYAN.g * 2.0, CYAN.b * 2.0, 0.3 + 0.6 * flick * st_t / RIFT_WIND)
+			if st_t >= RIFT_WIND:
+				_erupt(pl)
+				z.atk = -1.0
+				cds.rift = 7.0 * quick
+				_start("recover", 0.7)
+		"charge_wind":
+			if st_t < CHARGE_WIND - 0.25:
+				look.call(6.0)
+			z.pos.y = -0.12 * sin(st_t / CHARGE_WIND * PI)
+			if st_t >= CHARGE_WIND:
+				dir = Vector2(sin(z.facing), cos(z.facing))
+				_start("charge", CHARGE_T)
+		"charge":
+			var before := Vector2(z.pos.x, z.pos.z)
+			z._move_toward(dir.x, dir.y, CHARGE_SPEED, 30.0, dt, grid)
+			var moved := Vector2(z.pos.x, z.pos.z).distance_to(before)
+			if pl.alive and Vector2(pl.pos.x - z.pos.x, pl.pos.z - z.pos.z).length() < z.radius + 0.8:
+				_hurt(CHARGE_DMG)
+				if knock.is_valid():
+					knock.call(Vector3(dir.x, 0, dir.y), 9.0)
+				_shake(0.5)
+				cds.charge = 9.0 * quick
+				_start("recover", 0.8)
+				return
+			if lab:
+				for i in lab.pylons.size():
+					var p: Dictionary = lab.pylons[i]
+					var pa: Vector3 = p.at
+					if p.up and Vector2(pa.x - z.pos.x, pa.z - z.pos.z).length() < z.radius + 0.95:
+						lab.overload(i, true)
+						_stun(STUN_PYLON)
+						return
+			if st_t > 0.25 and moved < CHARGE_SPEED * dt * 0.3:
+				_sound("blast_ground", z.pos + Vector3(dir.x, 1.0, dir.y))
+				_stun(STUN_WALL)
+				return
+			if st_t >= CHARGE_T:
+				cds.charge = 9.0 * quick
+				_start("recover", 0.6)
+		"throw_wind":
+			look.call(5.0)
+			z.atk = minf(z.atk + dt * z.atk_hit / THROW_WIND, z.atk_len)
+			if st_t >= THROW_WIND:
+				_hurl(pl)
+				cds.throw = 8.0 * quick
+				_start("recover", 0.6)
+		"stunned":
+			z.stagger = 0.35
+			if st_t >= st_len:
+				z.stagger = 0.0
+				_start("chase")
+		"kneel":
+			z.stagger = 0.6
+			var k := st_t / st_len
+			z.pos.y = -0.5 * sin(clampf(k, 0.0, 1.0) * PI) * z.body_scale / SCALE
+			if st_t >= st_len:
+				z.stagger = 0.0
+				z.pos.y = 0.0
+				_start("chase")
+		"roar":
+			look.call(3.0)
+			z.atk = minf(z.atk + dt * 0.4, z.atk_hit) if z.atk >= 0.0 else 0.0
+			if st_t < dt * 1.5:
+				_sound("zombie_aggro", z.pos)
+				_shake(0.4)
+			if _act != "" and st_t >= st_len * 0.5:
+				if lab:
+					if _act == "tanks":
+						lab.burst_tanks()
+					else:
+						lab.flood()
+				_act = ""
+			if st_t >= st_len:
+				z.atk = -1.0
+				_start("chase")
+		"recover":
+			if st_t >= st_len:
+				_hide_marks()
+				_start("chase")
+
+
+func _stun(t: float) -> void:
+	_shake(0.6)
+	cds.charge = 9.0
+	_start("stunned", t)
+
+
+func _hurt(dmg: float) -> void:
+	if hurt_player.is_valid():
+		hurt_player.call(dmg, z)
+
+
+## The rift's line, from his feet out toward the hunter (`n`), as far as the floor goes (a wall stops it): the
+## marks along it lit as a warning.
+func _wind_rift(grid: WorldGrid, n: Vector2) -> void:
+	var a := Vector2(z.pos.x, z.pos.z) + n * 1.2
+	var len_ := 0.0
+	while len_ < RIFT_LEN:
+		var p := a + n * (len_ + 0.5)
+		if not grid.is_clear(p.x, p.y, 0.05):
+			break
+		len_ += 0.5
+	var b := a + n * maxf(len_, 1.0)
+	_rift = [a, b]
+	var count := clampi(ceili(len_ / 0.7), 1, _marks.size())
+	for k in _marks.size():
+		var mi: MeshInstance3D = _marks[k]
+		mi.visible = k < count
+		if mi.visible:
+			var p := a.lerp(b, (k + 0.5) / count) + Vector2(-n.y, n.x) * randf_range(-0.2, 0.2)
+			mi.position = Vector3(p.x, 0.05, p.y)
+			mi.rotation.y = -atan2(n.y, n.x) + randf_range(-0.5, 0.5)
+
+
+func _erupt(pl: Player) -> void:
+	if _rift.is_empty():
+		return
+	var a: Vector2 = _rift[0]
+	var b: Vector2 = _rift[1]
+	_mark_mat.albedo_color = Color(3.0, 3.0, 3.0, 1.0)
+	_sound("blast_ground", Vector3((a.x + b.x) / 2.0, 0.5, (a.y + b.y) / 2.0))
+	_shake(0.5)
+	if fx:
+		var n := int(a.distance_to(b) / 0.8)
+		for k in n:
+			var p := a.lerp(b, (k + 0.5) / maxf(1.0, n))
+			fx.burst(Vector3(p.x, 0.1, p.y), 6, { "colors": "stone", "speed": 3.0, "up": 5.0, "size": [0.06, 0.16], "life": [0.5, 1.1], "grav": 12.0 })
+			fx.spawn(Vector3(p.x, 0.2, p.y), Vector3(0, 6.0, 0), 0.25, 0.4, CYAN, 0.0, 2.0)
+	var q := Geometry2D.get_closest_point_to_segment(Vector2(pl.pos.x, pl.pos.z), a, b)
+	if pl.alive and q.distance_to(Vector2(pl.pos.x, pl.pos.z)) < RIFT_W + 0.3:
+		_hurt(RIFT_DMG)
+		if knock.is_valid():
+			var away := Vector2(pl.pos.x - q.x, pl.pos.z - q.y).normalized()
+			knock.call(Vector3(away.x, 0, away.y), 5.0)
+
+
+func _hide_marks() -> void:
+	for mi: MeshInstance3D in _marks:
+		mi.visible = false
+	_rift = []
+
+
+## A slab torn up and hurled at where the hunter will be; a ring marks where it'll land.
+func _hurl(pl: Player) -> void:
+	var fwd := Vector3(sin(z.facing), 0, cos(z.facing))
+	_slab_from = z.pos + Vector3(0, 1.3 * z.body_scale, 0) + fwd * 0.8
+	var lead := pl.pos + pl.vel * 0.6
+	var flat := lead - z.pos
+	flat.y = 0
+	if flat.length() > 15.0:
+		lead = z.pos + flat.normalized() * 15.0
+	_slab_to = Vector3(lead.x, 0.2, lead.z)
+	_slab_t = 0.0
+	_slab.visible = true
+	_ring.visible = true
+	_ring.position = Vector3(_slab_to.x, 0.06, _slab_to.z)
+	_sound("stone_prise", z.pos)
+	if fx:
+		fx.burst(z.pos + fwd * 1.2, 16, { "colors": "stone", "speed": 3.0, "up": 3.0, "size": [0.05, 0.12], "life": [0.4, 0.9], "grav": 10.0 })
+
+
+func _slab_frame(dt: float, pl: Player) -> void:
+	if _slab_t < 0.0:
+		return
+	_slab_t += dt
+	var k := clampf(_slab_t / THROW_FLIGHT, 0.0, 1.0)
+	_slab.position = _slab_from.lerp(_slab_to, k) + Vector3(0, 4.0 * sin(k * PI), 0)
+	_slab.rotation = Vector3(_slab_t * 5.0, _slab_t * 3.0, 0)
+	_ring_mat.albedo_color = Color(1.6, 1.25, 0.9, 0.3 + 0.5 * absf(sin(_slab_t * 12.0)))
+	if k >= 1.0:
+		_slab_t = -1.0
+		_slab.visible = false
+		_ring.visible = false
+		_sound("blast_ground", _slab_to)
+		_shake(0.4)
+		if fx:
+			fx.burst(_slab_to, 30, { "colors": "stone", "speed": 5.0, "up": 4.0, "size": [0.06, 0.18], "life": [0.5, 1.2], "grav": 12.0 })
+			fx.burst(_slab_to, 20, { "colors": "dirt", "speed": 3.0, "up": 1.5, "size": [0.1, 0.25], "life": [0.6, 1.4], "grow": 0.5 })
+		if pl.alive and Vector2(pl.pos.x - _slab_to.x, pl.pos.z - _slab_to.z).length() < THROW_R:
+			_hurt(THROW_DMG)
+
+
+## Gone: his things put away.
+func finish() -> void:
+	mode = "dead"
+	_hide_marks()
+	_slab.visible = false
+	_ring.visible = false
+	_slab_t = -1.0

@@ -54,6 +54,12 @@ const VARIANTS := {
 	# the gaoler (Gaoler): a walker in hood and jerkin, lantern and keys, the lift's cog on him
 	"gaoler": { "speed": [0.95, 1.3], "hp": 1.5, "dmg": 40.0, "scale": [1.06, 1.1], "lean": 0.15, "arms": -1.3,
 		"walks": ["walk_a", "walk_b"], "attacks": ["attack_a", "attack_b"] },
+	# Brother Edmund (Edmund): alive in his cage, and the boss he becomes (his moves are Edmund's; these give his
+	# clips, his lean, his blow)
+	"edmund": { "speed": [0.5, 0.5], "hp": 1.0, "dmg": 0.0, "scale": [1.0, 1.0], "lean": 0.1, "arms": null,
+		"walks": ["walk_b"], "attacks": ["attack_b"] },
+	"edmund_boss": { "speed": [1.1, 1.1], "hp": 1.0, "dmg": 90.0, "scale": [2.3, 2.3], "lean": 0.3, "arms": -0.9,
+		"walks": ["walk_b"], "attacks": ["attack_b"] },
 	"hulk": { "speed": [1.6, 2.0], "hp": 7.0, "dmg": 80.0, "scale": [1.62, 1.7], "lean": 0.3, "arms": -0.9,
 		"walks": ["walk_c"], "attacks": ["attack_b"] },
 }
@@ -70,7 +76,17 @@ var seen_want := false
 var seen_los := false
 var look_t := 0.0
 var geo: Array = []
-var hp := 100.0
+var dmg_in := 1.0               # the share of any blow it takes (Edmund, fed by the pylons: a tenth)
+var heavy := false              # too big to shove, throw, freeze or take apart (Edmund)
+var driver: Object              # something else moves it (Edmund): its `drive(z, dt, ctx)` instead of the hunt
+var hp := 100.0:
+	set(v):
+		if v < hp:   # a blow, wherever it came from (Combat, Effects): scaled by dmg_in, told to its driver
+			var raw := hp - v
+			v = hp - raw * dmg_in
+			if driver and driver.has_method("on_damage"):
+				driver.on_damage(self, raw)
+		hp = v
 var max_hp := 100.0
 var alive := true
 var lost := 0.0                 # seconds spent far from the hunter (Horde recycles)
@@ -438,6 +454,9 @@ func update(dt: float, ctx: Dictionary) -> void:
 	if not patrol.is_empty():
 		_update_patrol(dt, grid)
 		return
+	if driver:
+		driver.drive(self, dt, ctx)
+		return
 	if dormant:   # (a resident, the hunter gone out of its building: it waits)
 		step = Vector2.ZERO
 		_animate(dt)
@@ -548,6 +567,8 @@ func _move_toward(dx: float, dz: float, sp: float, accel: float, dt: float, grid
 
 ## Hit and still standing: stagger and get shoved; a hit during the wind-up spoils the swing.
 func hurt(dir: Vector3, power: float) -> void:
+	if heavy:   # a flinch, no more
+		return
 	stagger = 0.25 + 0.45 * power
 	vel += Vector3(dir.x, 0, dir.z) * (2.0 + 5.0 * power)
 	if atk >= 0.0 and not atk_done:
@@ -558,7 +579,7 @@ func hurt(dir: Vector3, power: float) -> void:
 ## flying off at `v`, tumbling; once it lands it stands up again where it fell (update), dazed. Not while
 ## rising, frozen or already in the air. Not a corpse: arrows pass it in the air.
 func launch(v: Vector3, spin := 6.0) -> bool:
-	if not alive or air or rise > 0.0 or frozen > 0.0:
+	if not alive or air or rise > 0.0 or frozen > 0.0 or heavy:
 		return false
 	pos.y = maxf(pos.y, 0.0)
 	_sync()

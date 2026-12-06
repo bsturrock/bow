@@ -30,6 +30,7 @@ var want: Array = []            # brother -> the way he must face (0..3)
 var facing: Array = []          # plinth i -> the way its brother faces now
 var figures: Array = []         # tomb i -> the brother whose figure stands in its niche
 var solved := false
+var opened := false             # the door's open (Lab): nothing more to say there
 var events: Array = []
 var sfx: Sfx
 var _nodes: Array = []          # plinth i -> its statue's Node3D
@@ -90,9 +91,9 @@ func near(pos: Vector3) -> Dictionary:
 			if solved:
 				return { "prompt": "THE %s" % MONKS[stand[i]].name, "use": func() -> void: pass, "ok": false }
 			return { "prompt": "TURN THE %s" % MONKS[stand[i]].name, "use": turn.bind(i), "ok": true }
-	if not door.is_empty() and Quests._to_rect(door.rect, pos) < REACH:
-		if solved:
-			return { "prompt": "THE LOCK HAS GIVEN  ·  IT WILL NOT OPEN YET", "use": func() -> void: pass, "ok": false }
+	if not door.is_empty() and not opened and Quests._to_rect(door.rect, pos) < REACH:
+		if solved:   # (with the power on too, Lab offers to open it first)
+			return { "prompt": "THE LOCK HAS GIVEN  ·  THE DOOR NEEDS POWER", "use": func() -> void: pass, "ok": false }
 		return { "prompt": "SEALED  ·  FOUR BROTHERS KEEP IT", "use": func() -> void: pass, "ok": false }
 	return {}
 

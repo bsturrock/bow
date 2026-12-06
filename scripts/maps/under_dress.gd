@@ -182,22 +182,13 @@ func _antechamber() -> void:
 	_ob(Vector3(0.45, h + 0.35, dz), Vector3(0.6, 0.5, 2.0 * half + 1.2), Vector3.ZERO, METAL_EDGE)
 	for k in 9:
 		_ob(Vector3(0.76, h + 0.35, dz - half - 0.3 + k * (2.0 * half + 0.6) / 8.0), Vector3(0.05, 0.06, 0.06), Vector3.ZERO, RIVET)
-	# the door: two leaves of plate, a strap across each at top and bottom, rivets along the straps
-	for s: float in [-1.0, 1.0]:
-		_ob(Vector3(0.3, h / 2.0, dz + s * half / 2.0), Vector3(0.3, h, half - 0.02), Vector3.ZERO, METAL)
-		for y: float in [0.45, h - 0.45]:
-			_ob(Vector3(0.47, y, dz + s * half / 2.0), Vector3(0.04, 0.14, half - 0.12), Vector3.ZERO, METAL_EDGE)
-			for k in 5:
-				_ob(Vector3(0.5, y, dz + s * (0.12 + k * (half - 0.3) / 4.0)), Vector3(0.04, 0.05, 0.05), Vector3.ZERO, RIVET)
-	# the handwheel at the meeting: a hub, a rim, six spokes
-	var wc := Vector3(0.55, h * 0.48, dz)
-	_ob(wc, Vector3(0.12, 0.16, 0.16), Vector3.ZERO, BRASS)
-	for k in 6:
-		var a := TAU * k / 6.0
-		_ob(wc + Vector3(0.02, sin(a) * 0.2, cos(a) * 0.2), Vector3(0.03, 0.04, 0.4), Vector3(a, 0, 0), METAL_EDGE)
-	for k in 16:
-		var a := TAU * (k + 0.5) / 16.0
-		_ob(wc + Vector3(0.04, sin(a) * 0.4, cos(a) * 0.4), Vector3(0.05, 0.05, 0.17), Vector3(a + PI / 2.0, 0, 0), METAL_EDGE)
+	# the door: two leaves of plate with their straps and rivets, the handwheel at the meeting: a gate (Gates
+	# style "sealed", lock "sealed"), so the leaves can slide apart into the wall when Lab opens it
+	var gr := R(-0.15, dz - half, 0.45, dz + half)
+	mb._late_gates.append({ "id": MapBuilder.LAB_DOOR, "between": [g, "X"], "name": "The sealed door", "style": "sealed", "cost": 0,
+		"lock": "sealed", "at": Vector2(o.x, o.y + dz), "axis": "z", "width": 2.0 * half, "building": "", "rect": gr,
+		"leaves": { "x": o.x + 0.3, "z": o.y + dz, "half": half, "h": h },
+		"collider": { "type": "box", "min": [gr[0], gr[1]], "max": [gr[2], gr[3]], "h": h, "kind": "building", "surface": "metal" } })
 	# the dial over it, in a brass case: its face dark, its needle at rest
 	var dc := Vector3(0.5, h * 0.82, dz)
 	_ob(dc, Vector3(0.08, 0.36, 0.36), Vector3.ZERO, BRASS)
@@ -210,7 +201,8 @@ func _antechamber() -> void:
 	_ob(Vector3(0.28, 3.93, (cz + 0.3) / 2.0), Vector3(0.06, 0.06, cz - 0.3), Vector3.ZERO, COPPER)
 	for k in 4:
 		_ob(Vector3(0.22, 3.93, 1.0 + k * 2.0), Vector3(0.1, 0.1, 0.1), Vector3.ZERO, PORCELAIN)
-	_collide(0.0, dz - half - 0.6, 0.8, dz + half + 0.6, h + 0.6, "stone")
+	for s: float in [-1.0, 1.0]:   # the jambs (the leaves are the gate's)
+		_collide(0.0, dz + (half if s > 0 else -half - 0.6), 0.8, dz + (half + 0.6 if s > 0 else -half), h + 0.6, "stone")
 	# a ring of candles before it, burnt out
 	for k in 9:
 		var a := TAU * k / 9.0

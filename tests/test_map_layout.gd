@@ -35,9 +35,10 @@ func test_eight_areas_eight_gates() -> String:
 	var m := MapLayout.load_file(PATH)
 	# eight in the ring, and the lift house and the Undercroft off the chapel, the floodgate house off the
 	# orchard, the inn's cellar and the old passage from it to the Undercroft, the inn's upper floor (no gates of
-	# their own), and the floodgate house's barred back door onto the shore (a short cut, no part of the ring)
+	# their own), and the floodgate house's barred back door onto the shore (a short cut, no part of the ring),
+	# and Anselm's laboratory beyond the Undercroft's sealed door
 	var paid := m.gates.filter(func(g: Dictionary) -> bool: return String(g.get("lock", "")) == "")
-	if m.areas.size() != 14 or paid.size() != 8 or m.gates.size() != 9:
+	if m.areas.size() != 15 or paid.size() != 8 or m.gates.size() != 9:
 		return "%d areas, %d gates" % [m.areas.size(), m.gates.size()]
 	# a ring: every area has exactly two gates
 	var count := {}
@@ -45,7 +46,7 @@ func test_eight_areas_eight_gates() -> String:
 		for k: String in g.between:
 			count[k] = int(count.get(k, 0)) + 1
 	for k: String in m.areas:
-		if k in ["K", "U", "W", "D", "P", "H"]:
+		if k in ["K", "U", "W", "D", "P", "H", "X"]:
 			continue
 		if int(count.get(k, 0)) != 2:
 			return "%s has %d gates" % [k, int(count.get(k, 0))]

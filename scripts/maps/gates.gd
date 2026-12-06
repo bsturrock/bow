@@ -18,6 +18,9 @@ var nav: Nav                    # set once the horde has one
 var after_open: Callable        # e.g. the sight lines and the dark map catching up
 
 
+const SEALED_T := 3.2           # s for the sealed door to grind open
+
+
 func setup(gates_: Array, grid_: WorldGrid, with_bodies := true) -> Gates:
 	grid = grid_
 	for src: Dictionary in gates_:
@@ -39,6 +42,14 @@ func _block(g: Dictionary) -> Node3D:
 		return _cell(g)
 	if g.style == "bricks":
 		return _bricks(g)
+	if g.style == "sealed":
+		return _sealed(g)
+	if g.style == "cage":   # (Lab draws the bars: only the collider's here)
+		var empty := Node3D.new()
+		g.label = Label3D.new()
+		g.label.visible = false
+		empty.add_child(g.label)
+		return empty
 	var root := Node3D.new()
 	var c: Dictionary = g.collider
 	var lo := Vector3(float(c.min[0]), 0, float(c.min[1]))
@@ -96,6 +107,60 @@ func _block(g: Dictionary) -> Node3D:
 	root.add_child(label)
 	g.label = label
 	return root
+
+
+## The sealed door in the Undercroft (along z): two leaves of the thing's riveted plate, a strap across each at
+## top and bottom, a ship's handwheel at the meeting. Opened, the wheel turns and the leaves slide apart into the
+## wall (_process), and stay.
+func _sealed(g: Dictionary) -> Node3D:
+	const METAL := "#2b2a28"
+	const EDGE := "#3d3a35"
+	const RIVET := "#4a4640"
+	const BRASS := "#7a6438"
+	var lv: Dictionary = g.leaves
+	var root := Node3D.new()
+	var half := float(lv.half)
+	var h := float(lv.h)
+	g.leaf_nodes = []
+	for s: float in [-1.0, 1.0]:
+		var leaf := Node3D.new()
+		leaf.position = Vector3(float(lv.x), 0, float(lv.z) + s * half / 2.0)
+		root.add_child(leaf)
+		_box_into(leaf, Vector3(0, h / 2.0, 0), Vector3(0.3, h, half - 0.02), METAL)
+		for y: float in [0.45, h - 0.45]:
+			_box_into(leaf, Vector3(0.17, y, 0), Vector3(0.04, 0.14, half - 0.12), EDGE)
+			for k in 5:
+				_box_into(leaf, Vector3(0.2, y, s * (0.12 + k * (half - 0.3) / 4.0) - s * half / 2.0), Vector3(0.04, 0.05, 0.05), RIVET)
+		g.leaf_nodes.append(leaf)
+	var wheel := Node3D.new()
+	wheel.position = Vector3(float(lv.x) + 0.25, h * 0.48, float(lv.z))
+	root.add_child(wheel)
+	_box_into(wheel, Vector3.ZERO, Vector3(0.12, 0.16, 0.16), BRASS)
+	for k in 6:
+		var a := TAU * k / 6.0
+		var sp := _box_into(wheel, Vector3(0.02, sin(a) * 0.2, cos(a) * 0.2), Vector3(0.03, 0.04, 0.4), EDGE)
+		sp.rotation.x = a
+	for k in 16:
+		var a := TAU * (k + 0.5) / 16.0
+		var rim := _box_into(wheel, Vector3(0.04, sin(a) * 0.4, cos(a) * 0.4), Vector3(0.05, 0.05, 0.17), EDGE)
+		rim.rotation.x = a + PI / 2.0
+	g.wheel = wheel
+	var label := Label3D.new()
+	label.visible = false
+	root.add_child(label)
+	g.label = label
+	return root
+
+
+func _box_into(parent: Node3D, at: Vector3, size: Vector3, col: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.position = at
+	mi.material_override = Grey.mat(col)
+	parent.add_child(mi)
+	return mi
 
 
 ## A barred cell door (along x), hung from `hinge`: uprights, three bands, a hasp and a padlock (its child
@@ -396,6 +461,14 @@ func _process(dt: float) -> void:
 		var n: Node3D = g.node
 		if g.style == "cell":   # swings in on its hinge, and stays
 			n.rotation.y = 1.5 * (1.0 - pow(1.0 - float(g.anim), 3.0))
+			continue
+		if g.style == "sealed":   # the wheel spins, the leaves slide apart into the wall, and stay
+			g.anim = minf(1.0, float(g.anim) - dt / OPEN_T + dt / SEALED_T)
+			var k: float = smoothstep(0.25, 1.0, float(g.anim))
+			(g.wheel as Node3D).rotation.x = float(g.anim) * TAU * 1.5
+			for i in (g.leaf_nodes as Array).size():
+				var leaf: Node3D = g.leaf_nodes[i]
+				leaf.position.z = float(g.leaves.z) + (-1.0 if i == 0 else 1.0) * float(g.leaves.half) * (0.5 + 0.92 * k)
 			continue
 		if g.style == "bricks":   # broken through: the bricks fly, and stay where they land
 			g.anim = minf(1.0, float(g.anim) - dt / OPEN_T + dt / BRICK_T)

@@ -376,6 +376,8 @@ func freeze(z: Zombie, quiet := false) -> void:
 		return
 	z.burn = 0.0
 	z.chill = maxf(z.chill, CHILL_T)
+	if z.heavy:   # (Edmund: too much of him to freeze through; the cold only slows him)
+		return
 	if z.frozen <= 0.0:
 		if combat and not quiet:
 			combat._sound("freeze", z.pos)
@@ -652,7 +654,7 @@ func _void(dt: float) -> void:
 			if not is_instance_valid(item):
 				continue
 			var z := item as Zombie
-			if not z.alive or z.air or z.rise > 0.0 or z.frozen > 0.0:
+			if not z.alive or z.air or z.rise > 0.0 or z.frozen > 0.0 or z.heavy:
 				continue
 			var to := Vector3(at.x - z.pos.x, 0, at.z - z.pos.z)
 			var d := to.length()

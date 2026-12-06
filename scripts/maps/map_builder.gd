@@ -19,6 +19,8 @@ const SMITHY_DOOR := 101        # the smithy's locked door, a gate of its own (Q
 const SHED_DOOR := 103          # the tool shed's latched door (Quests: E just opens it)
 const VINES_DOOR := 102
 const BRICKS := 105             # the bricked-up ends of the old passage, cellar to Undercroft (Quests: the sledgehammer, 105, 106...)
+const LAB_DOOR := 121           # the sealed door into Anselm's laboratory (Lab opens it: the lock solved, the power on)
+const LAB_CAGE := 122           # Edmund's cage in it: its bars' collider (Lab drops it when the pylons are down)
 const TOMB_DOOR := 120          # the old tomb's iron doors, latched (Quests: E opens them; clear of BRICKS' run)
 const CELL_DOOR := 104          # the ferryman's cell under the church, padlocked (Quests: the sledgehammer breaks it)         # the vines over the groundskeeper's shed door (the machete cuts them: Shrine)
 
@@ -72,6 +74,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	b._upstairs()
 	b._offerings()
 	b._monk_statues()
+	LabDress.items(b)
 	b._dressing()
 	ShoreDress.dress(b)
 	CampDress.dress(b)
@@ -1005,6 +1008,8 @@ func _building(key: String) -> void:
 	match String(b.get("dress", "")):
 		"under":
 			UnderDress.dress(self, key, o)   # the Undercroft: cells, the dead priest, the sealed door
+		"lab":
+			LabDress.dress(self, key, o)     # Anselm's laboratory: the font, the pylons, Edmund's cage
 		"inn":
 			InnDress.dress(self, key, o)
 		"cellar":
@@ -1048,7 +1053,8 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) ->
 	# openings: doors (full height, a frame and a header) and windows (wall below the sill and over the head)
 	var opens: Array = []
 	for g: Array in wall.gaps:
-		opens.append({ "a": base + float(g[0]), "b": base + float(g[1]), "door": true, "bricked": g.size() > 2 and String(g[2]) == "bricked" })
+		opens.append({ "a": base + float(g[0]), "b": base + float(g[1]), "door": true, "bricked": g.size() > 2 and String(g[2]) == "bricked",
+			"sealed": g.size() > 2 and String(g[2]) == "sealed" })
 	for w: Array in wall.get("windows", []):
 		var at := base + float(w[0])
 		opens.append({ "a": at - float(w[1]) / 2.0, "b": at + float(w[1]) / 2.0, "door": false, "sill": float(w[2]), "head": float(w[3]),
@@ -1097,9 +1103,11 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) ->
 		if op.door:
 			if op.bricked:   # an old doorway bricked up: no frame, the infill's a gate the sledgehammer breaks
 				_bricked(key, vertical, e, op.a, op.b, t)
-			if walled and not op.bricked:
+			if op.sealed:   # the sealed door's own frame stands in it (UnderDress): only the wall over its lintel
+				solid.call(op.a, op.b, 3.85, h, 0.0)
+			elif walled and not op.bricked:
 				_door_frame(key, vertical, e, op.a, op.b, minf(2.4, wh), kind == "outer")
-			if walled:
+			if walled and not op.sealed:
 				if h > 2.6 and not _is_water_gap(key, vertical, e, op.a, op.b):
 					solid.call(op.a, op.b, 2.4, h, 0.0)   # the wall over the doorway
 		else:

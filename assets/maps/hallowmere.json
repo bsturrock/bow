@@ -95,6 +95,7 @@
     "U": {"name": "The Undercroft", "short": "Undercroft", "color": "#6a6458", "kind": "building", "label": [34.5, 146]},
     "D": {"name": "The Cellar", "short": "Cellar", "color": "#7a5a3a", "kind": "building", "label": [39, 190]},
     "H": {"name": "The Lantern's Upper Floor", "short": "Upstairs", "color": "#c98a5a", "kind": "building", "label": [-46, 150]},
+    "X": {"name": "Anselm's Laboratory", "short": "Laboratory", "color": "#5a8a88", "kind": "building", "label": [2.5, 146]},
     "P": {"name": "The Old Passage", "short": "Passage", "color": "#5a4c3c", "kind": "building", "label": [38.5, 170]},
     "W": {"name": "Floodgate House", "short": "Floodgate", "color": "#8a7a62", "kind": "building", "label": [-20, -14]},
     "O": {
@@ -432,6 +433,7 @@
       },
       "roof": {"ridge": "x", "rise": 1.6, "ov": 0.4, "color": "#4a4236", "shingle": "#3a342a"}
     },
+    "X": {"name": "Anselm's Laboratory", "at": [-11.5, 133], "size": [28, 26], "color": "#5a5650", "wall_h": 5.0, "under": true, "lit": false, "dress": "lab", "rooms": [["The laboratory", 0, 0, 28, 26]], "walls": [{"from": [0, 0], "to": [28, 0], "gaps": [], "kind": "outer"}, {"from": [0, 26], "to": [28, 26], "gaps": [], "kind": "outer"}, {"from": [0, 0], "to": [0, 26], "gaps": [], "kind": "outer"}, {"from": [28, 0], "to": [28, 2.69], "gaps": [], "kind": "outer"}, {"from": [28, 23.31], "to": [28, 26], "gaps": [], "kind": "outer"}], "doors": {}, "look": {"wall": "#3e3c3a", "seam": "#302e2c", "joints": 1.0, "trim": "#26282c", "floor": "#2e2d2b", "floor_seam": "#232322", "floor_kind": "flags", "frame": "#26282c"}, "roof": {"ridge": "x", "rise": 0.3, "ov": 0.0, "color": "#0a0a0b", "shingle": "#0a0a0b"}},
     "U": {
       "name": "The Undercroft",
       "at": [16.5, 136],
@@ -446,7 +448,7 @@
         {"from": [0, 0], "to": [36, 0], "gaps": [], "kind": "outer"},
         {"from": [36, 0], "to": [36, 20], "gaps": [], "kind": "outer"},
         {"from": [0, 20], "to": [36, 20], "gaps": [[21, 23, "bricked"]], "kind": "outer"},
-        {"from": [0, 0], "to": [0, 20], "gaps": [], "kind": "outer"},
+        {"from": [0, 0], "to": [0, 20], "gaps": [[8.5, 11.5, "sealed"]], "kind": "outer"},
         {"from": [12, 0], "to": [12, 20], "gaps": [[8.5, 11.5]], "kind": "wall"},
         {"from": [28, 0], "to": [28, 20], "gaps": [[8.5, 11.5]], "kind": "wall"},
         {"from": [12, 8], "to": [28, 8], "gaps": [[18.5, 21.5]], "kind": "wall"},
@@ -531,6 +533,7 @@
   },
   "cellar": {"in": "D", "hatch": [26.3, 1.0, 27.85, 3.4], "foot": [5.9, 1.4], "stair": [0.3, 0.25, 5.2, 2.0]},
   "upstairs": {"in": "H", "from": "I", "stair": [20.58, 9.15, 26.6, 10.3], "rise": 0.205, "run": 0.43, "swap": 22.75},
+  "lab": {"items": {"stout": {"name": "LANTERN STOUT", "at": [47.2, 0.0, 192.6]}, "beads": {"name": "EDMUND'S BEADS", "at": [41.5, 0.02, 140.55]}, "psalter": {"name": "EDMUND'S PSALTER", "at": [38.62, 0.8, -33.42]}}},
   "offerings": {"flesh": [-9.3, 1.02, 28.5], "stride": [6.3, 0.02, 16.6], "vigil": [54.9, 0.89, 0.6], "rising": [-16.0, 0.03, 18.2], "gleaning": [-5.2, 1.02, 28.5], "wrath": [20.0, 0.01, -26.4], "quickened": [-27.0, 0.0, 41.2], "tithe": [48.4, 0.17, -7.3], "lucy": [-39.1, 0.81, 140.55], "gambler": [39.9, 0.77, 9.35], "watch": [-12.0, 0.03, 50.0]},
   "cell_door": {"in": "U", "door": [13.9, 15.4], "wall_z": 5.0,
     "tool": {"name": "SLEDGEHAMMER", "spots": [[19.6, 15.1, 0.9, 0.4], [24.4, 18.3, 0.0, 1.2], [9.8, 1.3, 0.0, 2.0], [1.6, 17.8, 0.0, 0.3],

@@ -30,6 +30,7 @@ var shaft_down: Node3D          # the Undercroft's, above its ceiling
 var items := {}                 # part id -> Node3D where it lies
 var known := {}                 # part id -> he knows its room (Game, each frame): hidden till then
 var door_mat: ShaderMaterial
+var door_seam: Node3D           # the glowing seam between the sealed door's leaves (gone when they part: Lab)
 var lantern: OmniLight3D
 var _t := 0.0
 var _spin := 0.0
@@ -208,6 +209,7 @@ func _build_door() -> void:
 	var n := Node3D.new()
 	n.position = dd.at
 	add_child(n)
+	door_seam = n
 	var st := Shapes.begin()
 	var hh := float(dd.h)
 	var x := 0.47

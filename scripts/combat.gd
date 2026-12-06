@@ -556,6 +556,8 @@ func sever_part(rd: Ragdoll, part: String, dir: Vector3, power: float, label := 
 
 ## A limb off a living zombie: it flies, both stumps pump, and the zombie carries on without it.
 func sever_live(z: Zombie, part: String, dir: Vector3, power: float) -> Ragdoll:
+	if z.heavy:   # (Edmund keeps his limbs)
+		return null
 	var joint := z.joint_world(part)
 	var parent_mesh := z.mesh_of(str(z.defs_by[part].get("parent", "")))
 	var rd := z.sever(part)

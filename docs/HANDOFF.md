@@ -1001,7 +1001,7 @@ rock_a/b/c (decimated: faceted and light). `MapBuilder.model(group, name, at, ro
   each niche holds a brother's figure, the statue models at 0.6 (MonkLock._build_figures). The abbots' tombs, always
   the middle of each side, taller, candles on their ledges, hold the brother who must face that way; the others hold
   brothers at random; a corner one is broken, its figure fallen out before it (a lair). Set right: THE LOCK GIVES;
-  the door stays shut (THE LOCK HAS GIVEN · IT WILL NOT OPEN YET) till the brother's area is designed.
+  with the mill's power on too, the door opens into Anselm's laboratory (below).
   tests/test_monk_lock.gd.
 
 ## Fewer, tougher late waves (2026-12-06)
@@ -1037,4 +1037,36 @@ stair foot. Audit tools in tools/audit (headless: `-s res://tools/audit/audit.gd
   mill's barrow and stool (legs), the skinning frame's hook, scrap iron, the taproom lamp's hook.
 - Flicker (flush faces): crate bands, the bath's water, the smith's towel over the washstand's, the tomb's name
   plate and cornice, the passage's corbels.
+
+## Beyond the sealed door: Anselm's laboratory, Brother Edmund, the boss (2026-12-06)
+
+Spec: docs/superpowers/specs/2026-12-06-edmund-lab-design.md (story, room, boss, quest line; the user's to edit).
+- **The room** (building X, "Anselm's Laboratory", off the map west of the antechamber, under the lake shore;
+  `LabDress`): one 28 x 26 m hall: the font (Forma lab_font, a collider: the fight circles it), three pylons
+  (lab_pylon) 7 m round it, the cage on its dais (north-west), four specimen tanks (west wall), three piers, Anselm's
+  desk and shelves (north), the operating table (south-east), Anselm dead under the snapped bar by the door, scripture
+  on the walls, floor channels from the font. `quest.lab` has it all in world coordinates.
+- **The door**: the Undercroft's west wall has a gap marked "sealed" (no frame: the dressing's riveted frame stands in
+  it); its leaves are a gate (LAB_DOOR 121, Gates style "sealed": the wheel spins, the leaves slide apart). Opened by
+  `Lab.open_door` (E: OPEN THE DOOR) once the four brothers are right (MonkLock) and the mill runs. Before:
+  SEALED · FOUR BROTHERS KEEP IT / THE LOCK HAS GIVEN · THE DOOR NEEDS POWER.
+- **Lab** (scripts/lab.gd): the door, his three things (map `lab.items`: the LANTERN STOUT's cask in the inn's
+  brewhouse, his BEADS in the straw of the third cell, reached through the bars, his PSALTER on the vestry desk), talk
+  and give at the cage, the pylons' capacitors (three arrows each: `shot`, hooked like the mill's log, with aim-up
+  `cap_under`), the cage (gate LAB_CAGE 122, style "cage"; its bars of light sink), the font, the tanks
+  (`burst_tanks`), the channels (`flood`: every 7 s they glow then burn, 25), the pain window (`fed()`, PAIN_T 15 s,
+  REBOOT_T 28 / 20). Hidden till he knows the room.
+- **Edmund** (scripts/edmund.gd; Zombie variants `edmund`, `edmund_boss`): a Zombie driven by it (`Zombie.driver`;
+  new hooks: `dmg_in` scales every blow through `hp`'s setter, `heavy`: no shove, launch, freeze, black hole or
+  severing). Caged he paces and faces you (not in the horde: arrows pass him). Freed he walks out, talks, and the
+  font takes him (TURN_T 4.5 s, 2.3x, cyan veins and eyes). The boss: swipe (90), rift (a lit crack out toward you,
+  1.1 s, then 55), charge (a roar, then 7.5 m/s: you 70 and knocked flat; a wall or pier stuns 1.5 s; a lit pylon
+  breaks and stuns 3 s), throw (a slab, a ring where it lands, 45); 60%: the tanks burst (four lurkers, residents of
+  X); 30%: the channels flood, he's quicker. Fed (any pylon up): a tenth of every blow, heals 0.5%/s a pylon; none
+  up: kneels, takes it all for 15 s. Health max(8000, 55 x base_hp(round)). Horde held while he's up.
+  Dead: 5000 points, the font and pylons die, READ THE LAST PAGE at the desk (points to the crypt).
+- **Lines**: Dialogue `edmund_*` (17, "retake": text only till recorded: files voice/edmund/<name>.wav drop in),
+  `notes_anselm`, `notes_anselm_last` (text). HUD: the boss bar (`hud.boss`). Debug (WORLD): Lab: open, gifts /
+  free Edmund / pylons down / wound Edmund. Demo: `-- --lab [dir]` (headless plays it through). tests/test_lab.gd.
+- Not seen on screen yet (no windowed runs this session).
 

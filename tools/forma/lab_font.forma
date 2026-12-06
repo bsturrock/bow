@@ -1,0 +1,8 @@
+# The font in Anselm's laboratory (LabDress, Lab): a ring of the thing's metal round a well sunk in the floor, ribbed
+# outside, three claws rising from its rim and arching in over the middle where the orb turns (Lab draws the well's
+# light and the orb at 2.7 up). 4.4 across, 0.9 high at the rim, the claws to 3.4.
+ring = cyl(2.2, 0.9, segs=32, axis=z, at=(0, 0, 0.45)) | cut(cyl(1.7, 1.2, segs=32, axis=z, at=(0, 0, 0.85))) | bevel(sharp, 0.04) | mat("metal", color=(0.17, 0.18, 0.2))
+lip = cyl(2.3, 0.1, segs=32, axis=z, at=(0, 0, 0.92)) | cut(cyl(1.75, 0.4, segs=32, axis=z, at=(0, 0, 0.92))) | mat("copper", color=(0.46, 0.29, 0.17))
+ribs = box(0.22, 0.12, 0.8, at=(2.22, 0, 0.42)) | add(box(0.22, 0.12, 0.8, at=(-2.22, 0, 0.42))) | add(box(0.12, 0.22, 0.8, at=(0, 2.22, 0.42))) | add(box(0.12, 0.22, 0.8, at=(0, -2.22, 0.42))) | add(box(0.22, 0.12, 0.8, at=(1.57, 1.57, 0.42), rot=(0, 0, 45))) | add(box(0.22, 0.12, 0.8, at=(-1.57, 1.57, 0.42), rot=(0, 0, -45))) | add(box(0.22, 0.12, 0.8, at=(1.57, -1.57, 0.42), rot=(0, 0, -45))) | add(box(0.22, 0.12, 0.8, at=(-1.57, -1.57, 0.42), rot=(0, 0, 45))) | mat("metal", color=(0.13, 0.14, 0.16))
+claws = box(0.16, 0.16, 2.3, at=(1.55, 0, 1.95), rot=(0, -32, 0)) | add(box(0.16, 0.16, 2.3, at=(1.55, 0, 1.95), rot=(0, -32, 0)) | rot(0, 0, 120)) | add(box(0.16, 0.16, 2.3, at=(1.55, 0, 1.95), rot=(0, -32, 0)) | rot(0, 0, 240)) | mat("metal", color=(0.21, 0.22, 0.26))
+tips = cone(0.1, 0.0, 0.4, at=(0.95, 0, 3.12)) | add(cone(0.1, 0.0, 0.4, at=(0.95, 0, 3.12)) | rot(0, 0, 120)) | add(cone(0.1, 0.0, 0.4, at=(0.95, 0, 3.12)) | rot(0, 0, 240)) | mat("copper", color=(0.5, 0.32, 0.19))

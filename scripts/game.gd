@@ -87,6 +87,10 @@ var mill: Mill
 var crafting: Crafting
 var offerings: Offerings
 var monk_lock: MonkLock
+var lab: Lab                    # Anselm's laboratory beyond the sealed door, and Edmund's quest (Lab)
+var edmund: Edmund              # Brother Edmund: in his cage, then the boss (Edmund)
+var _lab_lines: Array = []      # Edmund's lines waiting their turn
+var _edmund_over := false
 var cellar: Cellar
 var upstairs: Upstairs
 var _flame_t := 0.0
@@ -206,6 +210,9 @@ func _ready() -> void:
 		if builder.quest.has("monks"):
 			monk_lock = MonkLock.new().setup(builder.quest, sfx)
 			add_child(monk_lock)
+		if builder.quest.has("lab"):
+			lab = Lab.new().setup(builder.quest, gates, sfx, fx)
+			add_child(lab)
 		if builder.quest.has("cellar"):
 			cellar = Cellar.new().setup(builder.quest, sfx)
 			add_child(cellar)
@@ -377,6 +384,9 @@ func _ready() -> void:
 	i = args.find("--mill")
 	if i >= 0 and mill:
 		_mill_demo(args[i + 1] if i + 1 < args.size() else "res://compare/mill")
+	i = args.find("--lab")
+	if i >= 0 and lab:
+		_lab_demo(args[i + 1] if i + 1 < args.size() and not args[i + 1].begins_with("--") else "res://compare/lab")
 	i = args.find("--shrine")
 	if i >= 0:
 		_shrine_demo(args[i + 1] if i + 1 < args.size() else "res://compare/shrine")
@@ -456,6 +466,10 @@ func _press_e() -> void:
 			(q.use as Callable).call()
 		return   # the crank's held, not pressed (_odditron_frame)
 	q = _bell_near()
+	if not q.is_empty():
+		(q.use as Callable).call()
+		return
+	q = lab.near(player.pos) if lab else {}
 	if not q.is_empty():
 		(q.use as Callable).call()
 		return
@@ -817,12 +831,19 @@ func _process(delta: float) -> void:
 		_crafting_frame(dt)
 	if monk_lock:
 		_monk_lock_frame(dt)
+	if lab:
+		_lab_frame(dt)
 	if mill:
 		_mill_frame(dt)
 	if quests:
 		_quests_frame()
 	weather.night_vision = move_toward(weather.night_vision, 1.0 if player.buffs.has("lucy") else 0.0, dt * 0.8)
 	rig.pose(dt, player)
+	if lab and lab.state in ["told", "fight"]:
+		for a: Dictionary in arrows.flying:
+			var p0: Vector3 = a.pos
+			if lab.shot(p0, p0 + (a.vel as Vector3) * dt * 1.5):
+				a.vel = (a.vel as Vector3) * 0.1
 	if mill and not mill.log_out:
 		for a: Dictionary in arrows.flying:
 			var p0: Vector3 = a.pos
@@ -901,6 +922,8 @@ func _process(delta: float) -> void:
 		if keys_open:
 			sq = { "prompt": "1 - 6   PLAY      E   STEP BACK", "hold": true }
 		var lq := _bell_near() if player.alive and q.is_empty() and sq.is_empty() else {}
+		if lq.is_empty() and lab and player.alive and q.is_empty() and sq.is_empty():
+			lq = lab.near(player.pos)
 		if lq.is_empty() and lift and player.alive and q.is_empty() and sq.is_empty():
 			lq = lift.near(player.pos)
 		if lq.is_empty() and mill and player.alive and q.is_empty() and sq.is_empty():
@@ -1336,10 +1359,108 @@ func _inventory() -> Array:
 		out.append({ "name": "IRON HANDLE", "color": Color("#8a8c92") })
 	if shrine and shrine.has_cell:
 		out.append({ "name": "STRANGE OBJECT", "color": Hud.HOLY })
+	if lab:
+		for id: String in lab.carried():
+			out.append({ "name": String(lab.data.items[id].name), "color": Color("#9fd8e8") })
 	if offerings:
 		for id: String in offerings.carried():
 			out.append({ "name": String(offerings.data[id].name), "color": Color(String(Buffs.LIST[id].color)) if Buffs.LIST.has(id) else Hud.HOLY })
 	return out
+
+
+## Anselm's laboratory and Brother Edmund (Lab, Edmund): the door, his things, the pylons, the cage, his turning,
+## the fight, the end. Before he's the boss he isn't in the horde (arrows pass him by): he's moved here.
+func _lab_frame(dt: float) -> void:
+	lab.solved = monk_lock != null and monk_lock.solved
+	lab.powered = mill != null and mill.powered()
+	if monk_lock:
+		monk_lock.opened = lab.state != "sealed"
+	if lift_look and lift_look.door_seam:
+		lift_look.door_seam.visible = lab.state == "sealed"
+	if edmund == null and horde:
+		var c: Vector3 = lab.data.cage
+		var z := Edmund.make(horde, c, c + Vector3(1, 0, 1))
+		edmund = Edmund.new().setup(z, lab)
+		add_child(edmund)
+		edmund.sfx = sfx
+		edmund.fx = fx
+		edmund.hurt_player = hurt_player
+		edmund.knock = func(d: Vector3, k: float) -> void: player.vel += d * k
+		edmund.shake = func(k: float) -> void: cam.shake = minf(MAX_SHAKE, cam.shake + k)
+	if edmund == null:
+		return
+	var zv := is_instance_valid(edmund.z)
+	# none of it shows till he knows the room (from the antechamber the camera sees over the wall into it)
+	var known := slice.occlusion == null or lab.state != "sealed" and slice.occlusion.knows_at(lab.data.font)
+	lab.visible = known
+	edmund.visible = known
+	if zv and edmund.mode != "boss":
+		edmund.z.visible = known
+	if zv and edmund.mode in ["caged", "out", "turning"]:   # (not in the horde yet: moved here)
+		edmund.z.update(dt, { "player": player, "grid": slice.grid, "hurt_player": hurt_player, "others": [] })
+	var feed := edmund.chest() if zv and edmund.mode in ["caged", "boss"] else Vector3.INF
+	lab.update(dt, player.pos, feed)
+	for e: Dictionary in lab.events:
+		match String(e.kind):
+			"say":
+				dialogue.play(String(e.line))
+				_lab_lines.clear()
+			"say_after":
+				_lab_lines.append(String(e.line))
+			"door":
+				hud.popup("THE BAR GIVES", false, Hud.GOLD)
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.4)
+				fx.burst(lab.data.door_at + Vector3(0, 1.5, 0), 30, { "colors": "smoke", "speed": 1.5, "up": 0.8, "size": [0.2, 0.5], "life": [1.0, 2.0], "grav": -0.2 })
+			"took":
+				hud.popup(String(e.name), false, Hud.GOLD)
+			"pylon":
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.3)
+				if bool(e.rammed):
+					hud.popup("HE BROKE A PYLON", false, Color("#5ff2e0"))
+			"freed":
+				var c: Vector3 = lab.data.cage
+				var f: Vector3 = lab.data.font
+				edmund.release(c + (f - c).normalized() * 3.2)
+				dialogue.play("edmund_out")
+				_lab_lines.clear()
+			"pain":
+				edmund.pain()
+				hud.popup("HE FEELS IT", true, Color("#ff5a6e"))
+			"pain_end":
+				hud.popup("THE PYLONS WAKE", false, Color("#5ff2e0"))
+			"tanks":
+				for p: Vector3 in e.at:
+					var a := horde.spawn_at("lurker", p, Horde.wave_hp(maxi(horde.round, 5)), false, player.pos)
+					a.resident = "X"
+			"burn":
+				if zv:
+					hurt_player(float(e.dmg), edmund.z)
+	lab.events.clear()
+	for e: Dictionary in edmund.events:
+		match String(e.kind):
+			"say":
+				dialogue.play(String(e.line))
+			"taken":
+				if edmund.mode == "out":
+					edmund.turn(maxf(8000.0, 55.0 * Horde.base_hp(maxi(horde.round, 10))))
+					horde.hold = true
+			"boss":
+				lab.start_fight()
+				horde.zombies.append(edmund.z)
+				hud.popup("EDMUND, THE UNFEELING", true, Color("#5ff2e0"))
+	edmund.events.clear()
+	if dialogue.line == "" and not _lab_lines.is_empty():
+		dialogue.play(String(_lab_lines.pop_front()))
+	if edmund.mode == "boss" and not _edmund_over and (not zv or not edmund.z.alive):
+		_edmund_over = true
+		edmund.finish()
+		lab.finish()
+		horde.hold = false
+		combat.add_points(5000)
+		hud.popup("BROTHER EDMUND IS AT PEACE", true, Hud.GOLD)
+		dialogue.play("edmund_death")
+	hud.boss = { "name": "EDMUND, THE UNFEELING", "k": edmund.z.hp / edmund.z.max_hp, "fed": lab.fed() > 0 } \
+		if edmund.mode == "boss" and zv and edmund.z.alive else {}
 
 
 ## The four brothers before the sealed door (MonkLock): their turning, a coffin's sign looked at (shown large), the
@@ -1628,6 +1749,35 @@ func _build_debug() -> void:
 				player.pos = lift.spot(lift.level)
 				cam.snap(player.pos)
 			lift.ride())
+	if lab:
+		debug.action("Lab: open, gifts", func() -> void:   # the lock solved, the power on, the door open, his three things given
+			if monk_lock:
+				monk_lock.solved = true
+			if mill and not mill.powered():
+				mill.run()
+			lab.solved = true
+			lab.powered = true
+			lab.open_door()
+			lab.met = true
+			lab.state = "asking"
+			for id: String in Lab.GIFTS:
+				lab.take(id)
+				lab.give(id))
+		debug.action("Lab: free Edmund", func() -> void:
+			if lab.state in ["asking", "told"]:
+				lab.state = "told"
+				for i in lab.pylons.size():
+					lab.overload(i))
+		debug.action("Lab: pylons down", func() -> void:
+			for i in lab.pylons.size():
+				lab.overload(i))
+		debug.action("Lab: wound Edmund", func() -> void:
+			if edmund and edmund.mode == "boss" and is_instance_valid(edmund.z) and edmund.z.alive:
+				var keep := edmund.z.dmg_in
+				edmund.z.dmg_in = 1.0
+				combat.hurt(edmund.z, edmund.z.max_hp * 0.2, Vector3.FORWARD, 0.5, { "quiet": true })
+				if is_instance_valid(edmund.z):
+					edmund.z.dmg_in = keep)
 	debug.action("Ragdolls", _dbg_ragdolls)
 	debug.action("Sink bodies", func() -> void:
 		for item: Variant in corpses.list:
@@ -1937,6 +2087,12 @@ func _aim(mouse: Vector2) -> Vector3:
 		aim_part = z.mesh_of("torso")
 		return z.mesh_of("torso").global_transform.origin
 	aim_on_zombie = false
+	if lab and lab.state in ["told", "fight"]:
+		# a lit capacitor under the cursor: aim up at it
+		var o := cam.project_ray_origin(mouse)
+		var on := lab.cap_under(o, o + cam.project_ray_normal(mouse) * 200.0)
+		if on != Vector3.INF:
+			return on
 	if mill and not mill.log_out:
 		# the log jammed up on the mill wheel: the cursor on it aims up at it, not along the ground
 		var o := cam.project_ray_origin(mouse)
@@ -2503,6 +2659,96 @@ func _gaoler_demo(dir: String) -> void:
 	await _secs(1.5)
 	print("gaoler dead: cog %s at %s" % [lift.parts.get("cog", "?"), lift.data.parts.cog.at])
 	await _shot(out, "g_cog_dropped")
+	get_tree().quit()
+
+
+## `-- --lab [dir]`: Anselm's laboratory and Edmund, played through (runs headless too, for its errors): the door
+## sealed, opened, Edmund met, his things given, the pylons shot, the cage down, his turning, the fight (the
+## pylons broken, his pain, wounds), his end, the last page.
+func _lab_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	scripted = true
+	horde.timer = INF
+	player.god = true
+	sight.on = false
+	var go := func(p: Vector3, look: Vector3) -> void:
+		player.pos = p
+		cam.snap(player.pos)
+		script_target = p + look
+	var say := func(what: String) -> void:
+		print("  %s: lab %s, edmund %s/%s, hp %s, fed %d, hold %s, line '%s', prompt '%s'" % [what, lab.state,
+			edmund.mode if edmund else "-", edmund.st if edmund else "-",
+			("%.0f/%.0f" % [edmund.z.hp, edmund.z.max_hp]) if edmund and is_instance_valid(edmund.z) else "-",
+			lab.fed(), horde.hold, dialogue.line, hud.prompt])
+	var door: Vector3 = lab.data.door_at
+	go.call(door + Vector3(1.4, 0, 0.3), Vector3(-3, 0, 0))
+	await _secs(1.0)
+	say.call("before the door")
+	await _shot(out, "lab_door_sealed")
+	if monk_lock:
+		monk_lock.solved = true
+	if mill:
+		mill.run()
+	await _secs(0.5)
+	say.call("lock and power")
+	var n := lab.near(player.pos)
+	if n.has("use"):
+		(n.use as Callable).call()
+	await _secs(1.6)
+	await _shot(out, "lab_door_opening")
+	await _secs(2.0)
+	await _shot(out, "lab_door_open")
+	var c: Vector3 = lab.data.cage
+	go.call(c + Vector3(2.2, 0, 1.8), Vector3(-2, 0, -2))
+	await _secs(1.5)
+	say.call("in the lab")
+	await _shot(out, "lab_edmund")
+	for id: String in Lab.GIFTS:
+		lab.take(id)
+		var q := lab.near(player.pos)
+		print("    %s: %s" % [id, q.get("prompt", "(nothing)")])
+		if q.has("use"):
+			(q.use as Callable).call()
+		await _secs(0.3)
+	say.call("given")
+	go.call((lab.data.font as Vector3) + Vector3(5.5, 0, 4.5), Vector3(-3, 0, -3))
+	await _secs(0.6)
+	await _shot(out, "lab_arena")
+	for i in lab.pylons.size():
+		var cp: Vector3 = (lab.pylons[i].at as Vector3) + Vector3(0, float(lab.data.cap_y), 0)
+		for k in Lab.CAP_HITS:
+			lab.shot(cp + Vector3(1.5, 0, 0), cp - Vector3(1.5, 0, 0))
+			await _secs(0.25)
+	say.call("pylons shot")
+	await _secs(1.0)
+	await _shot(out, "lab_freed")
+	await _secs(Edmund.OUT_WAIT + 1.5)
+	say.call("turning")
+	await _shot(out, "lab_turning")
+	await _secs(Edmund.TURN_T + 0.5)
+	say.call("the boss")
+	await _shot(out, "lab_boss")
+	for k in 6:
+		await _secs(1.5)
+		say.call("fighting %d" % k)
+		if k == 2:
+			await _shot(out, "lab_fight")
+	for i in lab.pylons.size():
+		lab.overload(i)
+	await _secs(0.5)
+	say.call("all down")
+	await _shot(out, "lab_pain")
+	while is_instance_valid(edmund.z) and edmund.z.alive:
+		combat.hurt(edmund.z, edmund.z.max_hp * 0.12, Vector3.FORWARD, 0.4, { "quiet": true })
+		await _secs(0.4)
+		say.call("wounded")
+	await _secs(2.0)
+	say.call("dead")
+	await _shot(out, "lab_dead")
+	go.call((lab.data.desk as Vector3) + Vector3(0, 0, 1.4), Vector3(0, 0, -2))
+	await _secs(0.5)
+	say.call("at the desk")
 	get_tree().quit()
 
 
