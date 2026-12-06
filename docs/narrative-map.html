@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hallowmere narrative map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE everyday planning sheet for a game's author, atmospheric but exact
+   IDEA the parish surveyor's map of Hallowmere, read by lantern at night: the real grid, the lake glowing
+   PICTURE the map itself, drawn from the game's own 36 x 40 grid, every quest step pinned where it is in the world
+   COLOUR night moss ground, bone ink, the crash's cyan, one colour per quest line
+   TYPE IM Fell English for names, Inter for the working text
+   LAYOUT laptop: map left, the selected quest's steps right; phone: title, map, steps; then the spine, the people, the open threads */
+:root{color-scheme:dark;--bg:#0c1311;--bg2:#121c19;--line:#26332e;--ink:#ebe6d8;--dim:#a39f92;--lake:#5ff2e0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"IM Fell English",Georgia,serif;font-weight:400;line-height:1.05;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(34px,4.6vw,50px);text-wrap:balance}
+h2{font-size:clamp(28px,3vw,36px);margin-bottom:8px}
+h3{font-size:22px}
+p{margin:0}
+.band{padding:clamp(20px,3vw,44px) max(4vw,16px)}
+.wrap{max-width:1300px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 32px;margin-bottom:16px}
+.top p{color:var(--dim);max-width:60ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{font:500 14px Inter,sans-serif;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:0 14px;min-height:40px;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.chip i{width:11px;height:11px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,var(--bg2))}
+.chip:focus-visible,.tab:focus-visible,.step:focus-visible{outline:2px solid var(--lake);outline-offset:2px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tab{font:500 14px Inter,sans-serif;color:var(--dim);background:none;border:0;border-bottom:2px solid transparent;padding:8px 4px;cursor:pointer;min-height:40px}
+.tab[aria-selected=true]{color:var(--ink);border-color:var(--lake)}
+.main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+.mapbox{background:#0a100e;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.fig{position:relative;width:100%}
+.fig.up{aspect-ratio:144/160}.fig.down{aspect-ratio:116/68}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fig text{paint-order:stroke;stroke:#0a100e;stroke-linejoin:round}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
+.legend b{font-weight:500;color:var(--ink)}
+.pin{cursor:pointer}
+.pin:focus{outline:none}
+.panel{position:sticky;top:16px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:20px;max-height:calc(100vh - 32px);overflow:auto}
+.panel h3{color:var(--c)}
+.panel .blurb{color:var(--dim);margin:6px 0 14px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.step{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.step:hover{background:color-mix(in srgb,var(--c) 8%,transparent)}
+.step.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.num{width:26px;height:26px;border-radius:50%;background:var(--c);color:#0b100e;font:600 13px Inter,sans-serif;display:grid;place-items:center}
+.step b{font-weight:600}
+.step .d{font-size:15px;color:#cfcabd}
+.step .q{font-family:"IM Fell English",Georgia,serif;font-style:italic;font-size:17px;color:var(--ink);margin-top:4px}
+.meta{font-size:13px;color:var(--dim);margin-top:3px}
+.tag{display:inline-block;font-size:12px;border:1px solid currentColor;border-radius:10px;padding:0 7px;margin-left:6px;vertical-align:1px}
+.tag.hook{color:#f2c46a}.tag.below{color:#9fb8ff}
+.spine{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:18px}
+.tier h3{font-size:19px;margin-bottom:10px;color:var(--dim)}
+.card{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:6px;padding:9px 11px;margin-bottom:8px;font-size:14px;line-height:1.4}
+.card b{display:block;font-weight:600;font-size:14.5px}
+.card span{color:var(--dim);font-size:13px}
+.tier.ghost .card{border-style:dashed;border-left-style:solid;opacity:.85}
+.cast{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:18px}
+.who{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px}
+.who h3{font-size:23px}
+.who .role{color:var(--dim);font-size:14px;margin:2px 0 8px}
+.who blockquote{margin:10px 0 0;padding-left:12px;border-left:2px solid var(--line);font-family:"IM Fell English",Georgia,serif;font-size:17px;line-height:1.45;color:#ddd6c4}
+.who cite{display:block;font:13px Inter,sans-serif;color:var(--dim);margin-top:4px;font-style:normal}
+.threads{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px 28px;margin-top:16px;padding:0;list-style:none}
+.threads li{padding:12px 0;border-top:1px solid var(--line)}
+.threads b{font-weight:600}
+.threads p{color:#cfcabd;font-size:15px;margin-top:2px}
+.kind{font-size:12px;color:var(--bg);background:var(--k);border-radius:10px;padding:1px 8px;margin-right:6px;font-weight:600}
+.foot{color:var(--dim);font-size:13px}
+@media(max-width:1000px){.spine{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}.panel{position:static;max-height:none}}
+@media(max-width:600px){.spine{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<section class="band">
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Hallowmere, as it stands</h1>
+    </div>
+    <p>Every quest step pinned where it sits in the world. Pick a quest line to follow it; tap a pin or a step for what it needs and what it opens. Drawn from the game's map file and quest code on 6 December 2026.</p>
+  </div>
+  <div class="chips" id="chips" role="toolbar" aria-label="Quest lines"></div>
+  <div class="main">
+    <div>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="t-up" aria-selected="true">Above ground</button>
+        <button class="tab" role="tab" id="t-down" aria-selected="false">Below ground and the inn's upper floor</button>
+      </div>
+      <div class="mapbox">
+        <div class="fig up" id="fig"><svg id="map" role="img" aria-label="Map of Hallowmere with quest pins"></svg></div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+</div>
+</section>
+
+<section class="band" style="background:#0f1815">
+<div class="wrap">
+  <h2>What opens what</h2>
+  <p class="foot" style="font-size:15px">The order the world allows, left to right. Each card names what it needs; the last column is written into the map as a hook but not built.</p>
+  <div class="spine" id="spine"></div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+  <h2>The people of Hallowmere</h2>
+  <p class="foot" style="font-size:15px">Who the story has named so far, and every line they leave behind, as it plays in the game.</p>
+  <div class="cast" id="cast"></div>
+</div>
+</section>
+
+<section class="band" style="background:#0f1815">
+<div class="wrap">
+  <h2>Open threads</h2>
+  <p class="foot" style="font-size:15px">Hooks already in the world, questions the story raises, and work parked along the way.</p>
+  <ul class="threads" id="threads"></ul>
+  <p class="foot" style="margin-top:24px">Positions are world metres from the map file (north up; the game's camera looks from the south-east). Off-map floors (the Undercroft, the old passage, the cellar, the upper floor) are built 184 m south of what they sit under and shown on the second tab.</p>
+</div>
+</section>
+
+<script>
+{
+const ROWS=["~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","==~~~~~~~~~~~~~~~~~CCCCCCCC~~~~~~~~~","==LLLLLLLLLLLLLLLLLCCCCCCCC#########","==LLLLLLLLLLLLLLLLLCCCCCCCCKK#######","==LLLLLLLLLLLLLLLLLCCCCCCCCKK#######","==LLLLLLLLLLLLLLLLLCCCCCCCCKK#######","==LLLLLLLLLLLLLLLLLCCCCCCCC#########","==LLLLLLLLLLLLLLLLLGGGGGGGGGGGGGGG##","==LMMMMMMLL,,,,,,,,GGGGGGGGGGGGGGG##","==LMMMMMMLWW,,,,,,,GGGGGGGGGGGGGGG##","===MMMMMM=WW,,,,,,,GGGGGGGGGGGGGGG##","==OMMMMMMOWW,,,,,,,GGGGGGGGGGGGGGG##","==OMMMMMMOO,,,,,,,,GGGGGGGGGGGGGGG##","==OOOOOOOOO,,,,,,,,GGGGGGGGGGGGGGG##","==OOOOOOOOO,,,,,,,,GGGGIIIIIII######","==OOOOOOOOO,,,,,,,,GGGGIIIIIII######","==OOOOOOOOOVVVVVVVVVVVVIIIIIII######","==OOOOOOOOOVVVVVVVVVVVVIIIIIII######","==OOOOOOOOOVVVVVVVVVVVVIIIIIII######","==OOOOOOOOOVVVVVVVVVVVVVVVVVVVVVVV##","==OOOOOOOOOVVVVVVVVVVVVVVVVVVVVVVV##","==OOOOOOOOOVVVVVVVVVVVVVVVVVVVVVVV##","==OOOOOOOOOVVVVVVVVVVVVV############","==OOOOOOOOOSSSSSSSSSSSSSSS##########","==OOOOOOOOOSSSSSSSSSSSSSSS##########","==#OOO#####SSSSSSSSSSSSSSS##########","==#OOO#####SSSSSSSSSSSSSSS##########","==#########SSSSSSSSSSSSSSS##########","==#########SSSSSSSSSSSSSSS##########","==#########SSSSSSSSSSSSSSS##########","==#########SSSSSSSSSSSSSSS##########","==##################################","==##################################","==##################################"];
+const GROUND={"~":"#0d3436","=":"#10303a",",":"#1d2a23","#":"#111b16",S:"#28361f",V:"#38332b",O:"#24361f",G:"#2a332d",L:"#3a3829",I:"#2c2620",C:"#2c2620",M:"#2c2620",K:"#2c2620",W:"#2c2620"};
+const AREAS=[["Poacher's Camp",0,58],["Village Square",4,30],["The Drowned Lantern",42,13],["Graveyard",30,-15],["The Chapel",28,-44],["Lake Shore",-26,-42],["Weir Mill",-40,-27],["The Orchard",-36,22],["The Bog",-8,-10],["Lift House",48,-31],["The Lake",-14,-70]];
+const ROUTE=[[2,48],[2,36],[2,22],[22,24.5],[30,23.5],[34.5,22.5],[34.5,20],[38,13],[45,6.25],[48.5,4],[49.75,2],[49.75,0],[49.75,-2],[42,-7],[30,-20],[28.5,-28],[28.5,-32],[22,-40],[14,-40],[12,-39.5],[0,-38],[-20,-34],[-24,-26],[-25.4,-21.4],[-28,-20],[-34,-20],[-44,-20],[-48.25,-20],[-48.25,-8],[-44,-8],[-39.75,-8],[-39.75,-4],[-32,8],[-28,34],[-20,42],[-8,46],[2,48]];
+const GATES=[["The Barricade",750,2,36],["Bramble Gap",750,-20,42],["Inn Doors",1000,34.5,20],["Mill Door",1000,-39.75,-4],["Wake Door",1250,49.75,0],["Loading Doors",1250,-28,-20],["South Porch",1500,28.5,-28],["West Doors",1500,12,-39.5]];
+// building outlines above ground: [x0,z0,x1,z1,name]
+const BUILT=[[12,-52,44,-28,""],[28,0,56,20,""],[-52,-24,-28,-4,""],[44,-44,52,-32,""],[-24,-20,-16,-8,"Floodgate"],[10,26.5,22,35,"Smithy"],[21.6,12.8,24.8,15.4,""],[45,-27.6,51,-22,"Shed"],[43.5,-18.5,52.5,-8,"Old tomb"],[-54,-46,-44,-40,"Hostel"],[-20,16,-14,21.5,""],[59,21,67,27.5,""],[-14.5,47.6,-8.5,53.6,""]];
+// below: [x0,z0,x1,z1,name]
+const ROOMS=[[16.5,136,28.5,156,"Antechamber"],[28.5,136,44.5,144,"Cells"],[28.5,144,44.5,148,"Passage"],[28.5,148,44.5,156,"Charnel"],[44.5,136,52.5,156,"Lift well"],[37.3,156,39.7,184,""],[30,184,41,196,"Cask cellar"],[41,184,48,196,"Brewhouse"],[-60,149,-32,151.5,"Landing"],[-60,140,-51,149,"North room"],[-51,140,-43,149,"Smith's room"],[-43,140,-32,149,"Innkeeper's"],[-60,151.5,-51,160,"South room"],[-51,151.5,-43,160,"Small room"],[-43,151.5,-38,160,"Linen"],[-38,151.5,-32,160,"Corner room"]];
+const Q=[
+{id:"loop",name:"The loop",c:"#e9e4d6",blurb:"Waves from the camp outward. Days are waves 1 to 5, nights 6 to 8, then round again; waves 1 to 10 are easy, for farming points and opening the map. Eight paid gates (750 to 1500) open the ring. From wave 8 the waves thin to 65% and the zombies toughen to match, capped at 45. A last zombie left alone breaks into a sprint after 20 s, faster and faster, and the round ends at 2 minutes.",steps:[
+ ["up",2,53,"Poacher's Camp","He arrives on the road at the camp. The first wave waits for his first look round.","Not a soul on the road. No smoke from the chimneys. Even the bloody birds have gone quiet."],
+ ["up",5.4,44.8,"The fletcher","A table by the fire: 750 points fills the quiver."],
+ ["up",30.8,44.2,"The carcass pit","A lair: the dead climb out of the camp's pit. Outdoors the dead come only from places in the scenery: trails cut into the forest, open graves, the bog's reeds, the shore."],
+ ["up",64.2,24.6,"The reeve's house","A ruin at the village's east end; its cellar hatch is a lair."]]},
+{id:"smithy",name:"The smithy",c:"#ff8a3d",blurb:"The first quest: the anvil and the workbench are behind the smithy's locked doors, and the smith took the key upstairs at the inn.",steps:[
+ ["up",22,30.75,"Smithy doors","Locked.","Locked. Bloody typical. Must be a key about somewhere."],
+ ["up",34.5,20,"Inn Doors","1000 points into the Drowned Lantern's taproom; the kitchen is through the back."],
+ ["up",55.2,9.7,"The kitchen stair","Walked onto straight, from the floor before its foot, he climbs to the upper floor (no load, a blink of black)."],
+ ["down",-48.9,140.7,"The smith's room","The key on the nightstand. The smith, turned, rises the first time he comes up: a brute outside any wave's count, there till he's killed.","What's this, then? An old iron key. About time."],
+ ["up",12.3,30.8,"The workbench","The doors open. The workbench upgrades the bow: five stats of six ranks, 30 levels, 500 points then 250 more a level.","There we are. Let's see what the old smith left behind."]]},
+{id:"shrine",name:"The shrine",c:"#ff5a6e",blurb:"An open-air machine the monks took for God, in the orchard's hidden glade. Its heart is out, its voice is the three bells, and then it judges: a gift each time, dearer each time.",steps:[
+ ["up",-46.8,50.75,"The monk's journal","By the dead shrine in the glade.","The Lord will not bestow His gifts upon those who merely ask. First, His heart must be returned, then His voice must be heard. Finally, the faithful must stand before Him in judgment."],
+ ["up",39.15,-33.45,"The vestry journal","Why the heart came out.","Brother Edmund received the Lord's strength on Tuesday. By Thursday, he could no longer feel pain. On Sunday, we found him tearing at his own flesh, convinced that he could not die. I've had the groundskeeper remove the heart."],
+ ["up",48,-21.9,"The groundskeeper's shed","Vines over the door: three machete blows, then E opens it."],
+ ["up",49.4,-27,"The heart","A power cell pulsing on his bench. Carried, it shows under the arrows."],
+ ["up",-49,48,"Heart returned","Candles light, the rings turn, three symbols light in a random order on the altarpiece.","Stone and metal should not move of their own accord. I fear the brothers mistook something else for God."],
+ ["up",16,-46.8,"Sun bell","The rope in the chapel's tower. Rung in the shrine's order; a wrong bell is a discord and it starts over."],
+ ["up",-6,-60.6,"Water bell","On the jetty's end."],
+ ["up",54,-4,"Earth bell","The frame bell in the graveyard, east of the old tomb."],
+ ["up",-47.5,46.2,"Stand in judgement","The third bell sends energy over the sky into it and it wakes. 1500 points, then 1000 more each time: two cards from eleven gifts. Past the third gift its light turns red (no drawbacks; the price is being rethought)."]]},
+{id:"offer",name:"Offerings",c:"#ff8ad8",blurb:"One innocuous thing for every gift. Carried to the awake shrine, F lays it, and the next judgement offers that gift alone.",steps:[
+ ["up",-9.3,28.5,"Lamb's fleece","On a stall in the square: Hallowed Flesh (health 100 to 150)."],
+ ["up",6.3,16.6,"Crow's feather","Under the gibbet: Pilgrim's Stride."],
+ ["up",54.9,0.6,"Hand mirror","On the wake room's basin: The Vigil (sense the dead within 8 m)."],
+ ["up",-16,18.2,"Egg","In the burnt house's ashes: Second Rising."],
+ ["up",-5.2,28.5,"Sheaf of barley","On a stall: The Gleaning (spent arrows fly back)."],
+ ["up",20,-26.4,"Stained glass","A shard by the chapel's south wall: Heaven's Wrath."],
+ ["up",-27,41.2,"Pot of honey","By the hives: Quickened Blood."],
+ ["up",48.4,-7.3,"Silver coin","On the old tomb's step: Blood Tithe."],
+ ["down",-39.1,140.6,"Spectacles","The innkeeper's, upstairs: Saint Lucy's Eyes (see in the dark)."],
+ ["up",39.9,9.35,"Pair of dice","On a taproom table: The Gambler (headshot streaks multiply points)."],
+ ["up",-12,50,"Spyglass","In the camp's watch post: The Watchman's Eye (sight nearly all round)."]]},
+{id:"lantern",name:"The belt lantern",c:"#ffd75e",blurb:"The Undercroft is dark. Three parts and the millwright's bench make a lantern that hangs at his belt for good.",steps:[
+ ["up",47.4,-26.6,"Old lamp","On the groundskeeper's bench, its glass long gone."],
+ ["up",38.55,0.36,"Lamp glass","On the back shelf behind the inn's bar, dusty among the bottles; the prompt shows only from behind the bar."],
+ ["up",-51.2,-44.6,"Lamp oil","A stoppered flask in a corner of the fishermen's ruined hostel."],
+ ["up",-28.7,-9.9,"The millwright's bench","In the mill's office (Mill Door, 1000 from the orchard): E makes the lantern.","A bit of light would do wonders for my chances of living."]]},
+{id:"lift",name:"The lift and the Undercroft",c:"#e0a85a",blurb:"A crank lift from the lift house down to the cells under the church. The gaoler pulled its cog so nobody went down to them, and he still walks with it.",steps:[
+ ["up",50.7,-43.4,"The gaoler's register","On the desk in the lift house.","First cell. Walter Crane, ferryman. Spoke against the relic in the square. Second cell. Father Aldric. Defacing the organ. Third cell. Brother Edmund. For his own protection. Bread and water at prime. Do not open the cells after dark."],
+ ["up",51,-37.5,"The winch","Its cog is gone.","Bloody winch is missing a whole cog?"],
+ ["up",8.8,16.3,"The hand bell","On a nail on the gibbet's post in the square."],
+ ["up",48.8,-43.8,"The bell hook","Hang it by his desk. Rung (once a round), far off his keys answer, and the next round he walks.","Keys? Oh, bloody hell, someone's still on duty."],
+ ["up",40,-30,"The gaoler's beat","Lift house, through the chapel, round the graveyard: a lit lantern at his hip, keys jangling. He never swings and isn't in the wave's count; at the round's end he sinks away with the cog. Killed, it drops."],
+ ["up",48.5,-37.5,"The ride down","Cog fitted, E on the platform: 7 s down the shaft, no load, the world above sliced away.","Never been particularly fond of going underground. Plenty of time for that when I'm dead."],
+ ["down",36.1,151.1,"The sledgehammer","Lies in one of eight places in the Undercroft, a different one each game.","Dark as a grave in here. Rather fitting, I suppose."],
+ ["down",31.4,137.1,"The first cell","Smash the padlock. Walter Crane's body, the floodgate key on him.","Thrown in a dungeon for questioning a relic? Beginning to think the ferryman had the right of it."],
+ ["down",38.5,138.6,"Father Aldric's cell","Its door wrenched open; his journal in the straw.","They have locked me below with the bones. I took the handle from the organ before vespers, and the thing upon the altar sleeps. I threw it in the water, where the wheel drinks, when they came to grab me."],
+ ["down",38.5,157,"The old passage","Bricked at both ends; the sledgehammer goes through. It runs under the graveyard to the inn's cellar."],
+ ["up",27,2.2,"The cellar doors","Round the back of the inn behind the woodpile: walked down into the cellar and its brewhouse."],
+ ["down",44.6,190,"The brewhouse pipe","A lead pipe in from the lake; once the mill's power runs its joints weep the lake's light."]]},
+{id:"mill",name:"The mill's power",c:"#4aa8ff",blurb:"The Weir Mill's wheel powers the organ and the sealed door. Five things stand between the race and the cable, in any order (the hatch after the floodgate).",steps:[
+ ["up",-20.5,-8.5,"Walter Crane's deed","On his desk in the floodgate house: he kept the gate, the boards and the ferry."],
+ ["up",-23.2,-18.6,"A note in the straw","Why he chained his own gate.","What they hauled out of it is no relic. It does not pray. It hums."],
+ ["up",-20.6,-11.3,"The sluice","Chained. His key from the first cell opens it; winding it up fills the race and drains the floodgate pond."],
+ ["up",-50.6,-13.3,"The stone","Wedged in the axle's pulley, reached from the gantry. Bare hands can't shift it.","That's quite stuck. Going to need a tool of some sort."],
+ ["up",23.2,14.1,"The shovel","In the tool shed in the square (its door just opens)."],
+ ["up",-53.4,-13.2,"The log","Jammed across the paddles outside the west wall: shoot it."],
+ ["up",-47.6,-18,"The belt","Lying by the engine: loop it on."],
+ ["up",-30.1,-14,"The hatch lever","On the sluice walk: turns the race onto the wheel. The wheel turns, the engine runs and power runs the cable to the organ, the sealed door and the brewhouse pipe."]]},
+{id:"odd",name:"The Odditron",c:"#a98bff",blurb:"An alien machine on the chapel's high altar, dressed as a relic. Woken by the organ, it gives the bow a power at random: three at most, elements one to a bow, some with a + upgrade.",steps:[
+ ["up",29,-50.3,"The altar","Dead: a dry click."],
+ ["up",33.6,-47.9,"The organist's notebook","On the keydesk.","Brother Anselm says the Lord stirs only when the organ sings. Forty turns of the crank before matins, and the light runs from the pipes to the altar. My arms ache. And only when the hymn is sung as the windows tell it."],
+ ["up",-19.4,-9.3,"The crank handle","In the floodgate pond, where the wheel drinks: found once the sluice drains it."],
+ ["up",34.5,-50.4,"The organ","Fit the handle and hold E to crank. Without the mill's power the pipes stop at a third and wheeze: IT NEEDS POWER."],
+ ["up",36.1,-49.6,"The hymn","Charged, the organ is played (keys 1 to 6) in the order the stained-glass windows tell. Played right, light runs along the floor's channel to the altar and it wakes."],
+ ["up",29,-47.4,"Offer the bow","2500 points, then 1500 more each time: the bow hangs in the beam while powers cycle, lands on one it lacks. Each power is x1.3 damage."]]},
+{id:"door",name:"The sealed door",c:"#8fd16a",blurb:"A door of dark metal in the Undercroft's antechamber, behind four stone brothers. Its lock is solved in the old tomb; what's behind it is the user's to design, so it stays shut.",steps:[
+ ["down",16.9,146,"The sealed door","Without power, a dead clunk. Powered by the mill: something bars it from within."],
+ ["down",22.8,146,"Four brothers","The Lamplighter, the Gravedigger, the Fisher and the Reader on plinths, each turned a quarter round by E. Which plinth, which way and the starting turns are random each game."],
+ ["up",48,-13.2,"The old tomb's vault","Iron doors latched (E). Nine upright tombs, each niche holding a brother's figure; the abbots' tombs in the middle of each side hold the brother who must face that way. One corner tomb is broken open (a lair)."],
+ ["down",19.5,146,"The lock gives","All four facing right: THE LOCK GIVES. The door stays shut: IT WILL NOT OPEN YET."]]},
+{id:"lake",name:"The lake",c:"#5ff2e0",blurb:"What the brothers hauled out of the lake was no relic. Something is still down there, and it lights the water.",steps:[
+ ["up",-15,-66,"The crash","A dark disc half sunk on the lake's bed, 9 m down, a ring of dim lights round it. Every 60 to 150 s (half that at night) a flash at its heart and pulses rolling out in circles."],
+ ["up",-34,-50,"The lake round","The night wave of each cycle belongs to the lake: water spiders bound out onto the shore, and the dead come up with cyan eyes.","Well, at least I can bloody see them coming."],
+ ["up",-21.2,-47.8,"The cable to the lake","The mill's power runs a branch out under the shore to the water, where the pipe to the inn's brewhouse draws from."]]}
+];
+const SPINE=[
+ ["Open from the start",[["loop","Camp, fletcher, the first waves","Nothing"],["loop","The paid gates","Points"],["offer","Most offerings","Walking the map"],["lift","The hand bell","The square"],["mill","The shovel","The square's tool shed"]]],
+ ["First keys",[["smithy","Smithy key","Inn Doors, the kitchen stair, the smith"],["shrine","The heart","The machete on the shed's vines"],["lantern","Lamp parts","Shed, inn bar, hostel ruin"],["lift","The gaoler walks","The bell hung and rung"]]],
+ ["Tools",[["smithy","The workbench","The smithy key"],["lantern","The belt lantern","Three parts, the mill's bench"],["lift","The lift","The cog off the gaoler"],["shrine","The shrine awake","Heart, then bells in order"]]],
+ ["Underground",[["lift","Sledgehammer, cells","The lift, a light"],["lift","Floodgate key","The first cell's padlock"],["lift","The old passage","Sledgehammer, both ends"],["door","The four brothers","The tomb's vault read"]]],
+ ["Power",[["mill","The race runs","Floodgate key"],["odd","The crank handle","The pond drained"],["mill","The wheel turns","Stone, log, belt, hatch"],["odd","The Odditron wakes","Handle, power, the hymn"]]],
+ ["Not built yet",[["door","Behind the sealed door","The lock solved, the power on"],["loop","The crypt (story end)","Marked under the chapel's east end"],["loop","Bell tower, mill loft","Marked as later floors"]]]
+];
+const CAST=[
+ ["Brother Anselm","The organist's master, and the relic's keeper","He had the floodgate opened day and night so the wheel would turn for his Lord. Where he is now, the story hasn't said.",[["Brother Anselm screams at the bars for it. Let him scream.","Father Aldric's journal"]]],
+ ["Brother Edmund","Received the Lord's strength","The first to take the machine's gift. Locked in the third cell for his own protection.",[["On Sunday, we found him tearing at his own flesh, convinced that he could not die.","Monk's journal, the vestry"]]],
+ ["Father Aldric","The priest, dead in the second cell","He took the organ's handle so the thing on the altar would sleep, and was locked below for it.",[["God forgive me. I helped them carry it up from the lake.","His journal, in the straw"]]],
+ ["Walter Crane","Ferryman, keeper of the weir","Chained his own floodgate shut and kept the key on him; it's still on him in the first cell.",[["Our Lord was laid in a tomb, not dragged up out of the mud. Whatever answers Anselm's prayers, it is not God.","A note hidden in his straw"],["If it be heresy to fear the Devil, then I am a heretic. W.C.","The same note"]]],
+ ["The gaoler","Kept the penitents' cells","Pulled the lift's cog so nobody went down after dark. Turned, he still walks his beat when his bell is rung.",[["Do not open the cells after dark.","The register"]]],
+ ["The smith","The village's smith","Died upstairs at the inn; rises as a brute when the hunter comes for his key.",[]],
+ ["The Ranger","The hunter: twenty years in the king's service","Every spoken line is the user's own recording.",[["Another night like that, and I'll be joining the bastards.","After the first night"],["If I live through this, I'm finding myself a very dull profession.","A kill, now and then"]]]
+];
+const THREADS=[
+ ["#8fd16a","Design","Behind the sealed door","The insane brother's place, among other things. The register's Brother Edmund fits (the third cell, for his own protection); Brother Anselm is unaccounted for. The lock is solved and the power reaches it; only what's inside is missing."],
+ ["#8fd16a","Design","The crypt, the story's end","Written into the map as a way down at the chapel's east end (41, -49), not built."],
+ ["#4aa8ff","Hook","Bell tower and mill loft","Both on the map's list of later floors; the inn's upper floor shows how they'd be walked."],
+ ["#ff5a6e","Decide","The shrine's price past three gifts","Drawbacks were tried and taken out (they countered the point of the gifts). The red light stays; a cost is still to be found."],
+ ["#5ff2e0","Vision","A round lake","The map to circle the whole lake one day. The lake is 9 m deep now, the crash in its middle."],
+ ["#e9e4d6","Hook","The stars far east of the square","The sky past the widened map's east edge. Liked, no purpose yet."],
+ ["#e9e4d6","Hook","Dead ends waiting for a reason","The jetty's end, the smithy once opened, the hostel ruin, and Father Aldric's rain barrel by his cottage (empty since the handle moved to the pond)."],
+ ["#e0a85a","Voice","Retakes","The organist's notebook and Father Aldric's journal were rewritten and need new takes."],
+ ["#ff8a3d","Parked","Weapons","Machete upgrades at the workbench; the CHAIN power (a kill looses an arrow from the body)."],
+ ["#a39f92","Parked","Polish","Zombie vocals (generated, not wired in); the subtitles' look; sound takes for the organ, the mill and the lift (synth stand-ins now)."]
+];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const QM=Object.fromEntries(Q.map(q=>[q.id,q]));
+let level="up",focus="all",sel=null;
+try{const h=location.hash.slice(1);if(QM[h])focus=h}catch(e){}
+const chips=$("#chips");
+chips.innerHTML=`<button class="chip" data-q="all" style="--c:#ebe6d8"><i></i>All lines</button>`+Q.map(q=>`<button class="chip" data-q="${q.id}" style="--c:${q.c}"><i></i>${esc(q.name)}</button>`).join("");
+chips.addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;focus=b.dataset.q;sel=null;
+ if(focus!=="all"){const q=QM[focus];if(!q.steps.some(s=>s[0]===level)){level=q.steps[0][0]}}
+ try{history.replaceState(null,"",focus==="all"?location.pathname:"#"+focus)}catch(e){}render()});
+$("#t-up").addEventListener("click",()=>{level="up";render()});
+$("#t-down").addEventListener("click",()=>{level="down";render()});
+const svg=$("#map"),fig=$("#fig");
+function draw(){
+ const up=level==="up";
+ fig.className="fig "+(up?"up":"down");
+ const vb=up?[-64,-80,144,160]:[-62,132,116,68];
+ svg.setAttribute("viewBox",vb.join(" "));
+ const k=Math.max(1,fig.clientWidth)/vb[2];
+ const fs=12.5/k,fsS=11/k,pr=Math.max(8,Math.min(12,k*1.9))/k;
+ let o="";
+ if(up){
+  o+=`<defs><radialGradient id="glow"><stop offset="0" stop-color="#5ff2e0" stop-opacity=".55"/><stop offset=".45" stop-color="#2ab8b0" stop-opacity=".18"/><stop offset="1" stop-color="#0d3436" stop-opacity="0"/></radialGradient></defs>`;
+  ROWS.forEach((r,j)=>{let i=0;while(i<r.length){const ch=r[i];let n=1;while(i+n<r.length&&r[i+n]===ch)n++;o+=`<rect x="${-64+i*4}" y="${-80+j*4}" width="${n*4+.05}" height="4.05" fill="${GROUND[ch]}"/>`;i+=n}});
+  o+=`<circle cx="-15" cy="-66" r="30" fill="url(#glow)"/>`;
+  BUILT.forEach(b=>{o+=`<rect x="${b[0]}" y="${b[1]}" width="${b[2]-b[0]}" height="${b[3]-b[1]}" fill="none" stroke="#7d7566" stroke-width="${1.2/k}"/>`});
+  o+=`<polyline points="${ROUTE.map(p=>p.join(",")).join(" ")}" fill="none" stroke="#bfa77a" stroke-opacity=".55" stroke-width="${2.2/k}" stroke-dasharray="${5/k} ${4/k}"/>`;
+  AREAS.forEach(a=>{o+=`<text x="${a[1]}" y="${a[2]}" font-family="IM Fell English, Georgia, serif" font-size="${fs*1.15}" fill="#d9d2bf" fill-opacity=".8" text-anchor="middle" stroke-width="${3/k}">${esc(a[0])}</text>`});
+  GATES.forEach(g=>{const s=3.4/k*1.4;o+=`<g><rect x="${g[2]-s}" y="${g[3]-s}" width="${2*s}" height="${2*s}" transform="rotate(45 ${g[2]} ${g[3]})" fill="#0a100e" stroke="#bfa77a" stroke-width="${1.3/k}"/><text x="${g[2]+s*1.6}" y="${g[3]+fsS*.35}" font-size="${fsS}" fill="#bfa77a" stroke-width="${3/k}">${g[1]}</text></g>`});
+ }else{
+  o+=`<rect x="-62" y="132" width="116" height="68" fill="#0a100e"/>`;
+  ROOMS.forEach(r=>{const lbl=r[4];o+=`<rect x="${r[0]}" y="${r[1]}" width="${r[2]-r[0]}" height="${r[3]-r[1]}" fill="${r[1]>=184?'#1e1f1a':r[0]<0?'#2c2620':'#1b1d1b'}" stroke="#6a6458" stroke-width="${1.1/k}"/>`;if(lbl)o+=`<text x="${(r[0]+r[2])/2}" y="${r[1]+fsS*1.25}" font-size="${fsS}" fill="#a39f92" text-anchor="middle" stroke-width="${3/k}">${esc(lbl)}</text>`});
+  o+=`<text x="40" y="134.6" font-family="IM Fell English, Georgia, serif" font-size="${fs*1.1}" fill="#d9d2bf" text-anchor="middle" stroke-width="${3/k}">The Undercroft (under the chapel)</text>`;
+  o+=`<text x="-46" y="138.6" font-family="IM Fell English, Georgia, serif" font-size="${fs*1.1}" fill="#d9d2bf" text-anchor="middle" stroke-width="${3/k}">The inn's upper floor</text>`;
+  o+=`<text x="${40.5}" y="${170}" font-size="${fsS}" fill="#a39f92" stroke-width="${3/k}">old passage, bricked both ends</text>`;
+  o+=`<text x="${39}" y="${199}" font-family="IM Fell English, Georgia, serif" font-size="${fs*1.05}" fill="#d9d2bf" text-anchor="middle" stroke-width="${3/k}">The inn's cellar</text>`;
+ }
+ const lines=focus==="all"?Q:[QM[focus]];
+ lines.forEach(q=>q.steps.forEach((s,i)=>{if(s[0]!==level)return;
+  const on=sel&&sel[0]===q.id&&sel[1]===i;const r=on?pr*1.35:pr;
+  o+=`<g class="pin" tabindex="0" role="button" aria-label="${esc(q.name)}: ${esc(s[3])}" data-q="${q.id}" data-i="${i}"><circle cx="${s[1]}" cy="${s[2]}" r="${r}" fill="${q.c}" stroke="${on?'#fff':'#0a100e'}" stroke-width="${(on?2.2:1.4)/k}"/><text x="${s[1]}" y="${s[2]+fsS*.36}" font-size="${fsS}" font-weight="600" text-anchor="middle" fill="#0a100e" stroke="none">${focus==="all"&&q.id==="offer"?"":i+1}</text></g>`;
+  if(focus!=="all"||on)o+=`<text x="${s[1]+r+2/k}" y="${s[2]+fsS*.36}" font-size="${fsS}" fill="#ebe6d8" stroke-width="${3.4/k}" pointer-events="none">${esc(s[3])}</text>`;
+ }));
+ svg.innerHTML=o;
+}
+svg.addEventListener("click",e=>{const g=e.target.closest(".pin");if(!g)return;pick(g.dataset.q,+g.dataset.i)});
+svg.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const g=e.target.closest(".pin");if(!g)return;e.preventDefault();pick(g.dataset.q,+g.dataset.i)});
+function pick(qid,i){if(focus!=="all"&&focus!==qid)focus=qid;sel=[qid,i];const s=QM[qid].steps[i];level=s[0];render();
+ const el=document.querySelector(`.step[data-i="${i}"]`);if(el&&focus!=="all")el.scrollIntoView({block:"nearest"})}
+function panel(){
+ const p=$("#panel");
+ if(focus==="all"&&!sel){
+  p.style.setProperty("--c","#ebe6d8");
+  p.innerHTML=`<h3>Nine quest lines</h3><p class="blurb">Pick one above, or a pin on the map. Counts are steps placed in the world.</p><ul class="steps">`+Q.map(q=>`<li class="step" data-q="${q.id}" tabindex="0" style="--c:${q.c}"><span class="num">${q.steps.length}</span><div><b>${esc(q.name)}</b><div class="d">${esc(q.blurb)}</div></div></li>`).join("")+`</ul>`;
+  p.querySelectorAll(".step").forEach(li=>{const go=()=>{focus=li.dataset.q;sel=null;const q=QM[focus];if(!q.steps.some(s=>s[0]===level))level=q.steps[0][0];render()};li.addEventListener("click",go);li.addEventListener("keydown",e=>{if(e.key==="Enter")go()})});
+  return}
+ const q=QM[sel&&focus==="all"?sel[0]:focus];
+ p.style.setProperty("--c",q.c);
+ p.innerHTML=`<h3>${esc(q.name)}</h3><p class="blurb">${esc(q.blurb)}</p><ol class="steps">`+q.steps.map((s,i)=>{const on=sel&&sel[0]===q.id&&sel[1]===i;
+  return `<li class="step${on?" on":""}" data-i="${i}" tabindex="0"><span class="num">${i+1}</span><div><b>${esc(s[3])}</b>${s[0]==="down"?'<span class="tag below">below</span>':""}<div class="d">${esc(s[4])}</div>${s[5]?`<div class="q">“${esc(s[5])}”</div>`:""}</div></li>`}).join("")+`</ol>`;
+ p.querySelectorAll(".step").forEach(li=>{const go=()=>{sel=[q.id,+li.dataset.i];level=q.steps[+li.dataset.i][0];if(focus==="all")focus=q.id;render()};li.addEventListener("click",go);li.addEventListener("keydown",e=>{if(e.key==="Enter")go()})});
+}
+function legend(){
+ const lines=focus==="all"?Q:[QM[focus]];
+ const n=lines.reduce((a,q)=>a+q.steps.filter(s=>s[0]===level).length,0);
+ const other=lines.reduce((a,q)=>a+q.steps.filter(s=>s[0]!==level).length,0);
+ $("#legend").innerHTML=(level==="up"?`<span><b>Dashed line</b> the path round the loop</span><span><b>Diamonds</b> paid gates, in points</span><span><b>Glow</b> the crash under the lake</span>`:`<span><b>Below</b> built 184 m south of what it lies under; the upper floor sits off-map beside them</span>`)+`<span><b>${n}</b> steps here${other?`, ${other} on the other tab`:""}</span>`;
+}
+function render(){
+ chips.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===focus)));
+ $("#t-up").setAttribute("aria-selected",String(level==="up"));$("#t-down").setAttribute("aria-selected",String(level==="down"));
+ draw();panel();legend();
+}
+$("#spine").innerHTML=SPINE.map((t,i)=>`<div class="tier${i===SPINE.length-1?" ghost":""}"><h3>${esc(t[0])}</h3>`+t[1].map(c=>`<div class="card" style="--c:${QM[c[0]].c}"><b>${esc(c[1])}</b><span>Needs: ${esc(c[2])}</span></div>`).join("")+`</div>`).join("");
+$("#cast").innerHTML=CAST.map(c=>`<article class="who"><h3>${esc(c[0])}</h3><p class="role">${esc(c[1])}</p><p>${esc(c[2])}</p>`+c[3].map(l=>`<blockquote>“${esc(l[0])}”<cite>${esc(l[1])}</cite></blockquote>`).join("")+`</article>`).join("");
+$("#threads").innerHTML=THREADS.map(t=>`<li><span class="kind" style="--k:${t[0]}">${esc(t[1])}</span><b>${esc(t[2])}</b><p>${esc(t[3])}</p></li>`).join("");
+const ro=new ResizeObserver(()=>draw());ro.observe(fig);
+render();
+}
+</script>
+</body>
+</html>
