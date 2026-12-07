@@ -102,3 +102,10 @@ levelled by tools/sfx/tidy_takes.gd:
   Wrath).
 - `sfx/shed/`: `vine_cut_01`-`03`, `vines_fall_01`, `cell_pulse_01`; `sfx/pickups/cell_01`.
 
+
+## Splashes
+
+The user's ElevenLabs takes (2026-12-07), trimmed and peak-normalised by tools/sfx/tidy_takes.gd:
+- `sfx/water/splash_large_01.wav`: "heavy object falling" into water: a body into the lake (`splash_large`).
+- `sfx/water/splash_small_01.wav`, `splash_small_02.wav`: "group of small objects" into water: a severed limb, gibs,
+  an arrow (`splash_small`, `hit_water`).

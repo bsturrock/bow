@@ -28,7 +28,7 @@ const FLOAT_DEPTH := 0.05       # m: its centre this far under the surface at re
 const BUOY := 2.2               # how hard the water pushes up per m under (in g)
 const WATER_DRAG := 2.5         # 1/s
 const WATER_SPIN := 1.6         # 1/s
-static var on_splash: Callable  # func(at: Vector3, power: float): the body hits the water (Game)
+static var on_splash: Callable  # func(at: Vector3, power: float, small: bool): it hits the water (Game); small: a part
 var wet := false
 var _bob := randf() * TAU
 var _mat: PhysicsMaterial
@@ -277,7 +277,7 @@ func _float(dt: float) -> void:
 		var m := main()
 		if not m.is_empty() and on_splash.is_valid():
 			on_splash.call(Vector3((m.body as Node3D).global_position.x, LakeGlow.SURFACE, (m.body as Node3D).global_position.z),
-				clampf(-(m.body as RigidBody3D).linear_velocity.y / 6.0, 0.3, 1.0))
+				clampf(-(m.body as RigidBody3D).linear_velocity.y / 6.0, 0.3, 1.0), parts.size() <= 3)
 
 
 func _process(dt: float) -> void:

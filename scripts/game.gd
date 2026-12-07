@@ -250,8 +250,10 @@ func _ready() -> void:
 	horde.setup(slice.grid, slice.world.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
 	if slice.map_meshes and not slice.map_meshes.water_rects.is_empty():
 		horde.set_lake(slice.map_meshes.water_rects)
-	Ragdoll.on_splash = func(at: Vector3, power: float) -> void:
-		_splash(at, power)
+	Ragdoll.on_splash = func(at: Vector3, power: float, small: bool) -> void:
+		_splash(at, power, false, small)
+	gore.on_water = func(at: Vector3) -> void:
+		_splash(Vector3(at.x, LakeGlow.SURFACE, at.z), 0.3, false, true)
 	if gates:
 		gates.nav = horde.nav
 		slice.occlusion.rebuild_sight()
@@ -2369,14 +2371,26 @@ func _aim_arrow(d: Vector3, middle: bool, origin: Vector3, shot: Dictionary) -> 
 
 
 ## Spray off the water at `at`, `power` 0..1 (a body falling in, a lake alien out); `glow`: lit cyan bits in it.
-func _splash(at: Vector3, power: float, glow := false) -> void:
+## Into the water (or a lake thing out of it, `glow`): spray, and a splash by its size (`small`: a part, a gib).
+var _small_splash_t := 0
+func _splash(at: Vector3, power: float, glow := false, small := false) -> void:
 	if fx == null:
+		return
+	if small:   # (a burst of gibs is one splash, not a dozen)
+		var now := Time.get_ticks_msec()
+		if now - _small_splash_t < 150:
+			return
+		_small_splash_t = now
+		for k in 6:
+			fx.spawn(at + Vector3(randf_range(-0.15, 0.15), 0.05, randf_range(-0.15, 0.15)), Vector3(randf_range(-0.8, 0.8), randf_range(1.0, 2.5), randf_range(-0.8, 0.8)),
+				randf_range(0.03, 0.06), randf_range(0.4, 0.7), Color("#cfe8ec"), 9.0, 0.5)
+		sfx.play("splash_small", at, -5.0 * (1.0 - power))
 		return
 	for k in int(8 + 18 * power):
 		var v := Vector3(randf_range(-1.4, 1.4), randf_range(1.5, 4.5) * (0.5 + 0.5 * power), randf_range(-1.4, 1.4))
 		fx.spawn(at + Vector3(randf_range(-0.4, 0.4), 0.05, randf_range(-0.4, 0.4)), v, randf_range(0.04, 0.09),
 			randf_range(0.5, 0.9), Color("#8ffff0") if glow and k % 3 == 0 else Color("#cfe8ec"), 9.0, 0.5)
-	sfx.play("lurker_splash", at, -6.0 * (1.0 - power))
+	sfx.play("lurker_splash" if glow else "splash_large", at, -6.0 * (1.0 - power))
 
 
 ## What the hunter sees and hears as one comes out of a lair (Horde "lair"): earth thrown up out of a grave, a pit

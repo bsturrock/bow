@@ -33,6 +33,7 @@ const GIBS := {
 const WOUND := { "zombie": "#2e0a04", "player": "#4a0404", "ice": "#5a7a86" }
 
 # droplets (packed, swap-removed)
+var on_water: Callable           # func(at: Vector3): a gib goes into the water (Game: a small splash)
 var p_pos := PackedVector3Array()
 var p_vel := PackedVector3Array()
 var p_life := PackedFloat32Array()
@@ -519,6 +520,8 @@ func _update_gibs(dt: float) -> void:
 		var floor_y: float = g.size.y * 0.6
 		if g.pos.y < floor_y and LakeGlow.wet(g.pos):
 			cloud(g.pos.x, g.pos.z, randf_range(0.1, 0.2), g.kind)
+			if on_water.is_valid():
+				on_water.call(g.pos)
 			g.active = false
 			g.rest = true
 			gibs_mm.set_instance_transform(gi, Transform3D(Basis.from_scale(Vector3(0.001, 0.001, 0.001)), Vector3(0, -50, 0)))
