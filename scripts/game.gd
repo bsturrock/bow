@@ -1607,6 +1607,15 @@ func _lab_frame(dt: float) -> void:
 					edmund.turn(_edmund_hp())
 					horde.hold = true
 					music.boss()
+			"goo":   # a tank burst over him: it hurts, the pylons or no
+				if zv and edmund.z.alive:
+					var keep := edmund.z.dmg_in
+					edmund.z.dmg_in = 1.0
+					combat.hurt(edmund.z, edmund.z.max_hp * float(e.k), Vector3.FORWARD, 0.6, { "quiet": true })
+					if is_instance_valid(edmund.z):
+						edmund.z.dmg_in = keep
+					hud.popup("THE GOO BURNS HIM", false, Color("#7fd06a"))
+					cam.shake = minf(MAX_SHAKE, cam.shake + 0.4)
 			"boss":
 				lab.start_fight()
 				horde.zombies.append(edmund.z)

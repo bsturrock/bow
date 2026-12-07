@@ -693,6 +693,28 @@ func burst_tanks() -> void:
 	events.append({ "kind": "tanks", "at": at })
 
 
+## An intact specimen tank within `r` of `p` (x z), -1 if none.
+func tank_near(p: Vector3, r: float) -> int:
+	for i in _tanks.size():
+		var t: Dictionary = _tanks[i]
+		if not t.burst and Vector2(p.x - (t.at as Vector3).x, p.z - (t.at as Vector3).z).length() < r:
+			return i
+	return -1
+
+
+## Tank `i` smashed (his charge into it, Edmund): the glass goes and what it held, the green of the lake's things,
+## splashes over him.
+func smash_tank(i: int) -> void:
+	var t: Dictionary = _tanks[i]
+	if t.burst:
+		return
+	_burst(t)
+	if fx:
+		var c: Vector3 = (t.at as Vector3) + Vector3(0, 1.2, 0)
+		fx.burst(c, 40, { "colors": "acid", "speed": 6.0, "up": 2.5, "size": [0.05, 0.14], "life": [0.6, 1.4], "grav": 10.0 })
+		fx.flash(c, Color("#6fe8a0"), 5.0, 0.4, 8.0)
+
+
 func _burst(t: Dictionary) -> void:
 	t.burst = true
 	(t.glass as Node3D).visible = false

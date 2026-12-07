@@ -20,7 +20,10 @@ extends Node3D
 ## channels (Lab.flood). Each phase he's faster (SPEEDS) and quicker to his moves; from the second his eyes are lit. While any pylon is up (Lab.fed) he takes FED_TAKE of every blow
 ## and heals; with none up he's in pain (`pain`: down on his knees, then hurt like anything else).
 ##
-## `events` ({ kind }): "turning", "boss", "say" { line }.
+## Charged into one of the specimen tanks on the west wall, he smashes it: its green goo over him, a GOO_DMG share of
+## his health whether the pylons feed him or not (Game: "goo"), and he's stunned GOO_STUN s, dripping.
+##
+## `events` ({ kind }): "turning", "boss", "say" { line }, "goo" { k }.
 
 const SCALE := 3.0
 const TURN_T := 4.5
@@ -63,6 +66,8 @@ const LEAP_LAND := 1.9          # ...and come down
 const LEAP_END := 2.7           # s: he's up and on again
 const LEAP_RATE := [0.6, 0.38, 1.0]   # the clip's speed crouching, in the air, after: time to get out of the ring
 const SWIPE_RATE := 1.45        # the swipe clip's speed (its blow 0.9 s in)
+const GOO_STUN := 3.0           # s stunned, a tank smashed over him (user, 2026-12-07)
+const GOO_DMG := 0.08           # of his health, the pylons or no (Game deals it)
 const SHOCK_T := 0.45           # s the shockwave takes to reach the ring's edge
 const CYAN := Color("#5ff2e0")
 const HABIT := "#3a2a22"
@@ -109,6 +114,9 @@ var _shock_t := -1.0
 var _shell: Array = []          # the pylons' shell on him: a glowing copy of each part (user, 2026-12-07)
 var _shell_mat: ShaderMaterial
 var _shell_k := 0.0
+var _goo_t := 0.0
+var _vein_mat: StandardMaterial3D   # the light's veins in him: they go dark with the shell (user: pylons down, no cyan)
+var _vein_light: OmniLight3D               # s of the goo still dripping off him
 const SHELL_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_back, fog_disabled;
@@ -302,6 +310,7 @@ func _rot_skin() -> void:
 ## The light in him (turned): veins of it down his chest and arms, his eyes lit.
 func _veins() -> void:
 	var glow := Lab._glow(CYAN, 1.6)
+	_vein_mat = glow
 	for part: String in ["torso", "armUL", "armUR", "armLL", "armLR"]:
 		var m := z.mesh_of(part)
 		if m == null:
@@ -325,6 +334,7 @@ func _veins() -> void:
 		l.omni_range = 3.0   # (in his own scale: about 9 m)
 		l.position = Vector3(0, 0, 0.5)
 		torso.add_child(l)
+		_vein_light = l
 
 
 func _sound(cue: String, at: Vector3) -> void:
@@ -430,6 +440,16 @@ func _start(s: String, len_ := 0.0) -> void:
 ## Where his chest is (the beams go there).
 ## The pylons' shell: while any beam feeds him a cyan glow round every part of him (a slightly bigger copy of each,
 ## brightest at its edges, pulsing); it fades in with the beams and drops away when they're all down.
+func _goo_frame(dt: float) -> void:
+	if _goo_t <= 0.0:
+		return
+	_goo_t -= dt
+	if fx and randf() < dt * 30.0:
+		var at := chest() + Vector3(randf_range(-0.7, 0.7), randf_range(-0.6, 0.9), randf_range(-0.7, 0.7)) * z.body_scale * 0.5
+		fx.spawn(at, Vector3(randf_range(-0.3, 0.3), -0.5, randf_range(-0.3, 0.3)), randf_range(0.05, 0.11), randf_range(0.6, 1.1),
+			Color("#7fd06a") if randf() < 0.7 else Color("#c8f080"), 9.0, 0.6)
+
+
 func _shell_frame(dt: float) -> void:
 	var fed := lab != null and lab.fed() > 0 and mode in ["out", "turning", "boss"]
 	_shell_k = move_toward(_shell_k, 1.0 if fed else 0.0, dt * (3.0 if fed else 6.0))
@@ -451,6 +471,11 @@ func _shell_frame(dt: float) -> void:
 			_shell.append(sh)
 	if _shell_mat:
 		_shell_mat.set_shader_parameter("k", _shell_k)
+	if _vein_mat:   # the veins: lit with the beams, dead grey-green without
+		_vein_mat.albedo_color = Color("#20302c").lerp(Color(CYAN.r * 1.6, CYAN.g * 1.6, CYAN.b * 1.6), _shell_k)
+	if _vein_light and is_instance_valid(_vein_light):   # (dimmed, not out: he's still to be seen)
+		_vein_light.light_color = Color("#a8c8b8").lerp(CYAN, _shell_k)
+		_vein_light.light_energy = lerpf(0.5, 1.2, _shell_k)
 	for sh: Variant in _shell:
 		if is_instance_valid(sh):
 			(sh as MeshInstance3D).visible = _shell_k > 0.01
@@ -467,6 +492,7 @@ func chest() -> Vector3:
 func drive(nz: Zombie, dt: float, ctx: Dictionary) -> void:
 	_t += dt
 	_shell_frame(dt)
+	_goo_frame(dt)
 	last_pos = nz.pos
 	_bark_t -= dt
 	var pl: Player = ctx.player
@@ -752,6 +778,14 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				_start("recover", 0.8)
 				return
 			if lab:
+				var ti := lab.tank_near(z.pos, z.radius + 0.95)
+				if ti >= 0:   # into a tank: it bursts over him
+					lab.smash_tank(ti)
+					events.append({ "kind": "goo", "k": GOO_DMG })
+					_sound("acid_hiss", z.pos)
+					_stun(GOO_STUN)
+					_goo_t = GOO_STUN
+					return
 				for i in lab.pylons.size():
 					var p: Dictionary = lab.pylons[i]
 					var pa: Vector3 = p.at

@@ -386,6 +386,47 @@ func test_his_charge_breaks_a_pylon() -> String:
 	return err
 
 
+## His charge into a specimen tank: it bursts over him (once), the goo's damage asked for whatever the pylons, and
+## he's stunned GOO_STUN s.
+func test_his_charge_bursts_a_tank() -> String:
+	var w := _world()
+	var grid: WorldGrid = w[0]
+	var gates: Gates = w[1]
+	var all := _edmund(gates, grid)
+	var ed: Edmund = all[0]
+	var lab: Lab = all[1]
+	var pl: Player = all[3]
+	var z := ed.z
+	ed.turn(10000.0)
+	ed.mode = "boss"
+	ed._grow(Edmund.SCALE)
+	lab.start_fight()
+	var t: Vector3 = lab.data.tanks[1]
+	z.pos = t + Vector3(4.5, 0, 0)
+	ed.dir = Vector2(-1, 0)
+	ed._start("charge", Edmund.CHARGE_T)
+	pl.pos = t + Vector3(14.0, 0, 6.0)
+	var ctx := _ctx(pl, grid)
+	var goo := 0.0
+	for k in int(1.5 / DT):
+		z.update(DT, ctx)
+		for e: Dictionary in ed.events:
+			if String(e.kind) == "goo":
+				goo += float(e.k)
+		ed.events.clear()
+		if ed.st == "stunned":
+			break
+	var err := ""
+	if not lab._tanks[1].burst or ed.st != "stunned" or absf(ed.st_len - Edmund.GOO_STUN) > 0.01 or absf(goo - Edmund.GOO_DMG) > 1e-4:
+		err = "into tank 1: burst %s, %s for %.1f s, goo %.2f" % [lab._tanks[1].burst, ed.st, ed.st_len, goo]
+	elif lab.tank_near(t, 1.0) != -1:
+		err = "the burst tank still offered"
+	all[2].queue_free()
+	lab.queue_free()
+	gates.free()
+	return err
+
+
 ## The leap: the hunter close, he leaps up where he stands (the mutant's jump), hangs, comes down, and the shock
 ## round him hurts the hunter in it; then not again till its cooldown's run.
 func test_his_leap() -> String:
