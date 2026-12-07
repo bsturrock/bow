@@ -1125,3 +1125,8 @@ Spec: docs/superpowers/specs/2026-12-06-edmund-lab-design.md (story, room, boss,
     three dials (Hud.safe; A D, W S or wheel, E tries); the combination is LakeChart.plan(seed): the chart on the
     chart table, E shows it (Hud.chart, drawn by LakeChart.draw). Debug: "Study: go up", "Study: the combination".
     Tests: tests/test_study.gd. New text-only lines (retake): edmund_ramble_*, edmund_wrong, edmund_free (new), notes_study.
+- **Edmund's lines (user, 2026-12-07: "I only want edmunds lines to be the voice in Downloads ... the voiced lines
+  have everything we need")**: only his recorded lines are in: `edmund_first` and `edmund_ramble_01..13` (the
+  user's take, cut at its pauses) and the six boss lines. The scripted ones (after the ale, how to get him out, "not
+  that one", the grey ones, the bars quiet, open it, the pillars) are gone, and with them the SPEAK prompt once he's
+  had the ale. The way on is told by the world: the grille's prompt names Anselm's keys, the chart and the notes.

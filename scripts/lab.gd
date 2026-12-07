@@ -58,7 +58,6 @@ var sfx: Sfx
 var fx: Fx
 var state := "sealed"           # sealed, open, asking, told, freed, fight, done
 var cage_live := true           # the bars carry the mill's power till the cage's breaker is thrown
-var seen_said := false          # he's told of the grey ones he saw
 var _freed_t := -1.0
 var _bar_meshes: Array = []
 var _bar_live: StandardMaterial3D
@@ -371,8 +370,6 @@ func near(pos: Vector3) -> Dictionary:
 				if cage_live:
 					return { "prompt": "THE BARS ARE LIVE", "use": touch_bars, "ok": false }
 				return { "prompt": "UNLOCK THE CAGE", "use": unlock, "ok": true }
-			if state == "told":   # (raving, he talks whether he's spoken to or not: Game, `ramble`)
-				return { "prompt": "SPEAK WITH BROTHER EDMUND", "use": talk, "ok": true }
 	if state == "done" and not last_read:
 		var d: Vector3 = data.desk
 		if Vector2(pos.x - d.x, pos.z - d.z).length() < 1.6:
@@ -458,10 +455,8 @@ func give(id: String) -> void:
 	items[id] = "given"
 	_sound("key_pickup", data.cage)
 	events.append({ "kind": "given", "id": id })
-	events.append({ "kind": "say_after", "line": "edmund_given_" + id })   # (once he's drunk it: Game holds them)
 	if given_count() >= GIFTS.size() and state == "asking":
-		state = "told"
-		events.append({ "kind": "say_after", "line": "edmund_free" })
+		state = "told"   # (no lines of his past the ale yet: only the user's recorded ones are in, 2026-12-07)
 
 
 ## Raving, he talks on whether anyone's listening: while the hunter's in the room and nothing's being said (`quiet`),
@@ -477,16 +472,11 @@ func ramble(dt: float, hunter: Vector3, quiet: bool) -> String:
 	return RAMBLE[(ramble_i - 1) % RAMBLE.size()]
 
 
-## Spoken to: raving, he wants the ale; himself, the grey ones he saw (once), then how to get him out.
+## Spoken to (raving): the next of his rambles.
 func talk() -> void:
 	if state == "asking":
 		_say(RAMBLE[ramble_i % RAMBLE.size()])
 		ramble_i += 1
-	elif not seen_said:
-		seen_said = true
-		_say("edmund_seen")
-	else:
-		_say("edmund_free" if cage_live or items.get("key", "") != "carried" else "edmund_unlock")
 
 
 ## The breaker he's standing at on the board (the nearest along it, within reach), -1 if none.
@@ -566,8 +556,6 @@ func cut_power() -> void:
 	if fx:
 		fx.burst((data.cage as Vector3) + Vector3(0, 2.8, 0), 20, { "colors": "zap", "speed": 4.0, "up": 1.0, "size": [0.02, 0.05], "life": [0.2, 0.5] })
 	events.append({ "kind": "power_cut" })
-	if state in ["asking", "told"]:
-		_say("edmund_power")
 
 
 ## The live bars, touched: they bite.

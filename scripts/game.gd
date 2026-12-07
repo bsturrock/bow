@@ -1544,9 +1544,6 @@ func _lab_frame(dt: float) -> void:
 			"given":
 				if edmund:
 					edmund.drink()
-			"wrong":   # a wrong breaker: he shouts it at him
-				dialogue.play("edmund_wrong")
-				_lab_lines.clear()
 			"tank":   # a cracked tank: what was in it is out
 				var lz := horde.spawn_at("lurker", e.at, Horde.wave_hp(maxi(horde.round, 1)), false, lab.data.font)
 				lz.resident = "X"
@@ -1567,7 +1564,6 @@ func _lab_frame(dt: float) -> void:
 				var c: Vector3 = lab.data.cage
 				var f: Vector3 = lab.data.font
 				edmund.release(c + (f - c).normalized() * 3.2)
-				dialogue.play("edmund_out")
 				_lab_lines.clear()
 			"pain":
 				edmund.pain()

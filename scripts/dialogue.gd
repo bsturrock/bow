@@ -182,10 +182,9 @@ const LINES := {
 		[16.18, "Bread and water at prime."],
 		[18.5, "Do not open the cells after dark."],
 	] },
-	# Brother Edmund (Lab, Edmund), in his cage in Anselm's laboratory and after: text only till the user records
-	# them (files under voice/edmund/ drop in by name). And Anselm's notes, read on his desk.
-	# raving, before the ale: he talks on, whether anyone's listening or not (Lab.ramble, while the hunter's in the room)
-	# raving, before the ale (the user's take, 2026-12-07, cut at its pauses): the first when he walks in,
+	# Brother Edmund (Lab, Edmund): only the user's recorded lines (user, 2026-12-07: "I only want edmunds lines to be
+	# the voice"); nothing of his between the ale and his turning till more are recorded. And Anselm's notes.
+	# Raving, before the ale (the user's take, 2026-12-07, cut at its pauses): the first when he walks in,
 	# then the rest round and round while the hunter's in the room (Lab.ramble)
 	"edmund_first": { "file": "edmund/first", "who": "Brother Edmund", "end": 25.73, "subs": [
 		[0.00, "Brother, is that you? Have you brought my supper?"],
@@ -265,38 +264,6 @@ const LINES := {
 		[4.31, "The ale! I must have the lantern ale before it happens again."],
 		[8.05, "It makes me small, makes me human."],
 		[10.71, "I should very much like to remain human."],
-	] },
-	"edmund_given_stout": { "file": "edmund/given_stout", "who": "Brother Edmund", "end": 7.0, "retake": true, "subs": [
-		[0.0, "Oh. Oh, that's... it's quieter."],
-		[2.52, "I can think. God bless you, I can think."],
-	] },
-	"edmund_free": { "file": "edmund/free", "who": "Brother Edmund", "end": 34.9, "retake": true, "subs": [
-		[0.0, "Listen, while I've my wits."],
-		[2.6, "He burnt the switch on, so it can't be thrown. But my bars feed off the board by the door, with the rest of his works."],
-		[9.6, "Follow the copper back from my cage. Throw that one and no other. The others keep his glass and his font."],
-		[16.6, "Then the key. It's in his rooms over the church, up the stair in the Lady chapel. His keys to the stair are on his desk, there."],
-		[24.6, "He keeps it in his safe. He never wrote the numbers down. He said the lake keeps them for him."],
-		[30.4, "And when this door opens, whatever I say after, don't you trust me."],
-	] },
-	"edmund_wrong": { "file": "edmund/wrong", "who": "Brother Edmund", "end": 4.6, "retake": true, "subs": [
-		[0.0, "Not that one! Follow it back from my cage. The copper from my cage."],
-	] },
-	"edmund_seen": { "file": "edmund/seen", "who": "Brother Edmund", "end": 18.6, "retake": true, "subs": [
-		[0.0, "There were others down here. Not men."],
-		[3.29, "Tall. Grey. Too many joints in their hands."],
-		[6.97, "They looked at me the way a physician does. Kindly, I think."],
-		[12.18, "Anselm shouted at them in a tongue I didn't know. Then they stopped coming."],
-	] },
-	"edmund_power": { "file": "edmund/power", "who": "Brother Edmund", "end": 3.3, "retake": true, "subs": [
-		[0.0, "The bars are quiet. Bless you."],
-	] },
-	"edmund_unlock": { "file": "edmund/unlock", "who": "Brother Edmund", "end": 4.1, "retake": true, "subs": [
-		[0.0, "You have it. Open it. Please, open it."],
-	] },
-	"edmund_out": { "file": "edmund/out", "who": "Brother Edmund", "end": 8.4, "retake": true, "subs": [
-		[0.0, "It's open. Air. Real air..."],
-		[2.52, "No. The pillars. He left them waiting for me."],
-		[6.58, "Run. RUN."],
 	] },
 	"edmund_turn": { "file": "edmund/turn", "who": "Edmund, the Unfeeling", "end": 4.48, "subs": [
 		[0.06, "I CANNOT DIE."],
