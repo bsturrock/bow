@@ -75,6 +75,8 @@ var _ring_mat: StandardMaterial3D
 var _slab_from := Vector3.ZERO
 var _slab_to := Vector3.ZERO
 var _slab_t := -1.0
+var _rot := 0                   # how far turned he's been dressed (_zombify: 1 sleeves, 2 habit, 3 rot)
+var _hunch := 0.0               # rad his back's bent forward (turned)
 
 
 ## Edmund as a Zombie in his cage, facing out (not in the horde's list: arrows don't find him till he's the boss).
@@ -265,6 +267,8 @@ func drive(nz: Zombie, dt: float, ctx: Dictionary) -> void:
 			_out(dt, pl, ctx.grid)
 		"turning":
 			_turning(dt)
+		"dead":
+			_hunch = 0.0
 		"boss":
 			if nz.dormant:
 				nz.step = Vector2.ZERO
@@ -272,6 +276,11 @@ func drive(nz: Zombie, dt: float, ctx: Dictionary) -> void:
 				_boss(dt, pl, ctx.grid)
 	_slab_frame(dt, pl)
 	nz._animate(dt)
+	if _hunch > 0.0:   # bent forward over himself, his head thrust out to see
+		var tp: Node3D = nz.piv[nz.idx.torso]
+		tp.quaternion = Quaternion(Vector3.RIGHT, _hunch) * tp.quaternion
+		var hp: Node3D = nz.piv[nz.idx.head]
+		hp.quaternion = Quaternion(Vector3.RIGHT, -_hunch * 0.6) * hp.quaternion
 	nz._sync()
 
 
@@ -315,6 +324,8 @@ func _turning(dt: float) -> void:
 	st_t += dt
 	var k := smoothstep(0.0, TURN_T, st_t)
 	_grow(lerpf(1.0, SCALE, k))
+	_hunch = 0.42 * k
+	_zombify(st_t / TURN_T)
 	z.step = Vector2.ZERO
 	z.stagger = 0.4 * (1.0 - k)
 	_shake(dt * 0.6)
@@ -597,6 +608,83 @@ func _slab_frame(dt: float, pl: Player) -> void:
 			fx.burst(_slab_to, 20, { "colors": "dirt", "speed": 3.0, "up": 1.5, "size": [0.1, 0.25], "life": [0.6, 1.4], "grow": 0.5 })
 		if pl.alive and Vector2(pl.pos.x - _slab_to.x, pl.pos.z - _slab_to.z).length() < THROW_R:
 			_hurt(THROW_DMG)
+
+
+## Turning (`k` 0..1 of TURN_T): what's left of the man goes in three tears. His sleeves (a fifth in); his habit
+## off his chest, rags left at his waist, his ribs and wounds bared (under half); the rot over the rest of him, bone
+## at his forearms, his hair gone in patches, his jaw hanging (seven tenths). Each with blood flying off him.
+func _zombify(k: float) -> void:
+	var stage := 3 if k >= 0.7 else (2 if k >= 0.45 else (1 if k >= 0.2 else 0))
+	while _rot < stage:
+		_rot += 1
+		_tear(_rot)
+
+
+func _tear(stage: int) -> void:
+	var shapes := Shapes.new()
+	var mat := BhMat.make(BhMat.info({ "color": "#ffffff" }), true, false, true, [])
+	var hang := func(part: String, nm: String, build: Callable) -> void:
+		var m := z.mesh_of(part)
+		if m == null:
+			return
+		var st := Shapes.begin()
+		build.call(st, z.half[z.parts.find(part)] as Vector3)
+		Gaoler._hang(shapes, st, mat, m, nm)
+	var hide := func(nm: String) -> void:
+		for n: Node in z.find_children(nm, "", true, false):
+			(n as Node3D).visible = false
+	var blood := ["#5a0a08", "#3a0604", "#6a100c"]
+	var rot := ["#4a5a3a", "#3a4a2e", "#2a2a1e"]
+	match stage:
+		1:   # the sleeves split and hang off him in strips
+			hide.call("Edmund_sleeve*")
+			for arm: String in ["armUL", "armUR"]:
+				hang.call(arm, "Edmund_rag", func(st: SurfaceTool, h: Vector3) -> void:
+					for k in 3:
+						shapes.ob(st, Vector3(h.x * (0.9 - 0.9 * k), -h.y * 0.3, h.z * 0.6), Vector3(0.05, h.y * randf_range(0.8, 1.4), 0.02),
+							Vector3(0, 0, randf_range(-0.3, 0.3)), HABIT)
+					shapes.ob(st, Vector3(0, h.y * 0.1, h.z * 1.05), Vector3(h.x * 1.2, h.y * 0.5, 0.02), Vector3.ZERO, blood[0]))
+		2:   # the habit off his chest: rags at his waist, his ribs and wounds
+			hide.call("Edmund_habit*")
+			hang.call("torso", "Edmund_rags", func(st: SurfaceTool, h: Vector3) -> void:
+				for k in 9:   # strips round his waist, every length
+					var a := TAU * k / 9.0
+					shapes.ob(st, Vector3(sin(a) * h.x * 1.1, -h.y * 1.25, cos(a) * h.z * 1.1), Vector3(0.09, h.y * randf_range(0.5, 1.3), 0.025),
+						Vector3(randf_range(-0.2, 0.2), a, randf_range(-0.15, 0.15)), HABIT if k % 3 else HABIT_DARK)
+				shapes.ob(st, Vector3(0, -h.y * 0.85, 0), h * 2.0 * Vector3(1.18, 0.05, 1.2), Vector3.ZERO, CORD)
+				shapes.ob(st, Vector3(0, h.y * 0.3, -h.z * 1.02), Vector3(h.x * 1.6, h.y * 1.2, 0.03), Vector3(0.1, 0, 0), HABIT_DARK)   # a rag still on his back
+				for k in 5:   # his ribs through the split skin
+					shapes.ob(st, Vector3(0, h.y * (0.55 - 0.22 * k), h.z * 1.03), Vector3(h.x * (1.3 - 0.08 * k), 0.025, 0.02), Vector3(0, 0, 0.1 * (k % 2) - 0.05), "#d8cfb8")
+				shapes.ob(st, Vector3(-h.x * 0.1, h.y * 0.05, h.z * 1.01), Vector3(h.x * 1.0, h.y * 1.3, 0.015), Vector3.ZERO, blood[1])
+				for k in 4:
+					shapes.ob(st, Vector3(randf_range(-h.x, h.x) * 0.9, randf_range(-h.y, h.y) * 0.8, h.z * 1.04), Vector3(randf_range(0.06, 0.14), randf_range(0.05, 0.12), 0.015),
+						Vector3(0, 0, randf()), blood[k % 3]))
+		3:   # the rot over the rest of him; bone at his forearms; his hair in patches; his jaw hanging
+			for part: String in ["armUL", "armUR", "armLL", "armLR", "legUL", "legUR", "legLL", "legLR", "torso", "head"]:
+				hang.call(part, "Edmund_rot", func(st: SurfaceTool, h: Vector3) -> void:
+					for k in 5:
+						var side := [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, -1)][k % 4] as Vector3
+						var at := Vector3(side.x * h.x * 1.03, randf_range(-h.y, h.y) * 0.8, side.z * h.z * 1.03)
+						var sz := Vector3(0.015 if side.x != 0.0 else randf_range(0.05, 0.13), randf_range(0.05, 0.16), 0.015 if side.z != 0.0 else randf_range(0.05, 0.13))
+						shapes.ob(st, at, sz, Vector3.ZERO, (rot + blood)[randi() % 6]))
+			for arm: String in ["armLL", "armLR"]:
+				hang.call(arm, "Edmund_bone", func(st: SurfaceTool, h: Vector3) -> void:
+					shapes.ob(st, Vector3(h.x * 0.4, -h.y * 0.3, h.z * 1.05), Vector3(0.025, h.y * 1.1, 0.02), Vector3.ZERO, "#d8cfb8"))
+			hide.call("Edmund_tonsure*")
+			hang.call("head", "Edmund_face", func(st: SurfaceTool, h: Vector3) -> void:
+				shapes.ob(st, Vector3(h.x * 0.98, h.y * 0.35, 0), Vector3(0.02, h.y * 0.3, h.z * 1.2), Vector3.ZERO, "#4a3a2a")   # a patch of his hair left
+				shapes.ob(st, Vector3(0, -h.y * 0.55, h.z * 1.02), Vector3(h.x * 0.8, h.y * 0.35, 0.02), Vector3.ZERO, "#140606")   # the mouth, open
+				shapes.ob(st, Vector3(0, -h.y * 0.95, h.z * 0.75), Vector3(h.x * 0.8, 0.04, h.z * 0.5), Vector3(0.5, 0, 0), "#5a4a3a")   # the jaw, hanging
+				for s: float in [-1.0, 1.0]:   # sunken sockets
+					shapes.ob(st, Vector3(s * h.x * 0.4, h.y * 0.2, h.z * 1.01), Vector3(h.x * 0.38, h.y * 0.25, 0.015), Vector3.ZERO, "#1a0c0a"))
+			if z.clips and z.clips.has("walk_c"):   # the heavy gait of the big ones
+				z.walk = "walk_c"
+	shapes.free_root()
+	_sound("splatter", chest())
+	_shake(0.25)
+	if fx:
+		fx.burst(chest(), 26, { "colors": "blood", "speed": 5.0, "up": 2.0, "size": [0.05, 0.14], "life": [0.5, 1.2], "grav": 12.0 })
+		fx.burst(chest(), 14, { "colors": "rot", "speed": 3.0, "up": 1.0, "size": [0.08, 0.2], "life": [0.6, 1.4], "grav": 8.0 })
 
 
 ## Gone: his things put away.

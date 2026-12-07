@@ -176,7 +176,7 @@ func mark(z: Zombie, dmg: float, hole := false) -> void:
 func acid(z: Zombie, dmg: float, melts := true) -> void:
 	var r: float = roll.call()
 	if r < _major():
-		if melts:
+		if melts and not z.heavy:   # (a boss never melts on a roll: it corrodes)
 			melt(z)
 		else:
 			corrode(z, dmg)
@@ -194,6 +194,9 @@ func corrode(z: Zombie, dmg: float) -> void:
 ## ACID's roll came up: it dies melting (on_kill melts the body down where it falls).
 func melt(z: Zombie) -> void:
 	if not z.alive:
+		return
+	if z.heavy:   # (a boss doesn't melt on a roll: it only corrodes)
+		corrode(z, z.max_hp * 0.002)
 		return
 	z.melting = true
 	if combat == null:

@@ -1080,4 +1080,8 @@ Spec: docs/superpowers/specs/2026-12-06-edmund-lab-design.md (story, room, boss,
   the corners furnished: his study (NE), the surgery (SE), the ship's things and an empty pod (NW), stores and his
   cot (SW). Boss 3.0x (was 2.3), reach 3.3. No creatures from the tanks any more: phase two lights his eyes cyan
   (dark till then) and he's faster each phase (Edmund.SPEEDS 1.1 / 1.45 / 1.7, moves 1 / 0.85 / 0.7 as often).
+- **Edmund, second look (user)**: always drawn (Sight skips `heavy` zombies: no cone, no dark rooms); ACID's melt
+  never rolls on him (he corrodes); turning, he rots in three tears (Edmund._zombify: sleeves, the habit off his
+  chest with ribs and wounds, then rot patches, bone, his jaw; blood bursts each time, fx palettes "blood", "rot"),
+  hunches over (`_hunch`, 0.42 rad, head thrust out) and takes the brutes' heavy walk.
 

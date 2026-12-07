@@ -48,7 +48,7 @@ func update(dt: float, hunter: Vector3, face: Vector2, zombies: Array) -> void:
 				_show(z, 1.0)   # a body is always drawn, wherever it fell
 			continue
 		var want := true
-		if on:
+		if on and z.get("heavy") != true:   # (a boss, Edmund, is always seen: he's no lurker in the dark)
 			var p := Vector2(z.pos.x, z.pos.z)
 			want = in_view(h, face, p, c_keep if z.seen_want else c_in, near)
 			if want and occlusion:

@@ -299,3 +299,34 @@ func test_his_charge_breaks_a_pylon() -> String:
 	lab.queue_free()
 	gates.free()
 	return err
+
+
+## Nothing kills him on a roll (ACID's melt), and he's drawn wherever he is (no sight cone, no dark).
+func test_no_melt_and_always_seen() -> String:
+	var w := _world()
+	var grid: WorldGrid = w[0]
+	var gates: Gates = w[1]
+	var all := _edmund(gates, grid)
+	var ed: Edmund = all[0]
+	var z := ed.z
+	z.heavy = true
+	z.max_hp = 10000.0
+	z.hp = 10000.0
+	var fx := Effects.new()
+	fx.roll = func() -> float: return 0.0   # every roll the major
+	fx.combat = Combat.new()
+	fx.acid(z, 100.0)
+	var err := ""
+	if not z.alive or z.melting or z.acid <= 0.0:
+		err = "acid on him: alive %s, melting %s, corroding %.1f" % [z.alive, z.melting, z.acid]
+	var sight := Sight.new()
+	sight.on = true
+	sight.update(0.1, z.pos + Vector3(0, 0, 20.0), Vector2(0, 1), [z])   # (facing away, far)
+	if err == "" and (not z.seen_want or not z.visible):
+		err = "facing away from him, he's hidden"
+	fx.free()
+	all[2].queue_free()
+	all[1].queue_free()
+	gates.free()
+	return err
+
