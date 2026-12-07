@@ -34,7 +34,7 @@ user's tracks (2026-12-01). Played by `scripts/music.gd` one after the other, cr
 
 `assets/audio/music/ruin_of_the_sanctum.mp3`: "Ruin of the Sanctum", the user's track for the boss battle
 (2026-12-06, Edmund). `Music.boss` crossfades it in over the others when he turns and loops it, the Music bus up to
--17 dB for it; `Music.boss_end` takes it back out when he dies.
+-9 dB for it; `Music.boss_end` takes it back out when he dies.
 
 ## Weather
 

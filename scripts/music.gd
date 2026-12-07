@@ -9,7 +9,7 @@ const TRACKS := ["beneath_the_old_stones", "beneath_the_old_stones_2"]
 ## A boss fight's own (the user's, 2026-12-06: Edmund): it takes over (`boss`), round and round, the bus brought up
 ## out of the background (BOSS_DB) for it, till the fight's done (`boss_end`).
 const BOSS := "ruin_of_the_sanctum"
-const BOSS_DB := -17.0
+const BOSS_DB := -9.0            # (user: "music needs to be louder": was -17)
 const BUS := "Music"
 # the tracks are mastered loud (about -17.5 dB RMS): this puts them near -45, under the footsteps (about
 # -40) and well under hits and blasts: in the background, never over the sound effects
