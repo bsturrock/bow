@@ -225,3 +225,72 @@ func test_the_sprint_plays_the_fast_run() -> String:
 		if absf(w - float(c[2])) > 0.05:
 			return "%.1f m/s: the sprint's weight %.2f (want %.0f)" % [c[0], w, c[2]]
 	return ""
+
+
+## The string's in the drawing hand's fingers: after a shot it's at rest and empty while the draw clip reaches
+## back to the quiver; from the clip's nock on the arrow's on it and the string comes back with the hand, the
+## same distance the same frame, all the way to the aim hold's anchor (it used to stay slack through the
+## clip's pull and catch up after, and stop 35 cm short of the hand at full draw). The arrow lies from the
+## string through its rest on the bow, its head past the bow.
+func test_the_string_comes_back_with_the_drawing_hand() -> String:
+	var rig := HunterRig.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(rig)
+	rig.setup(Slice.load_glb(Slice.DIR + "hunter.glb"), meta.rig, float(meta.hunterLeg), meta.bow)
+	rig.clips = ZombieClips.load_file("res://assets/anims/hunter_clips.json")
+	var pl := Player.new()
+	pl.since_shot = 99.0
+	pl.aim_hold = 1.0
+	var dt := 1.0 / 60.0
+	for i in 60:
+		rig.pose(dt, pl)
+	var rest_y := float(meta.bow.restY)
+	var out := ""
+	var held := func(what: String) -> String:
+		var hand := rig.drawing_hand()
+		hand.y = maxf(hand.y, rest_y)
+		if hand.distance_to(rig.nock) > 0.01:
+			return "%s: the string at %s, the hand at %s" % [what, rig.nock, hand]
+		if not rig.nocked.visible:
+			return "%s: no arrow on the string" % what
+		var end := rig.nocked.transform * Vector3(0, 0, -0.92)
+		if end.distance_to(rig.nock) > 0.05:
+			return "%s: the arrow's nock at %s, the string at %s" % [what, end, rig.nock]
+		if (rig.nocked.transform * Vector3.ZERO).y > -0.1:
+			return "%s: the arrow's head at %s, not past the bow" % [what, rig.nocked.transform * Vector3.ZERO]
+		return ""
+	out = held.call("the aim hold")
+	var full := rig.nock.y
+	pl.cool = 0.9
+	pl.cool_max = 0.9
+	pl.since_shot = 0.0
+	rig.release()
+	var prev := Vector3.INF
+	var jump := 0.0
+	var low := INF
+	while out == "" and pl.cool > 0.0:
+		pl.cool -= dt
+		pl.since_shot += dt
+		rig.pose(dt, pl)
+		var r := pl.reload()
+		if r < HunterRig.NOCK_AT - 0.02:
+			if rig.nocked.visible or absf(rig.nock.y - rest_y) > 0.1:
+				out = "%.2f through the reload, reaching for the next: arrow %s, the string at %s" % [r, rig.nocked.visible, rig.nock]
+		elif r > HunterRig.HOLD_AT + 0.01:
+			out = held.call("%.2f through the reload" % r)
+			low = minf(low, rig.nock.y)
+			if prev != Vector3.INF:
+				jump = maxf(jump, prev.distance_to(rig.nock))
+			prev = rig.nock
+	for i in 10:
+		pl.since_shot += dt
+		rig.pose(dt, pl)
+		jump = maxf(jump, prev.distance_to(rig.nock))
+		prev = rig.nock
+	if out == "":
+		out = held.call("nocked")
+	if out == "" and (low > rest_y + 0.35 or full < low + 0.4):
+		out = "the string didn't come back with the draw: from %.2f to %.2f (at full draw %.2f)" % [low, rig.nock.y, full]
+	if out == "" and jump > 0.06:
+		out = "the string jumped %.2f m in a frame as he drew" % jump
+	rig.queue_free()
+	return out

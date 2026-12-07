@@ -7,7 +7,8 @@ extends Node3D
 ## -> recover (entities.js meleePose). Dead, he topples over about his feet (ragdoll comes later).
 ## With `clips` and the bow in hand, his whole body plays them instead (HunterAnim: side-on, facing the mouse,
 ## walk / run / aim walk by the way he goes, the idle or the aim hold standing, the draw and the recoil over the
-## upper body); the string and the nocked arrow stay as they were. With the machete the clips carry him too,
+## upper body); the string is in the drawing hand's fingers (`_string_to_hand`), so it and the nocked arrow come
+## back with his arm, the draw's and the aim hold's alike. With the machete the clips carry him too,
 ## never aiming, the bow slung; only the right arm's the procedural cut (and the torso's twist into it).
 ## Switching crossfades.
 
@@ -55,7 +56,20 @@ var _was_melee := false
 var _fade := 0.0                # s left crossfading from the other way of posing
 var _snap := {}                 # part -> its orientation as the crossfade began; "hip": the torso's place
 var _bow_rest := Transform3D()  # the bow on its forearm, as hung (the procedural body's)
+var _nock_rest := Transform3D() # the nocked arrow on the bow, as made (head at its origin, +z to the head)
+var _to_hand := false           # on the clips with the bow: the string follows the drawing hand this frame
+var _arrow_on := false          # and an arrow's on it
+var nock := Vector3.ZERO        # where the string's pulled to, in the bow's frame (+y back toward him)
 var bow_meta: Dictionary
+## On the clips the string follows the drawing (right) hand: it's in his fingers from the moment the draw clip
+## brings the next arrow to the bow (NOCK_AT through HOLD_AT of the reload, see `_pose_anim`) and all through
+## the aim hold, so the string and the arrow come back exactly as far and as fast as his arm does.
+const HAND_AT := 0.29           # m down the right forearm to where the string sits in his fingers (the fist)
+const NOCK_AT := 0.46           # of the reload: the draw clip's hand at the bow with the arrow (nearest the string)
+const HOLD_AT := 0.56           # and the string in his fingers, coming back with them
+const ARROW_REST := Vector3.ZERO   # where the arrow lies on the bow (its frame: the grip)
+const HEAD_PAST := 0.16         # m the head stands past it at least (the arrow lengthens if drawn further)
+const PULL_MAX := 1.4           # m the string is ever pulled from its rest
 
 const STRING_SHADER := """
 shader_type spatial;
@@ -84,6 +98,8 @@ func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = 
 	if bow:
 		_bow_rest = bow.transform
 	nocked = model.find_child("nocked", true, false)
+	if nocked:
+		_nock_rest = nocked.transform
 	machete = model.find_child("machete", true, false)
 	slung = model.find_child("slung", true, false)
 	if machete:
@@ -212,6 +228,7 @@ func pose(dt: float, pl: Player) -> void:
 		_snap = { "hip": (P["torso"] as Node3D).position }
 		for part: String in P:
 			_snap[part] = (P[part] as Node3D).quaternion
+	_to_hand = false
 	if clipped:
 		_pose_anim(dt, pl)
 	else:
@@ -226,6 +243,8 @@ func pose(dt: float, pl: Player) -> void:
 		var t: Node3D = P["torso"]
 		t.position = (_snap.hip as Vector3).lerp(t.position, k)
 	_hammer_pose(pl)
+	if _to_hand:
+		_string_to_hand(dt)   # (the arm as finally posed: after the crossfade and the hammer)
 	_overload_orb(pl)
 
 
@@ -265,7 +284,7 @@ func _overload_orb(pl: Player) -> void:
 		orb.visible = on
 		if on:
 			var b := 1.0 + 0.12 * sin(Time.get_ticks_msec() * 0.012)
-			orb.scale = Vector3.ONE * b
+			orb.scale = Vector3(b, b, b / maxf(nocked.scale.z, 1e-3))   # (round on an arrow lengthened for the draw)
 
 
 ## The Penitent in the machete's grip (+y out of the fist): a short haft bound in brass, a ring at its end; its
@@ -454,10 +473,20 @@ func _pose_anim(dt: float, pl: Player) -> void:
 		# the bow in the left hand as the clips hold it (their wrist turns it; the forearm alone didn't)
 		bow.transform = _bow_rest
 		bow.global_basis = global_basis * Basis((p.handL as Quaternion) * anim.bow_in_hand)
-	# an arrow on the string only with the bow up (aiming, shooting): down at his side it's slack and empty
+	# an arrow on the string only with the bow up (aiming, shooting): down at his side it's slack and empty.
+	# `draw_vis`: how much the string's in his fingers (0 at rest, 1 at the hand: `_string_to_hand`)
 	var ready := pl.cool <= 0.0 and pl.ammo > 0 and anim.aim_w > 0.5
-	draw_vis += (((0.5 + 0.5 * pl.aim_ease) * anim.aim_w if ready else 0.0) - draw_vis) * (1.0 - exp(-dt * (10.0 if ready else 30.0)))
-	_set_draw(draw_vis, ready, dt)
+	var up := smoothstep(0.5, 0.9, anim.aim_w)
+	if pl.cool > 0.0:
+		# nocking the next as the draw clip plays: the arrow's on and the string in his fingers once the clip
+		# has the hand at the bow, then back with it (the reload drives both, so they can't drift apart)
+		var r := pl.reload()
+		_arrow_on = pl.ammo > 0 and anim.aim_w > 0.5 and r >= NOCK_AT
+		draw_vis = smoothstep(NOCK_AT, HOLD_AT, r) * up if _arrow_on else 0.0
+	else:
+		_arrow_on = ready
+		draw_vis += ((up if ready else 0.0) - draw_vis) * (1.0 - exp(-dt * (10.0 if ready else 30.0)))
+	_to_hand = true
 
 
 ## The procedural body (the web game's): gait, hips toward travel, the arms for the bow or the machete.
@@ -597,8 +626,45 @@ func _set_draw(d: float, ready: bool, dt: float) -> void:
 	var mid_y := float(bow_meta.get("restY", 0.24)) + d * 0.5 + wobble
 	if nocked:
 		nocked.visible = ready
+		nocked.transform = _nock_rest
 		nocked.position.y = mid_y + float(bow_meta.get("nockY", -0.9))
 	_draw_string(mid_y)
+
+
+## Where the string sits in his drawing fingers: the right fist, in the bow's frame.
+func drawing_hand() -> Vector3:
+	var fist := (P["armLR"] as Node3D).global_transform * Vector3(0, -HAND_AT, 0)
+	return bow.global_transform.affine_inverse() * fist if bow else fist
+
+
+## On the clips: the string's nocking point pulled from its rest to the drawing hand by `draw_vis` (all the
+## way: in his fingers), wobbling after a release; the arrow from there through its rest on the bow, its head
+## past the bow (lengthened if he draws past the arrow's own length: the clips' anchor is at his cheek).
+func _string_to_hand(dt: float) -> void:
+	vib = maxf(0.0, vib - dt * 3.0)
+	if bow == null or bow_meta.is_empty():
+		if nocked:
+			nocked.visible = _arrow_on
+		return
+	var wobble := sin(vib * 90.0) * 0.08 * vib if vib > 0.0 else 0.0
+	var a: Array = bow_meta.tips[0]
+	var c: Array = bow_meta.tips[1]
+	var rest_mid := Vector3((a[0] + c[0]) * 0.5, float(bow_meta.get("restY", 0.24)), (a[2] + c[2]) * 0.5)
+	var hand := drawing_hand()
+	hand.y = maxf(hand.y, rest_mid.y)   # (never pushed forward of its rest)
+	nock = rest_mid + (hand - rest_mid).limit_length(PULL_MAX) * draw_vis + Vector3(0, wobble, 0)
+	_draw_string_through(nock)
+	if nocked == null:
+		return
+	nocked.visible = _arrow_on and bow.visible
+	if not nocked.visible:
+		return
+	var to_rest := ARROW_REST - nock
+	var z := to_rest.normalized()            # the arrow's +z: from its nock to its head
+	var x := (Vector3.RIGHT - z * z.dot(Vector3.RIGHT)).normalized()
+	var head_back := -float(bow_meta.get("nockY", -0.9))   # its head this far ahead of the string
+	var s := maxf(1.0, (to_rest.length() + HEAD_PAST) / head_back)
+	nocked.transform = Transform3D(Basis(x, z.cross(x), z * s), nock + z * head_back * s)
 
 
 func _draw_string(mid_y: float) -> void:
@@ -606,10 +672,19 @@ func _draw_string(mid_y: float) -> void:
 		return
 	var a: Array = bow_meta.tips[0]
 	var c: Array = bow_meta.tips[1]
+	_draw_string_through(Vector3((a[0] + c[0]) * 0.5, mid_y, (a[2] + c[2]) * 0.5))
+
+
+## The string from tip to tip through `mid` (the bow's frame).
+func _draw_string_through(mid: Vector3) -> void:
+	if bow_meta.is_empty():
+		return
+	var a: Array = bow_meta.tips[0]
+	var c: Array = bow_meta.tips[1]
 	string_mesh.clear_surfaces()
 	string_mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
 	string_mesh.surface_add_vertex(Vector3(a[0], a[1], a[2]))
-	string_mesh.surface_add_vertex(Vector3((a[0] + c[0]) * 0.5, mid_y, (a[2] + c[2]) * 0.5))
+	string_mesh.surface_add_vertex(mid)
 	string_mesh.surface_add_vertex(Vector3(c[0], c[1], c[2]))
 	string_mesh.surface_end()
 

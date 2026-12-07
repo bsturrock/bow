@@ -265,7 +265,9 @@ func update(dt: float, facing: float, step: Vector2, sprinting: bool, aiming: bo
 	var still := blend(sample(idle, _idle_t), sample("aim", _aim_t), aim_w)
 	var pose := blend(still, moving, move_w)
 	if reload >= 0.0:
-		var w := smoothstep(0.0, 0.12, reload) * (1.0 - smoothstep(0.88, 1.0, reload) * (1.0 - aim_w))
+		# (out into the pose under it at the end, aiming too: the clip's last frame stops short of the aim hold's
+		# anchor, and the string in his fingers jumped 13 cm back in a frame as it ended)
+		var w := smoothstep(0.0, 0.12, reload) * (1.0 - smoothstep(0.88, 1.0, reload))
 		pose = blend(pose, sample("draw", lerpf(0.12, 1.0, reload) * float(clips.info("draw").length)), w, UPPER)
 	if since_shot < RECOIL_T and aim_w > 0.3:
 		var k := since_shot / RECOIL_T
