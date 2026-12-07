@@ -566,8 +566,7 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				_start("leap")
 				_clip("boss_jump")
 				_leap_t = 0.0
-				_leap_ring.position = Vector3(z.pos.x, 0.07, z.pos.z)   # where he stands: the shock's round him
-				_leap_ring.visible = true
+				_leap_ring.position = Vector3(z.pos.x, 0.07, z.pos.z)   # where he stands: the shock's round him (shown as he comes down)
 				_sound("zombie_aggro", z.pos)
 			elif d < REACH and float(cds.swipe) <= 0.0:
 				_start("swipe")
@@ -644,11 +643,13 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 			elif _leap_t < LEAP_LAND:
 				var k: float = (_leap_t - LEAP_OFF) / (LEAP_LAND - LEAP_OFF)
 				z.pos.y = LEAP_UP * sin(k * PI)
+				if k >= 0.5 and not _leap_ring.visible:   # past the top, coming down: the ring where he'll land (user)
+					_leap_ring.visible = true
 			if was < LEAP_LAND and _leap_t >= LEAP_LAND:
 				z.pos.y = 0.0
 				_land(pl)
 			if _leap_ring.visible:
-				var warn := clampf(_leap_t / LEAP_LAND, 0.0, 1.0)
+				var warn := clampf((_leap_t - LEAP_OFF) / (LEAP_LAND - LEAP_OFF) * 2.0 - 1.0, 0.0, 1.0)
 				_ring_mat.albedo_color = Color(1.6, 1.25, 0.9, 0.25 + 0.6 * warn * absf(sin(st_t * (6.0 + 14.0 * warn))))
 			if _leap_t >= LEAP_END:
 				z.atk = -1.0
