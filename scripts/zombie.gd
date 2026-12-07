@@ -20,7 +20,7 @@ const WINDUP := 0.45            # swing start -> blow lands
 const DODGE := 0.5              # the blow still lands this far past reach
 # how fast each walk may play, and how much wider its stride may swing before that (the lurch and
 # the limp are lopsided: widening them makes the planted foot skate)
-const WALKS := { "walk_a": [2.4, 1.0], "walk_b": [2.4, 1.0], "walk_c": [2.0, 1.35], "edmund_walk": [1.6, 1.0] }
+const WALKS := { "walk_a": [2.4, 1.0], "walk_b": [2.4, 1.0], "walk_c": [2.0, 1.35], "edmund_walk": [1.6, 1.0], "boss_walk": [2.0, 1.0], "boss_run": [2.0, 1.0] }
 const LIFT := 0.02              # soles rest this far above the ground
 const LEAP_R := 7.5             # m: a lake alien springs at him from within this (it closes mostly in leaps)
 const LEAP_T := 0.6             # s in the air
@@ -59,7 +59,7 @@ const VARIANTS := {
 	"edmund": { "speed": [0.5, 0.5], "hp": 1.0, "dmg": 0.0, "scale": [1.0, 1.0], "lean": 0.1, "arms": null,
 		"walks": ["edmund_walk"], "attacks": ["edmund_drink"] },   # (his own: the user's drunken walk, and the ale drunk)
 	"edmund_boss": { "speed": [1.1, 1.1], "hp": 1.0, "dmg": 90.0, "scale": [3.0, 3.0], "lean": 0.3, "arms": -0.9,
-		"walks": ["walk_b"], "attacks": ["attack_b"] },
+		"walks": ["boss_walk"], "attacks": ["boss_swipe"] },   # (the user's Mixamo mutant: Edmund plays the rest)
 	"hulk": { "speed": [1.6, 2.0], "hp": 7.0, "dmg": 80.0, "scale": [1.62, 1.7], "lean": 0.3, "arms": -0.9,
 		"walks": ["walk_c"], "attacks": ["attack_b"] },
 }

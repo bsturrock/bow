@@ -386,6 +386,53 @@ func test_his_charge_breaks_a_pylon() -> String:
 	return err
 
 
+## The leap: the hunter close, he leaps at him (the mutant's jump), comes down near him, and the shock round him
+## hurts the hunter in it; then not again till its cooldown's run.
+func test_his_leap() -> String:
+	var w := _world()
+	var grid: WorldGrid = w[0]
+	var gates: Gates = w[1]
+	var all := _edmund(gates, grid)
+	var ed: Edmund = all[0]
+	var lab: Lab = all[1]
+	var pl: Player = all[3]
+	var z := ed.z
+	ed.turn(10000.0)
+	ed.mode = "boss"
+	ed._grow(Edmund.SCALE)
+	lab.start_fight()
+	var f: Vector3 = lab.data.font
+	z.pos = f + Vector3(-6.0, 0, 6.0)
+	pl.pos = z.pos + Vector3(5.0, 0, 0.5)
+	pl.alive = true
+	for k: String in ed.cds:
+		ed.cds[k] = 99.0
+	ed.cds.leap = 0.0
+	var hurt := [0.0]
+	ed.hurt_player = func(d: float, _z: Zombie) -> void: hurt[0] += d
+	var ctx := _ctx(pl, grid)
+	var err := ""
+	var leapt := false
+	var high := 0.0
+	for k in int(4.0 / DT):
+		z.update(DT, ctx)
+		leapt = leapt or ed.st == "leap"
+		high = maxf(high, z.pos.y)
+		if leapt and ed.st == "chase":
+			break
+	var gap := Vector2(pl.pos.x - z.pos.x, pl.pos.z - z.pos.z).length()
+	if not leapt or high < 1.0:
+		err = "no leap (%s, up %.1f m)" % [ed.st, high]
+	elif gap > Edmund.LEAP_R or hurt[0] < Edmund.LEAP_DMG - 0.1 or z.pos.y > 0.01:
+		err = "landed %.1f m from him, hurt %.0f, y %.2f" % [gap, hurt[0], z.pos.y]
+	elif float(ed.cds.leap) < Edmund.LEAP_CD * 0.5:
+		err = "no cooldown after: %.1f" % float(ed.cds.leap)
+	all[2].queue_free()
+	lab.queue_free()
+	gates.free()
+	return err
+
+
 ## Nothing kills him on a roll (ACID's melt), and he's drawn wherever he is (no sight cone, no dark).
 func test_no_melt_and_always_seen() -> String:
 	var w := _world()

@@ -23,6 +23,14 @@ const CLIPS := [
 	# Brother Edmund's own (user, 2026-12-07): his drunken pacing in the cage, and the ale drunk (the whole clip)
 	{ "name": "edmund_walk", "file": "edmund/Drunk Walk.fbx", "loop": true },
 	{ "name": "edmund_drink", "file": "edmund/Drinking.fbx", "loop": false, "window": [] },
+	# Edmund, the Unfeeling (the user's Mixamo "Creature NPC Pack", 2026-12-07)
+	{ "name": "boss_walk", "file": "creature/mutant walking.fbx", "loop": true },
+	{ "name": "boss_run", "file": "creature/mutant run.fbx", "loop": true },
+	{ "name": "boss_idle", "file": "creature/mutant breathing idle.fbx", "loop": true },
+	{ "name": "boss_swipe", "file": "creature/mutant swiping.fbx", "loop": false, "window": [] },
+	{ "name": "boss_jump", "file": "creature/mutant jumping.fbx", "loop": false, "window": [] },
+	{ "name": "boss_flex", "file": "creature/mutant flexing muscles.fbx", "loop": false, "window": [] },
+	{ "name": "boss_dying", "file": "creature/mutant dying.fbx", "loop": false, "window": [] },
 ]
 # box part -> [bone, child bone]; the child sets the bone's rest direction
 const MAP := {

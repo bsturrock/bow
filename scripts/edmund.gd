@@ -8,11 +8,15 @@ extends Node3D
 ## it (the user's Drinking clip, the bottle in his left hand: `drink`), and steadied comes to the bars to talk), "out" (the cage down: he walks out and stands, talking), "turning"
 ## (the font pours itself into him: he grows to SCALE x, his eyes light), "boss" (Edmund, the Unfeeling), "dead".
 ##
+## The boss moves on the user's Mixamo "Creature NPC Pack" (Zombie clips boss_*): the mutant's walk, run (his charge),
+## breathing idle, swipe, jump (his leap, and the crouch of his rift), flexing (his roar).
+##
 ## The boss: slow to begin with (SPEEDS), bigger than a hulk, heavy (no shove, throw, freeze or severing). Moves:
 ## a swipe in reach; the rift (fists into the floor, a crack of light out toward the hunter, a warning, then it
 ## erupts); the charge (a roar, then a run in a line: into the hunter knocks him flat, into a wall or pier stuns
 ## him, into a lit pylon overloads it and stuns him longer); the throw (a slab torn up and hurled, a ring where it
-## lands). At 60% he roars and his eyes light the lake's cyan; at 30% the font floods the floor's
+## lands); the leap (user, 2026-12-07: "jump attack => charge, jump => aoe around nearby edmund ... when player is close
+## to him, with a cooldown"): close in, he crouches, leaps at the hunter, and lands in a ring of shock round him. At 60% he roars and his eyes light the lake's cyan; at 30% the font floods the floor's
 ## channels (Lab.flood). Each phase he's faster (SPEEDS) and quicker to his moves; from the second his eyes are lit. While any pylon is up (Lab.fed) he takes FED_TAKE of every blow
 ## and heals; with none up he's in pain (`pain`: down on his knees, then hurt like anything else).
 ##
@@ -42,6 +46,14 @@ const KNEEL_T := 2.2
 const STUN_WALL := 1.5
 const STUN_PYLON := 3.0
 const ROAR_T := 1.8
+const LEAP_NEAR := 7.0          # m: the hunter this close, he may leap
+const LEAP_CD := 11.0           # s between leaps (less as the phases go)
+const LEAP_R := 4.6             # m round where he lands: the shock
+const LEAP_DMG := 65.0
+const LEAP_UP := 2.4            # m at the top of the leap
+const LEAP_OFF := 1.25          # s into the jump clip: his feet leave the floor...
+const LEAP_LAND := 1.9          # ...and come down
+const LEAP_END := 2.7           # s: he's up and on again
 const CYAN := Color("#5ff2e0")
 const HABIT := "#3a2a22"
 const HABIT_DARK := "#2a1e18"
@@ -57,7 +69,7 @@ var st := "chase"
 var st_t := 0.0
 var st_len := 0.0
 var phase := 1
-var cds := { "swipe": 0.0, "rift": 4.0, "charge": 7.0, "throw": 5.0 }
+var cds := { "swipe": 0.0, "rift": 4.0, "charge": 7.0, "throw": 5.0, "leap": 6.0 }
 var dir := Vector2.ZERO
 var events: Array = []
 var hurt_player := Callable()   # (dmg, src) Game's
@@ -79,6 +91,9 @@ var _ring_mat: StandardMaterial3D
 var _slab_from := Vector3.ZERO
 var _slab_to := Vector3.ZERO
 var _slab_t := -1.0
+var _leap_from := Vector3.ZERO
+var _leap_to := Vector3.ZERO
+var _leap_ring: MeshInstance3D
 var last_pos := Vector3.ZERO    # where he was last (his body's gone to its ragdoll: the Penitent drops here)
 var _rot := 0                   # how far turned he's been dressed (_zombify: 1 sleeves, 2 habit, 3 rot)
 var _hunch := 0.0               # rad his back's bent forward (turned)
@@ -131,6 +146,14 @@ func setup(z_: Zombie, lab_: Lab) -> Edmund:
 	_ring.material_override = _ring_mat
 	_ring.visible = false
 	add_child(_ring)
+	var lt := TorusMesh.new()
+	lt.inner_radius = LEAP_R - 0.12
+	lt.outer_radius = LEAP_R
+	_leap_ring = MeshInstance3D.new()
+	_leap_ring.mesh = lt
+	_leap_ring.material_override = _ring_mat
+	_leap_ring.visible = false
+	add_child(_leap_ring)
 	for k in 20:
 		var bm := BoxMesh.new()
 		bm.size = Vector3(0.55, 0.03, 0.22)
@@ -316,7 +339,7 @@ func turn(hp: float) -> void:
 	z.heavy = true
 	z.V = Zombie.VARIANTS.edmund_boss
 	z.atk = -1.0
-	z.pick_clips()
+	z.pick_clips()   # (the mutant's walk and swipe: Zombie.VARIANTS.edmund_boss)
 	var cl := z.find_child("Edmund_caged_light", true, false)
 	if cl:
 		cl.queue_free()   # (a monster's walk and blows now: his own were a man's)
@@ -506,16 +529,25 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 	var look := func(rate: float) -> void:
 		z.facing = lerp_angle(z.facing, atan2(tn.x, tn.y), 1.0 - exp(-dt * rate))
 	z.step = Vector2.ZERO
-	z.pos.y = move_toward(z.pos.y, 0.0, dt * 0.5) if st != "kneel" else z.pos.y
+	if st != "leap":
+		z.pos.y = move_toward(z.pos.y, 0.0, dt * 0.5) if st != "kneel" else z.pos.y
+	_gait("boss_run" if st in ["charge_wind", "charge"] else "boss_walk")
+	if z.clips and z.clips.has("boss_idle"):   # standing, he breathes: the mutant's idle under everything
+		z.hip_idle = z.clips.sample_into("boss_idle", _t, 1.0, z.q_idle)
 	match st:
 		"chase":
 			if not pl.alive:
 				return
 			var clear := _clear(grid, z.pos, pl.pos)
-			if d < REACH and float(cds.swipe) <= 0.0:
+			if d < LEAP_NEAR and d > 1.2 and float(cds.leap) <= 0.0 and clear:
+				_start("leap")
+				_clip("boss_jump")
+				_leap_from = z.pos
+				_leap_to = z.pos
+				_sound("zombie_aggro", z.pos)
+			elif d < REACH and float(cds.swipe) <= 0.0:
 				_start("swipe")
-				z.atk = 0.0
-				z.atk_done = false
+				_clip("boss_swipe")
 			elif d > 8.0 and float(cds.charge) <= 0.0 and clear:
 				_start("charge_wind", CHARGE_WIND)
 				_sound("zombie_aggro", z.pos)
@@ -523,12 +555,10 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 			elif d > 3.5 and d < 13.0 and float(cds.rift) <= 0.0 and clear:
 				_start("rift_wind", RIFT_WIND)
 				_wind_rift(grid, tn)
-				z.atk = 0.0
-				z.atk_done = false
+				_clip("boss_jump")   # (its crouch: he drives his fists down into the floor)
 			elif d > 5.0 and float(cds.throw) <= 0.0 and clear:
 				_start("throw_wind", THROW_WIND)
-				z.atk = 0.0
-				z.atk_done = false
+				_clip("attack_b")
 			else:
 				var n := tn
 				var s := grid.steer(z.pos, n.x, n.y, z.radius, 1.6)
@@ -549,7 +579,7 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				cds.swipe = 1.6 * quick
 				_start("chase")
 		"rift_wind":
-			z.atk = minf(z.atk + dt * z.atk_hit / RIFT_WIND, z.atk_hit)
+			z.atk = minf(z.atk + dt * 0.95 / RIFT_WIND, 0.95)   # down into the jump's crouch
 			var flick := 0.4 + 0.6 * absf(sin(st_t * 16.0))
 			_mark_mat.albedo_color = Color(CYAN.r * 2.0, CYAN.g * 2.0, CYAN.b * 2.0, 0.3 + 0.6 * flick * st_t / RIFT_WIND)
 			if st_t >= RIFT_WIND:
@@ -557,6 +587,31 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				z.atk = -1.0
 				cds.rift = 7.0 * quick
 				_start("recover", 0.7)
+		"leap":
+			var t: float = st_t * float([1.0, 1.12, 1.25][phase - 1])
+			z.atk = minf(t, z.atk_len)
+			if t < LEAP_OFF:
+				look.call(5.0)
+				if t > LEAP_OFF - 0.35 and _leap_to == _leap_from:   # he picks his spot as he springs
+					_leap_to = _leap_target(grid, pl)
+					_leap_ring.position = Vector3(_leap_to.x, 0.07, _leap_to.z)
+					_leap_ring.visible = true
+			elif t < LEAP_LAND:
+				var k: float = (t - LEAP_OFF) / (LEAP_LAND - LEAP_OFF)
+				var at := _leap_from.lerp(_leap_to, k)
+				z.pos.x = at.x
+				z.pos.z = at.z
+				z.pos.y = LEAP_UP * sin(k * PI)
+			elif z.pos.y > 0.0 or _leap_ring.visible:
+				z.pos = Vector3(_leap_to.x, 0.0, _leap_to.z)
+				_land(pl)
+			if _leap_ring.visible:
+				_ring_mat.albedo_color = Color(1.6, 1.25, 0.9, 0.3 + 0.5 * absf(sin(st_t * 14.0)))
+			if t >= LEAP_END:
+				z.atk = -1.0
+				cds.leap = LEAP_CD * quick
+				cds.swipe = maxf(float(cds.swipe), 0.8)
+				_start("chase")
 		"charge_wind":
 			if st_t < CHARGE_WIND - 0.25:
 				look.call(6.0)
@@ -613,7 +668,9 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				_start("chase")
 		"roar":
 			look.call(3.0)
-			z.atk = minf(z.atk + dt * 0.4, z.atk_hit) if z.atk >= 0.0 else 0.0
+			if z.attack != "boss_flex":
+				_clip("boss_flex")
+			z.atk = minf(0.9 + st_t / ROAR_T * 2.2, z.atk_len)   # the flex's middle: arms up, his chest thrown out
 			if st_t < dt * 1.5:
 				_sound("zombie_aggro", z.pos)
 				_shake(0.4)
@@ -632,6 +689,65 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 			if st_t >= st_len:
 				_hide_marks()
 				_start("chase")
+
+
+## Pose him by clip `name` (Zombie's attack slot), from its start.
+func _clip(name: String) -> void:
+	if z.clips == null or not z.clips.has(name):
+		return
+	z.attack = name
+	var info := z.clips.info(name)
+	z.atk_len = info.length
+	z.atk_hit = info.hit
+	z.atk_rate = z.atk_hit / Zombie.WINDUP
+	z.atk = 0.0
+	z.atk_done = false
+
+
+## His walk clip: the mutant's walk, or its run in a charge.
+func _gait(name: String) -> void:
+	if z.walk == name or z.clips == null or not z.clips.has(name):
+		return
+	z.walk = name
+	z.walk_speed = maxf(0.05, float(z.clips.info(name).speed)) * z.body_scale
+	z.stride = 1.0
+
+
+## The leap's landing: where he's going, short of anything in the way.
+func _leap_target(grid: WorldGrid, pl: Player) -> Vector3:
+	var from := Vector2(z.pos.x, z.pos.z)
+	var want := Vector2(pl.pos.x, pl.pos.z)
+	var n := (want - from).normalized() if want.distance_to(from) > 0.01 else Vector2(sin(z.facing), cos(z.facing))
+	var far := minf(from.distance_to(want), LEAP_NEAR + 1.0)
+	var got := 0.0
+	while got + 0.5 <= far:
+		var q := from + n * (got + 0.5)
+		if not grid.is_clear(q.x, q.y, z.radius * 0.6):
+			break
+		got += 0.5
+	var at := from + n * got
+	return Vector3(at.x, 0, at.y)
+
+
+## Down: the shock round him. The hunter in it is hurt and thrown out of it.
+func _land(pl: Player) -> void:
+	_leap_ring.visible = false
+	_sound("blast_ground", z.pos)
+	_sound("shatter", z.pos)
+	_shake(0.7)
+	if fx:
+		for k in 16:
+			var a := TAU * k / 16.0
+			var p := z.pos + Vector3(cos(a), 0, sin(a)) * LEAP_R * 0.8
+			fx.burst(p + Vector3(0, 0.1, 0), 4, { "colors": "stone", "speed": 3.0, "up": 4.0, "size": [0.06, 0.16], "life": [0.5, 1.0], "grav": 12.0 })
+		fx.burst(z.pos, 30, { "colors": "dirt", "speed": 5.0, "up": 1.5, "size": [0.12, 0.3], "life": [0.6, 1.4], "grow": 0.6 })
+		fx.flash(z.pos + Vector3(0, 0.5, 0), CYAN, 4.0, 0.4, LEAP_R * 2.0)
+	var away := Vector2(pl.pos.x - z.pos.x, pl.pos.z - z.pos.z)
+	if pl.alive and away.length() < LEAP_R + 0.3:
+		_hurt(LEAP_DMG)
+		if knock.is_valid():
+			var n := away.normalized() if away.length() > 0.05 else Vector2(sin(z.facing), cos(z.facing))
+			knock.call(Vector3(n.x, 0, n.y), 9.0)
 
 
 func _stun(t: float) -> void:
