@@ -32,6 +32,10 @@ Takes named `_long5s` came back 5 s long instead of short. They are kept only fo
 user's tracks (2026-12-01). Played by `scripts/music.gd` one after the other, crossfading, on a low
 "Music" bus (-30 dB, top end down 6 dB above 3 kHz) so it stays behind the sound effects.
 
+`assets/audio/music/ruin_of_the_sanctum.mp3`: "Ruin of the Sanctum", the user's track for the boss battle
+(2026-12-06, Edmund). `Music.boss` crossfades it in over the others when he turns and loops it, the Music bus up to
+-17 dB for it; `Music.boss_end` takes it back out when he dies.
+
 ## Weather
 
 `assets/audio/weather/`, layered by `scripts/weather.gd`:

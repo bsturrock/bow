@@ -1473,6 +1473,7 @@ func _lab_frame(dt: float) -> void:
 				if edmund.mode == "out":
 					edmund.turn(_edmund_hp())
 					horde.hold = true
+					music.boss()
 			"boss":
 				lab.start_fight()
 				horde.zombies.append(edmund.z)
@@ -1491,6 +1492,7 @@ func _lab_frame(dt: float) -> void:
 		edmund.finish()
 		lab.finish(edmund.last_pos)
 		horde.hold = false
+		music.boss_end()
 		hud.popup("BROTHER EDMUND IS AT PEACE", true, Hud.GOLD)
 		dialogue.play("edmund_death")
 	hud.boss = { "name": "EDMUND, THE UNFEELING", "k": edmund.z.hp / edmund.z.max_hp, "fed": lab.fed() > 0 } \
@@ -1799,6 +1801,7 @@ func _build_debug() -> void:
 				edmund.release(c + (f - c).normalized() * 3.2)
 				edmund.turn(_edmund_hp())
 				horde.hold = true
+				music.boss()
 				dialogue.stop()
 				_lab_lines.clear())
 		debug.action("Lab: pylons down", func() -> void:

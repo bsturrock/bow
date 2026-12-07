@@ -6,6 +6,10 @@ extends Node
 
 const DIR := "res://assets/audio/music/"
 const TRACKS := ["beneath_the_old_stones", "beneath_the_old_stones_2"]
+## A boss fight's own (the user's, 2026-12-06: Edmund): it takes over (`boss`), round and round, the bus brought up
+## out of the background (BOSS_DB) for it, till the fight's done (`boss_end`).
+const BOSS := "ruin_of_the_sanctum"
+const BOSS_DB := -17.0
 const BUS := "Music"
 # the tracks are mastered loud (about -17.5 dB RMS): this puts them near -45, under the footsteps (about
 # -40) and well under hits and blasts: in the background, never over the sound effects
@@ -21,6 +25,8 @@ var track := -1                 # index into streams of the one playing
 var up := 0                     # which of the two players carries it
 var on := true
 var _fading := false
+var boss_stream: AudioStream
+var in_boss := false
 
 
 func _ready() -> void:
@@ -45,6 +51,12 @@ func _ready() -> void:
 					(s as AudioStreamOggVorbis).loop = false
 				streams.append(s)
 				break
+	for ext: String in [".mp3", ".ogg", ".wav"]:
+		if ResourceLoader.exists(DIR + BOSS + ext):
+			boss_stream = load(DIR + BOSS + ext)
+			if boss_stream is AudioStreamMP3:
+				(boss_stream as AudioStreamMP3).loop = false
+			break
 	for k in 2:
 		var p := AudioStreamPlayer.new()
 		p.bus = BUS
@@ -59,6 +71,10 @@ func _process(_dt: float) -> void:
 	if streams.is_empty() or not on:
 		return
 	var p := players[up]
+	if in_boss:   # round again into its own start
+		if not p.playing or p.stream.get_length() - p.get_playback_position() < FADE and not _fading:
+			_play(boss_stream)
+		return
 	if not p.playing:
 		_next((track + 1) % streams.size())
 		return
@@ -67,13 +83,44 @@ func _process(_dt: float) -> void:
 		_next((track + 1) % streams.size())
 
 
+## The boss's track in over whatever's playing, the bus up for it.
+func boss() -> void:
+	if in_boss or boss_stream == null:
+		return
+	in_boss = true
+	_play(boss_stream)
+	_bus_to(BOSS_DB)
+
+
+## The fight's over: back to the quiet ones, the bus back down.
+func boss_end() -> void:
+	if not in_boss:
+		return
+	in_boss = false
+	_next((track + 1) % maxi(1, streams.size()))
+	_bus_to(BUS_DB)
+
+
+func _bus_to(db: float) -> void:
+	var i := AudioServer.get_bus_index(BUS)
+	var from := AudioServer.get_bus_volume_db(i)
+	create_tween().tween_method(func(v: float) -> void: AudioServer.set_bus_volume_db(i, v), from, db, FADE)
+
+
 ## Start track `i` on the other player, fading it in while the one that was playing fades out.
 func _next(i: int) -> void:
+	if streams.is_empty():
+		return
+	track = i
+	_play(streams[i])
+
+
+## `s` in on the other player, fading in while the one that was playing fades out.
+func _play(s: AudioStream) -> void:
 	var old := players[up]
 	up = 1 - up
-	track = i
 	var p := players[up]
-	p.stream = streams[i]
+	p.stream = s
 	p.volume_db = SILENT
 	p.play()
 	_fading = true
