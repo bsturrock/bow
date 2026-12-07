@@ -225,25 +225,31 @@ const LINES := {
 		[2.52, "No. The pillars. He left them waiting for me."],
 		[6.58, "Run. RUN."],
 	] },
-	"edmund_turn": { "file": "edmund/turn", "who": "Edmund, the Unfeeling", "end": 3.3, "retake": true, "subs": [
-		[0.0, "I CANNOT DIE. HE PROMISED ME."],
+	"edmund_turn": { "file": "edmund/turn", "who": "Edmund, the Unfeeling", "end": 4.48, "subs": [
+		[0.06, "I CANNOT DIE."],
+		[1.9, "HE PROMISED ME."],
 	] },
-	"edmund_nopain": { "file": "edmund/nopain", "who": "Edmund, the Unfeeling", "end": 2.5, "retake": true, "subs": [
-		[0.0, "IT DOES NOT HURT."],
+	"edmund_nopain": { "file": "edmund/nopain", "who": "Edmund, the Unfeeling", "end": 2.62, "subs": [
+		[0.06, "IT DOES NOT HURT."],
 	] },
-	"edmund_pain": { "file": "edmund/pain", "who": "Edmund, the Unfeeling", "end": 3.3, "retake": true, "subs": [
-		[0.0, "What... what is this? It HURTS."],
+	"edmund_pain": { "file": "edmund/pain", "who": "Edmund, the Unfeeling", "end": 4.01, "subs": [
+		[0.06, "What... what is this?"],
+		[2.0, "It HURTS."],
 	] },
-	"edmund_phase2": { "file": "edmund/phase2", "who": "Edmund, the Unfeeling", "end": 4.8, "retake": true, "subs": [
-		[0.0, "I SEE IT NOW. I SEE ALL OF IT."],
+	"edmund_phase2": { "file": "edmund/phase2", "who": "Edmund, the Unfeeling", "end": 4.12, "subs": [
+		[0.06, "I SEE IT NOW."],
+		[1.6, "I SEE ALL OF IT."],
 	] },
-	"edmund_phase3": { "file": "edmund/phase3", "who": "Edmund, the Unfeeling", "end": 4.8, "retake": true, "subs": [
-		[0.0, "Let it all come up. LET IT ALL COME UP."],
+	"edmund_phase3": { "file": "edmund/phase3", "who": "Edmund, the Unfeeling", "end": 4.28, "subs": [
+		[0.06, "Let it all come up."],
+		[1.58, "LET IT ALL COME UP."],
 	] },
-	"edmund_death": { "file": "edmund/death", "who": "Brother Edmund", "end": 8.7, "retake": true, "subs": [
-		[0.0, "It's quiet. It's so quiet."],
-		[2.52, "The grey ones. They were kind to me. Find them."],
-		[6.97, "Thank you."],
+	"edmund_death": { "file": "edmund/death", "who": "Brother Edmund", "end": 10.46, "subs": [
+		[0.06, "It's quiet."],
+		[1.62, "It's so quiet."],
+		[3.68, "The grey ones. They were kind to me."],
+		[7.36, "Find them."],
+		[8.7, "Thank you."],
 	] },
 	"notes_anselm": { "file": "text/notes_anselm", "who": "Brother Anselm's notes", "end": 29.7, "text_only": true, "subs": [
 		[0.0, "Day forty. The Visitors' draught slows it. Withheld, it takes him in hours. I have withheld it."],
