@@ -1261,8 +1261,8 @@ func _upstairs_frame(dt: float, u: Upstairs) -> void:
 			z.dormant = here != z.resident
 
 
-## The buildings off the map that must not be seen before their time (Slice.show_area): Anselm's laboratory till its
-## door opens; his rooms over the chapel only while he's up there (or on the stair to them), and while he is, the
+## The buildings off the map that must not be seen before their time (Slice.show_area): the old passage till a bricked
+## end of it's broken; Anselm's laboratory till its door opens; his rooms over the chapel only while he's up there (or on the stair to them), and while he is, the
 ## Undercroft's side of things isn't drawn (it lies to the west of them, in the camera's sight).
 func _off_map_shown() -> void:
 	if builder == null or slice == null:
@@ -1272,9 +1272,12 @@ func _off_map_shown() -> void:
 		up = builder.layout.area_at(player.pos.x, player.pos.z) == "A" or (loft != null and loft.busy())
 		slice.show_area("A", up)
 		study.rooms_visible(up)
-	for k: String in ["U", "P", "D"]:
+	for k: String in ["U", "D"]:
 		if builder.layout.buildings.has(k):
 			slice.show_area(k, not up)
+	if builder.layout.buildings.has("P"):   # the old passage: not there at all till one of its bricked ends comes down
+		var broken := quests != null and quests.bricks.any(func(g: Dictionary) -> bool: return bool(g.open))
+		slice.show_area("P", broken and not up)
 	if lab and builder.layout.buildings.has("X"):
 		slice.show_area("X", lab.state != "sealed" and not up)   # (Lab's own things go with it: Game._lab_frame)
 
