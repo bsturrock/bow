@@ -1,6 +1,7 @@
-"""Edmund's boss voice (tools/sfx; used on assets/audio/voice/edmund/{turn,nopain,pain,phase2,phase3,death}.wav): the take
-saturation, a stone room. `light` for his dying words: nearly himself again. numpy only.
-usage: python monster.py in.wav out.wav [light]"""
+"""Edmund's boss voice (assets/audio/voice/edmund/{turn,nopain,pain,phase2,phase3,death}.wav): the take pitched down
+(its length kept), a sub-octave under it, a detuned double, growl and saturation, a stone room. `light` for his dying
+words: nearly himself again. numpy only. Feed it lines tidied by tidy_takes.gd (@-22.3).
+usage: python tools/sfx/monster_voice.py in.wav out.wav [light]"""
 import sys, wave
 import numpy as np
 
