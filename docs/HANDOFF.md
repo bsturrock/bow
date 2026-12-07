@@ -1073,4 +1073,11 @@ Spec: docs/superpowers/specs/2026-12-06-edmund-lab-design.md (story, room, boss,
   worked with them, tortured Edmund, turned on them, wants the dead as slaves, and is alive (gone below through the
   crypt). Edmund's lines and Anselm's notes rewritten for it (the torn page points below). The dressed body under the
   bar was Anselm: still to change (a Visitor he killed is the suggestion).
+- **After the first look (user)**: brighter and more colourful (the font, pylons and cage lights up; each tank lit
+  green; violet and blue fills in the corners; four hanging lamps; a light over the cage and one in him once
+  turned). Re-laid: the cage on a two-step dais in the middle of the north wall (the room's back from the camera)
+  with Anselm's machine on the wall behind it; the font at (14, 14.5) with the pylons W, E and S of it; four piers;
+  the corners furnished: his study (NE), the surgery (SE), the ship's things and an empty pod (NW), stores and his
+  cot (SW). Boss 3.0x (was 2.3), reach 3.3. No creatures from the tanks any more: phase two lights his eyes cyan
+  (dark till then) and he's faster each phase (Edmund.SPEEDS 1.1 / 1.45 / 1.7, moves 1 / 0.85 / 0.7 as often).
 

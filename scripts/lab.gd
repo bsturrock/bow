@@ -55,6 +55,7 @@ var events: Array = []
 var shapes := Shapes.new()
 var _t := 0.0
 var _bars: Node3D
+var _cage_light: OmniLight3D
 var _bars_t := -1.0
 var _orb: MeshInstance3D
 var _well_mat: StandardMaterial3D
@@ -109,8 +110,8 @@ func _build() -> void:
 		var cap := _mesh(sm, mat, p + Vector3(0, float(data.cap_y), 0))
 		var light := OmniLight3D.new()
 		light.light_color = CYAN
-		light.light_energy = 1.4
-		light.omni_range = 7.0
+		light.light_energy = 2.6
+		light.omni_range = 9.5
 		light.position = p + Vector3(0, float(data.cap_y), 0)
 		add_child(light)
 		var bm := BoxMesh.new()
@@ -134,8 +135,8 @@ func _build() -> void:
 	_orb = _mesh(orb, _glow(CYAN, 1.8), f + Vector3(0, 2.55, 0))
 	_font_light = OmniLight3D.new()
 	_font_light.light_color = CYAN
-	_font_light.light_energy = 3.2
-	_font_light.omni_range = 15.0
+	_font_light.light_energy = 6.0
+	_font_light.omni_range = 22.0
 	_font_light.position = f + Vector3(0, 1.6, 0)
 	add_child(_font_light)
 	# the channels' light, along their grooves
@@ -152,7 +153,13 @@ func _build() -> void:
 	_bars = Node3D.new()
 	_bars.position = data.cage
 	add_child(_bars)
-	var bar_mat := _glow(CYAN, 1.5, 0.8)
+	var bar_mat := _glow(CYAN, 2.4, 0.9)
+	_cage_light = OmniLight3D.new()   # over the cage, on him: he's seen from across the room
+	_cage_light.light_color = Color("#d8fbff")
+	_cage_light.light_energy = 3.5
+	_cage_light.omni_range = 6.5
+	_cage_light.position = Vector3(0, 3.0, 0.4)
+	_bars.add_child(_cage_light)
 	var r := float(data.cage_r)
 	for k in 16:
 		var a := TAU * k / 16.0
@@ -177,6 +184,12 @@ func _build() -> void:
 		var thing := BoxMesh.new()   # something curled in the murk
 		thing.size = Vector3(0.36, 0.7, 0.3)
 		_mesh(thing, Grey.mat("#1c2a26"), Vector3(0, 1.2, 0), g).rotation = Vector3(0.3, 0.6, 0.2)
+		var tl := OmniLight3D.new()   # each lit green from inside
+		tl.light_color = Color("#6fe8a0")
+		tl.light_energy = 1.6
+		tl.omni_range = 4.5
+		tl.position = Vector3(0.9, 1.4, 0)
+		g.add_child(tl)
 		_tanks.append({ "at": t, "glass": g, "burst": false })
 	# his things, where they lie (the stout's cask is the map's)
 	var it: Dictionary = data.get("items", {})
@@ -503,7 +516,7 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 	_orb.visible = alive
 	_orb.rotation.y += dt * 0.8
 	_orb.position.y = float((data.font as Vector3).y) + 2.55 + sin(_t * 1.3) * 0.12
-	_font_light.light_energy = (3.2 + 0.6 * sin(_t * 2.0)) if alive else 0.0
+	_font_light.light_energy = (6.0 + 1.0 * sin(_t * 2.0)) if alive else 0.4
 	_well_mat.albedo_color = CYAN * (1.0 + 0.3 * sin(_t * 2.0)) if alive else DEAD
 	# the cage's bars sinking into the dais
 	if _bars_t >= 0.0:

@@ -240,8 +240,8 @@ func test_the_boss_feels_nothing_while_fed() -> String:
 	for k in int((Edmund.TURN_T + 0.5) / DT):
 		z.update(DT, ctx)
 	var err := ""
-	if ed.mode != "boss" or z.body_scale <= float(Zombie.VARIANTS.hulk.scale[1]) or Edmund.SPEED >= float(Zombie.VARIANTS.hulk.speed[0]):
-		err = "%s, %.2fx, %.1f m/s" % [ed.mode, z.body_scale, Edmund.SPEED]
+	if ed.mode != "boss" or z.body_scale <= float(Zombie.VARIANTS.hulk.scale[1]) or float(Edmund.SPEEDS[0]) >= float(Zombie.VARIANTS.hulk.speed[0]):
+		err = "%s, %.2fx, %.1f m/s" % [ed.mode, z.body_scale, float(Edmund.SPEEDS[0])]
 	lab.start_fight()
 	z.update(DT, ctx)
 	z.hp -= 1000.0

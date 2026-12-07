@@ -7,22 +7,21 @@ extends Node3D
 ## Modes: "caged" (pacing, turning to the hunter), "out" (the cage down: he walks out and stands, talking), "turning"
 ## (the font pours itself into him: he grows to SCALE x, his eyes light), "boss" (Edmund, the Unfeeling), "dead".
 ##
-## The boss: slower than anything (SPEED), bigger than a hulk, heavy (no shove, throw, freeze or severing). Moves:
+## The boss: slow to begin with (SPEEDS), bigger than a hulk, heavy (no shove, throw, freeze or severing). Moves:
 ## a swipe in reach; the rift (fists into the floor, a crack of light out toward the hunter, a warning, then it
 ## erupts); the charge (a roar, then a run in a line: into the hunter knocks him flat, into a wall or pier stuns
 ## him, into a lit pylon overloads it and stuns him longer); the throw (a slab torn up and hurled, a ring where it
-## lands). At 60% he roars and the specimen tanks burst (Lab.burst_tanks); at 30% the font floods the floor's
-## channels (Lab.flood) and he comes on faster. While any pylon is up (Lab.fed) he takes FED_TAKE of every blow
+## lands). At 60% he roars and his eyes light the lake's cyan; at 30% the font floods the floor's
+## channels (Lab.flood). Each phase he's faster (SPEEDS) and quicker to his moves; from the second his eyes are lit. While any pylon is up (Lab.fed) he takes FED_TAKE of every blow
 ## and heals; with none up he's in pain (`pain`: down on his knees, then hurt like anything else).
 ##
 ## `events` ({ kind }): "turning", "boss", "say" { line }.
 
-const SCALE := 2.3
+const SCALE := 3.0
 const TURN_T := 4.5
 const OUT_WAIT := 10.6          # s he stands talking before it takes him (his line)
-const SPEED := 1.1
-const SPEED3 := 1.4
-const REACH := 2.6
+const SPEEDS := [1.1, 1.45, 1.7]   # by phase: he comes on faster as he goes
+const REACH := 3.3
 const SWIPE_DMG := 90.0
 const RIFT_WIND := 1.1
 const RIFT_LEN := 14.0
@@ -182,7 +181,15 @@ func _veins() -> void:
 			mi.position = Vector3(randf_range(-h.x, h.x) * 0.7, randf_range(-h.y, h.y) * 0.4, h.z * 1.2)
 			mi.rotation.z = randf_range(-0.5, 0.5)
 			m.add_child(mi)
-	z.light_eyes(CYAN)
+	var torso := z.mesh_of("torso")
+	if torso:   # the light in him lights him: always seen, wherever he is in the room
+		var l := OmniLight3D.new()
+		l.name = "Edmund_light"
+		l.light_color = CYAN
+		l.light_energy = 1.2
+		l.omni_range = 3.0   # (in his own scale: about 9 m)
+		l.position = Vector3(0, 0, 0.5)
+		torso.add_child(l)
 
 
 func _sound(cue: String, at: Vector3) -> void:
@@ -348,7 +355,7 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 	var ratio := z.hp / z.max_hp
 	if phase == 1 and ratio < 0.6 and st == "chase":
 		phase = 2
-		_act = "tanks"
+		_act = "eyes"
 		_start("roar", ROAR_T)
 		_say("edmund_phase2")
 	elif phase == 2 and ratio < 0.3 and st == "chase":
@@ -356,7 +363,7 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 		_act = "flood"
 		_start("roar", ROAR_T)
 		_say("edmund_phase3")
-	var quick := 0.7 if phase == 3 else 1.0
+	var quick := [1.0, 0.85, 0.7][phase - 1] as float
 	var to := Vector2(pl.pos.x - z.pos.x, pl.pos.z - z.pos.z)
 	var d := maxf(to.length(), 1e-4)
 	var tn := to / d
@@ -389,7 +396,7 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 			else:
 				var n := tn
 				var s := grid.steer(z.pos, n.x, n.y, z.radius, 1.6)
-				z._move_toward(s.x, s.y, SPEED3 if phase == 3 else SPEED, 4.0, dt, grid)
+				z._move_toward(s.x, s.y, float(SPEEDS[phase - 1]), 4.0, dt, grid)
 				look.call(4.0)
 		"swipe":
 			look.call(3.0)
@@ -475,11 +482,12 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				_sound("zombie_aggro", z.pos)
 				_shake(0.4)
 			if _act != "" and st_t >= st_len * 0.5:
-				if lab:
-					if _act == "tanks":
-						lab.burst_tanks()
-					else:
-						lab.flood()
+				if _act == "eyes":
+					z.light_eyes(CYAN)
+					if fx:
+						fx.flash(z.pos + Vector3(0, 1.6 * z.body_scale, 0), CYAN, 5.0, 0.6, 10.0)
+				elif lab:
+					lab.flood()
 				_act = ""
 			if st_t >= st_len:
 				z.atk = -1.0

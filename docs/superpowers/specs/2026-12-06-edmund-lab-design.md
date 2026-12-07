@@ -68,11 +68,11 @@ eyes (not the dead's red). He paces, he turns to face the hunter, he talks (text
 
 Given all three, he's himself enough to tell him how: shut the pylons and the cage falls. Shooting each pylon's
 capacitor (three arrows each) overloads it. The last one down, the cage's bars sink, he steps out, thanks him, and
-the font, with nothing left to feed, pours itself into him. He grows (to 2.3x), his habit splits, his eyes light
+the font, with nothing left to feed, pours itself into him. He grows (to 3x), his habit splits, his eyes light
 the lake's cyan. The pylons come back up and feed him. **Edmund, the Unfeeling.**
 
 **The boss** (the horde holds while he lives; he's no part of any wave):
-- Bigger than a hulk (2.3x against 1.7), slower (1.1 m/s), heavy: no stagger shove, never thrown, frozen or
+- Bigger than a hulk (3x against 1.7), slower (1.1 m/s), heavy: no stagger shove, never thrown, frozen or
   dismembered. Health: 55x the wave's base zombie health, at least 8000.
 - **Swipe** in reach (90 damage).
 - **Rift**: he drives both fists into the floor; a line of light cracks out toward the hunter (14 m long,
@@ -82,7 +82,7 @@ the lake's cyan. The pylons come back up and feed him. **Edmund, the Unfeeling.*
   stunned 3 s.** (Bait him.)
 - **Throw**: tears a slab out of the floor and hurls it where the hunter stands; a ring marks where it lands
   (2.4 m, 45).
-- **Phase two** (60%): he roars and the specimen tanks burst: four lake things out of the glass.
+- **Phase two** (60%): he roars and his eyes light the lake's cyan; he's faster from here (and again in phase three).
 - **Phase three** (30%): the font floods the floor channels; every 7 s they glow, then burn whoever's on them
   (25). The rest of his moves come faster.
 

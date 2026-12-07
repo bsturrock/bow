@@ -1428,10 +1428,6 @@ func _lab_frame(dt: float) -> void:
 				hud.popup("HE FEELS IT", true, Color("#ff5a6e"))
 			"pain_end":
 				hud.popup("THE PYLONS WAKE", false, Color("#5ff2e0"))
-			"tanks":
-				for p: Vector3 in e.at:
-					var a := horde.spawn_at("lurker", p, Horde.wave_hp(maxi(horde.round, 5)), false, player.pos)
-					a.resident = "X"
 			"burn":
 				if zv:
 					hurt_player(float(e.dmg), edmund.z)

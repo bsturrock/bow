@@ -58,7 +58,7 @@ const VARIANTS := {
 	# clips, his lean, his blow)
 	"edmund": { "speed": [0.5, 0.5], "hp": 1.0, "dmg": 0.0, "scale": [1.0, 1.0], "lean": 0.1, "arms": null,
 		"walks": ["walk_b"], "attacks": ["attack_b"] },
-	"edmund_boss": { "speed": [1.1, 1.1], "hp": 1.0, "dmg": 90.0, "scale": [2.3, 2.3], "lean": 0.3, "arms": -0.9,
+	"edmund_boss": { "speed": [1.1, 1.1], "hp": 1.0, "dmg": 90.0, "scale": [3.0, 3.0], "lean": 0.3, "arms": -0.9,
 		"walks": ["walk_b"], "attacks": ["attack_b"] },
 	"hulk": { "speed": [1.6, 2.0], "hp": 7.0, "dmg": 80.0, "scale": [1.62, 1.7], "lean": 0.3, "arms": -0.9,
 		"walks": ["walk_c"], "attacks": ["attack_b"] },

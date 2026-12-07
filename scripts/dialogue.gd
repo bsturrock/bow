@@ -243,7 +243,7 @@ const LINES := {
 		[0.0, "What... what is this? It HURTS."],
 	] },
 	"edmund_phase2": { "file": "edmund/phase2", "who": "Edmund, the Unfeeling", "end": 4.8, "retake": true, "subs": [
-		[0.0, "Come out of the glass, brothers. He made you too."],
+		[0.0, "I SEE IT NOW. I SEE ALL OF IT."],
 	] },
 	"edmund_phase3": { "file": "edmund/phase3", "who": "Edmund, the Unfeeling", "end": 4.8, "retake": true, "subs": [
 		[0.0, "Let it all come up. LET IT ALL COME UP."],
