@@ -27,9 +27,10 @@ const CLIPS := [
 	{ "name": "boss_walk", "file": "creature/mutant walking.fbx", "loop": true },
 	{ "name": "boss_run", "file": "creature/mutant run.fbx", "loop": true },
 	{ "name": "boss_idle", "file": "creature/mutant breathing idle.fbx", "loop": true },
-	{ "name": "boss_swipe", "file": "creature/mutant swiping.fbx", "loop": false, "window": [] },
-	{ "name": "boss_jump", "file": "creature/mutant jumping.fbx", "loop": false, "window": [] },
-	{ "name": "boss_flex", "file": "creature/mutant flexing muscles.fbx", "loop": false, "window": [] },
+	{ "name": "boss_swipe", "file": "creature/mutant swiping.fbx", "loop": false, "window": [], "in_place": true },
+	{ "name": "boss_jump", "file": "creature/mutant jumping.fbx", "loop": false, "window": [], "in_place": true },
+	{ "name": "boss_flex", "file": "creature/mutant flexing muscles.fbx", "loop": false, "window": [], "in_place": true },
+	{ "name": "boss_jump_attack", "file": "creature/mutant jump attack.fbx", "loop": false, "window": [], "in_place": true },
 	{ "name": "boss_dying", "file": "creature/mutant dying.fbx", "loop": false, "window": [] },
 ]
 # box part -> [bone, child bone]; the child sets the bone's rest direction
@@ -151,6 +152,8 @@ func _bake(c: Dictionary) -> Dictionary:
 			var parent: String = defs[p].parent
 			var q := Retarget.local(world[parent] if parent != "" else Basis(), world[p])
 			frames.append_array([_r(q.x), _r(q.y), _r(q.z), _r(q.w)])
+		if bool(c.get("in_place", false)):   # (where it goes, the game moves him: Edmund)
+			off = Vector3.ZERO
 		var hip := Vector3(off.x, y, off.z)
 		soles.append([hip + torso * sockets.legUL + world.legUL * Vector3(0, -thigh, 0) + world.legLL * Vector3(0, -shin, 0),
 			hip + torso * sockets.legUR + world.legUR * Vector3(0, -thigh, 0) + world.legLR * Vector3(0, -shin, 0)])

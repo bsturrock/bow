@@ -28,12 +28,16 @@ const OUT_WAIT := 10.6          # s he stands talking before it takes him (his l
 const SPEEDS := [1.1, 1.45, 1.7]   # by phase: he comes on faster as he goes
 const REACH := 3.3
 const SWIPE_DMG := 90.0
-const RIFT_WIND := 1.1
+const RIFT_WIND := 1.1          # (the old crouch's; the jump attack's own timing is RIFT_*_AT)
+const RIFT_HOP := 3.0           # m he hops toward the hunter in the jump attack
+const RIFT_OFF_AT := 0.55       # s into the jump attack clip: off the floor...
+const RIFT_LAND_AT := 1.6       # ...down, his fists into it: the line erupts
+const RIFT_RATE := [0.8, 0.9, 1.0]   # the clip's speed by phase (slow enough to read)
 const RIFT_LEN := 14.0
 const RIFT_W := 0.8
 const RIFT_DMG := 55.0
-const CHARGE_WIND := 0.9
-const CHARGE_SPEED := 7.5
+const CHARGE_WIND := 1.7          # s of his flex before the run
+const CHARGE_SPEED := 9.0
 const CHARGE_T := 1.8
 const CHARGE_DMG := 70.0
 const THROW_WIND := 0.8
@@ -46,14 +50,17 @@ const KNEEL_T := 2.2
 const STUN_WALL := 1.5
 const STUN_PYLON := 3.0
 const ROAR_T := 1.8
-const LEAP_NEAR := 7.0          # m: the hunter this close, he may leap
+const LEAP_NEAR := 4.8          # m: the hunter this close, he may leap (in place: the shock's round him)
 const LEAP_CD := 11.0           # s between leaps (less as the phases go)
-const LEAP_R := 4.6             # m round where he lands: the shock
+const LEAP_R := 4.6             # m round him: the shock
 const LEAP_DMG := 65.0
-const LEAP_UP := 2.4            # m at the top of the leap
+const LEAP_UP := 3.2            # m at the top of the leap
 const LEAP_OFF := 1.25          # s into the jump clip: his feet leave the floor...
 const LEAP_LAND := 1.9          # ...and come down
 const LEAP_END := 2.7           # s: he's up and on again
+const LEAP_RATE := [0.6, 0.38, 1.0]   # the clip's speed crouching, in the air, after: time to get out of the ring
+const SWIPE_RATE := 1.45        # the swipe clip's speed (its blow 0.9 s in)
+const SHOCK_T := 0.45           # s the shockwave takes to reach the ring's edge
 const CYAN := Color("#5ff2e0")
 const HABIT := "#3a2a22"
 const HABIT_DARK := "#2a1e18"
@@ -91,9 +98,13 @@ var _ring_mat: StandardMaterial3D
 var _slab_from := Vector3.ZERO
 var _slab_to := Vector3.ZERO
 var _slab_t := -1.0
-var _leap_from := Vector3.ZERO
-var _leap_to := Vector3.ZERO
 var _leap_ring: MeshInstance3D
+var _leap_t := 0.0              # s into the jump clip (it runs at its own speeds: LEAP_RATE)
+var _shock: MeshInstance3D      # the shockwave, out from where he lands
+var _shock_mat: StandardMaterial3D
+var _shock_t := -1.0
+var _rift_from := Vector3.ZERO
+var _rift_to := Vector3.ZERO
 var last_pos := Vector3.ZERO    # where he was last (his body's gone to its ragdoll: the Penitent drops here)
 var _rot := 0                   # how far turned he's been dressed (_zombify: 1 sleeves, 2 habit, 3 rot)
 var _hunch := 0.0               # rad his back's bent forward (turned)
@@ -154,6 +165,17 @@ func setup(z_: Zombie, lab_: Lab) -> Edmund:
 	_leap_ring.material_override = _ring_mat
 	_leap_ring.visible = false
 	add_child(_leap_ring)
+	var sw := TorusMesh.new()
+	sw.inner_radius = 0.86
+	sw.outer_radius = 1.0
+	sw.rings = 48
+	_shock_mat = Lab._glow(Color("#ffe2b0"), 2.2, 0.8)
+	_shock = MeshInstance3D.new()
+	_shock.mesh = sw
+	_shock.material_override = _shock_mat
+	_shock.visible = false
+	_shock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_shock)
 	for k in 20:
 		var bm := BoxMesh.new()
 		bm.size = Vector3(0.55, 0.03, 0.22)
@@ -396,6 +418,7 @@ func drive(nz: Zombie, dt: float, ctx: Dictionary) -> void:
 			else:
 				_boss(dt, pl, ctx.grid)
 	_slab_frame(dt, pl)
+	_shock_frame(dt)
 	nz._animate(dt)
 	if _hunch > 0.0:   # bent forward over himself, his head thrust out to see
 		var tp: Node3D = nz.piv[nz.idx.torso]
@@ -529,7 +552,7 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 	var look := func(rate: float) -> void:
 		z.facing = lerp_angle(z.facing, atan2(tn.x, tn.y), 1.0 - exp(-dt * rate))
 	z.step = Vector2.ZERO
-	if st != "leap":
+	if not st in ["leap", "rift_wind"]:
 		z.pos.y = move_toward(z.pos.y, 0.0, dt * 0.5) if st != "kneel" else z.pos.y
 	_gait("boss_run" if st in ["charge_wind", "charge"] else "boss_walk")
 	if z.clips and z.clips.has("boss_idle"):   # standing, he breathes: the mutant's idle under everything
@@ -539,11 +562,12 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 			if not pl.alive:
 				return
 			var clear := _clear(grid, z.pos, pl.pos)
-			if d < LEAP_NEAR and d > 1.2 and float(cds.leap) <= 0.0 and clear:
+			if d < LEAP_NEAR and float(cds.leap) <= 0.0:
 				_start("leap")
 				_clip("boss_jump")
-				_leap_from = z.pos
-				_leap_to = z.pos
+				_leap_t = 0.0
+				_leap_ring.position = Vector3(z.pos.x, 0.07, z.pos.z)   # where he stands: the shock's round him
+				_leap_ring.visible = true
 				_sound("zombie_aggro", z.pos)
 			elif d < REACH and float(cds.swipe) <= 0.0:
 				_start("swipe")
@@ -554,8 +578,17 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				_shake(0.2)
 			elif d > 3.5 and d < 13.0 and float(cds.rift) <= 0.0 and clear:
 				_start("rift_wind", RIFT_WIND)
+				_clip("boss_jump_attack")
+				_rift_from = z.pos
+				var hop := RIFT_HOP
+				var hp := Vector2(z.pos.x, z.pos.z)
+				while hop > 0.0 and not grid.is_clear(hp.x + tn.x * hop, hp.y + tn.y * hop, z.radius * 0.6):
+					hop -= 0.5
+				_rift_to = z.pos + Vector3(tn.x, 0, tn.y) * maxf(hop, 0.0)
+				var keep := z.pos
+				z.pos = _rift_to   # (the line runs out from where he'll land)
 				_wind_rift(grid, tn)
-				_clip("boss_jump")   # (its crouch: he drives his fists down into the floor)
+				z.pos = keep
 			elif d > 5.0 and float(cds.throw) <= 0.0 and clear:
 				_start("throw_wind", THROW_WIND)
 				_clip("attack_b")
@@ -566,7 +599,7 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				look.call(4.0)
 		"swipe":
 			look.call(3.0)
-			z.atk += dt * z.atk_rate * 0.75
+			z.atk += dt * SWIPE_RATE
 			if not z.atk_done and z.atk >= z.atk_hit:
 				z.atk_done = true
 				_sound("machete_swing", z.pos)
@@ -574,49 +607,63 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				if d < REACH + 0.7 and fwd.dot(tn) > 0.2:
 					_hurt(SWIPE_DMG)
 					_shake(0.35)
-			if z.atk >= z.atk_len:
+			if z.atk >= z.atk_len - 0.4:   # (its tail's him standing: his idle from there)
 				z.atk = -1.0
 				cds.swipe = 1.6 * quick
 				_start("chase")
-		"rift_wind":
-			z.atk = minf(z.atk + dt * 0.95 / RIFT_WIND, 0.95)   # down into the jump's crouch
+		"rift_wind":   # the jump attack: crouch, a hop at him, fists down on landing (the line erupts), up again
+			var was := z.atk
+			z.atk = minf(z.atk + dt * float(RIFT_RATE[phase - 1]), z.atk_len)
 			var flick := 0.4 + 0.6 * absf(sin(st_t * 16.0))
-			_mark_mat.albedo_color = Color(CYAN.r * 2.0, CYAN.g * 2.0, CYAN.b * 2.0, 0.3 + 0.6 * flick * st_t / RIFT_WIND)
-			if st_t >= RIFT_WIND:
-				_erupt(pl)
-				z.atk = -1.0
-				cds.rift = 7.0 * quick
-				_start("recover", 0.7)
-		"leap":
-			var t: float = st_t * float([1.0, 1.12, 1.25][phase - 1])
-			z.atk = minf(t, z.atk_len)
-			if t < LEAP_OFF:
-				look.call(5.0)
-				if t > LEAP_OFF - 0.35 and _leap_to == _leap_from:   # he picks his spot as he springs
-					_leap_to = _leap_target(grid, pl)
-					_leap_ring.position = Vector3(_leap_to.x, 0.07, _leap_to.z)
-					_leap_ring.visible = true
-			elif t < LEAP_LAND:
-				var k: float = (t - LEAP_OFF) / (LEAP_LAND - LEAP_OFF)
-				var at := _leap_from.lerp(_leap_to, k)
+			if was < RIFT_LAND_AT:
+				_mark_mat.albedo_color = Color(CYAN.r * 2.0, CYAN.g * 2.0, CYAN.b * 2.0, 0.3 + 0.6 * flick * clampf(z.atk / RIFT_LAND_AT, 0.0, 1.0))
+			if z.atk < RIFT_OFF_AT:
+				look.call(2.0)
+			elif z.atk < RIFT_LAND_AT:
+				var k := (z.atk - RIFT_OFF_AT) / (RIFT_LAND_AT - RIFT_OFF_AT)
+				var at := _rift_from.lerp(_rift_to, k)
 				z.pos.x = at.x
 				z.pos.z = at.z
+				z.pos.y = 1.6 * sin(k * PI)
+			if was < RIFT_LAND_AT and z.atk >= RIFT_LAND_AT:
+				z.pos = Vector3(_rift_to.x, 0.0, _rift_to.z)
+				_erupt(pl)
+				_shockwave(2.2)
+			if z.atk >= z.atk_len - 0.5:   # (the clip's last half second is him standing again: from here, his idle)
+				z.atk = -1.0
+				cds.rift = 7.0 * quick
+				_hide_marks()
+				_start("chase")
+		"leap":   # in place: he crouches (the ring warns), springs, hangs, comes down in a shockwave round him
+			var rate: float = LEAP_RATE[0] if _leap_t < LEAP_OFF else (LEAP_RATE[1] if _leap_t < LEAP_LAND else LEAP_RATE[2])
+			var was := _leap_t
+			_leap_t += dt * rate * [1.0, 1.08, 1.16][phase - 1]
+			z.atk = minf(_leap_t, z.atk_len)
+			if _leap_t < LEAP_OFF:
+				look.call(3.0)
+			elif _leap_t < LEAP_LAND:
+				var k: float = (_leap_t - LEAP_OFF) / (LEAP_LAND - LEAP_OFF)
 				z.pos.y = LEAP_UP * sin(k * PI)
-			elif z.pos.y > 0.0 or _leap_ring.visible:
-				z.pos = Vector3(_leap_to.x, 0.0, _leap_to.z)
+			if was < LEAP_LAND and _leap_t >= LEAP_LAND:
+				z.pos.y = 0.0
 				_land(pl)
 			if _leap_ring.visible:
-				_ring_mat.albedo_color = Color(1.6, 1.25, 0.9, 0.3 + 0.5 * absf(sin(st_t * 14.0)))
-			if t >= LEAP_END:
+				var warn := clampf(_leap_t / LEAP_LAND, 0.0, 1.0)
+				_ring_mat.albedo_color = Color(1.6, 1.25, 0.9, 0.25 + 0.6 * warn * absf(sin(st_t * (6.0 + 14.0 * warn))))
+			if _leap_t >= LEAP_END:
 				z.atk = -1.0
 				cds.leap = LEAP_CD * quick
 				cds.swipe = maxf(float(cds.swipe), 0.8)
 				_start("chase")
-		"charge_wind":
-			if st_t < CHARGE_WIND - 0.25:
+		"charge_wind":   # his flex, his roar; then the run
+			if z.attack != "boss_flex":
+				_clip("boss_flex")
+				_sound("zombie_aggro", z.pos)
+			z.atk = minf(0.8 + st_t / CHARGE_WIND * 2.2, z.atk_len)
+			if st_t < CHARGE_WIND - 0.3:
 				look.call(6.0)
-			z.pos.y = -0.12 * sin(st_t / CHARGE_WIND * PI)
 			if st_t >= CHARGE_WIND:
+				z.atk = -1.0
 				dir = Vector2(sin(z.facing), cos(z.facing))
 				_start("charge", CHARGE_T)
 		"charge":
@@ -648,11 +695,16 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				_start("recover", 0.6)
 		"throw_wind":
 			look.call(5.0)
-			z.atk = minf(z.atk + dt * z.atk_hit / THROW_WIND, z.atk_len)
+			z.atk = minf(z.atk + dt * z.atk_hit / THROW_WIND, z.atk_hit)
 			if st_t >= THROW_WIND:
 				_hurl(pl)
 				cds.throw = 8.0 * quick
-				_start("recover", 0.6)
+				_start("throw_after")
+		"throw_after":   # the rest of the throw, then back to his idle
+			z.atk += dt * 1.4
+			if z.atk >= z.atk_len:
+				z.atk = -1.0
+				_start("chase")
 		"stunned":
 			z.stagger = 0.35
 			if st_t >= st_len:
@@ -686,6 +738,7 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				z.atk = -1.0
 				_start("chase")
 		"recover":
+			z.atk = -1.0
 			if st_t >= st_len:
 				_hide_marks()
 				_start("chase")
@@ -713,28 +766,43 @@ func _gait(name: String) -> void:
 	z.stride = 1.0
 
 
-## The leap's landing: where he's going, short of anything in the way.
-func _leap_target(grid: WorldGrid, pl: Player) -> Vector3:
-	var from := Vector2(z.pos.x, z.pos.z)
-	var want := Vector2(pl.pos.x, pl.pos.z)
-	var n := (want - from).normalized() if want.distance_to(from) > 0.01 else Vector2(sin(z.facing), cos(z.facing))
-	var far := minf(from.distance_to(want), LEAP_NEAR + 1.0)
-	var got := 0.0
-	while got + 0.5 <= far:
-		var q := from + n * (got + 0.5)
-		if not grid.is_clear(q.x, q.y, z.radius * 0.6):
-			break
-		got += 0.5
-	var at := from + n * got
-	return Vector3(at.x, 0, at.y)
+## A shockwave out from where he stands, `r` m across in SHOCK_T: a ring of light along the floor, dust and stones
+## thrown up along it.
+func _shockwave(r: float) -> void:
+	_shock_t = 0.0
+	_shock.set_meta("r", r)
+	_shock.position = Vector3(z.pos.x, 0.12, z.pos.z)
+	_shock.scale = Vector3(0.3, 1.0, 0.3)
+	_shock.visible = true
+	if fx:
+		for k in 24:
+			var a := TAU * k / 24.0
+			var d := Vector3(cos(a), 0, sin(a))
+			fx.spawn(z.pos + d * 0.8 + Vector3(0, 0.15, 0), d * r / SHOCK_T * 0.9 + Vector3(0, 2.5, 0), randf_range(0.08, 0.16),
+				randf_range(0.5, 0.8), Color("#8a8070"), 8.0, 0.6)
+
+
+func _shock_frame(dt: float) -> void:
+	if _shock_t < 0.0:
+		return
+	_shock_t += dt
+	var k := clampf(_shock_t / SHOCK_T, 0.0, 1.0)
+	var r := float(_shock.get_meta("r", LEAP_R))
+	var e := 1.0 - (1.0 - k) * (1.0 - k)
+	_shock.scale = Vector3(r * e, 1.0, r * e)
+	_shock_mat.albedo_color = Color(2.4, 2.0, 1.5, 0.85 * (1.0 - k * k))
+	if k >= 1.0:
+		_shock_t = -1.0
+		_shock.visible = false
 
 
 ## Down: the shock round him. The hunter in it is hurt and thrown out of it.
 func _land(pl: Player) -> void:
 	_leap_ring.visible = false
+	_shockwave(LEAP_R)
 	_sound("blast_ground", z.pos)
 	_sound("shatter", z.pos)
-	_shake(0.7)
+	_shake(0.9)
 	if fx:
 		for k in 16:
 			var a := TAU * k / 16.0
