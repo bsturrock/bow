@@ -32,6 +32,13 @@ var nocked: Node3D
 var machete: Node3D
 var orb: Node3D               # OVERLOAD's charge on the nocked arrow's head (Player.overload_next)
 var hammer: Node3D             # the sledgehammer, in his right hand while he swings it (Player.hammer_t)
+var penitent: Node3D           # the Penitent's haft, in the machete's grip when it's his melee weapon
+var melee_id := "machete"       # which melee weapon he has (Player.melee.id)
+var _pen_chain: MeshInstance3D  # its chain and censer hang free (top level): swung on a verlet pendulum
+var _pen_head: Node3D
+var _pen_p := Vector3.INF
+var _pen_prev := Vector3.INF
+const PEN_CHAIN := 0.55         # m of chain from the haft's end to the censer
 var slung: Node3D
 var bow_away := false           # in the Odditron: not in his hands, not on his back
 var lantern: Node3D             # the belt lantern, once made (Crafting): at his left hip, for good
@@ -84,6 +91,10 @@ func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = 
 		machete.get_parent().add_child(hammer)
 		hammer.transform = machete.transform
 		hammer.visible = false
+		penitent = _build_penitent()
+		machete.get_parent().add_child(penitent)
+		penitent.transform = machete.transform
+		penitent.visible = false
 	_show(false)
 	if bow and not bow_meta.is_empty():
 		var mi := MeshInstance3D.new()
@@ -176,13 +187,19 @@ func _show(melee: bool) -> void:
 	if bow:
 		bow.visible = not melee and not bow_away
 	if machete:
-		machete.visible = melee
+		machete.visible = melee and melee_id == "machete"
+	if penitent:
+		_pen_show(melee and melee_id == "penitent")
 	if slung:
 		slung.visible = melee and not bow_away
 
 
 func pose(dt: float, pl: Player) -> void:
 	position = pl.pos
+	var mid := String(pl.melee.get("id", "machete"))
+	if mid != melee_id:
+		melee_id = mid
+		_show(pl.weapon != "bow")
 	_topple(dt, pl)
 	var clipped := clips != null and use_clips
 	if clipped and anim == null:
@@ -251,6 +268,89 @@ func _overload_orb(pl: Player) -> void:
 			orb.scale = Vector3.ONE * b
 
 
+## The Penitent in the machete's grip (+y out of the fist): a short haft bound in brass, a ring at its end; its
+## chain and censer hang from the ring free of him (top level, swung by `penitent_frame`): a brass censer, lidded,
+## the lake's light in it showing at its seam and through slits in its lid, a light of its own.
+func _build_penitent() -> Node3D:
+	var n := Node3D.new()
+	n.name = "penitent"
+	var sh := Shapes.new()
+	var st := Shapes.begin()
+	sh.ob(st, Vector3(0, 0.18, 0), Vector3(0.04, 0.5, 0.04), Vector3.ZERO, "#3e2c1e")
+	for y: float in [-0.06, 0.2, 0.42]:
+		sh.ob(st, Vector3(0, y, 0), Vector3(0.055, 0.04, 0.055), Vector3.ZERO, "#b8943a")
+	sh.ring(st, Vector3(0, 0.47, 0), Vector3.RIGHT, 0.025, 0.04, 0.012, Color("#8a7444"), 10)
+	sh.mesh(st, Grey.mat("#ffffff", "", true), n)
+	_pen_chain = MeshInstance3D.new()
+	var cm := BoxMesh.new()
+	cm.size = Vector3(0.022, 0.022, 1.0)
+	_pen_chain.mesh = cm
+	_pen_chain.material_override = Grey.mat("#5a5850")
+	_pen_chain.top_level = true
+	_pen_chain.visible = false
+	add_child(_pen_chain)
+	_pen_head = Node3D.new()
+	_pen_head.top_level = true
+	_pen_head.visible = false
+	add_child(_pen_head)
+	var hs := Shapes.begin()
+	sh.lathe(hs, Vector3(0, -0.2, 0), [[0.0, 0.0], [0.05, 0.02], [0.1, 0.07], [0.11, 0.12], [0.1, 0.15], [0.085, 0.16],
+		[0.09, 0.2], [0.07, 0.25], [0.035, 0.29], [0.02, 0.33], [0.0, 0.34]], Color("#b8943a"), 12)
+	sh.ring(hs, Vector3(0, -0.04, 0), Vector3.UP, 0.08, 0.1, 0.02, Color("#8a7444"), 14)   # (its seam's frame)
+	sh.mesh(hs, Grey.mat("#ffffff", "", true), _pen_head)
+	var gs := Shapes.begin()
+	sh.ring(gs, Vector3(0, -0.045, 0), Vector3.UP, 0.0, 0.105, 0.012, Color.WHITE, 14)   # the light at its seam
+	for k in 4:
+		var a := TAU * k / 4.0
+		sh.ob(gs, Vector3(cos(a) * 0.082, 0.02, sin(a) * 0.082), Vector3(0.015, 0.06, 0.015), Vector3(0, -a, 0.35), "#ffffff")
+	sh.mesh(gs, Lab._glow(Color("#7fe8ff"), 2.4), _pen_head)
+	var l := OmniLight3D.new()
+	l.light_color = Color("#7fd0ff")
+	l.light_energy = 0.9
+	l.omni_range = 3.2
+	_pen_head.add_child(l)
+	sh.free_root()
+	return n
+
+
+func _pen_show(on: bool) -> void:
+	penitent.visible = on
+	_pen_chain.visible = on
+	_pen_head.visible = on
+	if not on:
+		_pen_p = Vector3.INF
+
+
+## The Penitent's censer on its chain, from the haft's ring: a pendulum (verlet: gravity, a little drag, the chain's
+## length held), so it trails his swings and hangs when he stands.
+func penitent_frame(dt: float) -> void:
+	if penitent == null or not penitent.visible or dt <= 0.0:
+		return
+	var anchor := penitent.global_transform * Vector3(0, 0.47, 0)
+	if _pen_p == Vector3.INF:
+		_pen_p = anchor + Vector3(0, -PEN_CHAIN, 0)
+		_pen_prev = _pen_p
+	var nxt := _pen_p + (_pen_p - _pen_prev) * 0.985 + Vector3(0, -9.8, 0) * dt * dt
+	var d := nxt - anchor
+	if d.length() > 1e-4:
+		nxt = anchor + d.normalized() * PEN_CHAIN
+	_pen_prev = _pen_p
+	_pen_p = nxt
+	var mid := (anchor + _pen_p) * 0.5
+	var dir := (_pen_p - anchor).normalized()
+	_pen_chain.global_position = mid
+	_pen_chain.scale = Vector3(1, 1, PEN_CHAIN)
+	_pen_chain.look_at(_pen_p, Vector3.UP if absf(dir.y) < 0.99 else Vector3.RIGHT)
+	var up := -dir
+	var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
+	_pen_head.global_transform = Transform3D(Basis(side, up, side.cross(up)).orthonormalized(), _pen_p + dir * 0.02)
+
+
+## Where the censer is (Game's sparks and smoke), INF if it isn't out.
+func penitent_head() -> Vector3:
+	return _pen_p if penitent and penitent.visible else Vector3.INF
+
+
 ## The sledgehammer in the machete's grip (its +y out of the fist): an ash haft held near its end, the iron head
 ## across it.
 func _build_hammer() -> Node3D:
@@ -313,6 +413,8 @@ func _hammer_pose(pl: Player) -> void:
 			nocked.visible = false
 		if machete:
 			machete.visible = false
+		if penitent:
+			_pen_show(false)
 		if slung:
 			slung.visible = not bow_away
 

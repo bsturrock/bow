@@ -75,6 +75,7 @@ var _ring_mat: StandardMaterial3D
 var _slab_from := Vector3.ZERO
 var _slab_to := Vector3.ZERO
 var _slab_t := -1.0
+var last_pos := Vector3.ZERO    # where he was last (his body's gone to its ragdoll: the Penitent drops here)
 var _rot := 0                   # how far turned he's been dressed (_zombify: 1 sleeves, 2 habit, 3 rot)
 var _hunch := 0.0               # rad his back's bent forward (turned)
 
@@ -258,6 +259,7 @@ func chest() -> Vector3:
 
 func drive(nz: Zombie, dt: float, ctx: Dictionary) -> void:
 	_t += dt
+	last_pos = nz.pos
 	_bark_t -= dt
 	var pl: Player = ctx.player
 	match mode:

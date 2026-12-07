@@ -229,10 +229,12 @@ func melee_strike(pl: Player, zombies: Array, grid_: WorldGrid) -> int:
 			_armor_spark(point, -dir, true)
 			hit_dmg *= Armor.MELEE_THROUGH
 		else:
-			_sound("machete_hit", point)
+			_sound(String(w.get("hit", "machete_hit")), point)
 			if gore:
 				gore.burst(point, dir, 38, 7.0, "zombie")
 		z.hp -= hit_dmg
+		if w.get("shock", false) and effects:   # the Penitent: its lightning, as LIVEWIRE's (+)
+			effects.post_hit({ "shock": true, "dmg": hit_dmg, "element_plus": w.get("element_plus", false) }, z, point)
 		if z.hp > 0.0:
 			add_points(POINTS.hit)
 			z.hurt(dir, float(w.power))

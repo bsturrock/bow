@@ -247,6 +247,8 @@ func near(pos: Vector3) -> Dictionary:
 	for id: String in items:
 		if items[id] == "lying" and Quests._to_rect(data.items[id].rect, pos) < REACH:
 			var nm := "DRAW A BOTTLE OF THE LANTERN STOUT" if id == "stout" else "TAKE %s" % data.items[id].name
+			if id == "penitent":
+				nm = "TAKE THE PENITENT"
 			return { "prompt": nm, "use": take.bind(id), "ok": true }
 	if state in ["asking", "told"] and _in_room(pos):
 		var c: Vector3 = data.cage
@@ -448,8 +450,11 @@ func flood() -> void:
 	channel_t = 2.0
 
 
-## Over: he's dead. The pylons die for good, the font goes dark.
-func finish() -> void:
+## Over: he's dead. The pylons die for good, the font goes dark; where he fell, his censer flail, the Penitent
+## (Melee "penitent"), lies lit for the taking.
+func finish(at := Vector3.INF) -> void:
+	if at != Vector3.INF:
+		_drop_penitent(at)
 	state = "done"
 	pain_t = -1.0
 	flooded = false
@@ -459,6 +464,36 @@ func finish() -> void:
 	target = Vector3.INF
 	_sound("power_on", data.font)
 	events.append({ "kind": "done" })
+
+
+func _drop_penitent(at: Vector3) -> void:
+	var p := Vector3(at.x, 0.0, at.z)
+	if not data.has("items"):
+		data.items = {}
+	data.items.penitent = { "name": "THE PENITENT", "at": p, "rect": [p.x - 0.7, p.z - 0.5, p.x + 0.7, p.z + 0.5] }
+	items.penitent = "lying"
+	var n := Node3D.new()
+	n.position = p
+	n.rotation.y = 0.6
+	add_child(n)
+	var st := Shapes.begin()
+	shapes.ob(st, Vector3(-0.35, 0.03, 0), Vector3(0.5, 0.05, 0.05), Vector3.ZERO, "#3e2c1e")   # the haft, brass-bound
+	for x: float in [-0.55, -0.32, -0.12]:
+		shapes.ob(st, Vector3(x, 0.03, 0), Vector3(0.05, 0.06, 0.06), Vector3.ZERO, "#b8943a")
+	shapes.ob(st, Vector3(0.15, 0.015, 0.06), Vector3(0.5, 0.02, 0.02), Vector3(0, -0.3, 0), "#5a5850")   # its chain, slack
+	shapes.lathe(st, Vector3(0.52, 0.11, 0.18), [[0.0, -0.1], [0.1, -0.04], [0.11, 0.0], [0.09, 0.05], [0.04, 0.1], [0.0, 0.12]], Color("#b8943a"), 12)
+	shapes.mesh(st, Grey.mat("#ffffff", "", true), n)
+	var gs := Shapes.begin()
+	shapes.ring(gs, Vector3(0.52, 0.11, 0.18), Vector3.UP, 0.0, 0.112, 0.012, Color.WHITE, 12)
+	shapes.mesh(gs, _glow(Color("#7fe8ff"), 2.4), n)
+	shapes.free_root()
+	var l := OmniLight3D.new()
+	l.light_color = Color("#7fd0ff")
+	l.light_energy = 1.6
+	l.omni_range = 4.0
+	l.position = Vector3(0.5, 0.5, 0.2)
+	n.add_child(l)
+	_item_nodes.penitent = n
 
 
 ## Distance from `p` to the nearest channel (x z).

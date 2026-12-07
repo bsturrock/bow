@@ -1084,4 +1084,12 @@ Spec: docs/superpowers/specs/2026-12-06-edmund-lab-design.md (story, room, boss,
   never rolls on him (he corrodes); turning, he rots in three tears (Edmund._zombify: sleeves, the habit off his
   chest with ribs and wounds, then rot patches, bone, his jaw; blood bursts each time, fx palettes "blood", "rot"),
   hunches over (`_hunch`, 0.42 rad, head thrust out) and takes the brutes' heavy walk.
+- **His reward: THE PENITENT** (user): a censer flail (Melee "penitent": 170 damage, 2.6 m reach, a wide arc, three
+  at a swing, 0.9 s, `hit_metal`), every blow rolling LIVEWIRE at its + odds (Combat.melee_strike -> Effects.post_hit
+  with `element_plus`: arcs on through four, the major locking them all up). It drops where he falls
+  (Lab.finish(at): TAKE THE PENITENT) and goes in the melee slot for the machete. HunterRig builds it in the
+  machete's grip: a brass-bound haft; the chain and censer hang free on a verlet pendulum (`penitent_frame`), the
+  lake's light at its seam, incense and sparks off it (Game). The 5000 points are gone.
+- **The quest (user)**: the ale is a good step; the rest should be about freeing him from the cage, not bringing him
+  things. To be worked out with the user (the beads and psalter are placeholders).
 

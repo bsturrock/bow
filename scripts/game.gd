@@ -839,6 +839,11 @@ func _process(delta: float) -> void:
 		_quests_frame()
 	weather.night_vision = move_toward(weather.night_vision, 1.0 if player.buffs.has("lucy") else 0.0, dt * 0.8)
 	rig.pose(dt, player)
+	rig.penitent_frame(dt)
+	var ph := rig.penitent_head()
+	if ph != Vector3.INF and randf() < dt * 7.0:   # the censer: incense and a spark now and then
+		fx.spawn(ph + Vector3(0, 0.1, 0), Vector3(randf_range(-0.2, 0.2), 0.6, randf_range(-0.2, 0.2)), randf_range(0.05, 0.1), randf_range(0.8, 1.4),
+			Color("#5a6a78") if randf() < 0.7 else Color("#9fe8ff"), -0.3, 1.0, 0.25)
 	if lab and lab.state in ["told", "fight"]:
 		for a: Dictionary in arrows.flying:
 			var p0: Vector3 = a.pos
@@ -1412,7 +1417,16 @@ func _lab_frame(dt: float) -> void:
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.4)
 				fx.burst(lab.data.door_at + Vector3(0, 1.5, 0), 30, { "colors": "smoke", "speed": 1.5, "up": 0.8, "size": [0.2, 0.5], "life": [1.0, 2.0], "grav": -0.2 })
 			"took":
-				hud.popup(String(e.name), false, Hud.GOLD)
+				if String(e.id) == "penitent":   # his flail: into the melee slot, in hand if a blade was
+					lab.items.penitent = "given"
+					player.slots[1] = "penitent"
+					player.melee = Melee.create("penitent")
+					if player.slot == 1:
+						player.weapon = "penitent"
+					sfx.play("upgrade", player.pos)
+					hud.popup("THE PENITENT", true, Color("#7fe8ff"))
+				else:
+					hud.popup(String(e.name), false, Hud.GOLD)
 			"pylon":
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.3)
 				if bool(e.rammed):
@@ -1450,9 +1464,8 @@ func _lab_frame(dt: float) -> void:
 	if edmund.mode == "boss" and not _edmund_over and (not zv or not edmund.z.alive):
 		_edmund_over = true
 		edmund.finish()
-		lab.finish()
+		lab.finish(edmund.last_pos)
 		horde.hold = false
-		combat.add_points(5000)
 		hud.popup("BROTHER EDMUND IS AT PEACE", true, Hud.GOLD)
 		dialogue.play("edmund_death")
 	hud.boss = { "name": "EDMUND, THE UNFEELING", "k": edmund.z.hp / edmund.z.max_hp, "fed": lab.fed() > 0 } \
@@ -2768,6 +2781,17 @@ func _lab_demo(dir: String) -> void:
 	await _secs(2.0)
 	say.call("dead")
 	await _shot(out, "lab_dead")
+	go.call(edmund.last_pos + Vector3(0.8, 0, 0.4), Vector3(-1, 0, 0))
+	await _secs(0.5)
+	say.call("by him")
+	var tk := lab.near(player.pos)
+	if tk.has("use"):
+		(tk.use as Callable).call()
+	await _secs(0.5)
+	player.select(1)
+	await _secs(1.0)
+	print("  slots %s, melee %s, censer at %s" % [player.slots, player.melee.id, rig.penitent_head()])
+	await _shot(out, "lab_penitent")
 	go.call((lab.data.desk as Vector3) + Vector3(0, 0, 1.4), Vector3(0, 0, -2))
 	await _secs(0.5)
 	say.call("at the desk")

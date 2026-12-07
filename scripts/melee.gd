@@ -17,6 +17,23 @@ const WEAPONS := {
 		"power": 0.75,          # knockback
 		"points": 130,          # melee kills pay more than arrow kills
 	},
+	# Brother Edmund's (user, 2026-12-06: "The Penitent ... a censer flail melee weapon that basically has
+	# livewire+ on it"): the censer on its chain, heavy and wide, and every blow rolls LIVEWIRE at its + odds
+	# (Effects.post_hit: arcs through up to four more, its major locking them all up)
+	"penitent": {
+		"id": "penitent", "name": "THE PENITENT",
+		"dmg": 170.0,
+		"range": 2.6,
+		"arc": 1.3,
+		"swing": 0.9,
+		"hitAt": 0.48,
+		"cleave": 3,
+		"power": 1.0,
+		"points": 150,
+		"shock": true,
+		"element_plus": true,
+		"hit": "hit_metal",
+	},
 }
 
 

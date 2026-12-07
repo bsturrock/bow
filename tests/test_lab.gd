@@ -330,3 +330,41 @@ func test_no_melt_and_always_seen() -> String:
 	gates.free()
 	return err
 
+
+## His reward: the Penitent lies where he fell, taken it's a melee weapon whose blows roll LIVEWIRE at its + odds.
+func test_the_penitent() -> String:
+	var w := _world()
+	var gates: Gates = w[1]
+	var lab := _lab(gates)
+	var at: Vector3 = (lab.data.font as Vector3) + Vector3(0, 0, 5.0)
+	lab.finish(at)
+	var err := ""
+	var q := lab.near(at + Vector3(0.6, 0, 0))
+	if String(q.get("prompt", "")) != "TAKE THE PENITENT":
+		err = "by his body: %s" % [q]
+	else:
+		(q.use as Callable).call()
+		if lab.items.get("penitent", "") != "carried" or not lab.events.any(func(e: Dictionary) -> bool: return e.kind == "took" and e.id == "penitent"):
+			err = "not taken"
+	var pw: Dictionary = Melee.WEAPONS.get("penitent", {})
+	if err == "" and (pw.is_empty() or not pw.get("shock", false) or not pw.get("element_plus", false) or float(pw.dmg) <= float(Melee.WEAPONS.machete.dmg)):
+		err = "the weapon: %s" % [pw]
+	# a roll of 0.2 locks up at the + odds (0.25), not at the plain (0.15)
+	if err == "":
+		var all := _edmund(gates, w[0])
+		var z: Zombie = all[0].z
+		var fx := Effects.new()
+		fx.roll = func() -> float: return 0.2
+		fx.post_hit({ "shock": true, "dmg": 100.0, "element_plus": true }, z, z.pos)
+		var plus_locked := z.shock > 0.0
+		z.shock = 0.0
+		fx.post_hit({ "shock": true, "dmg": 100.0 }, z, z.pos)
+		if not plus_locked or z.shock > 0.0:
+			err = "+ odds: locked %s, plain locked %s" % [plus_locked, z.shock > 0.0]
+		fx.free()
+		all[2].queue_free()
+		all[1].queue_free()
+	lab.free()
+	gates.free()
+	return err
+

@@ -210,9 +210,11 @@ func post_hit(a: Dictionary, z: Zombie, point: Vector3) -> void:
 	if not a.get("shock", false):
 		return
 	var r: float = roll.call()
-	if r >= _any():
+	var plus := bool(a.get("element_plus", bow.get("element_plus", false)))   # (a weapon's own: the Penitent's +)
+	var major := MAJOR_PLUS if plus else MAJOR
+	if r >= major + (MINOR_PLUS if plus else MINOR):
 		return
-	var locked := r < _major()
+	var locked := r < major
 	if locked and z.alive:
 		stun(z, STUN_T)
 	chain(point, z, a, float(a.dmg), 4, 6.0, false, locked)
