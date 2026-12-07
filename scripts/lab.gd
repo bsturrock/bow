@@ -69,6 +69,9 @@ var _levers: Array = []         # breaker i -> its lever's Node3D
 var _lever_t: Array = []        # breaker i -> s since thrown (a wrong one springs back), -1 at rest
 var _sparks: Array = []         # { i, t, mesh }
 var _flare_t := -1.0
+var alarm_t := -1.0             # s since the trap closed (the alarm: bells, red light), -1 none
+var _alarm: Array = []          # its red lights round the room
+var _bell_t := 0.0
 var _surge := false
 var solved := false             # the four brothers turned right (Game, from MonkLock)
 var powered := false            # the mill's running (Game, from Mill)
@@ -326,6 +329,17 @@ func _build() -> void:
 				for m in range(1, n + 1):   # cleats
 					shapes.ob(cs, a.lerp(c, float(m) / (n + 1)) + Vector3(0, 0.08, 0), Vector3(0.08, 0.1, 0.08), Vector3.ZERO, "#d8d4c8")
 			shapes.mesh(cs, Grey.mat("#ffffff", "", true), self)
+	# the alarm's red lights round the walls (Anselm's trap: off till it springs)
+	var r: Array = data.rect
+	for p: Vector2 in [Vector2(float(r[0]) + 3.0, float(r[1]) + 3.0), Vector2(float(r[2]) - 3.0, float(r[1]) + 3.0),
+			Vector2(float(r[0]) + 3.0, float(r[3]) - 3.0), Vector2(float(r[2]) - 3.0, float(r[3]) - 3.0), (data.door_at as Vector3).x * Vector2(1, 0) + Vector2(-2.0, (data.door_at as Vector3).z)]:
+		var al := OmniLight3D.new()
+		al.light_color = Color("#ff3020")
+		al.light_energy = 0.0
+		al.omni_range = 11.0
+		al.position = Vector3(p.x, 3.6, p.y)
+		add_child(al)
+		_alarm.append(al)
 	shapes.free_root()
 
 
@@ -656,7 +670,20 @@ func overload(i: int, rammed := false) -> void:
 		events.append({ "kind": "pain" })
 
 
+## Anselm's trap (user, 2026-12-07): the door slams shut behind the hunter and the alarm goes, till Edmund's dead.
+func _trap() -> void:
+	var g := _gate(int(data.door))
+	if not g.is_empty() and gates:
+		gates.close(g)
+	_sound("door_strain", data.door_at)
+	_sound("lift_clunk", data.door_at)
+	_sound("lock_break", data.door_at)
+	alarm_t = 0.0
+	events.append({ "kind": "trapped" })
+
+
 func _free() -> void:
+	_trap()
 	state = "freed"
 	_freed_t = 0.0
 	_bars_t = 0.0
@@ -737,6 +764,14 @@ func finish(at := Vector3.INF) -> void:
 	if at != Vector3.INF:
 		_drop_penitent(at)
 	state = "done"
+	alarm_t = -1.0   # the trap lets go: the alarm's out, the door grinds open again
+	for al: OmniLight3D in _alarm:
+		al.light_energy = 0.0
+	var g := _gate(int(data.door))
+	if not g.is_empty() and gates and not g.open:
+		gates.open(g)
+		_sound("door_strain", data.door_at)
+	events.append({ "kind": "released" })
 	pain_t = -1.0
 	flooded = false
 	for p: Dictionary in pylons:
@@ -836,6 +871,16 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 			_sparks.remove_at(k)
 			if wiring[int(sp.i)] != "cage":
 				_harm(String(wiring[int(sp.i)]))
+	if alarm_t >= 0.0:   # the alarm: the bell at first, the red light pulsing (fast, then slow), till he's dead
+		alarm_t += dt
+		var fast := alarm_t < 6.0
+		var pulse := absf(sin(alarm_t * (7.0 if fast else 2.2)))
+		for al: OmniLight3D in _alarm:
+			al.light_energy = (2.6 if fast else 1.1) * pulse
+		_bell_t -= dt
+		if alarm_t < 5.0 and _bell_t <= 0.0:
+			_bell_t = 0.42
+			_sound("hand_bell", data.door_at + Vector3(-3.0, 3.0, 0))
 	if _flare_t >= 0.0:
 		_flare_t += dt
 		if _flare_t >= FLARE_T:

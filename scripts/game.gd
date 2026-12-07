@@ -1571,6 +1571,15 @@ func _lab_frame(dt: float) -> void:
 			"tank":   # a cracked tank: what was in it is out
 				var lz := horde.spawn_at("lurker", e.at, Horde.wave_hp(maxi(horde.round, 1)), false, lab.data.font)
 				lz.resident = "X"
+			"trapped":   # the door slams behind him: out of its way if he's in it
+				hud.popup("THE DOOR SLAMS SHUT", true, Color("#ff5a4a"))
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.5)
+				if not slice.grid.is_clear(player.pos.x, player.pos.z, 0.3):
+					var d: Vector3 = lab.data.door_at
+					player.pos = Vector3(d.x - 1.6, 0, clampf(player.pos.z, d.z - 1.5, d.z + 1.5))
+					player.vel = Vector3.ZERO
+			"released":
+				hud.popup("THE DOOR GRINDS OPEN", false, Hud.GOLD)
 			"power_cut":
 				hud.popup("THE BARS GO DEAD", false, Color("#5ff2e0"))
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.15)

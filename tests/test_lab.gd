@@ -150,7 +150,7 @@ func test_his_things_can_be_reached() -> String:
 
 
 ## The ale steadies him; the live bars bite till the cage's breaker is thrown; the key (out of the safe) opens the
-## cage; out, the pylons (dark till then) wake on him.
+## cage; out, the door slams (the trap, the alarm) and the pylons (dark till then) wake on him; dead, it opens.
 func test_the_ale_the_switch_the_key() -> String:
 	var w := _world()
 	var gates: Gates = w[1]
@@ -193,10 +193,16 @@ func test_the_ale_the_switch_the_key() -> String:
 	var cage := gates.list.filter(func(g: Dictionary) -> bool: return int(g.id) == MapBuilder.LAB_CAGE)
 	if err == "" and (lab.state != "freed" or cage.is_empty() or not cage[0].open):
 		err = "unlocked: %s, the cage %s" % [lab.state, cage]
+	var door := gates.list.filter(func(g: Dictionary) -> bool: return int(g.id) == MapBuilder.LAB_DOOR)
+	if err == "" and (door.is_empty() or door[0].open or lab.alarm_t < 0.0):
+		err = "the trap: the door open %s, alarm %.1f" % [door[0].open if not door.is_empty() else "?", lab.alarm_t]
 	for k in int((Lab.WAKE_AFTER + 0.2) / DT):
 		lab.update(DT, inside)
 	if err == "" and lab.fed() != 3:
 		err = "out: %d pylons woke" % lab.fed()
+	lab.finish()
+	if err == "" and (not door[0].open or lab.alarm_t >= 0.0):
+		err = "he's dead and the door's still shut (or the alarm still going)"
 	lab.free()
 	gates.free()
 	return err

@@ -19,10 +19,15 @@ var after_open: Callable        # e.g. the sight lines and the dark map catching
 
 
 const SEALED_T := 3.2           # s for the sealed door to grind open
+const SLAM_T := 0.7             # s for it to slam shut again (`close`: Anselm's trap, Lab)
+
+
+var _bodies := true
 
 
 func setup(gates_: Array, grid_: WorldGrid, with_bodies := true) -> Gates:
 	grid = grid_
+	_bodies = with_bodies
 	for src: Dictionary in gates_:
 		var g := src.duplicate()
 		g.live = grid.add(g.collider)
@@ -444,6 +449,22 @@ func open(g: Dictionary) -> void:
 	opened.emit(g)
 
 
+## An open sealed door shut again (the lab's, on Anselm's trap): its leaves slam back together, and it stands in
+## the way as before. (Only the sealed door can.)
+func close(g: Dictionary) -> void:
+	if not g.open or g.style != "sealed":
+		return
+	g.open = false
+	g.closing = true
+	g.live = grid.add(g.collider)
+	if _bodies:
+		g.body = _body(g)
+		add_child(g.body)
+	if nav:
+		var c: Dictionary = g.collider
+		nav.rebuild_rect(Rect2(float(c.min[0]), float(c.min[1]), float(c.max[0]) - float(c.min[0]), float(c.max[1]) - float(c.min[1])))
+
+
 func open_all() -> void:
 	for g: Dictionary in list:
 		open(g)
@@ -455,6 +476,16 @@ func shut_count() -> int:
 
 func _process(dt: float) -> void:
 	for g: Dictionary in list:
+		if bool(g.get("closing", false)):   # slamming shut: the leaves back together, the wheel spun back
+			g.anim = maxf(0.0, float(g.anim) - dt / SLAM_T)
+			var kc: float = smoothstep(0.25, 1.0, float(g.anim))
+			(g.wheel as Node3D).rotation.x = float(g.anim) * TAU * 1.5
+			for i in (g.leaf_nodes as Array).size():
+				var leaf: Node3D = g.leaf_nodes[i]
+				leaf.position.z = float(g.leaves.z) + (-1.0 if i == 0 else 1.0) * float(g.leaves.half) * (0.5 + 0.92 * kc)
+			if g.anim <= 0.0:
+				g.closing = false
+			continue
 		if not g.open or g.anim >= 1.0:
 			continue
 		g.anim = minf(1.0, g.anim + dt / OPEN_T)
