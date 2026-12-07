@@ -1750,24 +1750,26 @@ func _build_debug() -> void:
 				cam.snap(player.pos)
 			lift.ride())
 	if lab:
-		debug.action("Lab: open, gifts", func() -> void:   # the lock solved, the power on, the door open, his three things given
-			if monk_lock:
-				monk_lock.solved = true
-			if mill and not mill.powered():
-				mill.run()
-			lab.solved = true
-			lab.powered = true
-			lab.open_door()
-			lab.met = true
-			lab.state = "asking"
-			for id: String in Lab.GIFTS:
-				lab.take(id)
-				lab.give(id))
-		debug.action("Lab: free Edmund", func() -> void:
-			if lab.state in ["asking", "told"]:
-				lab.state = "told"
+		debug.action("Lab: go in", func() -> void:   # the lock, the power, the door, and him stood before the cage
+			_dbg_lab_in(false))
+		debug.action("Lab: free Edmund", func() -> void:   # in, his things given, the pylons out: the cage falls, he walks out, talks, turns
+			_dbg_lab_in(true)
+			if lab.state == "told":
 				for i in lab.pylons.size():
 					lab.overload(i))
+		debug.action("Lab: boss now", func() -> void:   # in, and he's turning already (no talk)
+			_dbg_lab_in(true)
+			if lab.state == "told":
+				for i in lab.pylons.size():
+					lab.overload(i)
+			if edmund and edmund.mode in ["caged", "out"]:
+				var c: Vector3 = lab.data.cage
+				var f: Vector3 = lab.data.font
+				edmund.release(c + (f - c).normalized() * 3.2)
+				edmund.turn(maxf(8000.0, 55.0 * Horde.base_hp(maxi(horde.round, 10))))
+				horde.hold = true
+				dialogue.stop()
+				_lab_lines.clear())
 		debug.action("Lab: pylons down", func() -> void:
 			for i in lab.pylons.size():
 				lab.overload(i))
@@ -1787,6 +1789,30 @@ func _build_debug() -> void:
 	debug.heading("PERF", "ms per frame")
 	debug.readout()
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+
+
+## Debug: into Anselm's laboratory: the four brothers set, the mill run, the door open, and him put in the room
+## before Edmund's cage (south-east of it, facing it). `gifts`: his three things given too (he's told how).
+func _dbg_lab_in(gifts: bool) -> void:
+	if monk_lock:
+		monk_lock.solved = true
+	if mill and not mill.powered():
+		mill.run()
+	lab.solved = true
+	lab.powered = true
+	lab.open_door()
+	var c: Vector3 = lab.data.cage
+	player.pos = c + Vector3(2.4, 0, 2.0)
+	player.vel = Vector3.ZERO
+	player.facing = atan2(-2.4, -2.0)
+	cam.snap(player.pos)
+	if gifts and lab.state in ["open", "asking"]:
+		lab.met = true
+		lab.state = "asking"
+		for id: String in Lab.GIFTS:
+			lab.take(id)
+			lab.give(id)
+		lab.events.clear()   # (no lines: straight on)
 
 
 ## Debug: a buff on or off.
