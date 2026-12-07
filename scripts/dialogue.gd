@@ -297,6 +297,15 @@ const LINES := {
 		[15.82, "The pillars are ready. If ever he is let out, they wake and give him all of it at once."],
 		[24.11, "Let him keep this door for me. The work goes on below."],
 	] },
+	# his ledger on the bench of the Visitors' things in the lab: why there's such a place under a medieval church
+	# (user, 2026-12-07: "the aliens built it, thats why its there so fast")
+	"notes_anselm_works": { "file": "text/notes_anselm_works", "who": "Brother Anselm's ledger", "end": 36.5, "text_only": true, "subs": [
+		[0.0, "The Visitors raised these walls in a single night. I watched the copper grow along the stone like ivy, and the lights wake in the glass."],
+		[9.0, "They wanted a place to study the sickness, far from the village, and a man of the place to help them. I was glad to be that man."],
+		[17.5, "They meant to burn it out of the world. Step by step they showed me how, and every step showed me something better."],
+		[25.5, "The brothers fear the place, so I have painted the Word on every wall and nailed Christ to the tallest pillar. Now they call it a chapel."],
+		[32.0, "The Visitors are gone. The house they built is mine."],
+	] },
 	"notes_study": { "file": "text/notes_study", "who": "Brother Anselm's notes", "end": 22.0, "text_only": true, "subs": [
 		[0.0, "The key to the cage is in the safe. Not on me. A man can be made to talk; a lake cannot."],
 		[7.4, "I sounded the mere from the boat the summer we raised it, and marked where it lay."],

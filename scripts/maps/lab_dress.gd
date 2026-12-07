@@ -337,6 +337,11 @@ func _visitors() -> void:
 			Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, rng.randf_range(-0.3, 0.3)), cols[k % cols.size()])
 	for k in 3:   # plates of their metal, a disc etched with rings
 		_round(2.2 + k * 2.4, 0.6, 0.22, 0.02, "#8a8c96", 0.88, "furn")
+	# his ledger, open among them: how this place came to be (Dialogue notes_anselm_works)
+	_ob(Vector3(6.2, 0.895, 0.95), Vector3(0.44, 0.03, 0.32), Vector3(0, 0.1, 0), "#3a2418")
+	for s: float in [-1.0, 1.0]:
+		_ob(Vector3(6.2 + s * 0.1, 0.915, 0.95), Vector3(0.19, 0.012, 0.28), Vector3(0, 0.1, -s * 0.05), "#e8dfc6")
+	mb._journal("notes_anselm_works", Vector2(o.x + 6.2, o.y + 0.95), R(5.8, 0.35, 6.6, 1.35), "READ HIS LEDGER")
 	_light(4.8, 1.6, 1.8, "c86aff", 2.2, 6.0)
 	# the pod: a long hull split along its length, one half fallen away, the inside lit and empty
 	var c := Vector2(3.4, 4.2)
