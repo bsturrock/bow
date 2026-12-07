@@ -67,7 +67,7 @@ func near(pos: Vector3) -> Dictionary:
 		if Vector2(pos.x - g.x, pos.z - g.z).length() < GRILLE_REACH:
 			if has_keys:
 				return { "prompt": "UNLOCK THE GRILLE WITH ANSELM'S KEYS", "use": unlock_grille, "ok": true }
-			return { "prompt": "A GRILLE ACROSS THE STAIR  ·  LOCKED", "use": func() -> void: _sound("door_try_locked", g), "ok": false }
+			return { "prompt": "A LOCKED GRILLE  ·  ANSELM KEPT THE KEYS IN HIS LABORATORY", "use": func() -> void: _sound("door_try_locked", g), "ok": false }
 	if Quests._to_rect(data.chart.rect, pos) < REACH:
 		return { "prompt": "STUDY THE CHART", "use": func() -> void: events.append({ "kind": "chart" }), "ok": true }
 	if not opened and Quests._to_rect(data.rect, pos) < REACH:

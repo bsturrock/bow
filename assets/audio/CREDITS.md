@@ -65,6 +65,10 @@ user's tracks (2026-12-01). Played by `scripts/music.gd` one after the other, cr
   the user's second take, "new monk journal 2", replaced the first), lead-in
   trimmed, levelled to -22.3 dB RMS. Subtitle times from ElevenLabs Scribe transcripts (flow "Bowhunter monk
   journal lines").
+- `assets/audio/voice/edmund/first.wav`, `ramble_01.wav` ... `ramble_13.wav`: the user's ElevenLabs take of Brother
+  Edmund raving in his cage (2026-12-07, "Edmund_gen_s50_sim75_v4", about 3 minutes), levelled to -22.3 dB RMS and
+  cut at its own pauses: its last part ("Brother, is that you? ...") is his first line, the rest his rambles before
+  the ale. Subtitle times from an ElevenLabs Scribe transcript (flow "Bowhunter: Edmund takes transcription").
 
 ## Smithy quest
 

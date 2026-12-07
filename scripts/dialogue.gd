@@ -184,40 +184,87 @@ const LINES := {
 	] },
 	# Brother Edmund (Lab, Edmund), in his cage in Anselm's laboratory and after: text only till the user records
 	# them (files under voice/edmund/ drop in by name). And Anselm's notes, read on his desk.
-	"edmund_first": { "file": "edmund/first", "who": "Brother Edmund", "end": 11.4, "retake": true, "subs": [
-		[0.0, "Who's there? You're not Anselm. Thank God, you're not Anselm."],
-		[4.45, "Don't touch the bars. They bite."],
-		[7.35, "It's so loud in here. Please, don't go."],
-	] },
-	"edmund_needs": { "file": "edmund/needs", "who": "Brother Edmund", "end": 15.7, "retake": true, "subs": [
-		[0.0, "It hums. In my head, in my teeth, day and night."],
-		[4.83, "Only one thing ever quieted it. The brewer's dark ale, from the inn."],
-		[10.43, "Old Thomas brewed it with lake water. Bring me some. Please."],
-	] },
-	"edmund_need_stout": { "file": "edmund/need_stout", "who": "Brother Edmund", "end": 7.8, "retake": true, "subs": [
-		[0.0, "The brewer's dark. There's a cask in his brewhouse, under the inn."],
-		[5.22, "Please. I can't think."],
-	] },
 	# raving, before the ale: he talks on, whether anyone's listening or not (Lab.ramble, while the hunter's in the room)
-	"edmund_ramble_hum": { "file": "edmund/ramble_hum", "who": "Brother Edmund", "end": 6.4, "retake": true, "subs": [
-		[0.0, "Hum, hum, hum. It's in the stones. It's in the water."],
-		[3.6, "It's in my TEETH."],
+	# raving, before the ale (the user's take, 2026-12-07, cut at its pauses): the first when he walks in,
+	# then the rest round and round while the hunter's in the room (Lab.ramble)
+	"edmund_first": { "file": "edmund/first", "who": "Brother Edmund", "end": 25.73, "subs": [
+		[0.00, "Brother, is that you? Have you brought my supper?"],
+		[4.15, "No. No, I don't know your face."],
+		[6.97, "Did they send you to listen?"],
+		[8.71, "To write down the things I say?"],
+		[11.25, "Go on then, write this. Brother Edmund requires a cup of lantern ale."],
+		[16.45, "Not another sermon, not another bloody blessing."],
+		[19.67, "Just a cup of ale and a moment's peace."],
+		[22.89, "Is that truly so much to ask of a dying man?"],
 	] },
-	"edmund_ramble_thomas": { "file": "edmund/ramble_thomas", "who": "Brother Edmund", "end": 6.8, "retake": true, "subs": [
-		[0.0, "Thomas! Thomas, you old sinner, pour me another."],
-		[3.4, "The dark one. The one with the lake in it."],
+	"edmund_ramble_01": { "file": "edmund/ramble_01", "who": "Brother Edmund", "end": 7.24, "subs": [
+		[0.00, "No, no, no. I have told you already."],
+		[3.24, "I will not go back there. You cannot make me."],
+		[6.02, "I said I will not!"],
 	] },
-	"edmund_ramble_seven": { "file": "edmund/ramble_seven", "who": "Brother Edmund", "end": 7.6, "retake": true, "subs": [
-		[0.0, "Eleven steps that way. Eleven back."],
-		[3.2, "Eleven that way. Eleven... was it eleven?"],
+	"edmund_ramble_02": { "file": "edmund/ramble_02", "who": "Brother Edmund", "end": 15.15, "subs": [
+		[0.00, "Oh, where is that wretched ale?"],
+		[2.33, "The lantern ale. A single cup."],
+		[4.37, "That's all I need. It keeps them quiet for a little while."],
+		[8.01, "They don't like it when I drink."],
+		[9.95, "They don't like it at all. Perhaps I ought to drink the whole bloody barrel."],
 	] },
-	"edmund_ramble_anselm": { "file": "edmund/ramble_anselm", "who": "Brother Edmund", "end": 6.2, "retake": true, "subs": [
-		[0.0, "He says I can't die. He says it like it's a gift."],
-		[3.8, "Like it's a GIFT."],
+	"edmund_ramble_03": { "file": "edmund/ramble_03", "who": "Brother Edmund", "end": 13.37, "subs": [
+		[0.00, "Thirty years. Thirty years I have knelt before Him."],
+		[4.55, "Never missed a prayer, never turned away a hungry man, and this, this is my reward?"],
+		[11.25, "Oh, how the heavens must rejoice."],
 	] },
-	"edmund_ramble_cask": { "file": "edmund/ramble_cask", "who": "Brother Edmund", "end": 7.2, "retake": true, "subs": [
-		[0.0, "The cask with the lantern on it. In the brewhouse, under the inn."],
-		[4.2, "Before it gets louder. Please."],
+	"edmund_ramble_04": { "file": "edmund/ramble_04", "who": "Brother Edmund", "end": 10.63, "subs": [
+		[0.00, "The ale. Where is the lantern ale?"],
+		[2.89, "There was peace at the bottom of that cup, more peace than I ever found upon my knees."],
+		[8.33, "Forgive me, Father. Forgive me."],
+	] },
+	"edmund_ramble_05": { "file": "edmund/ramble_05", "who": "Brother Edmund", "end": 10.15, "subs": [
+		[0.00, "I can feel it moving again, beneath the flesh, behind the eyes."],
+		[4.53, "It crawls when I sleep. It whispers when I wake."],
+		[8.03, "No, those are my thoughts. Mine!"],
+	] },
+	"edmund_ramble_06": { "file": "edmund/ramble_06", "who": "Brother Edmund", "end": 12.15, "subs": [
+		[0.00, "I must have the ale, the lantern ale."],
+		[2.81, "It grows still when I drink it, you see, almost as though it falls asleep."],
+		[7.37, "But it always wakes. Oh, merciful God, it always wakes."],
+	] },
+	"edmund_ramble_07": { "file": "edmund/ramble_07", "who": "Brother Edmund", "end": 11.87, "subs": [
+		[0.00, "Brother Edmund is unwell, they said."],
+		[2.65, "Brother Edmund requires solitude."],
+		[5.65, "Solitude? There are a thousand voices in this bloody cell."],
+		[9.67, "Come down here and listen to them yourselves."],
+	] },
+	"edmund_ramble_08": { "file": "edmund/ramble_08", "who": "Brother Edmund", "end": 12.21, "subs": [
+		[0.00, "They even took my lantern ale, the only kindness afforded to me in this miserable place."],
+		[6.33, "Said I was indulging the sins of the flesh."],
+		[9.19, "If only they knew what dwells within my flesh."],
+	] },
+	"edmund_ramble_09": { "file": "edmund/ramble_09", "who": "Brother Edmund", "end": 6.77, "subs": [
+		[0.00, "A little ale, a little prayer."],
+		[2.43, "A little ale, a little prayer."],
+		[4.75, "That is how we keep the wickedness away."],
+	] },
+	"edmund_ramble_10": { "file": "edmund/ramble_10", "who": "Brother Edmund", "end": 9.73, "subs": [
+		[0.00, "Brother Thomas never understood."],
+		[2.45, "Silly Thomas, always reading, never listening."],
+		[5.81, "Can you hear that? No? Of course you cannot."],
+		[8.71, "Nobody ever can."],
+	] },
+	"edmund_ramble_11": { "file": "edmund/ramble_11", "who": "Brother Edmund", "end": 8.33, "subs": [
+		[0.00, "Where is the lantern ale? I left it somewhere."],
+		[3.35, "Somebody must have taken it."],
+		[4.91, "Thieves! Thieves and false prophets, every last one of them."],
+	] },
+	"edmund_ramble_12": { "file": "edmund/ramble_12", "who": "Brother Edmund", "end": 6.89, "subs": [
+		[0.00, "It showed me what I shall become."],
+		[2.53, "Oh, such a terrible thing. Such a beautiful, terrible thing."],
+	] },
+	"edmund_ramble_13": { "file": "edmund/ramble_13", "who": "Brother Edmund", "end": 12.95, "subs": [
+		[0.00, "I shall not fit through these bars, you know, not when it is finished with me."],
+		[4.31, "The ale! I must have the lantern ale before it happens again."],
+		[8.05, "It makes me small, makes me human."],
+		[10.71, "I should very much like to remain human."],
 	] },
 	"edmund_given_stout": { "file": "edmund/given_stout", "who": "Brother Edmund", "end": 7.0, "retake": true, "subs": [
 		[0.0, "Oh. Oh, that's... it's quieter."],

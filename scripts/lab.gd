@@ -45,8 +45,9 @@ const SPARK_T := 0.9            # s a spark takes along a thrown breaker's cable
 const FLARE_T := 2.6            # s the pylons flare, their breaker thrown
 const CABLE_Y := [4.35, 4.5, 4.65, 4.8]   # each breaker's cable's height along the ceiling (so crossings read)
 const CABLE_X := [26.2, 24.0, 22.8, 21.3] # (building x) where each turns off the wall
-const RAMBLE := ["edmund_need_stout", "edmund_ramble_hum", "edmund_ramble_thomas", "edmund_ramble_cask", "edmund_ramble_seven",
-	"edmund_need_stout", "edmund_ramble_anselm", "edmund_ramble_cask"]   # raving, round and round (`ramble`)
+const RAMBLE := ["edmund_ramble_01", "edmund_ramble_02", "edmund_ramble_03", "edmund_ramble_04", "edmund_ramble_05",
+	"edmund_ramble_06", "edmund_ramble_07", "edmund_ramble_08", "edmund_ramble_09", "edmund_ramble_10", "edmund_ramble_11",
+	"edmund_ramble_12", "edmund_ramble_13"]   # raving, round and round (`ramble`: the user's take, in its order)
 const RAMBLE_GAP := [2.5, 5.5]  # s of quiet between them
 const CYAN := Color("#5ff2e0")
 const DEAD := Color("#2a3a3a")
@@ -284,6 +285,12 @@ func _build() -> void:
 			shapes.ob(st, d * 0.09 + Vector3(0, 0.008, 0), Vector3(0.1, 0.008, 0.018), Vector3(0, -a, 0), "#6a5a3a")
 			shapes.ob(st, d * 0.14 + Vector3(0, 0.008, 0), Vector3(0.02, 0.008, 0.035), Vector3(0, -a, 0), "#6a5a3a")
 		shapes.mesh(st, Grey.mat("#ffffff", "", true), n)
+		var gl := OmniLight3D.new()   # a glint on them, so they're seen on the desk
+		gl.light_color = Color("#ffd89a")
+		gl.light_energy = 0.8
+		gl.omni_range = 1.2
+		gl.position = Vector3(0, 0.25, 0)
+		n.add_child(gl)
 		_item_nodes.ring = n
 	# the breakers: a knife lever in each slot of the board (the board's the map's), and the cable from each, up the
 	# wall, along the ceiling at its own height, to whatever it feeds; porcelain cleats along it
@@ -473,7 +480,8 @@ func ramble(dt: float, hunter: Vector3, quiet: bool) -> String:
 ## Spoken to: raving, he wants the ale; himself, the grey ones he saw (once), then how to get him out.
 func talk() -> void:
 	if state == "asking":
-		_say("edmund_need_stout")
+		_say(RAMBLE[ramble_i % RAMBLE.size()])
+		ramble_i += 1
 	elif not seen_said:
 		seen_said = true
 		_say("edmund_seen")
@@ -844,7 +852,6 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 		met = true
 		state = "asking"
 		_say("edmund_first")
-		events.append({ "kind": "say_after", "line": "edmund_needs" })
 	# the pylons: their reboots, their lights, their beams
 	for p: Dictionary in pylons:
 		if not p.up and state == "fight":
