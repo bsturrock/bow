@@ -894,6 +894,7 @@ func _process(delta: float) -> void:
 		_upstairs_frame(dt, loft)
 	if study:
 		_study_frame(dt)
+	_off_map_shown()
 	_hammer_frame(dt)
 	if crafting:
 		_crafting_frame(dt)
@@ -1258,6 +1259,24 @@ func _upstairs_frame(dt: float, u: Upstairs) -> void:
 	for z: Zombie in horde.zombies:   # a resident waits in its room while he's out of its building
 		if z.resident != "":
 			z.dormant = here != z.resident
+
+
+## The buildings off the map that must not be seen before their time (Slice.show_area): Anselm's laboratory till its
+## door opens; his rooms over the chapel only while he's up there (or on the stair to them), and while he is, the
+## Undercroft's side of things isn't drawn (it lies to the west of them, in the camera's sight).
+func _off_map_shown() -> void:
+	if builder == null or slice == null:
+		return
+	var up := false
+	if study and builder.layout.buildings.has("A"):
+		up = builder.layout.area_at(player.pos.x, player.pos.z) == "A" or (loft != null and loft.busy())
+		slice.show_area("A", up)
+		study.rooms_visible(up)
+	for k: String in ["U", "P", "D"]:
+		if builder.layout.buildings.has(k):
+			slice.show_area(k, not up)
+	if lab and builder.layout.buildings.has("X"):
+		slice.show_area("X", lab.state != "sealed" and not up)   # (Lab's own things go with it: Game._lab_frame)
 
 
 ## Anselm's rooms (Study): his keys from the lab open the grille on the stair; his chart up on screen; the safe's

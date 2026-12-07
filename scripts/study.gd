@@ -120,6 +120,12 @@ func _sound(cue: String, at: Vector3) -> void:
 		sfx.play(cue, at)
 
 
+## His rooms drawn or not (the safe's door and its dials are in them; the grille's downstairs, always drawn).
+func rooms_visible(on: bool) -> void:
+	if _door:
+		_door.visible = on
+
+
 func update(dt: float) -> void:
 	if data.is_empty():
 		return

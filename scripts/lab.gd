@@ -827,7 +827,7 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 		if float(f[1]) <= 0.0 or not cage_live:
 			(f[0] as MeshInstance3D).material_override = _bar_dead
 			_flashes.remove_at(k)
-	if cage_live and _bars.visible:   # the live bars: now and then a jolt runs up one, and a spark jumps off them
+	if cage_live and _bars.is_visible_in_tree():   # the live bars: now and then a jolt runs up one, and a spark jumps off them
 		if randf() < dt * 2.5 and _bar_meshes.size() > 0:
 			var m: MeshInstance3D = _bar_meshes[randi() % _bar_meshes.size()]
 			m.material_override = _bar_live

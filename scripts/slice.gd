@@ -30,6 +30,8 @@ var lake: LakeGlow              # the light from under the lake (null: no lake)
 var moon: DirectionalLight3D
 var env: Environment
 var lamps: Array = []            # [OmniLight3D, its own energy, its area]: lanterns, fires, room lights (Daylight turns them)
+var hidden := {}                # building key -> true: it isn't drawn at all, nor its lamps (`show_area`)
+var _area_nodes := {}
 var area_dim := {}               # area -> x its lamps' energy (the Undercroft's torches, out while the lift's switching)
 var t := 0.0
 
@@ -226,6 +228,30 @@ func _build_lights() -> void:
 		lamps.append([o, float(l.intensity), String(l.get("area", ""))])
 
 
+## Shows or hides a whole building built off the map: its meshes, its roof and its lamps (user, 2026-12-07: the lab
+## "needs to be hidden until the door opens", and Anselm's rooms weren't to be seen from the Undercroft).
+func show_area(key: String, on: bool) -> void:
+	if hidden.has(key) != on:
+		return
+	if on:
+		hidden.erase(key)
+	else:
+		hidden[key] = true
+	if not _area_nodes.has(key):
+		var ns: Array = []
+		if map_meshes:
+			for c: Node in map_meshes.root.get_children():
+				var nm := String(c.name)
+				if nm.ends_with("_" + key) and not nm.begins_with("roof_"):
+					ns.append(c)
+		for l: Array in lamps:
+			if String(l[2]) == key:
+				ns.append(l[0])
+		_area_nodes[key] = ns
+	for n: Node3D in _area_nodes[key]:
+		n.visible = on
+
+
 ## Give an imported model (the hunter, an arrow) the slice's materials: surfaces named BH<n>.
 func dress(model: Node) -> void:
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
@@ -320,7 +346,7 @@ func _update_roofs(dt: float, hp: Vector3) -> void:
 		for m in r.mats:
 			m.set_shader_parameter("opacity", r.opacity)
 		for n in r.nodes:
-			n.visible = r.opacity > 0.01
+			n.visible = r.opacity > 0.01 and not hidden.has(id)
 
 
 ## Camera-dependent shader globals: which camera renders (shadow pass test), the hunter's and the

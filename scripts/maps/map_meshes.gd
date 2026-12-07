@@ -140,7 +140,10 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		_fruit_tree(p)
 		return
 	if kind == "glow" or kind == "flame":
-		var st := _bucket("glow|" + String(p.color), Grey.glow(String(p.color)))
+		# one bucket a colour; in a building off the map, one of its own, so it hides with it (Slice.show_area)
+		var bg := String(p.group)
+		var own := b.layout.buildings.has(bg) and bool(b.layout.buildings[bg].get("under", false))
+		var st := _bucket("glow|" + String(p.color) + ("|" + bg if own else ""), Grey.glow(String(p.color)))
 		if kind == "flame":
 			_cone(st, float(p.at[0]), float(p.at[1]), float(p.r), y0, y0 + h, Color.WHITE, 5)
 		else:
