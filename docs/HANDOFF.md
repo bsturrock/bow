@@ -1069,4 +1069,8 @@ Spec: docs/superpowers/specs/2026-12-06-edmund-lab-design.md (story, room, boss,
   `notes_anselm`, `notes_anselm_last` (text). HUD: the boss bar (`hud.boss`). Debug (WORLD): Lab: open, gifts /
   free Edmund / pylons down / wound Edmund. Demo: `-- --lab [dir]` (headless plays it through). tests/test_lab.gd.
 - Not seen on screen yet (no windowed runs this session).
+- **Premise change (user, later the same day)**: the ship carried the virus; the Visitors aren't the enemy; Anselm
+  worked with them, tortured Edmund, turned on them, wants the dead as slaves, and is alive (gone below through the
+  crypt). Edmund's lines and Anselm's notes rewritten for it (the torn page points below). The dressed body under the
+  bar was Anselm: still to change (a Visitor he killed is the suggestion).
 

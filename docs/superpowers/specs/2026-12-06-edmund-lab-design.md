@@ -19,6 +19,18 @@ related to the boss fight / some mechanic that the player has to do to either da
 - The machine feeds Edmund through three **pylons** round a **font** in the floor: the lake's light, the thing that
   hums. It keeps him alive and keeps him from feeling anything. It's what will turn him.
 
+## The premise (user, 2026-12-06, later)
+
+"anselm is working with the aliens. I think the alien ship had the zombie virus on it which escaped. The aliens are
+not really the enemy. But anselm is working with the aliens to research the virus, Edmund is basically being tortured
+by Anselm and experimented on. ultimately Anselm sees the virus as a way to make slaves and has also turned on the
+aliens, main player ends up working with the aliens down the road."
+
+So the lines say: the sickness came up out of the lake in the ship; the ship's people (the Visitors) came to take it
+back; the lake water carries something of theirs against it (why the Lantern Stout helps); Anselm learned from them,
+then turned on them, and wants the dead to obey; he barred the door and went below (the crypt), alive. The body under
+the bar can't be Anselm's any more: to settle (one of the Visitors he killed fits).
+
 ## (1) The room: Anselm's laboratory (building X, off the map, under the lake shore)
 
 28 x 26 m, west of the Undercroft's antechamber, through the sealed door. One big room, so it can be an arena.

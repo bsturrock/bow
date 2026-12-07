@@ -245,7 +245,7 @@ func near(pos: Vector3) -> Dictionary:
 	if state == "done" and not last_read:
 		var d: Vector3 = data.desk
 		if Vector2(pos.x - d.x, pos.z - d.z).length() < 1.6:
-			return { "prompt": "READ THE LAST PAGE", "use": read_last, "ok": true }
+			return { "prompt": "READ THE TORN PAGE", "use": read_last, "ok": true }
 	return {}
 
 

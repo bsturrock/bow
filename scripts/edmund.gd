@@ -19,7 +19,7 @@ extends Node3D
 
 const SCALE := 2.3
 const TURN_T := 4.5
-const OUT_WAIT := 9.8           # s he stands talking before it takes him (his line)
+const OUT_WAIT := 10.6          # s he stands talking before it takes him (his line)
 const SPEED := 1.1
 const SPEED3 := 1.4
 const REACH := 2.6
