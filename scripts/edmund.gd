@@ -106,6 +106,21 @@ var _leap_t := 0.0              # s into the jump clip (it runs at its own speed
 var _shock: MeshInstance3D      # the shockwave, out from where he lands
 var _shock_mat: StandardMaterial3D
 var _shock_t := -1.0
+var _shell: Array = []          # the pylons' shell on him: a glowing copy of each part (user, 2026-12-07)
+var _shell_mat: ShaderMaterial
+var _shell_k := 0.0
+const SHELL_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_back, fog_disabled;
+uniform vec3 col : source_color = vec3(0.37, 0.95, 0.88);
+uniform float k = 1.0;
+void fragment() {
+	float rim = 1.0 - abs(dot(NORMAL, VIEW));
+	float pulse = 0.8 + 0.2 * sin(TIME * 6.0 + FRAGCOORD.y * 0.02);
+	ALBEDO = col * 1.6;
+	ALPHA = clamp((0.12 + pow(rim, 1.6) * 0.9) * k * pulse, 0.0, 1.0);
+}
+"""
 var _rift_from := Vector3.ZERO
 var _wave := -1.0               # m the eruption's run along the line (-1: none)
 var _wave_hit := false
@@ -413,6 +428,34 @@ func _start(s: String, len_ := 0.0) -> void:
 
 
 ## Where his chest is (the beams go there).
+## The pylons' shell: while any beam feeds him a cyan glow round every part of him (a slightly bigger copy of each,
+## brightest at its edges, pulsing); it fades in with the beams and drops away when they're all down.
+func _shell_frame(dt: float) -> void:
+	var fed := lab != null and lab.fed() > 0 and mode in ["out", "turning", "boss"]
+	_shell_k = move_toward(_shell_k, 1.0 if fed else 0.0, dt * (3.0 if fed else 6.0))
+	if _shell_k > 0.0 and _shell.is_empty():
+		_shell_mat = ShaderMaterial.new()
+		_shell_mat.shader = Shader.new()
+		_shell_mat.shader.code = SHELL_SHADER
+		for part: String in z.parts:
+			var m := z.mesh_of(part)
+			if m == null or m.mesh == null:
+				continue
+			var sh := MeshInstance3D.new()
+			sh.name = "Edmund_shell"
+			sh.mesh = m.mesh
+			sh.material_override = _shell_mat
+			sh.scale = Vector3.ONE * 1.16
+			sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.add_child(sh)
+			_shell.append(sh)
+	if _shell_mat:
+		_shell_mat.set_shader_parameter("k", _shell_k)
+	for sh: Variant in _shell:
+		if is_instance_valid(sh):
+			(sh as MeshInstance3D).visible = _shell_k > 0.01
+
+
 ## (Where his torso is drawn this frame: the mutant's clips lean and crouch him off the line over his feet, user.)
 func chest() -> Vector3:
 	var t := z.mesh_of("torso")
@@ -423,6 +466,7 @@ func chest() -> Vector3:
 
 func drive(nz: Zombie, dt: float, ctx: Dictionary) -> void:
 	_t += dt
+	_shell_frame(dt)
 	last_pos = nz.pos
 	_bark_t -= dt
 	var pl: Player = ctx.player
@@ -1099,6 +1143,11 @@ func _tear(stage: int) -> void:
 func finish() -> void:
 	mode = "dead"
 	_hide_marks()
+	_shell_k = 0.0
+	for sh: Variant in _shell:   # (his body's a ragdoll now: no glow left on it)
+		if is_instance_valid(sh):
+			(sh as Node).queue_free()
+	_shell.clear()
 	_slab.visible = false
 	_ring.visible = false
 	_slab_t = -1.0
