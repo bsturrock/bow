@@ -1403,7 +1403,7 @@ func _lab_frame(dt: float) -> void:
 		edmund.z.visible = known
 	if zv and edmund.mode in ["caged", "out", "turning"]:   # (not in the horde yet: moved here)
 		edmund.z.update(dt, { "player": player, "grid": slice.grid, "hurt_player": hurt_player, "others": [] })
-	var feed := edmund.chest() if zv and edmund.mode in ["caged", "boss"] else Vector3.INF
+	var feed := edmund.chest() if zv and edmund.mode in ["out", "turning", "boss"] else Vector3.INF
 	lab.update(dt, player.pos, feed)
 	for e: Dictionary in lab.events:
 		match String(e.kind):
@@ -1427,6 +1427,15 @@ func _lab_frame(dt: float) -> void:
 					hud.popup("THE PENITENT", true, Color("#7fe8ff"))
 				else:
 					hud.popup(String(e.name), false, Hud.GOLD)
+			"power_cut":
+				hud.popup("THE BARS GO DEAD", false, Color("#5ff2e0"))
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.15)
+			"shocked":
+				if zv:
+					hurt_player(float(e.dmg), edmund.z)
+			"woke":
+				hud.popup("THE PILLARS WAKE", true, Color("#5ff2e0"))
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.5)
 			"pylon":
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.3)
 				if bool(e.rammed):
@@ -1761,16 +1770,13 @@ func _build_debug() -> void:
 	if lab:
 		debug.action("Lab: go in", func() -> void:   # the lock, the power, the door, and him stood before the cage
 			_dbg_lab_in(false))
-		debug.action("Lab: free Edmund", func() -> void:   # in, his things given, the pylons out: the cage falls, he walks out, talks, turns
+		debug.action("Lab: free Edmund", func() -> void:   # in, the ale, the switch, the key: the cage opens, he walks out, the pillars wake, he turns
 			_dbg_lab_in(true)
-			if lab.state == "told":
-				for i in lab.pylons.size():
-					lab.overload(i))
+			lab.unlock())
 		debug.action("Lab: boss now", func() -> void:   # in, and he's turning already (no talk)
 			_dbg_lab_in(true)
-			if lab.state == "told":
-				for i in lab.pylons.size():
-					lab.overload(i)
+			lab.unlock()
+			lab.wake()
 			if edmund and edmund.mode in ["caged", "out"]:
 				var c: Vector3 = lab.data.cage
 				var f: Vector3 = lab.data.font
@@ -1811,16 +1817,17 @@ func _dbg_lab_in(gifts: bool) -> void:
 	lab.powered = true
 	lab.open_door()
 	var c: Vector3 = lab.data.cage
-	player.pos = c + Vector3(2.4, 0, 2.0)
+	player.pos = c + Vector3(2.4, 0, 2.6)
 	player.vel = Vector3.ZERO
-	player.facing = atan2(-2.4, -2.0)
+	player.facing = atan2(-2.4, -2.6)
 	cam.snap(player.pos)
-	if gifts and lab.state in ["open", "asking"]:
+	if gifts and lab.state in ["open", "asking"]:   # the ale given, the switch thrown, the key in hand
 		lab.met = true
 		lab.state = "asking"
-		for id: String in Lab.GIFTS:
-			lab.take(id)
-			lab.give(id)
+		lab.take("stout")
+		lab.give("stout")
+		lab.cut_power()
+		lab.take("key")
 		lab.events.clear()   # (no lines: straight on)
 
 
@@ -2739,23 +2746,41 @@ func _lab_demo(dir: String) -> void:
 	await _secs(1.5)
 	say.call("in the lab")
 	await _shot(out, "lab_edmund")
-	for id: String in Lab.GIFTS:
-		lab.take(id)
-		var q := lab.near(player.pos)
-		print("    %s: %s" % [id, q.get("prompt", "(nothing)")])
-		if q.has("use"):
-			(q.use as Callable).call()
-		await _secs(0.3)
+	lab.take("stout")
+	var q := lab.near(player.pos)
+	print("    stout: %s" % q.get("prompt", "(nothing)"))
+	if q.has("use"):
+		(q.use as Callable).call()
+	await _secs(0.5)
 	say.call("given")
-	go.call((lab.data.font as Vector3) + Vector3(5.5, 0, 4.5), Vector3(-3, 0, -3))
+	var kq := lab.near(c + Vector3(2.2, 0, 1.8))
+	print("    at the cage, no key: %s" % kq.get("prompt", "(nothing)"))
+	var kat: Vector3 = lab.data.items.key.at
+	go.call(Vector3(kat.x - 0.9, 0, kat.z), Vector3(2, 0, 0))
 	await _secs(0.6)
-	await _shot(out, "lab_arena")
-	for i in lab.pylons.size():
-		var cp: Vector3 = (lab.pylons[i].at as Vector3) + Vector3(0, float(lab.data.cap_y), 0)
-		for k in Lab.CAP_HITS:
-			lab.shot(cp + Vector3(1.5, 0, 0), cp - Vector3(1.5, 0, 0))
-			await _secs(0.25)
-	say.call("pylons shot")
+	await _shot(out, "lab_office")
+	var bq := lab.near(player.pos)
+	print("    in his study: %s" % bq.get("prompt", "(nothing)"))
+	if bq.has("use"):
+		(bq.use as Callable).call()
+	go.call(c + Vector3(2.2, 0, 1.8), Vector3(-2, 0, -2))
+	await _secs(0.4)
+	print("    at the cage, the key, the bars live: %s" % lab.near(player.pos).get("prompt", "(nothing)"))
+	var sw: Vector3 = lab.data.switch
+	go.call(sw + Vector3(-1.0, 0, 0), Vector3(1, 0, 0))
+	await _secs(0.4)
+	var swq := lab.near(player.pos)
+	print("    by the switch: %s" % swq.get("prompt", "(nothing)"))
+	if swq.has("use"):
+		(swq.use as Callable).call()
+	go.call(c + Vector3(2.2, 0, 1.8), Vector3(-2, 0, -2))
+	await _secs(0.6)
+	var uq := lab.near(player.pos)
+	print("    at the cage: %s" % uq.get("prompt", "(nothing)"))
+	if uq.has("use"):
+		(uq.use as Callable).call()
+	go.call((lab.data.font as Vector3) + Vector3(5.5, 0, 4.5), Vector3(-3, 0, -3))
+	say.call("unlocked")
 	await _secs(1.0)
 	await _shot(out, "lab_freed")
 	await _secs(Edmund.OUT_WAIT + 1.5)

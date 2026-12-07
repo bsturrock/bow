@@ -1092,4 +1092,14 @@ Spec: docs/superpowers/specs/2026-12-06-edmund-lab-design.md (story, room, boss,
   lake's light at its seam, incense and sparks off it (Game). The 5000 points are gone.
 - **The quest (user)**: the ale is a good step; the rest should be about freeing him from the cage, not bringing him
   things. To be worked out with the user (the beads and psalter are placeholders).
+- **The quest, reworked (user)**: "he should be in some electric cage ... get him ale, then cut the power to the cage,
+  and then find the key (in Anselm's office in the church)"; the pylons stay dark till he's out. Now: the cage's bars
+  are live (they crackle; E with the key: THE BARS ARE LIVE, a 12-point shock); the ale (Lab.GIFTS is just "stout")
+  makes him lucid and he says how (edmund_free); the switch on the wall south of the door (LabDress._switch,
+  `quest.lab.switch`, Lab.cut_power: THROW THE SWITCH, the bars go dead); the key in a hollowed Bible on Anselm's desk
+  in his study, the chapel's Lady chapel (map `lab.office`, LabDress._office: desk, shelves, the lake map with the ship
+  marked, his drawings of the Visitors, a trunk, a prie-dieu; the crypt's way down in its floor); UNLOCK THE CAGE
+  (Lab.unlock): he walks out, and WAKE_AFTER 3.6 s later the pylons wake on him (Lab.wake, Anselm's trap) and he
+  turns. Talked to again once lucid, he tells of the grey ones he saw (edmund_seen: he doesn't know what they are).
+  The beads, psalter and their lines are gone.
 

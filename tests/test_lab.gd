@@ -122,13 +122,13 @@ func test_the_door_opens_only_with_the_lock_and_the_power() -> String:
 	return err
 
 
-## Each of his things has somewhere to stand by it (the beads through his old cell's bars, from the walk outside).
+## The ale (the inn's brewhouse) and the key (Anselm's study, the chapel's Lady chapel) each have somewhere to stand.
 func test_his_things_can_be_reached() -> String:
 	var w := _world()
 	var grid: WorldGrid = w[0]
 	var items: Dictionary = b.quest.lab.items
-	var homes := { "stout": "D", "beads": "U", "psalter": "C" }
-	for id: String in ["stout", "beads", "psalter"]:
+	var homes := { "stout": "D", "key": "C" }
+	for id: String in ["stout", "key"]:
 		if not items.has(id):
 			return "no %s" % id
 		var r: Array = items[id].rect
@@ -148,41 +148,50 @@ func test_his_things_can_be_reached() -> String:
 	return ""
 
 
-func test_three_things_then_the_pylons_then_the_cage() -> String:
+## The ale steadies him; the live bars bite till the switch is thrown; the key opens the cage; out, the pylons
+## (dark till then) wake on him.
+func test_the_ale_the_switch_the_key() -> String:
 	var w := _world()
 	var gates: Gates = w[1]
 	var lab := _lab(gates)
 	lab.solved = true
 	lab.powered = true
 	lab.open_door()
-	var inside: Vector3 = lab.data.cage + Vector3(2.5, 0, 2.5)
+	var inside: Vector3 = lab.data.cage + Vector3(2.4, 0, 2.6)
 	lab.update(DT, inside)
 	var err := ""
-	if lab.state != "asking":
-		err = "walked in: %s" % lab.state
-	var talk := lab.near(inside)
-	if err == "" and String(talk.get("prompt", "")) != "SPEAK WITH BROTHER EDMUND":
-		err = "by the cage: %s" % [talk]
-	for id: String in Lab.GIFTS:
-		if err != "":
-			break
-		lab.take(id)
-		var q := lab.near(inside)
-		if not String(q.get("prompt", "")).begins_with("GIVE HIM"):
-			err = "carrying the %s: %s" % [id, q]
-		else:
-			(q.use as Callable).call()
+	if lab.state != "asking" or lab.fed() != 0:
+		err = "walked in: %s, %d pylons lit" % [lab.state, lab.fed()]
+	lab.take("stout")
+	var q := lab.near(inside)
+	if err == "" and String(q.get("prompt", "")) != "GIVE HIM THE LANTERN STOUT":
+		err = "with the ale: %s" % [q]
+	elif err == "":
+		(q.use as Callable).call()
 	if err == "" and lab.state != "told":
-		err = "all three given: %s" % lab.state
-	# the capacitors: three arrows each, the last down, the cage falls
-	for i in lab.pylons.size():
-		var c: Vector3 = (lab.pylons[i].at as Vector3) + Vector3(0, float(lab.data.cap_y), 0)
-		for k in Lab.CAP_HITS:
-			if not lab.shot(c + Vector3(2, 0, 0), c - Vector3(2, 0, 0)) and err == "":
-				err = "an arrow through pylon %d's light missed" % i
+		err = "the ale given: %s" % lab.state
+	lab.take("key")
+	q = lab.near(inside)
+	if err == "" and String(q.get("prompt", "")) != "THE BARS ARE LIVE":
+		err = "the key, the bars live: %s" % [q]
+	var sw: Vector3 = lab.data.switch
+	q = lab.near(sw + Vector3(-1.0, 0, 0))
+	if err == "" and String(q.get("prompt", "")) != "THROW THE SWITCH":
+		err = "by the switch: %s" % [q]
+	elif err == "":
+		(q.use as Callable).call()
+	q = lab.near(inside)
+	if err == "" and String(q.get("prompt", "")) != "UNLOCK THE CAGE":
+		err = "the bars dead, the key: %s" % [q]
+	elif err == "":
+		(q.use as Callable).call()
 	var cage := gates.list.filter(func(g: Dictionary) -> bool: return int(g.id) == MapBuilder.LAB_CAGE)
 	if err == "" and (lab.state != "freed" or cage.is_empty() or not cage[0].open):
-		err = "the pylons down: %s, the cage %s" % [lab.state, cage]
+		err = "unlocked: %s, the cage %s" % [lab.state, cage]
+	for k in int((Lab.WAKE_AFTER + 0.2) / DT):
+		lab.update(DT, inside)
+	if err == "" and lab.fed() != 3:
+		err = "out: %d pylons woke" % lab.fed()
 	lab.free()
 	gates.free()
 	return err

@@ -107,3 +107,11 @@ story's end, not built).
 
 Open for the user: the lines (written here, text only till recorded), his reward, and whether the lab keeps a
 purpose after (the dead font as something).
+
+## Rework (user, the same day)
+
+The cage is electric. The quest: the ale (he's raving without it), cut the cage's power (the switch by the door),
+find the key (Anselm's study in the church: the Lady chapel, a hollowed Bible on his desk), unlock the cage. The
+pylons are dark till he's out; they wake on him then (Anselm's trap) and he turns. Edmund has seen the Visitors but
+doesn't know what they are: he mentions them once. The beads and psalter are gone. His reward is the Penitent.
+

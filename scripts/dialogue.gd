@@ -184,54 +184,46 @@ const LINES := {
 	] },
 	# Brother Edmund (Lab, Edmund), in his cage in Anselm's laboratory and after: text only till the user records
 	# them (files under voice/edmund/ drop in by name). And Anselm's notes, read on his desk.
-	"edmund_first": { "file": "edmund/first", "who": "Brother Edmund", "end": 16.4, "retake": true, "subs": [
+	"edmund_first": { "file": "edmund/first", "who": "Brother Edmund", "end": 11.4, "retake": true, "subs": [
 		[0.0, "Who's there? You're not Anselm. Thank God, you're not Anselm."],
-		[4.45, "He's gone. There's a way down out of here, under the chapel. He barred the door and took it."],
-		[12.35, "Please. Don't go. It's so loud in here."],
+		[4.45, "Don't touch the bars. They bite."],
+		[7.35, "It's so loud in here. Please, don't go."],
 	] },
-	"edmund_needs": { "file": "edmund/needs", "who": "Brother Edmund", "end": 18.4, "retake": true, "subs": [
-		[0.0, "It hums. The sickness. It came up out of the lake in that ship, and he put it in me on purpose."],
-		[9.06, "Three things. Bring me three things and I can think again."],
-		[13.89, "The brewer's dark ale. My beads. My psalter. Please."],
+	"edmund_needs": { "file": "edmund/needs", "who": "Brother Edmund", "end": 15.7, "retake": true, "subs": [
+		[0.0, "It hums. In my head, in my teeth, day and night."],
+		[4.83, "Only one thing ever quieted it. The brewer's dark ale, from the inn."],
+		[10.43, "Old Thomas brewed it with lake water. Bring me some. Please."],
 	] },
-	"edmund_need_stout": { "file": "edmund/need_stout", "who": "Brother Edmund", "end": 13.1, "retake": true, "subs": [
-		[0.0, "The brewer's dark. Old Thomas brewed it with the lake water."],
-		[4.83, "The ship bleeds something into the lake. Not the sickness. Something against it. His ale is full of it."],
+	"edmund_need_stout": { "file": "edmund/need_stout", "who": "Brother Edmund", "end": 7.8, "retake": true, "subs": [
+		[0.0, "The brewer's dark. There's a cask in his brewhouse, under the inn."],
+		[5.22, "Please. I can't think."],
 	] },
-	"edmund_need_beads": { "file": "edmund/need_beads", "who": "Brother Edmund", "end": 10.4, "retake": true, "subs": [
-		[0.0, "My beads. Anselm tore them off me the first night, in the cell."],
-		[5.6, "He said I wouldn't need prayers where I was going."],
-	] },
-	"edmund_need_psalter": { "file": "edmund/need_psalter", "who": "Brother Edmund", "end": 8.1, "retake": true, "subs": [
-		[0.0, "My psalter. It's in the vestry, on the desk."],
-		[4.06, "I need to read words that are mine."],
-	] },
-	"edmund_given_stout": { "file": "edmund/given_stout", "who": "Brother Edmund", "end": 9.7, "retake": true, "subs": [
+	"edmund_given_stout": { "file": "edmund/given_stout", "who": "Brother Edmund", "end": 7.0, "retake": true, "subs": [
 		[0.0, "Oh. Oh, that's... it's quieter."],
-		[2.52, "They were trying to help, you know. The ones from the ship. It was never them."],
+		[2.52, "I can think. God bless you, I can think."],
 	] },
-	"edmund_given_beads": { "file": "edmund/given_beads", "who": "Brother Edmund", "end": 7.0, "retake": true, "subs": [
-		[0.0, "Ave Maria, gratia plena... I remember how it goes."],
-		[4.06, "I remember who I was."],
+	"edmund_free": { "file": "edmund/free", "who": "Brother Edmund", "end": 23.6, "retake": true, "subs": [
+		[0.0, "Listen, while I've my wits."],
+		[2.52, "The bars take their bite from the switch on the wall, by the door. Throw it."],
+		[9.28, "Then the key. Anselm kept it in his study, in the church. The Lady chapel. He made it his own."],
+		[17.57, "And when this door opens, whatever I say after, don't you trust me."],
 	] },
-	"edmund_given_psalter": { "file": "edmund/given_psalter", "who": "Brother Edmund", "end": 7.0, "retake": true, "subs": [
-		[0.0, "Out of the depths have I cried unto thee."],
-		[4.06, "Out of the depths. Yes."],
+	"edmund_seen": { "file": "edmund/seen", "who": "Brother Edmund", "end": 18.6, "retake": true, "subs": [
+		[0.0, "There were others down here. Not men."],
+		[3.29, "Tall. Grey. Too many joints in their hands."],
+		[6.97, "They looked at me the way a physician does. Kindly, I think."],
+		[12.18, "Anselm shouted at them in a tongue I didn't know. Then they stopped coming."],
 	] },
-	"edmund_free": { "file": "edmund/free", "who": "Brother Edmund", "end": 31.1, "retake": true, "subs": [
-		[0.0, "Listen, while I've my wits. The ones from the ship came to take the sickness back."],
-		[6.75, "Anselm learned all they'd teach him. Then he turned on them."],
-		[11.58, "He doesn't want a cure. He wants it to obey. The dead, doing as they're told, forever."],
-		[18.72, "The pillars feed it into me. Break the lights at their tops, all three, and the cage will fall."],
-		[26.63, "And whatever I say after, don't you trust me."],
+	"edmund_power": { "file": "edmund/power", "who": "Brother Edmund", "end": 3.3, "retake": true, "subs": [
+		[0.0, "The bars are quiet. Bless you."],
 	] },
-	"edmund_pylon": { "file": "edmund/pylon", "who": "Brother Edmund", "end": 2.9, "retake": true, "subs": [
-		[0.0, "Yes. That's it. Go on."],
+	"edmund_unlock": { "file": "edmund/unlock", "who": "Brother Edmund", "end": 4.1, "retake": true, "subs": [
+		[0.0, "You have it. Open it. Please, open it."],
 	] },
-	"edmund_out": { "file": "edmund/out", "who": "Brother Edmund", "end": 10.3, "retake": true, "subs": [
-		[0.0, "Air. Real air. I'd forgotten..."],
-		[2.52, "No. It isn't gone. He fed me too much of it. It's coming up."],
-		[8.51, "Run. RUN."],
+	"edmund_out": { "file": "edmund/out", "who": "Brother Edmund", "end": 8.4, "retake": true, "subs": [
+		[0.0, "It's open. Air. Real air..."],
+		[2.52, "No. The pillars. He left them waiting for me."],
+		[6.58, "Run. RUN."],
 	] },
 	"edmund_turn": { "file": "edmund/turn", "who": "Edmund, the Unfeeling", "end": 3.3, "retake": true, "subs": [
 		[0.0, "I CANNOT DIE. HE PROMISED ME."],
@@ -248,16 +240,16 @@ const LINES := {
 	"edmund_phase3": { "file": "edmund/phase3", "who": "Edmund, the Unfeeling", "end": 4.8, "retake": true, "subs": [
 		[0.0, "Let it all come up. LET IT ALL COME UP."],
 	] },
-	"edmund_death": { "file": "edmund/death", "who": "Brother Edmund", "end": 9.1, "retake": true, "subs": [
+	"edmund_death": { "file": "edmund/death", "who": "Brother Edmund", "end": 8.7, "retake": true, "subs": [
 		[0.0, "It's quiet. It's so quiet."],
-		[2.52, "Find them. The ones from the ship. They can stop him."],
-		[7.35, "Thank you."],
+		[2.52, "The grey ones. They were kind to me. Find them."],
+		[6.97, "Thank you."],
 	] },
-	"notes_anselm": { "file": "text/notes_anselm", "who": "Brother Anselm's notes", "end": 29.3, "text_only": true, "subs": [
+	"notes_anselm": { "file": "text/notes_anselm", "who": "Brother Anselm's notes", "end": 29.7, "text_only": true, "subs": [
 		[0.0, "Day forty. The Visitors' draught slows it. Withheld, it takes him in hours. I have withheld it."],
-		[7.14, "He feels nothing while the pillars feed him. He weeps when they stop. Fear is useful."],
-		[13.89, "The Visitors want it burned out of the world. Fools. A dead man who obeys wants no wages and no bread."],
-		[22.57, "They would not be told. I have dealt with them. The work goes on below."],
+		[7.14, "The Visitors want it burned out of the world. Fools. A dead man who obeys wants no wages and no bread."],
+		[15.82, "The pillars are ready. If ever he is let out, they wake and give him all of it at once."],
+		[24.11, "Let him keep this door for me. The work goes on below."],
 	] },
 	"notes_anselm_last": { "file": "text/notes_anselm_last", "who": "A torn page", "end": 17.6, "text_only": true, "subs": [
 		[0.0, "A page torn from his notes, under the font:"],
