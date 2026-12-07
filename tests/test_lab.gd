@@ -434,6 +434,47 @@ func test_his_leap() -> String:
 	return err
 
 
+## The line attack's eruption runs out from his fists: the hunter 5 m down the line isn't hurt at once, but is when
+## it reaches him (once); pillars of light go up along it; the cracks glow a while, then go.
+func test_the_line_runs_out() -> String:
+	var w := _world()
+	var grid: WorldGrid = w[0]
+	var gates: Gates = w[1]
+	var all := _edmund(gates, grid)
+	var ed: Edmund = all[0]
+	var lab: Lab = all[1]
+	var pl: Player = all[3]
+	var z := ed.z
+	ed.turn(10000.0)
+	ed.mode = "boss"
+	ed._grow(Edmund.SCALE)
+	var f: Vector3 = lab.data.font
+	z.pos = f + Vector3(-5.0, 0, -5.0)   # (open floor north-west of the font: the line runs east, clear)
+	pl.pos = z.pos + Vector3(5.0, 0, 0)
+	pl.alive = true
+	var hurt := [0.0]
+	ed.hurt_player = func(d: float, _z: Zombie) -> void: hurt[0] += d
+	ed._wind_rift(grid, Vector2(1, 0))
+	ed._erupt(pl)
+	var err := ""
+	if hurt[0] > 0.0:
+		err = "hurt the moment he landed"
+	var raised := 0
+	for k in int(3.5 / DT):
+		ed._wave_frame(DT, pl)
+		raised = maxi(raised, ed._pillars.filter(func(p: Array) -> bool: return float(p[2]) >= 0.0).size())
+	if err == "" and absf(hurt[0] - Edmund.RIFT_DMG) > 0.1:
+		err = "hurt %.0f when it reached him (want %.0f, once)" % [hurt[0], Edmund.RIFT_DMG]
+	elif err == "" and raised < 3:
+		err = "only %d pillars up at once" % raised
+	elif err == "" and ed._marks.any(func(m: MeshInstance3D) -> bool: return m.visible):
+		err = "the cracks still there after they'd glowed"
+	all[2].queue_free()
+	lab.queue_free()
+	gates.free()
+	return err
+
+
 ## Nothing kills him on a roll (ACID's melt), and he's drawn wherever he is (no sight cone, no dark).
 func test_no_melt_and_always_seen() -> String:
 	var w := _world()

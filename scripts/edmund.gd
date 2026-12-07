@@ -33,6 +33,9 @@ const RIFT_HOP := 3.0           # m he hops toward the hunter in the jump attack
 const RIFT_OFF_AT := 0.55       # s into the jump attack clip: off the floor...
 const RIFT_LAND_AT := 1.6       # ...down, his fists into it: the line erupts
 const RIFT_RATE := [0.8, 0.9, 1.0]   # the clip's speed by phase (slow enough to read)
+const RIFT_WAVE := 22.0         # m/s the eruption runs out along the line from his fists
+const RIFT_STEP := 0.55         # m between its pillars of light
+const RIFT_GLOW_T := 2.4        # s the cracks glow on after, fading
 const RIFT_LEN := 14.0
 const RIFT_W := 0.8
 const RIFT_DMG := 55.0
@@ -104,6 +107,11 @@ var _shock: MeshInstance3D      # the shockwave, out from where he lands
 var _shock_mat: StandardMaterial3D
 var _shock_t := -1.0
 var _rift_from := Vector3.ZERO
+var _wave := -1.0               # m the eruption's run along the line (-1: none)
+var _wave_hit := false
+var _wave_done := 0             # pillars raised so far
+var _glow_t := -1.0             # s since it erupted (the cracks fading)
+var _pillars: Array = []        # [MeshInstance3D, mat, t] (t -1: free)
 var _rift_to := Vector3.ZERO
 var last_pos := Vector3.ZERO    # where he was last (his body's gone to its ragdoll: the Penitent drops here)
 var _rot := 0                   # how far turned he's been dressed (_zombify: 1 sleeves, 2 habit, 3 rot)
@@ -176,6 +184,17 @@ func setup(z_: Zombie, lab_: Lab) -> Edmund:
 	_shock.visible = false
 	_shock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_shock)
+	for k in 28:   # the eruption's pillars of light (a pool)
+		var pm := BoxMesh.new()
+		pm.size = Vector3(0.5, 1.0, 0.5)
+		var pmat := Lab._glow(CYAN, 2.4, 0.75)
+		var pi := MeshInstance3D.new()
+		pi.mesh = pm
+		pi.material_override = pmat
+		pi.visible = false
+		pi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(pi)
+		_pillars.append([pi, pmat, -1.0])
 	for k in 20:
 		var bm := BoxMesh.new()
 		bm.size = Vector3(0.55, 0.03, 0.22)
@@ -394,7 +413,11 @@ func _start(s: String, len_ := 0.0) -> void:
 
 
 ## Where his chest is (the beams go there).
+## (Where his torso is drawn this frame: the mutant's clips lean and crouch him off the line over his feet, user.)
 func chest() -> Vector3:
+	var t := z.mesh_of("torso")
+	if t and t.is_inside_tree():
+		return t.global_position
 	return z.pos + Vector3(0, 1.25 * z.body_scale, 0)
 
 
@@ -419,6 +442,7 @@ func drive(nz: Zombie, dt: float, ctx: Dictionary) -> void:
 				_boss(dt, pl, ctx.grid)
 	_slab_frame(dt, pl)
 	_shock_frame(dt)
+	_wave_frame(dt, pl)
 	nz._animate(dt)
 	if _hunch > 0.0:   # bent forward over himself, his head thrust out to see
 		var tp: Node3D = nz.piv[nz.idx.torso]
@@ -628,10 +652,14 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				z.pos = Vector3(_rift_to.x, 0.0, _rift_to.z)
 				_erupt(pl)
 				_shockwave(2.2)
+			if z.atk < RIFT_LAND_AT and fx and not _rift.is_empty() and randf() < dt * 14.0:   # the floor rumbles along it
+				var ra: Vector2 = _rift[0]
+				var rb: Vector2 = _rift[1]
+				var rp := ra.lerp(rb, randf())
+				fx.burst(Vector3(rp.x, 0.05, rp.y), 2, { "colors": "dirt", "speed": 0.8, "up": 1.2, "size": [0.05, 0.12], "life": [0.4, 0.8], "grav": 6.0 })
 			if z.atk >= z.atk_len - 0.5:   # (the clip's last half second is him standing again: from here, his idle)
 				z.atk = -1.0
 				cds.rift = 7.0 * quick
-				_hide_marks()
 				_start("chase")
 		"leap":   # in place: he crouches (the ring warns), springs, hangs, comes down in a shockwave round him
 			var rate: float = LEAP_RATE[0] if _leap_t < LEAP_OFF else (LEAP_RATE[1] if _leap_t < LEAP_LAND else LEAP_RATE[2])
@@ -852,29 +880,97 @@ func _wind_rift(grid: WorldGrid, n: Vector2) -> void:
 			mi.rotation.y = -atan2(n.y, n.x) + randf_range(-0.5, 0.5)
 
 
-func _erupt(pl: Player) -> void:
+## His fists land: the eruption runs out along the line from them (`_wave_frame`): a pillar of light up out of the
+## floor every RIFT_STEP, stones and dust thrown up, flashes; the hunter's hurt when it reaches him. The cracks
+## glow on a while after.
+func _erupt(_pl: Player) -> void:
 	if _rift.is_empty():
 		return
 	var a: Vector2 = _rift[0]
-	var b: Vector2 = _rift[1]
+	_wave = 0.0
+	_wave_hit = false
+	_wave_done = 0
+	_glow_t = 0.0
 	_mark_mat.albedo_color = Color(3.0, 3.0, 3.0, 1.0)
-	_sound("blast_ground", Vector3((a.x + b.x) / 2.0, 0.5, (a.y + b.y) / 2.0))
-	_shake(0.5)
+	_sound("blast_ground", Vector3(a.x, 0.5, a.y))
+	_sound("shatter", Vector3(a.x, 0.5, a.y))
+	_shake(0.6)
 	if fx:
-		var n := int(a.distance_to(b) / 0.8)
-		for k in n:
-			var p := a.lerp(b, (k + 0.5) / maxf(1.0, n))
-			fx.burst(Vector3(p.x, 0.1, p.y), 6, { "colors": "stone", "speed": 3.0, "up": 5.0, "size": [0.06, 0.16], "life": [0.5, 1.1], "grav": 12.0 })
-			fx.spawn(Vector3(p.x, 0.2, p.y), Vector3(0, 6.0, 0), 0.25, 0.4, CYAN, 0.0, 2.0)
-	var q := Geometry2D.get_closest_point_to_segment(Vector2(pl.pos.x, pl.pos.z), a, b)
-	if pl.alive and q.distance_to(Vector2(pl.pos.x, pl.pos.z)) < RIFT_W + 0.3:
+		fx.flash(Vector3(a.x, 0.8, a.y), CYAN, 6.0, 0.5, 9.0)
+
+
+## The eruption's run, the pillars rising and going, the cracks' glow.
+func _wave_frame(dt: float, pl: Player) -> void:
+	for pp: Array in _pillars:   # each pillar: up in a blink, then thins and goes
+		if float(pp[2]) < 0.0:
+			continue
+		pp[2] = float(pp[2]) + dt
+		var t := float(pp[2])
+		var mi: MeshInstance3D = pp[0]
+		var hgt := 3.6 * smoothstep(0.0, 0.12, t) * (1.0 + 0.3 * t)
+		var w := 0.55 * (1.0 - smoothstep(0.15, 0.7, t)) + 0.05
+		mi.scale = Vector3(w, maxf(hgt, 0.01), w)
+		mi.position.y = hgt * 0.5
+		(pp[1] as StandardMaterial3D).albedo_color = Color(CYAN.r * 2.6, CYAN.g * 2.6, CYAN.b * 2.6, 0.85 * (1.0 - smoothstep(0.2, 0.75, t)))
+		if t > 0.75:
+			pp[2] = -1.0
+			mi.visible = false
+	if _glow_t >= 0.0:
+		_glow_t += dt
+		var g := 1.0 - smoothstep(0.3, RIFT_GLOW_T, _glow_t)
+		if _wave < 0.0:
+			_mark_mat.albedo_color = Color(CYAN.r * (0.6 + 2.4 * g), CYAN.g * (0.6 + 2.4 * g), CYAN.b * (0.6 + 2.4 * g), 0.9 * g)
+		if _glow_t >= RIFT_GLOW_T:
+			_glow_t = -1.0
+			_hide_marks()
+	if _wave < 0.0 or _rift.is_empty():
+		return
+	var a: Vector2 = _rift[0]
+	var b: Vector2 = _rift[1]
+	var len_ := a.distance_to(b)
+	var n := (b - a) / maxf(len_, 0.01)
+	_wave += dt * RIFT_WAVE
+	while _wave_done * RIFT_STEP <= minf(_wave, len_):
+		var d := _wave_done * RIFT_STEP
+		var p := a + n * d + Vector2(-n.y, n.x) * randf_range(-0.25, 0.25)
+		_wave_done += 1
+		_pillar(Vector3(p.x, 0, p.y))
+		if fx:
+			fx.burst(Vector3(p.x, 0.1, p.y), 7, { "colors": "stone", "speed": 3.0, "up": 6.0, "size": [0.06, 0.18], "life": [0.5, 1.2], "grav": 12.0 })
+			fx.burst(Vector3(p.x, 0.1, p.y), 3, { "colors": "dirt", "speed": 1.5, "up": 1.0, "size": [0.15, 0.3], "life": [0.6, 1.3], "grow": 0.6 })
+			for k in 3:
+				fx.spawn(Vector3(p.x, 0.2, p.y), Vector3(randf_range(-1.0, 1.0), randf_range(6.0, 10.0), randf_range(-1.0, 1.0)), randf_range(0.05, 0.1),
+					randf_range(0.4, 0.7), CYAN, 6.0, 1.0)
+			if _wave_done % 5 == 0:
+				fx.flash(Vector3(p.x, 1.0, p.y), CYAN, 3.5, 0.3, 6.0)
+		if _wave_done % 6 == 0:
+			_sound("blast_ground", Vector3(p.x, 0.5, p.y))
+	# the hunter, when the front reaches him
+	var me := Vector2(pl.pos.x, pl.pos.z)
+	var q := Geometry2D.get_closest_point_to_segment(me, a, b)
+	if not _wave_hit and pl.alive and q.distance_to(me) < RIFT_W + 0.3 and a.distance_to(q) <= _wave:
+		_wave_hit = true
 		_hurt(RIFT_DMG)
 		if knock.is_valid():
-			var away := Vector2(pl.pos.x - q.x, pl.pos.z - q.y).normalized()
-			knock.call(Vector3(away.x, 0, away.y), 5.0)
+			var away := (me - q).normalized() if me.distance_to(q) > 0.05 else Vector2(-n.y, n.x)
+			knock.call(Vector3(away.x, 0, away.y), 6.0)
+	if _wave >= len_:
+		_wave = -1.0
+
+
+func _pillar(at: Vector3) -> void:
+	for pp: Array in _pillars:
+		if float(pp[2]) < 0.0:
+			pp[2] = 0.0
+			var mi: MeshInstance3D = pp[0]
+			mi.position = at
+			mi.rotation.y = randf() * TAU
+			mi.visible = true
+			return
 
 
 func _hide_marks() -> void:
+	_wave = -1.0
 	for mi: MeshInstance3D in _marks:
 		mi.visible = false
 	_rift = []
