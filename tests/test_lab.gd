@@ -377,3 +377,27 @@ func test_the_penitent() -> String:
 	gates.free()
 	return err
 
+
+## Past 20 arrows in him the oldest fall out onto the floor, to be picked up.
+func test_he_sheds_arrows() -> String:
+	var w := _world()
+	var gates: Gates = w[1]
+	var all := _edmund(gates, w[0])
+	var z: Zombie = all[0].z
+	var arrows := Arrows.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(arrows)
+	var torso := z.mesh_of("torso")
+	for k in 25:
+		var node := MeshInstance3D.new()
+		arrows.add_child(node)
+		arrows._stick_to({ "node": node, "recoverable": true }, torso.global_position, Vector3.FORWARD, 0.1, torso)
+	var fell := arrows.shed(z, 20, w[0])
+	var still := arrows.stuck.filter(func(r: Dictionary) -> bool: return r.get("riding", false)).size()
+	var loose := arrows.stuck.filter(func(r: Dictionary) -> bool: return not r.get("riding", false) and not r.live and (r.at as Vector3).y < 0.2).size()
+	var err := "" if fell == 5 and still == 20 and loose == 5 else "fell %d, still in him %d, on the floor %d" % [fell, still, loose]
+	arrows.queue_free()
+	all[2].queue_free()
+	all[1].queue_free()
+	gates.free()
+	return err
+

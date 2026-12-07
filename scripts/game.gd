@@ -91,6 +91,16 @@ var lab: Lab                    # Anselm's laboratory beyond the sealed door, an
 var edmund: Edmund              # Brother Edmund: in his cage, then the boss (Edmund)
 var _lab_lines: Array = []      # Edmund's lines waiting their turn
 var _edmund_over := false
+var _shed_t := 0.0
+const SHED_KEEP := 20           # arrows Edmund carries before the oldest fall out of him (the quiver mustn't run dry)
+
+
+## Edmund's health as a boss: by the round (55x a zombie's that round, at least 8000), capped (user: "round 40 he
+## has so much hp I don't think he's killable ... round is a good proxy, we just need to cap his hp").
+const EDMUND_HP_MIN := 8000.0
+const EDMUND_HP_MAX := 50000.0
+func _edmund_hp() -> float:
+	return clampf(55.0 * Horde.base_hp(maxi(horde.round, 10)), EDMUND_HP_MIN, EDMUND_HP_MAX)
 var cellar: Cellar
 var upstairs: Upstairs
 var _flame_t := 0.0
@@ -1461,7 +1471,7 @@ func _lab_frame(dt: float) -> void:
 				dialogue.play(String(e.line))
 			"taken":
 				if edmund.mode == "out":
-					edmund.turn(maxf(8000.0, 55.0 * Horde.base_hp(maxi(horde.round, 10))))
+					edmund.turn(_edmund_hp())
 					horde.hold = true
 			"boss":
 				lab.start_fight()
@@ -1470,6 +1480,12 @@ func _lab_frame(dt: float) -> void:
 	edmund.events.clear()
 	if dialogue.line == "" and not _lab_lines.is_empty():
 		dialogue.play(String(_lab_lines.pop_front()))
+	if zv and edmund.mode == "boss" and edmund.z.alive:   # past SHED_KEEP arrows in him, the oldest fall out
+		_shed_t -= dt
+		if _shed_t <= 0.0:
+			_shed_t = 0.5
+			if arrows.shed(edmund.z, SHED_KEEP, slice.grid) > 0:
+				sfx.play("hit_wood", edmund.z.pos)
 	if edmund.mode == "boss" and not _edmund_over and (not zv or not edmund.z.alive):
 		_edmund_over = true
 		edmund.finish()
@@ -1781,7 +1797,7 @@ func _build_debug() -> void:
 				var c: Vector3 = lab.data.cage
 				var f: Vector3 = lab.data.font
 				edmund.release(c + (f - c).normalized() * 3.2)
-				edmund.turn(maxf(8000.0, 55.0 * Horde.base_hp(maxi(horde.round, 10))))
+				edmund.turn(_edmund_hp())
 				horde.hold = true
 				dialogue.stop()
 				_lab_lines.clear())

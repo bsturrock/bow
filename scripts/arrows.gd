@@ -656,6 +656,34 @@ func _stick_to(a: Dictionary, point: Vector3, dir: Vector3, depth: float, part: 
 	return rec
 
 
+## A body that's taken too many (a boss, Edmund): past `keep` riding in `host`, the oldest work loose and fall to
+## the floor round him, to be picked up as ever. `grid` keeps them out of walls. Returns how many fell.
+func shed(host: Node, keep: int, grid: WorldGrid = null) -> int:
+	var in_him: Array = []
+	for rec: Dictionary in stuck:
+		if rec.get("riding", false) and is_instance_valid(rec.node) and host_of(rec.node) == host:
+			in_him.append(rec)
+	var n := 0
+	var at: Vector3 = (host as Node3D).global_position
+	for rec: Dictionary in in_him.slice(0, maxi(0, in_him.size() - keep)):
+		var node: Node3D = rec.node
+		var a := randf() * TAU
+		var p := at + Vector3(cos(a), 0, sin(a)) * randf_range(1.0, 2.4)
+		if grid and not grid.is_clear(p.x, p.z, 0.05):
+			p = Vector3(at.x, 0, at.z)
+		_forget_wobble(node)
+		_unpin(rec)
+		node.reparent(self, true)
+		node.global_position = Vector3(p.x, 0.04, p.z)
+		var d := Vector3(cos(a + 1.3), 0.0, sin(a + 1.3))
+		node.quaternion = Quaternion(Vector3.BACK, d)
+		rec.erase("riding")
+		rec.live = false
+		rec.at = node.global_position
+		n += 1
+	return n
+
+
 ## Take a stuck arrow out of play for good (an explosive one going off).
 func consume(node: Node3D) -> void:
 	for i in range(stuck.size() - 1, -1, -1):
