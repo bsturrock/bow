@@ -19,12 +19,14 @@ const FONT_R := 2.25
 const PYLONS := [Vector2(7.5, 11.5), Vector2(20.5, 11.5), Vector2(14.0, 21.5)]
 const PYLON_R := 0.6
 const CAP_Y := 2.75             # the capacitor's middle, in its cradle
-const CAGE := Vector2(14.0, 4.3)   # the room's back wall's middle: what the camera sees first
-const CAGE_R := 1.3
+const CAGE := Vector2(14.0, 3.8)   # the room's back wall's middle: what the camera sees first
+const CAGE_HALF := Vector2(3.6, 1.9)   # long and shallow along the wall: room for him to pace (user, 2026-12-07)
 const TANKS := [Vector2(1.0, 8.5), Vector2(1.0, 12.0), Vector2(1.0, 15.5), Vector2(1.0, 19.0)]
 const PIERS := [Vector2(6.0, 6.0), Vector2(22.0, 6.0), Vector2(6.0, 22.0), Vector2(22.0, 22.0)]
 const DESK := Vector2(24.6, 1.0)
-const SWITCH := Vector2(27.6, 17.0)   # the cage's switch, on the wall south of the door
+const BOARD := Vector2(27.6, 17.0)    # the breakers' board, on the wall south of the door
+const BREAKERS := [15.95, 16.65, 17.35, 18.05]   # z of each breaker on it
+const HUB := Vector2(25.0, 10.6)     # where the pylons' cables meet
 const TABLE := Vector2(23.4, 17.6)
 const DOOR_Z := 13.0
 const METAL := "#22242a"
@@ -58,7 +60,7 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d._cables()
 	d._odds()
 	d._fills()
-	d._switch()
+	d._board()
 	var w := func(p: Vector2) -> Vector3: return Vector3(o_.x + p.x, 0, o_.y + p.y)
 	mb_.quest.lab = {
 		"room": key, "rect": [o_.x, o_.y, o_.x + 28.0, o_.y + 26.0],
@@ -66,12 +68,16 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 		"door_at": Vector3(o_.x + 28.0, 0, o_.y + DOOR_Z),
 		"font": w.call(FONT), "font_r": FONT_R,
 		"pylons": PYLONS.map(func(p: Vector2) -> Vector3: return w.call(p)), "cap_y": CAP_Y,
-		"cage": w.call(CAGE), "cage_r": CAGE_R,
+		"cage": w.call(CAGE), "cage_half": CAGE_HALF,
 		"tanks": TANKS.map(func(p: Vector2) -> Vector3: return w.call(p)),
 		"piers": PIERS.map(func(p: Vector2) -> Vector3: return w.call(p)),
 		"channels": d._channel_lines().map(func(s: Array) -> Array: return [o_ + s[0], o_ + s[1]]),
 		"desk": w.call(DESK),
-		"switch": w.call(SWITCH),
+		"board": w.call(BOARD),
+		"breakers": BREAKERS.map(func(z: float) -> Vector3: return w.call(Vector2(BOARD.x, z))),
+		"loads": {   # where each breaker's cable can end (Lab wires them, a new way each game): [ceiling point, drop to y]
+			"cage": [w.call(Vector2(17.2, 1.2)), 3.7], "tanks": [w.call(Vector2(1.2, 8.0)), 3.0],
+			"font": [w.call(FONT), 3.4], "hub": [w.call(HUB), 4.95] },
 	}
 
 
@@ -90,16 +96,14 @@ func _font() -> void:
 
 ## The pylons (Forma), each a collider, a cable up from its head to the ceiling and over to the door's.
 func _pylons() -> void:
-	var hub := Vector2(25.0, 10.6)
+	var hub := HUB
 	for i in PYLONS.size():
 		var p: Vector2 = PYLONS[i]
 		mb.model(g, "lab_pylon", W(p.x, 0, p.y), Vector3(0, 0.3 * i, 0))
 		mb.circle(o.x + p.x, o.y + p.y, PYLON_R, 3.2, "stone")
 		_ob(Vector3(p.x, 4.15, p.y), Vector3(0.07, 1.7, 0.07), Vector3.ZERO, COPPER)
 		_run(Vector3(p.x, 4.95, p.y), Vector3(hub.x, 4.95, hub.y))
-	_run(Vector3(hub.x, 4.95, hub.y), Vector3(27.7, 4.95, hub.y))
-	for k in 5:   # porcelain cleats along the run to the door
-		_ob(Vector3(25.0 + k * 0.6, 4.88, hub.y), Vector3(0.1, 0.1, 0.1), Vector3.ZERO, PORCELAIN)
+	_round(hub.x, hub.y, 0.2, 0.3, "#26282e", 4.8)   # their junction box (fed from the board: Lab's cable)
 	# the monks' mark on it all: a crucifix nailed to the north pylon's column, facing the room
 	var n: Vector2 = PYLONS[0]
 	_ob(Vector3(n.x, 1.55, n.y + 0.29), Vector3(0.06, 0.55, 0.03), Vector3(0.12, 0, 0), "#6a5236")
@@ -138,16 +142,22 @@ func _channels() -> void:
 ## it on the north wall Anselm's machine: plates and coils of the thing's metal, slots of light, the cables down from
 ## it into the cage's crown. The bars are Lab's; their collider's the gate LAB_CAGE.
 func _cage() -> void:
-	_round(CAGE.x, CAGE.y, 2.4, 0.18, METAL, 0.0, "furn")
-	_round(CAGE.x, CAGE.y, 1.9, 0.18, "#2a2c32", 0.18, "furn")
-	_round(CAGE.x, CAGE.y, 1.5, 0.04, "#1a1b1f", 0.36, "furn")
-	for k in 16:
-		var a := TAU * k / 16.0
-		_ob(Vector3(CAGE.x + cos(a) * 2.15, 0.19, CAGE.y + sin(a) * 2.15), Vector3(0.07, 0.03, 0.07), Vector3.ZERO, METAL_LIGHT)
-	for k in 9:
-		var a := 0.35 + k * 0.3
-		_candle(CAGE.x + cos(a) * 2.7, CAGE.y + sin(a) * 2.7, 0.0, 0.045, rng.randf_range(0.1, 0.26), true)
-	_light(CAGE.x, 0.7, CAGE.y + 2.8, "ffb46a", 1.6, 4.5)
+	var c := CAGE
+	var hx := CAGE_HALF.x
+	var hz := CAGE_HALF.y
+	_box(c.x - hx - 0.6, c.y - hz - 0.3, c.x + hx + 0.6, c.y + hz + 0.5, 0.18, METAL)   # the dais, in two steps
+	_box(c.x - hx - 0.15, c.y - hz - 0.15, c.x + hx + 0.15, c.y + hz + 0.15, 0.18, "#2a2c32", 0.18)
+	_box(c.x - hx + 0.2, c.y - hz + 0.2, c.x + hx - 0.2, c.y + hz - 0.2, 0.04, "#1a1b1f", 0.36)   # the cage's floor plate
+	var bx := c.x - hx - 0.45
+	while bx <= c.x + hx + 0.45:   # bolts along the dais's front edge
+		_ob(Vector3(bx, 0.19, c.y + hz + 0.35), Vector3(0.07, 0.03, 0.07), Vector3.ZERO, METAL_LIGHT)
+		bx += 0.8
+	for j in 7:   # straw at the west end, a slop bucket at the east: he lives in it
+		_ob(Vector3(c.x - hx + 0.7 + rng.randf_range(-0.3, 0.5), 0.42, c.y - hz + 0.6 + rng.randf_range(0.0, 0.8)), Vector3(0.6, 0.04, 0.05), Vector3(0, rng.randf() * TAU, 0), "#8a7a4a")
+	_round(c.x + hx - 0.6, c.y - hz + 0.55, 0.2, 0.32, "#4a3a2a", 0.38)
+	for j in 11:   # candles the monks left along the dais's foot
+		_candle(c.x - hx + 0.2 + j * (2.0 * hx - 0.4) / 10.0, c.y + hz + 0.75 + rng.randf_range(-0.05, 0.1), 0.0, 0.045, rng.randf_range(0.1, 0.26), true)
+	_light(c.x, 0.7, c.y + hz + 1.0, "ffb46a", 1.6, 6.5)
 	# the machine on the wall behind
 	var mx := CAGE.x
 	_box(mx - 3.6, 0.15, mx + 3.6, 0.75, 3.4, "#1e2026", 0.0, "furn")
@@ -166,9 +176,9 @@ func _cage() -> void:
 	for s: float in [-0.7, 0.0, 0.7]:   # cables from it down into the cage's crown
 		_ob(Vector3(mx + s, 3.35, 1.6), Vector3(0.09, 0.09, 1.9), Vector3(0.6, 0, 0), COPPER)
 	_light(mx, 2.6, 1.6, "9a7dff", 2.0, 6.0)
-	var r := R(CAGE.x - CAGE_R - 0.1, CAGE.y - CAGE_R - 0.1, CAGE.x + CAGE_R + 0.1, CAGE.y + CAGE_R + 0.1)
+	var r := R(CAGE.x - CAGE_HALF.x - 0.1, CAGE.y - CAGE_HALF.y - 0.1, CAGE.x + CAGE_HALF.x + 0.1, CAGE.y + CAGE_HALF.y + 0.1)
 	mb._late_gates.append({ "id": MapBuilder.LAB_CAGE, "between": [g, g], "name": "The cage", "style": "cage", "cost": 0, "lock": "cage",
-		"at": Vector2(o.x + CAGE.x, o.y + CAGE.y), "axis": "x", "width": CAGE_R * 2.0, "building": "", "rect": r,
+		"at": Vector2(o.x + CAGE.x, o.y + CAGE.y), "axis": "x", "width": CAGE_HALF.x * 2.0, "building": "", "rect": r,
 		"collider": { "type": "box", "min": [r[0], r[1]], "max": [r[2], r[3]], "h": 3.0, "kind": "prop", "surface": "metal" } })
 
 
@@ -383,19 +393,23 @@ func _cables() -> void:
 			_ob(Vector3((a.x + b.x) / 2.0, 0.045, (a.y + b.y) / 2.0), Vector3(d.length(), 0.09, 0.09), Vector3(0, -atan2(d.y, d.x), 0), ["#1a1b1f", COPPER, "#2a2c32"][k])
 
 
-## The cage's switch: a panel on the wall south of the door where the mill's cable comes in, its knife lever
-## (Lab's: it's thrown), the cable up from it to the ceiling and along to the cage's.
-func _switch() -> void:
-	var c := SWITCH
-	_box(c.x + 0.1, c.y - 0.45, c.x + 0.25, c.y + 0.45, 1.1, "#26282e", 0.85)
-	_box(c.x + 0.06, c.y - 0.35, c.x + 0.1, c.y + 0.35, 0.8, "#1a1b1f", 1.0)
-	for k in 3:   # its porcelain stand-offs and copper blades
-		_box(c.x + 0.02, c.y - 0.25 + k * 0.25 - 0.04, c.x + 0.1, c.y - 0.25 + k * 0.25 + 0.04, 0.12, PORCELAIN, 1.2)
-		_box(c.x + 0.0, c.y - 0.25 + k * 0.25 - 0.015, c.x + 0.08, c.y - 0.25 + k * 0.25 + 0.015, 0.3, COPPER, 1.32)
-	_ob(Vector3(c.x + 0.18, 3.4, c.y), Vector3(0.07, 3.1, 0.07), Vector3.ZERO, COPPER)
-	_run(Vector3(c.x + 0.18, 4.95, c.y), Vector3(c.x + 0.18, 4.95, 10.6))
-	_box(c.x - 0.25, c.y - 0.6, c.x + 0.25, c.y + 0.6, 0.004, "#3a1a10", 0.0, "inlay")   # scorched flags under it
-	_light(c.x - 0.6, 1.8, c.y, "ffd08a", 1.2, 4.0)
+## The breakers' board: an iron panel on the wall south of the door where the mill's cable comes in, a slot for
+## each breaker (their knife levers and the cables from them are Lab's), scorched flags under it, a lamp over it.
+## The switch that was here Anselm burnt on (Edmund).
+func _board() -> void:
+	var c := BOARD
+	var z0: float = BREAKERS[0] - 0.4
+	var z1: float = BREAKERS[-1] + 0.4
+	_box(c.x + 0.1, z0, c.x + 0.25, z1, 1.3, "#26282e", 0.75)
+	for z: float in BREAKERS:   # each slot: porcelain stand-offs, a copper jaw
+		_box(c.x + 0.04, z - 0.12, c.x + 0.1, z + 0.12, 0.7, "#1a1b1f", 0.95)
+		for y: float in [1.05, 1.5]:
+			_box(c.x + 0.0, z - 0.04, c.x + 0.1, z + 0.04, 0.1, PORCELAIN, y)
+	_ob(Vector3(c.x + 0.16, 1.1, z0 - 0.25), Vector3(0.1, 0.5, 0.25), Vector3.ZERO, "#3a2a1e")   # the old switch, burnt black
+	_ob(Vector3(c.x + 0.18, 3.0, z0 - 0.25), Vector3(0.07, 3.6, 0.07), Vector3.ZERO, COPPER)   # the mill's cable in
+	_box(c.x - 0.3, z0 - 0.2, c.x + 0.25, z1 + 0.2, 0.004, "#3a1a10", 0.0, "inlay")   # scorched flags under it
+	_collide(c.x - 0.05, z0, c.x + 0.25, z1, 2.0)
+	_light(c.x - 0.6, 2.2, c.y, "ffd08a", 1.4, 4.5)
 
 
 ## The room's colour: violet and blue fills in the corners, teal by the tanks.
@@ -412,7 +426,8 @@ func _light(x: float, y: float, z: float, col: String, intensity: float, dist: f
 
 
 ## Edmund's things out in the world (the map's `lab.items`): the Lantern Stout's cask in the inn's brewhouse (its
-## lantern painted on the head, its brass tap); his beads and his psalter are Lab's to draw (they're taken).
+## lantern painted on the head, its brass tap); the key's Bible is Lab's to draw (`hidden` in Anselm's strongbox till
+## the light lock opens it: LightLock).
 static func items(mb: MapBuilder) -> void:
 	var it: Dictionary = mb.layout.data.get("lab", {}).get("items", {})
 	if it.is_empty() or not mb.quest.has("lab"):
@@ -421,7 +436,7 @@ static func items(mb: MapBuilder) -> void:
 	for id: String in it:
 		var a: Array = it[id].at
 		var p := Vector3(float(a[0]), float(a[1]), float(a[2]))
-		out[id] = { "name": String(it[id].name), "at": p, "rect": [p.x - 0.4, p.z - 0.4, p.x + 0.4, p.z + 0.4] }
+		out[id] = { "name": String(it[id].name), "at": p, "rect": [p.x - 0.4, p.z - 0.4, p.x + 0.4, p.z + 0.4], "hidden": bool(it[id].get("hidden", false)) }
 	if out.has("stout"):   # its cask, standing against the brewhouse's east wall
 		var p: Vector3 = out.stout.at
 		var g := "D"
@@ -439,83 +454,4 @@ static func items(mb: MapBuilder) -> void:
 		mb.obox(g, Vector3(p.x - 0.483, 0.83, p.z), Vector3(0.01, 0.04, 0.06), Vector3.ZERO, "#c8a040")
 		out.stout.rect = [p.x - 1.2, p.z - 0.5, p.x - 0.4, p.z + 0.5]
 	mb.quest.lab.items = out
-	var off: Array = mb.layout.data.get("lab", {}).get("office", [])
-	if off.size() == 4:
-		_office(mb, MapBuilder._floats(off))
-
-
-## Anselm's study, the chapel's Lady chapel (`r`, world: the crypt's way down in its floor): his desk against the
-## east wall, the key in the hollowed Bible on it (Lab), shelves of books either side of the north window, a map of
-## the lake on the south wall with the ship marked on it, his drawings of the Visitors pinned up on the west, a
-## trunk, a prie-dieu.
-static func _office(mb: MapBuilder, r: Array) -> void:
-	var g := "C"
-	var r2 := RandomNumberGenerator.new()
-	r2.seed = 4401
-	var x0: float = r[0]
-	var z0: float = r[1]
-	var x1: float = r[2]
-	var z1: float = r[3]
-	var wood := "#3e2c1e"
-	# the desk along the east wall, its chair
-	var dx := x1 - 0.55
-	var dz := z0 + 2.4
-	mb.piece("furn", g, [dx - 0.4, dz - 1.1, dx + 0.4, dz + 1.1], 0.06, wood, 0.74)
-	for sx: float in [-0.34, 0.34]:
-		for sz: float in [-1.0, 1.0]:
-			mb.piece("furn", g, [dx + sx - 0.04, dz + sz - 0.04, dx + sx + 0.04, dz + sz + 0.04], 0.74, "#2e2016")
-	mb.box([dx - 0.4, dz - 1.1, dx + 0.4, dz + 1.1], 0.85, "prop", { "surface": "wood" })
-	for k in 6:
-		mb.obox(g, Vector3(dx + r2.randf_range(-0.25, 0.2), 0.802 + 0.002 * k, dz + 0.35 + r2.randf_range(-0.2, 0.5)), Vector3(0.21, 0.003, 0.29), Vector3(0, r2.randf_range(-0.6, 0.6), 0), "#d8ccae")
-	mb.round_piece("inkwell", g, dx - 0.2, dz - 0.7, 0.04, 0.06, "#1c1e24")
-	mb.pieces[-1].y0 = 0.8
-	mb.round_piece("candle", g, dx + 0.15, dz - 0.85, 0.045, 0.06, "#d8cba8")
-	mb.pieces[-1].y0 = 0.8
-	mb.round_piece("jar", g, dx + 0.2, dz + 0.9, 0.07, 0.2, "#3f6a64")
-	mb.pieces[-1].y0 = 0.8
-	mb.obox(g, Vector3(dx - 0.15, 0.86, dz + 0.75), Vector3(0.06, 0.12, 0.05), Vector3(0.2, 0.5, 0.1), "#ff6ad0")   # one of their crystals, a paperweight
-	mb.piece("furn", g, [dx - 1.15, dz - 0.25, dx - 0.7, dz + 0.25], 0.05, wood, 0.45)
-	mb.piece("furn", g, [dx - 1.15, dz - 0.25, dx - 1.1, dz + 0.25], 0.5, wood, 0.5)
-	for sz: float in [-0.2, 0.2]:
-		for sx: float in [-1.1, -0.75]:
-			mb.piece("furn", g, [dx + sx - 0.025, dz + sz - 0.025, dx + sx + 0.025, dz + sz + 0.025], 0.45, "#2e2016")
-	mb.box([dx - 1.15, dz - 0.25, dx - 0.7, dz + 0.25], 0.5, "prop", { "surface": "wood" })
-	# shelves either side of the north window, on uprights, books
-	for span: Array in [[x0 + 0.3, x0 + 2.3], [x0 + 3.7, x1 - 0.25]]:
-		var a: float = span[0]
-		var b: float = span[1]
-		for x: float in [a + 0.04, b - 0.04]:
-			mb.piece("furn", g, [x - 0.03, z0 + 0.2, x + 0.03, z0 + 0.56], 2.2, "#2e2016")
-		for y: float in [0.5, 1.05, 1.6, 2.15]:
-			mb.piece("furn", g, [a, z0 + 0.18, b, z0 + 0.58], 0.04, wood, y)
-			var x := a + 0.12
-			while x < b - 0.12:
-				var w := r2.randf_range(0.05, 0.1)
-				var h := r2.randf_range(0.22, 0.38)
-				mb.piece("furn", g, [x, z0 + 0.24, x + w, z0 + 0.52], h, ["#5a1e18", "#2a3a5a", "#3a4a2a", "#5a4a2a", "#2a2a2e"][r2.randi() % 5], y + 0.04)
-				x += w + r2.randf_range(0.005, 0.03)
-		mb.box([a, z0 + 0.15, b, z0 + 0.6], 2.3, "prop", { "surface": "wood" })
-	# the map of the lake on the south wall, the ship marked on it
-	var mx := x1 - 1.3
-	var mz := z1 - 0.17
-	mb.obox(g, Vector3(mx, 1.7, mz), Vector3(1.4, 1.0, 0.02), Vector3.ZERO, "#d8ccae")
-	for k in 6:
-		mb.obox(g, Vector3(mx + r2.randf_range(-0.35, 0.35), 1.75 + r2.randf_range(-0.2, 0.2), mz - 0.012), Vector3(r2.randf_range(0.25, 0.45), r2.randf_range(0.15, 0.3), 0.004), Vector3(0, 0, r2.randf()), "#4a7a80")
-	for s: float in [-1.0, 1.0]:
-		mb.obox(g, Vector3(mx + 0.05, 1.72, mz - 0.016), Vector3(0.18, 0.03, 0.004), Vector3(0, 0, s * 0.785), "#a0201a")
-	# his drawings of them, pinned on the west wall: tall grey figures, too many joints
-	for k in 3:
-		var pz := z0 + 0.55 + k * 0.5
-		mb.obox(g, Vector3(x0 + 0.17, 1.65, pz), Vector3(0.02, 0.45, 0.36), Vector3.ZERO, "#e0d6bc")
-		mb.obox(g, Vector3(x0 + 0.185, 1.66, pz), Vector3(0.004, 0.32, 0.05), Vector3.ZERO, "#6a6a70")
-		mb.obox(g, Vector3(x0 + 0.185, 1.8, pz), Vector3(0.004, 0.08, 0.07), Vector3.ZERO, "#6a6a70")
-		for s: float in [-1.0, 1.0]:
-			mb.obox(g, Vector3(x0 + 0.185, 1.6, pz + s * 0.06), Vector3(0.004, 0.26, 0.015), Vector3(s * 0.3, 0, 0), "#6a6a70")
-	# a trunk by the south door, a prie-dieu by the west
-	mb.piece("furn", g, [x0 + 0.3, z1 - 0.8, x0 + 1.2, z1 - 0.3], 0.48, "#4a3626")
-	mb.piece("furn", g, [x0 + 0.28, z1 - 0.82, x0 + 1.22, z1 - 0.28], 0.05, "#2e2f33", 0.48)
-	mb.box([x0 + 0.28, z1 - 0.82, x0 + 1.22, z1 - 0.28], 0.55, "prop", { "surface": "wood" })
-	mb.piece("furn", g, [x0 + 0.4, z0 + 4.0, x0 + 0.9, z0 + 4.4], 0.2, wood)
-	mb.piece("furn", g, [x0 + 0.3, z0 + 3.9, x0 + 0.4, z0 + 4.5], 0.9, wood)
-	mb._late_lights.append({ "type": "point", "pos": [(x0 + x1) / 2.0, 2.2, z0 + 1.0], "color": "bfd0e0", "intensity": 2.4, "distance": 7.0, "decay": 1.4, "area": g })
-	mb._late_lights.append({ "type": "point", "pos": [dx - 0.3, 1.2, dz + 0.75], "color": "ff6ad0", "intensity": 0.8, "distance": 2.5, "decay": 1.4, "area": g })
+	StudyDress.lady_stair(mb)   # the way up to his rooms, where the key is (StudyDress, LightLock)

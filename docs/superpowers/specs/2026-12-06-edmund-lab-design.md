@@ -115,3 +115,30 @@ find the key (Anselm's study in the church: the Lady chapel, a hollowed Bible on
 pylons are dark till he's out; they wake on him then (Anselm's trap) and he turns. Edmund has seen the Visitors but
 doesn't know what they are: he mentions them once. The beads and psalter are gone. His reward is the Penitent.
 
+
+## Second rework (user, 2026-12-07)
+
+"Anselms study should be larger, and we need an environmental puzzle to get the key. Cutting the power also needs
+some puzzle or special item." Then: Edmund paces his cell drunk ("a drinking animation and a walking animation for
+edmund specifically"), the cage "much bigger and rectangular", his rambling "should just play when the player is in
+the room with him", the key in "a safe - 3 combinations (randomized per run through), should have a depth map of the
+lake where the artifact was pulled from, three depth integers in order left to right is the combination ... make it
+look like a real map / chart", and "the office shouldn't be available until edmunds door is open".
+
+- **The cage**: 7.2 x 3.8 m along the north wall (LabDress CAGE_HALF), bars all round, straw at one end, a bucket at
+  the other. Edmund paces it end to end on the user's drunken walk (`edmund_walk`), pausing and swaying at each end.
+  Before the ale he rambles on his own while the hunter's in the room (Lab.ramble: his ale lines and five new raving
+  ones, a breath between); no "speak" prompt till he's steadied. Given the ale he drinks it (the user's Drinking clip,
+  the bottle in his left hand, dropped after), and only then speaks; steadied, he comes to the bars nearest the hunter.
+- **The power**: Anselm burnt the switch on. The board by the door has four breakers, each cable run up the wall and
+  along the ceiling at its own height to what it feeds: the cage, the tanks, the font, the pylons' junction. Wired a
+  new way each game. The cage's kills the bars. A wrong one bites (12) and Edmund shouts "Not that one!", and when its
+  spark gets to the end: a tank cracks and a lake thing gets out (a lurker), the font surges (the channels flare
+  once), or the pylons flare into him. It springs back.
+- **The rooms**: Anselm's rooms over the chapel (building A, off the map, 18 x 13): the stairhead, his cell, his
+  library and the study (11 x 13). Up a stair in the Lady chapel, behind an iron grille whose key ring is on his lab
+  desk, so they open only after Edmund's door.
+- **The key**: in his safe against the study's south wall, three dials 0-99. The combination is on his chart of the
+  mere on the chart table (E: shown on screen, LakeChart): an engraved-style sea chart, soundings in fathoms, the
+  wreck where the ship was raised, three soundings round it circled in red. West to east, they're the combination.
+  A new chart every game. His notes on the writing desk hint at it.

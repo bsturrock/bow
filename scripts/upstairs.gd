@@ -1,9 +1,10 @@
 class_name Upstairs
 extends Node
-## The Drowned Lantern's back stair, up from the kitchen to the upper floor (built off the map like the cellar:
-## MapBuilder._upstairs). Walked like the cellar's stair (Cellar): into the stair from the kitchen floor, up it into
-## the dark for a blink (`DIP` either side of the swap), and out of the stairwell onto the landing; into the
-## stairwell's head from the landing takes him back down.
+## A stair up to a floor built off the map (MapBuilder._upstairs): the Drowned Lantern's back stair, up from the
+## kitchen to its upper floor (the map's `upstairs`), and the stair in the chapel's Lady chapel up to Anselm's rooms
+## (`loft`). Walked like the cellar's stair (Cellar): into the stair from the floor at its foot, up it into the dark
+## for a blink (`DIP` either side of the swap), and out of the stairwell onto the floor above; into the stairwell's
+## head from up there takes him back down. Both climb west.
 ##
 ## `walk_in` says whether he's walking into it; `pose` where he is while `busy`. `events` ({ kind,... }) tell Game:
 ## "start" { to }, "swap" { to, at } (move him now: the screen's black), "landed" { to }.
@@ -25,8 +26,8 @@ var _total := 0.0
 var _swapped := false
 
 
-func setup(quest: Dictionary) -> Upstairs:
-	data = quest.get("upstairs", {})
+func setup(quest: Dictionary, key := "upstairs") -> Upstairs:
+	data = quest.get(key, {})
 	return self
 
 

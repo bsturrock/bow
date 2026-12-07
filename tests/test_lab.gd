@@ -122,13 +122,14 @@ func test_the_door_opens_only_with_the_lock_and_the_power() -> String:
 	return err
 
 
-## The ale (the inn's brewhouse) and the key (Anselm's study, the chapel's Lady chapel) each have somewhere to stand.
+## The ale (the inn's brewhouse), Anselm's keys (his lab desk) and the cage key (his safe, upstairs over the chapel)
+## each have somewhere to stand.
 func test_his_things_can_be_reached() -> String:
 	var w := _world()
 	var grid: WorldGrid = w[0]
 	var items: Dictionary = b.quest.lab.items
-	var homes := { "stout": "D", "key": "C" }
-	for id: String in ["stout", "key"]:
+	var homes := { "stout": "D", "key": "A", "ring": "X" }
+	for id: String in ["stout", "key", "ring"]:
 		if not items.has(id):
 			return "no %s" % id
 		var r: Array = items[id].rect
@@ -148,8 +149,8 @@ func test_his_things_can_be_reached() -> String:
 	return ""
 
 
-## The ale steadies him; the live bars bite till the switch is thrown; the key opens the cage; out, the pylons
-## (dark till then) wake on him.
+## The ale steadies him; the live bars bite till the cage's breaker is thrown; the key (out of the safe) opens the
+## cage; out, the pylons (dark till then) wake on him.
 func test_the_ale_the_switch_the_key() -> String:
 	var w := _world()
 	var gates: Gates = w[1]
@@ -171,13 +172,17 @@ func test_the_ale_the_switch_the_key() -> String:
 	if err == "" and lab.state != "told":
 		err = "the ale given: %s" % lab.state
 	lab.take("key")
+	if err == "" and lab.items.key != "hidden":
+		err = "the key taken from the shut safe"
+	lab.reveal("key")
+	lab.take("key")
 	q = lab.near(inside)
 	if err == "" and String(q.get("prompt", "")) != "THE BARS ARE LIVE":
 		err = "the key, the bars live: %s" % [q]
-	var sw: Vector3 = lab.data.switch
-	q = lab.near(sw + Vector3(-1.0, 0, 0))
-	if err == "" and String(q.get("prompt", "")) != "THROW THE SWITCH":
-		err = "by the switch: %s" % [q]
+	var bi := lab.wiring.find("cage")
+	q = lab.near((lab.data.breakers[bi] as Vector3) + Vector3(-1.0, 0, 0))
+	if err == "" and String(q.get("prompt", "")) != "THROW BREAKER %d" % (bi + 1):
+		err = "by the cage's breaker: %s" % [q]
 	elif err == "":
 		(q.use as Callable).call()
 	q = lab.near(inside)
@@ -192,6 +197,77 @@ func test_the_ale_the_switch_the_key() -> String:
 		lab.update(DT, inside)
 	if err == "" and lab.fed() != 3:
 		err = "out: %d pylons woke" % lab.fed()
+	lab.free()
+	gates.free()
+	return err
+
+
+## The board: four breakers wired to four things, a new way each game; a wrong one bites, does its harm when its
+## spark gets there (a tank cracks, the font surges, the pylons flare), and springs back; the cage's kills the bars.
+func test_the_breakers() -> String:
+	var w := _world()
+	var gates: Gates = w[1]
+	var orders := {}
+	for sd in 12:
+		var l := Lab.new().setup(b.quest, gates, null, null, sd)
+		orders[str(l.wiring)] = true
+		var sorted := l.wiring.duplicate()
+		sorted.sort()
+		var want := Lab.LOADS.duplicate()
+		want.sort()
+		l.free()
+		if sorted != want:
+			gates.free()
+			return "wired %s" % [l.wiring]
+	if orders.size() < 4:
+		gates.free()
+		return "the wiring hardly changes: %s" % [orders.keys()]
+	var lab := _lab(gates)
+	lab.solved = true
+	lab.powered = true
+	lab.open_door()
+	lab.update(DT, lab.data.cage + Vector3(0, 0, 3))
+	lab.events.clear()
+	var err := ""
+	for load: String in ["tanks", "font", "hub"]:
+		var i := lab.wiring.find(load)
+		var at: Vector3 = (lab.data.breakers[i] as Vector3) + Vector3(-0.9, 0, 0)
+		if lab.breaker_at(at) != i:
+			err = "standing at breaker %d: %d" % [i, lab.breaker_at(at)]
+			break
+		lab.throw(i)
+		var kinds := lab.events.map(func(e: Dictionary) -> String: return String(e.kind))
+		if not ("shocked" in kinds and "wrong" in kinds) or not lab.cage_live:
+			err = "the %s breaker: %s, bars live %s" % [load, kinds, lab.cage_live]
+			break
+		lab.events.clear()
+		var flared := 0
+		for k in int((Lab.SPARK_T + 0.3) / DT):
+			lab.update(DT, at)
+			flared = maxi(flared, lab.fed())
+		kinds = lab.events.map(func(e: Dictionary) -> String: return String(e.kind))
+		if load == "tanks" and not "tank" in kinds:
+			err = "no tank cracked"
+		elif load == "font" and lab.channel_phase == "" and not lab._surge:
+			err = "the font didn't surge"
+		elif load == "hub" and flared != 3:
+			err = "the pylons didn't flare (%d)" % flared
+		for k in int(4.0 / DT):
+			lab.update(DT, at)
+		if err == "" and float(lab._lever_t[i]) >= 0.0:
+			err = "the %s breaker didn't spring back" % load
+		if err == "" and lab.fed() != 0:
+			err = "the pylons still up after their flare"
+		lab.events.clear()
+		if err != "":
+			break
+	if err == "":
+		var i := lab.wiring.find("cage")
+		lab.throw(i)
+		if lab.cage_live:
+			err = "the cage's breaker left the bars live"
+		elif not String(lab.near((lab.data.breakers[i] as Vector3) + Vector3(-0.9, 0, 0)).get("prompt", "")).ends_with("THROWN"):
+			err = "the cage's breaker offered again"
 	lab.free()
 	gates.free()
 	return err

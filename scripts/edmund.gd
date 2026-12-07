@@ -4,7 +4,8 @@ extends Node3D
 ## laboratory, and what he becomes. He's a Zombie on the zombie's own skeleton and clips (so arrows, hits and his
 ## ragdoll work as ever) whose moves are this script's (Zombie.driver).
 ##
-## Modes: "caged" (pacing, turning to the hunter), "out" (the cage down: he walks out and stands, talking), "turning"
+## Modes: "caged" (pacing the long cage drunk, the user's drunken walk (Zombie "edmund_walk"); given the ale he drinks
+## it (the user's Drinking clip, the bottle in his left hand: `drink`), and steadied comes to the bars to talk), "out" (the cage down: he walks out and stands, talking), "turning"
 ## (the font pours itself into him: he grows to SCALE x, his eyes light), "boss" (Edmund, the Unfeeling), "dead".
 ##
 ## The boss: slow to begin with (SPEEDS), bigger than a hulk, heavy (no shove, throw, freeze or severing). Moves:
@@ -45,6 +46,9 @@ const CYAN := Color("#5ff2e0")
 const HABIT := "#3a2a22"
 const HABIT_DARK := "#2a1e18"
 const CORD := "#b8a880"
+const PACE_SPEED := 0.55        # m/s, end to end of his cage
+const PACE_PAUSE := [0.6, 2.4]  # s he stands at an end, swaying, before he turns back
+const PACE_SWAY := 0.35         # m his line wanders either side
 
 var z: Zombie
 var lab: Lab
@@ -78,6 +82,11 @@ var _slab_t := -1.0
 var last_pos := Vector3.ZERO    # where he was last (his body's gone to its ragdoll: the Penitent drops here)
 var _rot := 0                   # how far turned he's been dressed (_zombify: 1 sleeves, 2 habit, 3 rot)
 var _hunch := 0.0               # rad his back's bent forward (turned)
+var steady := false             # the ale's in him: no more pacing, he comes to the bars to talk
+var drink_t := -1.0             # s into the ale, -1 not drinking
+var _pace_end := 1.0            # the end of the cage he's making for (+1 east, -1 west)
+var _pause := 0.0
+var _bottle: Node3D
 
 
 ## Edmund as a Zombie in his cage, facing out (not in the horde's list: arrows don't find him till he's the boss).
@@ -97,6 +106,15 @@ func setup(z_: Zombie, lab_: Lab) -> Edmund:
 	z.driver = self
 	_home = z.pos
 	_mark_mat = Lab._glow(CYAN, 2.0, 0.7)
+	var torso := z.mesh_of("torso")
+	if torso:   # a soft light on him in his cage, so he's seen in the dark of it (gone when he turns)
+		var l := OmniLight3D.new()
+		l.name = "Edmund_caged_light"
+		l.light_color = Color("#ffe6c8")
+		l.light_energy = 0.9
+		l.omni_range = 2.6
+		l.position = Vector3(0, 0.6, 0.6)
+		torso.add_child(l)
 	_ring_mat = Lab._glow(Color("#ffd0a0"), 1.6, 0.6)
 	var sb := BoxMesh.new()
 	sb.size = Vector3(1.0, 0.38, 0.75)
@@ -129,6 +147,7 @@ func setup(z_: Zombie, lab_: Lab) -> Edmund:
 ## His habit: a robe over him, the scapular down its front, a cord with three knots, the hood down his back; the
 ## tonsure; his eyes a living man's, dark (the dead's red put out).
 static func dress(nz: Zombie) -> void:
+	_living(nz)
 	var shapes := Shapes.new()
 	var mat := BhMat.make(BhMat.info({ "color": "#ffffff" }), true, false, true, [])
 	var torso := nz.mesh_of("torso")
@@ -165,6 +184,40 @@ static func dress(nz: Zombie) -> void:
 			if src and Zombie.EYE_MATS.has(src.resource_name):
 				mi.material_override = alive
 	shapes.free_root()
+
+
+## A living man under the habit, not a dead one (user, 2026-12-07: "brother edmund shouldn't look like a zombie
+## until he transitions"): the look's dead colours (its grey-green skin, its blood and rags) painted over, pale
+## skin on his head and hands, his habit's brown on the rest, hose on his shins; the eyes are dressed after. The
+## dead colours come back as he turns (`_rot_skin`).
+const LIVING := { "head": "#c8a68c", "armLL": "#c3a088", "armLR": "#c3a088", "armUL": HABIT, "armUR": HABIT,
+	"torso": HABIT, "legUL": HABIT, "legUR": HABIT, "legLL": "#2a221c", "legLR": "#2a221c" }
+
+
+static func _living(nz: Zombie) -> void:
+	var painted: Array = []
+	for part: String in LIVING:
+		var m := nz.mesh_of(part)
+		if m == null:
+			continue
+		var mat := BhMat.make(BhMat.info({ "color": LIVING[part] }), true, false, true, [])
+		for mi: MeshInstance3D in [m] + m.find_children("*", "MeshInstance3D", true, false):
+			var src: Material = mi.mesh.surface_get_material(0) if mi.mesh and mi.mesh.get_surface_count() > 0 else null
+			if src and Zombie.EYE_MATS.has(src.resource_name):
+				continue
+			painted.append([mi, mi.material_override])
+			mi.material_override = mat
+	nz.set_meta("edmund_living", painted)
+
+
+## Turning: the dead colours come back through him.
+func _rot_skin() -> void:
+	if not z.has_meta("edmund_living"):
+		return
+	for e: Array in z.get_meta("edmund_living"):
+		if is_instance_valid(e[0]):
+			(e[0] as MeshInstance3D).material_override = e[1]
+	z.remove_meta("edmund_living")
 
 
 ## The light in him (turned): veins of it down his chest and arms, his eyes lit.
@@ -216,6 +269,44 @@ func release(to: Vector3) -> void:
 	st_t = 0.0
 
 
+## The ale handed through the bars: he drinks it down (the clip as Zombie's attack pose), the bottle in his left
+## hand; done, he drops it at his feet.
+func drink() -> void:
+	if mode != "caged" or drink_t >= 0.0:
+		return
+	drink_t = 0.0
+	steady = true
+	z.step = Vector2.ZERO
+	if _bottle == null:
+		var m := z.mesh_of("armLL")
+		if m:
+			var h: Vector3 = z.half[z.parts.find("armLL")]
+			_bottle = Node3D.new()
+			_bottle.position = Vector3(0, -h.y * 1.15, h.z * 0.4)
+			m.add_child(_bottle)
+			var shapes := Shapes.new()
+			var st := Shapes.begin()
+			shapes.ob(st, Vector3(0, 0, 0), Vector3(0.075, 0.2, 0.075), Vector3.ZERO, "#1e2a1c")   # dark glass
+			shapes.ob(st, Vector3(0, 0.14, 0), Vector3(0.03, 0.08, 0.03), Vector3.ZERO, "#1e2a1c")
+			shapes.ob(st, Vector3(0, 0.0, 0.039), Vector3(0.05, 0.07, 0.002), Vector3.ZERO, "#c8a040")   # the lantern on its label
+			shapes.mesh(st, BhMat.make(BhMat.info({ "color": "#ffffff" }), true, false, true, []), _bottle)
+			shapes.free_root()
+	if _bottle:
+		_bottle.visible = true
+
+
+## The bottle, empty, dropped where he stands.
+func _drop_bottle() -> void:
+	if _bottle == null:
+		return
+	var at := _bottle.global_position
+	_bottle.get_parent().remove_child(_bottle)
+	add_child(_bottle)
+	_bottle.global_position = Vector3(at.x, 0.04, at.z)
+	_bottle.rotation = Vector3(0, randf() * TAU, PI / 2.0)
+	_sound("hit_wood", at)
+
+
 ## He's out of time: the font takes him (Game gives his health as a boss).
 func turn(hp: float) -> void:
 	mode = "turning"
@@ -224,6 +315,11 @@ func turn(hp: float) -> void:
 	z.hp = hp
 	z.heavy = true
 	z.V = Zombie.VARIANTS.edmund_boss
+	z.atk = -1.0
+	z.pick_clips()
+	var cl := z.find_child("Edmund_caged_light", true, false)
+	if cl:
+		cl.queue_free()   # (a monster's walk and blows now: his own were a man's)
 	events.append({ "kind": "turning" })
 	_sound("shrine_wake", z.pos)
 
@@ -286,14 +382,41 @@ func drive(nz: Zombie, dt: float, ctx: Dictionary) -> void:
 	nz._sync()
 
 
-## Pacing his cage: slow rounds of it; the hunter near, he turns to him.
+## In his cage. Raving (before the ale): pacing it end to end, drunk, his line wandering, standing a moment at each
+## end swaying before he turns back, the hunter or no hunter. Drinking: still, the clip. Steadied: at the bars
+## nearest the hunter, facing him; the hunter gone from the room, he paces again (slower).
 func _caged(dt: float, pl: Player) -> void:
-	var a := _t * 0.3
-	var want := _home + Vector3(cos(a), 0, sin(a)) * 0.55
-	_step_to(want, 0.35, dt)
+	var half: Vector2 = lab.data.get("cage_half", Vector2(1.2, 1.2)) if lab else Vector2(1.2, 1.2)
 	var to := pl.pos - z.pos
-	if Vector2(to.x, to.z).length() < 9.0:
-		z.facing = lerp_angle(z.facing, atan2(to.x, to.z), 1.0 - exp(-dt * 3.0))
+	if drink_t >= 0.0:
+		drink_t += dt
+		z.step = Vector2.ZERO
+		if Vector2(to.x, to.z).length() < 12.0:
+			z.facing = lerp_angle(z.facing, atan2(to.x, to.z), 1.0 - exp(-dt * 2.0))
+		z.atk = drink_t
+		if drink_t >= z.atk_len:
+			drink_t = -1.0
+			z.atk = -1.0
+			_drop_bottle()
+		return
+	if steady and lab and lab._in_room(pl.pos):
+		var want := Vector3(clampf(pl.pos.x, _home.x - half.x + 0.7, _home.x + half.x - 0.7), 0, _home.z + half.y - 0.65)
+		_step_to(want, PACE_SPEED, dt)
+		if Vector2(want.x - z.pos.x, want.z - z.pos.z).length() < 0.15:
+			z.facing = lerp_angle(z.facing, atan2(to.x, to.z), 1.0 - exp(-dt * 3.0))
+		return
+	if _pause > 0.0:
+		_pause -= dt
+		z.step = Vector2.ZERO
+		z.facing += sin(_t * 1.7) * dt * 0.6   # swaying where he stands
+		if _pause <= 0.0:
+			_pace_end = -_pace_end
+		return
+	var end_x := _home.x + _pace_end * (half.x - 0.75)
+	var want := Vector3(end_x, 0, _home.z + sin(_t * 0.9) * PACE_SWAY + sin(_t * 2.3) * 0.12)
+	_step_to(want, PACE_SPEED * (0.7 if steady else 1.0) * (0.85 + 0.25 * sin(_t * 1.3)), dt)
+	if absf(z.pos.x - end_x) < 0.1:
+		_pause = randf_range(PACE_PAUSE[0], PACE_PAUSE[1])
 
 
 ## Straight to `want` at `sp` without the grid (in the cage its collider's round him); his legs follow the step.
@@ -637,6 +760,8 @@ func _tear(stage: int) -> void:
 			(n as Node3D).visible = false
 	var blood := ["#5a0a08", "#3a0604", "#6a100c"]
 	var rot := ["#4a5a3a", "#3a4a2e", "#2a2a1e"]
+	if stage >= 2:
+		_rot_skin()
 	match stage:
 		1:   # the sleeves split and hang off him in strips
 			hide.call("Edmund_sleeve*")

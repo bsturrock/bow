@@ -1,7 +1,9 @@
 extends SceneTree
 ## Bakes the Mixamo zombie clips (assets/src/mixamo — licensed source files, kept out of git) onto the
 ## box zombie rig and writes assets/anims/zombie_clips.json for ZombieClips.
-##   godot --headless --path. -s res://tools/bake_zombie_clips.gd
+##   godot --headless --path. -s res://tools/bake_zombie_clips.gd [-- name ...]
+## Given clip names, bakes only those and merges them into the JSON as it is (the rest's FBX can be elsewhere: the
+## zombies' own were on the Mac when Edmund's came, 2026-12-07).
 ## Walk loops are made in place (forward travel removed). Each frame also stores how fast the planted
 ## sole sweeps backward under the box rig's own legs, so playback can advance by distance travelled
 ## and keep that foot still; `speed` is its average. Attacks are cut to the window around the blow,
@@ -18,6 +20,9 @@ const CLIPS := [
 	{ "name": "walk_c", "file": "Walking (1).fbx", "loop": true },
 	{ "name": "attack_a", "file": "Zombie Attack.fbx", "loop": false, "window": [0.15, 1.65] },
 	{ "name": "attack_b", "file": "Zombie Punching.fbx", "loop": false, "window": [0.25, 2.3] },
+	# Brother Edmund's own (user, 2026-12-07): his drunken pacing in the cage, and the ale drunk (the whole clip)
+	{ "name": "edmund_walk", "file": "edmund/Drunk Walk.fbx", "loop": true },
+	{ "name": "edmund_drink", "file": "edmund/Drinking.fbx", "loop": false, "window": [] },
 ]
 # box part -> [bone, child bone]; the child sets the bone's rest direction
 const MAP := {
@@ -42,7 +47,12 @@ func _run() -> void:
 		defs[d.name] = d
 		order.append(d.name)
 	var out := { "fps": FPS, "parts": Array(order), "width": order.size() * 4 + 4, "clips": {} }
+	var only := OS.get_cmdline_user_args()
+	if not only.is_empty():
+		out = JSON.parse_string(FileAccess.get_file_as_string(OUT))
 	for c: Dictionary in CLIPS:
+		if not only.is_empty() and not only.has(String(c.name)):
+			continue
 		var baked := _bake(c)
 		if baked.is_empty():
 			quit(1)
@@ -95,7 +105,7 @@ func _bake(c: Dictionary) -> Dictionary:
 	var loop: bool = c.loop
 	var t0 := 0.0
 	var t1 := anim.length
-	if not loop:
+	if not loop and not (c.window as Array).is_empty():
 		t0 = float(c.window[0])
 		t1 = float(c.window[1])
 	var n := int(round((t1 - t0) * FPS))
@@ -154,7 +164,8 @@ func _bake(c: Dictionary) -> Dictionary:
 			var cur: Array = soles[i]
 			var lo := 0 if (cur[0] as Vector3).y < (cur[1] as Vector3).y else 1
 			var v := -((s1[lo] as Vector3).z - (s0[lo] as Vector3).z) / (2.0 * dt)
-			raw.append(clampf(v, travel * 0.35, travel * 2.5))
+			# (an "in place" download has no travel to bound it by: then only kept sane)
+			raw.append(clampf(v, travel * 0.35, travel * 2.5) if travel > 0.05 else clampf(v, 0.0, 3.0))
 		var w := order.size() * 4 + 4
 		for i in n:
 			var acc := 0.0

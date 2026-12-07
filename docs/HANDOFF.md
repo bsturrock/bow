@@ -426,6 +426,10 @@ readout. It has to fit an 800 px window, so short labels go three to a row.
   - *The bowstring:* through his forearm when carried (on top, 24 cm over the fist): rolled out 0.7 rad to his
     left (`HunterAnim.BOW_CARRY_OUT`). It was near-white at night (unshaded #efe6cf): now lit by the hemi
     globals (`HunterRig.STRING_SHADER`), so it dims with the hour and the weather.
+    Drawn (user, 2026-12-07: "the arm pull back sync with the arrow/bowstring pulling back"): on the clips the
+    string's in the right fist's fingers (`HunterRig._string_to_hand`) from 0.46 of the reload (the draw clip's nock)
+    and all through the aim hold; the nocked arrow lies from it through the grip, stretched up to about 1.5x at the
+    cheek anchor. The draw clip fades into the pose under it over the reload's last 12% (no jump into the hold).
   - *HUD dial errors:* "Invalid polygon data" spam as the sun or moon crossed the horizon (a sliver under
     1 px): `Hud._disc` now treats those as hidden or whole.
 - **Flicker inside buildings:** the user saw some while step 5 was being built. Hysteresis and a back-face fix went in (b12ad5d, fb0363a), but the user hasn't confirmed it's gone.
@@ -1103,3 +1107,21 @@ Spec: docs/superpowers/specs/2026-12-06-edmund-lab-design.md (story, room, boss,
   turns. Talked to again once lucid, he tells of the grey ones he saw (edmund_seen: he doesn't know what they are).
   The beads, psalter and their lines are gone.
 
+- **Second rework (user, 2026-12-07; spec "Second rework")**: the switch and the Lady chapel's office are gone.
+  - Cage: 7.2 x 3.8 along the north wall (LabDress CAGE_HALF, `quest.lab.cage_half`; Lab draws its bars round it,
+    `cage_dist` for talk range). Edmund paces it drunk on the user's Mixamo clips, baked with
+    `tools/bake_zombie_clips.gd -- edmund_walk edmund_drink` (a merge: the zombies' own FBX are on the Mac; the raw
+    FBX are in `assets/src/mixamo/edmund/`, gitignored). Variant `edmund` walks `edmund_walk`, its "attack" is
+    `edmund_drink` (Edmund.drink plays it with a bottle in his left hand; turning, `Zombie.pick_clips` gives him the
+    boss's). Before the ale he rambles (Lab.ramble, Lab.RAMBLE, Game plays one when nothing's being said); his
+    after-the-ale lines wait till he's drunk it.
+  - Power: the board by the door (LabDress._board, `quest.lab.breakers`, `loads`), four breakers wired a new way each
+    game (Lab.wiring), cables built by Lab along the ceiling. Lab.throw: the cage's cuts the power; a wrong one shocks
+    (12), Edmund shouts (edmund_wrong), and its harm lands when the spark does (Lab._harm: a tank cracks and Game
+    spawns a lurker; the font surges; the pylons flare). Debug-free test: test_lab.test_the_breakers.
+  - Anselm's rooms (building A, StudyDress, Study): up the Lady chapel's stair (map `loft`, a second Upstairs; the
+    builder's `_upstairs` takes a `shift` for where the stairwell is in the floor above), behind a grille whose key
+    ring ("ring") is on his lab desk. The cage key is "hidden" in his safe till it opens (Lab.reveal). The safe's
+    three dials (Hud.safe; A D, W S or wheel, E tries); the combination is LakeChart.plan(seed): the chart on the
+    chart table, E shows it (Hud.chart, drawn by LakeChart.draw). Debug: "Study: go up", "Study: the combination".
+    Tests: tests/test_study.gd. New text-only lines (retake): edmund_ramble_*, edmund_wrong, edmund_free (new), notes_study.

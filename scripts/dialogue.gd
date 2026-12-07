@@ -198,15 +198,41 @@ const LINES := {
 		[0.0, "The brewer's dark. There's a cask in his brewhouse, under the inn."],
 		[5.22, "Please. I can't think."],
 	] },
+	# raving, before the ale: he talks on, whether anyone's listening or not (Lab.ramble, while the hunter's in the room)
+	"edmund_ramble_hum": { "file": "edmund/ramble_hum", "who": "Brother Edmund", "end": 6.4, "retake": true, "subs": [
+		[0.0, "Hum, hum, hum. It's in the stones. It's in the water."],
+		[3.6, "It's in my TEETH."],
+	] },
+	"edmund_ramble_thomas": { "file": "edmund/ramble_thomas", "who": "Brother Edmund", "end": 6.8, "retake": true, "subs": [
+		[0.0, "Thomas! Thomas, you old sinner, pour me another."],
+		[3.4, "The dark one. The one with the lake in it."],
+	] },
+	"edmund_ramble_seven": { "file": "edmund/ramble_seven", "who": "Brother Edmund", "end": 7.6, "retake": true, "subs": [
+		[0.0, "Eleven steps that way. Eleven back."],
+		[3.2, "Eleven that way. Eleven... was it eleven?"],
+	] },
+	"edmund_ramble_anselm": { "file": "edmund/ramble_anselm", "who": "Brother Edmund", "end": 6.2, "retake": true, "subs": [
+		[0.0, "He says I can't die. He says it like it's a gift."],
+		[3.8, "Like it's a GIFT."],
+	] },
+	"edmund_ramble_cask": { "file": "edmund/ramble_cask", "who": "Brother Edmund", "end": 7.2, "retake": true, "subs": [
+		[0.0, "The cask with the lantern on it. In the brewhouse, under the inn."],
+		[4.2, "Before it gets louder. Please."],
+	] },
 	"edmund_given_stout": { "file": "edmund/given_stout", "who": "Brother Edmund", "end": 7.0, "retake": true, "subs": [
 		[0.0, "Oh. Oh, that's... it's quieter."],
 		[2.52, "I can think. God bless you, I can think."],
 	] },
-	"edmund_free": { "file": "edmund/free", "who": "Brother Edmund", "end": 23.6, "retake": true, "subs": [
+	"edmund_free": { "file": "edmund/free", "who": "Brother Edmund", "end": 34.9, "retake": true, "subs": [
 		[0.0, "Listen, while I've my wits."],
-		[2.52, "The bars take their bite from the switch on the wall, by the door. Throw it."],
-		[9.28, "Then the key. Anselm kept it in his study, in the church. The Lady chapel. He made it his own."],
-		[17.57, "And when this door opens, whatever I say after, don't you trust me."],
+		[2.6, "He burnt the switch on, so it can't be thrown. But my bars feed off the board by the door, with the rest of his works."],
+		[9.6, "Follow the copper back from my cage. Throw that one and no other. The others keep his glass and his font."],
+		[16.6, "Then the key. It's in his rooms over the church, up the stair in the Lady chapel. His keys to the stair are on his desk, there."],
+		[24.6, "He keeps it in his safe. He never wrote the numbers down. He said the lake keeps them for him."],
+		[30.4, "And when this door opens, whatever I say after, don't you trust me."],
+	] },
+	"edmund_wrong": { "file": "edmund/wrong", "who": "Brother Edmund", "end": 4.6, "retake": true, "subs": [
+		[0.0, "Not that one! Follow it back from my cage. The copper from my cage."],
 	] },
 	"edmund_seen": { "file": "edmund/seen", "who": "Brother Edmund", "end": 18.6, "retake": true, "subs": [
 		[0.0, "There were others down here. Not men."],
@@ -256,6 +282,11 @@ const LINES := {
 		[7.14, "The Visitors want it burned out of the world. Fools. A dead man who obeys wants no wages and no bread."],
 		[15.82, "The pillars are ready. If ever he is let out, they wake and give him all of it at once."],
 		[24.11, "Let him keep this door for me. The work goes on below."],
+	] },
+	"notes_study": { "file": "text/notes_study", "who": "Brother Anselm's notes", "end": 22.0, "text_only": true, "subs": [
+		[0.0, "The key to the cage is in the safe. Not on me. A man can be made to talk; a lake cannot."],
+		[7.4, "I sounded the mere from the boat the summer we raised it, and marked where it lay."],
+		[13.6, "Three of the soundings round the place, read as the sun goes. Let them look for the numbers in my books."],
 	] },
 	"notes_anselm_last": { "file": "text/notes_anselm_last", "who": "A torn page", "end": 17.6, "text_only": true, "subs": [
 		[0.0, "A page torn from his notes, under the font:"],

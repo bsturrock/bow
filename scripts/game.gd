@@ -103,6 +103,11 @@ func _edmund_hp() -> float:
 	return clampf(55.0 * Horde.base_hp(maxi(horde.round, 10)), EDMUND_HP_MIN, EDMUND_HP_MAX)
 var cellar: Cellar
 var upstairs: Upstairs
+var loft: Upstairs              # the Lady chapel's stair up to Anselm's rooms (Upstairs; Study's grille keeps it)
+var study: Study                # Anselm's rooms: the grille, his chart, his safe (Study)
+var chart_open := false         # his chart of the mere's up on screen (Hud.chart)
+var dials_open := false         # the safe's dials are (Hud.safe)
+var _study_hp := 0.0            # his health when one of them opened: hit, it shuts
 var _flame_t := 0.0
 var _ride_off := Vector3.ZERO   # where he stands on the platform as it rides
 var _chain_t := 0.0
@@ -229,6 +234,12 @@ func _ready() -> void:
 		if builder.quest.has("upstairs"):
 			upstairs = Upstairs.new().setup(builder.quest)
 			add_child(upstairs)
+		if builder.quest.has("loft"):
+			loft = Upstairs.new().setup(builder.quest, "loft")
+			add_child(loft)
+		if builder.quest.has("safe"):
+			study = Study.new().setup(builder.quest, sfx)
+			add_child(study)
 		if builder.quest.get("lift", {}).has("bell_hook"):
 			hand_bell = HandBell.new().setup(builder.quest, sfx)
 			add_child(hand_bell)
@@ -483,6 +494,10 @@ func _press_e() -> void:
 	if not q.is_empty():
 		(q.use as Callable).call()
 		return
+	q = study.near(player.pos) if study else {}
+	if not q.is_empty():
+		(q.use as Callable).call()
+		return
 	q = lift.near(player.pos) if lift else {}
 	if not q.is_empty():
 		(q.use as Callable).call()
@@ -564,6 +579,19 @@ func _unhandled_input(e: InputEvent) -> void:
 			if e.button_index == MOUSE_BUTTON_LEFT:
 				shrine.choose(hud.card_at(e.position))
 			return
+		if dials_open:
+			# the safe's dials: a click picks one, the wheel turns the one in hand
+			if e.button_index == MOUSE_BUTTON_LEFT:
+				var d := hud.safe_dial_at(e.position)
+				if d >= 0:
+					study.sel = d
+			elif e.button_index == MOUSE_BUTTON_WHEEL_UP:
+				study.dial(study.sel, 1)
+			elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				study.dial(study.sel, -1)
+			return
+		if chart_open:
+			return
 		if keys_open and e.button_index == MOUSE_BUTTON_LEFT:
 			var k := hud.key_at(e.position)
 			if k >= 0:
@@ -580,6 +608,29 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and wheel_t <= 0.0:
 			wheel_t = 0.18
 			player.select((player.slot + 1) % player.slots.size())
+	elif e is InputEventKey and e.pressed and dials_open:
+		# the safe's dials: A D (or the arrows) pick one, W S turn it (held, it runs on), E or Enter tries the handle
+		match e.keycode:
+			KEY_A, KEY_LEFT:
+				if not e.echo:
+					study.sel = posmod(study.sel - 1, 3)
+			KEY_D, KEY_RIGHT:
+				if not e.echo:
+					study.sel = posmod(study.sel + 1, 3)
+			KEY_W, KEY_UP:
+				study.dial(study.sel, 1)
+			KEY_S, KEY_DOWN:
+				study.dial(study.sel, -1)
+			KEY_E, KEY_ENTER, KEY_KP_ENTER:
+				if not e.echo:
+					study.try_open()
+			KEY_ESCAPE:
+				dials_open = false
+		get_viewport().set_input_as_handled()
+	elif e is InputEventKey and e.pressed and not e.echo and chart_open:
+		if e.keycode in [KEY_E, KEY_ESCAPE]:
+			chart_open = false
+		get_viewport().set_input_as_handled()
 	elif e is InputEventKey and e.pressed and not e.echo:
 		if shrine and shrine.use_t >= 0.0:
 			var c: int = [KEY_1, KEY_2].find(e.keycode)
@@ -738,11 +789,14 @@ func _input_state() -> Dictionary:
 		script_input.erase("fire_pressed")
 		return d
 	# a click on the debug panel is the panel's; with the workbench open, the mouse is the bench's
-	var on_panel := debug.has_point(get_viewport().get_mouse_position()) or (workbench != null and workbench.open) or (shrine != null and shrine.use_t >= 0.0)
+	var on_panel := debug.has_point(get_viewport().get_mouse_position()) or (workbench != null and workbench.open) or (shrine != null and shrine.use_t >= 0.0) \
+		or chart_open or dials_open
 	var k := Vector2(
 		float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
 		float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
 	var move := Vector2.ZERO
+	if chart_open or dials_open:   # (the keys are the chart's or the dials')
+		k = Vector2.ZERO
 	if k.length() > 0.0:
 		k = k.normalized()
 		# screen-relative: right and "up the screen", flattened onto the ground
@@ -776,9 +830,9 @@ func _process(delta: float) -> void:
 		# a point up off the ground is aimed at directly; a ground point at the aim plane above it
 		mouse = cam.unproject_position(script_target) if script_target.y > 0.01 else _over(script_target)
 	var at_shrine := shrine != null and shrine.use_t >= 0.0
-	if not (workbench and workbench.open) and not at_shrine:
+	if not (workbench and workbench.open) and not at_shrine and not chart_open and not dials_open:
 		aim_point = _aim(mouse)   # at the bench (or the shrine) he stays facing as he was while the mouse picks
-	var want_cursor := debug.visible or (workbench != null and workbench.open) or at_shrine
+	var want_cursor := debug.visible or (workbench != null and workbench.open) or at_shrine or dials_open
 	var mode := Input.MOUSE_MODE_VISIBLE if want_cursor else Input.MOUSE_MODE_HIDDEN
 	if Input.mouse_mode != mode and not scripted:
 		Input.mouse_mode = mode
@@ -835,7 +889,11 @@ func _process(delta: float) -> void:
 	if cellar:
 		_cellar_frame(dt)
 	if upstairs:
-		_upstairs_frame(dt)
+		_upstairs_frame(dt, upstairs)
+	if loft:
+		_upstairs_frame(dt, loft)
+	if study:
+		_study_frame(dt)
 	_hammer_frame(dt)
 	if crafting:
 		_crafting_frame(dt)
@@ -939,6 +997,12 @@ func _process(delta: float) -> void:
 		var lq := _bell_near() if player.alive and q.is_empty() and sq.is_empty() else {}
 		if lq.is_empty() and lab and player.alive and q.is_empty() and sq.is_empty():
 			lq = lab.near(player.pos)
+		if lq.is_empty() and study and player.alive and q.is_empty() and sq.is_empty():
+			lq = study.near(player.pos)
+		if chart_open:
+			sq = { "prompt": "E   PUT THE CHART DOWN", "hold": true }
+		elif dials_open:
+			sq = { "prompt": "A D   CHOOSE A DIAL      W S   TURN IT      E   TRY THE HANDLE      ESC   STEP BACK", "hold": true }
 		if lq.is_empty() and lift and player.alive and q.is_empty() and sq.is_empty():
 			lq = lift.near(player.pos)
 		if lq.is_empty() and mill and player.alive and q.is_empty() and sq.is_empty():
@@ -1147,17 +1211,20 @@ func _cellar_frame(dt: float) -> void:
 		slice.lake.visible = weather.under < 0.01
 
 
-## The inn's back stair (Upstairs): walked like the cellar's, black for a blink at the swap, moved up or down then.
-func _upstairs_frame(dt: float) -> void:
-	if not upstairs.busy():
-		upstairs.up = builder.layout.area_at(player.pos.x, player.pos.z) == String(upstairs.data.get("in", ""))
-		if player.alive and not player.locked and not (cellar and cellar.busy()):
-			var to := upstairs.walk_in(player.pos, Vector2(player.vel.x, player.vel.z))
+## A stair up to a floor off the map (Upstairs: the inn's back stair, the Lady chapel's to Anselm's rooms): walked
+## like the cellar's, black for a blink at the swap, moved up or down then. The Lady chapel's only once Study's
+## grille is open.
+func _upstairs_frame(dt: float, u: Upstairs) -> void:
+	if not u.busy():
+		u.up = builder.layout.area_at(player.pos.x, player.pos.z) == String(u.data.get("in", ""))
+		var shut := u == loft and study != null and not study.stair_open()
+		if player.alive and not player.locked and not (cellar and cellar.busy()) and not shut:
+			var to := u.walk_in(player.pos, Vector2(player.vel.x, player.vel.z))
 			if to != "":
-				upstairs.go(to, player.pos)
+				u.go(to, player.pos)
 	var was := player.pos
-	upstairs.update(dt)
-	for e: Dictionary in upstairs.events:
+	u.update(dt)
+	for e: Dictionary in u.events:
 		match String(e.kind):
 			"start":
 				player.locked = true
@@ -1171,25 +1238,62 @@ func _upstairs_frame(dt: float) -> void:
 				player.vel = Vector3.ZERO
 				cam.snap(player.pos)
 				if String(e.to) == "up":
-					hud.popup(String(builder.layout.buildings[upstairs.data.in].name).to_upper(), false, Color("#e0b080"))
-					_raise_smith()
+					hud.popup(String(builder.layout.buildings[u.data.in].name).to_upper(), false, Color("#e0b080"))
+					if u != loft:
+						_raise_smith()
 			"landed":
 				player.locked = false
 				player.walked = false
 				player.pos.y = 0.0
-	upstairs.events.clear()
-	if upstairs.busy():
-		var p := upstairs.pose()
+	u.events.clear()
+	if u.busy():
+		var p := u.pose()
 		player.pos = p
 		player.step = Vector2(p.x - was.x, p.z - was.z)
-		var hd := upstairs.heading()
+		var hd := u.heading()
 		if hd != Vector2.ZERO:
 			player.facing = lerp_angle(player.facing, atan2(hd.x, hd.y), 1.0 - exp(-dt * 14.0))
-	hud.dark = maxf(hud.dark, upstairs.dark())
+	hud.dark = maxf(hud.dark, u.dark())
 	var here := builder.layout.area_at(player.pos.x, player.pos.z)
 	for z: Zombie in horde.zombies:   # a resident waits in its room while he's out of its building
 		if z.resident != "":
 			z.dormant = here != z.resident
+
+
+## Anselm's rooms (Study): his keys from the lab open the grille on the stair; his chart up on screen; the safe's
+## dials; the safe opened, the cage key's in it (Lab). The chart and the dials shut if he's hit.
+func _study_frame(dt: float) -> void:
+	study.has_keys = lab != null and lab.items.get("ring", "") == "carried"
+	study.update(dt)
+	for e: Dictionary in study.events:
+		match String(e.kind):
+			"grille":
+				if lab:
+					lab.items.ring = "given"
+				hud.popup("THE GRILLE SWINGS BACK", false, Hud.GOLD)
+			"chart":
+				chart_open = true
+				_study_hp = player.hp
+			"dials":
+				dials_open = true
+				_study_hp = player.hp
+			"wrong":
+				hud.popup("THE HANDLE WON'T TURN", false, Color("#c96a4a"))
+			"opened":
+				dials_open = false
+				if lab:
+					lab.reveal("key")
+				hud.popup("THE SAFE SWINGS OPEN", false, Hud.GOLD)
+				cam.shake = minf(MAX_SHAKE, cam.shake + 0.15)
+	study.events.clear()
+	if (chart_open or dials_open) and (not player.alive or player.hp < _study_hp - 0.01):
+		chart_open = false
+		dials_open = false
+	if chart_open or dials_open:
+		_study_hp = maxf(_study_hp, player.hp)
+		player.vel = Vector3.ZERO
+	hud.chart = study.plan if chart_open else {}
+	hud.safe = { "dials": study.dials.duplicate(), "sel": study.sel } if dials_open else {}
 
 
 ## The smith (Smith), in his room upstairs: raised the first time the hunter comes up the back stair, standing (not
@@ -1437,6 +1541,15 @@ func _lab_frame(dt: float) -> void:
 					hud.popup("THE PENITENT", true, Color("#7fe8ff"))
 				else:
 					hud.popup(String(e.name), false, Hud.GOLD)
+			"given":
+				if edmund:
+					edmund.drink()
+			"wrong":   # a wrong breaker: he shouts it at him
+				dialogue.play("edmund_wrong")
+				_lab_lines.clear()
+			"tank":   # a cracked tank: what was in it is out
+				var lz := horde.spawn_at("lurker", e.at, Horde.wave_hp(maxi(horde.round, 1)), false, lab.data.font)
+				lz.resident = "X"
 			"power_cut":
 				hud.popup("THE BARS GO DEAD", false, Color("#5ff2e0"))
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.15)
@@ -1479,8 +1592,12 @@ func _lab_frame(dt: float) -> void:
 				horde.zombies.append(edmund.z)
 				hud.popup("EDMUND, THE UNFEELING", true, Color("#5ff2e0"))
 	edmund.events.clear()
-	if dialogue.line == "" and not _lab_lines.is_empty():
+	var drinking := edmund.drink_t >= 0.0
+	if dialogue.line == "" and not _lab_lines.is_empty() and not drinking:   # (what he says on the ale waits till it's down)
 		dialogue.play(String(_lab_lines.pop_front()))
+	var rl := lab.ramble(dt, player.pos, dialogue.line == "" and _lab_lines.is_empty())
+	if rl != "":
+		dialogue.play(rl)
 	if zv and edmund.mode == "boss" and edmund.z.alive:   # past SHED_KEEP arrows in him, the oldest fall out
 		_shed_t -= dt
 		if _shed_t <= 0.0:
@@ -1804,6 +1921,19 @@ func _build_debug() -> void:
 				music.boss()
 				dialogue.stop()
 				_lab_lines.clear())
+		debug.action("Study: go up", func() -> void:   # Anselm's keys taken, the grille open, him up in the study before the safe
+			if study == null:
+				return
+			if lab:
+				lab.items.ring = "given"
+			study.grille_open = true
+			study._grille_t = 0.0
+			player.pos = (study.data.at as Vector3) + Vector3(0, 0, -1.4)
+			player.vel = Vector3.ZERO
+			cam.snap(player.pos))
+		debug.action("Study: the combination", func() -> void:   # (said, for testing)
+			if study:
+				hud.popup("SAFE  %d · %d · %d" % study.combo, false, Hud.GOLD))
 		debug.action("Lab: pylons down", func() -> void:
 			for i in lab.pylons.size():
 				lab.overload(i))
@@ -1846,6 +1976,7 @@ func _dbg_lab_in(gifts: bool) -> void:
 		lab.take("stout")
 		lab.give("stout")
 		lab.cut_power()
+		lab.reveal("key")
 		lab.take("key")
 		lab.events.clear()   # (no lines: straight on)
 
@@ -2765,31 +2896,56 @@ func _lab_demo(dir: String) -> void:
 	await _secs(1.5)
 	say.call("in the lab")
 	await _shot(out, "lab_edmund")
+	go.call(c + Vector3(3.0, 0, 5.5), Vector3(-1, 0, -2))
+	await _secs(1.5)
+	await _shot(out, "lab_pacing")
+	go.call(c + Vector3(2.2, 0, 1.8), Vector3(-2, 0, -2))
+	await _secs(0.3)
 	lab.take("stout")
 	var q := lab.near(player.pos)
 	print("    stout: %s" % q.get("prompt", "(nothing)"))
 	if q.has("use"):
 		(q.use as Callable).call()
-	await _secs(0.5)
+	go.call(c + Vector3(3.0, 0, 5.5), Vector3(-1, 0, -2))
+	await _secs(2.5)
 	say.call("given")
+	await _shot(out, "lab_drink")   # (the ale going down, the bottle in his hand)
 	var kq := lab.near(c + Vector3(2.2, 0, 1.8))
 	print("    at the cage, no key: %s" % kq.get("prompt", "(nothing)"))
+	if study:   # up in his rooms: the chart, the safe opened on its figures, the Bible in it
+		go.call((study.data.chart.at as Vector3) + Vector3(0, 0, 1.4), Vector3(0, 0, -2))
+		await _secs(0.6)
+		chart_open = true
+		await _secs(0.3)
+		await _shot(out, "lab_chart")
+		chart_open = false
+		go.call((study.data.at as Vector3) + Vector3(0, 0, -1.2), Vector3(0, 0, 2))
+		await _secs(0.4)
+		dials_open = true
+		for i in 3:
+			study.dial(i, int(study.combo[i]))
+		study.sel = 1
+		await _secs(0.3)
+		await _shot(out, "lab_dials")
+		dials_open = false
+		study.try_open()
+	lab.reveal("key")
 	var kat: Vector3 = lab.data.items.key.at
-	go.call(Vector3(kat.x - 0.9, 0, kat.z), Vector3(2, 0, 0))
-	await _secs(0.6)
-	await _shot(out, "lab_office")
+	go.call(Vector3(kat.x, 0, kat.z - 1.2), Vector3(0, 0, 2))
+	await _secs(1.6)
+	await _shot(out, "lab_safe")
 	var bq := lab.near(player.pos)
-	print("    in his study: %s" % bq.get("prompt", "(nothing)"))
+	print("    at his safe: %s" % bq.get("prompt", "(nothing)"))
 	if bq.has("use"):
 		(bq.use as Callable).call()
 	go.call(c + Vector3(2.2, 0, 1.8), Vector3(-2, 0, -2))
 	await _secs(0.4)
 	print("    at the cage, the key, the bars live: %s" % lab.near(player.pos).get("prompt", "(nothing)"))
-	var sw: Vector3 = lab.data.switch
+	var sw: Vector3 = lab.data.breakers[lab.wiring.find("cage")]
 	go.call(sw + Vector3(-1.0, 0, 0), Vector3(1, 0, 0))
 	await _secs(0.4)
 	var swq := lab.near(player.pos)
-	print("    by the switch: %s" % swq.get("prompt", "(nothing)"))
+	print("    at the cage's breaker: %s" % swq.get("prompt", "(nothing)"))
 	if swq.has("use"):
 		(swq.use as Callable).call()
 	go.call(c + Vector3(2.2, 0, 1.8), Vector3(-2, 0, -2))

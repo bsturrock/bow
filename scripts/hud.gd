@@ -78,6 +78,8 @@ var phase := ""                 # DAY, DUSK, NIGHT or DAWN, under the dial
 var bench := {}                 # the workbench's panel while it's open (Game._bench_panel), {} shut
 var keys := {}                  # the organ's keyboard while it's open (Game: { lit: [0..1 per key], notes }), {} shut
 var boss := {}                  # a boss fighting (Game: { name, k: health 0..1, fed: the pylons feed him })
+var chart := {}                 # Anselm's chart of the mere, up on screen (LakeChart.plan), {} put down
+var safe := {}                  # the safe's dials while he's at them ({ dials, sel }), {} not
 var clue := {}                  # a sign looked at (Game: { sym, n (notches, 0 none), t }): shown a while, large
 var _weapon_vp: SubViewport
 var _weapon_spin: Node3D
@@ -312,6 +314,11 @@ func _draw_hud() -> void:
 		_draw_keys(vs0)
 	if not clue.is_empty():
 		_draw_clue(vs0)
+	if not safe.is_empty():
+		_draw_safe(vs0)
+	if not chart.is_empty():
+		c.draw_rect(Rect2(Vector2.ZERO, vs0), Color(0, 0, 0, 0.6))
+		LakeChart.draw(c, _chart_rect(vs0), chart)
 	if not cards.is_empty():
 		_draw_cards(vs0)
 	if bow_title != "":
@@ -357,7 +364,7 @@ func _draw_hud() -> void:
 	if dead_t >= 1.6:
 		_draw_dead(vs)
 		return
-	if pl.alive and bench.is_empty() and cards.is_empty():   # at the workbench or the shrine the mouse is a pointer
+	if pl.alive and bench.is_empty() and cards.is_empty() and chart.is_empty() and safe.is_empty():   # at the workbench or the shrine the mouse is a pointer
 		_draw_cross()
 
 
@@ -625,6 +632,62 @@ func _draw_keys(vs: Vector2) -> void:
 			c.draw_rect(down, Color(GOLD, 0.6), false, 2.0)
 		c.draw_rect(Rect2(down.position.x, down.end.y - 6, down.size.x, 6), Color(0, 0, 0, 0.18))
 		_text(Vector2(down.get_center().x, down.end.y - 14), str(i + 1), 14, Color("#2a1e14"), true, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## Where the chart goes on screen: as big as fits, above the prompt.
+static func _chart_rect(vs: Vector2) -> Rect2:
+	return Rect2(Vector2(vs.x * 0.04, vs.y * 0.025), Vector2(vs.x * 0.92, vs.y * 0.76))   # (clear of the subtitles)
+
+
+## The safe's door close up: three dials side by side, each its figure large in a window over a strip of the
+## figures either side running past, the one in hand ringed in gold.
+func _draw_safe(vs: Vector2) -> void:
+	var c := canvas
+	var box := _safe_box(vs)
+	c.draw_rect(box.grow(4), Color(0, 0, 0, 0.5))
+	c.draw_rect(box, Color("#25272c"))
+	c.draw_rect(box.grow(-8), Color("#8a6a2a"), false, 1.5)
+	_text(Vector2(box.get_center().x, box.position.y + 30), "ANSELM'S SAFE", 13, Color(INK, 0.7), true, HORIZONTAL_ALIGNMENT_CENTER)
+	var dials: Array = safe.get("dials", [0, 0, 0])
+	for i in 3:
+		var r := _safe_dial(box, i)
+		var on := i == int(safe.get("sel", 0))
+		var ctr := r.get_center()
+		var rad := r.size.x * 0.5
+		c.draw_circle(ctr, rad, Color("#1a1b1f"))
+		c.draw_arc(ctr, rad, 0, TAU, 48, Color("#b8943a"), 3.0, true)
+		for k in 50:   # its graduations, turned with the figure
+			var a := TAU * (k * 2.0 - float(dials[i])) / 100.0 - PI / 2.0
+			var d := Vector2.from_angle(a)
+			c.draw_line(ctr + d * rad * (0.8 if k % 5 == 0 else 0.88), ctr + d * rad * 0.95, Color(INK, 0.55), 1.2, true)
+		c.draw_line(ctr + Vector2(0, -rad - 10), ctr + Vector2(0, -rad + 4), Color("#e8d8a0"), 3.0)   # the index mark
+		var n := "%02d" % int(dials[i])
+		_text(ctr + Vector2(0, 12), n, 34, GOLD if on else INK, true, HORIZONTAL_ALIGNMENT_CENTER)
+		_text(ctr + Vector2(0, -rad * 0.45), "%02d" % posmod(int(dials[i]) + 1, 100), 12, Color(INK, 0.35), false, HORIZONTAL_ALIGNMENT_CENTER)
+		_text(ctr + Vector2(0, rad * 0.62), "%02d" % posmod(int(dials[i]) - 1, 100), 12, Color(INK, 0.35), false, HORIZONTAL_ALIGNMENT_CENTER)
+		if on:
+			c.draw_arc(ctr, rad + 8, 0, TAU, 48, GOLD, 2.0, true)
+
+
+func _safe_box(vs: Vector2) -> Rect2:
+	return Rect2(vs.x * 0.5 - 250, vs.y * 0.42 - 130, 500, 260)
+
+
+static func _safe_dial(box: Rect2, i: int) -> Rect2:
+	var d := 120.0
+	var x := box.get_center().x + (i - 1) * 150.0 - d * 0.5
+	return Rect2(x, box.position.y + 70, d, d)
+
+
+## The dial under a screen point while the safe's up, -1 if none.
+func safe_dial_at(p: Vector2) -> int:
+	if safe.is_empty():
+		return -1
+	var box := _safe_box(canvas.size)
+	for i in 3:
+		if _safe_dial(box, i).grow(10).has_point(p):
+			return i
+	return -1
 
 
 ## A sign looked at (a coffin's, MonkLock): large, any notches beside it, fading after a few seconds.

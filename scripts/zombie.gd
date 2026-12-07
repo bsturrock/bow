@@ -20,7 +20,7 @@ const WINDUP := 0.45            # swing start -> blow lands
 const DODGE := 0.5              # the blow still lands this far past reach
 # how fast each walk may play, and how much wider its stride may swing before that (the lurch and
 # the limp are lopsided: widening them makes the planted foot skate)
-const WALKS := { "walk_a": [2.4, 1.0], "walk_b": [2.4, 1.0], "walk_c": [2.0, 1.35] }
+const WALKS := { "walk_a": [2.4, 1.0], "walk_b": [2.4, 1.0], "walk_c": [2.0, 1.35], "edmund_walk": [1.6, 1.0] }
 const LIFT := 0.02              # soles rest this far above the ground
 const LEAP_R := 7.5             # m: a lake alien springs at him from within this (it closes mostly in leaps)
 const LEAP_T := 0.6             # s in the air
@@ -57,7 +57,7 @@ const VARIANTS := {
 	# Brother Edmund (Edmund): alive in his cage, and the boss he becomes (his moves are Edmund's; these give his
 	# clips, his lean, his blow)
 	"edmund": { "speed": [0.5, 0.5], "hp": 1.0, "dmg": 0.0, "scale": [1.0, 1.0], "lean": 0.1, "arms": null,
-		"walks": ["walk_b"], "attacks": ["attack_b"] },
+		"walks": ["edmund_walk"], "attacks": ["edmund_drink"] },   # (his own: the user's drunken walk, and the ale drunk)
 	"edmund_boss": { "speed": [1.1, 1.1], "hp": 1.0, "dmg": 90.0, "scale": [3.0, 3.0], "lean": 0.3, "arms": -0.9,
 		"walks": ["walk_b"], "attacks": ["attack_b"] },
 	"hulk": { "speed": [1.6, 2.0], "hp": 7.0, "dmg": 80.0, "scale": [1.62, 1.7], "lean": 0.3, "arms": -0.9,
@@ -248,25 +248,7 @@ func setup(look_: Node3D, defs: Array, clips_: ZombieClips, variant_: String, ba
 	q.resize(parts.size())
 	q_tmp.resize(parts.size())
 	q_idle.resize(parts.size())
-	var walks: Array = V.walks.filter(func(w: String) -> bool: return clips.has(w))
-	if not walks.is_empty():
-		walk = walks[randi() % walks.size()]
-		walk_speed = maxf(0.05, float(clips.info(walk).speed)) * body_scale
-		var lim: Array = WALKS.get(walk, [2.0, 1.0])
-		speed = minf(speed, walk_speed * lim[0] * lim[1])
-		stride = clampf(speed / (walk_speed * lim[0]), 1.0, lim[1])
-		clip_t = randf() * float(clips.info(walk).length)
-	var attacks: Array = V.attacks.filter(func(a: String) -> bool: return clips.has(a))
-	if not attacks.is_empty():
-		attack = attacks[randi() % attacks.size()]
-		var info := clips.info(attack)
-		atk_len = info.length
-		atk_hit = info.hit
-		atk_rate = atk_hit / WINDUP
-		hip_idle = clips.sample_into(attack, 0.0, 1.0, q_idle)   # the clip's guard stance
-	else:
-		for i in parts.size():
-			q_idle[i] = Quaternion.IDENTITY
+	pick_clips()
 	quad = bool(V.get("quad", false))
 	if quad:
 		atk_len = 0.45
@@ -741,6 +723,30 @@ func _update_rise(dt: float) -> void:
 func _sync() -> void:
 	position = pos
 	rotation.y = facing
+
+
+## Its walk and attack clips, by its variant (V): set up with it, and again when it becomes something else (Edmund
+## turned).
+func pick_clips() -> void:
+	var walks: Array = V.walks.filter(func(w: String) -> bool: return clips.has(w))
+	if not walks.is_empty():
+		walk = walks[randi() % walks.size()]
+		walk_speed = maxf(0.05, float(clips.info(walk).speed)) * body_scale
+		var lim: Array = WALKS.get(walk, [2.0, 1.0])
+		speed = minf(speed, walk_speed * lim[0] * lim[1])
+		stride = clampf(speed / (walk_speed * lim[0]), 1.0, lim[1])
+		clip_t = randf() * float(clips.info(walk).length)
+	var attacks: Array = V.attacks.filter(func(a: String) -> bool: return clips.has(a))
+	if not attacks.is_empty():
+		attack = attacks[randi() % attacks.size()]
+		var info := clips.info(attack)
+		atk_len = info.length
+		atk_hit = info.hit
+		atk_rate = atk_hit / WINDUP
+		hip_idle = clips.sample_into(attack, 0.0, 1.0, q_idle)   # the clip's guard stance
+	else:
+		for i in parts.size():
+			q_idle[i] = Quaternion.IDENTITY
 
 
 func _animate(dt: float) -> void:
