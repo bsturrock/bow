@@ -6,7 +6,7 @@ extends Node3D
 ## colour, with a low hum heard near the water.
 ## Rare by day, about twice as often at night (`night`, Game), and once at once when the Odditron wakes
 ## (`surge`, Game). It comes from the crash on the lake's bed (the map's `lake_crash`, MapBuilder._water_dress),
-## barely seen through the murk: the UFO is the story's end (HANDOFF).
+## barely seen through the murk: the UFO is the story's end.
 ##
 ## An overlay over the lake's own water quads (`rects`, MapMeshes.lake_rects) with an additive shader; Slice
 ## raises the water's own breathing glow by `level` too.

@@ -1,8 +1,7 @@
 class_name LabDress
 extends ChapelDress
 ## Anselm's laboratory, beyond the sealed door (user, 2026-12-06: "an alienish laboratory where the brother who
-## went crazy is locked up in a cell ... this room also has to function and be designed as a boss arena"; spec
-## docs/superpowers/specs/2026-12-06-edmund-lab-design.md). Built off the map like the Undercroft, west of its
+## went crazy is locked up in a cell ... this room also has to function and be designed as a boss arena"). Built off the map like the Undercroft, west of its
 ## antechamber: under the lake's shore. The church's stone with the thing's metal grown into it.
 ##
 ## One room (28 x 26), so it fights as an arena: the font in the middle (Forma lab_font: it can't be walked through,

@@ -1,13 +1,12 @@
 """Hallowmere main-loop sketch: the layout grid, the map and the three building plans as SVG.
 
-Drawings for docs/superpowers/specs/2026-12-01-hallowmere-map-design.md. The layout is
-assets/maps/hallowmere.json (the game reads the same file): edit it and rerun
-(python tools/map_sketch/hallowmere_sketch.py) to redraw. World metres: x east, z south, the map
+Drawn into docs/map/. The layout is assets/maps/hallowmere.json (the game reads the same
+file): edit it and rerun (tools/bow sketch) to redraw. World metres: x east, z south, the map
 box -64..64 on both; 4 m tiles, row 0 = north (the lake).
 """
 import os
 
-OUT = os.path.join(os.path.dirname(__file__), "..", "..", "docs", "superpowers", "specs", "hallowmere-map")
+OUT = os.path.join(os.path.dirname(__file__), "..", "..", "docs", "map")
 
 # ----------------------------------------------------------------------------------------- layout
 # The layout lives in assets/maps/hallowmere.json, which the game reads too.

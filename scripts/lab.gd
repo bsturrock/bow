@@ -1,7 +1,6 @@
 class_name Lab
 extends Node3D
-## Anselm's laboratory beyond the sealed door, and the quest to free Brother Edmund (spec
-## docs/superpowers/specs/2026-12-06-edmund-lab-design.md; the room is LabDress).
+## Anselm's laboratory beyond the sealed door, and the quest to free Brother Edmund (the room is LabDress).
 ##
 ## The door: the four brothers turned right (MonkLock) and the mill's power on, E opens it: the motor strains, the
 ## bar inside snaps, the leaves slide apart (Gates "sealed"). Inside, Edmund in his cage: its bars live, crackling

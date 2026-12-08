@@ -1,6 +1,6 @@
 class_name Edmund
 extends Node3D
-## Brother Edmund (spec docs/superpowers/specs/2026-12-06-edmund-lab-design.md): alive in his cage in Anselm's
+## Brother Edmund: alive in his cage in Anselm's
 ## laboratory, and what he becomes. He's a Zombie on the zombie's own skeleton and clips (so arrows, hits and his
 ## ragdoll work as ever) whose moves are this script's (Zombie.driver).
 ##

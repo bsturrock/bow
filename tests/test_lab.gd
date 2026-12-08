@@ -1,6 +1,5 @@
 extends RefCounted
-## Anselm's laboratory beyond the sealed door and Brother Edmund (Lab, LabDress, Edmund; spec
-## docs/superpowers/specs/2026-12-06-edmund-lab-design.md): the door, his three things, the pylons, the cage, the
+## Anselm's laboratory beyond the sealed door and Brother Edmund (Lab, LabDress, Edmund): the door, his three things, the pylons, the cage, the
 ## arena, the boss and how he's hurt.
 
 const PATH := "res://assets/maps/hallowmere.json"
