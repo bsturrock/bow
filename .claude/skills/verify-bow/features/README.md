@@ -1,10 +1,10 @@
 # Bowhunter verification map
 
-This folder is the maintained source for verifying what a player of Bowhunter can do. Read this index before driving the game, then use the matching feature file as the recipe. The harness is `tools/verify/verify.sh` (see `../SKILL.md`).
+This folder is the maintained source for verifying what a player of Bowhunter can do. Read this index before driving the game, then use the matching feature file as the recipe. The harness is `tools/bow` (see `../SKILL.md`).
 
 ## Baseline preconditions
 
-- `tools/verify/verify.sh doctor` passes: Godot 4.7.2, the project imported, no stray verification instances.
+- `tools/bow doctor` passes: Godot 4.7.2, the project imported, no stray verification instances.
 - If the user's own Bowhunter window is open, drive with `--headless` only.
 - Every `drive` is a fresh launch of `game.tscn` on Hallowmere: the hunter at the camp (2, 53), 0 points, a full quiver of 50, every gate shut, the first wave due after the intro line.
 - Never drive a Godot instance this run did not start.
@@ -25,7 +25,7 @@ This folder is the maintained source for verifying what a player of Bowhunter ca
 
 ## Feature entry contract
 
-Each feature file starts with an H1 and one paragraph on what the player sees, then exactly four H2s in this order: `Sub-features`, `How to get to it (user POV)`, `Driving it with verify.sh`, `Gotchas`. The driving section starts with `Preconditions:` and pairs each player action with the exact command or journey step and its observable result.
+Each feature file starts with an H1 and one paragraph on what the player sees, then exactly four H2s in this order: `Sub-features`, `How to get to it (user POV)`, `Driving it with tools/bow`, `Gotchas`. The driving section starts with `Preconditions:` and pairs each player action with the exact command or journey step and its observable result.
 
 ## Features
 

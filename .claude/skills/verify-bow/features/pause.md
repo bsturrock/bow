@@ -12,7 +12,7 @@ Esc pauses the game and shows a menu (RESUME, RESTART, QUIT). RESUME, or Esc aga
 
 - Press Esc with no panel open (Esc closes the debug panel first if it's open).
 
-## Driving it with verify.sh
+## Driving it with tools/bow
 
 Preconditions:
 
@@ -20,7 +20,7 @@ Preconditions:
 
 - **Pause.** Press Esc. Step `press ESCAPE`. `get_tree().paused and pause_menu.visible`, and the screenshot shows the menu.
 - **Resume.** Click RESUME. Step `click_button "RESUME"`. `not get_tree().paused and not pause_menu.visible`.
-- **Whole journey:** `tools/verify/verify.sh drive pause-menu [--headless]`.
+- **Whole journey:** `tools/bow drive pause-menu [--headless]`.
 
 ## Gotchas
 

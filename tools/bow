@@ -1,0 +1,275 @@
+#!/usr/bin/env bash
+# The repo's one CLI for running, proving and building Bowhunter. `tools/bow help` lists the commands.
+set -u
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+GODOT="${GODOT:-/c/Users/brand/Desktop/Godot_v4.7.2-stable_win64_console.exe}"
+GODOT_GUI="${GODOT_GUI:-${GODOT%_console.exe}.exe}"
+WANT_VERSION="4.7.2.stable"
+JOURNEYS="$ROOT/.claude/skills/verify-bow/journeys"
+RUNS="$ROOT/.verify"
+PIDS="$RUNS/.pids"
+# Game flags that aren't demos: other commands own them.
+NOT_DEMOS="horde-perf soak look map no-sight"
+mkdir -p "$RUNS"
+
+usage() {
+  cat <<'EOF'
+tools/bow <command> [args]          (run from anywhere; Git Bash)
+
+Play and look
+  play [--map slice]                 open the game for the user to play (not tracked by cleanup)
+  demos                              list the scripted demos game.gd knows
+  demo <name> [--headless]           play a demo; screenshots go to .verify/demo/<name>/<time>/
+  look <name:x:z>... [night] [surge] [pack]
+                                     screenshots of map spots, gates open (to compare/look/)
+  clips [--stride s]                 contact sheets of the baked zombie clips
+
+Prove
+  doctor                             is this machine ready (Godot, import, the user's game, strays)
+  test [filter]                      unit tests (tests/test_*.gd)
+  journeys                           list the verify-bow journeys
+  drive <journey> [--headless] [-- <game args>]
+                                     play a journey with real input (skill: verify-bow)
+  formal [--wirings N]               exhaustive lab quest check (skill: verify-lab-quest)
+  soak [secs] [area] [shoot]         waves back to back, god mode; counts script errors
+  perf [zombies] [bodies] [--no-sight]
+                                     frame-time breakdown (windowed)
+
+Map and assets
+  import                             reimport the project (after new or changed assets)
+  audit [paths|float|flush]          map audit: things on paths, floating, flush faces
+  audit near <x> <z> [r] | free <x0> <z0> <x1> <z1> <r> | kinds | quests | water
+  sketch                             redraw the Hallowmere map sketch (python)
+  forma [name...]                    rebuild assets/models/*.glb from tools/forma/*.forma
+  takes <in dir> <out dir> <cue>=<max s>[~lead][@dB]...
+                                     tidy sound takes into assets-ready WAVs
+  sfx [cue...]                       generate ElevenLabs sound effects (spends credits)
+  bake zombies|hunter [name...]      bake Mixamo clips (needs the gitignored FBX sources)
+
+Housekeeping
+  status                             the user's game, our running instances, uncommitted work
+  cleanup                            kill only the Godot instances this CLI started
+
+Every Godot run writes its output under .verify/ (gitignored); cleanup keeps it.
+Windowed commands refuse while the user's own game is open: add --headless where offered.
+GODOT / GODOT_GUI override the binaries.
+EOF
+}
+
+stamp() { date +%Y%m%d-%H%M%S; }
+our_pids() { [ -f "$PIDS" ] && cat "$PIDS" || true; }
+
+# The console exe is a wrapper: the game window belongs to its child process.
+our_pids_and_children() {
+  local p
+  for p in $(our_pids); do
+    echo "$p"
+    powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter 'ParentProcessId=$p' | ForEach-Object ProcessId" 2>/dev/null | tr -d '\r'
+  done
+}
+
+user_game_pids() {
+  local ours; ours="$(our_pids_and_children)"
+  tasklist //v //fo csv //nh //fi "imagename eq Godot*" 2>/dev/null | grep -i "bowhunter" | cut -d'"' -f4 | while read -r p; do
+    echo "$ours" | grep -qx "$p" || echo "$p"
+  done
+}
+
+refuse_if_user_playing() {
+  if [ -n "$(user_game_pids)" ]; then
+    echo "REFUSED: the user's Bowhunter window is open, and a window would steal its focus.${1:+ $1}"
+    exit 3
+  fi
+}
+
+# Runs Godot in the foreground, logging to $1, with its PID recorded for cleanup.
+run_godot() {
+  local log="$1"; shift
+  "$GODOT" "$@" > "$log" 2>&1 &
+  local bpid=$!
+  local wpid; wpid="$(cat /proc/$bpid/winpid 2>/dev/null || echo "$bpid")"
+  echo "$wpid" >> "$PIDS"
+  wait "$bpid"
+  local code=$?
+  if [ -f "$PIDS" ]; then grep -vx "$wpid" "$PIDS" > "$PIDS.tmp"; mv "$PIDS.tmp" "$PIDS"; fi
+  return $code
+}
+
+out_dir() { local d="$RUNS/$1/$(stamp)"; mkdir -p "$d"; echo "$d"; }
+winpath() { cygpath -w "$1"; }
+
+demo_names() {
+  grep -oE 'args\.(find|has)\("--[a-z-]+"\)' "$ROOT/scripts/game.gd" | grep -oE -- '--[a-z-]+' | sed 's/^--//' | sort -u |
+    while read -r n; do case " $NOT_DEMOS " in *" $n "*) ;; *) echo "$n";; esac; done
+}
+
+doctor() {
+  local bad=0
+  if [ ! -x "$GODOT" ]; then echo "FAIL godot not found at $GODOT (set GODOT=...)"; return 1; fi
+  local v; v="$("$GODOT" --version 2>/dev/null | tr -d '\r' | tail -1)"
+  case "$v" in "$WANT_VERSION"*) echo "ok   godot $v";; *) echo "FAIL godot is $v, want $WANT_VERSION"; bad=1;; esac
+  if [ -d "$ROOT/.godot/imported" ]; then echo "ok   project imported (.godot/imported)"; else echo "FAIL not imported: tools/bow import"; bad=1; fi
+  echo "ok   commit $(git -C "$ROOT" rev-parse --short HEAD)$( [ -n "$(git -C "$ROOT" status --porcelain -- scripts assets game.tscn project.godot)" ] && echo ' (+ uncommitted changes in scripts/assets)')"
+  local ug; ug="$(user_game_pids)"
+  if [ -n "$ug" ]; then echo "WARN the user's game is open (pid $ug): headless only, no windowed runs"; else echo "ok   no user game window open: windowed runs allowed"; fi
+  local stale=""
+  for p in $(our_pids); do tasklist //fi "pid eq $p" //nh 2>/dev/null | grep -qi godot && stale="$stale $p"; done
+  if [ -n "$stale" ]; then echo "WARN stray instance this CLI started still running:$stale (tools/bow cleanup)"; else echo "ok   no stray instances"; fi
+  echo "ok   output goes to $RUNS"
+  return $bad
+}
+
+godot_script() {
+  local name="$1" script="$2"; shift 2
+  local out; out="$(out_dir "$name")"
+  run_godot "$out/stdout.log" --headless --path "$ROOT" -s "$script" -- "$@"
+  grep -v -E "leaked at exit|still in use at exit|^   at: |^$|PagedAllocator|wait_to_finish|Thread object" "$out/stdout.log"
+  echo "log: $out/stdout.log"
+}
+
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  help|-h|--help) usage ;;
+
+  play)
+    if [ -n "$(user_game_pids)" ]; then echo "The user's game is already open."; exit 0; fi
+    "$GODOT_GUI" --path "$ROOT" -- "$@" > /dev/null 2>&1 &
+    disown
+    echo "Bowhunter started for the user${*:+ ($*)}." ;;
+
+  demos) demo_names ;;
+
+  demo)
+    name="${1:?demo name (tools/bow demos)}"; shift
+    demo_names | grep -qx "$name" || { echo "no demo '$name'. tools/bow demos lists them"; exit 2; }
+    headless=0; [ "${1:-}" = "--headless" ] && headless=1
+    [ $headless = 1 ] || refuse_if_user_playing "Rerun with --headless (no screenshots)."
+    out="$(out_dir "demo/$name")"
+    flags=(--path "$ROOT")
+    if [ $headless = 1 ]; then flags=(--headless --fixed-fps 60 "${flags[@]}"); else flags=(--resolution 1280x800 "${flags[@]}"); fi
+    run_godot "$out/stdout.log" "${flags[@]}" -- "--$name" "$(winpath "$out")"
+    n="$(grep -c "SCRIPT ERROR" "$out/stdout.log")"
+    ls "$out"/*.png 2>/dev/null | sed 's/^/shot: /'
+    echo "script errors: $n"; echo "out: $out"
+    [ "$n" = 0 ] ;;
+
+  look)
+    refuse_if_user_playing
+    out="$(out_dir look)"
+    run_godot "$out/stdout.log" --resolution 1280x800 --path "$ROOT" -- --look "$@"
+    grep -E "^shot|SCRIPT ERROR" "$out/stdout.log"
+    echo "shots: $ROOT/compare/look/" ;;
+
+  clips)
+    refuse_if_user_playing
+    out="$(out_dir clips)"
+    run_godot "$out/stdout.log" --resolution 1280x800 --path "$ROOT" -s res://tools/clip_view.gd -- --out "$(winpath "$out")" "$@"
+    echo "out: $out" ;;
+
+  doctor) doctor ;;
+
+  test)
+    out="$(out_dir tests)"
+    run_godot "$out/stdout.log" --headless --fixed-fps 60 --path "$ROOT" -s res://tests/run.gd -- "$@"
+    grep -E "^FAIL " "$out/stdout.log"
+    grep -E "^[0-9]+/[0-9]+ passed$" "$out/stdout.log"
+    echo "log: $out/stdout.log"
+    grep -qE "^([0-9]+)/\1 passed$" "$out/stdout.log" ;;
+
+  journeys) for f in "$JOURNEYS"/*.json; do basename "$f" .json; done ;;
+
+  drive)
+    name="${1:?journey name (tools/bow journeys)}"; shift
+    headless=0
+    if [ "${1:-}" = "--headless" ]; then headless=1; shift; fi
+    [ "${1:-}" = "--" ] && shift
+    journey="$JOURNEYS/$name.json"
+    [ -f "$journey" ] || { echo "no journey $journey"; exit 2; }
+    [ $headless = 1 ] || refuse_if_user_playing "Rerun with --headless, or wait until they close it."
+    out="$(out_dir "$name")"
+    flags=(--path "$ROOT" --fixed-fps 60)
+    if [ $headless = 1 ]; then flags=(--headless "${flags[@]}"); else flags=(--resolution 1280x800 "${flags[@]}"); fi
+    run_godot "$out/stdout.log" "${flags[@]}" -s res://tools/verify/drive.gd -- \
+      --journey "$(winpath "$journey")" --out "$(winpath "$out")" "$@"
+    grep -E "FAIL|SCRIPT ERROR" "$out/stdout.log" | head -20
+    if [ -f "$out/result.json" ]; then
+      grep -E "^\[.*(RESULT|expectations)" "$out/journey.log"
+    else
+      echo "RESULT FAIL: no result.json (the run died before finishing; see stdout.log)"
+    fi
+    echo "evidence: $out"
+    [ -f "$out/result.json" ] && grep -q '"pass": true' "$out/result.json" ;;
+
+  formal)
+    out="$(out_dir formal)"
+    run_godot "$out/stdout.log" --headless --path "$ROOT" -s res://tools/formal/lab_quest.gd -- "$@"
+    grep -E "^(wiring|PASS|FAIL|ERROR: Lab|  states by stage| +[0-9]+\.)" "$out/stdout.log"
+    cp "$RUNS/formal/lab_quest.json" "$out/" 2>/dev/null
+    echo "evidence: $out"
+    grep -q "^PASS" "$out/stdout.log" ;;
+
+  soak)
+    out="$(out_dir soak)"
+    run_godot "$out/stdout.log" --headless --fixed-fps 60 --path "$ROOT" -- --soak "$@"
+    n="$(grep -c "SCRIPT ERROR" "$out/stdout.log")"
+    tail -n 15 "$out/stdout.log"
+    echo "script errors: $n"; echo "log: $out/stdout.log"
+    [ "$n" = 0 ] ;;
+
+  perf)
+    refuse_if_user_playing
+    sight=(); args=()
+    for a in "$@"; do if [ "$a" = "--no-sight" ]; then sight=(--no-sight); else args+=("$a"); fi; done
+    out="$(out_dir perf)"
+    run_godot "$out/stdout.log" --disable-vsync --path "$ROOT" -- --horde-perf "${args[@]}" "${sight[@]}"
+    grep -vE "^$|leaked|still in use|^   at: " "$out/stdout.log" | tail -n 30
+    echo "log: $out/stdout.log" ;;
+
+  import)
+    out="$(out_dir import)"
+    run_godot "$out/stdout.log" --headless --path "$ROOT" --import
+    grep -E "ERROR|SCRIPT ERROR" "$out/stdout.log" | head
+    echo "log: $out/stdout.log" ;;
+
+  audit)
+    what="${1:-}"
+    case "$what" in
+      near|free|kinds|quests|water) shift; godot_script "audit/$what" "res://tools/audit/$what.gd" "$@" ;;
+      *) godot_script audit res://tools/audit/audit.gd "$@" ;;
+    esac ;;
+
+  sketch) python "$ROOT/tools/map_sketch/hallowmere_sketch.py" ;;
+
+  forma) sh "$ROOT/tools/forma/build.sh" "$@" ;;
+
+  takes)
+    [ $# -ge 3 ] || { echo "usage: tools/bow takes <in dir> <out dir> <cue>=<max s>[~lead][@dB]..."; exit 2; }
+    in="$(winpath "$(cd "$1" && pwd)")"; shift
+    o="$1"; shift
+    [ "$o" = "-" ] || { mkdir -p "$o"; o="$(winpath "$(cd "$o" && pwd)")"; }
+    godot_script takes res://tools/sfx/tidy_takes.gd "$in" "$o" "$@" ;;
+
+  sfx) python "$ROOT/tools/sfx/elevenlabs_sfx.py" "$@" ;;
+
+  bake)
+    which="${1:?zombies or hunter}"; shift
+    case "$which" in
+      zombies) godot_script bake res://tools/bake_zombie_clips.gd "$@" ;;
+      hunter) godot_script bake res://tools/bake_hunter_clips.gd "$@" ;;
+      *) echo "bake zombies|hunter"; exit 2 ;;
+    esac ;;
+
+  status)
+    ug="$(user_game_pids)"
+    if [ -n "$ug" ]; then echo "the user's game: open (pid $ug)"; else echo "the user's game: not open"; fi
+    ours=""; for p in $(our_pids); do tasklist //fi "pid eq $p" //nh 2>/dev/null | grep -qi godot && ours="$ours $p"; done
+    echo "instances this CLI started:${ours:- none}"
+    git -C "$ROOT" status --short --branch | head -20 ;;
+
+  cleanup)
+    for p in $(our_pids); do taskkill //PID "$p" //T //F >/dev/null 2>&1 && echo "killed $p"; done
+    rm -f "$PIDS" "$PIDS.tmp"
+    echo "output kept in $RUNS" ;;
+
+  *) echo "unknown command '$cmd'"; usage; exit 2 ;;
+esac

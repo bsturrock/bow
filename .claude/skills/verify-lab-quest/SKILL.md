@@ -22,8 +22,8 @@ Each is one sentence on what it promises and the harm if broken.
 ## Run it
 
 ```bash
-tools/verify/verify.sh formal                 # one breaker wiring, about 50 s, ~45,500 states
-tools/verify/verify.sh formal --wirings 24    # every wiring, about 20 min (breaker changes only)
+tools/bow formal                 # one breaker wiring, about 50 s, ~45,500 states
+tools/bow formal --wirings 24    # every wiring, about 20 min (breaker changes only)
 ```
 
 It exits 0 on `PASS`. Output goes to `.verify/formal/<time>/stdout.log` plus `lab_quest.json`. The checker is `tools/formal/lab_quest.gd`, with no tools to install beyond Godot 4.7.2, the same binary `verify-bow` uses. Ignore the engine's `leaked at exit` lines.
@@ -82,6 +82,6 @@ The breakers are being redesigned (user, 2026-12-08: they "don't fit the vibe").
 | The lab's data: door, cage, items, breakers, pylons | `assets/maps/hallowmere.json` via `MapBuilder` |
 | When the game calls in: `_lab_frame` (solved, powered, boss), `Edmund.on_damage`, `OUT_WAIT`/`TURN_T`, the charge and the flood | `scripts/game.gd`, `scripts/edmund.gd` |
 
-**Sync commit: `0b74095`**, the last commit at which the verification was confirmed to describe the code above. `scripts/lab.gd` and `scripts/maps/gates.gd` last changed in `6d28996`.
+**Sync commit: `65a420b`**, the last commit at which the verification was confirmed to describe the code above. `scripts/lab.gd` last changed there (docstrings only), its logic in `6d28996`.
 
-To see whether the covered code has moved since: `git diff --stat 0b74095 -- scripts/lab.gd scripts/maps/gates.gd scripts/edmund.gd assets/maps/hallowmere.json` (and the `_lab_frame` part of `scripts/game.gd`). Only after you've confirmed the model still matches the code at a newer commit (actions, guards, tracked state), and the check passes there, replace the sync commit with that one.
+To see whether the covered code has moved since: `git diff --stat 65a420b -- scripts/lab.gd scripts/maps/gates.gd scripts/edmund.gd assets/maps/hallowmere.json` (and the `_lab_frame` part of `scripts/game.gd`). Only after you've confirmed the model still matches the code at a newer commit (actions, guards, tracked state), and the check passes there, replace the sync commit with that one.

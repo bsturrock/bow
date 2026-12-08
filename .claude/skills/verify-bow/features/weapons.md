@@ -12,7 +12,7 @@ The hunter carries the bow (slot 1) and the machete (slot 2). The HUD's bottom-l
 
 - Press 1, 2 or Q, or roll the mouse wheel, at any time outside a menu.
 
-## Driving it with verify.sh
+## Driving it with tools/bow
 
 Preconditions:
 
@@ -22,7 +22,7 @@ Preconditions:
 - **Back.** Press Q. Step `press Q`. `player.weapon == 'bow'`.
 - **Wheel.** Roll the wheel down. Step `click button 5 at (640, 400)`. `player.weapon == 'machete'`.
 - **Bow.** Press 1. Step `press 1`. `player.weapon == 'bow'`.
-- **Whole journey:** `tools/verify/verify.sh drive switch-weapons [--headless]`.
+- **Whole journey:** `tools/bow drive switch-weapons [--headless]`.
 
 ## Gotchas
 

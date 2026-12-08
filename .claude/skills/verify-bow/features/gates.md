@@ -14,18 +14,18 @@ Paid gates (barricades, brambles, doors) close the paths between Hallowmere's ar
 - Walk up to a gate. The first, `The Barricade` (750), is north of the camp at (2, 36).
 - Press E.
 
-## Driving it with verify.sh
+## Driving it with tools/bow
 
 Preconditions:
 
 - A fresh launch: 0 points, every gate shut.
-- `tools/verify/verify.sh doctor` passes.
+- `tools/bow doctor` passes.
 
 - **Points.** Open the panel and click `+5000 pts`. Steps `press BACKTICK`, `click_button "+5000 pts"`, `press BACKTICK`. `combat.points == 5000`.
 - **Walk up.** Go round the campfire, then to the gate. Steps `walk_to (3.8, 46)`, then `walk_to (2, 37.6) within 0.5`. `gates.near(player.pos).name == 'The Barricade'`, and the screenshot shows the `E THE BARRICADE 750` prompt.
 - **Buy.** Press E. Step `press E`. `gates.list[0].open` turns true within 3 s, and `combat.points == 4250`.
 - **Through.** Walk north past the gate line. Step `walk_to (2, 32)`. `player.pos.z < 34.5`.
-- **Whole journey:** `tools/verify/verify.sh drive buy-gate` (windowed, 3 screenshots) or `... drive buy-gate --headless`.
+- **Whole journey:** `tools/bow drive buy-gate` (windowed, 3 screenshots) or `... drive buy-gate --headless`.
 
 ## Gotchas
 
