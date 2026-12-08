@@ -59,7 +59,7 @@ Assumptions and limits (what a PASS does **not** cover):
 
 On a FAIL, replay the printed path by hand against `scripts/lab.gd` before believing it:
 - If every step is something a player or the game can really do in that order, it's a **real bug**. Report it with the path, and don't weaken a property to make it pass.
-- If a step is impossible in the real game (a guard in `game.gd` or `edmund.gd` that `_list_actions` lacks), the **model is too loose**. Add that guard to the action's `enabled` lambda, cite the code that imposes it in a comment, and rerun.
+- If a step is impossible in the real game (a guard in `game.gd` or `edmund.gd` that `_list_actions` lacks), the **model is too loose**. Add that guard as a named method (like `_edmund_turns_after_the_pylons_wake`), list it and the code that imposes it under "What it models" here, and rerun. The repo allows no comments.
 - `ERROR: Lab has variables the check doesn't know: [...]` means Lab gained state. Put each new variable in `TRACKED` (quest logic: snapshotted, and in `_key` if it changes what can happen next) or `VISUAL_ONLY` (looks and sound only). Never put logic state in `VISUAL_ONLY` to silence the error.
 
 ## When the quest changes on purpose
@@ -82,6 +82,6 @@ The breakers are being redesigned (user, 2026-12-08: they "don't fit the vibe").
 | The lab's data: door, cage, items, breakers, pylons | `assets/maps/hallowmere.json` via `MapBuilder` |
 | When the game calls in: `_lab_frame` (solved, powered, boss), `Edmund.on_damage`, `OUT_WAIT`/`TURN_T`, the charge and the flood | `scripts/game.gd`, `scripts/edmund.gd` |
 
-**Sync commit: `65a420b`**, the last commit at which the verification was confirmed to describe the code above. `scripts/lab.gd` last changed there (docstrings only), its logic in `6d28996`.
+**Sync commit: `95c9321`**, the last commit at which the verification was confirmed to describe the code above. `scripts/lab.gd` last changed there (comments removed), its logic in `6d28996`.
 
-To see whether the covered code has moved since: `git diff --stat 65a420b -- scripts/lab.gd scripts/maps/gates.gd scripts/edmund.gd assets/maps/hallowmere.json` (and the `_lab_frame` part of `scripts/game.gd`). Only after you've confirmed the model still matches the code at a newer commit (actions, guards, tracked state), and the check passes there, replace the sync commit with that one.
+To see whether the covered code has moved since: `git diff --stat 95c9321 -- scripts/lab.gd scripts/maps/gates.gd scripts/edmund.gd assets/maps/hallowmere.json` (and the `_lab_frame` part of `scripts/game.gd`). Only after you've confirmed the model still matches the code at a newer commit (actions, guards, tracked state), and the check passes there, replace the sync commit with that one.

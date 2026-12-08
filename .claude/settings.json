@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/.claude/hooks/stage_by_path.py\"; [ ! -f \"$f\" ] || py -3 \"$f\"" }
+        ]
+      }
+    ]
+  }
+}

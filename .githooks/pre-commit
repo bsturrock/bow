@@ -1,0 +1,2 @@
+#!/bin/sh
+exec py -3 "$(git rev-parse --show-toplevel)/tools/comments.py" check

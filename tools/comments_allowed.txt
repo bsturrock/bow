@@ -1,0 +1,11 @@
+scripts/frame_timer.gd	## Performance.TIME_PROCESS and TIME_PHYSICS_PROCESS can't be used for this: they hold the slowest
+scripts/frame_timer.gd	## frame of the last second and only change once a second.
+scripts/gore.gd	# Godot front faces wind clockwise seen from outside
+scripts/maps/map_layout.gd	# JSON numbers load as floats
+scripts/maps/map_meshes.gd	# a b d e counter-clockwise seen from the normal's side; Godot's front faces are clockwise
+tests/run.gd	## Counts script errors: a test typed `-> String` that crashes returns "" (its type's default), which
+tests/run.gd	## would read as a pass, so any script error during a test fails it.
+tests/test_models.gd	# signed, by the divergence theorem: positive if the faces turn out (Godot's clockwise front)
+tools/bow	# The console exe is a wrapper: the game window belongs to its child process.
+tools/verify/drive.gd	# In a window the game polls the OS cursor (aim, on-panel checks), not the last event's position.
+tools/verify/drive.gd	## A window that loses focus has its keys released by the engine, so held keys are pressed again each frame.
