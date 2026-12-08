@@ -198,6 +198,9 @@ func _move_mouse(to: Vector2) -> void:
 	ev.global_position = to
 	mouse = to
 	Input.parse_input_event(ev)
+	# In a window the game polls the OS cursor (aim, on-panel checks), not the last event's position.
+	if DisplayServer.get_name() != "headless":
+		Input.warp_mouse(to)
 
 
 func _click(button: int, at: Vector2) -> void:

@@ -7,18 +7,18 @@ description: Drive Bowhunter (the Godot 4.7 isometric zombie game in Z:\brand\go
 
 Bowhunter is a single-player Godot game. Players touch it with WASD, Shift, the mouse (aim, shoot, wheel) and keys (E use, F offer, 1/2/Q weapons, N next wave, Esc pause, backtick debug panel). The verification harness plays **journeys**: JSON lists of steps that press those keys and click that mouse through `Input.parse_input_event`, so the game reads them on its own input path. Expectations are GDScript expressions evaluated on the `Game` node (`scripts/game.gd`).
 
-Everything goes through one script, run from the repo root in Git Bash:
+Everything goes through the repo CLI, `tools/bow` (`tools/bow help` for the rest):
 
 ```bash
-tools/verify/verify.sh doctor                         # is this machine ready to drive the game?
-tools/verify/verify.sh journeys                       # list the journeys
-tools/verify/verify.sh drive <journey> [--headless] [-- <game args>]
-tools/verify/verify.sh test [name_filter]             # the unit tests (tests/run.gd)
-tools/verify/verify.sh soak [secs] [area] [shoot]     # waves back to back, counts script errors
-tools/verify/verify.sh cleanup                        # kill Godot instances this script started
+tools/bow doctor                         # is this machine ready to drive the game?
+tools/bow journeys                       # list the journeys
+tools/bow drive <journey> [--headless] [-- <game args>]
+tools/bow test [name_filter]             # the unit tests (tests/run.gd)
+tools/bow soak [secs] [area] [shoot]     # waves back to back, counts script errors
+tools/bow cleanup                        # kill Godot instances the CLI started
 ```
 
-`verify.sh` exits 0 on pass. Godot is `C:\Users\brand\Desktop\Godot_v4.7.2-stable_win64_console.exe` (not on PATH; override with `GODOT=...`).
+Each command exits 0 on pass.
 
 ## The user plays while you work
 
@@ -28,13 +28,13 @@ The user often has their own build of the game open. **A windowed run steals foc
 
 There is no server. Each `drive` starts its own Godot, loads `game.tscn` (Hallowmere, the default map), plays the journey, writes evidence and quits. The game is ready when `player` and `hud` exist on the Game node. `drive.gd` waits for that, then 30 frames for shaders.
 
-- On a fresh checkout, or after assets change: `tools/verify/verify.sh import` (headless `--import`, about a minute).
+- On a fresh checkout, or after assets change: `tools/bow import` (headless `--import`, about a minute).
 - Windowed runs are 1280×800 at `--fixed-fps 60`. Headless runs size the root viewport to 1280×800, so GUI clicks land where they would on screen.
 - Game args after `--` reach `game.gd`, e.g. `drive buy-gate -- --map slice`. Don't pass the game's demo flags (`--smithy`, `--tour`...): they take over the game and ignore input.
 
 ## Doctor
 
-`tools/verify/verify.sh doctor` is read-only. It checks the Godot binary and its version (4.7.2), that the project is imported, the commit (and whether `scripts/` or `assets/` have uncommitted changes, which the run will include), whether the user's game is open, and whether stray verification instances are still running. Run it first, and again whenever a run behaves strangely.
+`tools/bow doctor` is read-only. It checks the Godot binary and its version (4.7.2), that the project is imported, the commit (and whether `scripts/` or `assets/` have uncommitted changes, which the run will include), whether the user's game is open, and whether stray verification instances are still running. Run it first, and again whenever a run behaves strangely.
 
 ## Drive
 
@@ -80,19 +80,19 @@ Proof standards:
 
 ## Cleanup
 
-`tools/verify/verify.sh cleanup` force-kills only the PIDs that `verify.sh` recorded in `.verify/.pids` when it started them. It never kills by process name, so the user's game is safe. It deletes no evidence. A finished `drive` removes its own PID. Cleanup is for runs you interrupted.
+`tools/bow cleanup` force-kills only the PIDs that `tools/bow` recorded in `.verify/.pids` when it started them. It never kills by process name, so the user's game is safe. It deletes no evidence. A finished `drive` removes its own PID. Cleanup is for runs you interrupted.
 
 ## Gotchas
 
-- **Godot segfaults on quit** (exit 139 after `RESULT`), in the game's own demos too. The verdict is `result.json`, never Godot's exit code. `verify.sh` already reads it.
+- **Godot segfaults on quit** (exit 139 after `RESULT`), in the game's own demos too. The verdict is `result.json`, never Godot's exit code. `tools/bow` already reads it.
 - `walk_to` goes in a straight line. Route around props with waypoints. The campfire at (2, 48) sits on the line from the start (2, 53) north to the Barricade.
-- The quiver starts full (`player.ammo` 50). A debug-panel click right of x = 318 also fires an arrow: on this PC the panel's buttons spill past its 300 px box, and `DebugPanel.has_point` tests only the box (a game bug, found 2026-12-08). So after panel clicks, expect `player.ammo` 49 or 50, not exactly 50.
+- The quiver starts full (`player.ammo` 50).
 - Waves start after the intro line. Click `Hold waves` and `God mode` first unless the journey is about waves.
-- Held keys are pressed again every frame because the engine releases keys when the window loses focus. Clicking into another window during a windowed run can still move the hunter oddly; don't touch the mouse while one runs.
+- Held keys are pressed again every frame because the engine releases keys when the window loses focus.
+- In a window the game polls the OS cursor, so a windowed run warps the real mouse pointer to each aim and click. Don't touch the mouse while one runs. Headless runs leave it alone.
 - Points and kills are global: start journeys from a fresh launch (every `drive` is one) and assert exact values.
 - The map is `assets/maps/hallowmere.json`: world x/z = `origin + cell * (col,row)`, cell 4 m, origin (-64, -80). Gates and their `at` positions are listed there.
 
 ## Helpers
 
-- `tools/verify/verify.sh`: the commands above.
 - `tools/verify/drive.gd`: the journey player (`godot --path . -s res://tools/verify/drive.gd -- --journey <abs path> --out <abs dir> [game args]`). Add step kinds there when a journey needs one.

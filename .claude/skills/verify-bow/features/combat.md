@@ -13,7 +13,7 @@ The hunter shoots arrows at the mouse with the left button (right button held to
 - Wait for a wave (or press N to call it), or spawn one from the debug panel's SPAWN row.
 - Put the mouse on a zombie and left-click.
 
-## Driving it with verify.sh
+## Driving it with tools/bow
 
 Preconditions:
 
@@ -23,11 +23,10 @@ Preconditions:
 - **Aim.** Put the mouse on the walker. Step `aim_at expr horde.zombies[0].pos + Vector3(0, 1.2, 0)`. The screenshot shows the reticle on it.
 - **Shoot.** Click until it drops. Step `fire_until until combat.stats.kills == 1, aim (same), every 0.6`. The log shows the number of clicks (about 6 at wave 1's health).
 - **Paid.** `combat.stats.kills == 1`, `combat.points > 0`, `player.ammo < 50`.
-- **Whole journey:** `tools/verify/verify.sh drive shoot-zombie [--headless]`.
+- **Whole journey:** `tools/bow drive shoot-zombie [--headless]`.
 
 ## Gotchas
 
 - A dead zombie leaves `horde.zombies` once its body goes to ragdoll, so `horde.zombies[0]` fails after the kill. Count kills with `combat.stats.kills`.
 - Expressions don't short-circuit: `list.is_empty() or list[0].alive` still indexes the empty list.
-- Debug-panel clicks right of x = 318 fire an arrow as well (see `../SKILL.md` Gotchas), so don't assert an exact `player.ammo` after using the panel.
 - A spawned walker stands right ahead of the hunter, so `aim_at` its torso, not the ground.

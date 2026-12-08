@@ -66,9 +66,11 @@ func _fit() -> void:
 		room = get_viewport().get_visible_rect().size.y - box.position.y - 10.0
 		if room < 200.0:
 			room = 1e6   # no real window (headless): no cap
-	var h := minf(body.get_combined_minimum_size().y, room - 16.0)
-	scroll.size = Vector2(WIDTH - 20, h)
-	box.size = Vector2(WIDTH, h + 16.0)
+	var inner := body.get_combined_minimum_size()
+	var w := maxf(WIDTH - 20.0, inner.x)
+	var h := minf(inner.y, room - 16.0)
+	scroll.size = Vector2(w, h)
+	box.size = Vector2(w + 20.0, h + 16.0)
 	box.queue_redraw()
 
 
