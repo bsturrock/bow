@@ -1,0 +1,23 @@
+{
+  "feature": "combat",
+  "timeout": 90,
+  "steps": [
+    { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
+    { "do": "click_button", "text": "Hold waves", "label": "hold the waves" },
+    { "do": "click_button", "text": "God mode", "label": "god mode" },
+    { "do": "click_button", "text": "Walker", "label": "spawn a walker ahead of him" },
+    { "do": "press", "key": "BACKTICK", "label": "close the debug panel" },
+    { "do": "expect", "label": "one walker, alive", "expr": "horde.zombies.size() == 1 and horde.zombies[0].alive" },
+    { "do": "note", "expr": "player.ammo" },
+    { "do": "aim_at", "expr": "horde.zombies[0].pos + Vector3(0, 1.2, 0)", "label": "mouse on the walker" },
+    { "do": "wait", "secs": 0.3 },
+    { "do": "shot", "name": "01_walker" },
+    { "do": "fire_until", "until": "combat.stats.kills == 1", "aim": "horde.zombies[0].pos + Vector3(0, 1.2, 0)", "every": 0.6, "timeout": 20, "label": "shoot until it drops" },
+    { "do": "expect", "label": "one kill counted", "expr": "combat.stats.kills == 1" },
+    { "do": "expect", "label": "the kill paid points", "expr": "combat.points > 0" },
+    { "do": "expect", "label": "arrows were spent", "expr": "player.ammo < 50" },
+    { "do": "note", "expr": "combat.points" },
+    { "do": "wait", "secs": 0.8 },
+    { "do": "shot", "name": "02_walker_down" }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "feature": "pause",
+  "timeout": 30,
+  "steps": [
+    { "do": "expect", "label": "running at the start", "expr": "not get_tree().paused" },
+    { "do": "press", "key": "ESCAPE", "label": "Esc pauses" },
+    { "do": "wait", "secs": 0.3 },
+    { "do": "expect", "label": "the tree is paused and the menu shows", "expr": "get_tree().paused and pause_menu.visible" },
+    { "do": "shot", "name": "01_paused" },
+    { "do": "click_button", "text": "RESUME", "label": "Resume" },
+    { "do": "wait", "secs": 0.3 },
+    { "do": "expect", "label": "running again, the menu gone", "expr": "not get_tree().paused and not pause_menu.visible" }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "feature": "weapons",
+  "timeout": 60,
+  "steps": [
+    { "do": "expect", "label": "the bow in hand at the start", "expr": "player.weapon == 'bow'" },
+    { "do": "press", "key": "2", "label": "2 takes the machete" },
+    { "do": "wait", "secs": 0.4 },
+    { "do": "expect", "label": "machete in hand", "expr": "player.weapon == 'machete'" },
+    { "do": "shot", "name": "01_machete" },
+    { "do": "press", "key": "Q", "label": "Q goes back to the last" },
+    { "do": "wait", "secs": 0.4 },
+    { "do": "expect", "label": "bow again", "expr": "player.weapon == 'bow'" },
+    { "do": "click", "button": 5, "x": 640, "y": 400, "label": "mouse wheel down cycles" },
+    { "do": "wait", "secs": 0.4 },
+    { "do": "expect", "label": "the wheel took the machete", "expr": "player.weapon == 'machete'" },
+    { "do": "press", "key": "1", "label": "1 takes the bow" },
+    { "do": "wait", "secs": 0.4 },
+    { "do": "expect", "label": "bow in hand", "expr": "player.weapon == 'bow'" },
+    { "do": "shot", "name": "02_bow" }
+  ]
+}

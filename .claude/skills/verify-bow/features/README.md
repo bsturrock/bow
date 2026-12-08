@@ -1,0 +1,35 @@
+# Bowhunter verification map
+
+This folder is the maintained source for verifying what a player of Bowhunter can do. Read this index before driving the game, then use the matching feature file as the recipe. The harness is `tools/verify/verify.sh` (see `../SKILL.md`).
+
+## Baseline preconditions
+
+- `tools/verify/verify.sh doctor` passes: Godot 4.7.2, the project imported, no stray verification instances.
+- If the user's own Bowhunter window is open, drive with `--headless` only.
+- Every `drive` is a fresh launch of `game.tscn` on Hallowmere: the hunter at the camp (2, 53), 0 points, a full quiver of 50, every gate shut, the first wave due after the intro line.
+- Never drive a Godot instance this run did not start.
+
+## Driving conventions
+
+- Start every journey from that fresh launch. Journeys share no state.
+- Set preconditions a player could set through the debug panel (backtick, then `click_button`): `Hold waves`, `God mode`, `+5000 pts`, `Open gates`, a spawn button. Use a `stage` step only for what no player could do. It never proves the behaviour under test.
+- Move with `walk_to` (WASD steering) and waypoints round props. Act with the real keys (`press E`, `press 2`) and mouse (`aim_at`, `click`, `fire_until`).
+- Buttons are found by their text: the debug panel's labels are mixed case (`God mode`, `+5000 pts`), and the pause menu's are upper case (`RESUME`, `RESTART`, `QUIT`).
+
+## Proof and skip reporting
+
+- A proof is a run directory under `.verify/<journey>/` whose `result.json` has `"pass": true` and `"script_errors": 0`.
+- Assert the state before the action and after it, plus a second effect a player would notice (points spent, the hunter walking through, a kill counted).
+- Visual claims need a windowed run, and someone has to look at its PNGs. A headless pass proves logic and input only.
+- Report the entry point each run used. When an entry point could not be driven (the user's game was open, so no window), say so rather than counting a headless run as visual proof.
+
+## Feature entry contract
+
+Each feature file starts with an H1 and one paragraph on what the player sees, then exactly four H2s in this order: `Sub-features`, `How to get to it (user POV)`, `Driving it with verify.sh`, `Gotchas`. The driving section starts with `Preconditions:` and pairs each player action with the exact command or journey step and its observable result.
+
+## Features
+
+- [Gates](./gates.md): buying a paid gate with E, and walking through where it stood. Journey `buy-gate`.
+- [Combat](./combat.md): aiming and shooting a zombie until it drops, points and kills. Journey `shoot-zombie`.
+- [Weapons](./weapons.md): switching between the bow and the machete with 1, 2, Q and the wheel. Journey `switch-weapons`.
+- [Pause](./pause.md): Esc pauses the game, and the menu's RESUME carries on. Journey `pause-menu`.

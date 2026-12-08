@@ -4,3 +4,4 @@ assets/src/
 node_modules/
 .DS_Store
 __pycache__/
+.verify/

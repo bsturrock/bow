@@ -1,0 +1,28 @@
+{
+  "feature": "gates",
+  "timeout": 90,
+  "steps": [
+    { "do": "expect", "label": "the first gate is the Barricade", "expr": "gates.list[0].name == 'The Barricade'" },
+    { "do": "expect", "label": "the Barricade starts shut", "expr": "not gates.list[0].open" },
+    { "do": "expect", "label": "no points at the start", "expr": "combat.points == 0" },
+    { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
+    { "do": "click_button", "text": "Hold waves", "label": "hold the waves" },
+    { "do": "click_button", "text": "God mode", "label": "god mode" },
+    { "do": "click_button", "text": "+5000 pts", "label": "+5000 points" },
+    { "do": "press", "key": "BACKTICK", "label": "close the debug panel" },
+    { "do": "expect", "label": "the panel gave 5000 points", "expr": "combat.points == 5000" },
+    { "do": "walk_to", "x": 3.8, "z": 46, "within": 0.6, "label": "round the campfire" },
+    { "do": "walk_to", "x": 2, "z": 37.6, "within": 0.5, "label": "walk up to the Barricade" },
+    { "do": "expect", "label": "the Barricade is in reach", "expr": "gates.near(player.pos).name == 'The Barricade'" },
+    { "do": "wait", "secs": 0.5 },
+    { "do": "shot", "name": "01_at_barricade" },
+    { "do": "press", "key": "E", "label": "buy it with E" },
+    { "do": "wait_until", "expr": "gates.list[0].open", "timeout": 3, "label": "the Barricade opens" },
+    { "do": "expect", "label": "750 points spent", "expr": "combat.points == 4250" },
+    { "do": "wait", "secs": 1.0 },
+    { "do": "shot", "name": "02_barricade_open" },
+    { "do": "walk_to", "x": 2, "z": 32, "within": 0.6, "label": "walk through where it stood" },
+    { "do": "expect", "label": "he is past the gate line", "expr": "player.pos.z < 34.5" },
+    { "do": "shot", "name": "03_through" }
+  ]
+}
