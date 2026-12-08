@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drive Bowhunter for verification. Usage: tools/verify/verify.sh <doctor|import|journeys|test|drive|soak|cleanup> [args]
+# Drive Bowhunter for verification. Usage: tools/verify/verify.sh <doctor|import|journeys|test|drive|soak|formal|cleanup> [args]
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 GODOT="${GODOT:-/c/Users/brand/Desktop/Godot_v4.7.2-stable_win64_console.exe}"
@@ -104,6 +104,13 @@ case "$cmd" in
     tail -n 15 "$out/stdout.log"
     echo "script errors: $n"; echo "evidence: $out/stdout.log"
     [ "$n" = 0 ] ;;
+  formal)
+    out="$RUNS/formal/$(stamp)"; mkdir -p "$out"
+    run_godot "$out/stdout.log" --headless --path "$ROOT" -s res://tools/formal/lab_quest.gd -- "$@"
+    grep -E "^(wiring|PASS|FAIL|ERROR: Lab|  states by stage| +[0-9]+\.)" "$out/stdout.log"
+    cp "$RUNS/formal/lab_quest.json" "$out/" 2>/dev/null
+    echo "evidence: $out"
+    grep -q "^PASS" "$out/stdout.log" ;;
   cleanup)
     for p in $(our_pids); do taskkill //PID "$p" //T //F >/dev/null 2>&1 && echo "killed $p"; done
     rm -f "$PIDS" "$PIDS.tmp"
