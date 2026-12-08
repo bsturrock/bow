@@ -1,20 +1,8 @@
 extends SceneTree
-## Tidies generated sound takes for the game (no Python audio packages needed: Godot decodes MP3). Each take loses the
-## silence before it starts, is cut to its cue's length with a fade, mixed to mono, peak-normalised to -1 dBFS like the
-## rest of assets/audio/sfx, and saved as WAV.
-##
-## Then a take much denser than its cue's others (RMS over the median + MATCH_DB) is turned down to that, so the takes of
-## one cue play at about the same loudness; or, with `@<dB>` after the cap, every take is set to that RMS (turned down
-## only: the peaks are already at -1 dBFS). With `~<fraction>`, the take starts where it first reaches that fraction of its
-## peak instead of LEAD: past a quiet build-up to its main hit, so it lands with the layers it plays alongside.
-##
-##   godot --headless --path. -s res://tools/sfx/tidy_takes.gd -- <in dir> <out dir> <cue>=<max s>[~<lead>][@<RMS dB>]...
-## Takes in <in dir> are named <cue>_<n>.mp3; they come out as <out dir>/<cue>_0<n>.wav. With <out dir> "-" it only prints
-## each take's length, peak, RMS and onset (to compare with the sounds in the game).
 
-const LEAD := 0.02       # the take starts where it first reaches this fraction of its peak (-34 dB)
-const TAIL := 0.003      # and ends where it last reaches this one (-50 dB), if that's before its cap
-const PEAK := 0.891      # -1 dBFS
+const LEAD := 0.02
+const TAIL := 0.003
+const PEAK := 0.891
 const MATCH_DB := 4.0
 
 
@@ -38,8 +26,8 @@ func _initialize() -> void:
 		return
 	DirAccess.make_dir_recursive_absolute(dst)
 	var caps := {}
-	var levels_at := {}   # cue -> RMS dB every take is set to
-	var leads := {}       # cue -> where it starts, as a fraction of its peak
+	var levels_at := {}
+	var leads := {}
 	for a: String in args.slice(2):
 		var kv := a.split("=")
 		var cap_db := kv[1].split("@")
@@ -49,7 +37,7 @@ func _initialize() -> void:
 			leads[kv[0]] = float(cap_lead[1])
 		if cap_db.size() > 1:
 			levels_at[kv[0]] = float(cap_db[1])
-	var takes := {}   # cue -> [[path, out]]
+	var takes := {}
 	for f: String in files:
 		if not f.ends_with(".mp3"):
 			continue
@@ -80,7 +68,6 @@ func _initialize() -> void:
 	quit(0)
 
 
-## Seconds before the take first reaches LEAD of its peak (how late it sounds after it's played).
 func _onset(x: PackedFloat32Array) -> float:
 	var p := _peak(x)
 	for i in x.size():
@@ -89,7 +76,6 @@ func _onset(x: PackedFloat32Array) -> float:
 	return 0.0
 
 
-## The take, mono, at the mix rate.
 func _decode(path: String) -> PackedFloat32Array:
 	var stream: AudioStream = AudioStreamMP3.load_from_file(path) if path.ends_with(".mp3") else AudioStreamWAV.load_from_file(path)
 	var pb := stream.instantiate_playback()
@@ -124,7 +110,6 @@ static func _rms(x: PackedFloat32Array) -> float:
 	return sqrt(sq / maxf(1.0, x.size()))
 
 
-## Silence off the front, the tail past -50 dB or the cap (faded), peak at -1 dBFS.
 func _cut(x: PackedFloat32Array, cap: float, lead := LEAD) -> PackedFloat32Array:
 	var rate := AudioServer.get_mix_rate()
 	var peak := _peak(x)

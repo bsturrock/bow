@@ -1,5 +1,4 @@
 extends RefCounted
-## Gates: bought with points from either side, they leave the walk grid and open nav behind them.
 
 const PATH := "res://assets/maps/hallowmere.json"
 
@@ -18,7 +17,7 @@ func _gates() -> Gates:
 
 func test_buying_needs_the_points() -> String:
 	var gs := _gates()
-	var g := gs.near(Vector3(2, 0, 38))     # the camp side of the barricade
+	var g := gs.near(Vector3(2, 0, 38))
 	var err := ""
 	if g.is_empty() or int(g.id) != 1:
 		err = "no barricade in reach: %s" % [g.get("id")]
@@ -37,7 +36,7 @@ func test_buying_needs_the_points() -> String:
 func test_either_side_and_out_of_reach() -> String:
 	var gs := _gates()
 	var err := ""
-	var g := gs.near(Vector3(2, 0, 34))     # the village side
+	var g := gs.near(Vector3(2, 0, 34))
 	if g.is_empty() or int(g.id) != 1:
 		err = "barricade not in reach from the village side"
 	elif not gs.near(Vector3(2, 0, 48)).is_empty():

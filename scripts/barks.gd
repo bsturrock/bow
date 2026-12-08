@@ -1,41 +1,30 @@
 class_name Barks
 extends RefCounted
-## The Ranger's asides: things he says once, when something first happens, and the quips he lets slip in a
-## fight. A line that's due waits for the voice to be free (one at a time, never over another) and is dropped
-## if it can't be said within WAIT, so nothing's said long after its moment.
-##
-## The combat quips: on a kill, a small chance, never within COMBAT_GAP of the last, each said once before any
-## is said again; the two that speak of the night only in the night rounds.
-##
-## The Undercroft in the dark: `under_first` as he steps off the lift; then, without the lantern,
-## `under_dark` once he's UNDER_DARK m from where he landed, and `under_dark_more` once he's UNDER_DARK_MORE m,
-## at least UNDER_GAP s after the last.
 
 const WAIT := 8.0
 const COMBAT := ["combat_q1", "combat_q2", "combat_q3", "combat_q4", "combat_q5", "combat_q6"]
 const NIGHT_ONLY := ["combat_q2", "combat_q5"]
-const COMBAT_CHANCE := 0.06     # a kill's chance of a quip, once he's allowed one
-const COMBAT_GAP := 150.0       # s at least between quips
-const COMBAT_FIRST := 90.0      # s into the game before the first
+const COMBAT_CHANCE := 0.06
+const COMBAT_GAP := 150.0
+const COMBAT_FIRST := 90.0
 const UNDER_DARK := 7.0
 const UNDER_DARK_MORE := 16.0
 const UNDER_GAP := 14.0
 
 var dialogue: Dialogue
-var said := {}                  # lines said (or queued) once already
+var said := {}
 var roll: Callable = randf
-var _q: Array = []              # [id, s till it's due, s it can still wait]
+var _q: Array = []
 var _combat_t := COMBAT_FIRST
-var _used: Array = []           # quips said this time round
+var _used: Array = []
 var _under_at := Vector3.INF
-var _under_t := 0.0             # s since the last of the dark lines
+var _under_t := 0.0
 
 
 func _init(dialogue_: Dialogue) -> void:
 	dialogue = dialogue_
 
 
-## Say `id` once ever, `delay` s from now (or as soon after as the voice is free).
 func once(id: String, delay := 0.0) -> void:
 	if said.has(id) or not Dialogue.LINES.has(id):
 		return
@@ -64,7 +53,6 @@ func update(dt: float) -> void:
 		i += 1
 
 
-## Something's been killed (`night`: in a night round): now and then, a quip.
 func killed(night: bool) -> void:
 	if _combat_t > 0.0 or not _q.is_empty() or (dialogue and dialogue.line != ""):
 		return
@@ -81,13 +69,11 @@ func killed(night: bool) -> void:
 		dialogue.play(id)
 
 
-## He's landed in the Undercroft at `at`.
 func landed_below(at: Vector3) -> void:
 	_under_at = at
 	once("under_first", 0.8)
 
 
-## Below, each frame: `lit` whether he has the lantern.
 func below(pos: Vector3, lit: bool) -> void:
 	if _under_at == Vector3.INF or lit:
 		return

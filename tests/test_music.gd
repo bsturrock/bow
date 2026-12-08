@@ -1,6 +1,4 @@
 extends RefCounted
-## Music: every track loads (not looping on its own), it starts on one, and each next one goes to the
-## other player so the two can crossfade; with one track it goes round to itself.
 
 
 func test_tracks_load_and_take_turns() -> String:

@@ -1,6 +1,4 @@
 extends RefCounted
-## Armour on zombies (Armor): how much scrap one wears, glancing and punching through, ACID and RIFT on it,
-## pieces falling off, and knights in the full harness.
 
 
 func _zombie(parts: Array) -> Zombie:
@@ -30,7 +28,7 @@ func test_scrap_is_a_random_amount() -> String:
 
 func test_glance_punch_through_and_fall() -> String:
 	var z := _zombie(Armor.PARTS)
-	Armor.dress(z, "scrap", ["head"], 100.0)   # 80 hp
+	Armor.dress(z, "scrap", ["head"], 100.0)
 	var weak := { "dmg": 40.0, "power": 0.55 }
 	if Armor.arrow(z, "head", weak, Vector3.ZERO, Vector3.FORWARD) != "deflect":
 		return "a weak arrow didn't glance off"
@@ -57,7 +55,7 @@ func test_plate_is_harder() -> String:
 
 func test_acid_eats_and_rift_barely_marks() -> String:
 	var z := _zombie(Armor.PARTS)
-	Armor.dress(z, "plate", ["torso", "head"], 100.0)   # 200 hp each
+	Armor.dress(z, "plate", ["torso", "head"], 100.0)
 	Armor.arrow(z, "torso", { "dmg": 40.0, "power": 0.55, "acid": true }, Vector3.ZERO, Vector3.FORWARD)
 	var acid_left := float(z.armor.torso.hp)
 	var r := Armor.arrow(z, "head", { "dmg": 40.0, "power": 0.9, "beam": true }, Vector3.ZERO, Vector3.FORWARD)
@@ -74,11 +72,9 @@ func test_knights_from_wave_twelve() -> String:
 	return "" if Horde.scrap_chance(5) == 0.0 and Horde.scrap_chance(10) > 0.2 else "scrap odds"
 
 
-## Velocity (the anti-armour stat): `shred` multiplies what an arrow takes off a piece; `bypass` is the chance it
-## finds a gap and goes in as if the armour weren't there (the piece hardly marked).
 func test_velocity_shreds_and_slips_past() -> String:
 	var z := _zombie(Armor.PARTS)
-	Armor.dress(z, "plate", ["torso", "head"], 100.0)   # 200 hp each
+	Armor.dress(z, "plate", ["torso", "head"], 100.0)
 	var never := func() -> float: return 0.99
 	var always := func() -> float: return 0.0
 	Armor.arrow(z, "torso", { "dmg": 40.0, "power": 0.55 }, Vector3.ZERO, Vector3.FORWARD, never)

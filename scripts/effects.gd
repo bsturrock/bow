@@ -1,66 +1,52 @@
 class_name Effects
 extends Node3D
-## What a perked arrow does beyond damage. Statuses on zombies, each a roll per hit (MAJOR, MINOR): EMBER
-## sets them alight (it ticks), RIME slows them (they wade at 45%) or freezes them solid for a while,
-## LIVEWIRE arcs on to the next ones and may lock them up, ACID corrodes or melts them. Lightning drawn as
-## flickering strands, bodies that keep burning or shatter when they drop, element sparks off arrows in
-## flight. A miss does nothing but land: no area effects from a missed arrow. Combat calls pre_hit / post_hit / on_kill and blast_hit / after_blast; Game calls
-## update each frame. Damage goes through Combat.hurt, so kills pay and count like any other.
 
 const POINTS_KILL := 60
-const BURN_T := 4.0             # seconds a zombie burns (topped up by every new flame)
+const BURN_T := 4.0
 const BURN_TICK := 0.25
 const CHILL_T := 3.5
-const CHILL_SLOW := 0.45        # chilled zombies wade (Zombie reads this)
+const CHILL_SLOW := 0.45
 const FREEZE_T := 2.6
-const STUN_T := 0.9             # lightning locks one up this long
-# Each power rolls once a hit: its major under MAJOR, its minor under MAJOR + MINOR, nothing past that.
-# EMBER: catches fire / catches fire and FLARES flames out of it at the nearest, setting them alight.
-# RIME: slowed / frozen. LIVEWIRE: arcs on / arcs on and locks up, it and whoever the arc reaches.
-# ACID: corrodes / melts. A burning zombie doesn't light whoever it touches.
+const STUN_T := 0.9
 const MAJOR := 0.15
 const MINOR := 0.25
-const MAJOR_PLUS := 0.25        # the element bought twice (Bow.element_plus)
+const MAJOR_PLUS := 0.25
 const MINOR_PLUS := 0.35
-const IGNITE_CHANCE := MAJOR + MINOR   # EMBER: alight at all (flaring under MAJOR)
-const FREEZE_CHANCE := MAJOR    # RIME: frozen solid under this,
-const SLOW_CHANCE := MINOR      # slowed for the next this much, nothing past that
-const ARC_CHANCE := MAJOR + MINOR   # LIVEWIRE: arcs on at all...
-const STUN_CHANCE := MAJOR      # ...and under this locks up the one hit and all it arcs to
-const FLARES := 3               # EMBER's major: up to this many flames out of it,
-const FLARE_REACH := 7.0        # at the nearest this close (not through walls),
-const FLARE_T := 0.45           # s each takes to get there
-const EXPLODE_CHANCE := 0.3     # a POWDER KEG arrow is explosive this often (rolled as it's loosed: Player)
+const IGNITE_CHANCE := MAJOR + MINOR
+const FREEZE_CHANCE := MAJOR
+const SLOW_CHANCE := MINOR
+const ARC_CHANCE := MAJOR + MINOR
+const STUN_CHANCE := MAJOR
+const FLARES := 3
+const FLARE_REACH := 7.0
+const FLARE_T := 0.45
+const EXPLODE_CHANCE := 0.3
 const PYRE_T := 4.0
-# ACID: hits corrode (damage over a few seconds, topped up by each hit) and now and then melt one
-# outright, likelier on the wounded; it eats armour (Armor) far faster than arrows do
 const ACID_T := 3.0
-const ACID_DPS := 0.3           # x the arrow's damage, a second
+const ACID_DPS := 0.3
 const ACID_TICK := 0.3
-# ACID rolls as RIME does: melted under MELT_CHANCE (as frozen), corroding under that plus CORRODE_CHANCE (as
-# slowed), nothing past that
 const MELT_CHANCE := FREEZE_CHANCE
 const CORRODE_CHANCE := SLOW_CHANCE
 const MELT_T := 1.5
-const VOID_T := 8.0             # s a VOID mark holds
-const VOID_R := 3.4             # m its burst reaches
-const VOID_DMG := 1.1           # x the marking arrow's damage, at the middle (half at the edge)
-const VOID_DELAY := 0.14        # s from the death to the burst (so a chain of them ripples out)
-const HOLE_T := 2.8             # s a black hole pulls
-const HOLE_R := 8.0             # m it reaches
-const HOLE_PULL := 7.0          # m/s at the middle (less further out, but at least 1.5)
-const HOLE_DPS := 0.5           # x the marking arrow's damage, a second, to those in its eye (1.4 m)
-const PATCH_T := 3.5            # TRAILBLAZER: s a patch lasts
+const VOID_T := 8.0
+const VOID_R := 3.4
+const VOID_DMG := 1.1
+const VOID_DELAY := 0.14
+const HOLE_T := 2.8
+const HOLE_R := 8.0
+const HOLE_PULL := 7.0
+const HOLE_DPS := 0.5
+const PATCH_T := 3.5
 const PATCH_R := 0.75
 const PATCH_TICK := 0.35
-const PATCH_DMG := 0.1          # x the arrow's damage a tick, to whatever stands in it
+const PATCH_DMG := 0.1
 const MAX_PATCHES := 90
-const SHRAP_R := 6.0            # SPLINTER: m the shards fly on
-const SHRAP_DMG := 0.45         # x the arrow's damage, to each zombie in the cone
+const SHRAP_R := 6.0
+const SHRAP_DMG := 0.45
 const ELEMENT_FX := { "ember": "fire", "rime": "ice", "livewire": "zap", "acid": "acid", "void": "void" }
-const BOLT_SEG := 9             # points along each strand
-const BOLT_MAX := 1200          # segments drawn at once
-const STRANDS := [              # the white-hot core, then wider, bluer, wilder (width, colour, brightness)
+const BOLT_SEG := 9
+const BOLT_MAX := 1200
+const STRANDS := [
 	[0.045, "#ffffff", 1.0],
 	[0.09, "#8fc6ff", 0.8],
 	[0.16, "#3d6dff", 0.45],
@@ -70,28 +56,28 @@ const BODY_PARTS := ["torso", "head", "armUL", "armUR", "armLL", "armLR", "legUL
 var combat: Combat
 var fx: Fx
 var gore: Gore
-var grid: WorldGrid             # lightning doesn't arc through walls (null: it does)
+var grid: WorldGrid
 var zombies: Array = []
-var arrows: Arrows              # arrows in flight get element sparks (null: none)
+var arrows: Arrows
 var bow: Dictionary = {}
-var bow_tip: Callable           # -> Vector3 where the motes start (invalid: no motes)
-var pyres: Array = []           # { rd, t }
-var melts: Array = []           # { rd, t, at }: bodies melting down
-var bolts: Array = []           # { a, b, strands: [PackedVector3Array], t, jit, life }
+var bow_tip: Callable
+var pyres: Array = []
+var melts: Array = []
+var bolts: Array = []
 var bolt_mm: MultiMesh
 var _crust_mesh: BoxMesh
 var _crust_mat: Material
 var _shell_mat: Material
 var _mote_t := 0.0
-var roll: Callable = randf      # the dice (tests load them)
-var flames: Array = []          # EMBER's flares in flight: { a, z, t, dmg }
+var roll: Callable = randf
+var flames: Array = []
 var _blast_took := {}
-var bursts: Array = []          # VOID marks going off: { at, dmg, hole, t }
-var holes: Array = []           # black holes: { at, dmg, t, tick, node }
-var patches: Array = []         # TRAILBLAZER's: { at, el, dmg, t, tick, node }
+var bursts: Array = []
+var holes: Array = []
+var patches: Array = []
 var _patch_mesh: CylinderMesh
-var shards: Array = []          # SPLINTER's in flight: { node, vel, t, life }
-var _shard_mats: Array = []           # which elements took on someone in the blast going off (after_blast)
+var shards: Array = []
+var _shard_mats: Array = []
 
 
 func _init() -> void:
@@ -119,9 +105,6 @@ func _init() -> void:
 		"opacity": 0.6, "transparent": true, "depthWrite": false }), false, false, false, [])
 
 
-## Draw each status material once at the start, out of sight just under the ground at `at` (in the camera's view,
-## so the renderer builds it now): the first zombie iced over used to stall the game for a moment while RIME's ice
-## shaders compiled.
 func prewarm(at: Vector3) -> void:
 	var warm: Array = []
 	for mat: Material in [_crust_mat, _shell_mat]:
@@ -138,8 +121,6 @@ func prewarm(at: Vector3) -> void:
 			m.queue_free()
 
 
-## Before damage: statuses go on first, so a killing blow burns or shatters the body. Each is a roll;
-## one that takes is heard at the zombie (the arrow's hit carries a softer touch of its element anyway).
 func pre_hit(a: Dictionary, z: Zombie) -> void:
 	if not z.alive:
 		return
@@ -153,7 +134,6 @@ func pre_hit(a: Dictionary, z: Zombie) -> void:
 		void_hit(z, float(a.dmg))
 
 
-## VOID's roll for one zombie hit for `dmg`: marked, marked to collapse into a black hole, or nothing.
 func void_hit(z: Zombie, dmg: float) -> void:
 	var r: float = roll.call()
 	if r < _any():
@@ -170,13 +150,10 @@ func mark(z: Zombie, dmg: float, hole := false) -> void:
 	z.void_hole = z.void_hole or hole
 
 
-## ACID on it: it corrodes for ACID_T, hissing.
-## ACID's roll for one zombie hit for `dmg`: melted, corroding, or nothing (RIME's odds). `melts`: false off
-## armour (the hit never reached it: corroding at most).
 func acid(z: Zombie, dmg: float, melts := true) -> void:
 	var r: float = roll.call()
 	if r < _major():
-		if melts and not z.heavy:   # (a boss never melts on a roll: it corrodes)
+		if melts and not z.heavy:
 			melt(z)
 		else:
 			corrode(z, dmg)
@@ -191,11 +168,10 @@ func corrode(z: Zombie, dmg: float) -> void:
 	z.acid_dps = maxf(z.acid_dps, dmg * ACID_DPS)
 
 
-## ACID's roll came up: it dies melting (on_kill melts the body down where it falls).
 func melt(z: Zombie) -> void:
 	if not z.alive:
 		return
-	if z.heavy:   # (a boss doesn't melt on a roll: it only corrodes)
+	if z.heavy:
 		corrode(z, z.max_hp * 0.002)
 		return
 	z.melting = true
@@ -205,12 +181,11 @@ func melt(z: Zombie) -> void:
 	combat.hurt(z, z.hp + 1.0, Vector3.UP, 0.1, { "points": POINTS_KILL, "quiet": true })
 
 
-## After damage: lightning may lock the one hit up, and may jump on from it (two rolls); either is heard.
 func post_hit(a: Dictionary, z: Zombie, point: Vector3) -> void:
 	if not a.get("shock", false):
 		return
 	var r: float = roll.call()
-	var plus := bool(a.get("element_plus", bow.get("element_plus", false)))   # (a weapon's own: the Penitent's +)
+	var plus := bool(a.get("element_plus", bow.get("element_plus", false)))
 	var major := MAJOR_PLUS if plus else MAJOR
 	if r >= major + (MINOR_PLUS if plus else MINOR):
 		return
@@ -230,8 +205,6 @@ func _any() -> float:
 	return _major() + (MINOR_PLUS if bool(bow.get("element_plus", false)) else MINOR)
 
 
-## EMBER's roll for one zombie hit for `dmg`: alight, alight and flaring (`flare`: false where it's
-## reached second-hand, by the arc or the blast, so one flare doesn't set off another), or nothing.
 func ember(z: Zombie, dmg: float, quiet := false, flare := true) -> void:
 	var r: float = roll.call()
 	if r >= _any():
@@ -241,8 +214,6 @@ func ember(z: Zombie, dmg: float, quiet := false, flare := true) -> void:
 		flare_from(z, dmg)
 
 
-## EMBER's major: flames leap out of it in arcs at the nearest (up to FLARES), each setting its mark alight
-## where it lands.
 func flare_from(z: Zombie, dmg: float) -> void:
 	var torso := z.mesh_of("torso")
 	var from := torso.global_position if torso else z.pos + Vector3(0, 1.1, 0)
@@ -263,7 +234,6 @@ func flare_from(z: Zombie, dmg: float) -> void:
 		combat._sound("ignite", from)
 
 
-## The flares in flight: up and over in an arc, trailing fire; landed, the one it was at catches.
 func _flames(dt: float) -> void:
 	for i in range(flames.size() - 1, -1, -1):
 		var f: Dictionary = flames[i]
@@ -290,7 +260,6 @@ func _flames(dt: float) -> void:
 			flames.remove_at(i)
 
 
-## RIME's roll for one zombie: frozen solid, slowed, or nothing.
 func rime(z: Zombie, quiet := false) -> void:
 	var r: float = roll.call()
 	if r < _major():
@@ -299,7 +268,6 @@ func rime(z: Zombie, quiet := false) -> void:
 		chill(z, quiet)
 
 
-## A zombie died (any cause): a burning one keeps burning on the ground, a chilled one shatters.
 func on_kill(z: Zombie, rd: Ragdoll, dir: Vector3) -> void:
 	if rd and z.melting:
 		rd.start_sink()
@@ -309,7 +277,7 @@ func on_kill(z: Zombie, rd: Ragdoll, dir: Vector3) -> void:
 			pyres.append({ "rd": rd, "t": PYRE_T })
 		if z.chill > 0.0 or z.frozen > 0.0:
 			shatter(rd, dir, z.frozen > 0.0)
-	if z.void_mark > 0.0:   # VOID: it goes off (or in)
+	if z.void_mark > 0.0:
 		bursts.append({ "at": z.pos + Vector3(0, 1.0, 0), "dmg": z.void_dmg, "hole": z.void_hole, "t": VOID_DELAY })
 	z.void_mark = 0.0
 	z.void_dmg = 0.0
@@ -321,8 +289,6 @@ func on_kill(z: Zombie, rd: Ragdoll, dir: Vector3) -> void:
 	z.acid = 0.0
 
 
-## An explosive arrow's other perks, for each zombie the blast reaches. Quietly: after_blast makes
-## one sound for the lot.
 func blast_hit(z: Zombie, perks: Dictionary, dmg: float) -> void:
 	if perks.get("burn", false):
 		ember(z, dmg, true, false)
@@ -334,7 +300,6 @@ func blast_hit(z: Zombie, perks: Dictionary, dmg: float) -> void:
 			_blast_took.chill = true
 
 
-## ...and once it's gone off: lightning out of it, and one sound for the fire or frost it set on anyone.
 func after_blast(at: Vector3, perks: Dictionary, dmg: float, reach: float) -> void:
 	if perks.get("shock", false):
 		var r: float = roll.call()
@@ -358,13 +323,11 @@ func ignite(z: Zombie, dmg: float, quiet := false) -> void:
 	z.burn = BURN_T
 	z.burn_dps = maxf(z.burn_dps, 10.0 + 0.28 * dmg)
 	if z.chill > 0.0 or z.frozen > 0.0:
-		# fire thaws
 		z.chill = 0.0
 		z.frozen = 0.0
 		uncrust(z)
 
 
-## Slowed: it wades (Zombie reads `chill`), frost on it; a softer crackle as it takes.
 func chill(z: Zombie, quiet := false) -> void:
 	if not z.alive:
 		return
@@ -375,13 +338,12 @@ func chill(z: Zombie, quiet := false) -> void:
 	crust(z, 7)
 
 
-## Frozen solid: a statue in an ice shell until it thaws, then still slowed for a moment.
 func freeze(z: Zombie, quiet := false) -> void:
 	if not z.alive:
 		return
 	z.burn = 0.0
 	z.chill = maxf(z.chill, CHILL_T)
-	if z.heavy:   # (Edmund: too much of him to freeze through; the cold only slows him)
+	if z.heavy:
 		return
 	if z.frozen <= 0.0:
 		if combat and not quiet:
@@ -396,7 +358,6 @@ func stun(z: Zombie, t: float) -> void:
 	z.shock = maxf(z.shock, t)
 
 
-## Ice crystals stuck to the body, up to `n` of them.
 func crust(z: Zombie, n: int) -> void:
 	var avail: Array = BODY_PARTS.filter(func(k: String) -> bool: return z.idx.has(k) and z.mesh_of(k) != null)
 	while z.crust.size() < n and not avail.is_empty():
@@ -413,7 +374,6 @@ func crust(z: Zombie, n: int) -> void:
 		z.crust.append(m)
 
 
-## Frozen solid: every part in a translucent shell.
 func encase(z: Zombie) -> void:
 	for k: String in BODY_PARTS:
 		if not z.idx.has(k) or z.mesh_of(k) == null:
@@ -444,7 +404,6 @@ func _ice(mat: Material) -> MeshInstance3D:
 	return m
 
 
-## Chilled when it dropped: it breaks, in more pieces if it was frozen solid.
 func shatter(rd: Ragdoll, dir: Vector3, frozen: bool) -> void:
 	var m := rd.main()
 	var at: Vector3 = (m.body as Node3D).global_position if not m.is_empty() and m.body else rd.global_position
@@ -465,9 +424,6 @@ func shatter(rd: Ragdoll, dir: Vector3, frozen: bool) -> void:
 			combat.popup("SHATTERED")
 
 
-## Arc from `from` through up to `hops` zombies, each within `reach` of the last and in sight of it.
-## `first` (the one the arrow hit) is skipped. Returns how many it reached.
-## `lock`: LIVEWIRE's major, every one it reaches locked up.
 func chain(from: Vector3, first: Zombie, perks: Dictionary, dmg: float, hops: int, reach: float, sound := true, lock := false) -> int:
 	var hit: Array = [first] if first else []
 	var last := from
@@ -513,7 +469,6 @@ func chain(from: Vector3, first: Zombie, perks: Dictionary, dmg: float, hops: in
 	return n
 
 
-## A bolt from a to b: three jittered strands that flicker out over `life`.
 func bolt(a: Vector3, b: Vector3, life := 0.24, sparks := true) -> void:
 	var strands: Array = []
 	for _s in STRANDS.size():
@@ -525,7 +480,6 @@ func bolt(a: Vector3, b: Vector3, life := 0.24, sparks := true) -> void:
 	bolts.append(bl)
 	if not sparks or fx == null:
 		return
-	# glowing beads along the arc, so it reads at this distance
 	var cols := fx.palette("zap")
 	var l := a.distance_to(b)
 	var s := 0.0
@@ -585,7 +539,7 @@ func update(dt: float) -> void:
 			continue
 		var z := item as Zombie
 		if z.alive:
-			if z.air == null:   # thrown limp (a gravity wave): its statuses wait till it's up
+			if z.air == null:
 				_statuses(z, dt)
 	_update_pyres(dt)
 	_update_melts(dt)
@@ -599,7 +553,6 @@ func update(dt: float) -> void:
 		if bl.t >= bl.life:
 			bolts.remove_at(i)
 	_draw_bolts()
-	# kept thin so stacked powers don't get busy; no motes off the bow
 	_trails(dt)
 	_flames(dt)
 	_void(dt)
@@ -607,8 +560,6 @@ func update(dt: float) -> void:
 	_shards(dt)
 
 
-## VOID: marks going off, a moment after their deaths (another marked one in reach goes off in turn), and the black
-## holes pulling.
 func _void(dt: float) -> void:
 	for i in range(bursts.size() - 1, -1, -1):
 		var b: Dictionary = bursts[i]
@@ -673,7 +624,7 @@ func _void(dt: float) -> void:
 				z.stagger = maxf(z.stagger, 0.12)
 			if bite and d < 1.4 and combat:
 				combat.hurt(z, float(h.dmg) * HOLE_DPS * 0.25, Vector3.UP, 0.0, { "quiet": true })
-		if fx and randf() < 0.9:   # the dark drawn in
+		if fx and randf() < 0.9:
 			for j in 3:
 				var a := randf() * TAU
 				var r := randf_range(2.0, HOLE_R * 0.8)
@@ -712,7 +663,6 @@ func _open_hole(at: Vector3, dmg: float) -> void:
 		combat._sound("graviton", at)
 
 
-## TRAILBLAZER: a patch of `el` (an element's id) on the ground at `at`, from arrow `a`.
 func patch(at: Vector3, el: String, a: Dictionary) -> void:
 	if not Bow.PERKS.has(el):
 		return
@@ -786,15 +736,13 @@ func _patches(dt: float) -> void:
 				combat.hurt(z, dmg * PATCH_DMG, Vector3.ZERO, 0.0, { "quiet": true })
 
 
-## SPLINTER: an arrow stopped at `point` going `dir`: shards burst on the way it was going, through bodies and
-## walls, hurting every zombie in a cone SHRAP_R deep.
 func shrapnel(a: Dictionary, point: Vector3, dir: Vector3) -> void:
 	var f := Vector3(dir.x, 0, dir.z)
 	if f.length_squared() < 1e-4:
 		return
 	f = f.normalized()
 	var dmg := float(a.get("dmg", 0.0)) * SHRAP_DMG
-	for k in 9:   # white-hot shards, lit like the arrows, streaking on through
+	for k in 9:
 		var d := f.rotated(Vector3.UP, randf_range(-0.42, 0.42))
 		_shard(point, d * randf_range(14.0, 18.0) + Vector3(0, randf_range(-0.5, 1.2), 0))
 	if fx:
@@ -821,7 +769,6 @@ func shrapnel(a: Dictionary, point: Vector3, dir: Vector3) -> void:
 			combat.hurt(z, dmg * (1.0 - 0.4 * along / SHRAP_R), f, 0.45)
 
 
-## One of SPLINTER's shards from `at` at `v`: a white streak with a glow round it, gone at SHRAP_R.
 func _shard(at: Vector3, v: Vector3) -> void:
 	if _shard_mats.is_empty():
 		for c: Array in [[Color(1, 1, 0.96), 0.95], [Color(1, 0.97, 0.85), 0.35]]:
@@ -872,7 +819,7 @@ func _shards(dt: float) -> void:
 
 
 func _statuses(z: Zombie, dt: float) -> void:
-	if z.void_mark > 0.0:   # VOID's mark: it holds a while, a wisp of it rising off him now and then
+	if z.void_mark > 0.0:
 		z.void_mark -= dt
 		if z.void_mark <= 0.0:
 			z.void_dmg = 0.0
@@ -955,7 +902,6 @@ func _statuses(z: Zombie, dt: float) -> void:
 				bolt(head.global_position, leg.global_position, 0.1, false)
 
 
-## Bodies melting: slumping flat and shrinking into the ground under a cloud of green fumes.
 func _update_melts(dt: float) -> void:
 	for i in range(melts.size() - 1, -1, -1):
 		var m: Dictionary = melts[i]
@@ -1000,12 +946,10 @@ func _update_pyres(dt: float) -> void:
 				randf_range(0.25, 0.5), cols[randi() % cols.size()], -1.0, 2.0)
 
 
-## Element sparks streaming off perked arrows in flight.
 func _trails(dt: float) -> void:
 	if arrows == null or fx == null:
 		return
 	for a: Dictionary in arrows.flying:
-		# each of its powers' colours (stacked: one spark of one of them at a time, so no busier for more)
 		var kinds: Array = []
 		for k: Array in [["burn", "fire"], ["chill", "ice"], ["shock", "zap"], ["acid", "acid"], ["explosive", "spark"]]:
 			if a.get(k[0], false):
@@ -1022,7 +966,6 @@ func _trails(dt: float) -> void:
 				cols[randi() % cols.size()], 0.0, 2.0)
 
 
-## Tiny sparks drifting off a perked bow, in its perks' colours.
 func _motes(dt: float) -> void:
 	if fx == null or not bow_tip.is_valid() or (bow.get("perks", []) as Array).is_empty():
 		return

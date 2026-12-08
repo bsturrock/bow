@@ -1,6 +1,4 @@
 extends RefCounted
-## Day and night: which waves are night, dusk and dawn over the breaks (hurried by an early wave), the
-## light at each hour, and the HUD dial's wheel.
 
 const DT := 1.0 / 60.0
 
@@ -17,8 +15,6 @@ func test_five_day_waves_then_dusk_night_dawn() -> String:
 	return "" if got == "dddddUNAdddddUNAd" else "waves 1-17 went %s" % got
 
 
-## Dusk: the wave begins in daylight and is as dark as night ROUND_TURN s in; night; dawn: the dark to day
-## across the wave. The breaks only finish what a wave left.
 func test_dusk_night_dawn_rounds() -> String:
 	var d := Daylight.new()
 	var err := ""
@@ -57,7 +53,6 @@ func test_dusk_night_dawn_rounds() -> String:
 	return err
 
 
-## A dusk wave over in a minute: the break takes the light on into the dark before the night wave.
 func test_a_short_dusk_finishes_in_the_break() -> String:
 	var d := Daylight.new()
 	d.wave_started(6)
@@ -69,13 +64,11 @@ func test_a_short_dusk_finishes_in_the_break() -> String:
 	return err
 
 
-## Day is brighter than today's look (so day under rain comes out about today), dusk in between, night
-## much darker; the lamps are turned down by day and up at night.
 func test_each_hour_is_its_own_light() -> String:
 	var day := Daylight.blend(1.0)
 	var dusk := Daylight.blend(0.5)
 	var night := Daylight.blend(0.0)
-	var today_sky := 0.449   # luminance of the slice's hemi sky x intensity (#8ea3c4 x 1.25)
+	var today_sky := 0.449
 	var sky := func(lk: Dictionary) -> float: return Daylight._lum(lk.sky)
 	if absf(sky.call(day) * 0.6 / today_sky - 1.0) > 0.05:
 		return "day under rain is %.2fx today's sky" % (sky.call(day) * 0.6 / today_sky)
@@ -90,23 +83,21 @@ func test_each_hour_is_its_own_light() -> String:
 	var sun: Color = day.sun
 	if maxf(sun.r, maxf(sun.g, sun.b)) > 1.0001:
 		return "sun colour over 1: %s" % sun
-	# halfway between two hours is halfway between their light
 	var mid := Daylight.blend(0.75)
 	if absf(sky.call(mid) - (sky.call(day) + sky.call(dusk)) * 0.5) > 0.01:
 		return "between dusk and day the sky is %.3f" % sky.call(mid)
 	return ""
 
 
-## The sun rises at the start of the day, sets as wave 5 ends; the moon crosses over waves 6-8.
 func test_the_dial_turns_once_a_day_and_night() -> String:
 	var cases := [
-		[0, false, 0.0, 0.0],                   # before the first wave: sunrise
+		[0, false, 0.0, 0.0],
 		[1, true, 0.0, 0.0],
-		[3, true, 0.5, PI * 2.5 / 5.0],         # halfway through the day: overhead
-		[5, false, 0.0, PI],                    # the break before night: sun on the horizon
+		[3, true, 0.5, PI * 2.5 / 5.0],
+		[5, false, 0.0, PI],
 		[6, true, 0.0, PI],
-		[7, true, 0.5, PI + PI * 1.5 / 3.0],    # the moon overhead
-		[8, false, 0.0, TAU],                   # dawn: round again
+		[7, true, 0.5, PI + PI * 1.5 / 3.0],
+		[8, false, 0.0, TAU],
 		[9, true, 0.0, 0.0],
 	]
 	for c: Array in cases:

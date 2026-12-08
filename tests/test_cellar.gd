@@ -1,6 +1,4 @@
 extends RefCounted
-## The Drowned Lantern's cellar: its doors round the back on the graveyard side, the trip down and up, the
-## pipe that only glows with the mill's power; and the inn moved up against the graveyard.
 
 const PATH := "res://assets/maps/hallowmere.json"
 
@@ -33,7 +31,7 @@ func test_walk_down_and_back_up() -> String:
 	var ce := Cellar.new().setup(b.quest, null)
 	var err := ""
 	var top: Vector3 = ce.data.top
-	var toward := Vector2(4.0, 0.0)   # east, into the doors
+	var toward := Vector2(4.0, 0.0)
 	var n := ce.near(top)
 	if n.is_empty() or String(n.prompt) != "OPEN THE CELLAR DOORS":
 		err = "at the doors: %s" % [n]
@@ -101,8 +99,6 @@ func test_pipe_glows_only_with_the_mill_running() -> String:
 	return err
 
 
-## Underground is laid out under what's over it (the lift's `under`: the same x, z + 184): the cellar under the
-## inn, the Undercroft under the chapel, the passage under the graveyard.
 func test_underground_lies_under_what_is_over_it() -> String:
 	var off: Vector2 = MapLayout._v2(b.layout.data.lift.under)
 	for pair: Array in [["D", "I"], ["U", "C"], ["P", "G"]]:
@@ -134,7 +130,6 @@ func _quests() -> Quests:
 	return Quests.new().setup(b.quest, gates, null, null)
 
 
-## Whether he can walk from the cellar's stair foot to the Undercroft's lift well (0.25 m steps, 0.3 m about him).
 func _walks_through(grid: WorldGrid) -> bool:
 	var start: Vector3 = b.quest.cellar.foot
 	var goal: Vector3 = b.quest.lift.bottom
@@ -166,7 +161,7 @@ func test_the_old_passage_is_bricked_at_both_ends() -> String:
 		ins.sort()
 		if ins != ["D", "U"]:
 			err = "bricked ends in %s" % [ins]
-		for g: Dictionary in q.bricks:   # each between its own room and the passage
+		for g: Dictionary in q.bricks:
 			var at: Vector2 = g.at
 			var n := Vector2(1, 0) if String(g.axis) == "z" else Vector2(0, 1)
 			var sides := [b.layout.area_at((at + n * 0.6).x, (at + n * 0.6).y), b.layout.area_at((at - n * 0.6).x, (at - n * 0.6).y)]
@@ -193,7 +188,7 @@ func test_no_prompt_a_knock_without_the_hammer_and_it_breaks_with() -> String:
 	var q := _quests()
 	var g: Dictionary = q.bricks.filter(func(x: Dictionary) -> bool: return x.building == "D")[0]
 	var at: Vector2 = g.at
-	var stand := Vector3(at.x, 0, at.y + 0.6)   # in the cellar, facing the north wall
+	var stand := Vector3(at.x, 0, at.y + 0.6)
 	var err := ""
 	if not q.near(stand).is_empty():
 		err = "a prompt at the wall: %s" % q.near(stand)
@@ -206,7 +201,7 @@ func test_no_prompt_a_knock_without_the_hammer_and_it_breaks_with() -> String:
 		else:
 			q.has_tool = true
 			q.hit_wall(g, stand)
-			if not g.open or String(q.events[-1].kind) != "broke" or (q.events[-1].push as Vector3).z >= 0.0:   # away from him, north
+			if not g.open or String(q.events[-1].kind) != "broke" or (q.events[-1].push as Vector3).z >= 0.0:
 				err = "with the hammer: open %s, push %s" % [g.open, g.get("push")]
 			elif not q.wall_near(stand).is_empty():
 				err = "still near a wall once it's down"

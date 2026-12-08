@@ -1,47 +1,22 @@
 class_name Mill
 extends Node3D
-## The Weir Mill's wheel, and the power it makes.
-##
-## Four things stand between the race and the cable:
-##  - the SLUICE, shut and chained: its handwheel is on the sluice walk at the race's upstream end, a chain and a
-##    padlock round it. Its key was Walter Crane's, the ferryman who kept the weir: it's still on
-##    his body in his cell under the church (the first cell; the gaoler's register names him), behind a padlocked
-##    door the sledgehammer breaks (Quests). With it, E unlocks the chain and winds the gate up; the race runs.
-##  - a STONE wedged in the pulley on the wheel's axle inside the wheel room, reached from the gantry over the
-##    race. Bare hands can't shift it; with the tool shed's shovel (Crafting's, kept "for later") he prises it out.
-##  - a LOG jammed across the wheel's paddles outside, up against the mill's west wall, out of reach: shot with
-##    the bow, it breaks free and drops into the race.
-##  - the BELT, lying off on the boards by the engine: E at the engine loops it on.
-##  - the HATCH onto the wheel: a board across the race at the sluice walk, its lever on the walk, so
-##    draining the pond for the crank and starting the power are two steps. The floodgate only fills the race (it spills past the wheel); the lever turns it onto the wheel, and does
-##    nothing while the race is dry, so the power always comes on here or later, never from the floodgate.
-## Any order (the hatch after the floodgate). With the race running and nothing in its way the wheel turns (jammed, it strains and rocks, and
-## groans); with the belt on too the engine runs, its dial swings up, and the power runs along the cable: to the organ in the chapel
-## (Odditron.powered: without it the organ's pipes won't fill past a third) and down to the Undercroft's sealed door (Lift.powered: it gets
-## power, but something bars it from within: the insane brother's, for later).
-##
-## `near` gives the prompt here ({ prompt, use, ok }); `shot(p0, p1)` is an arrow's step through the air (Game);
-## `events` ({ kind }): "key", "chained", "sluice", "strain", "wedged", "stone", "log", "belt", "turning", "powered".
 
 const REACH := 1.0
-const TURN := 0.55              # rad/s the wheel turns at, running
-const SPIN_UP := 0.25           # rad/s² it gets there at
-const STRAIN_EVERY := 3.2       # s between its groans, jammed with the race running
-const GATE_UP := 1.3            # m the sluice gate winds up
-const GATE_T := 2.2             # s it takes
-const DRAIN_T := 6.0            # s: the pond behind the floodgate running out through it once it's up
+const TURN := 0.55
+const SPIN_UP := 0.25
+const STRAIN_EVERY := 3.2
+const GATE_UP := 1.3
+const GATE_T := 2.2
+const DRAIN_T := 6.0
 const POND_COL := Color("#26363a")
-const POND_FULL := 0.09         # the pond's level behind the shut gate (the race below it sits at -0.08)
-const LOG_R := 0.5              # m: an arrow this close to the log's line hits it
-const SPARK_SPEED := 22.0       # m/s: the power running along the cable when it comes on
+const POND_FULL := 0.09
+const LOG_R := 0.5
+const SPARK_SPEED := 22.0
 const WOOD := "#4a3826"
 const WOOD_LIT := "#6a5236"
 const IRON := "#2b2a28"
 const STONE := "#77736a"
 const LEATHER := "#3a2418"
-## The race running: a sheet over the race's still water, under the decks, its streaks and glints running
-## downstream (-x) to the wheel, `flow` 0 (shut: nothing) to 1. World x/z drive it, so it lines up whatever
-## size the sheet is.
 const FLOW_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
@@ -67,7 +42,7 @@ void fragment() {
 }
 """
 
-var data := {}                  # MapBuilder.quest.mill
+var data := {}
 var has_key := false
 var key_taken := false
 var sluice_open := false
@@ -78,22 +53,22 @@ var hatch_open := false
 var events: Array = []
 var sfx: Sfx
 var fx: Fx
-var has_shovel: Callable = func() -> bool: return false   # Game: he carries the tool shed's shovel
-var hunter := Vector3.ZERO      # where he is (sounds near him only)
+var has_shovel: Callable = func() -> bool: return false
+var hunter := Vector3.ZERO
 
 var angle := 0.0
-var spin := 0.0                 # rad/s
-var _gate := 0.0                # 0 shut.. 1 up
+var spin := 0.0
+var _gate := 0.0
 var _strain_t := 0.0
-var _rock_t := -1.0             # s into a strain's rocking (-1: still)
+var _rock_t := -1.0
 var _was_turning := false
 var _was_powered := false
-var _spark := -1.0              # m along the cable the power's front has run (-1: not running)
+var _spark := -1.0
 var _cable_len := 0.0
 var _log_v := Vector3.ZERO
-var _log_at := Vector3.ZERO     # where it's jammed (its node's rest position)
-var _log_t := -1.0              # s since it fell (-1: still jammed, or gone)
-var _run: AudioStreamPlayer3D   # the wheel and the engine running
+var _log_at := Vector3.ZERO
+var _log_t := -1.0
+var _run: AudioStreamPlayer3D
 var _run_t := 0.0
 
 var shapes := Shapes.new()
@@ -101,15 +76,15 @@ var wheel_n: Node3D
 var pulley_n: Node3D
 var engine_pulley_n: Node3D
 var gate_n: Node3D
-var hatch_n: Node3D             # the board across the race
-var lever_n: Node3D             # its lever (pivot at the foot)
-var _hatch := 0.0               # 0 shut.. 1 up
-var pipe_glow: Array = []       # [mat, m along the line from the engine, weight]: the pipes' glass slots
-var _flow_d := -1.0             # m out from the engine the light's reached (-1: dark)
+var hatch_n: Node3D
+var lever_n: Node3D
+var _hatch := 0.0
+var pipe_glow: Array = []
+var _flow_d := -1.0
 var handwheel_n: Node3D
 var chain_n: Node3D
 var key_n: Node3D
-var key_known := false          # its room's been seen (Game): hidden till then
+var key_known := false
 var stone_n: Node3D
 var log_n: Node3D
 var belt_off_n: Node3D
@@ -117,10 +92,10 @@ var belt_on_n: Node3D
 var needle_n: Node3D
 var glow: OmniLight3D
 var flow_mat: ShaderMaterial
-var pond_n: MeshInstance3D      # the pond's water (the floodgate house's; drains)
-var dry_mat: StandardMaterial3D # the race's bed, near dry while the floodgate's shut (the water filling it once it opens)
+var pond_n: MeshInstance3D
+var dry_mat: StandardMaterial3D
 var pond_mat: StandardMaterial3D
-var _drain := 0.0               # 0 full.. 1 drained
+var _drain := 0.0
 
 
 func setup(quest: Dictionary, sfx_: Sfx, fx_: Fx = null, look := true) -> Mill:
@@ -144,7 +119,6 @@ func powered() -> bool:
 	return turning() and belted
 
 
-## The pond behind the floodgate has run out (the mud, and what's in it, showing).
 func drained() -> bool:
 	return _drain >= 1.0
 
@@ -199,7 +173,6 @@ func open_sluice() -> void:
 	_check()
 
 
-## The lever, the race dry under it: it moves, and nothing comes.
 func dry() -> void:
 	_sound("lift_clunk", data.hatch.at)
 	events.append({ "kind": "dry" })
@@ -232,7 +205,6 @@ func prise() -> void:
 	_check()
 
 
-## The pond's water, the floodgate house's (drawn here, not in the map, so it can drain): murky and still.
 func _build_pond() -> void:
 	var pd: Dictionary = data.get("pond", {})
 	if pd.is_empty():
@@ -253,8 +225,6 @@ func _build_pond() -> void:
 	add_child(pond_n)
 
 
-## Where a ray from the camera passes nearest the jammed log, if close enough to call it on it (generous: it's
-## small on screen); INF if not, or it's gone.
 func log_under(o: Vector3, e: Vector3) -> Vector3:
 	if log_out or data.is_empty():
 		return Vector3.INF
@@ -262,7 +232,6 @@ func log_under(o: Vector3, e: Vector3) -> Vector3:
 	return c[1] if (c[0] as Vector3).distance_to(c[1]) < LOG_R * 1.6 else Vector3.INF
 
 
-## An arrow's step from p0 to p1: through the log, it breaks it free. True if it hit.
 func shot(p0: Vector3, p1: Vector3) -> bool:
 	if log_out or data.is_empty():
 		return false
@@ -294,7 +263,6 @@ func fit_belt() -> void:
 	_check()
 
 
-## All done (debug).
 func run() -> void:
 	key_taken = true
 	has_key = false
@@ -357,7 +325,6 @@ func update(dt: float) -> void:
 			events.append({ "kind": "drained" })
 	if pond_n:
 		var pd: Dictionary = data.pond
-		# brim-full behind the shut gate, a hand over the race's level (held back, and it shows), then down to the mud
 		pond_n.position.y = lerpf(POND_FULL, -float(pd.deep) + 0.02, 1.0 - (1.0 - _drain) * (1.0 - _drain))
 		pond_n.visible = _drain < 1.0
 		pond_mat.albedo_color.a = lerpf(0.94, 0.3, _drain)
@@ -387,7 +354,6 @@ func update(dt: float) -> void:
 	_sound_run(dt)
 
 
-## The log, shot free: off the wheel, into the race, floating off and gone.
 func _fall_log(dt: float) -> void:
 	if _log_t < 0.0 or log_n == null:
 		return
@@ -409,12 +375,11 @@ func _fall_log(dt: float) -> void:
 		_log_t = -1.0
 
 
-## White water: through the sluice once it's open, and churned up by the wheel turning.
 func _water(dt: float) -> void:
 	if fx == null:
 		return
 	var race: Array = data.sluice.get("race", data.race)
-	var out_x: float = data.sluice.out_x   # just downstream of the floodgate
+	var out_x: float = data.sluice.out_x
 	var foam := Color(0.85, 0.9, 0.92, 0.6)
 	if not sluice_open:
 		if randf() < 0.12 and hunter.distance_to(data.sluice.at) < 25.0:
@@ -439,8 +404,6 @@ func _water(dt: float) -> void:
 			randf_range(0.05, 0.11), randf_range(0.4, 0.7), Color(0.85, 0.9, 0.92, 0.6), 6.0, 1.5)
 
 
-## The power's front running along the cable from the engine, sparking at each insulator as it passes; then,
-## running, a spark now and then somewhere along it.
 func _power_run(dt: float) -> void:
 	if not powered():
 		return
@@ -455,7 +418,7 @@ func _power_run(dt: float) -> void:
 				d += (tops[i] as Vector3).distance_to(tops[i - 1])
 			if d > was and d <= _spark:
 				_zap(tops[i], 14)
-				if i == 10 and not organ.is_empty():   # the branch to the chapel leaves here
+				if i == 10 and not organ.is_empty():
 					for p: Vector3 in organ:
 						_zap(p, 8)
 		if _spark > _cable_len:
@@ -473,7 +436,6 @@ func _zap(at: Vector3, n: int) -> void:
 		fx.flash(at, Color(0.55, 0.85, 1.0), 2.0, 0.25, 5.0)
 
 
-## Its running sound: the wheel's creak and the engine's hum, near the wheel room only.
 func _sound_run(dt: float) -> void:
 	_run_t += dt
 	if sfx == null or not turning():
@@ -506,7 +468,6 @@ func _sound(cue: String, at: Vector3) -> void:
 		sfx.play(cue, at)
 
 
-## The closest two segments come (an arrow's step, the log).
 static func _seg_seg(p1: Vector3, q1: Vector3, p2: Vector3, q2: Vector3) -> float:
 	var c := Geometry3D.get_closest_points_between_segments(p1, q1, p2, q2)
 	return (c[0] as Vector3).distance_to(c[1])
@@ -525,7 +486,6 @@ func _node(at: Vector3) -> Node3D:
 
 func _build() -> void:
 	var r: float = data.radius
-	# the wheel: two rims, spokes to a hub, paddles between the rims; it turns about the axle (x)
 	wheel_n = _node(data.wheel)
 	var st := Shapes.begin()
 	for sx: float in [-0.45, 0.45]:
@@ -540,7 +500,6 @@ func _build() -> void:
 		shapes.ob(st, Vector3(0, cos(a), sin(a)) * (r - 0.3), Vector3(1.02, 0.75, 0.06), Vector3(a, 0, 0), WOOD_LIT if k % 2 == 0 else WOOD)
 	shapes.tube(st, Vector3(-0.65, 0, 0), Vector3(0.65, 0, 0), 0.32, Color("#3a2c1e"), 12)
 	shapes.mesh(st, _vc(), wheel_n)
-	# the axle from the wheel in through the wall to the pulley (still: a round bar shows no turning)
 	var ax: Vector3 = data.axle
 	var px: Vector3 = data.pulley
 	var w: Vector3 = data.wheel
@@ -548,7 +507,6 @@ func _build() -> void:
 	st = Shapes.begin()
 	shapes.tube(st, Vector3(w.x, w.y, w.z), Vector3(px.x + 0.2, ax.y, ax.z), 0.12, Color(WOOD), 10)
 	shapes.mesh(st, _vc(), axle)
-	# the pulley on it, over the race: a rim and six spokes
 	pulley_n = _node(px)
 	st = Shapes.begin()
 	shapes.ring(st, Vector3.ZERO, Vector3(1, 0, 0), 0.5, 0.65, 0.22, Color("#5a4430"), 20)
@@ -556,14 +514,11 @@ func _build() -> void:
 		var a := TAU * k / 6.0
 		shapes.ob(st, Vector3(0, cos(a), sin(a)) * 0.3, Vector3(0.1, 0.55, 0.08), Vector3(a, 0, 0), "#5a4430")
 	shapes.mesh(st, _vc(), pulley_n)
-	# the stone wedged under it, against the race's wall
 	stone_n = _node(data.stone.at)
 	st = Shapes.begin()
 	shapes.ob(st, Vector3(0, 0, 0), Vector3(0.5, 0.42, 0.55), Vector3(0.3, 0.5, 0.2), STONE)
 	shapes.ob(st, Vector3(0.12, 0.12, 0.08), Vector3(0.3, 0.3, 0.3), Vector3(0.1, 1.1, 0.5), "#8a867c")
 	shapes.mesh(st, _vc(), stone_n)
-	# the log jammed across the paddles outside: a pale, weathered trunk (not the wheel's brown: it has to read
-	# against it), stubs of branches with leaves still on them
 	var la: Vector3 = data.log.a
 	var lb: Vector3 = data.log.b
 	log_n = _node((la + lb) / 2.0 + Vector3(0, 0.12, 0))
@@ -572,28 +527,26 @@ func _build() -> void:
 	var half := (lb - la) / 2.0 * 1.1
 	var bark := Color("#9a917c")
 	shapes.tube(st, -half, half, 0.24, bark, 10)
-	shapes.ring(st, half, half.normalized(), 0.0, 0.2, 0.02, Color("#d8c9a0"), 10)   # its sawn-pale broken end
+	shapes.ring(st, half, half.normalized(), 0.0, 0.2, 0.02, Color("#d8c9a0"), 10)
 	shapes.ring(st, -half, -half.normalized(), 0.0, 0.2, 0.02, Color("#d8c9a0"), 10)
 	var twigs := [[-0.35, Vector3(0, 0.7, 0.3)], [0.15, Vector3(0.1, 0.6, -0.45)], [0.55, Vector3(-0.1, 0.75, 0.2)], [-0.7, Vector3(0.05, 0.4, -0.5)]]
 	for tw: Array in twigs:
 		var base := half * float(tw[0])
 		var tip: Vector3 = base + tw[1]
 		shapes.tube(st, base, tip, 0.05, bark.darkened(0.2), 6)
-		for k in 3:   # a clump of leaves at the tip
+		for k in 3:
 			shapes.ob(st, tip + Vector3(randf_range(-0.15, 0.15), randf_range(-0.05, 0.12), randf_range(-0.15, 0.15)),
 				Vector3(0.28, 0.08, 0.22), Vector3(randf_range(-0.5, 0.5), randf() * TAU, randf_range(-0.5, 0.5)), ["#5f8a3a", "#7aa04a", "#4e7232"][k])
 	shapes.mesh(st, _vc(), log_n)
-	# the engine's pulley, on its shaft (z), and the dial's needle
 	engine_pulley_n = _node(data.engine_pulley)
 	st = Shapes.begin()
 	shapes.ring(st, Vector3.ZERO, Vector3(0, 0, 1), 0.06, 0.25, 0.1, Color("#5a4430"), 14)
-	shapes.ob(st, Vector3(0, 0.12, 0.06), Vector3(0.05, 0.14, 0.02), Vector3.ZERO, "#8a7040")   # a mark: it shows turning
+	shapes.ob(st, Vector3(0, 0.12, 0.06), Vector3(0.05, 0.14, 0.02), Vector3.ZERO, "#8a7040")
 	shapes.mesh(st, _vc(), engine_pulley_n)
 	needle_n = _node(data.dial + Vector3(0, 0, 0.012))
 	st = Shapes.begin()
 	shapes.ob(st, Vector3(0, 0.05, 0), Vector3(0.012, 0.1, 0.008), Vector3.ZERO, "#b03a2a")
 	shapes.mesh(st, _vc(), needle_n)
-	# the belt: off, a loose loop on the boards; on, from the axle's pulley to the engine's
 	belt_off_n = _node(data.belt)
 	st = Shapes.begin()
 	for k in 9:
@@ -607,7 +560,6 @@ func _build() -> void:
 	shapes.tube(st, px + Vector3(0, -0.4, 0.45), ep + Vector3(0, -0.25, 0), 0.035, Color(LEATHER), 6)
 	shapes.mesh(st, _vc(), belt_on_n)
 	belt_on_n.visible = false
-	# the sluice: a frame across the race at its upstream end, the gate in it, a handwheel on the walk
 	var race: Array = data.sluice.get("race", data.race)
 	var gx: float = data.sluice.gate_x
 	var hwp: Vector3 = data.sluice.get("wheel", Vector3(gx - 0.35, 1.55, race[1] - 0.6))
@@ -616,15 +568,15 @@ func _build() -> void:
 	for z: float in [race[0] + 0.1, race[1] - 0.1]:
 		shapes.ob(st, Vector3(gx, 1.0, z), Vector3(0.22, 2.8, 0.22), Vector3.ZERO, WOOD)
 	shapes.ob(st, Vector3(gx, 2.45, (race[0] + race[1]) / 2.0), Vector3(0.24, 0.24, race[1] - race[0]), Vector3.ZERO, WOOD)
-	shapes.ob(st, Vector3(hwp.x, 0.5, hwp.z), Vector3(0.12, 1.0, 0.12), Vector3.ZERO, IRON)   # the handwheel's post
-	shapes.tube(st, Vector3(hwp.x, 1.5, hwp.z), Vector3(gx, 2.3, (race[0] + race[1]) / 2.0), 0.03, Color(IRON), 5)   # its rod to the gate's rack
+	shapes.ob(st, Vector3(hwp.x, 0.5, hwp.z), Vector3(0.12, 1.0, 0.12), Vector3.ZERO, IRON)
+	shapes.tube(st, Vector3(hwp.x, 1.5, hwp.z), Vector3(gx, 2.3, (race[0] + race[1]) / 2.0), 0.03, Color(IRON), 5)
 	shapes.mesh(st, _vc(), frame)
 	gate_n = _node(Vector3.ZERO)
 	st = Shapes.begin()
 	shapes.ob(st, Vector3(gx, 0.25, (race[0] + race[1]) / 2.0), Vector3(0.1, 1.3, race[1] - race[0] - 0.4), Vector3.ZERO, "#5a4632")
 	for k in 4:
 		shapes.ob(st, Vector3(gx - 0.06, -0.2 + k * 0.32, (race[0] + race[1]) / 2.0), Vector3(0.03, 0.05, race[1] - race[0] - 0.4), Vector3.ZERO, "#3e3020")
-	shapes.ob(st, Vector3(gx, 1.6, (race[0] + race[1]) / 2.0), Vector3(0.06, 1.6, 0.06), Vector3.ZERO, IRON)   # its rack
+	shapes.ob(st, Vector3(gx, 1.6, (race[0] + race[1]) / 2.0), Vector3(0.06, 1.6, 0.06), Vector3.ZERO, IRON)
 	shapes.mesh(st, _vc(), gate_n)
 	_build_hatch()
 	_build_pipes()
@@ -635,7 +587,6 @@ func _build() -> void:
 		var a := TAU * k / 6.0
 		shapes.ob(st, Vector3.ZERO, Vector3(0.62, 0.03, 0.03), Vector3(0, a, 0), IRON)
 	shapes.mesh(st, _vc(), handwheel_n)
-	# the chain round the handwheel and its post, a padlock hanging off it
 	chain_n = _node(Vector3(hwp.x, 0, hwp.z))
 	st = Shapes.begin()
 	for k in 8:
@@ -644,15 +595,13 @@ func _build() -> void:
 			0.025, 0.05, 0.015, Color("#3a3a3c"), 8)
 	for k in 4:
 		shapes.ring(st, Vector3(0.08, 1.45 - k * 0.07, 0.08), Vector3(1, 0, 0) if k % 2 == 0 else Vector3(0, 0, 1), 0.025, 0.05, 0.015, Color("#3a3a3c"), 8)
-	shapes.ob(st, Vector3(0.1, 1.02, 0.1), Vector3(0.12, 0.13, 0.05), Vector3(0, 0.6, 0), "#6a5a30")   # the padlock
-	# a crane stamped in its face: legs, the body, the long neck and bill (Walter Crane's mark)
+	shapes.ob(st, Vector3(0.1, 1.02, 0.1), Vector3(0.12, 0.13, 0.05), Vector3(0, 0.6, 0), "#6a5a30")
 	var face := Vector3(0.1, 1.02, 0.1) + Vector3(0, 0, 0.028).rotated(Vector3.UP, 0.6)
 	for seg: Array in [[Vector3(-0.012, -0.045, 0), Vector3(-0.008, -0.01, 0)], [Vector3(0.006, -0.045, 0), Vector3(0.0, -0.01, 0)],
 			[Vector3(-0.03, 0.0, 0), Vector3(0.015, -0.005, 0)], [Vector3(0.015, -0.005, 0), Vector3(0.022, 0.04, 0)], [Vector3(0.022, 0.04, 0), Vector3(0.045, 0.035, 0)]]:
 		shapes.tube(st, face + (seg[0] as Vector3).rotated(Vector3.UP, 0.6), face + (seg[1] as Vector3).rotated(Vector3.UP, 0.6), 0.004, Color("#2a2418"), 4)
 	shapes.ring(st, Vector3(0.1, 1.11, 0.1), Vector3(0, 0, 1).rotated(Vector3.UP, 0.6), 0.03, 0.05, 0.015, Color("#5a5a5c"), 8)
 	shapes.mesh(st, _vc(), chain_n)
-	# the key: a big iron key on a ring, in the straw
 	var kd: Dictionary = data.get("key", {})
 	if not kd.is_empty():
 		key_n = _node(kd.at)
@@ -663,11 +612,8 @@ func _build() -> void:
 		shapes.mesh(st, _vc(), key_n)
 		key_n.visible = false
 	_build_pond()
-	# the race's running water: a sheet over it, its whole length, under the decks
 	var mb := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	# (from the floodgate all the way down to the wheel: the water's run through the house and the channel
-	# outside reads as one)
 	var rx: Array = [float(data.race_x[0]), maxf(float(data.race_x[1]), gx)]
 	pm.size = Vector2(float(rx[1]) - float(rx[0]), float(race[1]) - float(race[0]))
 	mb.mesh = pm
@@ -678,8 +624,6 @@ func _build() -> void:
 	mb.material_override = flow_mat
 	mb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mb)
-	# the race starved: with the gate shut nothing comes down it, so it's a muddy bed with a puddle or two,
-	# not water; it fills as the gate opens
 	var dry := MeshInstance3D.new()
 	var dm := PlaneMesh.new()
 	dm.size = pm.size
@@ -702,8 +646,6 @@ func _build() -> void:
 	shapes.free_root()
 
 
-## The wheel's hatch: a plank board across the race at the sluice walk's upstream edge (it rises), two iron
-## guides either side of it, and the lever on the walk beside it, a long ash pole in an iron quadrant.
 func _build_hatch() -> void:
 	var h: Dictionary = data.get("hatch", {})
 	if h.is_empty():
@@ -715,30 +657,28 @@ func _build_hatch() -> void:
 	var st := Shapes.begin()
 	for z: float in [float(r[0]) + 0.08, float(r[1]) - 0.08]:
 		shapes.ob(st, Vector3(bx, 0.35, z), Vector3(0.16, 1.5, 0.1), Vector3.ZERO, IRON)
-	shapes.ob(st, Vector3(bx, 1.12, mz), Vector3(0.14, 0.1, wz), Vector3.ZERO, WOOD)   # the beam over it
+	shapes.ob(st, Vector3(bx, 1.12, mz), Vector3(0.14, 0.1, wz), Vector3.ZERO, WOOD)
 	shapes.mesh(st, _vc(), self)
 	hatch_n = _node(Vector3.ZERO)
 	st = Shapes.begin()
 	shapes.ob(st, Vector3(bx, -0.25, mz), Vector3(0.08, 0.7, wz - 0.24), Vector3.ZERO, WOOD_LIT)
 	for k in 3:
 		shapes.ob(st, Vector3(bx + 0.05, -0.45 + k * 0.22, mz), Vector3(0.02, 0.04, wz - 0.24), Vector3.ZERO, "#3e3020")
-	shapes.tube(st, Vector3(bx, 0.1, mz), Vector3(bx, 1.05, mz), 0.025, Color(IRON), 6)   # its rod, up through the beam
+	shapes.tube(st, Vector3(bx, 0.1, mz), Vector3(bx, 1.05, mz), 0.025, Color(IRON), 6)
 	shapes.mesh(st, _vc(), hatch_n)
 	var at: Vector3 = h.at
 	st = Shapes.begin()
-	shapes.ob(st, at + Vector3(0, 0.25, 0), Vector3(0.3, 0.5, 0.22), Vector3.ZERO, "#3a2c1e")   # its block
-	shapes.ring(st, at + Vector3(0, 0.5, 0), Vector3(0, 0, 1), 0.36, 0.42, 0.03, Color(IRON), 12)   # the quadrant
+	shapes.ob(st, at + Vector3(0, 0.25, 0), Vector3(0.3, 0.5, 0.22), Vector3.ZERO, "#3a2c1e")
+	shapes.ring(st, at + Vector3(0, 0.5, 0), Vector3(0, 0, 1), 0.36, 0.42, 0.03, Color(IRON), 12)
 	shapes.mesh(st, _vc(), self)
 	lever_n = _node(at + Vector3(0, 0.5, 0))
 	st = Shapes.begin()
 	shapes.tube(st, Vector3.ZERO, Vector3(0, 1.0, 0), 0.03, Color("#8a7050"), 6)
-	shapes.ob(st, Vector3(0, 1.02, 0), Vector3(0.07, 0.12, 0.07), Vector3.ZERO, "#3a2418")   # a leather grip
+	shapes.ob(st, Vector3(0, 1.02, 0), Vector3(0.07, 0.12, 0.07), Vector3.ZERO, "#3a2418")
 	shapes.mesh(st, _vc(), lever_n)
 	lever_n.rotation.z = 0.55
 
 
-## The glass slot along each pipe's top (MapBuilder._pipe lays the iron), in lengths of a few metres, each its
-## own glow so the light can run out along them from the engine.
 func _build_pipes() -> void:
 	for line: Dictionary in data.get("pipes", []):
 		var pts: Array = line.pts
@@ -767,7 +707,6 @@ func _build_pipes() -> void:
 			pipe_glow.append([m, d_start, w])
 
 
-## Powered: the light runs out from the engine along every pipe, then pulses keep running down them.
 func _pipes(dt: float) -> void:
 	if pipe_glow.is_empty():
 		return
@@ -783,5 +722,5 @@ func _pipes(dt: float) -> void:
 			var pulse := pow(maxf(0.0, sin(_run_t * 2.6 - d * 0.3)), 6.0)
 			k = (0.7 + 1.8 * pulse) * (0.5 + 0.5 * float(g[2]))
 			if _flow_d - d < 3.0:
-				k += 2.5   # the front, bright as it arrives
+				k += 2.5
 		m.set_shader_parameter("emissive_intensity", k)

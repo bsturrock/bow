@@ -1,6 +1,4 @@
 extends RefCounted
-## The Weir Mill's quest: the sluice, the stone (the shovel), the log (the bow), the belt; the power to the organ
-## and the sealed door.
 
 const PATH := "res://assets/maps/hallowmere.json"
 
@@ -27,12 +25,10 @@ func test_its_places() -> String:
 		return "the floodgate (%s) or its pond not in the floodgate house" % q.sluice.at
 	if l.area_at(q.key.at.x, q.key.at.z) != "U":
 		return "the key's not under the church"
-	# through the bars: from the passage side, in reach, and clear to stand
 	var kp := Vector3(q.key.at.x, 0, q.key.at.z + 0.95)
 	if Quests._to_rect(q.key.rect, kp) >= Mill.REACH or not b.full_grid().is_clear(kp.x, kp.z, 0.3):
 		return "the key's out of reach from %s" % kp
 	var g := b.full_grid()
-	# each can be reached from somewhere clear within reach of it
 	for r: Array in [q.sluice.rect, q.stone.rect, q.engine_rect]:
 		var ok := false
 		for dx in range(-6, 7):
@@ -62,7 +58,6 @@ func test_runs_only_with_all_four() -> String:
 		m.free()
 		return "sluice alone: open %s turning %s" % [m.sluice_open, m.turning()]
 	var at_hatch := Vector3((float(q.hatch.rect[0]) + float(q.hatch.rect[2])) / 2.0, 0, (float(q.hatch.rect[1]) + float(q.hatch.rect[3])) / 2.0)
-	# the stone: not by hand
 	var at_stone := Vector3(float(q.stone.rect[2]) + 0.2, 0, q.stone.at.z)
 	var n := m.near(at_stone)
 	if bool(n.get("ok", true)):
@@ -74,7 +69,6 @@ func test_runs_only_with_all_four() -> String:
 		return "prised out bare handed"
 	m.has_shovel = func() -> bool: return true
 	(m.near(at_stone).use as Callable).call()
-	# the log: an arrow through it
 	var a: Vector3 = q.log.a
 	var lb: Vector3 = q.log.b
 	var mid := (a + lb) / 2.0
@@ -127,7 +121,6 @@ func test_door_barred_when_powered() -> String:
 	return "" if ok else "door: %s" % n
 
 
-## Straining against it, the log shudders where it's jammed (not at the world's origin).
 func test_log_stays_on_the_wheel_while_it_strains() -> String:
 	var m := Mill.new().setup(b.quest, null, null, true)
 	m.has_key = true
@@ -142,8 +135,6 @@ func test_log_stays_on_the_wheel_while_it_strains() -> String:
 	return "" if worst < 0.5 else "the log strayed %.1f m off the wheel" % worst
 
 
-## The floodgate: opened, the pond behind it drains, and only then can the handle in its mud be reached
-## (Odditron.handle_reachable).
 func test_pond_drains_and_shows_the_handle() -> String:
 	var m := Mill.new().setup(b.quest, null, null, false)
 	var od := Odditron.new().setup(b.quest, null)
@@ -169,22 +160,18 @@ func test_pond_drains_and_shows_the_handle() -> String:
 	return out
 
 
-## The floodgate house is walked into from the orchard (an open doorway, no gate), and its far side over the
-## footbridge.
 func test_floodgate_house_reached_on_foot() -> String:
 	var g := b.full_grid()
 	var nav := Nav.new(g, g.bounds)
 	var w: Vector3 = b.quest.mill.sluice.at
 	nav.update(w.x - 0.6, w.z)
 	var bo: Vector2 = MapLayout._v2(b.layout.buildings.W.at)
-	for p: Vector2 in [Vector2(-22.0, -4.0), bo + Vector2(2.0, 2.0)]:   # the orchard outside; the house's north side
+	for p: Vector2 in [Vector2(-22.0, -4.0), bo + Vector2(2.0, 2.0)]:
 		if nav.dist_at(p.x, p.y) >= Nav.FAR:
 			return "can't walk from the floodgate to %s" % p
 	return ""
 
 
-## The log up on the wheel can be shot from the ground: a ray onto it from above (the camera's) finds it, and an
-## arrow from the bow at chest height loosed at that point, falling as arrows do, breaks it free.
 func test_the_log_can_be_shot_from_the_ground() -> String:
 	var m := _mill()
 	var a: Vector3 = m.data.log.a
@@ -209,8 +196,6 @@ func test_the_log_can_be_shot_from_the_ground() -> String:
 	return "" if hit else "an arrow loosed at the log from the ground missed it"
 
 
-## The floodgate never starts the power: the hatch's lever does nothing on a dry race, and with all else done
-## the floodgate alone doesn't turn the wheel; the lever does.
 func test_the_floodgate_never_powers_it() -> String:
 	var m := _mill()
 	var h: Dictionary = m.data.hatch
@@ -243,8 +228,6 @@ func test_the_floodgate_never_powers_it() -> String:
 	return out
 
 
-## The floodgate house's back door: barred, lifted only from inside, and only once the lake shore's been reached
-## the long way (it mustn't be a way round the paid doors).
 func test_the_back_door_is_only_a_short_cut() -> String:
 	var gs := Gates.new().setup(b.gates, b.full_grid(), false)
 	var qs := Quests.new().setup(b.quest, gs, null, null)

@@ -1,6 +1,4 @@
 extends RefCounted
-## Spoken lines: each has its take, about as long as its subtitles run; the subtitles come in as they're
-## said, one after another, and go when the line's done.
 
 const DT := 1.0 / 60.0
 
@@ -16,7 +14,7 @@ func test_every_line_has_its_take() -> String:
 	var err := ""
 	for id: String in Dialogue.LINES:
 		if bool(Dialogue.LINES[id].get("text_only", false)) or bool(Dialogue.LINES[id].get("retake", false)):
-			continue   # written (or rewritten), waiting for a take
+			continue
 		if not d.streams.has(id):
 			err = "no take for %s" % id
 			break

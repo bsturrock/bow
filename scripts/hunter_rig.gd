@@ -1,75 +1,61 @@
 class_name HunterRig
 extends Node3D
-## The hunter's body: the web game's box rig (exported with its pivots) posed from Player state — stride-matched
-## gait (entities.js Actor.gait), legs turning toward travel while the torso aims, bow arms from hip to cheek,
-## the reload reach to the quiver, the drawn string and nocked arrow; with the machete out the bow is slung on
-## the back and the right arm cuts guard -> wind-up -> cut
-## -> recover (entities.js meleePose). Dead, he topples over about his feet (ragdoll comes later).
-## With `clips` and the bow in hand, his whole body plays them instead (HunterAnim: side-on, facing the mouse,
-## walk / run / aim walk by the way he goes, the idle or the aim hold standing, the draw and the recoil over the
-## upper body); the string is in the drawing hand's fingers (`_string_to_hand`), so it and the nocked arrow come
-## back with his arm, the draw's and the aim hold's alike. With the machete the clips carry him too,
-## never aiming, the bow slung; only the right arm's the procedural cut (and the torso's twist into it).
-## Switching crossfades.
 
-const FADE_T := 0.25            # s to crossfade between the clips and the procedural body
+const FADE_T := 0.25
 
-var P := {}            # part name -> pivot Node3D
-var rest := {}         # part name -> rest position
-var order := {}        # part name -> Three euler order
-var eul := {}          # part name -> current Three euler angles (Vector3)
+var P := {}
+var rest := {}
+var order := {}
+var eul := {}
 var leg := 0.88
 var phase := 0.0
 var sw := 0.0
 var duty := 0.62
 var last_drop := 0.0
-var stepped := 0       # feet that came down in the last gait (Game plays a footstep for each)
+var stepped := 0
 var leg_yaw := 0.0
 var aim_blend := 0.0
 var draw_vis := 0.5
-var vib := 0.0         # string vibration after a release, 1 -> 0
+var vib := 0.0
 var bow: Node3D
 var nocked: Node3D
 var machete: Node3D
-var orb: Node3D               # OVERLOAD's charge on the nocked arrow's head (Player.overload_next)
-var hammer: Node3D             # the sledgehammer, in his right hand while he swings it (Player.hammer_t)
-var penitent: Node3D           # the Penitent's haft, in the machete's grip when it's his melee weapon
-var melee_id := "machete"       # which melee weapon he has (Player.melee.id)
-var _pen_chain: MeshInstance3D  # its chain and censer hang free (top level): swung on a verlet pendulum
+var orb: Node3D
+var hammer: Node3D
+var penitent: Node3D
+var melee_id := "machete"
+var _pen_chain: MeshInstance3D
 var _pen_head: Node3D
 var _pen_p := Vector3.INF
 var _pen_prev := Vector3.INF
-const PEN_CHAIN := 0.55         # m of chain from the haft's end to the censer
+const PEN_CHAIN := 0.55
 var slung: Node3D
-var bow_away := false           # in the Odditron: not in his hands, not on his back
-var lantern: Node3D             # the belt lantern, once made (Crafting): at his left hip, for good
+var bow_away := false
+var lantern: Node3D
 var dead_t := -1.0
-var down_k := 0.0               # knocked down (Second Rising): 0 standing, 1 on the ground
+var down_k := 0.0
 var fall_axis := Vector3.RIGHT
 var string_mesh := ImmediateMesh.new()
-var clips: ZombieClips          # the Mixamo clips (null: all procedural)
-var use_clips := true           # debug "Mixamo anims": off, the procedural body
+var clips: ZombieClips
+var use_clips := true
 var anim: HunterAnim
 var _rig: Array = []
 var _was_anim := false
 var _was_melee := false
-var _fade := 0.0                # s left crossfading from the other way of posing
-var _snap := {}                 # part -> its orientation as the crossfade began; "hip": the torso's place
-var _bow_rest := Transform3D()  # the bow on its forearm, as hung (the procedural body's)
-var _nock_rest := Transform3D() # the nocked arrow on the bow, as made (head at its origin, +z to the head)
-var _to_hand := false           # on the clips with the bow: the string follows the drawing hand this frame
-var _arrow_on := false          # and an arrow's on it
-var nock := Vector3.ZERO        # where the string's pulled to, in the bow's frame (+y back toward him)
+var _fade := 0.0
+var _snap := {}
+var _bow_rest := Transform3D()
+var _nock_rest := Transform3D()
+var _to_hand := false
+var _arrow_on := false
+var nock := Vector3.ZERO
 var bow_meta: Dictionary
-## On the clips the string follows the drawing (right) hand: it's in his fingers from the moment the draw clip
-## brings the next arrow to the bow (NOCK_AT through HOLD_AT of the reload, see `_pose_anim`) and all through
-## the aim hold, so the string and the arrow come back exactly as far and as fast as his arm does.
-const HAND_AT := 0.29           # m down the right forearm to where the string sits in his fingers (the fist)
-const NOCK_AT := 0.46           # of the reload: the draw clip's hand at the bow with the arrow (nearest the string)
-const HOLD_AT := 0.56           # and the string in his fingers, coming back with them
-const ARROW_REST := Vector3.ZERO   # where the arrow lies on the bow (its frame: the grip)
-const HEAD_PAST := 0.16         # m the head stands past it at least (the arrow lengthens if drawn further)
-const PULL_MAX := 1.4           # m the string is ever pulled from its rest
+const HAND_AT := 0.29
+const NOCK_AT := 0.46
+const HOLD_AT := 0.56
+const ARROW_REST := Vector3.ZERO
+const HEAD_PAST := 0.16
+const PULL_MAX := 1.4
 
 const STRING_SHADER := """
 shader_type spatial;
@@ -115,8 +101,6 @@ func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = 
 	if bow and not bow_meta.is_empty():
 		var mi := MeshInstance3D.new()
 		mi.mesh = string_mesh
-		# Lit by the scene's sky and ground fill (BhMat's hemi globals), so it dims with the hour and the
-		# weather: flat unshaded, it shone near-white at night.
 		var sh := Shader.new()
 		sh.code = STRING_SHADER
 		var m := ShaderMaterial.new()
@@ -128,8 +112,6 @@ func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = 
 		_draw_string(float(bow_meta.restY))
 
 
-## Hang the belt lantern at his hip (or take it off). It rides the torso's pivot (his waist), so it turns
-## with him.
 func set_lantern(on: bool) -> void:
 	if on == (lantern != null):
 		return
@@ -143,10 +125,9 @@ func set_lantern(on: bool) -> void:
 	(P["torso"] as Node3D).add_child(lantern)
 
 
-const LANTERN_AT := Vector3(0.21, -0.34, 0.02)   # off his left hip, under the belt
+const LANTERN_AT := Vector3(0.21, -0.34, 0.02)
 
 
-## Three's Euler (default order XYZ: R = Rx·Ry·Rz; YXZ: R = Ry·Rx·Rz) applied to a pivot.
 func set_rot(name: String, x: float, y: float, z: float) -> void:
 	var qx := Quaternion(Vector3.RIGHT, x)
 	var qy := Quaternion(Vector3.UP, y)
@@ -169,8 +150,6 @@ func gait(along: float, sp: float, dt: float, lean: float) -> float:
 	duty += (d - duty) * (1.0 - exp(-dt * 4.0))
 	var was := phase
 	phase += (along * TAU * duty) / (2.0 * maxf(A, 0.05))
-	# a foot comes down as its leg goes from swing into stance: at the wrap walking forward, at `duty`
-	# backpedalling, so the footstep sound lands with the foot either way
 	stepped = 0
 	if sp > 0.3:
 		for off: float in [0.0, 0.5]:
@@ -244,17 +223,15 @@ func pose(dt: float, pl: Player) -> void:
 		t.position = (_snap.hip as Vector3).lerp(t.position, k)
 	_hammer_pose(pl)
 	if _to_hand:
-		_string_to_hand(dt)   # (the arm as finally posed: after the crossfade and the hammer)
+		_string_to_hand(dt)
 	_overload_orb(pl)
 
 
-## The nocked arrow's head a ball of light when the next release is OVERLOAD's: a hot core, a halo, a light,
-## breathing.
 func _overload_orb(pl: Player) -> void:
 	var on := nocked != null and nocked.visible and pl.alive and pl.overload_next()
 	if on and orb == null:
 		orb = Node3D.new()
-		orb.position = Vector3(0, 0, -0.02)   # (the nocked arrow runs from its head at z 0 back to the nock at -0.92)
+		orb.position = Vector3(0, 0, -0.02)
 		for part: Array in [[0.075, Color(1, 1, 0.92), 1.0], [0.16, Color("#fff36a"), 0.35]]:
 			var mi := MeshInstance3D.new()
 			var sm := SphereMesh.new()
@@ -284,12 +261,9 @@ func _overload_orb(pl: Player) -> void:
 		orb.visible = on
 		if on:
 			var b := 1.0 + 0.12 * sin(Time.get_ticks_msec() * 0.012)
-			orb.scale = Vector3(b, b, b / maxf(nocked.scale.z, 1e-3))   # (round on an arrow lengthened for the draw)
+			orb.scale = Vector3(b, b, b / maxf(nocked.scale.z, 1e-3))
 
 
-## The Penitent in the machete's grip (+y out of the fist): a short haft bound in brass, a ring at its end; its
-## chain and censer hang from the ring free of him (top level, swung by `penitent_frame`): a brass censer, lidded,
-## the lake's light in it showing at its seam and through slits in its lid, a light of its own.
 func _build_penitent() -> Node3D:
 	var n := Node3D.new()
 	n.name = "penitent"
@@ -315,10 +289,10 @@ func _build_penitent() -> Node3D:
 	var hs := Shapes.begin()
 	sh.lathe(hs, Vector3(0, -0.2, 0), [[0.0, 0.0], [0.05, 0.02], [0.1, 0.07], [0.11, 0.12], [0.1, 0.15], [0.085, 0.16],
 		[0.09, 0.2], [0.07, 0.25], [0.035, 0.29], [0.02, 0.33], [0.0, 0.34]], Color("#b8943a"), 12)
-	sh.ring(hs, Vector3(0, -0.04, 0), Vector3.UP, 0.08, 0.1, 0.02, Color("#8a7444"), 14)   # (its seam's frame)
+	sh.ring(hs, Vector3(0, -0.04, 0), Vector3.UP, 0.08, 0.1, 0.02, Color("#8a7444"), 14)
 	sh.mesh(hs, Grey.mat("#ffffff", "", true), _pen_head)
 	var gs := Shapes.begin()
-	sh.ring(gs, Vector3(0, -0.045, 0), Vector3.UP, 0.0, 0.105, 0.012, Color.WHITE, 14)   # the light at its seam
+	sh.ring(gs, Vector3(0, -0.045, 0), Vector3.UP, 0.0, 0.105, 0.012, Color.WHITE, 14)
 	for k in 4:
 		var a := TAU * k / 4.0
 		sh.ob(gs, Vector3(cos(a) * 0.082, 0.02, sin(a) * 0.082), Vector3(0.015, 0.06, 0.015), Vector3(0, -a, 0.35), "#ffffff")
@@ -340,8 +314,6 @@ func _pen_show(on: bool) -> void:
 		_pen_p = Vector3.INF
 
 
-## The Penitent's censer on its chain, from the haft's ring: a pendulum (verlet: gravity, a little drag, the chain's
-## length held), so it trails his swings and hangs when he stands.
 func penitent_frame(dt: float) -> void:
 	if penitent == null or not penitent.visible or dt <= 0.0:
 		return
@@ -365,13 +337,10 @@ func penitent_frame(dt: float) -> void:
 	_pen_head.global_transform = Transform3D(Basis(side, up, side.cross(up)).orthonormalized(), _pen_p + dir * 0.02)
 
 
-## Where the censer is (Game's sparks and smoke), INF if it isn't out.
 func penitent_head() -> Vector3:
 	return _pen_p if penitent and penitent.visible else Vector3.INF
 
 
-## The sledgehammer in the machete's grip (its +y out of the fist): an ash haft held near its end, the iron head
-## across it.
 func _build_hammer() -> Node3D:
 	var n := Node3D.new()
 	n.name = "sledgehammer"
@@ -387,13 +356,11 @@ func _build_hammer() -> Node3D:
 	return n
 
 
-## Over the clips (or the procedural body): the sledgehammer's swing. Both arms on the haft: out off his back,
-## up over his head, down hard, a beat, and away. Keys: armUR x y, armLR x, armUL x y, armLL x, torso pitch.
 const HAMMER_KEYS := [
 	[0.0, [-0.5, 0.2, -1.0, -0.4, -0.2, -0.9, 0.0]],
-	[0.3, [-1.0, 0.55, -1.5, -1.0, -0.55, -1.5, 0.0]],      # out, held across him
-	[0.62, [-2.75, 0.3, -1.1, -2.75, -0.3, -1.1, -0.18]],   # up over his head
-	[0.74, [-1.2, 0.18, -0.1, -1.2, -0.18, -0.1, 0.38]],    # down
+	[0.3, [-1.0, 0.55, -1.5, -1.0, -0.55, -1.5, 0.0]],
+	[0.62, [-2.75, 0.3, -1.1, -2.75, -0.3, -1.1, -0.18]],
+	[0.74, [-1.2, 0.18, -0.1, -1.2, -0.18, -0.1, 0.38]],
 	[0.98, [-1.25, 0.18, -0.15, -1.25, -0.18, -0.15, 0.32]],
 	[1.2, [-1.0, 0.55, -1.5, -1.0, -0.55, -1.5, 0.0]],
 ]
@@ -412,7 +379,7 @@ func _hammer_pose(pl: Player) -> void:
 		var b: Array = HAMMER_KEYS[i + 1]
 		if t < float(b[0]):
 			var k := (t - float(a[0])) / (float(b[0]) - float(a[0]))
-			k = k * k * k if i == 2 else k * k * (3.0 - 2.0 * k)   # the blow comes down fast
+			k = k * k * k if i == 2 else k * k * (3.0 - 2.0 * k)
 			v = []
 			for j in (a[1] as Array).size():
 				v.append(lerpf(float(a[1][j]), float(b[1][j]), k))
@@ -438,7 +405,6 @@ func _hammer_pose(pl: Player) -> void:
 			slung.visible = not bow_away
 
 
-## The whole body from the clips (HunterAnim), the string and the nocked arrow as ever.
 func _pose_anim(dt: float, pl: Player) -> void:
 	var melee := pl.weapon != "bow"
 	var aiming := pl.alive and not melee and (pl.aim_hold > 0.1 or ((pl.since_shot < Player.FACE_SHOT or pl.trigger) and not (pl.sprinting and pl.since_shot > 0.4)))
@@ -447,7 +413,7 @@ func _pose_anim(dt: float, pl: Player) -> void:
 	stepped = anim.stepped
 	var mp := _melee_pose(pl, 0.0) if melee and pl.alive else PackedFloat32Array()
 	if not mp.is_empty():
-		p.torso = Quaternion(Vector3.UP, mp[3]) * (p.torso as Quaternion)   # into the cut (the legs stay as they go)
+		p.torso = Quaternion(Vector3.UP, mp[3]) * (p.torso as Quaternion)
 	var torso: Node3D = P["torso"]
 	torso.position = p.hip
 	torso.quaternion = p.torso
@@ -458,7 +424,6 @@ func _pose_anim(dt: float, pl: Player) -> void:
 		n.quaternion = (p[anim.parents[part]] as Quaternion).inverse() * (p[part] as Quaternion)
 		n.position = rest[part]
 	if not mp.is_empty():
-		# the machete: the right arm's the cut's, over the clips (the left swings as they have it)
 		_show(true)
 		var up := pl.switch_t / Melee.SWITCH_T
 		set_rot("armUR", mp[0] + up * 0.9, mp[1], -0.1)
@@ -470,16 +435,11 @@ func _pose_anim(dt: float, pl: Player) -> void:
 		return
 	_show(false)
 	if bow and p.has("handL"):
-		# the bow in the left hand as the clips hold it (their wrist turns it; the forearm alone didn't)
 		bow.transform = _bow_rest
 		bow.global_basis = global_basis * Basis((p.handL as Quaternion) * anim.bow_in_hand)
-	# an arrow on the string only with the bow up (aiming, shooting): down at his side it's slack and empty.
-	# `draw_vis`: how much the string's in his fingers (0 at rest, 1 at the hand: `_string_to_hand`)
 	var ready := pl.cool <= 0.0 and pl.ammo > 0 and anim.aim_w > 0.5
 	var up := smoothstep(0.5, 0.9, anim.aim_w)
 	if pl.cool > 0.0:
-		# nocking the next as the draw clip plays: the arrow's on and the string in his fingers once the clip
-		# has the hand at the bow, then back with it (the reload drives both, so they can't drift apart)
 		var r := pl.reload()
 		_arrow_on = pl.ammo > 0 and anim.aim_w > 0.5 and r >= NOCK_AT
 		draw_vis = smoothstep(NOCK_AT, HOLD_AT, r) * up if _arrow_on else 0.0
@@ -489,7 +449,6 @@ func _pose_anim(dt: float, pl: Player) -> void:
 	_to_hand = true
 
 
-## The procedural body (the web game's): gait, hips toward travel, the arms for the bow or the machete.
 func _pose_procedural(dt: float, pl: Player) -> void:
 	if bow:
 		bow.transform = _bow_rest
@@ -497,7 +456,6 @@ func _pose_procedural(dt: float, pl: Player) -> void:
 	var dz := pl.step.y
 	var dist := sqrt(dx * dx + dz * dz)
 	var sp := dist / dt if dt > 0.0 else 0.0
-	# legs turn toward travel (torso keeps aiming); past 90° we backpedal instead
 	var yaw := leg_yaw
 	if dist > 1e-4:
 		var y1 := wrapf(atan2(dx, dz) - pl.facing, -PI, PI)
@@ -528,7 +486,6 @@ func _pose_procedural(dt: float, pl: Player) -> void:
 	var mp := _melee_pose(pl, arm_swing) if melee else PackedFloat32Array()
 	var torso_yaw: float = mp[3] if melee else -0.25 * b - 0.2 * e
 	set_rot("torso", pitch, torso_yaw, euler_of("torso").z)
-	# turn the hips (leg joints + swing plane) toward travel so strafing legs don't cross
 	var hy := leg_yaw - torso_yaw
 	for n in ["legUL", "legUR"]:
 		var r: Vector3 = rest[n]
@@ -566,8 +523,6 @@ func _pose_procedural(dt: float, pl: Player) -> void:
 	_set_draw(d, ready, dt)
 
 
-## Right-arm machete pose (armUR.x, armUR.y, armLR.x, torso yaw): guard -> wind-up -> fast cut ->
-## recover. Flat sweeps read best from above, so the blade stays near shoulder height.
 func _melee_pose(pl: Player, arm_swing: float) -> PackedFloat32Array:
 	var s := pl.swing_t
 	var G := PackedFloat32Array([-0.5 + arm_swing * 0.3, 0.15, -1.0, 0.0])
@@ -590,8 +545,6 @@ static func _mix(a: PackedFloat32Array, b: PackedFloat32Array, k: float) -> Pack
 	return out
 
 
-## Facing while alive; once dead, over onto the ground about the feet, the way he was knocked. Knocked
-## down (Second Rising: Player.downed), over the same way, and up again when it's over.
 func _topple(dt: float, pl: Player) -> void:
 	if pl.alive:
 		dead_t = -1.0
@@ -612,14 +565,12 @@ func _topple(dt: float, pl: Player) -> void:
 	position = pl.pos + Vector3(0, 0.12 * k, 0)
 
 
-## Which way he goes over: the way he was knocked, else backwards.
 static func _fall_axis(pl: Player) -> Vector3:
 	var d := Vector3(pl.vel.x, 0, pl.vel.z)
 	d = d.normalized() if d.length() > 0.2 else -Vector3(sin(pl.facing), 0, cos(pl.facing))
 	return Vector3.UP.cross(d).normalized()
 
 
-## The string's nocking point pulled back by d (0..1), wobbling after a release.
 func _set_draw(d: float, ready: bool, dt: float) -> void:
 	vib = maxf(0.0, vib - dt * 3.0)
 	var wobble := sin(vib * 90.0) * 0.08 * vib if vib > 0.0 else 0.0
@@ -631,15 +582,11 @@ func _set_draw(d: float, ready: bool, dt: float) -> void:
 	_draw_string(mid_y)
 
 
-## Where the string sits in his drawing fingers: the right fist, in the bow's frame.
 func drawing_hand() -> Vector3:
 	var fist := (P["armLR"] as Node3D).global_transform * Vector3(0, -HAND_AT, 0)
 	return bow.global_transform.affine_inverse() * fist if bow else fist
 
 
-## On the clips: the string's nocking point pulled from its rest to the drawing hand by `draw_vis` (all the
-## way: in his fingers), wobbling after a release; the arrow from there through its rest on the bow, its head
-## past the bow (lengthened if he draws past the arrow's own length: the clips' anchor is at his cheek).
 func _string_to_hand(dt: float) -> void:
 	vib = maxf(0.0, vib - dt * 3.0)
 	if bow == null or bow_meta.is_empty():
@@ -651,7 +598,7 @@ func _string_to_hand(dt: float) -> void:
 	var c: Array = bow_meta.tips[1]
 	var rest_mid := Vector3((a[0] + c[0]) * 0.5, float(bow_meta.get("restY", 0.24)), (a[2] + c[2]) * 0.5)
 	var hand := drawing_hand()
-	hand.y = maxf(hand.y, rest_mid.y)   # (never pushed forward of its rest)
+	hand.y = maxf(hand.y, rest_mid.y)
 	nock = rest_mid + (hand - rest_mid).limit_length(PULL_MAX) * draw_vis + Vector3(0, wobble, 0)
 	_draw_string_through(nock)
 	if nocked == null:
@@ -660,9 +607,9 @@ func _string_to_hand(dt: float) -> void:
 	if not nocked.visible:
 		return
 	var to_rest := ARROW_REST - nock
-	var z := to_rest.normalized()            # the arrow's +z: from its nock to its head
+	var z := to_rest.normalized()
 	var x := (Vector3.RIGHT - z * z.dot(Vector3.RIGHT)).normalized()
-	var head_back := -float(bow_meta.get("nockY", -0.9))   # its head this far ahead of the string
+	var head_back := -float(bow_meta.get("nockY", -0.9))
 	var s := maxf(1.0, (to_rest.length() + HEAD_PAST) / head_back)
 	nocked.transform = Transform3D(Basis(x, z.cross(x), z * s), nock + z * head_back * s)
 
@@ -675,7 +622,6 @@ func _draw_string(mid_y: float) -> void:
 	_draw_string_through(Vector3((a[0] + c[0]) * 0.5, mid_y, (a[2] + c[2]) * 0.5))
 
 
-## The string from tip to tip through `mid` (the bow's frame).
 func _draw_string_through(mid: Vector3) -> void:
 	if bow_meta.is_empty():
 		return
@@ -694,7 +640,6 @@ func release() -> void:
 	draw_vis = 0.0
 
 
-## Where an arrow leaves the bow, in world space.
 func bow_tip() -> Vector3:
 	if not bow:
 		return global_position + Vector3(0, 1.2, 0)

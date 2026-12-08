@@ -1,5 +1,4 @@
 extends SceneTree
-## Where each quest thing is (the built map's `quest`): keys and their points, for the narrative map.
 func _init() -> void:
 	var b := MapBuilder.build(MapLayout.load_file("res://assets/maps/hallowmere.json"))
 	for j: Dictionary in b.quest.journals:

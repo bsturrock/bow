@@ -1,51 +1,46 @@
 class_name ShrineLook
 extends Node3D
-## What the shrine's quest looks and sounds like as it goes (Shrine drives it): the machine in the altar's
-## face (its wheel in two rings, gears, the socket and the cell in it, the three symbols), the candles'
-## flames and the light they throw, the hum; the cell on the shed's bench, pulsing; the bells swinging and
-## the church's rope; the third bell's energy arcing to the shrine; the machine at work and the light
-## taking him. Static stone is MapBuilder's; this is what moves or lights.
 
 const BRASS := "#a8843a"
 const BRONZE := "#7a5a2a"
 const DARK := "#2a241c"
-const GLOW := "#6ae8ff"         # the machine's cold light
+const GLOW := "#6ae8ff"
 const CANDLE := "#ffb24a"
-const SPIN := { "dormant": 0.0, "powered": 0.22, "waking": 0.5, "awake": 0.35, "use": 5.0 }   # rad/s, the outer ring
-const SYM_LIT := 2.2            # a symbol's glow lit, answered, and flaring
+const SPIN := { "dormant": 0.0, "powered": 0.22, "waking": 0.5, "awake": 0.35, "use": 5.0 }
+const SYM_LIT := 2.2
 const SYM_ANSWERED := 4.5
 const SYM_FLARE := 9.0
-const MEDALLION := 0.37         # m: the altarpiece's medallions the symbols light on
-const SYM_HALF := 0.27          # m: a symbol's half size on one
+const MEDALLION := 0.37
+const SYM_HALF := 0.27
 const HUM_R := 22.0
 
-var q := {}                     # MapBuilder.quest
+var q := {}
 var fx: Fx
-var effects: Effects            # lightning (null: none)
+var effects: Effects
 var sfx: Sfx
-var hunter := Vector3.ZERO      # where he is (Game, each frame): the hum, the engulf
+var hunter := Vector3.ZERO
 var state := "dormant"
 var using := false
 var dial: Node3D
 var outer: Node3D
 var inner: Node3D
-var gears: Array = []           # [node, ratio]
-var cell: MeshInstance3D        # in the socket
+var gears: Array = []
+var cell: MeshInstance3D
 var cell_mat: ShaderMaterial
-var shed_cell: Node3D           # on the shed's bench
+var shed_cell: Node3D
 var shed_mat: ShaderMaterial
 var shed_light: OmniLight3D
-var shed_known := false         # he knows the shed's room (Game, each frame): till then no cell, no glow
+var shed_known := false
 var _shed_taken := false
-var symbols: Array = []         # [node, mat, glow now, glow wanted]
-var flames: Array = []          # [node, lit at (s into power-on, -1 never), base scale]
+var symbols: Array = []
+var flames: Array = []
 var candle_light: OmniLight3D
 var machine_light: OmniLight3D
 var hum: AudioStreamPlayer3D
-var bells := {}                 # symbol -> { node, t (s since rung, -1 still), rope? }
+var bells := {}
 var spin := 0.0
-var power_t := -1.0             # s since the cell went in
-var flight := {}                # the third bell's energy in flight: { from, to, t, dur, ball, light }
+var power_t := -1.0
+var flight := {}
 var engulf_t := -1.0
 var beam: MeshInstance3D
 var beam_mat: StandardMaterial3D
@@ -112,22 +107,21 @@ func _gear(st: SurfaceTool, r: float, ax: Vector3, col: Color, teeth: int) -> vo
 func _build_machine(order: Array) -> void:
 	var sh: Dictionary = q.shrine
 	var dpos: Vector3 = sh.dial
-	var ax := Vector3.RIGHT   # out of the face
+	var ax := Vector3.RIGHT
 	var brass := Color(BRASS)
-	# the wheel: a dark back, two rings turning against each other, the hub and its socket
 	dial = Node3D.new()
 	dial.position = dpos
 	add_child(dial)
 	var st := _st()
 	_ring(st, Vector3(0.012, 0, 0), ax, 0.0, 0.68, 0.025, Color(DARK), 32)
 	_ring(st, Vector3(0.03, 0, 0), ax, 0.12, 0.2, 0.05, brass, 16)
-	_ring(st, Vector3(0.028, 0, 0), ax, 0.0, 0.12, 0.02, Color("#0c0b0a"), 12)   # the socket, empty
+	_ring(st, Vector3(0.028, 0, 0), ax, 0.0, 0.12, 0.02, Color("#0c0b0a"), 12)
 	_mesh(st, Grey.mat("#ffffff", "", true), dial)
 	outer = Node3D.new()
 	dial.add_child(outer)
 	st = _st()
 	_ring(st, Vector3(0.04, 0, 0), ax, 0.5, 0.64, 0.05, brass, 36)
-	for k in 12:   # notches round it, every third long
+	for k in 12:
 		var a := TAU * k / 12.0
 		var d := Vector3(0, cos(a), sin(a))
 		var l := 0.1 if k % 3 == 0 else 0.05
@@ -143,7 +137,6 @@ func _build_machine(order: Array) -> void:
 		_ob(st, Vector3(0.05, 0, 0) + d * 0.235, Vector3(0.03, 0.08, 0.04), Basis(Vector3.RIGHT, a).get_euler(), BRONZE)
 		_ob(st, Vector3(0.08, 0, 0) + d * 0.355, Vector3(0.01, 0.05, 0.05), Basis(Vector3.RIGHT, a + 0.785).get_euler(), "#c8a24a")
 	_mesh(st, Grey.mat("#ffffff", "", true), inner)
-	# the cell, in the socket once it's back: hidden till then
 	st = _st()
 	_tube(st, Vector3(0.0, 0, 0), Vector3(0.2, 0, 0), 0.085, Color("#ffffff"), 12)
 	cell_mat = _glow_mat("#9fe8f0", GLOW, 0.0)
@@ -153,7 +146,6 @@ func _build_machine(order: Array) -> void:
 	for x: float in [0.05, 0.15]:
 		_ring(st, Vector3(x, 0, 0), ax, 0.08, 0.1, 0.025, Color("#8a8c92"), 12)
 	_mesh(st, Grey.mat("#ffffff", "", true), cell).visible = true
-	# gears at the face's corners, meshed with the outer ring, and a big one on the south face
 	var c: Vector2 = sh.at
 	for g: Array in [[Vector3(0, -0.62, 0.86), 0.24, 9], [Vector3(0, -0.62, -0.86), 0.24, 9], [Vector3(0, 0.62, 0.84), 0.17, 7],
 			[Vector3(0, 0.62, -0.84), 0.17, 7]]:
@@ -171,8 +163,6 @@ func _build_machine(order: Array) -> void:
 	_gear(st, 0.34, Vector3.BACK, brass.darkened(0.2), 12)
 	_mesh(st, Grey.mat("#ffffff", "", true), side)
 	gears.append([side, 0.5, Vector3.BACK])
-	# the altarpiece's three medallions, blank bronze until it has power, then each lit with its symbol, in the
-	# shrine's order, left to right as he faces it
 	var plates: Array = sh.plates
 	for i in plates.size():
 		var p: Vector3 = plates[i]
@@ -259,10 +249,8 @@ func _build_shed_cell() -> void:
 	for z: float in [-0.27, 0.27]:
 		_ring(st, Vector3(0, 0, z), Vector3.BACK, 0.0, 0.07, 0.07, Color("#5a5c62"), 8)
 	_mesh(st, Grey.mat("#ffffff", "", true), shed_cell)
-	shed_cell.rotation.y = PI / 2.0 + 0.25   # lying along the bench
+	shed_cell.rotation.y = PI / 2.0 + 0.25
 	shed_light = _light(at + Vector3(0, 0.6, 0.6), Color(GLOW), 6.0)
-	# hidden till he knows the room: its glow lit the ground through the walls, and showed over them as
-	# they dropped, before he'd been in
 	shed_cell.visible = false
 	shed_light.visible = false
 
@@ -275,7 +263,7 @@ func _build_bell(sym: String, b: Dictionary) -> void:
 		add_child(rope)
 		var st := _st()
 		_tube(st, Vector3(0, 0.95, 0), Vector3(0, 5.4, 0), 0.025, Color("#8a7a5a"), 6)
-		for k in 4:   # the sally, striped
+		for k in 4:
 			_tube(st, Vector3(0, 1.3 + k * 0.13, 0), Vector3(0, 1.42 + k * 0.13, 0), 0.055, Color("#9a3a2a" if k % 2 == 0 else "#d8cba8"), 8)
 		_mesh(st, Grey.mat("#ffffff", "", true), rope)
 		rec.node = rope
@@ -289,8 +277,8 @@ func _build_bell(sym: String, b: Dictionary) -> void:
 			[0.17, 0.78], [0.06, 0.84], [0.0, 0.85]]
 		var scaled: Array = prof.map(func(p: Array) -> Array: return [float(p[0]) * k, float(p[1]) * k])
 		_lathe(st, Vector3(0, -0.95, 0), scaled, Color(BRONZE), 14)
-		_ring(st, Vector3(0, -0.2, 0), Vector3.BACK, 0.04, 0.09, 0.04, Color("#3a3b40"), 10)   # the crown's loop
-		_tube(st, Vector3(0, -0.6, 0), Vector3(0, -0.92, 0), 0.02, Color("#3a3b40"), 6)        # the clapper
+		_ring(st, Vector3(0, -0.2, 0), Vector3.BACK, 0.04, 0.09, 0.04, Color("#3a3b40"), 10)
+		_tube(st, Vector3(0, -0.6, 0), Vector3(0, -0.92, 0), 0.02, Color("#3a3b40"), 6)
 		_tube(st, Vector3(0, -0.92, 0), Vector3(0, -0.98, 0), 0.055, Color("#3a3b40"), 8)
 		_mesh(st, Grey.mat("#ffffff", "", true), pivot)
 		rec.node = pivot
@@ -325,7 +313,7 @@ func power_on(_order: Array) -> void:
 	state = "powered"
 	power_t = 0.0
 	cell.visible = true
-	cell.position.x = -0.25   # slides into the socket
+	cell.position.x = -0.25
 	machine_light.visible = true
 	candle_light.visible = true
 
@@ -337,11 +325,10 @@ func cell_taken() -> void:
 		shed_light.visible = false
 
 
-## The shrine answered bell n (1..3, right), or 0: wrong, every symbol drops back.
 func answered(n: int) -> void:
 	if n == 0:
 		for s: Array in symbols:
-			s[2] = 0.0   # snuffed for a beat
+			s[2] = 0.0
 			s[3] = SYM_LIT
 		_sparks(4)
 		return
@@ -358,7 +345,6 @@ func ring(sym: String) -> void:
 		bells[sym].t = 0.0
 
 
-## The third bell's energy: up from the bell, over the sky, down into the shrine in `dur` s.
 func arc(from: Vector3, to: Vector3, dur: float) -> void:
 	state = "waking"
 	var ball := MeshInstance3D.new()
@@ -388,7 +374,7 @@ func arc(from: Vector3, to: Vector3, dur: float) -> void:
 
 func wake(_order: Array) -> void:
 	state = "awake"
-	power_t = maxf(power_t, 99.0)   # everything on, at once if from the debug panel
+	power_t = maxf(power_t, 99.0)
 	cell.visible = true
 	cell.position.x = 0.0
 	machine_light.visible = true
@@ -406,18 +392,15 @@ func wake(_order: Array) -> void:
 		_end_arc()
 
 
-## An offering laid on it: a flicker of its light at the dial.
 func laid() -> void:
 	if fx and dial:
 		fx.flash(dial.global_position if dial.is_inside_tree() else dial.position, _tainted(Color(GLOW)), 4.0, 0.5, 6.0)
 
 
-var taint := 0.0                # 0..1: how far it's turned (Buffs.taint): its light reddens, its candles burn red
+var taint := 0.0
 var _blood: OmniLight3D
 
 
-## Turned by the gifts past Buffs.FREE: the machine's cold light and the candles' warm one go toward blood red, the
-## flames redden, and a low red glow wells up at its foot.
 func set_taint(k: float) -> void:
 	taint = clampf(k, 0.0, 1.0)
 	if machine_light:
@@ -478,7 +461,7 @@ func _process(dt: float) -> void:
 func _machine(dt: float) -> void:
 	var want: float = SPIN.use if using else float(SPIN.get(state, 0.0))
 	if power_t >= 0.0 and power_t < 0.6:
-		want = 0.0   # the cell's still going in
+		want = 0.0
 	spin = move_toward(spin, want, dt * (2.5 if using else 0.25))
 	outer.rotate_x(spin * dt)
 	inner.rotate_x(-spin * 1.7 * dt)
@@ -520,7 +503,7 @@ func _machine(dt: float) -> void:
 	if hum.stream == null and sfx and not (sfx.streams.get("shrine_hum", []) as Array).is_empty():
 		hum.stream = sfx.streams.shrine_hum[0]
 		var w := hum.stream as AudioStreamWAV
-		if w and w.loop_mode == AudioStreamWAV.LOOP_DISABLED:   # the take's crossfaded end to start, to loop
+		if w and w.loop_mode == AudioStreamWAV.LOOP_DISABLED:
 			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			w.loop_begin = 0
 			w.loop_end = int(w.get_length() * w.mix_rate)
@@ -539,7 +522,6 @@ func _machine(dt: float) -> void:
 		_sparks(1 if not using else 2)
 
 
-## Lightning between points of the machine's face.
 func _sparks(n: int) -> void:
 	if not effects or not q.has("shrine"):
 		return
@@ -569,7 +551,6 @@ func _shed(dt: float) -> void:
 		shed_light.light_color = c
 		if sfx and shed_cell.global_position.distance_to(hunter) < 14.0:
 			sfx.play("cell_pulse", shed_cell.global_position)
-	# each pulse swells and fades over its first 0.9 s, then it's dim till the next
 	var since := _pulse_gap - _pulse_t
 	var glow := sin(clampf(since / 0.9, 0.0, 1.0) * PI)
 	shed_mat.set_shader_parameter("emissive_intensity", 0.7 + 3.2 * glow)

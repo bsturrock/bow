@@ -1,6 +1,4 @@
 extends RefCounted
-## The Odditron on the chapel's altar: where its things are, the handle, the organ's crank, waking, and giving
-## the bow a power it doesn't have, the bow only.
 
 const PATH := "res://assets/maps/hallowmere.json"
 
@@ -40,21 +38,17 @@ func test_its_things_are_in_the_chapel() -> String:
 	for p: Vector3 in [q.cradle, q.organ.spindle]:
 		if l.area_at(p.x, p.z) != "C":
 			return "%s isn't in the chapel" % p
-	# the handle's in the floodgate house's pond, "where the wheel drinks"
 	if l.area_at(q.handle.at.x, q.handle.at.z) != "W":
 		return "the handle's at %s, not in the floodgate house" % q.handle.at
-	# the altar at the nave's back, against the north wall
 	var c: Vector3 = q.cradle
 	if c.z > -48.0:
 		return "the altar's at z %.1f, not the north wall" % c.z
-	# the way up to it is clear: a walker can stand in front of it
 	var grid := b.full_grid()
 	var f: Vector2 = q.front
 	return "" if grid.is_clear(f.x, f.y + 0.4, 0.4) else "no room in front of the altar"
 
 
 func test_the_nave_is_easy_to_walk() -> String:
-	# what's left of the pews leaves a clear aisle from the south arcade to the altar
 	var grid := b.full_grid()
 	var f: Vector2 = b.quest.odditron.front
 	var z := f.y + 0.4
@@ -102,7 +96,7 @@ func test_it_gives_the_bow_a_power_it_lacks() -> String:
 	var altar := Vector3(o.data.front.x, 0, o.data.front.y)
 	var bow := Bow.create()
 	if o.near(altar, "machete", bow).has("cost"):
-		return "it took the machete"   # only the bow for now
+		return "it took the machete"
 	var n := o.near(altar, "bow", bow)
 	if int(n.get("cost", 0)) != Odditron.PRICE:
 		return "first price %s" % n
@@ -155,7 +149,6 @@ func test_the_aura_shows_each_power() -> String:
 	var a := BowAura.new()
 	bow.add_child(a)
 	a.set_perks(["ember", "livewire"], 7)
-	# just the bow aglow and its light
 	var ok := not a._shell.is_empty() and a._light != null and a._motes.is_empty() and a._rings.is_empty() and a._veins.is_empty() and a.visible
 	a.set_perks([], 7)
 	ok = ok and not a.visible
@@ -220,13 +213,13 @@ func test_acid_corrodes_and_melts() -> String:
 	var z := Zombie.new()
 	z.hp = 100.0
 	z.max_hp = 100.0
-	ef.roll = func() -> float: return 0.9   # RIME's odds: nothing past slow + freeze
+	ef.roll = func() -> float: return 0.9
 	ef.pre_hit({ "acid": true, "dmg": 50.0 }, z)
 	var ok := z.acid <= 0.0 and not z.melting
-	ef.roll = func() -> float: return 0.3   # corroding (as slowed)
+	ef.roll = func() -> float: return 0.3
 	ef.pre_hit({ "acid": true, "dmg": 50.0 }, z)
 	ok = ok and z.acid > 0.0 and not z.melting
-	ef.roll = func() -> float: return 0.1   # melted (as frozen)
+	ef.roll = func() -> float: return 0.1
 	ef.pre_hit({ "acid": true, "dmg": 50.0 }, z)
 	ok = ok and z.melting
 	var why := "acid: %s %s" % [z.acid, z.melting]
@@ -247,7 +240,6 @@ func test_acid_rides_the_arrow() -> String:
 
 
 func test_unseen_zombies_still_take_arrows() -> String:
-	# Sight hides a zombie he can't see; an arrow into it must still hit (hidden parts were skipped)
 	var root := Node3D.new()
 	var m := MeshInstance3D.new()
 	root.add_child(m)
@@ -259,9 +251,6 @@ func test_unseen_zombies_still_take_arrows() -> String:
 	return "" if not r.is_empty() and r2.is_empty() else "hidden zombie hit %s, hidden part hit %s" % [not r.is_empty(), not r2.is_empty()]
 
 
-## The hymn: three of the six notes, random each game, one per window; cranked full the organ's ready, E at
-## the keyboard opens it; three keys played and not the hymn: sour, the charge gone, crank again; the hymn:
-## it wakes. Uncranked, a ready organ runs down.
 func test_the_hymn() -> String:
 	var o := Odditron.new().setup(b.quest, null, 7)
 	if o.order.size() != 3 or q_unique(o.order).size() != 3:
@@ -279,7 +268,6 @@ func test_the_hymn() -> String:
 	_run(o, Odditron.CRANK_T + 0.5, true)
 	if o.state != "ready" or o.near(at, "bow", {}).get("prompt", "") != "PLAY THE ORGAN":
 		return "not ready: %s %s" % [o.state, o.near(at, "bow", {})]
-	# a wrong hymn: two right, the last wrong; nothing judged till the third
 	o.play(int(o.order[0]))
 	o.play(int(o.order[1]))
 	if o.state != "ready":
@@ -292,7 +280,6 @@ func test_the_hymn() -> String:
 	_run(o, Odditron.FLOW_T + 0.7)
 	if o.state != "awake":
 		return "right hymn, not awake: %s" % o.state
-	# a ready organ left alone runs down
 	var o2 := Odditron.new().setup(b.quest, null, 3)
 	o2.state = "charging"
 	o2.fitted = true

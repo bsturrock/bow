@@ -1,5 +1,4 @@
 extends RefCounted
-## Retarget maths and the baked-clip sampler.
 
 const EPS := 1e-3
 
@@ -13,14 +12,13 @@ func _qnear(a: Quaternion, b: Quaternion) -> bool:
 
 
 func test_rest_pose_gives_fix() -> String:
-	var rest := Basis(Vector3(0.3, 1, 0.2).normalized(), 0.9)  # Mixamo bone axes are arbitrary
+	var skewed_rest := Basis(Vector3(0.3, 1, 0.2).normalized(), 0.9)
 	var fx := Retarget.fix(Vector3.DOWN, Vector3.RIGHT)
-	var w := Retarget.follow(rest, rest, fx)
+	var w := Retarget.follow(skewed_rest, skewed_rest, fx)
 	return "" if _near(w * Vector3.DOWN, Vector3.RIGHT) and _near(w * Vector3.BACK, Vector3.BACK) else "got %s" % w
 
 
 func test_tpose_arm_swung_forward() -> String:
-	# left arm: T-pose along +x; swung forward about Y it points +z, palm down = front faces inward
 	var rest := Basis(Vector3(0.2, 0.5, 1).normalized(), 1.3)
 	var pose := Basis(Vector3.UP, -PI / 2) * rest
 	var w := Retarget.follow(pose, rest, Retarget.fix(Vector3.DOWN, Vector3.RIGHT))
@@ -43,7 +41,6 @@ func test_torso_lean_forward_is_positive_x() -> String:
 
 
 func test_torso_twist_blends_hips() -> String:
-	# shoulders turned 90° to the right, hips square: the box turns 0.65 of the way
 	var b := Retarget.torso(Vector3(0, 1, 0), Vector3(0, 1.5, 0), Vector3(0, 0, -1), Vector3(1, 0, 0))
 	var x := b.x
 	var want := Vector3(0.35, 0, -0.65).normalized()
@@ -64,14 +61,13 @@ func test_hip_height_straight_legs() -> String:
 
 
 func test_hip_height_drops_with_bent_knees() -> String:
-	var up := Basis(Vector3.RIGHT, -0.6)       # thighs forward
+	var up := Basis(Vector3.RIGHT, -0.6)
 	var legs := [[Vector3(0.13, 0, 0), up, Basis()], [Vector3(-0.13, 0, 0), up, Basis()]]
 	var h := Retarget.hip_height(Basis(), legs, 0.44, 0.49, 0.02)
 	var want := 0.02 + 0.44 * cos(0.6) + 0.49
 	return "" if absf(h - want) < EPS else "got %f want %f" % [h, want]
 
 
-## Two parts (torso, legUL), 4 frames: legUL swings ±0.2 rad about X, torso still, hip y bobs.
 func _clips(loop: bool) -> ZombieClips:
 	var frames: Array = []
 	var angles := [0.2, 0.0, -0.2, 0.0]
@@ -87,7 +83,7 @@ func _clips(loop: bool) -> ZombieClips:
 func test_sample_frames_and_interpolates() -> String:
 	var c := _clips(true)
 	var a: Dictionary = c.sample("c", 0.0)
-	var m: Dictionary = c.sample("c", 0.125)        # halfway between frame 0 (0.2) and 1 (0.0)
+	var m: Dictionary = c.sample("c", 0.125)
 	if not _qnear(a.q[1], Quaternion(Vector3.RIGHT, 0.2)):
 		return "frame 0 %s" % (a.q[1] as Quaternion).get_euler()
 	if not _qnear(m.q[1], Quaternion(Vector3.RIGHT, 0.1)):
@@ -99,7 +95,7 @@ func test_loop_wraps() -> String:
 	var c := _clips(true)
 	var a: Dictionary = c.sample("c", 0.3)
 	var b: Dictionary = c.sample("c", 2.3)
-	var w: Dictionary = c.sample("c", 0.875)        # between the last frame and frame 0 again
+	var w: Dictionary = c.sample("c", 0.875)
 	if not _qnear(a.q[1], b.q[1]):
 		return "no wrap"
 	return "" if _qnear(w.q[1], Quaternion(Vector3.RIGHT, 0.1)) else "wrap blend %s" % (w.q[1] as Quaternion).get_euler()
@@ -124,5 +120,5 @@ func test_stride_widens_leg_swing() -> String:
 
 func test_foot_speed_interpolates() -> String:
 	var c := _clips(true)
-	var v := c.foot_speed("c", 0.375)              # halfway between frame 1 (0.5) and 2 (0.6)
+	var v := c.foot_speed("c", 0.375)
 	return "" if absf(v - 0.55) < EPS else "got %f" % v

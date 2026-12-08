@@ -1,10 +1,4 @@
 class_name BhMat
-## Materials that render exactly like the web game's Three.js (r187) materials.
-##
-## Three's MeshLambertMaterial: albedo/π · (Σ lights + hemisphere fill) + emissive, optional flat
-## normals from screen-space derivatives, FogExp2, plus the game's own occlusion dither and
-## interior wall cut. One shader is generated per variant (render modes and #defines differ) and
-## cached; each web material becomes one ShaderMaterial.
 
 static var _shaders := {}
 
@@ -236,9 +230,6 @@ void light() {
 """
 
 
-## info: one entry of meta.materials; group: one entry of meta.groups (vc / uv / recv), or the
-## equivalent for the hunter. occl: "cut" for a building's or indoor zone's meshes (they slice down
-## when lowered), "tree" for trees (they dither out between the hunter and the camera).
 static func shader_for(info: Dictionary, vc: bool, uv: bool, recv: bool, occl := "") -> Shader:
 	var lit: bool = info.kind != "basic"
 	var alpha: bool = info.transparent or info.blend == "add"
@@ -278,7 +269,7 @@ static func shader_for(info: Dictionary, vc: bool, uv: bool, recv: bool, occl :=
 	if cut and info.side == "front":
 		defs.append("CUT_CAP")
 	if cut and info.side != "back":
-		modes.append("cull_disabled")  # the sliced wall's inside shows, dark
+		modes.append("cull_disabled")
 	else:
 		match info.side:
 			"double":
@@ -300,7 +291,6 @@ static func shader_for(info: Dictionary, vc: bool, uv: bool, recv: bool, occl :=
 	return sh
 
 
-## A material description like the exporter's, from a few overrides (for things built in Godot).
 static func info(over: Dictionary) -> Dictionary:
 	var d := { "kind": "lambert", "color": "#ffffff", "emissive": "#000000", "emissiveIntensity": 0.0, "opacity": 1.0,
 		"transparent": false, "blend": "normal", "flat": true, "map": -1, "depthWrite": true, "depthTest": true,
@@ -323,7 +313,6 @@ static func make(info: Dictionary, vc: bool, uv: bool, recv: bool, textures: Arr
 
 static var _sprite_shaders := {}
 
-## Three.js Sprite: a screen-aligned quad, world-sized, unlit, colour × texture, optional fog.
 static func sprite(s: Dictionary, textures: Array) -> ShaderMaterial:
 	var modes := PackedStringArray(["unshaded", "skip_vertex_transform", "cull_disabled", "shadows_disabled"])
 	modes.append("blend_add" if s.blend == "add" else "blend_mix")

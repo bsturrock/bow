@@ -1,5 +1,4 @@
 extends RefCounted
-## Zombie: chasing, swiping on the clip's hit frame, walls, stagger, rising, hit boxes, death.
 
 const DT := 1.0 / 30.0
 
@@ -87,7 +86,6 @@ func test_swipes_every_second_on_the_hit_frame() -> String:
 		return "%d hits at %s" % [hits.size(), times]
 	if float(hits[0][0]) != float(Zombie.VARIANTS.walker.dmg):
 		return "dmg %s" % hits[0][0]
-	# timer 0.6 s, then the blow lands one wind-up later; one swing a second after that
 	if absf(times[0] - (0.6 + Zombie.WINDUP)) > 0.1 or absf(times[1] - times[0] - 1.0) > 0.1:
 		return "hit times %s" % [times]
 	return ""
@@ -113,7 +111,7 @@ func test_stepping_back_dodges() -> String:
 	while z.atk < 0.0 and t < 2.0:
 		z.update(DT, ctx)
 		t += DT
-	pl.pos = Vector3(0, 0, -2.0)    # hunter steps away during the wind-up
+	pl.pos = Vector3(0, 0, -2.0)
 	_run(z, ctx, Zombie.WINDUP + 0.1)
 	z.queue_free()
 	return "" if hits.is_empty() else "hit anyway"
@@ -157,7 +155,6 @@ func test_ray_hits_parts() -> String:
 	var hits: Array = []
 	z.update(DT, _ctx(pl, grid, null, [z], hits))
 	var out := ""
-	# from above for the head, from behind for the torso, from its own side for the left shin
 	for probe in [["head", Vector3(0, 3, 0)], ["torso", Vector3(0, 0, -3)], ["legLL", Vector3(3, 0, 0)]]:
 		var part: String = probe[0]
 		var c := z.meshes[z.parts.find(part)].global_transform.origin
@@ -181,7 +178,7 @@ func test_dies_into_a_ragdoll() -> String:
 	var z := _zombie("walker", Vector3.ZERO)
 	var hits: Array = []
 	var ctx := _ctx(pl, grid, null, [z], hits)
-	_run(z, ctx, 0.5)  # walking: the body keeps that momentum
+	_run(z, ctx, 0.5)
 	var rd := z.die(Vector3(0, 0, 1), 0.5)
 	var out := ""
 	if not z.gone():
@@ -194,7 +191,7 @@ func test_dies_into_a_ragdoll() -> String:
 		for i in 180:
 			await tree.physics_frame
 		var t: Vector3 = (rd.part("torso").body as Node3D).global_position
-		if t.y > 0.6:  # standing it'd be ~1.1
+		if t.y > 0.6:
 			out = "torso still up at %.2f" % t.y
 		elif t.z < 0.05:
 			out = "lost its walking momentum (z %.2f)" % t.z

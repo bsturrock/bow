@@ -1,23 +1,16 @@
 class_name Gore
 extends Node3D
-## Blood and bits (web gore.js): droplets flung from wounds that leave stains where they land, ground
-## decals and streaks, pools that spread under bodies, gibs that bounce and drip, arterial spurts that
-## pulse from stumps and follow them, and wound marks stuck on body parts. Droplets, decals and gibs are
-## three MultiMeshes with fixed capacities; decals and gibs wrap around and reuse the oldest. Game calls
-## update(dt) with the game's (slow-motion) dt. With `grid` set, walls stop it: each droplet and gib
-## looks once, as it's flung, for the wall in its way (`_wall_dist`) and stops there (a gib bounces off);
-## stains are cut short of walls, and a burst's streaks aren't thrown past one.
 
-const MAXP := 6000              # droplets
-const MAXD := 3000              # ground decals
-const MAXG := 700               # gibs
+const MAXP := 6000
+const MAXD := 3000
+const MAXG := 700
 const GRAV := 18.0
 const WOUND_SIZE := Vector3(0.11, 0.11, 0.014)
 
 const BLOOD := {
 	"zombie": ["#5c0d0a", "#6e1410", "#4a0a08", "#3d1a08"],
 	"player": ["#a30d0d", "#8a0a0a", "#c41a14"],
-	"ice": ["#bfefff", "#8fd8f0", "#e6fbff"],      # a frozen body breaking (bow perk RIME)
+	"ice": ["#bfefff", "#8fd8f0", "#e6fbff"],
 }
 const DECAL := {
 	"zombie": ["#3a0806", "#2e0a04", "#451008", "#2a1404"],
@@ -32,46 +25,42 @@ const GIBS := {
 }
 const WOUND := { "zombie": "#2e0a04", "player": "#4a0404", "ice": "#5a7a86" }
 
-# droplets (packed, swap-removed)
-var on_water: Callable           # func(at: Vector3): a gib goes into the water (Game: a small splash)
+var on_water: Callable
 var p_pos := PackedVector3Array()
 var p_vel := PackedVector3Array()
 var p_life := PackedFloat32Array()
 var p_size := PackedFloat32Array()
 var p_col := PackedColorArray()
 var p_kind := PackedStringArray()
-var p_org := PackedVector2Array()  # where each was flung from (x, z)
-var p_lim := PackedFloat32Array()  # how far from there it can get before a wall (INF: none in reach)
+var p_org := PackedVector2Array()
+var p_lim := PackedFloat32Array()
 var p_n := 0
-# decals (ring)
 var d_idx := 0
 var d_count := 0
 var d_xf: Array[Transform3D] = []
-var pools: Array = []           # { i, x, z, r, t, dur, ang, y }
-var gibs_list: Array = []       # { pos, vel, q, ang, size, rest, kind, active }
+var pools: Array = []
+var gibs_list: Array = []
 var g_idx := 0
 var g_count := 0
-var emitters: Array = []        # { obj, local, dir, dur, rate, strength, kind, t, acc }
+var emitters: Array = []
 
 var drops_mm: MultiMesh
 var decals_mm: MultiMesh
 var gibs_mm: MultiMesh
-var _palettes := {}             # "blood|zombie" -> PackedColorArray (linear)
+var _palettes := {}
 var _wound_mesh: BoxMesh
 var _wound_mats := {}
-var grid: WorldGrid             # the walls (null: none, gore goes anywhere)
+var grid: WorldGrid
 
-const WALL_GAP := 0.04          # a stain stops this short of a wall
-const FAN := 16                 # a burst looks for walls this many ways round, once, not per droplet
+const WALL_GAP := 0.04
+const FAN := 16
 const FAN_REACH := 10.0
-var _fan := PackedFloat32Array()   # while a burst flings: how far each way round to a wall (INF: none)
+var _fan := PackedFloat32Array()
 var _fan_at := Vector3.INF
 
 
-## Blood on the water: no stain on it as on the ground; a cloud of red in it that spreads and thins away. { i
-## (slot), x, z, r, t, dur, col }.
 const MAXW := 96
-const WATER_Y := -0.065         # just over the water's surface (-0.08)
+const WATER_Y := -0.065
 const CLOUD_SHADER := """
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
@@ -128,12 +117,11 @@ func _multimesh(mesh: Mesh, n: int, mat: Material, shadows: bool) -> MultiMesh:
 	mi.multimesh = mm
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.custom_aabb = AABB(Vector3(-1e4, -100, -1e4), Vector3(2e4, 200, 2e4))  # never culled
+	mi.custom_aabb = AABB(Vector3(-1e4, -100, -1e4), Vector3(2e4, 200, 2e4))
 	add_child(mi)
 	return mm
 
 
-## A flat n-gon of radius 1 facing up (web CircleGeometry(1, 7) laid down).
 static func _disc(n: int) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var nr := PackedVector3Array()
@@ -145,7 +133,6 @@ static func _disc(n: int) -> ArrayMesh:
 	return _mesh(v, nr)
 
 
-## Radius-1 icosahedron, flat faces (web IcosahedronGeometry(1, 0)).
 static func _icosahedron() -> ArrayMesh:
 	var t := (1.0 + sqrt(5.0)) / 2.0
 	var p: Array[Vector3] = [Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0),
@@ -209,7 +196,6 @@ func drop(pos: Vector3, vel: Vector3, size: float, life: float, kind: String) ->
 	p_kind[i] = kind
 	p_org[i] = Vector2(pos.x, pos.z)
 	if _fan.size() == FAN and pos == _fan_at:
-		# between two of the fan's rays: the nearer wall of the two (never past the real one)
 		var a := fposmod(atan2(vel.x, vel.z), TAU) / TAU * FAN
 		p_lim[i] = minf(_fan[int(floor(a)) % FAN], _fan[int(ceil(a)) % FAN])
 	else:
@@ -234,8 +220,6 @@ func _kill_drop(i: int) -> void:
 	drops_mm.set_instance_color(i, p_col[i])
 
 
-## Directional spray: most along the shot (the exit wound), some back-spatter, and streaks on the
-## ground thrown along it.
 func burst(point: Vector3, dir: Vector3, n: int, speed: float, kind := "zombie") -> void:
 	_fan_round(point)
 	for i in n:
@@ -276,24 +260,22 @@ func gibs(point: Vector3, dir: Vector3, n: int, speed: float, kind := "zombie") 
 	gibs_mm.visible_instance_count = g_count
 
 
-## A stain on the ground: radius r, stretched along `angle` (radians from +z toward +x). Returns its slot.
 func decal(x: float, z: float, r: float, angle := NAN, stretch := 1.0, kind := "zombie") -> int:
 	if LakeGlow.wet(Vector3(x, 0, z)):
-		cloud(x, z, r * maxf(1.0, stretch * 0.7), kind)   # on the water: a cloud in it, not a stain
+		cloud(x, z, r * maxf(1.0, stretch * 0.7), kind)
 		return -1
 	if is_nan(angle):
 		angle = randf() * TAU
-	# cut short of a wall, so it doesn't show through on the far side
 	var room := _room(x, z, r * maxf(stretch, 1.0))
 	if room < r * maxf(stretch, 1.0):
 		var k := room / (r * maxf(stretch, 1.0))
 		if k < 0.15:
-			return d_idx   # hard against it: none (the slot is untouched)
+			return d_idx
 		r *= k
 	var i := d_idx
 	d_idx = (d_idx + 1) % MAXD
 	d_count = mini(MAXD, d_count + 1)
-	var y := 0.015 + (i % 48) * 0.0007  # stacked a hair apart so overlaps don't fight
+	var y := 0.015 + (i % 48) * 0.0007
 	_set_decal(i, Transform3D(Basis(Vector3.UP, angle) * Basis.from_scale(Vector3(r, 1, r * stretch)), Vector3(x, y, z)))
 	decals_mm.set_instance_color(i, _pick(_palette("decal", DECAL, kind)))
 	decals_mm.visible_instance_count = d_count
@@ -303,7 +285,6 @@ func decal(x: float, z: float, r: float, angle := NAN, stretch := 1.0, kind := "
 	return i
 
 
-## A red cloud in the water at x, z: it spreads to a few times `r` and thins away over some seconds.
 func cloud(x: float, z: float, r: float, kind := "zombie") -> void:
 	if kind == "ice":
 		return
@@ -337,26 +318,23 @@ func _set_decal(i: int, xf: Transform3D) -> void:
 	decals_mm.set_instance_transform(i, xf)
 
 
-## A pool spreading under a body to radius r over 5–9 s.
 func pool(x: float, z: float, r: float, kind := "zombie") -> void:
 	if LakeGlow.wet(Vector3(x, 0, z)):
 		cloud(x, z, r * 0.6, kind)
 		return
-	r = minf(r, _room(x, z, r + 0.05) - 0.05)   # it grows from 0.05 to 0.05 + r
+	r = minf(r, _room(x, z, r + 0.05) - 0.05)
 	if r < 0.08:
 		return
 	var i := decal(x, z, 0.05, randf() * TAU, 1.0, kind)
-	pools.append({ "i": i, "x": x, "z": z, "r": r, "t": 0.0, "dur": randf_range(5.0, 9.0), "ang": randf() * TAU, "y": 0.0135 })   # over the paths (0.012), under the stains (0.015+)
+	pools.append({ "i": i, "x": x, "z": z, "r": r, "t": 0.0, "dur": randf_range(5.0, 9.0), "ang": randf() * TAU, "y": 0.0135 })
 
 
-## Pulsing arterial spray from `local` on `obj` (a stump), along `local_dir` in obj's frame; follows it.
 func spurt(obj: Node3D, local: Vector3, local_dir: Vector3, dur: float, rate: float, strength: float, kind := "zombie") -> void:
 	var d := local_dir.normalized() if local_dir.length() > 1e-5 else Vector3.UP
 	emitters.append({ "obj": obj, "local": local, "dir": d, "dur": dur, "rate": rate, "strength": strength, "kind": kind,
 		"t": 0.0, "acc": 0.0 })
 
 
-## A dark mark stuck on a body part where something went in.
 func wound(mesh: Node3D, world_point: Vector3, world_normal: Vector3, kind := "zombie") -> MeshInstance3D:
 	if mesh == null or not is_instance_valid(mesh):
 		return null
@@ -376,8 +354,6 @@ func wound(mesh: Node3D, world_point: Vector3, world_normal: Vector3, kind := "z
 	return w
 
 
-## How far (x) something flung from `pos` at `vel` gets across the ground before a wall, if one is in
-## reach (else INF), and that wall's normal (y, z, w: unused when INF). Looked at once, as it's flung.
 func _wall_dist(pos: Vector3, vel: Vector3, life: float, lands := true) -> Vector4:
 	if grid == null:
 		return Vector4(INF, 0, 0, 0)
@@ -385,9 +361,8 @@ func _wall_dist(pos: Vector3, vel: Vector3, life: float, lands := true) -> Vecto
 	var sp := vh.length()
 	if sp < 0.05:
 		return Vector4(INF, 0, 0, 0)
-	# till it lands (or fades): drag 0.6/s eases the reach a little
 	var t_fall := (vel.y + sqrt(maxf(0.0, vel.y * vel.y + 2.0 * GRAV * maxf(pos.y, 0.0)))) / GRAV
-	var reach := sp * (minf(life, t_fall + 0.1) if lands else life) + 0.1   # a gib bounces and slides on
+	var reach := sp * (minf(life, t_fall + 0.1) if lands else life) + 0.1
 	var to := Vector3(pos.x + vh.x / sp * reach, 0.0, pos.z + vh.y / sp * reach)
 	var y := clampf(pos.y, 0.2, 2.0)
 	var hit := _wall_hit(Vector3(pos.x, y, pos.z), Vector3(to.x, y, to.z))
@@ -419,8 +394,6 @@ func _gib_aim(g: Dictionary) -> void:
 	g.n = Vector3(w.y, w.z, w.w)
 
 
-## The first wall (a building's, a shut door, masonry 2 m and up: what Sight and Occlusion call a wall)
-## on the segment a-b, stepping past props and low things. {} if none.
 func _wall_hit(a: Vector3, b: Vector3) -> Dictionary:
 	var d := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
 	for i in 6:
@@ -435,14 +408,12 @@ func _wall_hit(a: Vector3, b: Vector3) -> Dictionary:
 	return {}
 
 
-## A stain thrown from `from` to (x, z): none if a wall stands between.
 func decal_from(from: Vector3, x: float, z: float, r: float, angle := NAN, stretch := 1.0, kind := "zombie") -> void:
 	if grid and not _wall_hit(Vector3(from.x, 0.5, from.z), Vector3(x, 0.5, z)).is_empty():
 		return
 	decal(x, z, r, angle, stretch, kind)
 
 
-## How far a stain at (x, z) can spread (up to `want`) before a wall.
 func _room(x: float, z: float, want: float) -> float:
 	if grid == null:
 		return want
@@ -482,7 +453,7 @@ func _update_drops(dt: float) -> void:
 		if p_lim[i] < INF and Vector2(p.x, p.z).distance_squared_to(p_org[i]) >= p_lim[i] * p_lim[i]:
 			_kill_drop(i)
 		elif p.y <= 0.02:
-			if randf() < 0.45 and p_kind[i] != "ice":   # ice melts away, it doesn't stain
+			if randf() < 0.45 and p_kind[i] != "ice":
 				var sp := Vector2(v.x, v.z).length()
 				decal(p.x, p.z, p_size[i] * randf_range(1.6, 3.8), atan2(v.x, v.z), 1.0 + minf(3.0, sp * 0.25), p_kind[i])
 			_kill_drop(i)

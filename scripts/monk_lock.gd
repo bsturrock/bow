@@ -1,40 +1,29 @@
 class_name MonkLock
 extends Node3D
-## The sealed door's lock (user, 2026-12-05): four stone brothers on plinths before the door in the Undercroft, each
-## turned a quarter round by E (clockwise from above: south, west, north, east), each his own by what he holds
-## (modelled in Forma: MONKS.model): the Lamplighter (a lantern held out, still burning), the Gravedigger (leaning on
-## his spade), the Fisher (a fish held up, his net over his shoulder), the Reader (his cowl down, a book held open).
-## Each must face his own way, random each game. The way is shown in the old tomb's vault (MapBuilder._tomb_vault):
-## its nine upright tombs each hold a brother's carved figure in a niche; the four abbots' tombs, in the middle of
-## each side, hold the brothers who must face that way (the west abbot's: the one who faces west); the other niches
-## hold brothers at random. No signs: the figures are the clue (user: "no symbols we need visualizations"). All four
-## turned right, the lock gives. What's behind the door is the user's to design: it stays shut.
-##
-## `near` gives the prompt ({ prompt, use, ok }); `events`: "turn" { i }, "solved".
 
-const MONKS := [   # model: tools/forma/<model>.forma
+const MONKS := [
 	{ "name": "LAMPLIGHTER", "model": "monk_lamp" },
 	{ "name": "GRAVEDIGGER", "model": "monk_spade" },
 	{ "name": "FISHER", "model": "monk_fish" },
 	{ "name": "READER", "model": "monk_book" },
 ]
-const DIRS := ["S", "W", "N", "E"]   # facing 0..3: each turn goes on to the next (clockwise from above)
+const DIRS := ["S", "W", "N", "E"]
 const REACH := 1.2
 const TURN_T := 0.7
 
-var statues: Array = []         # plinth tops (Vector3), one per brother
-var tombs: Array = []           # the vault's: { niche, scale, key, fallen }
+var statues: Array = []
+var tombs: Array = []
 var door := {}
-var stand: Array = []           # plinth i -> which brother stands on it (0..3)
-var want: Array = []            # brother -> the way he must face (0..3)
-var facing: Array = []          # plinth i -> the way its brother faces now
-var figures: Array = []         # tomb i -> the brother whose figure stands in its niche
+var stand: Array = []
+var want: Array = []
+var facing: Array = []
+var figures: Array = []
 var solved := false
-var opened := false             # the door's open (Lab): nothing more to say there
+var opened := false
 var events: Array = []
 var sfx: Sfx
-var _nodes: Array = []          # plinth i -> its statue's Node3D
-var _turn_t: Array = []         # plinth i -> s into a turn, -1 still
+var _nodes: Array = []
+var _turn_t: Array = []
 var shapes := Shapes.new()
 
 
@@ -53,7 +42,7 @@ func setup(quest: Dictionary, sfx_: Sfx, seed_ := -1) -> MonkLock:
 	facing = []
 	for i in 4:
 		facing.append(rng.randi_range(0, 3))
-	if is_set():   # (never set at the start)
+	if is_set():
 		facing[0] = (int(facing[0]) + 1) % 4
 	for t: Dictionary in tombs:
 		var key := String(t.key)
@@ -76,7 +65,6 @@ static func _shuffled(a: Array, rng: RandomNumberGenerator) -> Array:
 	return out
 
 
-## Whether every brother faces his way.
 func is_set() -> bool:
 	for i in 4:
 		if int(facing[i]) != int(want[stand[i]]):
@@ -92,13 +80,12 @@ func near(pos: Vector3) -> Dictionary:
 				return { "prompt": "THE %s" % MONKS[stand[i]].name, "use": func() -> void: pass, "ok": false }
 			return { "prompt": "TURN THE %s" % MONKS[stand[i]].name, "use": turn.bind(i), "ok": true }
 	if not door.is_empty() and not opened and Quests._to_rect(door.rect, pos) < REACH:
-		if solved:   # (with the power on too, Lab offers to open it first)
+		if solved:
 			return { "prompt": "THE LOCK HAS GIVEN  ·  THE DOOR NEEDS POWER", "use": func() -> void: pass, "ok": false }
 		return { "prompt": "SEALED  ·  FOUR BROTHERS KEEP IT", "use": func() -> void: pass, "ok": false }
 	return {}
 
 
-## Brother on plinth `i` turned a quarter round, clockwise; all four right, the lock gives.
 func turn(i: int) -> void:
 	if solved or i < 0 or i >= 4 or float(_turn_t[i]) >= 0.0:
 		return
@@ -129,8 +116,6 @@ func update(dt: float) -> void:
 			n.rotation.y = target
 
 
-## Model `name` put by `k` (scale) and `at`, its robe's middle (not its box's: what he holds out stretches that) on
-## the point, facing +z, `lying` on his back (a figure fallen out of its niche).
 func _figure(st: SurfaceTool, name: String, at: Vector3, k: float, yaw := 0.0, lying := false) -> void:
 	var box: AABB = MapMeshes.model(name).box
 	var off := Vector3(box.get_center().x, 0, box.get_center().z) * k
@@ -141,7 +126,6 @@ func _figure(st: SurfaceTool, name: String, at: Vector3, k: float, yaw := 0.0, l
 	shapes.mm._model_xf(st, name, Transform3D(b.scaled_local(Vector3.ONE * k), at + (off if lying else b * off)), Color.WHITE)
 
 
-## The four brothers in stone, each on his plinth (facing +z at rest: south).
 func _build_statues() -> void:
 	var mat := Grey.mat("#ffffff", "", true)
 	for i in 4:
@@ -155,7 +139,7 @@ func _build_statues() -> void:
 		shapes.mesh(st, mat, n)
 		_nodes.append(n)
 		n.rotation.y = -float(facing[i]) * PI / 2.0
-		if m == 0:   # the Lamplighter's lantern still burns
+		if m == 0:
 			var l := OmniLight3D.new()
 			l.position = Vector3(0.22, 1.05, 0.52)
 			l.light_color = Color("#ffb46a")
@@ -169,7 +153,6 @@ func _build_statues() -> void:
 	shapes.free_root()
 
 
-## The figures in the vault's niches, each a brother (`figures`), small; the broken tomb's lying fallen before it.
 func _build_figures() -> void:
 	var st := Shapes.begin()
 	for i in tombs.size():

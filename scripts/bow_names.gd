@@ -1,10 +1,6 @@
 class_name BowNames
 extends RefCounted
-## A name for the bow each time the Odditron gives it a power. Built from its powers: the newest gives the
-## name's root, the others its colour, over a church's words and a few that came from somewhere else (the
-## machine's). Never the same as the last.
 
-## per perk: a compound's root, adjectives, and a "... of the" tail
 const WORDS := {
 	"ember": { "root": ["Cinder", "Pyre", "Ash", "Ember", "Censer"], "adj": ["Ashen", "Kindled", "Smouldering", "Burning", "Cindered"],
 		"tail": ["the Pyre", "the Last Embers", "the Burning Choir", "Ash and Psalm"] },
@@ -54,7 +50,6 @@ const ALIEN := ["the Fallen Star", "the Hollow Sky", "the Far Light", "the Silen
 	"the Watchers", "the Star Below the Lake"]
 
 
-## A name for a bow with `perks` (in the order given; the last the newest). `rnd`: the dice, 0..1.
 static func make(perks: Array, rnd: Callable = randf, last := "") -> String:
 	if perks.is_empty():
 		return ""

@@ -1,5 +1,4 @@
 extends RefCounted
-## The lift down to the Undercroft: broken till its parts are found, the ride, the switch half way.
 
 const PATH := "res://assets/maps/hallowmere.json"
 
@@ -53,7 +52,7 @@ func test_its_places() -> String:
 
 func test_broken_till_both_parts_fitted() -> String:
 	var lf := _lift()
-	lf.drop("cog", Vector3(40, 0, -30))   # (off the gaoler)
+	lf.drop("cog", Vector3(40, 0, -30))
 	var top: Vector3 = lf.data.top
 	if lf.near(top).get("ok", true) or lf.fixed():
 		return "rides unmended: %s" % lf.near(top)
@@ -66,7 +65,7 @@ func test_broken_till_both_parts_fitted() -> String:
 			return "at the %s: %s" % [id, n]
 		(n.use as Callable).call()
 		if id == lf.parts.keys()[0] and lf.parts.size() > 1:
-			(lf.near(at_winch).use as Callable).call()   # fit the first alone
+			(lf.near(at_winch).use as Callable).call()
 			if lf.fixed():
 				lf.free()
 				return "mended with one part"
@@ -91,8 +90,6 @@ func test_ride_down_and_the_switch() -> String:
 		var p := lf.at()
 		if lf.frame() != f:
 			swapped += 1
-			# the platform and what's drawn round it are the same either side of the switch: the same height
-			# under the cut, the same floor
 			at_switch = [prev.y, p.y, lf.cut() - p.y, lf.floor_cut() - p.y]
 		else:
 			worst = maxf(worst, absf(p.y - prev.y))
@@ -102,12 +99,10 @@ func test_ride_down_and_the_switch() -> String:
 	if not ok:
 		lf.free()
 		return "swaps %d, level %s at %s, worst step %.2f, hole %s" % [swapped, lf.level, lf.at(), worst, hole]
-	# the switch: the same depth along the shaft, the platform 10 m apart in height (one frame's travel apart)
 	var depth := lf.depth()
 	if absf((at_switch[1] - at_switch[0]) - depth) > 0.2 or absf(float(at_switch[3]) - (float(lf.data.ceiling) - at_switch[1])) > 0.2:
 		lf.free()
 		return "at the switch: %s" % [at_switch]
-	# back up: the hole's closed again
 	lf.ride()
 	while lf.riding():
 		lf.update(1.0 / 60.0)
@@ -129,7 +124,7 @@ func test_cut_sweeps_down_and_off_at_rest() -> String:
 	while lf.riding() and lf.frame() == "up":
 		lf.update(1.0 / 60.0)
 		if lf.frame() != "up":
-			break   # the switch: below, the cut rides the other end's frame
+			break
 		var c := lf.cut()
 		if c > last + 0.001:
 			lf.free()
@@ -139,7 +134,6 @@ func test_cut_sweeps_down_and_off_at_rest() -> String:
 			gone_at = lf.d()
 	var u := lf.under()
 	lf.free()
-	# everything above ground gone by LEAVE m down, the light underground
 	return "" if gone_at > 0.0 and gone_at <= Lift.LEAVE + 0.1 and u == 1.0 else "ground gone at %.2f m, under %.2f" % [gone_at, u]
 
 
@@ -167,8 +161,6 @@ func test_sealed_door() -> String:
 	return "" if not n.is_empty() and not bool(n.ok) and String(n.prompt).contains("POWER") else "door: %s" % n
 
 
-## The gaoler's hand bell: it hangs on the gibbet's post (Crafting's part), and the lift house's hook takes it
-## only carried; hung, it rings once a round; and rung, the gaoler walks the next round for sure.
 func test_the_gaolers_hand_bell() -> String:
 	var hb := HandBell.new().setup(b.quest, null)
 	var c := Crafting.new().setup(b.quest, null)

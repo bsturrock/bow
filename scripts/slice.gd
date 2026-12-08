@@ -1,42 +1,37 @@
 class_name Slice
 extends Node3D
-## The Hallowmere slice exported from the web game, rendered like it: environment, moon, merged
-## meshes with BhMat materials, sprites, lamps, breathing emissives. Buildings and indoor zones lower
-## (roof off, walls sliced) when they hide the hunter or he's inside, with the rooms he can't see into
-## black, and trees in front of him thin out (Occlusion). Also owns the static collision (WorldGrid).
 
 const DIR := "res://assets/slice/"
 const DARK_TEXEL := 0.25
-const PATH_HALF := 1.1          # half the dirt paths' width (MapBuilder._paths)
+const PATH_HALF := 1.1
 
-var meta: Dictionary            # the export: materials, rig, zombie, bow, globals (and its world)
-var world: Dictionary           # box, colliders, occluders, roofs, trees, spawns, lights: the export's or a built map's
-var built: MapBuilder           # a map built in Godot (use_map), else the exported slice
-var raining := false            # dirt is mud underfoot (weather will set it; the debug panel does for now)
+var meta: Dictionary
+var world: Dictionary
+var built: MapBuilder
+var raining := false
 var map_meshes: MapMeshes
 var textures: Array = []
 var grid: WorldGrid
-var mats := {}                 # "mat|vc|uv|recv" -> ShaderMaterial
-var roofs := {}                # id -> { kind, h, rects, nodes, mats, opacity }
+var mats := {}
+var roofs := {}
 var occlusion: Occlusion
-var occ_nodes := {}            # occluder id -> [MeshInstance3D] that slice down
-var occ_cut := {}              # occluder id -> cut height last set
-var occ_tops := {}             # occluder id -> highest point of its meshes
+var occ_nodes := {}
+var occ_cut := {}
+var occ_tops := {}
 var dark_img: Image
 var dark_tex: ImageTexture
 var to_cam := IsoCamera.view_dir()
-var anim_mats: Array = []      # [ShaderMaterial, kind]
-var lake: LakeGlow              # the light from under the lake (null: no lake)
+var anim_mats: Array = []
+var lake: LakeGlow
 var moon: DirectionalLight3D
 var env: Environment
-var lamps: Array = []            # [OmniLight3D, its own energy, its area]: lanterns, fires, room lights (Daylight turns them)
-var hidden := {}                # building key -> true: it isn't drawn at all, nor its lamps (`show_area`)
+var lamps: Array = []
+var hidden := {}
 var _area_nodes := {}
-var area_dim := {}               # area -> x its lamps' energy (the Undercroft's torches, out while the lift's switching)
+var area_dim := {}
 var t := 0.0
 
 
-## Play on a map built in Godot (MapBuilder) instead of the exported slice. Call before adding.
 func use_map(b: MapBuilder) -> void:
 	built = b
 
@@ -102,8 +97,6 @@ func _build_environment() -> void:
 	add_child(moon)
 
 
-## occl: see BhMat.shader_for. own: a tag that keeps this material apart from its twins (each roof
-## fades on its own, so roofs don't share).
 func material(mi: int, vc: bool, uv: bool, recv: bool, occl := "", own := "") -> ShaderMaterial:
 	var key := "%d|%s|%s|%s|%s|%s" % [mi, vc, uv, recv, occl, own]
 	if not mats.has(key):
@@ -164,7 +157,6 @@ func _build_meshes() -> void:
 				r.mats.append(m)
 
 
-## The greybox meshes of a built map: building pieces slice down with their occluder, roofs fade.
 func _build_map() -> void:
 	map_meshes = MapMeshes.build(built)
 	add_child(map_meshes.root)
@@ -178,7 +170,7 @@ func _build_map() -> void:
 	if map_meshes.lake_mat:
 		anim_mats.append([map_meshes.lake_mat, "lake"])
 	LakeGlow.water = map_meshes.water_rects
-	LakeGlow.dry = map_meshes.deck_rects      # but not the boards over it
+	LakeGlow.dry = map_meshes.deck_rects
 	if map_meshes.lake_mat and map_meshes.crash != Vector3.INF:
 		map_meshes.lake_mat.set_shader_parameter("glow_at", map_meshes.crash)
 		map_meshes.lake_mat.set_shader_parameter("glow_r", 26.0)
@@ -228,8 +220,6 @@ func _build_lights() -> void:
 		lamps.append([o, float(l.intensity), String(l.get("area", ""))])
 
 
-## Shows or hides a whole building built off the map: its meshes, its roof and its lamps (user, 2026-12-07: the lab
-## "needs to be hidden until the door opens", and Anselm's rooms weren't to be seen from the Undercroft).
 func show_area(key: String, on: bool) -> void:
 	if hidden.has(key) != on:
 		return
@@ -252,7 +242,6 @@ func show_area(key: String, on: bool) -> void:
 		n.visible = on
 
 
-## Give an imported model (the hunter, an arrow) the slice's materials: surfaces named BH<n>.
 func dress(model: Node) -> void:
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var src: Material = mi.mesh.surface_get_material(0)
@@ -266,10 +255,6 @@ func dress(model: Node) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
-## What the ground is made of here: flagstones inside the church/crypt zones, earth elsewhere (a built
-## map: the chapel's flags, grass in the orchard and the graveyard).
-## What the ground at `p` is, for footsteps and arrows (Sfx): dry_grass, lush_grass, dirt, mud, stone
-## (outdoors), tile (indoor stone), wood; the old slice still says earth or stone.
 func floor_surface(p: Vector3) -> String:
 	if built:
 		var key := built.layout.area_at(p.x, p.z)
@@ -277,7 +262,7 @@ func floor_surface(p: Vector3) -> String:
 		if a.get("kind", "") == "building":
 			var look: Dictionary = built.layout.buildings[key].get("look", {})
 			return "tile" if look.get("floor_kind", "planks") == "flags" else "wood"
-		for r: Array in built.carve:   # the jetty's boards
+		for r: Array in built.carve:
 			if p.x >= float(r[0]) and p.x <= float(r[2]) and p.z >= float(r[1]) and p.z <= float(r[3]):
 				return "wood"
 		if key != "" and built.path_dist(p.x, p.z) < PATH_HALF:
@@ -293,8 +278,6 @@ func floor_surface(p: Vector3) -> String:
 	return "earth"
 
 
-## The room a sound at `p` rings in (Sfx reverb): "hall" (the chapel's stone), "room" (wood floors), or ""
-## outdoors.
 func space_at(p: Vector3) -> String:
 	if built:
 		var key := built.layout.area_at(p.x, p.z)
@@ -322,7 +305,7 @@ func update(dt: float, hunter_pos: Vector3) -> void:
 	for a in anim_mats:
 		var k := 0.0
 		match a[1]:
-			"lake": k = 0.45 + sin(t * 0.7) * 0.08 + (lake.level() * 0.2 if lake else 0.0)   # (the pulses carry a surge, not the whole lake)
+			"lake": k = 0.45 + sin(t * 0.7) * 0.08 + (lake.level() * 0.2 if lake else 0.0)
 			"ship": k = 0.6 + sin(t * 1.3) * 0.25
 			"coals": k = 1.2 + sin(t * 3.1) * 0.3 + randf() * 0.2
 		a[0].set_shader_parameter("emissive_intensity", k)
@@ -333,7 +316,6 @@ func _update_roofs(dt: float, hp: Vector3) -> void:
 		var r: Dictionary = roofs[id]
 		var inside := occlusion.roof_off(id)
 		for rc in ([] if occlusion.occ.has(id) else r.rects):
-			# zones are grid cells (lower edge included, like the web's floor); building rooms are open rects
 			var lo: bool = r.kind == "zone"
 			if (hp.x >= rc[0] if lo else hp.x > rc[0]) and hp.x < rc[1] and (hp.z >= rc[2] if lo else hp.z > rc[2]) and hp.z < rc[3]:
 				inside = true
@@ -349,9 +331,6 @@ func _update_roofs(dt: float, hp: Vector3) -> void:
 			n.visible = r.opacity > 0.01 and not hidden.has(id)
 
 
-## Camera-dependent shader globals: which camera renders (shadow pass test), the hunter's and the
-## aim point's place on screen (for the optional cut-out), fog offset for an orthographic camera,
-## and the moon's shadow box following the view.
 func set_view_globals(cam: Camera3D, focus: Vector3, aim: Vector3, center: Vector3) -> void:
 	var h := get_viewport().get_visible_rect().size.y
 	var inv := cam.global_transform.affine_inverse()

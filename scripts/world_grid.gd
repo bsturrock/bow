@@ -1,15 +1,10 @@
 class_name WorldGrid
 extends RefCounted
-## Static colliders on a 4 m grid: circle-vs-world resolution for walkers, and the segment test
-## arrows use. A port of the web game's world.js (resolveCircle, raySegment).
-##
-## Collider (as exported): box { type, min [x,z], max [x,z], h, kind, surface?, noRay? }
-##                         circle { type, pos [x,z], r, h, kind, surface?, noRay? }
 
 const CELL := 4.0
 
-var cols: Array = []           # normalised colliders (Dictionaries with float fields)
-var grid := {}                 # Vector2i -> Array of colliders
+var cols: Array = []
+var grid := {}
 var stamp := 0
 var bounds := Rect2(-64, -64, 128, 128)
 
@@ -58,7 +53,6 @@ func query(x: float, z: float, r: float) -> Array:
 	return out
 
 
-## Push a walker of radius r out of everything it overlaps (two passes), then keep it in bounds.
 func resolve(p: Vector3, r: float) -> Vector3:
 	for _pass in 2:
 		for c in query(p.x, p.z, r + 1.5):
@@ -117,8 +111,6 @@ func is_clear(x: float, z: float, r: float) -> bool:
 	return true
 
 
-## Heading (x, z) that clears what's ahead: the wanted one if open, else the nearest of a fan of
-## turns either side (web world.steer). `look` = how far ahead to probe.
 const STEER_ANGLES := [0.0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2.0, -2.0, 2.6, -2.6]
 
 func steer(pos: Vector3, dx: float, dz: float, r: float, look: float) -> Vector2:
@@ -132,8 +124,6 @@ func steer(pos: Vector3, dx: float, dz: float, r: float, look: float) -> Vector2
 	return Vector2(dx, dz)
 
 
-## A wall between two ground points: any building wall or window sill, or masonry 2 m and up
-## (church walls, pillars — not graves). Furniture and trees don't count.
 func wall_between(x0: float, z0: float, x1: float, z1: float, y := 0.5) -> bool:
 	var a := Vector3(x0, y, z0)
 	var b := Vector3(x1, y, z1)
@@ -150,12 +140,10 @@ func wall_between(x0: float, z0: float, x1: float, z1: float, y := 0.5) -> bool:
 		if c.kind == "building" or (c.kind == "stone" and float(c.h) >= 2.0):
 			return true
 		var pt: Vector3 = hit.point
-		a = Vector3(pt.x + d.x * 0.01, y, pt.z + d.y * 0.01)   # step past furniture
+		a = Vector3(pt.x + d.x * 0.01, y, pt.z + d.y * 0.01)
 	return false
 
 
-## First collider a segment touches: { t (0..1), point, normal, collider } or {}. Colliders flagged
-## noRay (water, railings: they stop feet, not arrows or eyes) only count when `all` is set (nav).
 func ray_segment(p0: Vector3, p1: Vector3, all := false) -> Dictionary:
 	var dx := p1.x - p0.x
 	var dz := p1.z - p0.z
@@ -237,7 +225,6 @@ func ray_segment(p0: Vector3, p1: Vector3, all := false) -> Dictionary:
 	return { "t": best_t, "point": point, "normal": normal, "collider": best }
 
 
-## What an arrow (or a foot) sounds like on this collider.
 func surface(c: Dictionary) -> String:
 	if c.surface != "":
 		return c.surface

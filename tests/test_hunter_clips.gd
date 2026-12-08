@@ -1,7 +1,4 @@
 extends RefCounted
-## The hunter's whole body on the Mixamo Pro Longbow Pack (HunterRig with `clips`, HunterAnim): the
-## planted foot stays put as he walks, aims or runs any way, the soles keep to the ground, a footfall each step;
-## standing still, the idle (no steps); the draw over the upper body as he reloads; the machete still procedural.
 
 var meta: Dictionary
 
@@ -10,7 +7,6 @@ func setup() -> void:
 	meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/slice/meta.json"))
 
 
-## A bare rig: a pivot per part, nested as the meta says.
 func _rig() -> HunterRig:
 	var rig := HunterRig.new()
 	for r: Dictionary in meta.rig:
@@ -29,7 +25,6 @@ func _rig() -> HunterRig:
 	return rig
 
 
-## The soles (left, right) in the world: each lower leg's pivot, down the shin.
 func _soles(rig: HunterRig) -> Array:
 	var shin := float(meta.hunterLeg) - 0.42
 	return [(rig.P.legLL as Node3D).global_transform * Vector3(0, -shin, 0), (rig.P.legLR as Node3D).global_transform * Vector3(0, -shin, 0)]
@@ -38,7 +33,6 @@ func _soles(rig: HunterRig) -> Array:
 func test_the_planted_foot_stays_put() -> String:
 	var dt := 1.0 / 60.0
 	var out := ""
-	# [way, speed, sprinting, aiming]: walking (a jog at 3.2) every way round and a diagonal, aiming, sprinting
 	for c: Array in [[Vector2(0, 1), 3.2, false, false], [Vector2(1, 0), 3.2, false, false], [Vector2(0, -1), 3.2, false, false],
 			[Vector2(-1, 0), 3.2, false, false], [Vector2(0.7, 0.7), 3.2, false, false], [Vector2(0, 1), 1.6, false, true],
 			[Vector2(1, 0), 1.6, false, true], [Vector2(0, -1), 1.6, false, true], [Vector2(0, 1), 2.7, false, true],
@@ -71,17 +65,13 @@ func test_the_planted_foot_stays_put() -> String:
 					slides.append(d.length() / dt)
 			last = s
 		rig.queue_free()
-		# the middle of it: the frame the weight changes feet the landing foot is still moving, a spike either way
 		slides.sort()
 		var slide := slides[slides.size() / 2]
 		print("  %s %.1f m/s%s%s: slide %.2f (median), sole %.2f..%.2f, steps %d" % [c[0], float(c[1]), " sprint" if c[2] else "",
 			" aim" if c[3] else "", slide, low, high, steps])
-		# runs have a flight phase, the lower foot in the air a moment: those on the runs' legs (a sprint, aiming
-		# fast) are allowed a little more
 		var run_legs: bool = c[2] or (c[3] and float(c[1]) > 2.0)
 		if out == "" and slide > float(c[1]) * (0.3 if run_legs else 0.25):
 			out = "%s at %.1f m/s: the planted sole slides %.2f m/s" % [c[0], float(c[1]), slide]
-		# a run's flight lifts both feet off (the clips' own hips)
 		if out == "" and (low < -0.06 or high > (0.22 if run_legs or float(c[1]) > 2.5 else 0.12)):
 			out = "%s: the planted sole between %.2f and %.2f m off the ground" % [c[0], low, high]
 		if out == "" and steps < 4:
@@ -111,7 +101,6 @@ func test_standing_still_he_idles() -> String:
 	return out
 
 
-## Reloading, the draw plays over the upper body: the drawing hand goes up behind him to the quiver.
 func test_the_draw_reaches_back_to_the_quiver() -> String:
 	var rig := _rig()
 	var pl := Player.new()
@@ -137,8 +126,6 @@ func test_the_draw_reaches_back_to_the_quiver() -> String:
 	return ""
 
 
-## The machete walks on the clips too, switching to it crossfades, and its right arm is the cut's: wound
-## up mid-swing it's not where the clips alone would have it.
 func test_the_machete_walks_on_the_clips() -> String:
 	var rig := _rig()
 	var pl := Player.new()
@@ -149,7 +136,7 @@ func test_the_machete_walks_on_the_clips() -> String:
 	for i in 30:
 		rig.pose(1.0 / 60.0, pl)
 	var guard: Quaternion = (rig.P.armUR as Node3D).quaternion
-	pl.swing_t = 0.3   # wound up
+	pl.swing_t = 0.3
 	rig.pose(1.0 / 60.0, pl)
 	if out == "" and guard.angle_to((rig.P.armUR as Node3D).quaternion) < 0.3:
 		out = "the right arm didn't wind up"
@@ -159,9 +146,6 @@ func test_the_machete_walks_on_the_clips() -> String:
 	return out
 
 
-## Standing idle, the bow is down at his side: gripped through his hanging fist, so running ahead and back
-## alongside him, its front end dipped and its belly facing down ("facing down in idle - consider where the
-## bow is being gripped"); no arrow on it, the string slack. Raised, the arrow's back on.
 func test_the_bow_down_lies_alongside_him_empty() -> String:
 	var rig := _rig()
 	var pl := Player.new()
@@ -171,7 +155,6 @@ func test_the_bow_down_lies_alongside_him_empty() -> String:
 	var tq: Quaternion = (rig.P.torso as Node3D).quaternion
 	var b := Basis(tq.inverse() * rig.anim.last_hand * rig.anim.bow_in_hand)
 	var out := ""
-	# the string up and rolled out to his left (+x), clear of the forearm over the fist
 	if b.z.z < 0.8 or b.z.y > -0.2 or absf(b.z.x) > 0.3 or b.y.y < 0.5 or b.y.x < 0.4:
 		out = "down at his side the bow runs %s, its string to %s (his frame)" % [b.z, b.y]
 	if out == "" and rig.draw_vis > 0.02:
@@ -185,8 +168,6 @@ func test_the_bow_down_lies_alongside_him_empty() -> String:
 	return out
 
 
-## Running and sprinting, a foot landing never jolts the hips up: the hips rise and fall smoothly, at most
-## HIP_RISE.
 func test_landings_dont_jolt_the_hips() -> String:
 	for c: Array in [[3.2, false], [5.6, true]]:
 		var rig := _rig()
@@ -209,7 +190,6 @@ func test_landings_dont_jolt_the_hips() -> String:
 	return ""
 
 
-## The sprint plays the Fast Run, not the run quickened; his 3.2 is still the run.
 func test_the_sprint_plays_the_fast_run() -> String:
 	for c: Array in [[3.2, false, 0.0], [5.6, true, 1.0]]:
 		var rig := _rig()
@@ -227,11 +207,6 @@ func test_the_sprint_plays_the_fast_run() -> String:
 	return ""
 
 
-## The string's in the drawing hand's fingers: after a shot it's at rest and empty while the draw clip reaches
-## back to the quiver; from the clip's nock on the arrow's on it and the string comes back with the hand, the
-## same distance the same frame, all the way to the aim hold's anchor (it used to stay slack through the
-## clip's pull and catch up after, and stop 35 cm short of the hand at full draw). The arrow lies from the
-## string through its rest on the bow, its head past the bow.
 func test_the_string_comes_back_with_the_drawing_hand() -> String:
 	var rig := HunterRig.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(rig)

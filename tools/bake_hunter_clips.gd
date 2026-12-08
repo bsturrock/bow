@@ -1,34 +1,19 @@
 extends SceneTree
-## Bakes the Mixamo Pro Longbow Pack (assets/src/mixamo/hunter/pack: licensed source files, kept out of
-## git) onto the hunter's box rig, every part, and writes assets/anims/hunter_clips.json, read with ZombieClips
-## like the zombies' (tools/bake_zombie_clips.gd, whose maths this follows).
-##   godot --headless --path. -s res://tools/bake_hunter_clips.gd
-## The pack is full-body and side-on (an archer at the line: the hips turned 60-85 degrees, the bow arm
-## pointing ahead, +z): HunterRig plays it whole with the body facing the mouse, so nothing is turned here.
-## Loops are made in place (their travel removed). Each loop frame stores how fast the planted sole sweeps
-## under the body and which foot is planted (0 left, 1 right); every loop starts as the left foot comes down,
-## so loops blended together step together. `dir`: the way a loop travels (rad from ahead, + his left). The hip
-## slot's y is the clip's "air": how far its own hips ride above the height that puts the lower sole on the
-## ground (a run's flight, both feet up), 0 with a foot down; HunterAnim adds it to that height. Without it a
-## run sank as a foot came down and jumped as it landed. Besides the rig's parts, "handL": the left hand's own
-## orientation (in the rig's frame), the bow's mount (the forearm alone left it lying flat or with its string
-## outside his arm).
 
 const SRC := "res://assets/src/mixamo/hunter/pack/"
 const OUT := "res://assets/anims/hunter_clips.json"
 const META := "res://assets/slice/meta.json"
 const FPS := 30.0
-const LIFT := 0.04          # the hunter's soles sit this far above the ground at rest (torso 0.92, legs 0.88)
+const LIFT := 0.04
 const CLIPS := [
 	{ "name": "idle", "file": "standing idle 01.fbx", "loop": true, "still": true },
 	{ "name": "aim", "file": "standing aim overdraw.fbx", "loop": true, "still": true },
 	{ "name": "recoil", "file": "standing aim recoil.fbx", "loop": false },
 	{ "name": "draw", "file": "standing draw arrow.fbx", "loop": false },
 	{ "name": "walk_f", "file": "standing walk forward.fbx", "loop": true },
-	# the plain upright clips (the pack's walk was too crouched), whole: HunterAnim.UPRIGHT
-	{ "name": "upright_jog", "file": "upright jog forward.fbx", "loop": true },   # slow, and walking
-	{ "name": "upright_run", "file": "upright run forward.fbx", "loop": true },   # his 3.2
-	{ "name": "upright_sprint", "file": "upright sprint forward.fbx", "loop": true },   # the Fast Run: the sprint
+	{ "name": "upright_jog", "file": "upright jog forward.fbx", "loop": true },
+	{ "name": "upright_run", "file": "upright run forward.fbx", "loop": true },
+	{ "name": "upright_sprint", "file": "upright sprint forward.fbx", "loop": true },
 	{ "name": "upright_idle", "file": "upright idle.fbx", "loop": true, "still": true },
 	{ "name": "walk_b", "file": "standing walk back.fbx", "loop": true },
 	{ "name": "walk_l", "file": "standing walk left.fbx", "loop": true },
@@ -50,8 +35,8 @@ const MAP := {
 	"legUR": ["RightUpLeg", "RightLeg"], "legLR": ["RightLeg", "RightFoot"],
 }
 
-var parents := {}           # part -> parent part ("" the torso)
-var rests := {}             # part -> rest position under its parent
+var parents := {}
+var rests := {}
 var order := PackedStringArray()
 var thigh := 0.42
 var shin := 0.46
@@ -70,7 +55,7 @@ func _run() -> void:
 	thigh = -float(rests.legLL.y)
 	shin = float(meta.hunterLeg) - thigh
 	order.append("handL")
-	parents["handL"] = ""   # stored as it is in the rig's frame, not under the forearm
+	parents["handL"] = ""
 	var out := { "fps": FPS, "parts": Array(order), "width": order.size() * 4 + 5, "clips": {} }
 	for c: Dictionary in CLIPS:
 		var baked := _bake(c)
@@ -131,8 +116,8 @@ func _bake(c: Dictionary) -> Dictionary:
 	var hips1: Vector3 = pos.call("Hips")
 
 	var frames: Array = []
-	var soles: Array = []           # per frame [left, right] in root space
-	var lifts: Array[float] = []    # per frame: the clip's own hip height (scaled) over the lower-sole one
+	var soles: Array = []
+	var lifts: Array[float] = []
 	var hip_y := Vector2(INF, -INF)
 	for t in times:
 		ap.seek(t, true)
@@ -164,8 +149,6 @@ func _bake(c: Dictionary) -> Dictionary:
 	for i in n:
 		frames[i * w + order.size() * 4 + 1] = 0.0
 	if loop and not c.get("still", false):
-		# the air: over the clip's lift with a foot down (the 10th percentile: higher, the frames under it were
-		# pushed up to the ground and a sprint popped as a foot landed), never under the ground
 		var sorted := lifts.duplicate()
 		sorted.sort()
 		var base: float = sorted[int(n * 0.1)]
@@ -173,7 +156,6 @@ func _bake(c: Dictionary) -> Dictionary:
 			var a := maxf(0.0, lifts[i] - base)
 			frames[i * w + order.size() * 4 + 1] = _r(a)
 			most_air = maxf(most_air, a)
-		# the planted (lower) sole's speed under the body, frame to frame, smoothed; and which foot it is
 		var dt := (t1 - t0) / n
 		var raw: Array[float] = []
 		for i in n:
@@ -193,7 +175,6 @@ func _bake(c: Dictionary) -> Dictionary:
 			var v := acc / 5.0
 			frames[i * w + w - 2] = _r(v)
 			speed += v / n
-		# start the loop as the left foot comes down
 		var start := 0
 		for i in n:
 			if int(frames[i * w + w - 1]) == 0 and int(frames[((i - 1 + n) % n) * w + w - 1]) == 1:

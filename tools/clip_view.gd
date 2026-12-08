@@ -1,7 +1,4 @@
 extends SceneTree
-## Contact sheets of the baked zombie clips in the slice: six zombies per clip at evenly spaced
-## phases, seen from the game's iso camera and from the side. Windowed (screenshots need a GPU):
-##   godot --path. --resolution 1280x800 -s res://tools/clip_view.gd -- --out <dir> [--stride 1.3]
 
 const CENTER := Vector3(4, 0, 18)
 const N := 6
@@ -46,7 +43,6 @@ func _run() -> void:
 	var src := Slice.load_glb(Slice.DIR + "zombies.glb")
 	slice.dress(src)
 	var kinds := src.find_children("Z*", "", true, false)
-	# glTF import makes names unique across the file (P_torso2...): strip the suffix per look
 	for n in src.find_children("*", "", true, false):
 		var nm := String(n.name)
 		if nm.begins_with("P_") or nm.begins_with("M_"):

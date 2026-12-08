@@ -1,6 +1,4 @@
 extends SceneTree
-## Map audit (cleanup pass, 2026-12-06): what's standing on the paths, what's floating, and faces flush with others
-## (flicker). Run: godot --headless --path . -s res://tools/audit/audit.gd [-- paths|float|flush]
 
 const FLAT := ["ground", "tuft", "path", "water", "floor", "floorseam", "glow", "weed", "pad", "inlay", "threshold", "roof",
 	"flame", "mound"]
@@ -21,7 +19,6 @@ func _init() -> void:
 	quit()
 
 
-## A piece's footprint as [x0, z0, x1, z1] and its bottom/top y.
 func box(p: Dictionary) -> Array:
 	var y0 := float(p.get("y0", 0.0))
 	if p.has("rect"):
@@ -68,7 +65,6 @@ func _what(p: Dictionary, bx: Array) -> String:
 		(bx[1] + bx[3]) / 2.0, bx[4], bx[5]]
 
 
-## Pieces standing in a path's strip (more than a hand into it), more than ankle high and below head height.
 func _paths() -> void:
 	var paths := b.pieces.filter(func(p: Dictionary) -> bool: return p.kind == "path")
 	print("== PATHS: %d strips" % paths.size())
@@ -95,9 +91,6 @@ func _paths() -> void:
 	print("  %d in the paths" % hits.size())
 
 
-## Floating: pieces not joined to the ground through anything (each touches the ground, or touches a piece that
-## does, boxes grown by 3 cm). Flood-filled over a 2 m spatial hash. Reported in clusters (a floating thing is
-## usually several boxes): the cluster's middle, its size, its pieces' kinds.
 func _float() -> void:
 	var boxes: Array = []
 	for p: Dictionary in b.pieces:
@@ -134,7 +127,6 @@ func _float() -> void:
 					if o[0] - G <= bx[2] and o[2] + G >= bx[0] and o[1] - G <= bx[3] and o[3] + G >= bx[1] and o[4] - G <= bx[5] and o[5] + G >= bx[4]:
 						grounded[j] = true
 						todo.append(j)
-	# the loose ones, clustered (within 0.6 m)
 	var loose: Array = []
 	for i in boxes.size():
 		if not grounded.has(i):
@@ -172,8 +164,6 @@ func _float() -> void:
 	print("== FLOATING: %d loose pieces in %d clusters" % [loose.size(), n])
 
 
-## Faces lying flush with another's in a different colour (axis-aligned pieces, oboxes included): flicker. The faces
-## the camera sees: up, +x (east), +z (south). Overlaps under 8 cm either way are left out (trim corners).
 func _flush() -> void:
 	var faces := {}
 	var add := func(key: String, f: Array) -> void:

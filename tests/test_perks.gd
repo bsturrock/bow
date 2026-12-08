@@ -1,9 +1,4 @@
 extends RefCounted
-## Bow perks and the tool bench (web perks.js, upgrades.js): bench tiers stack and max out, EMBER and
-## RIME replace each other, SPLINTERSHOT fans three arrows for one, EMBER burns and spreads and keeps
-## a body burning, RIME slows, freezes at three hits, thaws and shatters, LIVEWIRE arcs through four
-## more but not through walls, POWDER KEG takes the other perks into its blast, and perked arrows in
-## the ground leave fire and frost. Physics: run with --fixed-fps 60.
 
 const DT := 1.0 / 60.0
 const STUN_OVER := Effects.STUN_T + 0.3
@@ -31,8 +26,6 @@ func _tree() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
 
 
-## { combat, corpses, grid, arrows, bombs, fx, effects, zombies } around `cols`; the status dice always
-## show `dice` (0: every roll takes).
 func _scene(cols: Array = [], dice := 0.0) -> Dictionary:
 	var root := _tree().root
 	var w := PhysicsWorld.new()
@@ -93,7 +86,6 @@ func _ctx(sc: Dictionary, z: Zombie, target: Vector3) -> Dictionary:
 	return { "player": pl, "grid": sc.grid, "nav": null, "others": [z], "hurt_player": func(_d: float, _s: Zombie) -> void: pass }
 
 
-## Runs arrows, bombs, effects and particles for `secs`.
 func _run(sc: Dictionary, secs: float) -> void:
 	for i in roundi(secs / DT):
 		(sc.arrows as Arrows).update(DT, sc.grid)
@@ -102,7 +94,6 @@ func _run(sc: Dictionary, secs: float) -> void:
 		(sc.fx as Fx).update(DT)
 
 
-## How far a zombie walks toward `target` in `secs`, over what its own speed would cover.
 func _walked(sc: Dictionary, z: Zombie, target: Vector3, secs: float) -> float:
 	var ctx := _ctx(sc, z, target)
 	var p0 := z.pos
@@ -143,14 +134,11 @@ func test_workbench_ranks_level_and_price() -> String:
 		return "shoot speed past its last rank (cooldown %.2f)" % float(b.cooldown)
 	if Bow.rank_desc(b, "speed") != "Maxed":
 		return "maxed desc '%s'" % Bow.rank_desc(b, "speed")
-	# velocity's last two ranks cross limb-severing and pinning
 	for i in Bow.MAX_RANK:
 		Bow.buy(b, "velocity")
 	if not (float(b.power) > 0.85 and float(Bow.STATS.velocity.ranks[3].set.power) < 0.8):
 		return "velocity's impact: %.2f, rank 4 %.2f" % [float(b.power), float(Bow.STATS.velocity.ranks[3].set.power)]
-	# perks rebuild on top of the ranks, never instead of them
 	Bow.grant_perk(b, "lance")
-	# (LANCE's three: velocity doesn't pierce, it shreds armour and slips past it; every power x PERK_DMG damage)
 	if not is_equal_approx(float(b.dmg), 100.0 * Bow.PERK_DMG) or int(b.quiver) != 65 or int(b.pierce) != 3:
 		return "after a perk: dmg %.0f quiver %d pierce %d" % [float(b.dmg), int(b.quiver), int(b.pierce)]
 	if not is_equal_approx(float(b.shred), 2.3) or not is_equal_approx(float(b.bypass), 0.36):
@@ -158,7 +146,6 @@ func test_workbench_ranks_level_and_price() -> String:
 	return ""
 
 
-## A maxed bow kills a wave 3 zombie with one hit to the torso or a limb.
 func test_maxed_damage_one_shots_wave_3() -> String:
 	var b := Bow.create()
 	for i in Bow.MAX_RANK:
@@ -170,7 +157,6 @@ func test_maxed_damage_one_shots_wave_3() -> String:
 	return ""
 
 
-## Thirty upgrades, six a stat, take the bow to its last level; the price rises 250 each time.
 func test_workbench_maxes_at_level_30() -> String:
 	var b := Bow.create()
 	var spent := 0
@@ -200,7 +186,6 @@ func test_perks_replace_their_element_and_drop_cleanly() -> String:
 	Bow.drop_perk(b, "splinter")
 	if int(b.shots) != 1 or Bow.has_perk(b, "splinter"):
 		return "splinter stayed (shots %d)" % int(b.shots)
-	# LIVEWIRE is an element too: it rules out RIME
 	if Bow.perk_colors(b) != [Bow.PERKS.livewire.color] or b.chill:
 		return "colours %s chill %s" % [Bow.perk_colors(b), b.chill]
 	if Bow.grant_perk(b, "acid") != "livewire" or b.shock or not b.acid:
@@ -230,17 +215,15 @@ func test_ember_burns_spreads_and_keeps_burning() -> String:
 	var cb: Combat = sc.combat
 	var ef: Effects = sc.effects
 	var a := _zombie(sc, Vector3.ZERO, 200.0)
-	var b := _zombie(sc, Vector3(0.9, 0, 0), 5000.0)   # touching it
+	var b := _zombie(sc, Vector3(0.9, 0, 0), 5000.0)
 	var far := _zombie(sc, Vector3(6, 0, 0), 5000.0)
-	ef.roll = func() -> float: return Effects.MAJOR + 0.05   # the minor: alight, no flare
+	ef.roll = func() -> float: return Effects.MAJOR + 0.05
 	ef.pre_hit({ "burn": true, "dmg": 45.0 }, a)
 	_run(sc, 2.0)
-	# 10 + 0.28 * 45 = 22.6 a second
 	if absf((a.max_hp - a.hp) - 45.2) > 6.0:
 		return "burned %.1f in 2 s" % (a.max_hp - a.hp)
 	if b.burn > 0.0:
 		return "it spread to the one touching it (2026-12-04: no more)"
-	# the major: flames out of it at the nearest, alight where they land
 	ef.roll = func() -> float: return 0.05
 	ef.pre_hit({ "burn": true, "dmg": 45.0 }, a)
 	if ef.flames.size() != 2:
@@ -250,7 +233,6 @@ func test_ember_burns_spreads_and_keeps_burning() -> String:
 		return "the flares didn't light them: %s %s" % [b.burn, far.burn]
 	if (sc.fx as Fx).n == 0:
 		return "no flames"
-	# burning to death is quiet (no KILL popup) but pays; the body keeps burning
 	cb.events.clear()
 	var pts := cb.points
 	a.hp = 3.0
@@ -288,14 +270,12 @@ func test_rime_slows_freezes_thaws_and_shatters() -> String:
 	_run(sc, Effects.FREEZE_T)
 	if z.frozen > 0.0 or z.chill <= 0.0 or z.crust.size() != 5:
 		return "thaw: frozen %.1f chill %.1f crust %d" % [z.frozen, z.chill, z.crust.size()]
-	# frozen solid when it dies: it breaks apart
 	var ice := _zombie(sc, Vector3(4, 0, 0), 90.0)
 	ef.freeze(ice)
 	cb.events.clear()
 	cb.hurt(ice, 1000.0, Vector3(1, 0, 0))
 	if ice.alive or ice.corpse == null or not _popups(cb).has("SHATTERED") or _loose(ice.corpse) < 5:
 		return "shatter: popups %s loose %d" % [_popups(cb), _loose(ice.corpse) if ice.corpse else 0]
-	# fire thaws
 	ef.ignite(z, 45.0)
 	return "" if z.chill <= 0.0 and z.crust.is_empty() else "fire didn't thaw it"
 
@@ -322,7 +302,7 @@ func test_livewire_arcs_through_four_but_not_walls() -> String:
 		return "it arced through the wall"
 	if ef.bolts.size() < 4:
 		return "%d bolts" % ef.bolts.size()
-	_run(sc, STUN_OVER)   # the locked-up ones throw little arcs of their own until it wears off
+	_run(sc, STUN_OVER)
 	return "" if ef.bolts.is_empty() and ef.bolt_mm.visible_instance_count == 0 else "the bolts hang on"
 
 
@@ -331,7 +311,7 @@ func test_powder_keg_takes_the_other_perks_along() -> String:
 	var cb: Combat = sc.combat
 	var ef: Effects = sc.effects
 	var near := _zombie(sc, Vector3(1.5, 0, 0), 5000.0)
-	var out := _zombie(sc, Vector3(0, 0, 4.5), 5000.0)   # past the blast, in the lightning's reach
+	var out := _zombie(sc, Vector3(0, 0, 4.5), 5000.0)
 	cb.blast(Vector3(0, 0.1, 0), 45.0, null, sc.zombies, sc.corpses, "earth", { "burn": true, "shock": true })
 	if near.burn <= 0.0:
 		return "the blast didn't set it alight"
@@ -342,7 +322,6 @@ func test_powder_keg_takes_the_other_perks_along() -> String:
 	return "" if cold.frozen > 0.0 else "a chill blast didn't freeze it"
 
 
-## A miss just lands: no element sound, nothing left behind; a hit in a body takes.
 func test_a_miss_leaves_nothing_behind() -> String:
 	var sc := _scene()
 	var ar: Arrows = sc.arrows
@@ -367,8 +346,6 @@ func test_a_miss_leaves_nothing_behind() -> String:
 	return "" if z2.chill > 0.0 and z2.crust.size() >= 7 else "the chill arrow: chill %.1f crust %d" % [z2.chill, z2.crust.size()]
 
 
-## Aiming past a zombie, or a side arrow brushing one: the arrow goes for it (Combat.on_line), the first
-## along the line, not past the shot's reach, not one off to the side or behind a wall.
 func test_an_arrow_goes_for_the_zombie_it_passes() -> String:
 	var wall := [{ "type": "box", "min": [-3.0, -9.3], "max": [3.0, -9.0], "h": 3.0, "kind": "building" }]
 	var sc := _scene(wall)
@@ -376,7 +353,7 @@ func test_an_arrow_goes_for_the_zombie_it_passes() -> String:
 	var dir := Vector3(0, 0, -1)
 	var near := _zombie(sc, Vector3(0.4, 0, -5), 500.0)
 	var far := _zombie(sc, Vector3(-0.3, 0, -7), 500.0)
-	_zombie(sc, Vector3(1.4, 0, -3), 500.0)   # off to the side
+	_zombie(sc, Vector3(1.4, 0, -3), 500.0)
 	var walled := _zombie(sc, Vector3(0, 0, -11), 500.0)
 	if Combat.on_line(sc.zombies, o, dir, 20.0, 0.6, sc.grid) != near:
 		return "not the first along the line"
@@ -390,7 +367,6 @@ func test_an_arrow_goes_for_the_zombie_it_passes() -> String:
 	return "" if z == null else "%s through the wall" % ("the walled one" if z == walled else "one")
 
 
-## Each status is a roll per hit: none of them every time. RIME slows more often than it freezes.
 func test_statuses_are_rolls() -> String:
 	var sc := _scene([], 0.9)
 	var ef: Effects = sc.effects
@@ -411,7 +387,6 @@ func test_statuses_are_rolls() -> String:
 			return "RIME rolling %.2f: %s, want %s" % [r, got, want[r]]
 	if Effects.SLOW_CHANCE <= Effects.FREEZE_CHANCE or Effects.ARC_CHANCE <= Effects.STUN_CHANCE:
 		return "freezing likelier than slowing, or locking up likelier than arcing"
-	# a roll between the two: it arcs on, but nobody is locked up
 	var hit := _zombie(sc, Vector3(0, 0, -6), 5000.0)
 	var next := _zombie(sc, Vector3(2, 0, -6), 5000.0)
 	ef.roll = func() -> float: return (Effects.STUN_CHANCE + Effects.ARC_CHANCE) / 2.0
@@ -429,8 +404,6 @@ func test_statuses_are_rolls() -> String:
 	return "" if f.burn > 0.0 else "didn't catch under its chance"
 
 
-## A perked arrow's element is heard only when a status takes (at the zombie), not on every hit. An
-## explosive arrow's elements go off with its blast, not where it lodges.
 func test_a_status_is_heard_when_it_takes() -> String:
 	for dice: float in [1.0, 0.0]:
 		var sc := _scene([], dice)
@@ -462,7 +435,6 @@ func test_a_status_is_heard_when_it_takes() -> String:
 	return ""
 
 
-## POWDER KEG: an arrow is explosive on a roll as it's loosed (about EXPLODE_CHANCE of them), not every one.
 func test_powder_keg_goes_off_on_a_roll() -> String:
 	seed(11)
 	var pl := Player.new()

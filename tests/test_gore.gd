@@ -1,6 +1,4 @@
 extends RefCounted
-## Gore (web gore.js): bursts, droplets staining the ground, pools, spurts that follow their stump,
-## gibs, wounds, and the fixed capacities wrapping around.
 
 const DT := 1.0 / 60.0
 
@@ -26,7 +24,6 @@ func test_burst_sprays_and_streaks() -> String:
 	elif g.d_count != streaks:
 		out = "streaks %d (want %d)" % [g.d_count, streaks]
 	else:
-		# most go forward, along the shot
 		var fwd := 0
 		for i in g.p_n:
 			if g.p_vel[i].z > 0.0:
@@ -92,7 +89,6 @@ func test_spurt_follows_its_stump_and_stops() -> String:
 		out = "spray at the stump: %d then %d (of %d)" % [near_a, near_b, n0]
 	elif not g.emitters.is_empty():
 		out = "still spurting after its time"
-	# freed with its stump
 	var s2 := Node3D.new()
 	g.add_child(s2)
 	g.spurt(s2, Vector3.ZERO, Vector3.UP, 5.0, 85.0, 1.1)
@@ -159,8 +155,6 @@ func test_wound_sticks_to_the_part() -> String:
 	return out
 
 
-## Walls stop it: a burst against a wall 1.5 m off leaves no droplet, gib or stain beyond it, and a
-## pool by the wall is cut short of it.
 func test_walls_stop_droplets_gibs_and_stains() -> String:
 	var g := _gore()
 	g.grid = WorldGrid.new([{ "type": "box", "min": [-12.0, 1.5], "max": [12.0, 1.8], "h": 3.0, "kind": "building" }])
@@ -182,7 +176,6 @@ func test_walls_stop_droplets_gibs_and_stains() -> String:
 	if out == "":
 		for i in g.d_count:
 			var xf := g.d_xf[i]
-			# the disc's far edge, along its long axis
 			if xf.origin.z + maxf(xf.basis.z.length(), xf.basis.x.length()) > 1.5 + 0.01:
 				out = "a stain at %s reaching %.2f, past the wall" % [xf.origin, maxf(xf.basis.z.length(), xf.basis.x.length())]
 				break
@@ -196,8 +189,6 @@ func test_walls_stop_droplets_gibs_and_stains() -> String:
 	return out
 
 
-## On the water no stain lands: a cloud spreads in it and thins away; on the boards over it, a stain as on the
-## ground.
 func test_blood_on_water_clouds() -> String:
 	var keep_w := LakeGlow.water
 	var keep_d := LakeGlow.dry

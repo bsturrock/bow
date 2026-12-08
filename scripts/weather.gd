@@ -1,54 +1,35 @@
 class_name Weather
 extends Node3D
-## Rain, as ambience for now (no gameplay effects yet): clear, drizzle, rain or storm, a step at a time
-## from wave to wave (Game, next_state) or set from the debug panel, easing in over EASE s. Streaks fall
-## round the view and stop at roofs; the scene dims and the fog thickens a little. Sound in layers: a
-## rain bed (a looping background layer) per state crossfading with the rain, a wind bed on its own level
-## that gusts (and slants the rain with it), and lightning as strikes, each a flash and its thunder:
-## close is a bright flash and a crack at once, near a lesser flash and a boom a moment after, distant a
-## flicker and a long roll later. All of it quieter and muffled indoors (the "Rain" bus). Any rain makes
-## the paths mud (Slice.raining).
 
 const STATES := {
 	"clear": { "rain": 0.0, "dim": 0.0, "fog": 1.0, "wind": 0.0 },
 	"drizzle": { "rain": 0.2, "dim": 0.2, "fog": 1.15, "wind": 0.0 },
 	"rain": { "rain": 0.6, "dim": 0.4, "fog": 1.35, "wind": 0.3 },
-	"storm": { "rain": 1.0, "dim": 0.58, "fog": 1.6, "wind": 1.0 },   # darker, so the flashes tell
+	"storm": { "rain": 1.0, "dim": 0.58, "fog": 1.6, "wind": 1.0 },
 }
-const ORDER := ["clear", "drizzle", "rain", "storm"]   # the weather only moves a step along this a wave
-## The rules: the first wave is clear; each wave the weather most likely holds, but once it has held
-## SETTLED waves it more likely changes; and it never rains for good. HOLD is the chance it holds into the next
-## wave, [before SETTLED, after]: clear holds a little longer, so sunny spells aren't just a gap between rainy
-## ones. Over a long game: clear about 38% of waves, drizzle 41, rain 18, storm 4 (a storm comes in about a
-## quarter of 15-wave games).
+const ORDER := ["clear", "drizzle", "rain", "storm"]
 const HOLD := { "clear": [0.75, 0.4], "drizzle": [0.6, 0.3], "rain": [0.6, 0.3], "storm": [0.6, 0.3] }
 const SETTLED := 3
-## A rainy spell builds, then clears: a change from drizzle or rain goes wetter WETTER[0] of the time for its
-## first TURN waves, WETTER[1] after. Once it has rained WET_MAX waves in a row it only clears, a step a
-## wave, so it rains 8 waves in a row at most (6, then rain and drizzle on the way down from a storm).
 const WETTER := [0.75, 0.1]
 const TURN := 3
 const WET_MAX := 6
-const EASE := 6.0               # seconds to move between states
-const DROPS := 5000             # streaks at full storm (amount_ratio scales them); many more was a curtain, hard to see through
-const FALL := 15.0              # m/s
-const SPAN := 20.0              # half the square the rain falls over, round the view
-const TOP := 7.0                # m above the ground it starts: low enough to read as falling in the world, not over it (the camera looks down at 30°, so a drop 10 m up shows 17 m off)
-const SPLASHES := 3             # specks thrown up where each drop lands (on the ground or a roof): big and bright enough to read on grass and dirt
-const DAY_SUN := 1.49           # Daylight's sun by day: the rain's full brightness
-const FLASH_GAIN := 5.0         # how bright the lightning lights the scene at its brightest
-const RAIN_LAYER := 1 << 19     # the rain's own render layer: the heightmap it lands on doesn't see it
-const SIM_FPS := 120            # the rain's steps a second: at 30 a drop moved 0.5 m a step and sank under the ground before it splashed
-const HIT_ABOVE := 0.15         # a drop lands this far above what it meets, so its splash starts above it
-const HEIGHT_CELL := 2.0        # m: the heightmap the rain lands on moves (and redraws) in steps this big
-# splashes by what they land on: a full splash on stone, boards and anything standing on the ground; on
-# grass, dirt and mud a rare, small, faint one; inside a building none, roof or floor; on water a ripple.
-# The splash shader reads a map of what's where (bake_splash_map).
+const EASE := 6.0
+const DROPS := 5000
+const FALL := 15.0
+const SPAN := 20.0
+const TOP := 7.0
+const SPLASHES := 3
+const DAY_SUN := 1.49
+const FLASH_GAIN := 5.0
+const RAIN_LAYER := 1 << 19
+const SIM_FPS := 120
+const HIT_ABOVE := 0.15
+const HEIGHT_CELL := 2.0
 const HARD_FLOORS := ["stone", "tile", "wood"]
-const SPLASH_CELL := 1.0        # m, the splash map's cells
-const SOFT_KEEP := 0.1          # the share of specks kept on soft ground
-const ROOM_MARGIN := 0.8        # m past a building's outline that's still indoors: its rain box reaches 0.3 m past the walls and 2.5 m over the roof, and a splash up there over the near wall shows on screen over the room
-const WATER_Y := -0.08          # the water's surface (MapMeshes lays it there)
+const SPLASH_CELL := 1.0
+const SOFT_KEEP := 0.1
+const ROOM_MARGIN := 0.8
+const WATER_Y := -0.08
 const SPLASH_SHADER := """
 shader_type particles;
 // Rain splashes (Weather): where a drop lands, by what it landed on. splash_map over the map: r = a hard
@@ -128,7 +109,6 @@ void process() {
 	}
 }
 """
-# the splash's two looks, each drawing its own kind (and folding the other away)
 const SPECK_SHADER := """
 shader_type spatial;
 render_mode unshaded, shadows_disabled;
@@ -163,74 +143,66 @@ void fragment() {
 	ALPHA = tint.a * ring * (1.0 - age);
 }
 """
-## The rain's own colours by day (it's unlit: at night, bright as by day, a storm was a glaring curtain over the
-## dark). _apply_light scales them to the scene's light.
 const STREAK := Color(0.75, 0.8, 0.9, 0.22)
 const SPECK := Color(0.88, 0.92, 1.0, 0.75)
 const RIPPLE := Color(0.42, 0.6, 0.62, 0.2)
-const RAIN_DARK := 0.22         # the rain's brightness at the darkest (a storm at night), against by day
-const STORM_THIN := 0.6         # and in a full storm its streaks this see-through, against a drizzle's
-const INDOOR_RAIN := 0.2        # inside, the rain shown thins to this (the streaks over a room are mostly outside it, between it and the camera)
+const RAIN_DARK := 0.22
+const STORM_THIN := 0.6
+const INDOOR_RAIN := 0.2
 const DIR := "res://assets/audio/weather/"
 const BUS := "Rain"
-# the rain under each state, and its gain: the takes come in at -44, -49.5 (steady rain) and -25 dB RMS;
-# these bring them to about -48, -42 and -36. 6 dB down after a playtest: arrows into zombies were lost
-# under the rain; the wind with it, the thunder as it was
 const BEDS := { "drizzle": ["drizzle", -4.0], "rain": ["rain", 7.5], "storm": ["heavy_rain", -11.0] }
-const WIND := ["wind", -17.0]   # the wind take (-21 dB RMS) at full gust: about -38
-const SLANT := 0.35             # how far a full gust slants the rain
-const GUSTS := Vector2(0.55, 1.0)         # the wind breathes between these, a new aim every 1.5-4 s
-# lightning: a strike is a flash and its thunder
+const WIND := ["wind", -17.0]
+const SLANT := 0.35
+const GUSTS := Vector2(0.55, 1.0)
 const STRIKES := {
 	"close": { "db": 10.0, "delay": [0.0, 0.15], "flash": 1.0, "flicker": true },
 	"near": { "db": 5.0, "delay": [0.4, 1.0], "flash": 0.6, "flicker": true },
 	"distant": { "db": -2.0, "delay": [1.5, 3.0], "flash": 0.25, "flicker": false },
 }
 const STORM_STRIKES := { "close": 0.25, "near": 0.4, "distant": 0.35 }
-const STRIKE_EVERY := { "storm": Vector2(7.0, 18.0), "rain": Vector2(30.0, 70.0) }   # rain: a far roll now and then
-const INDOOR_DB := -9.0         # inside, the rain is through the roof: quieter...
-const INDOOR_HZ := 900.0        # ...and muffled
+const STRIKE_EVERY := { "storm": Vector2(7.0, 18.0), "rain": Vector2(30.0, 70.0) }
+const INDOOR_DB := -9.0
+const INDOOR_HZ := 900.0
 
 var state := "clear"
-var held := 1                   # waves the weather has been `state`, this one included
-var wet := 0                    # waves in a row it has rained (drizzle, rain or storm), this one included
-var _rolled := false            # the first wave keeps the weather it starts with (clear)
+var held := 1
+var wet := 0
+var _rolled := false
 var level :={ "rain": 0.0, "dim": 0.0, "fog": 1.0, "wind": 0.0 }
 var slice: Slice
-var space_at: Callable          # func(pos) -> "" outdoors (Slice.space_at): the loop is muffled indoors
-var daylight: Daylight          # the hour's light, which the weather dims (null: today's look all day)
+var space_at: Callable
+var daylight: Daylight
 var rng := RandomNumberGenerator.new()
 var drops: GPUParticles3D
-var beds := {}                  # state -> Bed (its rain)
+var beds := {}
 var wind_bed: Bed
-var thunder := {}               # strike kind -> [AudioStream]
+var thunder := {}
 var thunder_players: Array[AudioStreamPlayer] = []
 var events: Array = []
-var heard: Array = []           # the debug readout's sound log (Game hands it Sfx.played)          # { kind: "flash" | "thunder", strike } (tests read them)
-var gust := 1.0                 # the wind's breath now (GUSTS)
+var heard: Array = []
+var gust := 1.0
 var _gust_aim := 1.0
 var _gust_t := 0.0
-var _flash := 0.0               # 0..1, the lightning's light, decaying
+var _flash := 0.0
 var _next_strike := 0.0
-var _rolls: Array = []          # thunder still to come: { t, strike }
-var _flickers: Array = []       # second pulses of a flash still to come: { t, flash }
-var ground: GPUParticlesCollisionBox3D   # under the rain, following the view: where drops land
-var heights: GPUParticlesCollisionHeightField3D   # what's under the rain, seen from above
-var splash_mat: ShaderMaterial  # the splashes' (SPLASH_SHADER), its map set in setup
-var streak_mat: StandardMaterial3D   # the drops' (lit to the scene: _apply_light)
+var _rolls: Array = []
+var _flickers: Array = []
+var ground: GPUParticlesCollisionBox3D
+var heights: GPUParticlesCollisionHeightField3D
+var splash_mat: ShaderMaterial
+var streak_mat: StandardMaterial3D
 var speck_mat: ShaderMaterial
 var ripple_mat: ShaderMaterial
-var _base := {}                 # the scene's own fog density, hemi colours, moon energy
+var _base := {}
 var _indoors := 0.0
-var under := 0.0                # 0 above ground, 1 underground (Lift): no sky, no moon, no rain or wind, black haze, the torches burning as at night
-const UNDER_SKY := 0.025        # x the sky's and ground's fill underground: black past the torches, so the lantern's needed
-var night_vision := 0.0         # Saint Lucy's Eyes (Buffs "lucy"), eased in: a cold fill that lifts the dark
-# added to the sky's and ground's fill at full dark, after the weather's dimming: about a grey dusk, a little
-# green; the haze thinned too
+var under := 0.0
+const UNDER_SKY := 0.025
+var night_vision := 0.0
 const NV_FILL := Vector3(0.26, 0.36, 0.28)
 const NV_GROUND := Vector3(0.09, 0.12, 0.095)
-const NV_FOG := 0.3             # x the fog's density at full dark
-const UNDER_LAMPS := 1.4        # the lamps' energy x there (night's)
+const NV_FOG := 0.3
+const UNDER_LAMPS := 1.4
 
 
 func _ready() -> void:
@@ -240,7 +212,6 @@ func _ready() -> void:
 	_build_audio()
 
 
-## Take the scene's own atmosphere as clear weather, and put roofs over the rain. Call once it's built.
 func setup(slice_: Slice) -> void:
 	slice = slice_
 	var g: Dictionary = slice.meta.globals
@@ -250,7 +221,7 @@ func setup(slice_: Slice) -> void:
 		var r: Dictionary = slice.world.roofs[id]
 		for rc: Array in r.rects:
 			var box := GPUParticlesCollisionBox3D.new()
-			var top := float(r.get("h", 3.0)) + 2.5   # walls, and the roof over them (the old slice's roofs carry no height)
+			var top := float(r.get("h", 3.0)) + 2.5
 			box.size = Vector3(float(rc[1]) - float(rc[0]) + 0.6, top, float(rc[3]) - float(rc[2]) + 0.6)
 			box.position = Vector3((float(rc[0]) + float(rc[1])) / 2.0, top / 2.0, (float(rc[2]) + float(rc[3])) / 2.0)
 			add_child(box)
@@ -270,7 +241,6 @@ static func _shader_mat(code: String) -> ShaderMaterial:
 	return m
 
 
-## Every building's outline (its roof's rects), grown by ROOM_MARGIN: indoors, for the splashes.
 static func rooms_of(world: Dictionary) -> Array:
 	var out: Array = []
 	for id: String in world.roofs:
@@ -279,7 +249,6 @@ static func rooms_of(world: Dictionary) -> Array:
 	return out
 
 
-## The water (the map's water boxes: lake, river, bog, the mill race), for the ripples.
 static func waters_of(world: Dictionary) -> Array:
 	var out: Array = []
 	for c: Dictionary in world.colliders:
@@ -288,8 +257,6 @@ static func waters_of(world: Dictionary) -> Array:
 	return out
 
 
-## What the splashes land on, a cell to a pixel over `rect` (x, z): red where the floor is hard
-## (HARD_FLOORS), green indoors (`rooms`), blue on water (`waters`). Built once, at setup.
 static func bake_splash_map(floor_at: Callable, rooms: Array, waters: Array, rect: Rect2, cell: float) -> Image:
 	var w := maxi(1, ceili(rect.size.x / cell))
 	var d := maxi(1, ceili(rect.size.y / cell))
@@ -304,7 +271,6 @@ static func bake_splash_map(floor_at: Callable, rooms: Array, waters: Array, rec
 	return img
 
 
-## Change the weather (it eases over EASE s).
 func set_state(s: String) -> void:
 	if not STATES.has(s):
 		return
@@ -313,7 +279,6 @@ func set_state(s: String) -> void:
 		_next_strike = rng.randf_range(2.0, 6.0) if s == "storm" else rng.randf_range(10.0, 30.0)
 
 
-## The debug panel's pick: the weather now, counted as its first wave.
 func choose(s: String) -> void:
 	if not STATES.has(s):
 		return
@@ -322,7 +287,6 @@ func choose(s: String) -> void:
 	wet = 0 if s == "clear" else 1
 
 
-## A new wave: the weather moves on (next_state), except at the first, which keeps what it starts with.
 func roll() -> String:
 	if not _rolled:
 		_rolled = true
@@ -334,9 +298,6 @@ func roll() -> String:
 	return s
 
 
-## The weather for the next wave, after `s` has held `held_` waves and it has rained `wet_` in a row: it
-## holds (HOLD) or moves a step along ORDER, toward rain at first, then back toward clear (WETTER), and
-## only toward clear once it has rained WET_MAX waves.
 static func next_state(s: String, held_: int, wet_: int, r: RandomNumberGenerator) -> String:
 	var i := ORDER.find(s)
 	if wet_ >= WET_MAX:
@@ -386,14 +347,13 @@ func _build_drops() -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.albedo_color = STREAK
-	streak.material = mat   # fogged like the world, so it sits in it rather than over it
+	streak.material = mat
 	streak_mat = mat
 	drops.draw_pass_1 = streak
 	add_child(drops)
-	# where a drop lands: a couple of specks thrown up, gone in a blink
 	var splash := GPUParticles3D.new()
 	splash.amount = DROPS * SPLASHES
-	splash.lifetime = 0.85   # the longest: a ripple (the shader ends each by its own life)
+	splash.lifetime = 0.85
 	splash.local_coords = false
 	splash.visibility_aabb = drops.visibility_aabb
 	splash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -420,15 +380,11 @@ func _build_drops() -> void:
 	splash.draw_pass_2 = ring
 	add_child(splash)
 	drops.sub_emitter = drops.get_path_to(splash)
-	# what the drops land on: everything seen from above round the view (grass, paths, rocks, walls, crates,
-	# tree tops), a heightmap that follows the camera; and the bare ground under it, in case
 	heights = GPUParticlesCollisionHeightField3D.new()
 	heights.size = Vector3(2.0 * SPAN + 8.0, 30.0, 2.0 * SPAN + 8.0)
 	heights.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_512
 	heights.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
-	# not follow_camera: the camera sits 52 m back from what it looks at, so that would map ground off screen;
-	# update keeps it on the view, snapped so it only redraws when the view crosses a cell
-	heights.heightfield_mask = 0xFFFFF & ~RAIN_LAYER   # what it sees: all but the rain (cull_mask is which particles it stops, and that must include the rain)
+	heights.heightfield_mask = 0xFFFFF & ~RAIN_LAYER
 	add_child(heights)
 	ground = GPUParticlesCollisionBox3D.new()
 	ground.size = Vector3(2.0 * SPAN + 8.0, 2.0, 2.0 * SPAN + 8.0)
@@ -472,8 +428,6 @@ static func _audio(base: String) -> String:
 	return ""
 
 
-## Ease toward the state, follow the view, lightning, the loops. `focus`: the hunter (indoors or not);
-## `view`: where the camera looks (the rain falls round it).
 func update(dt: float, focus: Vector3, view: Vector3) -> void:
 	var want: Dictionary = STATES[state]
 	for k: String in level:
@@ -524,11 +478,10 @@ func update(dt: float, focus: Vector3, view: Vector3) -> void:
 		wind_bed.update(dt, float(WIND[1]) + linear_to_db(maxf(blow, 1e-4)), blow > 0.01, rng)
 
 
-## A lightning strike of `kind` (STRIKES): its flash now, its thunder after its delay.
 func strike(kind: String) -> void:
 	var st: Dictionary = STRIKES[kind]
 	_flash = maxf(_flash, float(st.flash))
-	if st.flicker:   # lightning flickers: a second pulse a beat later
+	if st.flicker:
 		_flickers.append({ "t": rng.randf_range(0.08, 0.16), "flash": float(st.flash) * rng.randf_range(0.6, 0.9) })
 	_rolls.append({ "t": rng.randf_range(float(st.delay[0]), float(st.delay[1])), "strike": kind })
 	events.append({ "kind": "flash", "strike": kind })
@@ -543,7 +496,6 @@ func _pick_strike() -> String:
 	return "distant"
 
 
-## How much of state `s`'s loop is in the mix: the rain level between its neighbours.
 func _weight(s: String) -> float:
 	var r := float(level.rain)
 	var at := float(STATES[s].rain)
@@ -555,8 +507,6 @@ func _weight(s: String) -> float:
 	return (r - lo) / (at - lo) if r <= at else (hi - r) / (hi - at)
 
 
-## The hour's light (Daylight, or today's look), dimmed by the weather; lightning lights the scene as
-## today's look does, FLASH_GAIN over, whatever the hour, so a strike at night shows everything.
 func _apply_light() -> void:
 	if _base.is_empty():
 		return
@@ -565,7 +515,7 @@ func _apply_light() -> void:
 	var lk: Dictionary = daylight.look() if daylight else {}
 	var sky: Vector3 = (lk.get("sky", _base.sky) as Vector3) * lerpf(1.0, UNDER_SKY, under)
 	var ground: Vector3 = (lk.get("ground", _base.ground) as Vector3) * lerpf(1.0, UNDER_SKY, under)
-	var nv := 0.0   # the darker it is, the more Saint Lucy's Eyes lift it; by day nothing
+	var nv := 0.0
 	if night_vision > 0.0:
 		nv = night_vision * (1.0 - clampf((sky.x + sky.y + sky.z) / 3.0 * (1.0 - dim) / 0.25, 0.0, 1.0))
 	RenderingServer.global_shader_parameter_set("bh_fog_density", float(lk.get("density", _base.fog)) * float(level.fog) * lerpf(1.0, NV_FOG, nv))
@@ -587,7 +537,7 @@ func _apply_light() -> void:
 		slice.moon.light_energy = (float(lk.get("sun_energy", _base.moon)) * (1.0 - dim) + float(_base.moon) * flash) * (1.0 - under)
 		slice.moon.visible = under < 0.999
 	if daylight:
-		var fog: Vector3 = (lk.fog as Vector3) * (1.0 - 0.5 * dim) * (1.0 - under)   # rain greys the haze down too; none underground
+		var fog: Vector3 = (lk.fog as Vector3) * (1.0 - 0.5 * dim) * (1.0 - under)
 		RenderingServer.global_shader_parameter_set("bh_fog_color", fog)
 		if slice.env:
 			slice.env.background_color = Color(fog.x, fog.y, fog.z).linear_to_srgb()
@@ -613,8 +563,6 @@ func _play_thunder(kind: String) -> void:
 	p.play()
 
 
-## One sound looping under the weather: two players taking turns, each crossfading into the next pass
-## at the end (the takes needn't be made to loop), its gain set every frame.
 class Bed:
 	var players: Array[AudioStreamPlayer] = []
 	var length := 1.0
@@ -647,7 +595,7 @@ class Bed:
 			return
 		var cur: AudioStreamPlayer = players[up]
 		if not cur.playing and not fading:
-			cur.play(rng.randf() * maxf(0.0, length - xfade - 0.1))   # somewhere in, not always the start
+			cur.play(rng.randf() * maxf(0.0, length - xfade - 0.1))
 			env[up] = 1.0
 		elif not fading and length - cur.get_playback_position() < xfade:
 			fading = true

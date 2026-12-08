@@ -1,18 +1,14 @@
 class_name Bombs
 extends Node3D
-## Explosive arrows that have lodged (spec "Explosive arrow"; web perks.js arm / bombs): a 0.6 s fuse
-## with a fizz and a dull glow under the skin around the wound, then Combat.blast where the head sits,
-## with whatever body it is in as the host. The arrow is used up. If the body it rode in is gone before
-## the fuse runs out (sunk, freed), it goes off where it last was.
 
 const FUSE := 0.6
 
 var combat: Combat
 var arrows: Arrows
 var fx: Fx
-var zombies: Array = []         # the horde's list (same Array, kept current by the horde)
+var zombies: Array = []
 var corpses: Corpses
-var list: Array = []            # { node, t, dmg, surface, last, glow, ember, entry (arrow space) }
+var list: Array = []
 var _ember_mesh: SphereMesh
 var _ember_mat: StandardMaterial3D
 
@@ -29,12 +25,11 @@ func _init() -> void:
 	_ember_mat.albedo_color = Color("#ff5a1e")
 
 
-## An explosive arrow just stuck: `rec` its Arrows stuck record, `a` its flight record.
 func arm(rec: Dictionary, a: Dictionary, surface: String) -> void:
 	if not a.get("explosive", false):
 		return
 	var node: Node3D = rec.node
-	rec.recoverable = false  # it's going off; nobody pulls it out
+	rec.recoverable = false
 	var entry := node.to_local(rec.at as Vector3)
 	var back := entry + Vector3(0, 0, -0.1)
 	var ember := MeshInstance3D.new()
@@ -66,8 +61,6 @@ func update(dt: float) -> void:
 	for i in range(list.size() - 1, -1, -1):
 		var b: Dictionary = list[i]
 		b.t += dt
-		# untyped first: the zombie it's in may have been freed (recycled, sunk), and a freed node assigned to
-		# a typed variable is a script error, which stalled every bomb after it
 		var here := is_instance_valid(b.node) and (b.node as Node3D).is_inside_tree()
 		var node: Node3D = b.node if here else null
 		var k := minf(1.0, b.t / FUSE)

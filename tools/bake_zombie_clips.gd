@@ -1,29 +1,18 @@
 extends SceneTree
-## Bakes the Mixamo zombie clips (assets/src/mixamo — licensed source files, kept out of git) onto the
-## box zombie rig and writes assets/anims/zombie_clips.json for ZombieClips.
-##   godot --headless --path. -s res://tools/bake_zombie_clips.gd [-- name ...]
-## Given clip names, bakes only those and merges them into the JSON as it is (the rest's FBX can be elsewhere: the
-## zombies' own were on the Mac when Edmund's came, 2026-12-07).
-## Walk loops are made in place (forward travel removed). Each frame also stores how fast the planted
-## sole sweeps backward under the box rig's own legs, so playback can advance by distance travelled
-## and keep that foot still; `speed` is its average. Attacks are cut to the window around the blow,
-## with `hit` the moment the striking hand reaches furthest forward.
 
 const SRC := "res://assets/src/mixamo/"
 const OUT := "res://assets/anims/zombie_clips.json"
 const META := "res://assets/slice/meta.json"
 const FPS := 30.0
-const LIFT := 0.02          # the box rig's soles sit this far above the ground at rest
+const LIFT := 0.02
 const CLIPS := [
 	{ "name": "walk_a", "file": "Zombie Walk.fbx", "loop": true },
 	{ "name": "walk_b", "file": "Walking.fbx", "loop": true },
 	{ "name": "walk_c", "file": "Walking (1).fbx", "loop": true },
 	{ "name": "attack_a", "file": "Zombie Attack.fbx", "loop": false, "window": [0.15, 1.65] },
 	{ "name": "attack_b", "file": "Zombie Punching.fbx", "loop": false, "window": [0.25, 2.3] },
-	# Brother Edmund's own (user, 2026-12-07): his drunken pacing in the cage, and the ale drunk (the whole clip)
 	{ "name": "edmund_walk", "file": "edmund/Drunk Walk.fbx", "loop": true },
 	{ "name": "edmund_drink", "file": "edmund/Drinking.fbx", "loop": false, "window": [] },
-	# Edmund, the Unfeeling (the user's Mixamo "Creature NPC Pack", 2026-12-07)
 	{ "name": "boss_walk", "file": "creature/mutant walking.fbx", "loop": true },
 	{ "name": "boss_run", "file": "creature/mutant run.fbx", "loop": true },
 	{ "name": "boss_idle", "file": "creature/mutant breathing idle.fbx", "loop": true },
@@ -33,7 +22,6 @@ const CLIPS := [
 	{ "name": "boss_jump_attack", "file": "creature/mutant jump attack.fbx", "loop": false, "window": [], "in_place": true },
 	{ "name": "boss_dying", "file": "creature/mutant dying.fbx", "loop": false, "window": [] },
 ]
-# box part -> [bone, child bone]; the child sets the bone's rest direction
 const MAP := {
 	"head": ["Head", "HeadTop_End"],
 	"armUL": ["LeftArm", "LeftForeArm"], "armLL": ["LeftForeArm", "LeftHand"],
@@ -42,7 +30,7 @@ const MAP := {
 	"legUR": ["RightUpLeg", "RightLeg"], "legLR": ["RightLeg", "RightFoot"],
 }
 
-var defs := {}              # part name -> meta def
+var defs := {}
 var order := PackedStringArray()
 
 
@@ -96,7 +84,6 @@ func _bake(c: Dictionary) -> Dictionary:
 	var pos := func(n: String) -> Vector3: return xf * sk.get_bone_global_pose(bone.call(n)).origin
 	var basis := func(n: String) -> Basis: return xf.basis * sk.get_bone_global_pose(bone.call(n)).basis
 
-	# source leg (hip socket to sole) against the box rig's 0.93 m
 	var src_leg: float = (rest_pos.call("LeftUpLeg") - rest_pos.call("LeftLeg")).length() \
 		+ (rest_pos.call("LeftLeg") - rest_pos.call("LeftFoot")).length() + (rest_pos.call("LeftFoot") as Vector3).y
 	var thigh := -float(defs.legLL.joint[1])
@@ -129,7 +116,7 @@ func _bake(c: Dictionary) -> Dictionary:
 	var hips1: Vector3 = pos.call("Hips")
 
 	var frames: Array = []
-	var soles: Array = []           # per frame [left, right] in root space
+	var soles: Array = []
 	var reach := -INF
 	var hit := -1.0
 	var hip_y := Vector2(INF, -INF)
@@ -144,7 +131,6 @@ func _bake(c: Dictionary) -> Dictionary:
 		var y := Retarget.hip_height(torso, [
 			[sockets.legUL, world.legUL, world.legLL], [sockets.legUR, world.legUR, world.legLR]], thigh, shin, LIFT)
 		hip_y = Vector2(minf(hip_y.x, y), maxf(hip_y.y, y))
-		# hips sway about the line of travel (loops) or move from where the window starts (attacks)
 		var k := (t - t0) / (t1 - t0)
 		var base := hips0.lerp(hips1, k) if loop else hips0
 		var off := (hips - base) * scale
@@ -152,7 +138,7 @@ func _bake(c: Dictionary) -> Dictionary:
 			var parent: String = defs[p].parent
 			var q := Retarget.local(world[parent] if parent != "" else Basis(), world[p])
 			frames.append_array([_r(q.x), _r(q.y), _r(q.z), _r(q.w)])
-		if bool(c.get("in_place", false)):   # (where it goes, the game moves him: Edmund)
+		if bool(c.get("in_place", false)):
 			off = Vector3.ZERO
 		var hip := Vector3(off.x, y, off.z)
 		soles.append([hip + torso * sockets.legUL + world.legUL * Vector3(0, -thigh, 0) + world.legLL * Vector3(0, -shin, 0),
@@ -165,7 +151,6 @@ func _bake(c: Dictionary) -> Dictionary:
 				hit = t - t0
 	var speed := 0.0
 	if loop:
-		# backward sweep of the planted (lower) sole, frame to frame, smoothed and kept sane
 		var travel := Vector2(hips1.x - hips0.x, hips1.z - hips0.z).length() * scale / (t1 - t0)
 		var dt := (t1 - t0) / n
 		var raw: Array[float] = []
@@ -175,7 +160,6 @@ func _bake(c: Dictionary) -> Dictionary:
 			var cur: Array = soles[i]
 			var lo := 0 if (cur[0] as Vector3).y < (cur[1] as Vector3).y else 1
 			var v := -((s1[lo] as Vector3).z - (s0[lo] as Vector3).z) / (2.0 * dt)
-			# (an "in place" download has no travel to bound it by: then only kept sane)
 			raw.append(clampf(v, travel * 0.35, travel * 2.5) if travel > 0.05 else clampf(v, 0.0, 3.0))
 		var w := order.size() * 4 + 4
 		for i in n:

@@ -1,10 +1,8 @@
 extends RefCounted
-## The Ranger's asides: once only, never over another line, dropped if they can't be said in time; the fight
-## quips rare; the dark lines below by how far in he's gone, not with the lantern.
 
 
 func _barks() -> Barks:
-	var d := Dialogue.new()   # (not in the tree: no sound, only its state)
+	var d := Dialogue.new()
 	return Barks.new(d)
 
 
@@ -29,7 +27,7 @@ func test_once_waits_for_quiet_and_only_once() -> String:
 	b.once("stone_no_shovel")
 	for i in 100:
 		b.update(0.1)
-		b.dialogue.t = 0.0   # (kept talking)
+		b.dialogue.t = 0.0
 	b.dialogue.stop()
 	b.update(0.1)
 	if out == "" and b.dialogue.line == "stone_no_shovel":
@@ -42,7 +40,7 @@ func test_quips_are_rare() -> String:
 	var b := _barks()
 	var said := 0
 	var t := 0.0
-	for i in 2000:   # a kill every 0.5 s for a quarter hour or so
+	for i in 2000:
 		b.update(0.5)
 		t += 0.5
 		b.dialogue.stop()

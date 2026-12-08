@@ -1,5 +1,4 @@
 extends RefCounted
-## Sfx: every cue has its takes, arrow events map to the right impact, footsteps land with the feet.
 
 
 func _sfx() -> Sfx:
@@ -13,13 +12,12 @@ func test_every_cue_loads() -> String:
 	for cue: String in Sfx.CUES:
 		var want: int = Sfx.CUES[cue].files.size()
 		if Sfx.CUES[cue].has("synth") and s.streams[cue].is_empty():
-			continue   # its files aren't in yet: a stand-in plays (test_stand_ins_synthesise)
+			continue
 		if s.streams[cue].size() != want:
 			return "%s: %d of %d takes loaded" % [cue, s.streams[cue].size(), want]
 	return ""
 
 
-## Every cue still waiting on its files has a stand-in that builds (Tones).
 func test_stand_ins_synthesise() -> String:
 	for cue: String in Sfx.CUES:
 		if Sfx.CUES[cue].has("synth"):
@@ -65,7 +63,6 @@ func test_a_step_on_the_floor_under_it() -> String:
 	return "" if s.played == want else "played %s" % [s.played]
 
 
-## The hunter's legs: a footfall each time a foot comes down, walking or backpedalling, none standing.
 func test_footfalls_follow_the_legs() -> String:
 	var rig := HunterRig.new()
 	for n: String in ["legUL", "legLL", "legUR", "legLR"]:
@@ -79,9 +76,9 @@ func test_footfalls_follow_the_legs() -> String:
 			rig.gait(v * dt, absf(v), dt, 0.0)
 			n += rig.stepped
 		return n
-	count.call(3.2, 2.0)   # settle into the stride
+	count.call(3.2, 2.0)
 	var fwd: int = count.call(3.2, 10.0)
-	var want := 32.0 * rig.duty / (rig.leg * sin(rig.sw))   # two footfalls a cycle
+	var want := 32.0 * rig.duty / (rig.leg * sin(rig.sw))
 	var back: int = count.call(-3.2, 10.0)
 	count.call(0.0, 1.0)
 	var still: int = count.call(0.0, 2.0)
@@ -105,8 +102,6 @@ func test_never_same_take_twice_in_a_row() -> String:
 	return ""
 
 
-## An explosion plays its firecracker layer and the low-passed boom alongside, in a body the wet splat too; the four-layer one is a backup behind
-## layered_blasts (all four in a body, the three dry ones in the ground).
 func test_layered_cue_plays_its_partners() -> String:
 	var s := _sfx()
 	s.play("blast", Vector3.ZERO)
@@ -123,9 +118,6 @@ func test_layered_cue_plays_its_partners() -> String:
 	return "" if s.played == ["blast_ground_layers", "boom_fire", "boom_powder"] else "in the ground: %s" % [s.played]
 
 
-
-## A volley's arrows landing together are one impact, not a flam that sounds like an echo; the same
-## impact elsewhere still plays.
 func test_impacts_landing_together_are_one_sound() -> String:
 	var s := _sfx()
 	s.arrow_events([
@@ -137,8 +129,6 @@ func test_impacts_landing_together_are_one_sound() -> String:
 	return "" if s.played == ["hit_earth", "hit_earth"] else "played %s" % [s.played]
 
 
-## A landed arrow's whoosh fades out with it (the trimmed takes still ran on after a short flight). A
-## perked arrow sounds like any other in flight for now: its element is heard where it lands.
 func test_a_landed_arrows_flight_sound_goes() -> String:
 	var s := _sfx()
 	var arrow := Node3D.new()
@@ -152,8 +142,6 @@ func test_a_landed_arrows_flight_sound_goes() -> String:
 	return "" if arrow.get_child_count() == 0 else "%d still riding the landed arrow" % arrow.get_child_count()
 
 
-
-## Indoors a sound rings: the chapel's hall or a wood-floored room, blasts through the shelf first.
 func test_indoor_sounds_ring() -> String:
 	var s := _sfx()
 	s.space_at = func(p: Vector3) -> String: return "hall" if p.x < 0.0 else ("room" if p.x < 10.0 else "")

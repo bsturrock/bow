@@ -1,25 +1,20 @@
 class_name Gates
 extends Node3D
-## The paid gates between a map's areas (web map.js gates). Each starts shut: its collider in the walk
-## grid, a static body for ragdolls, a block and a cost label in the scene. Buying one (in reach, with
-## the points) takes them away, rebuilds nav round it and opens the area behind it. Spawns there come
-## live by themselves, since zombies only rise where nav reaches the hunter. A gate with a `lock` (the
-## smithy's door) has no cost and no label and can't be bought: Quests opens it.
 
-const REACH := 1.2              # m from the gate's collider to the hunter: right up to it
-const OPEN_T := 0.8             # seconds the block takes to drop away
-const BRICK_T := 1.6            # seconds a broken wall's bricks take to fly and settle
+const REACH := 1.2
+const OPEN_T := 0.8
+const BRICK_T := 1.6
 
 signal opened(gate: Dictionary)
 
-var list: Array = []            # MapBuilder gates + { live, body, node, label, open, anim }
+var list: Array = []
 var grid: WorldGrid
-var nav: Nav                    # set once the horde has one
-var after_open: Callable        # e.g. the sight lines and the dark map catching up
+var nav: Nav
+var after_open: Callable
 
 
-const SEALED_T := 3.2           # s for the sealed door to grind open
-const SLAM_T := 0.7             # s for it to slam shut again (`close`: Anselm's trap, Lab)
+const SEALED_T := 3.2
+const SLAM_T := 0.7
 
 
 var _bodies := true
@@ -49,7 +44,7 @@ func _block(g: Dictionary) -> Node3D:
 		return _bricks(g)
 	if g.style == "sealed":
 		return _sealed(g)
-	if g.style == "cage":   # (Lab draws the bars: only the collider's here)
+	if g.style == "cage":
 		var empty := Node3D.new()
 		g.label = Label3D.new()
 		g.label.visible = false
@@ -61,10 +56,8 @@ func _block(g: Dictionary) -> Node3D:
 	var hi := Vector3(float(c.max[0]), float(c.h), float(c.max[1]))
 	var color: String = { "door": "#5a3d24", "bramble": "#2f4a24", "carts and hay": "#8a6a3a", "vines": "#5a3d24" }.get(g.style, "#6a5a44")
 	var door: bool = g.building != ""
-	# a door fills its frame up to the lintel (MapBuilder._door_frame): any higher and its faces lie
-	# flush with the lintel's and flicker
 	var top := hi.y if not door else minf(hi.y, 2.4) - 0.22
-	if door:   # and a little behind the frame's faces, for the same reason
+	if door:
 		if g.axis == "x":
 			lo.z += 0.03
 			hi.z -= 0.03
@@ -79,7 +72,6 @@ func _block(g: Dictionary) -> Node3D:
 	mi.material_override = Grey.mat(color)
 	root.add_child(mi)
 	if g.get("double", false):
-		# two leaves: a dark seam down the middle, an iron ring either side of it, standing proud of both faces
 		var along := Vector3(1, 0, 0) if g.axis == "x" else Vector3(0, 0, 1)
 		var across := Vector3(0, 0, 1) if g.axis == "x" else Vector3(1, 0, 0)
 		var depth := (hi - lo).dot(across) + 0.04
@@ -96,7 +88,7 @@ func _block(g: Dictionary) -> Node3D:
 			part.position = b[0]
 			part.material_override = Grey.mat(String(b[2]))
 			root.add_child(part)
-	if g.style == "vines":   # a door under them (the machete clears them: Shrine; then E opens it)
+	if g.style == "vines":
 		_vines(root, mi.position, Vector3(hi.x - lo.x, top, hi.z - lo.z), g.axis == "x")
 	var label := Label3D.new()
 	label.text = "%s\n%d" % [String(g.name).to_upper(), int(g.cost)]
@@ -114,9 +106,6 @@ func _block(g: Dictionary) -> Node3D:
 	return root
 
 
-## The sealed door in the Undercroft (along z): two leaves of the thing's riveted plate, a strap across each at
-## top and bottom, a ship's handwheel at the meeting. Opened, the wheel turns and the leaves slide apart into the
-## wall (_process), and stay.
 func _sealed(g: Dictionary) -> Node3D:
 	const METAL := "#2b2a28"
 	const EDGE := "#3d3a35"
@@ -168,8 +157,6 @@ func _box_into(parent: Node3D, at: Vector3, size: Vector3, col: String) -> MeshI
 	return mi
 
 
-## A barred cell door (along x), hung from `hinge`: uprights, three bands, a hasp and a padlock (its child
-## "Lock", which Quests drops when it's smashed). It swings in on the hinge as it opens (_process).
 func _cell(g: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.position = g.hinge
@@ -182,7 +169,7 @@ func _cell(g: Dictionary) -> Node3D:
 		x += 0.17
 	for y: float in [0.12, 1.05, h - 0.06]:
 		parts.append([Vector3(w / 2.0, y, 0), Vector3(w - 0.04, 0.06, 0.06), "#2a2b2f"])
-	parts.append([Vector3(w - 0.08, 1.05, 0.06), Vector3(0.12, 0.16, 0.04), "#3a3836"])   # the hasp
+	parts.append([Vector3(w - 0.08, 1.05, 0.06), Vector3(0.12, 0.16, 0.04), "#3a3836"])
 	for p: Array in parts:
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
@@ -210,11 +197,6 @@ func _cell(g: Dictionary) -> Node3D:
 	return root
 
 
-## A bricked-up doorway: walled up in the same stone as the wall it's in, the same blocks on the same courses
-## (MapBuilder: `joints` m long, 0.5 m high, staggered on the world's grid), so it doesn't show ("Wall").
-## Broken (Quests.hit_wall, which sets `push`, the side it goes to: +1 or -1 along the wall's normal), its middle
-## flies through as pieces of block that tumble and settle as rubble ("Chunks"); ragged blocks stay in the
-## jambs and under the head ("Broken").
 func _bricks(g: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	var r: Array = g.rect
@@ -249,7 +231,6 @@ func _bricks(g: Dictionary) -> Node3D:
 	var w := b - a
 	var mid := (a + b) / 2.0
 	var shade := func(k: float) -> String: return "#" + Color(wall_c).darkened(k).to_html(false)
-	# whole: the stone, its course lines and its joints, as the wall round it has them
 	sh.ob(st, at.call(mid, top / 2.0, 0.0), sz.call(w, top, t), Vector3.ZERO, wall_c)
 	var chunks: Array = []
 	var c := 0
@@ -265,7 +246,6 @@ func _bricks(g: Dictionary) -> Node3D:
 			while sj < b - 0.02:
 				sh.ob(st, at.call(sj, (cy0 + cy1) / 2.0, off), sz.call(0.02, cy1 - cy0, 0.02), Vector3.ZERO, seam_c)
 				sj += jl
-		# broken: ragged jambs (narrower toward the head, the top course whole), the rest flies
 		var hole := 0.0 if c >= 4 else w * (0.62 if c < 3 else 0.4) + rng.randf_range(-0.18, 0.18)
 		var h0 := mid - hole / 2.0 + rng.randf_range(-0.1, 0.1)
 		var h1 := h0 + hole
@@ -280,7 +260,7 @@ func _bricks(g: Dictionary) -> Node3D:
 			var s := h0
 			while s < h1 - 0.05 and chunks.size() < 48:
 				var l := minf(rng.randf_range(0.22, 0.45), h1 - s)
-				for half in 2:   # two pieces deep: one each side's face
+				for half in 2:
 					chunks.append({ "p": at.call(s + l / 2.0, cy0 + 0.13 + 0.24 * half, 0.0), "size": sz.call(l - 0.02, 0.22, t * rng.randf_range(0.5, 0.95)),
 						"c": shade.call(rng.randf_range(0.0, 0.25)),
 						"ax": Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized(),
@@ -289,7 +269,6 @@ func _bricks(g: Dictionary) -> Node3D:
 		c += 1
 	sh.mesh(st, Grey.mat("#ffffff", "", true), wall)
 	sh.mesh(bst, Grey.mat("#ffffff", "", true), broken)
-	# grit at the foot of the hole on both sides
 	var rst := Shapes.begin()
 	for side: float in [-1.0, 1.0]:
 		for k in 7:
@@ -319,8 +298,6 @@ func _bricks(g: Dictionary) -> Node3D:
 	return root
 
 
-## The bricks this frame as the wall comes down: each chunk flies off through the hole (`push` side), tumbles,
-## lands and slides to a stop.
 func _bricks_fly(g: Dictionary, dt: float) -> void:
 	var n: Node3D = g.node
 	(n.get_node("Wall") as Node3D).visible = false
@@ -338,21 +315,19 @@ func _bricks_fly(g: Dictionary, dt: float) -> void:
 		c.vel += Vector3(0, -9.8, 0) * dt
 		mi.position += (c.vel as Vector3) * dt
 		mi.rotate((c.ax as Vector3), float(c.spin) * dt)
-		if mi.position.y < half:   # down: bounce a little, slide, stop
+		if mi.position.y < half:
 			mi.position.y = half
 			c.vel = Vector3(c.vel.x * 0.45, absf(c.vel.y) * 0.25, c.vel.z * 0.45)
 			c.spin = float(c.spin) * 0.4
 			if (c.vel as Vector3).length() < 0.4 or g.anim >= 1.0:
 				c.rest = true
 				mi.rotation = Vector3(0, mi.rotation.y, 0)
-		if float(g.anim) >= 1.0 and not c.rest:   # time's up: down where it is
+		if float(g.anim) >= 1.0 and not c.rest:
 			mi.position.y = half
 			mi.rotation = Vector3(0, mi.rotation.y, 0)
 			c.rest = true
 
 
-## A door choked with vines (the groundskeeper's shed): strands hanging across it and leaves standing out from
-## both faces. One mesh, the block's child "Vines" (Shrine hides it once they're cut through).
 func _vines(root: Node3D, c: Vector3, size: Vector3, along_x: bool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
@@ -361,7 +336,7 @@ func _vines(root: Node3D, c: Vector3, size: Vector3, along_x: bool) -> void:
 	var w := size.dot(along)
 	var d := size.dot(across)
 	var mm := MapMeshes.new()
-	mm._role = MapMeshes.ROLE_FLOOR   # drawn (dimmed) even half inside a room he's never been in
+	mm._role = MapMeshes.ROLE_FLOOR
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var greens := ["#2f5a24", "#3d6a2a", "#264a1e", "#4a7a30", "#355f26"]
@@ -369,7 +344,7 @@ func _vines(root: Node3D, c: Vector3, size: Vector3, along_x: bool) -> void:
 		mm._obox(st, { "at": [at.x, at.y, at.z], "size": [sz.x, sz.y, sz.z], "rot": [b.get_euler().x, b.get_euler().y, b.get_euler().z],
 			"color": col })
 	var base := c - along * w / 2.0 - Vector3(0, size.y / 2.0, 0)
-	for k in 9:   # strands, top to bottom, wandering
+	for k in 9:
 		var s := (k + 0.5) / 9.0 * w
 		var p := base + along * s + Vector3(0, size.y + 0.1, 0)
 		for side: float in [-1.0, 1.0]:
@@ -408,7 +383,6 @@ func _body(g: Dictionary) -> StaticBody3D:
 	return b
 
 
-## The nearest shut gate within reach of a point, {} if none.
 func near(pos: Vector3) -> Dictionary:
 	var best: Dictionary = {}
 	var bd := REACH
@@ -424,7 +398,6 @@ func near(pos: Vector3) -> Dictionary:
 	return best
 
 
-## Pay for a gate: its cost if `points` cover it (and it opens), else 0.
 func buy(g: Dictionary, points: int) -> int:
 	if g.is_empty() or g.open or points < int(g.cost) or String(g.get("lock", "")) != "":
 		return 0
@@ -449,8 +422,6 @@ func open(g: Dictionary) -> void:
 	opened.emit(g)
 
 
-## An open sealed door shut again (the lab's, on Anselm's trap): its leaves slam back together, and it stands in
-## the way as before. (Only the sealed door can.)
 func close(g: Dictionary) -> void:
 	if not g.open or g.style != "sealed":
 		return
@@ -476,7 +447,7 @@ func shut_count() -> int:
 
 func _process(dt: float) -> void:
 	for g: Dictionary in list:
-		if bool(g.get("closing", false)):   # slamming shut: the leaves back together, the wheel spun back
+		if bool(g.get("closing", false)):
 			g.anim = maxf(0.0, float(g.anim) - dt / SLAM_T)
 			var kc: float = smoothstep(0.25, 1.0, float(g.anim))
 			(g.wheel as Node3D).rotation.x = float(g.anim) * TAU * 1.5
@@ -490,10 +461,10 @@ func _process(dt: float) -> void:
 			continue
 		g.anim = minf(1.0, g.anim + dt / OPEN_T)
 		var n: Node3D = g.node
-		if g.style == "cell":   # swings in on its hinge, and stays
+		if g.style == "cell":
 			n.rotation.y = 1.5 * (1.0 - pow(1.0 - float(g.anim), 3.0))
 			continue
-		if g.style == "sealed":   # the wheel spins, the leaves slide apart into the wall, and stay
+		if g.style == "sealed":
 			g.anim = minf(1.0, float(g.anim) - dt / OPEN_T + dt / SEALED_T)
 			var k: float = smoothstep(0.25, 1.0, float(g.anim))
 			(g.wheel as Node3D).rotation.x = float(g.anim) * TAU * 1.5
@@ -501,7 +472,7 @@ func _process(dt: float) -> void:
 				var leaf: Node3D = g.leaf_nodes[i]
 				leaf.position.z = float(g.leaves.z) + (-1.0 if i == 0 else 1.0) * float(g.leaves.half) * (0.5 + 0.92 * k)
 			continue
-		if g.style == "bricks":   # broken through: the bricks fly, and stay where they land
+		if g.style == "bricks":
 			g.anim = minf(1.0, float(g.anim) - dt / OPEN_T + dt / BRICK_T)
 			_bricks_fly(g, dt)
 			continue

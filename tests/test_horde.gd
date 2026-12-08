@@ -1,5 +1,4 @@
 extends RefCounted
-## Horde: wave numbers, where zombies come up, the alive cap, wave end / break / N, recycling.
 
 const DT := 1.0 / 30.0
 
@@ -26,7 +25,6 @@ func _box(x0: float, z0: float, x1: float, z1: float) -> Dictionary:
 	return { "type": "box", "min": [x0, z0], "max": [x1, z1], "h": 2.5, "kind": "building" }
 
 
-## A sealed 6 x 6 room around (30, 30): walkable inside, no way in.
 func _room() -> Array:
 	return [_box(27, 27, 33, 27.4), _box(27, 32.6, 33, 33), _box(27, 27, 27.4, 33), _box(32.6, 27, 33, 33)]
 
@@ -61,7 +59,6 @@ func test_wave_numbers() -> String:
 		return "hp %s %s %s" % [Horde.wave_hp(1), Horde.wave_hp(2), Horde.base_hp(10)]
 	if absf(Horde.base_hp(12) - 114.0 * 1.13 * 1.13) > 1e-3:
 		return "hp 12 %s" % Horde.base_hp(12)
-	# fewer, tougher: from wave 8 a wave's whole health is as it was (to rounding), each zombie holding more
 	for r in [7, 10, 15, 20, 30]:
 		var was := Horde.raw_count(r) * Horde.base_hp(r)
 		var now := Horde.wave_count(r) * Horde.wave_hp(r)
@@ -78,7 +75,6 @@ func test_walkers_only_at_first() -> String:
 	for i in 60:
 		if Horde.pick_variant(1) != "walker" or Horde.pick_variant(2) != "walker":
 			return "not a walker in round 1-2"
-	# the easy waves (to 10): walkers and a few joggers, no sprinters, brutes, hulks or knights; all of them by 17
 	for r in range(1, Horde.EASY + 1):
 		for i in 200:
 			var v := Horde.pick_variant(r)
@@ -90,8 +86,6 @@ func test_walkers_only_at_first() -> String:
 	return "" if seen.size() == 6 else "round 17 mix %s" % [seen.keys()]
 
 
-## The easy waves: the plain bow kills in three torso shots at most, a damage rank in two, three ranks in
-## one.
 func test_shots_to_kill_up_to_wave_10() -> String:
 	var most := { 0: 3, 1: 2, 2: 2, 3: 1 }
 	for ranks: int in most:
@@ -106,7 +100,6 @@ func test_shots_to_kill_up_to_wave_10() -> String:
 
 
 func test_spawns_in_range_and_reachable() -> String:
-	# 5 m (too close), 20 and 30 m (fine), 55 m (too far), 20 m but sealed in a room
 	var spawns := [[5, 0, "v"], [20, 0, "v"], [0, -30, "v"], [55, 0, "v"], [30, 30, "v"]]
 	var h := _horde(spawns, _room())
 	var pl := Player.new()
@@ -209,7 +202,7 @@ func test_lost_zombie_recycled() -> String:
 	var pl := Player.new()
 	h.start_wave(1)
 	h.to_spawn = 0
-	var z := h.spawn_at("walker", Vector3(30, 0, 30), 90.0, false)  # shut in, no path to the hunter
+	var z := h.spawn_at("walker", Vector3(30, 0, 30), 90.0, false)
 	_run(h, pl, 7.5)
 	var kept := h.zombies.has(z)
 	_run(h, pl, 1.0)
@@ -224,8 +217,6 @@ func test_lost_zombie_recycled() -> String:
 	return out
 
 
-## The lake round: the night wave is lake aliens, fewer; one bounds out of the water onto the shore, runs
-## at him on all fours, leaps, bites, and an arrow through it finds its body.
 func test_lake_aliens() -> String:
 	var night := 0
 	for r in range(1, 9):
@@ -282,7 +273,6 @@ func test_lake_aliens() -> String:
 	return err
 
 
-## A workbench rank or the Odditron's gift fills him up again.
 func test_refill() -> String:
 	var p := Player.new()
 	p.ammo = 3
@@ -291,8 +281,6 @@ func test_refill() -> String:
 	return "" if p.ammo == int(p.bow.quiver) and p.cells == float(Bow.CELLS) else "ammo %d, cells %.1f" % [p.ammo, p.cells]
 
 
-## The gaoler: only the round after his bell is rung; with the cog still on him he rises first, on his beat
-## (not the spawn nearer the hunter), dressed (lantern lit, keys); not once it's off him, not twice at once.
 func test_gaoler_walks_only_when_called() -> String:
 	var h := _horde([[15, 0, "v"], [-30, 0, "v"]])
 	h.gaoler_beat = { "beat": Vector2(-30, 0), "r": 6.0 }
@@ -305,7 +293,7 @@ func test_gaoler_walks_only_when_called() -> String:
 		walked.append(h.gaoler_due())
 	if walked.has(true):
 		out = "never called, and he walks: %s" % [walked]
-	h.gaoler_called = true   # the bell
+	h.gaoler_called = true
 	h.start_wave(7)
 	if out == "" and not h.gaoler_due():
 		out = "called and not due"
@@ -327,9 +315,6 @@ func test_gaoler_walks_only_when_called() -> String:
 	return out
 
 
-## The gaoler doesn't hunt: he walks his beat's points, not toward the hunter; he never hurts him even stood
-## beside him; the wave's count leaves him out and ends without him; and at its end, still up, he sinks away
-## and is gone.
 func test_gaoler_walks_his_beat_and_fades() -> String:
 	var h := _horde([[15, 0, "v"], [-30, 0, "v"]])
 	h.gaoler_beat = { "beat": Vector2(-30, 0), "r": 6.0, "patrol": [Vector2(-30, 10), Vector2(-20, 10)] }
@@ -342,7 +327,7 @@ func test_gaoler_walks_his_beat_and_fades() -> String:
 	ctx.grid = h.grid
 	ctx.hurt_player = func(_d: float, _z: Zombie) -> void: hits[0] += 1
 	h.start_wave(3)
-	h.to_spawn = 0   # nobody but him
+	h.to_spawn = 0
 	var out := ""
 	for i in 3:
 		h.update(DT, ctx)
@@ -353,10 +338,9 @@ func test_gaoler_walks_his_beat_and_fades() -> String:
 	if h.alive_count() != 0 or h.left() != 0:
 		out = "counted in the wave: %d left" % h.left()
 	g.rise = 0.0
-	# the wave's over without him: he's fading
 	if out == "" and (h.state != "break" or g.fade_t < 0.0):
 		out = "wave %s, fade %.2f" % [h.state, g.fade_t]
-	g.fade_t = -1.0   # (hold him up to watch him walk)
+	g.fade_t = -1.0
 	h.state = "active"
 	h.to_spawn = 1
 	h.spawn_t = 999.0
@@ -380,8 +364,6 @@ func test_gaoler_walks_his_beat_and_fades() -> String:
 	return out
 
 
-## Killed, the gaoler says where: Horde's gaoler_killed, even shot down as he sinks away at a round's end;
-## sunk, no such word.
 func test_gaoler_killed_says_where() -> String:
 	var out := ""
 	for sinking: bool in [false, true]:
@@ -414,8 +396,6 @@ func test_gaoler_killed_says_where() -> String:
 	return ""
 
 
-## Out of a lair (MapBuilder.lairs): up a trail it walks out standing, out of a grave it claws up; either way Game
-## hears where and what (a "lair" event) for its cue.
 func test_lairs_say_how_they_come() -> String:
 	var err := ""
 	for lair: String in ["trail", "grave"]:
@@ -436,8 +416,6 @@ func test_lairs_say_how_they_come() -> String:
 	return err
 
 
-## A resident (the smith upstairs at the inn) is no part of the waves: not counted, so a wave can end with him up;
-## dormant (the hunter out of his building), he stands where he is.
 func test_a_resident_keeps_out_of_the_waves() -> String:
 	var h := _horde([[20, 0, "v"]])
 	var pl := Player.new()
@@ -462,8 +440,6 @@ func test_a_resident_keeps_out_of_the_waves() -> String:
 	return err
 
 
-## The wave's last zombie, left alone: after LONE_RUN s it runs faster than it walked; after LONE_END s it sinks
-## away and the wave ends.
 func test_the_last_one_runs_then_the_wave_ends() -> String:
 	var h := _horde([[20, 0, "v"]])
 	var pl := Player.new()
@@ -488,7 +464,6 @@ func test_the_last_one_runs_then_the_wave_ends() -> String:
 	return err
 
 
-## A dead zombie's eyes go out: the model's own red ones and any lit ones grey, the halos gone.
 func test_dead_eyes_go_grey() -> String:
 	var h := _horde([[20, 0, "v"]])
 	var z := h.spawn_at("walker", Vector3(5, 0, 5), 60.0, false, Vector3.ZERO)

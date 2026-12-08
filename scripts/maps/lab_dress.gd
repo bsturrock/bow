@@ -1,31 +1,19 @@
 class_name LabDress
 extends ChapelDress
-## Anselm's laboratory, beyond the sealed door (user, 2026-12-06: "an alienish laboratory where the brother who
-## went crazy is locked up in a cell ... this room also has to function and be designed as a boss arena"). Built off the map like the Undercroft, west of its
-## antechamber: under the lake's shore. The church's stone with the thing's metal grown into it.
-##
-## One room (28 x 26), so it fights as an arena: the font in the middle (Forma lab_font: it can't be walked through,
-## the fight goes round it), three pylons round it (lab_pylon) whose capacitors feed whatever's tied to them, the
-## cage on its raised dais in the middle of the north wall (the room's back as the camera sees it: what's seen first),
-## Anselm's machine on the wall behind it, specimen tanks along the west wall, four stone piers to break a charge
-## on; the corners each something: his study (north-east), the surgery (south-east), the ship's things (north-west),
-## the stores and his cot (south-west); and the body under the bar he braced across the door. Grooves run from the font to the pylons and the cage (Lab lights
-## them). What moves or glows is Lab's: the capacitors, the beams, the cage's bars, the tanks' glass, the font's well.
-## Coordinates are the building's own (x east, z south).
 
 const FONT := Vector2(14.0, 14.5)
 const FONT_R := 2.25
 const PYLONS := [Vector2(7.5, 11.5), Vector2(20.5, 11.5), Vector2(14.0, 21.5)]
 const PYLON_R := 0.6
-const CAP_Y := 2.75             # the capacitor's middle, in its cradle
-const CAGE := Vector2(14.0, 3.8)   # the room's back wall's middle: what the camera sees first
-const CAGE_HALF := Vector2(3.6, 1.9)   # long and shallow along the wall: room for him to pace (user, 2026-12-07)
+const CAP_Y := 2.75
+const CAGE := Vector2(14.0, 3.8)
+const CAGE_HALF := Vector2(3.6, 1.9)
 const TANKS := [Vector2(1.0, 8.5), Vector2(1.0, 12.0), Vector2(1.0, 15.5), Vector2(1.0, 19.0)]
 const PIERS := [Vector2(6.0, 6.0), Vector2(22.0, 6.0), Vector2(6.0, 22.0), Vector2(22.0, 22.0)]
 const DESK := Vector2(24.6, 1.0)
-const BOARD := Vector2(27.6, 17.0)    # the breakers' board, on the wall south of the door
-const BREAKERS := [15.95, 16.65, 17.35, 18.05]   # z of each breaker on it
-const HUB := Vector2(25.0, 10.6)     # where the pylons' cables meet
+const BOARD := Vector2(27.6, 17.0)
+const BREAKERS := [15.95, 16.65, 17.35, 18.05]
+const HUB := Vector2(25.0, 10.6)
 const TABLE := Vector2(23.4, 17.6)
 const DOOR_Z := 13.0
 const METAL := "#22242a"
@@ -33,7 +21,7 @@ const METAL_LIGHT := "#34373e"
 const COPPER := "#7a4a2e"
 const PORCELAIN := "#d8d4c8"
 const PIER := "#4a4743"
-const PAINT := "#5a1a16"         # the scripture on the walls, in something dark red
+const PAINT := "#5a1a16"
 const ROBE := "#1c1a1e"
 
 
@@ -74,26 +62,24 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 		"desk": w.call(DESK),
 		"board": w.call(BOARD),
 		"breakers": BREAKERS.map(func(z: float) -> Vector3: return w.call(Vector2(BOARD.x, z))),
-		"loads": {   # where each breaker's cable can end (Lab wires them, a new way each game): [ceiling point, drop to y]
+		"loads": {
 			"cage": [w.call(Vector2(17.2, 1.2)), 3.7], "tanks": [w.call(Vector2(1.2, 8.0)), 3.0],
 			"font": [w.call(FONT), 3.4], "hub": [w.call(HUB), 4.95] },
 	}
 
 
-## The font: the ring round its well (Forma), its collider, the plates bolted over the flags round it.
 func _font() -> void:
 	mb.model(g, "lab_font", W(FONT.x, 0, FONT.y))
 	mb.circle(o.x + FONT.x, o.y + FONT.y, FONT_R, 1.0, "stone")
-	for k in 16:   # plates round it, a hand apart
+	for k in 16:
 		var a := TAU * (k + 0.5) / 16.0
 		var c := FONT + Vector2(cos(a), sin(a)) * 3.5
 		_ob(Vector3(c.x, 0.032, c.y), Vector3(1.1, 0.02, 1.25), Vector3(0, -a, 0), METAL if k % 2 == 0 else "#26282e")
-		for s: float in [-0.4, 0.4]:   # its bolts
+		for s: float in [-0.4, 0.4]:
 			var b := c + Vector2(cos(a), sin(a)) * s
 			_ob(Vector3(b.x, 0.05, b.y), Vector3(0.06, 0.02, 0.06), Vector3.ZERO, METAL_LIGHT)
 
 
-## The pylons (Forma), each a collider, a cable up from its head to the ceiling and over to the door's.
 func _pylons() -> void:
 	var hub := HUB
 	for i in PYLONS.size():
@@ -102,20 +88,17 @@ func _pylons() -> void:
 		mb.circle(o.x + p.x, o.y + p.y, PYLON_R, 3.2, "stone")
 		_ob(Vector3(p.x, 4.15, p.y), Vector3(0.07, 1.7, 0.07), Vector3.ZERO, COPPER)
 		_run(Vector3(p.x, 4.95, p.y), Vector3(hub.x, 4.95, hub.y))
-	_round(hub.x, hub.y, 0.2, 0.3, "#26282e", 4.8)   # their junction box (fed from the board: Lab's cable)
-	# the monks' mark on it all: a crucifix nailed to the north pylon's column, facing the room
+	_round(hub.x, hub.y, 0.2, 0.3, "#26282e", 4.8)
 	var n: Vector2 = PYLONS[0]
 	_ob(Vector3(n.x, 1.55, n.y + 0.29), Vector3(0.06, 0.55, 0.03), Vector3(0.12, 0, 0), "#6a5236")
 	_ob(Vector3(n.x, 1.68, n.y + 0.3), Vector3(0.3, 0.06, 0.03), Vector3(0.12, 0, 0), "#6a5236")
 
 
-## A copper cable straight from `a` to `b` (along the ceiling).
 func _run(a: Vector3, b: Vector3) -> void:
 	var d := b - a
 	_ob((a + b) / 2.0, Vector3(d.length() + 0.07, 0.07, 0.07), Vector3(0, -atan2(d.z, d.x), 0), COPPER)
 
 
-## The grooves from the font out to each pylon and to the cage: dark channels in the floor (Lab lights them).
 func _channel_lines() -> Array:
 	var out: Array = []
 	for t: Vector2 in PYLONS + [CAGE]:
@@ -132,47 +115,43 @@ func _channels() -> void:
 		var d := b - a
 		var m := (a + b) / 2.0
 		_ob(Vector3(m.x, 0.029, m.y), Vector3(d.length(), 0.012, 0.34), Vector3(0, -atan2(d.y, d.x), 0), "#141518")
-		for side: float in [-1.0, 1.0]:   # its lips, metal
+		for side: float in [-1.0, 1.0]:
 			var n := Vector2(-d.y, d.x).normalized() * side * 0.23
 			_ob(Vector3(m.x + n.x, 0.036, m.y + n.y), Vector3(d.length(), 0.026, 0.1), Vector3(0, -atan2(d.y, d.x), 0), METAL_LIGHT)
 
 
-## The cage's dais: two round steps of the thing's metal, rivets, the monks' candles round its foot (lit). Behind
-## it on the north wall Anselm's machine: plates and coils of the thing's metal, slots of light, the cables down from
-## it into the cage's crown. The bars are Lab's; their collider's the gate LAB_CAGE.
 func _cage() -> void:
 	var c := CAGE
 	var hx := CAGE_HALF.x
 	var hz := CAGE_HALF.y
-	_box(c.x - hx - 0.6, c.y - hz - 0.3, c.x + hx + 0.6, c.y + hz + 0.5, 0.18, METAL)   # the dais, in two steps
+	_box(c.x - hx - 0.6, c.y - hz - 0.3, c.x + hx + 0.6, c.y + hz + 0.5, 0.18, METAL)
 	_box(c.x - hx - 0.15, c.y - hz - 0.15, c.x + hx + 0.15, c.y + hz + 0.15, 0.18, "#2a2c32", 0.18)
-	_box(c.x - hx + 0.2, c.y - hz + 0.2, c.x + hx - 0.2, c.y + hz - 0.2, 0.04, "#1a1b1f", 0.36)   # the cage's floor plate
+	_box(c.x - hx + 0.2, c.y - hz + 0.2, c.x + hx - 0.2, c.y + hz - 0.2, 0.04, "#1a1b1f", 0.36)
 	var bx := c.x - hx - 0.45
-	while bx <= c.x + hx + 0.45:   # bolts along the dais's front edge
+	while bx <= c.x + hx + 0.45:
 		_ob(Vector3(bx, 0.19, c.y + hz + 0.35), Vector3(0.07, 0.03, 0.07), Vector3.ZERO, METAL_LIGHT)
 		bx += 0.8
-	for j in 7:   # straw at the west end, a slop bucket at the east: he lives in it
+	for j in 7:
 		_ob(Vector3(c.x - hx + 0.7 + rng.randf_range(-0.3, 0.5), 0.42, c.y - hz + 0.6 + rng.randf_range(0.0, 0.8)), Vector3(0.6, 0.04, 0.05), Vector3(0, rng.randf() * TAU, 0), "#8a7a4a")
 	_round(c.x + hx - 0.6, c.y - hz + 0.55, 0.2, 0.32, "#4a3a2a", 0.38)
-	for j in 11:   # candles the monks left along the dais's foot
+	for j in 11:
 		_candle(c.x - hx + 0.2 + j * (2.0 * hx - 0.4) / 10.0, c.y + hz + 0.75 + rng.randf_range(-0.05, 0.1), 0.0, 0.045, rng.randf_range(0.1, 0.26), true)
 	_light(c.x, 0.7, c.y + hz + 1.0, "ffb46a", 1.6, 6.5)
-	# the machine on the wall behind
 	var mx := CAGE.x
 	_box(mx - 3.6, 0.15, mx + 3.6, 0.75, 3.4, "#1e2026", 0.0, "furn")
-	for k in 7:   # its ribs
+	for k in 7:
 		var x := mx - 3.3 + k * 1.1
 		_box(x - 0.09, 0.72, x + 0.09, 0.86, 3.3, METAL_LIGHT, 0.05)
-	for k in 6:   # slots of light between them
+	for k in 6:
 		var x := mx - 2.75 + k * 1.1
 		_box(x - 0.3, 0.76, x + 0.3, 0.8, 0.14, ["#5ff2e0", "#9a7dff", "#6fe8a0"][k % 3], 2.2 + 0.3 * (k % 2), "glow")
-	for s: float in [-1.0, 1.0]:   # coils either side
+	for s: float in [-1.0, 1.0]:
 		for k in 5:
 			_round(mx + s * 3.0, 1.05, 0.38, 0.1, COPPER, 0.5 + k * 0.45, "furn")
 		_round(mx + s * 3.0, 1.05, 0.22, 2.7, "#1a1b1f", 0.3, "furn")
-	_box(mx - 3.8, 0.1, mx + 3.8, 0.9, 0.3, METAL, 3.4)   # its cornice
+	_box(mx - 3.8, 0.1, mx + 3.8, 0.9, 0.3, METAL, 3.4)
 	_collide(mx - 3.8, 0.1, mx + 3.8, 1.5, 3.7)
-	for s: float in [-0.7, 0.0, 0.7]:   # cables from it down into the cage's crown
+	for s: float in [-0.7, 0.0, 0.7]:
 		_ob(Vector3(mx + s, 3.35, 1.6), Vector3(0.09, 0.09, 1.9), Vector3(0.6, 0, 0), COPPER)
 	_light(mx, 2.6, 1.6, "9a7dff", 2.0, 6.0)
 	var r := R(CAGE.x - CAGE_HALF.x - 0.1, CAGE.y - CAGE_HALF.y - 0.1, CAGE.x + CAGE_HALF.x + 0.1, CAGE.y + CAGE_HALF.y + 0.1)
@@ -181,21 +160,19 @@ func _cage() -> void:
 		"collider": { "type": "box", "min": [r[0], r[1]], "max": [r[2], r[3]], "h": 3.0, "kind": "prop", "surface": "metal" } })
 
 
-## The specimen tanks' plinths and caps (the glass and what's in it are Lab's: they burst), and their colliders.
 func _tanks() -> void:
 	for t: Vector2 in TANKS:
 		_round(t.x, t.y, 0.62, 0.32, METAL, 0.0, "furn")
 		_round(t.x, t.y, 0.62, 0.18, METAL, 2.28, "furn")
-		for k in 3:   # its frame: the cap stands on it when the glass is gone
+		for k in 3:
 			var ang := TAU * k / 3.0 + 0.5
 			_ob(Vector3(t.x + cos(ang) * 0.58, 1.3, t.y + sin(ang) * 0.58), Vector3(0.06, 1.96, 0.06), Vector3.ZERO, METAL_LIGHT)
-		_ob(Vector3(t.x, 2.72, t.y), Vector3(0.07, 0.56, 0.07), Vector3.ZERO, COPPER)   # its feed, up and over into the wall's cable
+		_ob(Vector3(t.x, 2.72, t.y), Vector3(0.07, 0.56, 0.07), Vector3.ZERO, COPPER)
 		_ob(Vector3((t.x + 0.2) / 2.0, 3.0, t.y), Vector3(t.x - 0.2 + 0.07, 0.07, 0.07), Vector3.ZERO, COPPER)
 		mb.circle(o.x + t.x, o.y + t.y, 0.65, 2.5, "prop", { "surface": "metal" })
 	_run(Vector3(0.22, 3.0, TANKS[0].y - 0.5), Vector3(0.22, 3.0, TANKS[-1].y + 0.5))
 
 
-## Three stone piers holding the vault up (and stopping a charge).
 func _piers() -> void:
 	for p: Vector2 in PIERS:
 		_box(p.x - 0.55, p.y - 0.55, p.x + 0.55, p.y + 0.55, 5.0, PIER, 0.0, "wall")
@@ -203,8 +180,6 @@ func _piers() -> void:
 		_collide(p.x - 0.68, p.y - 0.68, p.x + 0.68, p.y + 0.68, 5.0, "stone")
 
 
-## Anselm's desk against the north wall: his notes, open (a journal: Game reads it), a lamp, jars; shelves of
-## jars beside it on uprights, things from the lake in them.
 func _desk() -> void:
 	var c := DESK
 	_box(c.x - 1.2, c.y - 0.42, c.x + 1.2, c.y + 0.42, 0.06, "#3e2c1e", 0.74)
@@ -215,7 +190,7 @@ func _desk() -> void:
 	_ob(Vector3(c.x - 0.2, 0.815, c.y + 0.05), Vector3(0.5, 0.03, 0.34), Vector3(0, 0.1, 0), "#3a2418")
 	for s: float in [-1.0, 1.0]:
 		_ob(Vector3(c.x - 0.2 + s * 0.11, 0.835, c.y + 0.05), Vector3(0.21, 0.012, 0.3), Vector3(0, 0.1, -s * 0.05), "#ded4ba")
-	for k in 5:   # loose pages, drawings of the font and of a man's body opened
+	for k in 5:
 		_ob(Vector3(c.x + 0.5 + rng.randf_range(-0.2, 0.4), 0.802 + 0.002 * k, c.y + rng.randf_range(-0.25, 0.2)), Vector3(0.21, 0.003, 0.29),
 			Vector3(0, rng.randf_range(-0.6, 0.6), 0), "#d8ccae")
 	_candle(c.x - 0.95, c.y - 0.15, 0.8, 0.045, 0.12, true)
@@ -223,7 +198,6 @@ func _desk() -> void:
 	for k in 3:
 		_round(c.x + 0.8 + k * 0.14, c.y - 0.25, 0.05, 0.16, ["#3f6a64", "#5a7a4a", "#3a5a6a"][k], 0.8)
 	mb._journal("notes_anselm", Vector2(o.x + c.x - 0.2, o.y + c.y + 0.05), R(c.x - 0.5, c.y - 0.3, c.x + 0.1, c.y + 0.4), "READ HIS NOTES")
-	# the shelves west of it: three boards on four uprights, jars
 	var s0 := 19.0
 	var s1 := 22.6
 	for x: float in [s0 + 0.04, (s0 + s1) / 2.0, s1 - 0.04]:
@@ -239,18 +213,16 @@ func _desk() -> void:
 	_collide(s0, 0.15, s1, 0.68, 2.2)
 
 
-## The operating table, south-east: a stone slab on two pedestals, leather straps, a tray of the instruments,
-## a bucket under it; dark old stains on the floor round it.
 func _table() -> void:
 	var c := TABLE
 	_box(c.x - 1.15, c.y - 0.45, c.x + 1.15, c.y + 0.45, 0.14, "#5a5650", 0.78)
 	for sx: float in [-0.7, 0.7]:
 		_box(c.x + sx - 0.2, c.y - 0.25, c.x + sx + 0.2, c.y + 0.25, 0.78, "#4a4743")
-	for sx: float in [-0.75, -0.1, 0.55]:   # straps over it, buckled
+	for sx: float in [-0.75, -0.1, 0.55]:
 		_ob(Vector3(c.x + sx, 0.93, c.y), Vector3(0.08, 0.02, 0.96), Vector3.ZERO, "#2a1a10")
 		_ob(Vector3(c.x + sx, 0.94, c.y + 0.3), Vector3(0.1, 0.03, 0.06), Vector3.ZERO, "#8a7444")
 	_collide(c.x - 1.15, c.y - 0.45, c.x + 1.15, c.y + 0.45, 0.92)
-	_box(c.x - 1.7, c.y + 0.7, c.x - 1.0, c.y + 1.1, 0.04, "#2e2f33", 0.85)   # the tray on its stand
+	_box(c.x - 1.7, c.y + 0.7, c.x - 1.0, c.y + 1.1, 0.04, "#2e2f33", 0.85)
 	_box(c.x - 1.38, c.y + 0.86, c.x - 1.32, c.y + 0.94, 0.85, "#2e2f33")
 	for k in 5:
 		_ob(Vector3(c.x - 1.6 + k * 0.12, 0.9, c.y + 0.9), Vector3(0.015, 0.01, 0.22), Vector3(0, 0.1 * (k - 2), 0), "#a8a8a0")
@@ -259,29 +231,24 @@ func _table() -> void:
 			Vector3(0, rng.randf() * TAU, 0), "#2a1210")
 
 
-## Brother Anselm, dead against the wall north of the door, the bar he braced across it snapped in two over him;
-## its brackets either side of the door.
 func _anselm() -> void:
 	var p := Vector2(27.35, 10.3)
-	_ob(Vector3(p.x, 0.32, p.y), Vector3(0.42, 0.62, 0.58), Vector3(0, 0, 0.28), ROBE)           # slumped, back to the wall
-	_ob(Vector3(p.x - 0.55, 0.12, p.y + 0.05), Vector3(0.75, 0.22, 0.5), Vector3.ZERO, ROBE)    # legs out
-	_ob(Vector3(p.x + 0.05, 0.72, p.y - 0.02), Vector3(0.2, 0.22, 0.2), Vector3(0.3, 0, 0.4), "#e8e0cc")   # his skull, fallen to his shoulder
-	_ob(Vector3(p.x - 0.1, 0.66, p.y), Vector3(0.36, 0.2, 0.36), Vector3(0, 0, 0.35), "#141216")   # the hood
+	_ob(Vector3(p.x, 0.32, p.y), Vector3(0.42, 0.62, 0.58), Vector3(0, 0, 0.28), ROBE)
+	_ob(Vector3(p.x - 0.55, 0.12, p.y + 0.05), Vector3(0.75, 0.22, 0.5), Vector3.ZERO, ROBE)
+	_ob(Vector3(p.x + 0.05, 0.72, p.y - 0.02), Vector3(0.2, 0.22, 0.2), Vector3(0.3, 0, 0.4), "#e8e0cc")
+	_ob(Vector3(p.x - 0.1, 0.66, p.y), Vector3(0.36, 0.2, 0.36), Vector3(0, 0, 0.35), "#141216")
 	for s: float in [-1.0, 1.0]:
-		_ob(Vector3(p.x - 0.3, 0.14, p.y + s * 0.32), Vector3(0.16, 0.05, 0.08), Vector3(0, 0.3 * s, 0), "#e0d8c4")   # hands
-	_ob(Vector3(p.x - 0.95, 0.06, p.y + 0.15), Vector3(0.18, 0.12, 0.3), Vector3(0, 0.4, 0), "#1a1410")   # a sandal
+		_ob(Vector3(p.x - 0.3, 0.14, p.y + s * 0.32), Vector3(0.16, 0.05, 0.08), Vector3(0, 0.3 * s, 0), "#e0d8c4")
+	_ob(Vector3(p.x - 0.95, 0.06, p.y + 0.15), Vector3(0.18, 0.12, 0.3), Vector3(0, 0.4, 0), "#1a1410")
 	_collide(p.x - 0.4, p.y - 0.35, p.x + 0.4, p.y + 0.35, 0.6)
-	# the bar: an iron beam, snapped, its halves down across the threshold's ends
 	_ob(Vector3(26.9, 0.08, DOOR_Z - 1.15), Vector3(0.16, 0.16, 1.6), Vector3(0, 0.25, 0.1), "#2e2f33")
 	_ob(Vector3(26.7, 0.08, DOOR_Z + 1.25), Vector3(0.16, 0.16, 1.4), Vector3(0, -0.35, -0.1), "#2e2f33")
 	for s: float in [-1.0, 1.0]:
 		_ob(Vector3(27.75, 1.4, DOOR_Z + s * 1.85), Vector3(0.18, 0.3, 0.2), Vector3.ZERO, "#2e2f33")
 
 
-## His scripture round the walls, in something dark red: lines of it at head height, a band under the vault; the
-## font's sign painted large on the west wall.
 func _scripture() -> void:
-	for wall: Array in [[0.17, 1.0, 0.0, 27.0], [25.83, -1.0, 1.0, 27.0]]:   # north and south walls' faces: z, facing, x0, x1
+	for wall: Array in [[0.17, 1.0, 0.0, 27.0], [25.83, -1.0, 1.0, 27.0]]:
 		var z: float = wall[0]
 		for row in 3:
 			var x: float = wall[2] + rng.randf_range(0.0, 0.6)
@@ -291,7 +258,7 @@ func _scripture() -> void:
 				if rng.randf() < 0.85:
 					_ob(Vector3(x + w / 2.0, y + rng.randf_range(-0.02, 0.02), z), Vector3(w, 0.05, 0.01), Vector3(0, 0, rng.randf_range(-0.05, 0.05)), PAINT)
 				x += w + rng.randf_range(0.06, 0.14)
-	for row in 3:   # the west wall's
+	for row in 3:
 		var zz := 1.0 + rng.randf_range(0.0, 0.6)
 		var y := 2.75 + row * 0.24
 		while zz < 25.0:
@@ -299,7 +266,7 @@ func _scripture() -> void:
 			if rng.randf() < 0.85:
 				_ob(Vector3(0.17, y, zz + w / 2.0), Vector3(0.01, 0.05, w), Vector3.ZERO, PAINT)
 			zz += w + rng.randf_range(0.06, 0.14)
-	for k in 24:   # the sign: a ring with three spokes out of it, as the pylons stand round the font
+	for k in 24:
 		var a := TAU * k / 24.0
 		_ob(Vector3(0.17, 3.9 + sin(a) * 0.7, FONT.y + cos(a) * 0.7), Vector3(0.01, 0.2, 0.06), Vector3(a, 0, 0), PAINT)
 	for k in 3:
@@ -307,7 +274,6 @@ func _scripture() -> void:
 		_ob(Vector3(0.17, 3.9 + sin(a) * 1.0, FONT.y + cos(a) * 1.0), Vector3(0.01, 0.06, 0.6), Vector3(a, 0, 0), PAINT)
 
 
-## A bench by the south wall, rubble about the floor.
 func _odds() -> void:
 	_box(16.0, 24.6, 19.0, 25.1, 0.08, "#3e2c1e", 0.45)
 	for sx: float in [16.3, 18.7]:
@@ -321,8 +287,6 @@ func _odds() -> void:
 		_ob(p + Vector3(0, sz * 0.35, 0), Vector3(sz, sz * 0.7, sz * 0.9), Vector3(rng.randf(), rng.randf() * TAU, rng.randf()), [PIER, "#3a3834", METAL][k % 3])
 
 
-## The ship's things, north-west: a long bench of what Anselm took from the Visitors, crystal-bright in colours no
-## church ever had, and one of their pods on the floor, split open and empty.
 func _visitors() -> void:
 	_box(1.2, 0.35, 8.6, 1.25, 0.06, "#2a2c32", 0.82)
 	for x: float in [1.4, 4.9, 8.4]:
@@ -334,15 +298,13 @@ func _visitors() -> void:
 		var h := rng.randf_range(0.12, 0.42)
 		_ob(Vector3(x, 0.88 + h / 2.0, 0.8 + rng.randf_range(-0.15, 0.15)), Vector3(rng.randf_range(0.08, 0.18), h, rng.randf_range(0.08, 0.16)),
 			Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, rng.randf_range(-0.3, 0.3)), cols[k % cols.size()])
-	for k in 3:   # plates of their metal, a disc etched with rings
+	for k in 3:
 		_round(2.2 + k * 2.4, 0.6, 0.22, 0.02, "#8a8c96", 0.88, "furn")
-	# his ledger, open among them: how this place came to be (Dialogue notes_anselm_works)
 	_ob(Vector3(6.2, 0.895, 0.95), Vector3(0.44, 0.03, 0.32), Vector3(0, 0.1, 0), "#3a2418")
 	for s: float in [-1.0, 1.0]:
 		_ob(Vector3(6.2 + s * 0.1, 0.915, 0.95), Vector3(0.19, 0.012, 0.28), Vector3(0, 0.1, -s * 0.05), "#e8dfc6")
 	mb._journal("notes_anselm_works", Vector2(o.x + 6.2, o.y + 0.95), R(5.8, 0.35, 6.6, 1.35), "READ HIS LEDGER")
 	_light(4.8, 1.6, 1.8, "c86aff", 2.2, 6.0)
-	# the pod: a long hull split along its length, one half fallen away, the inside lit and empty
 	var c := Vector2(3.4, 4.2)
 	var yaw := 0.6
 	_ob(Vector3(c.x, 0.35, c.y), Vector3(2.4, 0.5, 0.9), Vector3(0, yaw, 0), "#3a3e48")
@@ -355,7 +317,6 @@ func _visitors() -> void:
 	_light(c.x, 1.0, c.y, "5ff2e0", 1.4, 4.0)
 
 
-## The stores, south-west: crates, casks, sacks; Anselm's cot along the south wall, a kneeler and a crucifix over it.
 func _stores() -> void:
 	for p: Array in [[2.2, 23.6, 0.8, 0.2], [3.2, 24.5, 0.7, -0.3], [2.4, 24.6, 0.6, 0.6], [4.4, 23.8, 0.75, 0.1]]:
 		mb._crate(g, W(float(p[0]), 0, float(p[1])), float(p[2]), float(p[3]))
@@ -365,18 +326,16 @@ func _stores() -> void:
 	_collide(0.8, 21.0, 2.6, 22.0, 0.95)
 	for k in 3:
 		_ob(Vector3(5.4 + k * 0.4, 0.2, 24.9), Vector3(0.5, 0.4, 0.4), Vector3(0, 0.3 * k, 0), "#9a8a62")
-	# the cot: a plank bed, a straw tick, a grey blanket thrown back
 	_box(8.4, 24.4, 10.6, 25.4, 0.32, "#3e2c1e")
 	_box(8.5, 24.5, 10.5, 25.3, 0.1, "#9a8a62", 0.32)
 	_ob(Vector3(9.8, 0.45, 24.9), Vector3(1.0, 0.05, 0.85), Vector3(0, 0.1, 0.05), "#5a5c5e")
 	_collide(8.4, 24.4, 10.6, 25.4, 0.45)
-	_box(11.4, 24.9, 12.0, 25.3, 0.18, "#3e2c1e")   # the kneeler
+	_box(11.4, 24.9, 12.0, 25.3, 0.18, "#3e2c1e")
 	_ob(Vector3(11.7, 1.9, 25.8), Vector3(0.08, 0.8, 0.04), Vector3.ZERO, "#6a5236")
 	_ob(Vector3(11.7, 2.05, 25.8), Vector3(0.45, 0.08, 0.04), Vector3.ZERO, "#6a5236")
 	_light(9.5, 1.4, 23.6, "ffb46a", 1.4, 5.0)
 
 
-## Lamps on chains from the vault over the floor: warm light the length of the room.
 func _lamps() -> void:
 	for p: Vector2 in [Vector2(9.5, 8.0), Vector2(18.5, 8.0), Vector2(9.5, 20.5), Vector2(18.5, 20.5)]:
 		_ob(Vector3(p.x, 4.2, p.y), Vector3(0.03, 1.6, 0.03), Vector3.ZERO, "#2e2f33")
@@ -385,7 +344,6 @@ func _lamps() -> void:
 		_light(p.x, 3.1, p.y, "ffc27a", 2.0, 8.0)
 
 
-## Cables on the floor from each pylon's foot out to the nearest wall, in bundles (low: stepped over).
 func _cables() -> void:
 	for p: Vector2 in PYLONS:
 		var to := Vector2(0.4 if p.x < 14.0 else (27.6 if p.x > 14.0 else p.x), p.y if p.x != 14.0 else 25.6)
@@ -397,26 +355,22 @@ func _cables() -> void:
 			_ob(Vector3((a.x + b.x) / 2.0, 0.045, (a.y + b.y) / 2.0), Vector3(d.length(), 0.09, 0.09), Vector3(0, -atan2(d.y, d.x), 0), ["#1a1b1f", COPPER, "#2a2c32"][k])
 
 
-## The breakers' board: an iron panel on the wall south of the door where the mill's cable comes in, a slot for
-## each breaker (their knife levers and the cables from them are Lab's), scorched flags under it, a lamp over it.
-## The switch that was here Anselm burnt on (Edmund).
 func _board() -> void:
 	var c := BOARD
 	var z0: float = BREAKERS[0] - 0.4
 	var z1: float = BREAKERS[-1] + 0.4
 	_box(c.x + 0.1, z0, c.x + 0.25, z1, 1.3, "#26282e", 0.75)
-	for z: float in BREAKERS:   # each slot: porcelain stand-offs, a copper jaw
+	for z: float in BREAKERS:
 		_box(c.x + 0.04, z - 0.12, c.x + 0.1, z + 0.12, 0.7, "#1a1b1f", 0.95)
 		for y: float in [1.05, 1.5]:
 			_box(c.x + 0.0, z - 0.04, c.x + 0.1, z + 0.04, 0.1, PORCELAIN, y)
-	_ob(Vector3(c.x + 0.16, 1.1, z0 - 0.25), Vector3(0.1, 0.5, 0.25), Vector3.ZERO, "#3a2a1e")   # the old switch, burnt black
-	_ob(Vector3(c.x + 0.18, 3.0, z0 - 0.25), Vector3(0.07, 3.6, 0.07), Vector3.ZERO, COPPER)   # the mill's cable in
-	_box(c.x - 0.3, z0 - 0.2, c.x + 0.25, z1 + 0.2, 0.004, "#3a1a10", 0.0, "inlay")   # scorched flags under it
+	_ob(Vector3(c.x + 0.16, 1.1, z0 - 0.25), Vector3(0.1, 0.5, 0.25), Vector3.ZERO, "#3a2a1e")
+	_ob(Vector3(c.x + 0.18, 3.0, z0 - 0.25), Vector3(0.07, 3.6, 0.07), Vector3.ZERO, COPPER)
+	_box(c.x - 0.3, z0 - 0.2, c.x + 0.25, z1 + 0.2, 0.004, "#3a1a10", 0.0, "inlay")
 	_collide(c.x - 0.05, z0, c.x + 0.25, z1, 2.0)
 	_light(c.x - 0.6, 2.2, c.y, "ffd08a", 1.4, 4.5)
 
 
-## The room's colour: violet and blue fills in the corners, teal by the tanks.
 func _fills() -> void:
 	for p: Array in [[2.5, 2.5, "9a7dff"], [25.5, 23.5, "9a7dff"], [2.5, 23.5, "b07dff"], [25.5, 4.5, "7d9aff"]]:
 		_light(float(p[0]), 3.6, float(p[1]), String(p[2]), 2.6, 12.0)
@@ -429,9 +383,6 @@ func _light(x: float, y: float, z: float, col: String, intensity: float, dist: f
 		"distance": dist, "decay": 1.4, "area": g })
 
 
-## Edmund's things out in the world (the map's `lab.items`): the Lantern Stout's cask in the inn's brewhouse (its
-## lantern painted on the head, its brass tap); the key's Bible is Lab's to draw (`hidden` in Anselm's strongbox till
-## the light lock opens it: LightLock).
 static func items(mb: MapBuilder) -> void:
 	var it: Dictionary = mb.layout.data.get("lab", {}).get("items", {})
 	if it.is_empty() or not mb.quest.has("lab"):
@@ -441,7 +392,7 @@ static func items(mb: MapBuilder) -> void:
 		var a: Array = it[id].at
 		var p := Vector3(float(a[0]), float(a[1]), float(a[2]))
 		out[id] = { "name": String(it[id].name), "at": p, "rect": [p.x - 0.4, p.z - 0.4, p.x + 0.4, p.z + 0.4], "hidden": bool(it[id].get("hidden", false)) }
-	if out.has("stout"):   # its cask, standing against the brewhouse's east wall
+	if out.has("stout"):
 		var p: Vector3 = out.stout.at
 		var g := "D"
 		mb.circle(p.x, p.z, 0.5, 1.1, "prop", { "surface": "wood" })
@@ -451,11 +402,10 @@ static func items(mb: MapBuilder) -> void:
 			mb.pieces[-1].y0 = hy
 		mb.round_piece("lid", g, p.x, p.z, 0.46, 0.03, "#4a3626")
 		mb.pieces[-1].y0 = 1.05
-		mb.obox(g, Vector3(p.x - 0.5, 0.45, p.z), Vector3(0.1, 0.06, 0.06), Vector3.ZERO, "#8a7444")   # the tap
+		mb.obox(g, Vector3(p.x - 0.5, 0.45, p.z), Vector3(0.1, 0.06, 0.06), Vector3.ZERO, "#8a7444")
 		mb.obox(g, Vector3(p.x - 0.56, 0.42, p.z), Vector3(0.03, 0.08, 0.03), Vector3.ZERO, "#8a7444")
-		# the lantern burnt into its staves, toward the room
 		mb.obox(g, Vector3(p.x - 0.482, 0.72, p.z), Vector3(0.01, 0.18, 0.12), Vector3.ZERO, "#c8a040")
 		mb.obox(g, Vector3(p.x - 0.483, 0.83, p.z), Vector3(0.01, 0.04, 0.06), Vector3.ZERO, "#c8a040")
 		out.stout.rect = [p.x - 1.2, p.z - 0.5, p.x - 0.4, p.z + 0.5]
 	mb.quest.lab.items = out
-	StudyDress.lady_stair(mb)   # the way up to his rooms, where the key is (StudyDress, LightLock)
+	StudyDress.lady_stair(mb)

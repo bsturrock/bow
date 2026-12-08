@@ -1,23 +1,17 @@
 class_name Dialogue
 extends Node
-## Spoken lines and their subtitles: one at a time, not positional, on a "Voice" bus of their own; the HUD
-## shows `sub` under `who`. LINES: id -> the take, who says it, and its subtitles, each from the moment
-## it's said (s into the take: its transcript's word times, less the lead-in tidy_takes trimmed) until the
-## next is, the last until END_HOLD after the line's `end`. Game calls update each frame.
 
 const DIR := "res://assets/audio/voice/"
 const BUS := "Voice"
 const DB := 0.0
 const END_HOLD := 1.2
 const LINES := {
-	# Hallowmere, as the hunter arrives (Game._intro)
 	"hallowmere_intro": { "file": "ranger/hallowmere_intro", "who": "Ranger", "end": 11.6, "subs": [
 		[2.04, "Not a soul on the road."],
 		[4.34, "No smoke from the chimneys."],
 		[6.7, "Even the bloody birds have gone quiet."],
 		[9.58, "What in God's name has happened here?"],
 	] },
-	# the smithy quest (Quests): its doors locked, the key under the smith's cart, the doors open
 	"smithy_locked": { "file": "ranger/smithy_locked", "who": "Ranger", "end": 5.97, "subs": [
 		[1.77, "Locked."],
 		[2.71, "Bloody typical."],
@@ -32,69 +26,53 @@ const LINES := {
 		[1.06, "There we are."],
 		[4.02, "Let's see what the old smith left behind."],
 	] },
-	# the Ranger, more of him his hand bell rung and, a beat after, his keys
-	# answer far off (Game)
 	"gaoler_bell": { "file": "ranger/gaoler_bell", "who": "Ranger", "end": 4.19, "subs": [
 		[0.02, "Keys?"],
 		[1.1, "Oh, bloody hell, someone's still on duty."],
 	] },
-	# E at the lift's winch with the cog still gone
 	"lift_broken": { "file": "ranger/lift_broken", "who": "Ranger", "end": 2.22, "subs": [
 		[0, "Bloody winch is missing a whole cog?"],
 	] },
-	# the first ride down
 	"lift_first_ride": { "file": "ranger/lift_first_ride", "who": "Ranger", "end": 5.42, "subs": [
 		[0.05, "Never been particularly fond of going underground."],
 		[3.45, "Plenty of time for that when I'm dead."],
 	] },
-	# down in the Undercroft for the first time
 	"under_first": { "file": "ranger/under_first", "who": "Ranger", "end": 3.83, "subs": [
 		[0, "Dark as a grave in here."],
 		[2.42, "Rather fitting, I suppose."],
 	] },
-	# the Undercroft without the lantern, a way in (Barks.UNDER_DARK m)
 	"under_dark": { "file": "ranger/under_dark", "who": "Ranger", "end": 4.3, "subs": [
 		[0.95, "A bit of light would do wonders for my chances of living."],
 	] },
-	# and further in (Barks.UNDER_DARK_MORE m)
 	"under_dark_more": { "file": "ranger/under_dark_more", "who": "Ranger", "end": 6.84, "subs": [
 		[0.03, "Lovely place, very welcoming."],
 		[2.77, "Particularly fond of the absolutely bloody nothing I can see."],
 	] },
-	# the floodgate key taken, the register not read yet
 	"key_unread": { "file": "ranger/key_unread", "who": "Ranger", "end": 4.73, "subs": [
 		[0.02, "Key to the floodgate, eh?"],
 		[2.25, "Wonder what the ferryman did to end up down here."],
 	] },
-	# the floodgate key taken, the gaoler's register already read
 	"key_read": { "file": "ranger/key_read", "who": "Ranger", "end": 5.48, "subs": [
 		[0.05, "Thrown in a dungeon for questioning a relic?"],
 		[3.11, "Beginning to think the ferryman had the right of it."],
 	] },
-	# the stone in the mill's pulley, tried by hand
 	"stone_no_shovel": { "file": "ranger/stone_no_shovel", "who": "Ranger", "end": 5.09, "subs": [
 		[0.88, "That's quite stuck."],
 		[3.12, "Going to need a tool of some sort."],
 	] },
-	# the first night round starts
 	"night_first": { "file": "ranger/night_first", "who": "Ranger", "end": 4.57, "subs": [
 		[0.06, "Never liked this place in daylight."],
 		[2.6, "Like it considerably less now."],
 	] },
-	# the first night round: the first of its dead with their eyes lit, close
 	"glowing_first": { "file": "ranger/glowing_first", "who": "Ranger", "end": 2.88, "subs": [
 		[0.08, "Well, at least I can bloody see them coming."],
 	] },
-	# the first kill of the first night round
 	"night_first_kill": { "file": "ranger/night_first_kill", "who": "Ranger", "end": 3.04, "subs": [
 		[0.31, "You were considerably easier to kill this morning."],
 	] },
-	# the first night round over
 	"night_survived": { "file": "ranger/night_survived", "who": "Ranger", "end": 3.59, "subs": [
 		[0.04, "Another night like that, and I'll be joining the bastards."],
 	] },
-	# the combat quips: one now and then on a kill, at random, rarely (Barks.COMBAT_*); q2 and q5 speak of the
-	# night, so only in the night rounds
 	"combat_q1": { "file": "ranger/combat_q1", "who": "Ranger", "end": 1.98, "subs": [
 		[0.07, "Should have been a bloody fisherman."],
 	] },
@@ -114,8 +92,6 @@ const LINES := {
 	"combat_q6": { "file": "ranger/combat_q6", "who": "Ranger", "end": 3.2, "subs": [
 		[0.07, "There better be a bloody good ale waiting for me in heaven."],
 	] },
-	# the monks' journals: the one by the shrine (its three steps), and the one in the chapel's vestry (why
-	# the heart was taken out)
 	"journal_shrine": { "file": "monk/journal_1", "who": "Monk's journal", "end": 17.64, "subs": [
 		[0.04, "The Lord will not bestow His gifts upon those who merely ask."],
 		[6.62, "First, His heart must be returned,"],
@@ -130,9 +106,6 @@ const LINES := {
 		[15.74, "I've had the groundskeeper remove the heart."],
 		[19.3, "I don't know what to do."],
 	] },
-	# the organ and the priest. The organist's notebook on the organ's keydesk: the organ wakes the thing on
-	# the altar, by a crank. And Father Aldric's, by him in his cell under the church: why he's there, and why
-	# he has the crank.
 	"journal_organ": { "file": "monk/journal_3", "who": "Organist's notebook", "end": 16.4, "retake": true, "subs": [
 		[0.08, "Brother Anselm says the Lord stirs only when the organ sings."],
 		[5.0, "Forty turns of the crank before matins,"],
@@ -151,9 +124,6 @@ const LINES := {
 		[21.06, "God forgive me."],
 		[22.78, "I helped them carry it up from the lake."],
 	] },
-	# the gaoler's register on the desk in the lift house: who's in which cell below, and why. Father Aldric's
-	# entry is what sends him down for the crank. the deed on Walter Crane's desk in the floodgate house: read,
-	# not spoken
 	"deed_floodgate": { "file": "text/deed_floodgate", "who": "A deed, on Walter Crane's desk", "end": 14.0, "text_only": true, "subs": [
 		[0.0, "Be it known that the weir house and floodgate at Hallowmere"],
 		[3.6, "are held of the parish by Walter Crane, ferryman,"],
@@ -161,8 +131,6 @@ const LINES := {
 		[9.6, "and to render one penny at Michaelmas."],
 		[12.0, "Witness: Aldric, priest."],
 	] },
-	# Walter Crane's note, hidden under the straw of his pallet in the floodgate house: why he chained his own
-	# gate shut, and so why he's in the first cell with its key. Read, not spoken.
 	"note_ferryman": { "file": "text/note_ferryman", "who": "A note, hidden in the straw", "end": 42.3, "text_only": true, "subs": [
 		[0.0, "Brother Anselm came again tonight. The gate is to stand open,"],
 		[4.4, "day and night, so the wheel turns for his Lord."],
@@ -182,10 +150,6 @@ const LINES := {
 		[16.18, "Bread and water at prime."],
 		[18.5, "Do not open the cells after dark."],
 	] },
-	# Brother Edmund (Lab, Edmund): only the user's recorded lines (user, 2026-12-07: "I only want edmunds lines to be
-	# the voice"); nothing of his between the ale and his turning till more are recorded. And Anselm's notes.
-	# Raving, before the ale (the user's take, 2026-12-07, cut at its pauses): the first when he walks in,
-	# then the rest round and round while the hunter's in the room (Lab.ramble)
 	"edmund_first": { "file": "edmund/first", "who": "Brother Edmund", "end": 25.73, "subs": [
 		[0.00, "Brother, is that you? Have you brought my supper?"],
 		[4.15, "No. No, I don't know your face."],
@@ -297,8 +261,6 @@ const LINES := {
 		[15.82, "The pillars are ready. If ever he is let out, they wake and give him all of it at once."],
 		[24.11, "Let him keep this door for me. The work goes on below."],
 	] },
-	# his ledger on the bench of the Visitors' things in the lab: why there's such a place under a medieval church
-	# (user, 2026-12-07: "the aliens built it, thats why its there so fast")
 	"notes_anselm_works": { "file": "text/notes_anselm_works", "who": "Brother Anselm's ledger", "end": 36.5, "text_only": true, "subs": [
 		[0.0, "The Visitors raised these walls in a single night. I watched the copper grow along the stone like ivy, and the lights wake in the glass."],
 		[9.0, "They wanted a place to study the sickness, far from the village, and a man of the place to help them. I was glad to be that man."],
@@ -316,8 +278,6 @@ const LINES := {
 		[4.06, "Their vessel still lies in the lake. While it does, they can undo the work."],
 		[10.43, "I go below, to what the first brothers sealed away. Let them come for me there."],
 	] },
-	# the shrine's quest (Shrine.LINES): the heart back in, the bells' energy come, up to it awake for the
-	# first time, the first gift
 	"shrine_heart": { "file": "ranger/shrine_heart", "who": "Ranger", "end": 7.76, "subs": [
 		[0.26, "Stone and metal should not move of their own accord."],
 		[4.64, "I fear the brothers mistook something else for God."],
@@ -338,11 +298,11 @@ const LINES := {
 }
 
 var player: AudioStreamPlayer
-var streams := {}               # id -> AudioStream
-var line := ""                  # the line being said ("" none)
-var sub := ""                   # its subtitle now ("" before the first)
+var streams := {}
+var line := ""
+var sub := ""
 var who := ""
-var heard := {}                 # lines played at least once (Barks: has he read the register?)
+var heard := {}
 var t := 0.0
 
 
@@ -362,8 +322,6 @@ func _ready() -> void:
 			streams[id] = load(path)
 
 
-## Say line `id` from the top (cutting off any other). Returns how long it holds the screen (s), 0 if
-## there's no such line.
 func play(id: String) -> float:
 	if not LINES.has(id):
 		return 0.0
@@ -378,7 +336,6 @@ func play(id: String) -> float:
 	return length(id)
 
 
-## How long line `id` holds the screen: until its last subtitle goes.
 func length(id: String) -> float:
 	return float(LINES[id].end) + END_HOLD if LINES.has(id) else 0.0
 

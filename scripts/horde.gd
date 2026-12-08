@@ -1,75 +1,59 @@
 class_name Horde
 extends Node3D
-## The zombies and the waves that bring them (web main.js waves & spawning). Waves grow in size and
-## health and blend in faster and bigger types; each zombie rises at a spawn point 11–48 m from the
-## hunter that the flow field can reach, picked from the ten nearest so pressure follows him. Between
-## waves there's a 30 s break (N calls the next one early). Stragglers lost far from him are recycled
-## so a wave can always end. Owns the zombie nodes and the flow field toward the hunter.
 
 const FIRST_DELAY := 8.0
-const BREAK := 30.0             # time between waves to bench, roll, quest
+const BREAK := 30.0
 const SPAWN_MIN := 11.0
 const SPAWN_MAX := 48.0
-const LOST_PATH := 64.0         # m of path from the hunter
-const LOST_T := 8.0             # seconds that far before a zombie is recycled
-## The last of a wave can't be left to drag it out (user, 2026-12-05): alone LONE_RUN s, it starts to run, faster and
-## faster to LONE_MAX x its pace; alone LONE_END s, it sinks away and the wave's over.
+const LOST_PATH := 64.0
+const LOST_T := 8.0
 const LONE_RUN := 20.0
-const LONE_RAMP := 0.05         # x its pace gained a second once it runs
+const LONE_RAMP := 0.05
 const LONE_MAX := 2.6
 const LONE_END := 120.0
 const NAV_EVERY := 0.25
-## The first waves are easy: more zombies each wave, but they stay soft, slow and few at a time; the climb
-## starts after.
 const EASY := 10
 
-var zombies: Array = []         # Zombie, alive and dead (bodies stay until they've sunk)
+var zombies: Array = []
 var spawns: Array[Vector2] = []
-var spawn_kinds: Array[String] = []   # each spawn's lair (MapBuilder.lairs: "trail", "grave", "mire", "strand", "pit", "hatch"), "" for the walls'
-## Lairs a zombie walks out of standing, rather than clawing up out of the ground.
+var spawn_kinds: Array[String] = []
 const WALK_OUT := ["trail"]
 var grid: WorldGrid
 var nav: Nav
-var looks: Array = []          # zombie look templates (hidden children of `templates`, duplicated per zombie)
+var looks: Array = []
 var templates: Node3D
 var defs: Array = []
 var clips: ZombieClips
-var corpses: Corpses            # where the dead go (null: next to the horde, uncounted)
+var corpses: Corpses
 var round := 0
-var state := "break"            # "break" | "active"
+var state := "break"
 var timer := FIRST_DELAY
-var hold := false               # debug: no new spawns, the break clock stops
+var hold := false
 var to_spawn := 0
 var spawn_t := 0.0
 var nav_t := 0.0
-var events: Array = []          # { kind: "wave_start", round } | { kind: "wave_end", round }
-var gaoler_wanted := false      # the lift's cog is still on him (Game sets it from Lift.held)
-var gaoler_beat := {}           # { beat: Vector2, r } where he rises (the map's lift.gaoler)
+var events: Array = []
+var gaoler_wanted := false
+var gaoler_beat := {}
 var gaoler: Zombie = null
-var patrol_nav: Nav            # the gaoler's field to his next point (rebuilt with `nav`: its mirror)
-var _gaoler_t := 0.0            # s till he's tried for again
-var gaoler_walks := false       # he walks this round (only if his hand bell was rung the round before)
-var gaoler_called := false      # his hand bell's been rung (HandBell): he walks the next round for certain
-var roll: Callable = randf      # the dice (tests load them)
-var lone_t := 0.0               # s the wave's been down to its last one (to come or up)
+var patrol_nav: Nav
+var _gaoler_t := 0.0
+var gaoler_walks := false
+var gaoler_called := false
+var roll: Callable = randf
+var lone_t := 0.0
 
 
-## A wave's zombies, the classic round-based solo curve: 6, 8, 13, 18, then 24 x r/5 to wave 9, 24 x 0.15r
-## after (wave 10: 36, 15: 54, 18: 65, 20: 72).
 static func wave_count(r: int) -> int:
 	return mini(roundi(raw_count(r) * trim(r)), CAP)
 
 
-## Fewer and tougher later on (user, 2026-12-06: "its a bit tedious killing 60+ zombies"): from wave 8 the count
-## tapers to TRIM_TO of the old curve by wave 15, never past CAP; each zombie's health makes up what the wave lost
-## (`toughen`), so a wave's whole is as hard as it was.
 const TRIM_FROM := 7
 const TRIM_OVER := 8
 const TRIM_TO := 0.65
 const CAP := 45
 
 
-## The old curve: 6, 8, 13, 18, then 24 x r/5 to wave 9, 24 x 0.15r after.
 static func raw_count(r: int) -> int:
 	if r <= 4:
 		return [6, 8, 13, 18][maxi(r, 1) - 1]
@@ -80,15 +64,10 @@ static func trim(r: int) -> float:
 	return 1.0 - (1.0 - TRIM_TO) * clampf(float(r - TRIM_FROM) / TRIM_OVER, 0.0, 1.0)
 
 
-## x each zombie's health for the ones the wave no longer brings.
 static func toughen(r: int) -> float:
 	return float(raw_count(r)) / float(maxi(1, wave_count(r)))
 
 
-## A wave's zombie health (x a type's `hp`; then x `toughen` from wave 8): 60, +6 a wave to 114 at wave 10 (EASY), then x1.13 a wave (wave
-## 15: 210, 20: 387). The plain bow takes two torso shots to wave 6, three after; a damage rank two to wave
-## 10, three ranks one. Past wave 20, x1.195 a wave: 387 at 20, ~2300 at 30, so a body shot from the best bow
-## doesn't kill one outright.
 const LATE := 20
 const LATE_GROWTH := 1.195
 
@@ -103,19 +82,14 @@ static func base_hp(r: int) -> float:
 	return 114.0 * pow(1.13, mini(r, LATE) - EASY) * pow(LATE_GROWTH, maxi(0, r - LATE))
 
 
-## How many may be up at once: 7 to 16 through the easy waves, then +2 a wave to 24.
 static func max_alive(r: int) -> int:
 	return 6 + r if r <= EASY else mini(24, 16 + 2 * (r - EASY))
 
 
-## Seconds between rising zombies: 2.1 to 1.6 through the easy waves, then quicker to 0.5.
 static func spawn_gap(r: int) -> float:
 	return 2.2 - 0.06 * r if r <= EASY else maxf(0.5, 1.6 - 0.1 * (r - EASY))
 
 
-## Slow walkers only at first; faster, tougher and bigger types blend in as rounds climb: through the easy
-## waves walkers and a few joggers (from wave 5, about 1 in 4 by wave 10); sprinters (runners) and brutes
-## from wave 11, hulks 15.
 static func wave_mix(r: int) -> Dictionary:
 	var hard := r - EASY
 	return {
@@ -124,13 +98,10 @@ static func wave_mix(r: int) -> Dictionary:
 		"runner": minf(0.35, 0.05 * hard) if hard > 0 else 0.0,
 		"brute": minf(0.2, 0.04 * hard) if hard > 0 else 0.0,
 		"hulk": minf(0.1, 0.02 * (hard - 4)) if hard > 4 else 0.0,
-		# knights: rare, from wave 12
 		"knight": minf(0.08, 0.015 * (hard - 1)) if hard > 1 else 0.0,
 	}
 
 
-## Past the easy waves the shamblers quicken: +2.5% a wave from wave 11 to +50% at wave 30. Not runners: they
-## already sprint near the hunter's own pace.
 const PACE_STEP := 0.025
 const PACE_CAP := 1.5
 const PACED := ["walker", "jogger", "brute", "knight", "hulk", "gaoler"]
@@ -140,29 +111,22 @@ static func pace(r: int) -> float:
 	return minf(PACE_CAP, 1.0 + PACE_STEP * maxi(0, r - EASY))
 
 
-## Scrap on ordinary zombies: none through wave 5, then more of them wear some each wave, to half.
 static func scrap_chance(r: int) -> float:
 	return clampf(0.06 * (r - 5), 0.0, 0.5)
 
 
-## The lake round: the night wave of each cycle (Daylight.is_night) is all lake aliens (Zombie "lurker"), fewer
-## than a wave's zombies (LAKE_COUNT), each bounding out of the lake onto its shore (lake_spots) with its eyes
-## alight in the lake's colour; the lake itself (LakeGlow.frenzy) roaring all through it (Game).
-const LAKE_COUNT := 1.0 / 3.0   # a third of a wave
-## The lake round's dead are the round's zombies, up out of the ground, their eyes
-## lit. (The lurker itself is kept, unspawned.)
+const LAKE_COUNT := 1.0 / 3.0
 const LAKE_ALIENS := 0.0
-const LAKE_STRONG := 2.0          # the lake round's zombies: twice the health and the bite
-const LAKE_FAST := 1.3            # and a bit quicker
-const LAKE_EYES := Color("#8ffff0")   # LakeGlow.COLOR
-var lake_spots: Array = []      # [water: Vector3 (under the surface), shore: Vector3] where they come out (set_lake)
+const LAKE_STRONG := 2.0
+const LAKE_FAST := 1.3
+const LAKE_EYES := Color("#8ffff0")
+var lake_spots: Array = []
 
 
 static func lake_round(r: int) -> bool:
 	return Daylight.is_night(r)
 
 
-## How many come in wave `r`: wave_count, fewer in the lake round.
 static func round_count(r: int) -> int:
 	return maxi(1, roundi(wave_count(r) * LAKE_COUNT)) if lake_round(r) else wave_count(r)
 
@@ -182,8 +146,6 @@ static func pick_variant(r: int) -> String:
 	return "walker"
 
 
-## spawn_points: [[x, z, zone]...] (meta.spawns) or Vector2s. Takes ownership of `looks_` (detached
-## nodes from Zombie.load_looks): they're kept hidden under this node so they're freed with it.
 func setup(grid_: WorldGrid, spawn_points: Array, looks_: Array, defs_: Array, clips_: ZombieClips) -> Horde:
 	grid = grid_
 	nav = Nav.new(grid, grid.bounds)
@@ -202,7 +164,6 @@ func setup(grid_: WorldGrid, spawn_points: Array, looks_: Array, defs_: Array, c
 	return self
 
 
-## The dead up and walking this wave (not the gaoler on his beat, nor a resident: they're no part of it).
 func alive_count() -> int:
 	var n := 0
 	for z: Zombie in zombies:
@@ -211,12 +172,10 @@ func alive_count() -> int:
 	return n
 
 
-## Still to come this wave plus those up and walking.
 func left() -> int:
 	return to_spawn + alive_count()
 
 
-## N: cut the break short.
 func call_next() -> bool:
 	if state != "break" or timer <= 1.0:
 		return false
@@ -242,7 +201,6 @@ func _end_wave() -> void:
 	events.append({ "kind": "wave_end", "round": round })
 
 
-## A zombie at `at` (rising out of the ground facing `face`, or standing).
 func spawn_at(variant: String, at: Vector3, base_hp: float, rising := true, face := Vector3.ZERO) -> Zombie:
 	var z := Zombie.new()
 	z.corpses = corpses
@@ -252,8 +210,6 @@ func spawn_at(variant: String, at: Vector3, base_hp: float, rising := true, face
 	return z
 
 
-## A zombie rising at a spawn point the hunter can be reached from, 11–48 m away, one of the ten
-## nearest; null if none fits right now (or another is already standing on it).
 func spawn(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 	if variant == "lurker" and not lake_spots.is_empty():
 		return _spawn_from_lake(variant, base_hp, hunter)
@@ -281,9 +237,9 @@ func _spawn_on_land(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 	var z := spawn_at(variant, at, base_hp, not lair in WALK_OUT, hunter)
 	if lair != "":
 		events.append({ "kind": "lair", "lair": lair, "at": at })
-	if variant in PACED:   # (over the walk clip's own cap: the walk just plays faster)
+	if variant in PACED:
 		z.speed *= pace(round)
-	if lake_round(round) and not z.quad:   # (an alien lights its own, and stays as it is)
+	if lake_round(round) and not z.quad:
 		z.light_eyes(LAKE_EYES)
 		z.hp *= LAKE_STRONG
 		z.max_hp *= LAKE_STRONG
@@ -296,9 +252,6 @@ func _spawn_on_land(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 	return z
 
 
-## The wave's last one, left alone: after LONE_RUN s it runs, quicker every second; after LONE_END s it sinks away
-## (Zombie.fade_out) and, gone, the wave ends. Timed by the wave, not the zombie, so a straggler recycled near him
-## doesn't start the clock again.
 func _lone(dt: float) -> void:
 	if to_spawn + alive_count() != 1:
 		lone_t = 0.0
@@ -319,14 +272,10 @@ func _lone(dt: float) -> void:
 				events.append({ "kind": "lone_runs", "at": z.pos })
 
 
-## Whether the gaoler should rise next: a dark round, the cog still on him, and he isn't up already.
 func gaoler_due() -> bool:
-	# not while he lies dead and not yet cleared away either: a second would rise over the first
 	return gaoler_wanted and not gaoler_beat.is_empty() and gaoler_walks and not is_instance_valid(gaoler)
 
 
-## The gaoler, at a spawn point on his beat the hunter can be reached from (not too near him; any distance
-## off: he walks the beat, not to the hunter); false if none fits now.
 func _spawn_gaoler(hunter: Vector3) -> bool:
 	var beat: Vector2 = gaoler_beat.beat
 	var cands: Array = []
@@ -359,8 +308,6 @@ func _spawn_gaoler(hunter: Vector3) -> bool:
 	return true
 
 
-## Where the lake's water meets land it can be walked from: along each water rect's edges every 2 m, a point
-## 1.4 m out in the water and one 1.6 m in on dry, clear ground.
 func set_lake(rects: Array) -> void:
 	lake_spots = []
 	var inside := func(x: float, z: float) -> bool:
@@ -391,7 +338,6 @@ func set_lake(rects: Array) -> void:
 				lake_spots.append([Vector3(water.x, -0.7, water.y), Vector3(land.x, 0, land.y)])
 
 
-## A lake alien out of the water, at one of the shore spots nearest him that the dead can walk from.
 func _spawn_from_lake(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 	var cands: Array = []
 	for s: Array in lake_spots:
@@ -400,7 +346,7 @@ func _spawn_from_lake(variant: String, base_hp: float, hunter: Vector3) -> Zombi
 			continue
 		cands.append([Vector2(l.x - hunter.x, l.z - hunter.z).length(), s])
 	if cands.is_empty():
-		return _spawn_on_land(variant, base_hp, hunter)   # no water he can be reached from: out of the ground instead
+		return _spawn_on_land(variant, base_hp, hunter)
 	cands.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var s: Array = cands[randi() % mini(8, cands.size())][1]
 	var z := spawn_at(variant, s[1], base_hp, false, hunter)
@@ -409,7 +355,6 @@ func _spawn_from_lake(variant: String, base_hp: float, hunter: Vector3) -> Zombi
 	return z
 
 
-## ctx as Zombie.update wants it, minus nav and others (Horde fills those in).
 func update(dt: float, ctx: Dictionary) -> void:
 	var pl: Player = ctx.player
 	nav_t -= dt
@@ -425,8 +370,6 @@ func update(dt: float, ctx: Dictionary) -> void:
 		z.update(dt, ctx)
 		if z.gone():
 			if z == gaoler:
-				# killed (even as he sank away) he says so here, where he fell, and Game drops the cog there;
-				# sunk, he keeps it
 				if not z.alive:
 					events.append({ "kind": "gaoler_killed", "at": z.pos })
 					gaoler_walks = false
@@ -454,11 +397,10 @@ func _update_waves(dt: float, pl: Player) -> void:
 		else:
 			spawn_t = 0.3
 	_lone(dt)
-	# stragglers lost, stuck or left far behind go back in the pot so a wave can always end
 	for i in range(zombies.size() - 1, -1, -1):
 		var z: Zombie = zombies[i]
 		if not z.alive or z.rise > 0.0 or not z.patrol.is_empty() or z.resident != "":
-			continue   # (the gaoler walks his beat wherever the hunter is; a resident keeps to its room)
+			continue
 		var far := float(nav.dist_at(z.pos.x, z.pos.z)) * nav.cell > LOST_PATH
 		z.lost = z.lost + dt if far else 0.0
 		if z.lost > LOST_T:

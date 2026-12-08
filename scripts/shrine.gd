@@ -1,62 +1,51 @@
 class_name Shrine
 extends Node
-## The shrine in the orchard and its quest. Dormant, E at it only clicks. Its heart, the power cell, is in the groundskeeper's shed in the graveyard, its door choked with vines the
-## machete cuts away (`strike`); then E opens the door. Put back, the candles light, the wheel turns and three symbols light in a random order: the bells' (the sun the church's, the
-## water the lake's, the earth the graveyard's). Rung in that order, each answers from the shrine; a wrong one answers discordant and starts it over. The third sends its energy
-## arcing to the shrine, which wakes. Then E there, for points (each gift dearer: Buffs.price): he's held, two cards cycle and settle on two buffs he doesn't hold; he picks one, and
-## the light takes him. The two monks' journals (by the shrine, in the vestry) play their lines; the Ranger has his say (LINES) as the heart goes in, when the bells' energy wakes it,
-## coming up to it awake, and after the first gift.
-##
-## Game asks near what E does where he stands ({ prompt, use, cost? }), calls strike on machete blows, calls notice each frame with where he is, and reads `events` ({ kind }:
-## "click", "cell", "powered", "answer", "wrong", "arc", "awake", "use", "chosen", "done", "vines_cut", "vines") each frame, then clears them. `look` (null in tests) does the
-## showing.
 
-const REACH := 1.0              # m: right up to a thing
-const CUT_REACH := 1.8          # m from the vines a machete blow lands
-const CUTS := 3                 # blows through the vines
-const RING_EVERY := 1.6         # s: a bell can't be rung faster than this
-const ANSWER_AFTER := 1.2       # s: the shrine answers a bell this long after it's rung, far off
-const ARC_T := 3.4              # s: the third bell's energy in flight to the shrine
-const SETTLE := [1.6, 2.3]      # s into a use: the cards land, one after the other
-const ENGULF_T := 1.2           # s of light round him once he's chosen
+const REACH := 1.0
+const CUT_REACH := 1.8
+const CUTS := 3
+const RING_EVERY := 1.6
+const ANSWER_AFTER := 1.2
+const ARC_T := 3.4
+const SETTLE := [1.6, 2.3]
+const ENGULF_T := 1.2
 const BELL_CUES := { "sun": "bell_sun", "water": "bell_water", "earth": "bell_earth" }
-const SAY_GAP := 1.0            # s: the least a line waits after the sound it follows starts (as Quests)
-const SAY_MAX := 2.0            # s: and the most (its long sounds, the power and the waking, 6 and 8 s, held the lines back too long)
-const NOTICE := 4.0             # m from the awake shrine he has his say about it, the first time
+const SAY_GAP := 1.0
+const SAY_MAX := 2.0
+const NOTICE := 4.0
 const LINES := { "powered": "shrine_heart", "awake": "shrine_bells", "near": "shrine_awake", "gift": "shrine_first_buff" }
 
-var data := {}                  # MapBuilder.quest's shrine, shed, bells, journals
+var data := {}
 var gates: Gates
-var dialogue: Dialogue          # null: no lines (tests)
-var sfx: Sfx                    # null: no sounds (tests)
-var look: ShrineLook            # null: nothing shown (tests)
-var vines := {}                 # the shed doorway's gate
-var state := "dormant"          # dormant | powered | waking (the energy in flight) | awake
-var order: Array = []           # the symbols in the shrine's order (random each game)
-var got := 0                    # how many rung right so far
-var has_cell := false           # he's carrying it
+var dialogue: Dialogue
+var sfx: Sfx
+var look: ShrineLook
+var vines := {}
+var state := "dormant"
+var order: Array = []
+var got := 0
+var has_cell := false
 var cell_taken := false
 var cuts := 0
-var vines_cleared := false      # cut through: the shed's door shows, and E opens it
-var bought := 0                 # gifts given: the price climbs
-var round := 0                  # the wave now (Game sets it)
-var bought_round := -1          # the wave of the last gift: one a round
-var use_t := -1.0               # s into a use, -1 none
-var offer: Array = []           # the buffs on the cards
-var shown: Array = []           # what each card shows now (cycling until it settles)
+var vines_cleared := false
+var bought := 0
+var round := 0
+var bought_round := -1
+var use_t := -1.0
+var offer: Array = []
+var shown: Array = []
 var picked := ""
 var events: Array = []
-var _bell_t := {}               # symbol -> s until it rings again
+var _bell_t := {}
 var _tick := [0.0, 0.0]
-var _then: Array = []           # [s, Callable]
-var roll: Callable = randf      # the dice (tests load them)
-var offerings: Offerings        # what he can lay on it (null: none)
-var placed := ""                # the gift an offering laid on it calls (Offerings): the next judgement offers it alone
-var said := {}                  # line id -> true: each said once
-var _to_say := 0                # lines waiting for their sound to end
+var _then: Array = []
+var roll: Callable = randf
+var offerings: Offerings
+var placed := ""
+var said := {}
+var _to_say := 0
 
 
-## `quest` as MapBuilder.quest has it; Gates already set up. `seed_`: the order (random when < 0).
 func setup(quest: Dictionary, gates_: Gates, dialogue_: Dialogue, sfx_: Sfx, seed_ := -1) -> Shrine:
 	data = quest
 	gates = gates_
@@ -93,8 +82,6 @@ func _process(dt: float) -> void:
 		_using(dt)
 
 
-## What E does where the hunter stands: { prompt, use: Callable, cost? (points it takes first) } or {}.
-## `held`: the buffs he has (none left to give, the shrine has nothing to offer).
 func near(pos: Vector3, held: Array = []) -> Dictionary:
 	if use_t >= 0.0:
 		return {}
@@ -125,8 +112,6 @@ func near(pos: Vector3, held: Array = []) -> Dictionary:
 				return { "prompt": "IT HAS NOTHING MORE TO GIVE", "use": click }
 			if bought_round == round:
 				return { "prompt": "IT IS SILENT  ·  RETURN NEXT ROUND", "use": click }
-			# E always stands in judgement (two cards, user 2026-12-06); an offering carried is laid by F, its own
-			# choice: the next judgement then offers its gift alone
 			var out := { "prompt": "STAND IN JUDGEMENT", "cost": Buffs.price(bought), "use": begin.bind(held) }
 			if placed != "":
 				out.prompt = "STAND IN JUDGEMENT  ·  THE %s LAID" % offerings.data[placed].name
@@ -143,20 +128,17 @@ static func _inside(r: Array, pos: Vector3) -> bool:
 	return pos.x > float(r[0]) and pos.x < float(r[2]) and pos.z > float(r[1]) and pos.z < float(r[3])
 
 
-## A monk's journal: his line (again, if he reads it again, but not over itself).
 func read(line: String) -> void:
 	if dialogue and dialogue.line != line:
 		dialogue.play(line)
 	events.append({ "kind": "read", "line": line })
 
 
-## Dormant (or waiting on its bells): a faint mechanical click, and nothing.
 func click() -> void:
 	_sound("shrine_click", _dial())
 	events.append({ "kind": "click" })
 
 
-## A machete blow from `pos`, facing `facing` (rad): into the vines, if it reaches them. True if it did.
 func strike(pos: Vector3, facing: float) -> bool:
 	if vines.is_empty() or vines.open or vines_cleared:
 		return false
@@ -180,7 +162,6 @@ func strike(pos: Vector3, facing: float) -> bool:
 	return true
 
 
-## The shed's door, clear of its vines: it creaks open and drops like the others.
 func open_shed() -> void:
 	if not vines_cleared or vines.open:
 		return
@@ -201,7 +182,6 @@ func take_cell() -> void:
 	events.append({ "kind": "cell" })
 
 
-## The heart back in its socket: the candles light, the wheel turns, the symbols light in their order.
 func place_cell() -> void:
 	if not has_cell or state != "dormant":
 		return
@@ -214,8 +194,6 @@ func place_cell() -> void:
 	events.append({ "kind": "powered" })
 
 
-## A bell rung. Powered, the shrine answers it from afar: right, its symbol stays lit; wrong, a discord and
-## the order starts over. The third right one sends its energy to the shrine.
 func ring(sym: String) -> void:
 	if float(_bell_t.get(sym, 0.0)) > 0.0:
 		return
@@ -253,7 +231,6 @@ func ring(sym: String) -> void:
 		events.append({ "kind": "wrong" })
 
 
-## The energy's come: awake (or straight there, from the debug panel).
 func wake() -> void:
 	state = "awake"
 	got = order.size()
@@ -265,7 +242,6 @@ func wake() -> void:
 	events.append({ "kind": "awake" })
 
 
-## An offering laid on it: the next judgement offers its gift alone.
 func lay(id: String) -> void:
 	if offerings == null or not offerings.carried().has(id):
 		return
@@ -277,8 +253,6 @@ func lay(id: String) -> void:
 	events.append({ "kind": "laid", "id": id })
 
 
-## E at the awake shrine (Game has taken the price): he's held; the cards cycle and settle on what's on offer
-## (the offering's gift alone, if one's been laid).
 func begin(held: Array) -> void:
 	offer = Buffs.offer(held, 2, roll)
 	if placed != "" and not held.has(placed):
@@ -300,12 +274,10 @@ func begin(held: Array) -> void:
 	events.append({ "kind": "use" })
 
 
-## Whether the cards have landed and he can choose.
 func choosing() -> bool:
 	return use_t >= float(SETTLE[mini(offer.size(), SETTLE.size()) - 1]) and picked == ""
 
 
-## Card i picked: the light takes him (Game grants it on "chosen", lets him go on "done").
 func choose(i: int) -> void:
 	if not choosing() or i < 0 or i >= offer.size():
 		return
@@ -324,7 +296,6 @@ func choose(i: int) -> void:
 		events.append({ "kind": "done" }))
 
 
-## He fell mid-use: it's over (the price stays paid).
 func cancel() -> void:
 	if use_t < 0.0:
 		return
@@ -335,7 +306,6 @@ func cancel() -> void:
 		look.use_end()
 
 
-## The cards: [{ id: shown now, settled, k: 0..1 to its landing }].
 func cards() -> Array:
 	var out: Array = []
 	for i in offer.size():
@@ -366,7 +336,6 @@ func _using(dt: float) -> void:
 				_sound("glyph_tick", _dial())
 
 
-## He's at `pos`: coming up to the shrine awake the first time (and nothing else being said), he has his say.
 func notice(pos: Vector3) -> void:
 	if state != "awake" or said.has(LINES.near) or _to_say > 0 or use_t >= 0.0 or (dialogue and dialogue.line != ""):
 		return
@@ -375,7 +344,6 @@ func notice(pos: Vector3) -> void:
 		_say(LINES.near, 0.0, 0.0)
 
 
-## Say line `id` once a sound `after` s long is over, and `gap` at least from now; never twice.
 func _say(id: String, after: float, gap := SAY_GAP) -> void:
 	if said.has(id):
 		return

@@ -1,15 +1,12 @@
 class_name PhysicsWorld
 extends Node3D
-## The static world ragdolls land in (spec "Physics — Godot's Jolt"): every slice collider as a solid at
-## its full height, a slab over every roofed room at wall height (overhanging the walls) so nothing
-## ends up on or through a roof, and the ground plane. One static body holds all the shapes.
 
 const LAYER_WORLD := 1
 const LAYER_BODY := 2
-const LAYER_GROUND := 4         # the ground plane alone: a body over the lake leaves it (Ragdoll, floating)
-const ROOF_T := 0.8             # roof slab thickness
-const EAVE := 0.4               # slabs reach this far past the room so they lie over the wall tops (no seam)
-const FRICTION := 0.6           # web physics.js contact material
+const LAYER_GROUND := 4
+const ROOF_T := 0.8
+const EAVE := 0.4
+const FRICTION := 0.6
 const BOUNCE := 0.06
 
 var body: StaticBody3D
@@ -22,7 +19,6 @@ func _init() -> void:
 	material.bounce = BOUNCE
 
 
-## colliders: meta.colliders; roofs: meta.roofs ({ key: { kind, h?, rects: [[x0, x1, z0, z1]...] } }).
 func build(colliders: Array, roofs: Dictionary = {}) -> PhysicsWorld:
 	ground = _static("ground")
 	ground.collision_layer = LAYER_GROUND
@@ -32,7 +28,7 @@ func build(colliders: Array, roofs: Dictionary = {}) -> PhysicsWorld:
 	body = _static("world")
 	for c: Dictionary in colliders:
 		if c.get("noPhysics", false):
-			continue  # water and bog: bodies sink to the ground under them
+			continue
 		var h := float(c.h)
 		if c.type == "box":
 			var mn: Array = c.min
@@ -51,8 +47,6 @@ func build(colliders: Array, roofs: Dictionary = {}) -> PhysicsWorld:
 		for rect: Array in r.rects:
 			var h := float(r.h) if r.has("h") else _wall_height(colliders, rect)
 			if h > 0.0:
-				# over the walls, not between them: a body jammed into the corner where a slab edge met a
-				# wall top could squeeze through the seam and out
 				_box(Vector3(rect[0] - EAVE, h, rect[2] - EAVE), Vector3(rect[1] + EAVE, h + ROOF_T, rect[3] + EAVE))
 	return self
 
@@ -76,7 +70,6 @@ func _box(lo: Vector3, hi: Vector3) -> void:
 	body.add_child(cs)
 
 
-## A building's roof sits on its walls: the tallest building wall touching the rect.
 static func _wall_height(colliders: Array, rect: Array) -> float:
 	var h := 0.0
 	for c: Dictionary in colliders:

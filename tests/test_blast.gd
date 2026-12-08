@@ -1,8 +1,4 @@
 extends RefCounted
-## Explosive arrows (spec "Explosive arrow"): they lodge in whatever they hit, the body they're in
-## bursts from the inside after a 0.6 s fuse, the blast reaches 2.5 m with damage falling off, walls
-## block it, survivors can lose legs (crawlers) and arms, and no body is blown through a wall or roof.
-## Physics: run with --fixed-fps 60.
 
 const DT := 1.0 / 60.0
 
@@ -34,7 +30,6 @@ func _steps(n: int) -> void:
 		await _tree().physics_frame
 
 
-## { combat, corpses, grid, arrows, bombs, fx, zombies } around `cols`; the dice always show `dice`.
 func _scene(cols: Array = [], dice := 0.99, roofs := {}) -> Dictionary:
 	var root := _tree().root
 	var w := PhysicsWorld.new()
@@ -83,7 +78,6 @@ func _zombie(sc: Dictionary, at: Vector3, hp := 90.0, face := Vector3(0, 0, -10)
 	return z
 
 
-## Flies an explosive shot and runs the world for `secs` (arrows, bombs); returns the arrow events.
 func _fire(sc: Dictionary, from: Vector3, at: Vector3, secs: float, power := 0.6, dmg := 10.0) -> Array:
 	var ar: Arrows = sc.arrows
 	ar.fire(from, (at - from).normalized(), { "speed": 50.0, "power": power, "dmg": dmg, "range": 40.0, "explosive": true })
@@ -126,7 +120,7 @@ func test_lodges_then_bursts_from_inside() -> String:
 	var bm: Bombs = sc.bombs
 	if bm.list.size() != 1 or (sc.arrows as Arrows).stuck.size() != 1 or (sc.arrows as Arrows).stuck[0].recoverable:
 		return "not armed (bombs %d stuck %d)" % [bm.list.size(), (sc.arrows as Arrows).stuck.size()]
-	_run(sc, 0.25)  # ~0.42 s into the fuse: still ticking
+	_run(sc, 0.25)
 	if not z.alive or bm.list.size() != 1:
 		return "went off early"
 	var glow: OmniLight3D = bm.list[0].glow
@@ -151,8 +145,8 @@ func test_lodges_then_bursts_from_inside() -> String:
 func test_radius_and_falloff() -> String:
 	var sc := _scene()
 	var cb: Combat = sc.combat
-	var near := _zombie(sc, Vector3(2.0, 0, 0))                 # k 0.2: 0.48 of 260 still kills at round 1
-	var far := _zombie(sc, Vector3(0, 0, 3.0))                  # past 2.5 m plus its own radius
+	var near := _zombie(sc, Vector3(2.0, 0, 0))
+	var far := _zombie(sc, Vector3(0, 0, 3.0))
 	var tough_in := _zombie(sc, Vector3(0.6, 0, -0.5), 5000.0)
 	var tough_out := _zombie(sc, Vector3(-1.6, 0, -1.6), 5000.0)
 	var kills := cb.blast(Vector3(0, 0.1, 0), 45.0, null, sc.zombies, sc.corpses)
@@ -179,7 +173,7 @@ func test_walls_block_the_blast() -> String:
 
 
 func test_survivors_lose_legs_and_arms() -> String:
-	var sc := _scene([], 0.4)   # legs (50%) go, arms (35%) stay
+	var sc := _scene([], 0.4)
 	var z := _zombie(sc, Vector3(0, 0, 1.0), 5000.0)
 	(sc.combat as Combat).blast(Vector3(0, 0.1, 0), 45.0, null, sc.zombies, sc.corpses)
 	if not z.alive or not z.crawler:
@@ -247,7 +241,6 @@ func _room(x0: float, z0: float, w: float, h: float) -> Array:
 	]
 
 
-## Spec testing: no ragdoll ends up inside a wall or above a ceiling after 300 random explosions.
 func test_300_blasts_keep_bodies_in_their_rooms() -> String:
 	var cols: Array = []
 	var roofs := {}
@@ -294,8 +287,6 @@ func test_300_blasts_keep_bodies_in_their_rooms() -> String:
 	return ""
 
 
-## The one it's lodged in takes HOST_MULT times the centre damage, not a certain kill: a tough one lives,
-## maimed and thrown, and doesn't burst.
 func test_a_tough_host_lives_through_it() -> String:
 	var sc := _scene([], 0.99)
 	var cb: Combat = sc.combat

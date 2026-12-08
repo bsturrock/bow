@@ -1,11 +1,4 @@
 extends SceneTree
-## Plays a journey (a JSON list of steps) against the real game the way a player does: keys and mouse go in
-## through Input.parse_input_event, so the game reads them on its own input path (`_unhandled_input`,
-## `Input.is_key_pressed`, GUI clicks). Steps named `stage` reach into the game directly; they set up
-## preconditions and never count as proof.
-##
-## godot --path . -s res://tools/verify/drive.gd -- --journey <file.json> --out <dir> [game args...]
-## Exit code = failed expectations + script errors (+1 if the journey aborted).
 
 class ErrorCount extends Logger:
 	var n := 0
@@ -25,7 +18,6 @@ const KEYS := {
 	"SHIFT": KEY_SHIFT, "ESCAPE": KEY_ESCAPE, "ENTER": KEY_ENTER, "BACKTICK": KEY_QUOTELEFT,
 	"UP": KEY_UP, "DOWN": KEY_DOWN, "LEFT": KEY_LEFT, "RIGHT": KEY_RIGHT,
 }
-## sin(22.5°): past it a screen axis gets its key, so walking picks the nearest of eight directions.
 const AXIS_KEY_FROM := 0.38
 const STUCK_WINDOW := 1.5
 const STUCK_MIN_MOVE := 0.3
@@ -254,7 +246,6 @@ func _world_point(step: Dictionary) -> Vector3:
 	return Vector3(float(step.x), float(step.get("y", 1.0)), float(step.z))
 
 
-## Clicks the left button at a moving target, a pause between shots, until `until` holds.
 func _fire_until(step: Dictionary) -> void:
 	var end := clock + float(step.get("timeout", 20.0))
 	var shots := 0
@@ -275,7 +266,6 @@ func _aim_at(world: Vector3) -> void:
 	await _frames(3)
 
 
-## Steers with WASD as a player would: the keys nearest the way to the target on screen, until within reach.
 func _walk_to(target: Vector2, within: float, timeout: float, sprint: bool) -> void:
 	var start := clock
 	var last_pos := _here()

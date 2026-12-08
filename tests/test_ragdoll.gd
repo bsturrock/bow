@@ -1,6 +1,4 @@
 extends RefCounted
-## Ragdolls on Jolt: falling limp, joints holding, walls and roofs holding, severing, the corpse cap.
-## Physics tests await real physics frames: run the suite with --fixed-fps 60.
 
 var looks: Array = []
 var defs: Array = []
@@ -54,7 +52,6 @@ func _zombie(at: Vector3, corpses: Corpses, facing := 0.0) -> Zombie:
 	return z
 
 
-## A box "corpse" of one torso-sized part (cheap, for counting).
 func _box_ragdoll(corpses: Corpses, at: Vector3) -> Ragdoll:
 	var m := MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -87,7 +84,7 @@ func test_falls_limp_and_stays_jointed() -> String:
 	await _steps(150)
 	var out := ""
 	var torso: RigidBody3D = rd.part("torso").body
-	if torso.global_position.y > 0.6:  # standing it'd be ~1.1
+	if torso.global_position.y > 0.6:
 		out = "still up: torso at %.2f" % torso.global_position.y
 	for p in rd.parts:
 		var y := (p.body as Node3D).global_position.y
@@ -186,9 +183,6 @@ func test_oldest_corpse_sinks_past_the_cap() -> String:
 	return "" if freed and n == Corpses.MAX else "freed %s, %d left" % [freed, n]
 
 
-## Thrown by a gravity wave (Zombie.launch): limp and airborne, away from the blast, untouched by arrows in
-## the air; once it lands it stands where it fell with every part back on, dazed; killed in the air its
-## ragdoll is its corpse.
 func test_a_thrown_zombie_lands_and_gets_up() -> String:
 	var wc := _world()
 	var c: Corpses = wc[1]
@@ -215,7 +209,6 @@ func test_a_thrown_zombie_lands_and_gets_up() -> String:
 		out = "air %s, rose to %.1f m, landed at %s" % [z.air != null, top, z.pos]
 	if out == "" and (z.mesh_of("torso") == null or z.mesh_of("legLL") == null or z.stagger <= 0.0 or not z.alive):
 		out = "not back on its feet whole and dazed"
-	# killed in the air: its ragdoll is the corpse
 	var z2 := _zombie(Vector3(0, 0, 5), c)
 	z2.launch(Vector3(0, 6, 4))
 	var rd := z2.die(Vector3.ZERO, 0.0)
@@ -227,8 +220,6 @@ func test_a_thrown_zombie_lands_and_gets_up() -> String:
 	return out
 
 
-## In the lake: a body that falls on the water goes through where the ground would be, comes back up and
-## floats there, bobbing, under the surface but not sunk; one on land beside it lies on the ground.
 func test_floats_in_the_lake() -> String:
 	var keep := LakeGlow.water
 	LakeGlow.water = [[-5.0, -5.0, 5.0, 5.0]]

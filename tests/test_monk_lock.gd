@@ -1,6 +1,4 @@
 extends RefCounted
-## The sealed door's lock (MonkLock): four brothers before it, turned a quarter at a time; the way each must face shown
-## by the figures in the abbots' tombs in the old tomb's vault (the west abbot's niche holds the one who faces west...).
 
 var b: MapBuilder
 
@@ -32,7 +30,6 @@ func test_the_vault_holds_three_rows_of_three_and_its_abbots_show_the_ways() -> 
 			if err == "" and int(ml.figures[keys[d]]) != brother:
 				err = "the %s abbot's niche holds the %s, but the %s faces %s" % [d, MonkLock.MONKS[ml.figures[keys[d]]].name,
 					MonkLock.MONKS[brother].name, d]
-	# room to walk between and round them all: every tomb's front can be stood before, and the lanes are clear
 	var grid := b.full_grid()
 	for i in tombs.size():
 		var p: Vector3 = (tombs[i].niche as Vector3) + Vector3(0, 0, 1.0)

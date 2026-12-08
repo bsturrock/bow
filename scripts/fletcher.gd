@@ -1,14 +1,12 @@
 class_name Fletcher
 extends RefCounted
-## The fletcher's table at the camp: E there fills the quiver, for points. Game asks near and calls craft.
 
 const COST := 750
-const REACH := 1.0              # m from the table: right up to it
+const REACH := 1.0
 
-var table: Array = []           # [x0, z0, x1, z1]
+var table: Array = []
 
 
-## `quest` as MapBuilder.quest has it.
 func setup(quest: Dictionary) -> Fletcher:
 	table = quest.get("fletcher", {}).get("rect", [])
 	return self
@@ -18,7 +16,6 @@ func near(pos: Vector3) -> bool:
 	return not table.is_empty() and Quests._to_rect(table, pos) < REACH
 
 
-## Fill `pl`'s quiver for `points`: { spent, made (arrows), error ("" or what to tell him) }.
 static func craft(pl: Player, points: int) -> Dictionary:
 	var room := int(pl.bow.quiver) - pl.ammo
 	if room <= 0:

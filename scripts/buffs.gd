@@ -1,12 +1,6 @@
 class_name Buffs
 extends RefCounted
-## The hunter's buffs: gifts of the shrine in the orchard, his not the bow's (the bow's are its perks). He
-## can hold any number, never one twice; each costs more than the last. Player keeps the ids in `buffs`;
-## `apply` sets his numbers from them, so granting and taking are just a list change and a reapply. Heaven's
-## Wrath, Second Rising and Blood Tithe act in Game and Player (they react to blows and kills); The Vigil and The
-## Watchman's Eye in Sight; The Gleaning in Arrows.
 
-## In the order the debug panel lists them. glyph: Glyphs.lines id.
 const LIST := {
 	"flesh": { "name": "Hallowed Flesh", "desc": "Health 100 to 150", "color": "#e0605a" },
 	"stride": { "name": "Pilgrim's Stride", "desc": "Faster on foot; sprint further, breath back sooner", "color": "#e0b84a" },
@@ -20,40 +14,35 @@ const LIST := {
 	"gambler": { "name": "The Gambler", "desc": "Headshot kills in a row multiply their points, up to x5", "color": "#3fd68a" },
 	"watch": { "name": "The Watchman's Eye", "desc": "Your sight opens wide: see nearly all round you", "color": "#e8d08a" },
 }
-## The shrine turns as he takes from it (ShrineLook.set_taint): past FREE gifts its light reddens. (Banes with
-## the later gifts were tried and taken out, 2026-12-05: "they just counter the point of the buffs".)
 const FREE := 3
 const PRICE0 := 1500
 const PRICE_STEP := 1000
 const BASE_HP := 100.0
-const FLESH_HP := 150.0        # a common's 4th blow kills (3 without)
-const STRIDE_WALK := 1.15       # x Player.WALK
+const FLESH_HP := 150.0
+const STRIDE_WALK := 1.15
 const STRIDE_SPRINT := 6.4 / 5.6
-const STRIDE_DRAIN := 0.5       # stamina lasts twice as long
+const STRIDE_DRAIN := 0.5
 const STRIDE_REGEN := 1.5
-const SENSE := 8.0              # m: The Vigil's ring (Sight.NEAR without it)
-const GLEAN := 8.0              # m: The Gleaning's reach for spent arrows
-const HEAL_DELAY := 4.0         # s after a blow before healing starts (Player's 8 without Quickened Blood)
-const HEAL_RATE := 100.0        # health a second (50)
-const TITHE := 5.0              # health back a kill
-const WRATH_R := 5.5            # m: Heaven's Wrath's gravity wave reaches this far
-const WRATH_STUN := 1.6         # s: what it can't throw (frozen) it stuns
-const WRATH_EVERY := 10.0       # s before it can come again
-const RISE_R := 6.0             # m: Second Rising's wave
-const WATCH_CONE := 220.0       # degrees: The Watchman's Eye's cone of sight (Sight.CONE without it; user, 2026-12-05)
+const SENSE := 8.0
+const GLEAN := 8.0
+const HEAL_DELAY := 4.0
+const HEAL_RATE := 100.0
+const TITHE := 5.0
+const WRATH_R := 5.5
+const WRATH_STUN := 1.6
+const WRATH_EVERY := 10.0
+const RISE_R := 6.0
+const WATCH_CONE := 220.0
 
 
-## How far gone the shrine is, 0..1, by his gifts past FREE.
 static func taint(pl: Player) -> float:
 	return clampf(float(pl.buffs.size() - FREE) / 5.0, 0.0, 1.0)
 
 
-## What the shrine's next gift costs after `bought` of them.
 static func price(bought: int) -> int:
 	return PRICE0 + PRICE_STEP * bought
 
 
-## Up to `n` different buffs he doesn't hold, drawn at random (`roll`: a 0..1 die).
 static func offer(held: Array, n := 2, roll: Callable = randf) -> Array:
 	var pool: Array = LIST.keys().filter(func(id: String) -> bool: return not held.has(id))
 	var out: Array = []
@@ -64,7 +53,6 @@ static func offer(held: Array, n := 2, roll: Callable = randf) -> Array:
 	return out
 
 
-## Give `id` to `pl` (false if he has it or there's no such buff).
 static func grant(pl: Player, id: String) -> bool:
 	if not LIST.has(id) or pl.buffs.has(id):
 		return false
@@ -81,8 +69,6 @@ static func take(pl: Player, id: String) -> bool:
 	return true
 
 
-## Set the hunter's numbers from the buffs he holds. Gaining Hallowed Flesh adds its health; losing it
-## takes him down to the plain bar.
 static func apply(pl: Player) -> void:
 	var has := func(id: String) -> bool: return pl.buffs.has(id)
 	var old_max := pl.max_hp
@@ -101,4 +87,4 @@ static func apply(pl: Player) -> void:
 	pl.sense = SENSE if has.call("vigil") else Sight.NEAR
 	pl.cone = WATCH_CONE if has.call("watch") else Sight.CONE
 	pl.glean = GLEAN if has.call("gleaning") else 0.0
-	pl.bow.gambler = has.call("gambler")   # (Combat reads it off the bow it shoots)
+	pl.bow.gambler = has.call("gambler")

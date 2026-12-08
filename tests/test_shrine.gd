@@ -1,6 +1,4 @@
 extends RefCounted
-## The shrine's quest and the buffs (spec shrine-buffs-design): the shrine dormant in the orchard,
-## the cell behind the vines in the groundskeeper's shed, the bells in the shrine's order, its gifts.
 
 const PATH := "res://assets/maps/hallowmere.json"
 
@@ -21,13 +19,11 @@ func _shrine(gates: Gates) -> Shrine:
 	return Shrine.new().setup(b.quest, gates, null, null, 3)
 
 
-## Where he stands to use it: in front of its face.
 func _front() -> Vector3:
 	var f: Vector2 = b.quest.shrine.front
 	return Vector3(f.x - 0.4, 0, f.y)
 
 
-## Run the shrine's clock on (its answers and the energy's flight wait).
 static func _run(s: Shrine, secs: float) -> void:
 	var t := 0.0
 	while t < secs:
@@ -62,10 +58,8 @@ func test_everything_is_where_the_brief_puts_it() -> String:
 	return ""
 
 
-## Feet can reach the shrine's front, each bell and (once the vines are cut) the cell, from the camp, with
-## every gate open.
 func test_all_of_it_can_be_reached() -> String:
-	var grid := WorldGrid.new(b.colliders.duplicate())   # every gate open (they're apart from the colliders)
+	var grid := WorldGrid.new(b.colliders.duplicate())
 	grid.bounds = b.layout.bounds()
 	var nav := Nav.new(grid, grid.bounds)
 	var home: Vector2 = b.homes["S"]
@@ -82,7 +76,6 @@ func test_all_of_it_can_be_reached() -> String:
 	return ""
 
 
-## Shut, the vines keep feet and eyes out of the shed; the shed is a room that hides till he's in.
 func test_the_vines_shut_the_shed() -> String:
 	var vines := {}
 	for g: Dictionary in b.gates:
@@ -105,8 +98,6 @@ func test_the_vines_shut_the_shed() -> String:
 	return ""
 
 
-## Dormant it only clicks; three machete blows clear the vines off the shed's door, E opens it; the cell taken
-## and put back powers it.
 func test_the_heart_goes_back() -> String:
 	var gates := _gates()
 	var s := _shrine(gates)
@@ -118,7 +109,6 @@ func test_the_heart_goes_back() -> String:
 		(n.use as Callable).call()
 		if s.state != "dormant" or s.events.back().kind != "click":
 			err = "touching it did something: %s" % [s.events]
-	# the vines: blows from too far or facing away don't land; three that do cut through
 	var v: Array = s.vines.rect
 	var at := Vector3((float(v[0]) + float(v[2])) / 2.0, 0, float(v[3]) + 0.9)
 	if err == "" and (s.strike(at + Vector3(0, 0, 3.0), PI) or s.strike(at, 0.0)):
@@ -155,8 +145,6 @@ func test_the_heart_goes_back() -> String:
 	return err
 
 
-## Powered: the bells in its order. A wrong one starts it over; the third right one wakes it after its
-## energy's flight. Before power, bells just ring.
 func test_the_bells_in_its_order() -> String:
 	var gates := _gates()
 	var s := _shrine(gates)
@@ -176,7 +164,7 @@ func test_the_bells_in_its_order() -> String:
 	if err == "" and s.got != 2:
 		err = "two right: got %d" % s.got
 	_run(s, 2.0)
-	s.ring(order[0])   # wrong: it wants the third
+	s.ring(order[0])
 	if err == "" and (s.got != 0 or s.events.back().kind != "wrong"):
 		err = "a wrong bell didn't start it over (%d)" % s.got
 	for k in 3:
@@ -192,7 +180,6 @@ func test_the_bells_in_its_order() -> String:
 	return err
 
 
-## Rung too fast, a bell doesn't count twice.
 func test_a_bell_rings_once_at_a_time() -> String:
 	var gates := _gates()
 	var s := _shrine(gates)
@@ -206,7 +193,6 @@ func test_a_bell_rings_once_at_a_time() -> String:
 	return err
 
 
-## Awake: for its price he's offered two buffs he doesn't hold; he picks one and it's his; the next costs more.
 func test_its_gifts() -> String:
 	var gates := _gates()
 	var s := _shrine(gates)
@@ -234,7 +220,6 @@ func test_its_gifts() -> String:
 	_run(s, 1.5)
 	if err == "" and (pl.buffs != [want] or s.use_t >= 0.0):
 		err = "picked %s, holds %s" % [want, pl.buffs]
-	# one a round: silent till the next
 	n = s.near(_front(), pl.buffs)
 	if err == "" and (n.has("cost") or not String(n.get("prompt", "")).contains("NEXT ROUND")):
 		err = "a second gift the same round: %s" % [n.get("prompt")]
@@ -242,7 +227,6 @@ func test_its_gifts() -> String:
 	n = s.near(_front(), pl.buffs)
 	if err == "" and int(n.get("cost", 0)) != Buffs.PRICE0 + Buffs.PRICE_STEP:
 		err = "the second costs %s" % [n.get("cost")]
-	# holding all but one, one card; holding all, nothing to give
 	pl.buffs = Buffs.LIST.keys().slice(1)
 	if err == "":
 		(s.near(_front(), pl.buffs).use as Callable).call()
@@ -269,7 +253,6 @@ func test_offers_never_repeat_or_hold_what_he_has() -> String:
 	return ""
 
 
-## The buffs' numbers on the hunter: health, stride, healing, the sense ring, the gleaning.
 func test_buffs_change_him() -> String:
 	var pl := Player.new()
 	pl.hp = 60.0
@@ -288,7 +271,6 @@ func test_buffs_change_him() -> String:
 		return "quick/vigil/glean: %.1f %.1f %.1f" % [pl.heal_delay, pl.sense, pl.glean]
 	if Buffs.grant(pl, "stride"):
 		return "stride granted twice"
-	# sprinting with Pilgrim's Stride lasts twice as long
 	var a := Player.new()
 	var c := Player.new()
 	Buffs.grant(c, "stride")
@@ -300,8 +282,6 @@ func test_buffs_change_him() -> String:
 	return ""
 
 
-## Second Rising: a killing blow knocks him down (untouchable), then he's up with half his health, the buff
-## spent.
 func test_second_rising() -> String:
 	var pl := Player.new()
 	Buffs.grant(pl, "rising")
@@ -325,7 +305,6 @@ func test_second_rising() -> String:
 	return ""
 
 
-## Held before the shrine, he doesn't move, turn or shoot.
 func test_held_in_place() -> String:
 	var pl := Player.new()
 	pl.locked = true
@@ -339,8 +318,6 @@ func test_held_in_place() -> String:
 	return ""
 
 
-## The Ranger has his say, once each: as the heart goes in, when the bells' energy wakes it, coming up to it
-## awake (not from across the orchard), and after his first gift (not the second).
 func test_his_say() -> String:
 	var gates := _gates()
 	var s := _shrine(gates)
@@ -362,7 +339,7 @@ func test_his_say() -> String:
 	got = said.call()
 	if err == "" and got != [Shrine.LINES.awake]:
 		err = "woken: %s" % [got]
-	_run(s, 2.0)   # the line's said (no sound here: SAY_GAP)
+	_run(s, 2.0)
 	var sh: Array = b.quest.shrine.rect
 	s.notice(Vector3(float(sh[0]) - 20.0, 0, float(sh[1])))
 	got = said.call()
@@ -388,8 +365,6 @@ func test_his_say() -> String:
 	return err
 
 
-## The Watchman's Eye opens his cone of sight (Sight) from 120 to 220 degrees: one 80 degrees off where he faces
-## is out of view without it, in view with it; one straight behind him stays unseen either way.
 func test_the_watchmans_eye_widens_the_cone() -> String:
 	var pl := Player.new()
 	if pl.cone != Sight.CONE:
@@ -398,7 +373,7 @@ func test_the_watchmans_eye_widens_the_cone() -> String:
 	if pl.cone != Buffs.WATCH_CONE:
 		return "with the Eye, cone %.0f" % pl.cone
 	var face := Vector2(0, 1)
-	var side := Vector2.from_angle(PI / 2.0 - deg_to_rad(80.0)) * 10.0   # 80 degrees off his facing (+z)
+	var side := Vector2.from_angle(PI / 2.0 - deg_to_rad(80.0)) * 10.0
 	var behind := Vector2(0, -10)
 	if Sight.in_view(Vector2.ZERO, face, side, Sight.half_cos(Sight.CONE), Sight.NEAR):
 		return "80 degrees off, seen without the Eye"

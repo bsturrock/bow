@@ -1,17 +1,13 @@
 class_name Tones
 extends RefCounted
-## Stand-in sounds, synthesised (the shrine's and the buffs'): a cue in Sfx.CUES with a "synth" name plays
-## one of these only while its files aren't there yet. Built once on a worker thread at start (fill), mono 16-bit at RATE.
 
 const RATE := 22050
 
-static var task := -1           # the worker building them (Sfx waits on it as it goes)
-## a struck bell's partials: [ratio to the strike note, level, how long it rings (x the bell's)]
+static var task := -1
 const BELL := [[0.5, 0.55, 1.0], [0.503, 0.3, 1.0], [1.0, 1.0, 0.75], [1.19, 0.5, 0.5], [1.5, 0.3, 0.42],
 	[2.0, 0.55, 0.45], [2.52, 0.28, 0.3], [2.66, 0.22, 0.26], [3.01, 0.18, 0.2], [4.1, 0.1, 0.14]]
 
 
-## Start building every cue `sfx` has a "synth" for and no takes of; each lands in sfx.streams when made.
 static func fill(sfx: Sfx) -> void:
 	var want: Array = []
 	for cue: String in Sfx.CUES:
@@ -22,7 +18,7 @@ static func fill(sfx: Sfx) -> void:
 	task = WorkerThreadPool.add_task(func() -> void:
 		for w: Array in want:
 			var takes: Array = []
-			for k in int(w[2]):   # (a synth that rolls its own: each take different)
+			for k in int(w[2]):
 				var s := make(String(w[1]))
 				if s:
 					takes.append(s)
@@ -30,7 +26,6 @@ static func fill(sfx: Sfx) -> void:
 				sfx.call_deferred("add_takes", String(w[0]), takes))
 
 
-## Wait for the worker, if it's still going (Sfx leaving the tree: quitting).
 static func finish() -> void:
 	if task >= 0:
 		WorkerThreadPool.wait_for_task_completion(task)
@@ -98,7 +93,6 @@ static func _buf(secs: float) -> PackedFloat32Array:
 	return b
 
 
-## A struck bell on `f`, ringing `dur` s: its partials, each decaying on its own, and the clapper's knock.
 static func bell(f: float, dur: float) -> PackedFloat32Array:
 	var b := _buf(dur)
 	for p: Array in BELL:
@@ -117,7 +111,6 @@ static func bell(f: float, dur: float) -> PackedFloat32Array:
 	return b
 
 
-## Repeats `n` times, `gap` s apart, each `fb` as loud as the one before (an echo off the hills).
 static func _echo(b: PackedFloat32Array, gap: float, fb: float, n: int) -> PackedFloat32Array:
 	var d := int(gap * RATE)
 	var out := b.duplicate()
@@ -145,7 +138,6 @@ static func _click() -> PackedFloat32Array:
 	return b
 
 
-## An iron crank's pawl over its teeth: three dull clacks.
 static func _ratchet() -> PackedFloat32Array:
 	var b := _buf(0.3)
 	for k in 3:
@@ -156,8 +148,6 @@ static func _ratchet() -> PackedFloat32Array:
 	return b
 
 
-## An organ with no wind: a key's clack and a breathy wheeze that dies.
-## A piece of armour falling: a few bright metallic clanks, bouncing to rest.
 static func _clatter() -> PackedFloat32Array:
 	var b := _buf(0.9)
 	var hits := [[0.0, 1.0], [0.16, 0.6], [0.3, 0.4], [0.4, 0.25], [0.47, 0.15]]
@@ -171,7 +161,6 @@ static func _clatter() -> PackedFloat32Array:
 	return b
 
 
-## Acid taking: a bright fizzing hiss.
 static func _hiss(len: float) -> PackedFloat32Array:
 	var b := _buf(len)
 	var hp := 0.0
@@ -186,7 +175,6 @@ static func _hiss(len: float) -> PackedFloat32Array:
 	return b
 
 
-## A body melting: a long hiss with wet bubbling under it, sinking in pitch.
 static func _melt() -> PackedFloat32Array:
 	var b := _hiss(1.6)
 	var ph := 0.0
@@ -211,7 +199,6 @@ static func _wheeze() -> PackedFloat32Array:
 	return b
 
 
-## Two seconds that loop: a low electrical drone, its partials beating slowly.
 static func _hum() -> PackedFloat32Array:
 	var b := _buf(2.0)
 	var parts := [[55.0, 0.7], [110.0, 0.5], [110.5, 0.35], [165.0, 0.22], [220.0, 0.12], [330.5, 0.08], [440.0, 0.04]]
@@ -224,8 +211,6 @@ static func _hum() -> PackedFloat32Array:
 	return b
 
 
-## The lake's drone: low and steady, a root, its fifth and octaves, no two partials close enough to beat; every
-## partial a whole number of cycles in the 4 s, so the loop has no seam.
 static func _drone() -> PackedFloat32Array:
 	var b := _buf(4.0)
 	var parts := [[55.0, 0.8], [82.5, 0.3], [110.0, 0.45], [165.0, 0.16], [220.0, 0.07], [330.0, 0.03]]
@@ -252,7 +237,6 @@ static func _power() -> PackedFloat32Array:
 	return b
 
 
-## A soft rush of air: low-passed noise swelling in and out.
 static func _whoomp(secs: float, cut: float) -> PackedFloat32Array:
 	var b := _buf(secs)
 	var y := 0.0
@@ -264,7 +248,6 @@ static func _whoomp(secs: float, cut: float) -> PackedFloat32Array:
 	return b
 
 
-## The shrine answers: a strange chord swelling up under a high inharmonic chime.
 static func _answer() -> PackedFloat32Array:
 	var b := _buf(2.6)
 	var chord := [[110.0, 0.6], [165.0, 0.45], [221.0, 0.4], [329.0, 0.25], [442.0, 0.18]]
@@ -291,7 +274,6 @@ static func _wrong() -> PackedFloat32Array:
 	return b
 
 
-## Energy loosed from a bell: a crackling rush that climbs away.
 static func _arc() -> PackedFloat32Array:
 	var b := _buf(2.6)
 	var y := 0.0
@@ -320,7 +302,6 @@ static func _wake() -> PackedFloat32Array:
 	return b
 
 
-## The machine at work: a buzzing saw climbing, its tremolo quickening, sparks crackling.
 static func _whirr() -> PackedFloat32Array:
 	var b := _buf(2.4)
 	var ph := 0.0
@@ -344,7 +325,6 @@ static func _settle() -> PackedFloat32Array:
 	return b
 
 
-## Light pouring into him: a rising shimmer and a rush that peaks, then a soft boom.
 static func _engulf() -> PackedFloat32Array:
 	var b := _buf(1.8)
 	var phs := [0.0, 0.0, 0.0]
@@ -363,7 +343,6 @@ static func _engulf() -> PackedFloat32Array:
 	return b
 
 
-## Leaves and stems torn: bursts of high noise.
 static func _rustle(secs: float, bursts: int, gap: float) -> PackedFloat32Array:
 	var b := _buf(secs)
 	for k in bursts:
@@ -405,8 +384,6 @@ static func _shockwave() -> PackedFloat32Array:
 	return b
 
 
-## One pipe-organ note on middle C (Odditron's keys pitch it to the others): a flue pipe's stack of
-## harmonics with a quieter octave under it, a breathy chiff as the pipe speaks, held a second, then let go.
 static func _organ_note() -> PackedFloat32Array:
 	var f := 261.63
 	var secs := 1.7
@@ -420,14 +397,13 @@ static func _organ_note() -> PackedFloat32Array:
 		for pa: Array in parts:
 			v += float(pa[1]) * sin(TAU * f * float(pa[0]) * t)
 		b[i] = v * env * trem * 0.32
-	var n := 0.18   # the chiff
+	var n := 0.18
 	for i in mini(b.size(), int(0.07 * RATE)):
 		b[i] += randf_range(-n, n)
 		n *= 0.9985
 	return b
 
 
-## A hand bell shaken: three quick strikes of a small bronze bell.
 static func _hand_bell() -> PackedFloat32Array:
 	var one := bell(880.0, 1.1)
 	var out := _buf(1.6)
@@ -439,8 +415,6 @@ static func _hand_bell() -> PackedFloat32Array:
 	return out
 
 
-## A ring of iron keys shaken as a man walks: a handful of small bright clinks bunched together, never evenly,
-## each its own pitch, and the dull knock of the ring under them. Random every time it's made (Sfx takes).
 static func _keys() -> PackedFloat32Array:
 	var out := _buf(0.6)
 	var n := randi_range(4, 8)
@@ -459,7 +433,7 @@ static func _keys() -> PackedFloat32Array:
 			out[at + i] += amp * e * (sin(TAU * f * s) * 0.6 + sin(TAU * f * 1.47 * s) * 0.3 + sin(TAU * f * 2.31 * s) * 0.15)
 			if i < 60:
 				out[at + i] += randf_range(-0.15, 0.15) * amp * (1.0 - i / 60.0)
-		if k == 0 or randf() < 0.3:   # the ring knocking against his belt
+		if k == 0 or randf() < 0.3:
 			for i in int(0.05 * RATE):
 				if at + i >= out.size():
 					break

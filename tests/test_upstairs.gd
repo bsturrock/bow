@@ -1,6 +1,4 @@
 extends RefCounted
-## The Drowned Lantern's back stair (Upstairs, MapBuilder._upstairs): up from the kitchen to the upper floor, black
-## for a blink, and down again; the upper floor (H) off the map, its rooms clear to walk.
 
 const PATH := "res://assets/maps/hallowmere.json"
 
@@ -17,7 +15,7 @@ func test_walk_up_and_back_down() -> String:
 	var zone: Array = up.data.foot_end
 	var at := Vector3(float(zone[2]) - 0.4, 0, (float(zone[1]) + float(zone[3])) / 2.0)
 	var grid := b.full_grid()
-	var side := Vector3(at.x - 2.5, 0, float(zone[3]) + 0.5)   # beside the stair, under it
+	var side := Vector3(at.x - 2.5, 0, float(zone[3]) + 0.5)
 	if not grid.is_clear(at.x, at.z, 0.3):
 		err = "nowhere to stand at the stair's foot %s" % at
 	elif b.layout.area_at(at.x, at.z) != "I":
@@ -65,7 +63,6 @@ func test_walk_up_and_back_down() -> String:
 	return err
 
 
-## Whether a body (r 0.3) can walk from `a` to `b` (a flood over 0.2 m steps, within 12 m of `b`).
 static func _walk_to(grid: WorldGrid, a: Vector2, b: Vector2) -> bool:
 	var step := 0.2
 	var seen := { Vector2i(roundi(a.x / step), roundi(a.y / step)): true }
@@ -84,7 +81,6 @@ static func _walk_to(grid: WorldGrid, a: Vector2, b: Vector2) -> bool:
 	return false
 
 
-## Every room upstairs can be walked to from the landing (nothing dressed in it shuts a door).
 func test_every_room_is_reachable() -> String:
 	var grid := b.full_grid()
 	var h: Dictionary = b.layout.buildings.H

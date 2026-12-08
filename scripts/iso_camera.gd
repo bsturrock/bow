@@ -1,7 +1,5 @@
 class_name IsoCamera
 extends Camera3D
-## Isometric view (orthographic, yaw 45°, pitch 30°) following the hunter. Aiming pushes the view
-## out toward the cursor and pulls back a touch so long shots stay on screen (web updateCamera).
 
 const YAW := deg_to_rad(45.0)
 const PITCH := deg_to_rad(30.0)
@@ -9,8 +7,8 @@ const DIST := 60.0
 const SIZE := 18.6
 const LOOK_Y := 0.6
 
-var target := Vector3.ZERO      # ground point the view centres on
-var lift_y := 0.0               # how high the ground it centres on is (the lift's platform while it rides)
+var target := Vector3.ZERO
+var lift_y := 0.0
 var zoom := 1.0
 var shake := 0.0
 
@@ -53,7 +51,6 @@ func _apply() -> void:
 	look_at_from_position(t + view_dir() * DIST, t + Vector3(0, LOOK_Y, 0), Vector3.UP)
 
 
-## The point under a screen position on the horizontal plane at height y.
 func cursor_on_plane(screen: Vector2, y: float) -> Vector3:
 	var o := project_ray_origin(screen)
 	var n := project_ray_normal(screen)

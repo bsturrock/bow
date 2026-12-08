@@ -1,24 +1,15 @@
 extends Node3D
-## The game: the hunter with his bow and machete in the Hallowmere slice, isometric camera, zombies.
-## WASD move (screen-relative), Shift sprint, LMB shoot / swing (hold repeats), RMB aim,
-## 1 / 2 / Q / mouse wheel switch weapons, N calls the next wave, R restarts after death.
-## `-- --shots <dir>` runs a scripted shooting demo, saves screenshots and quits;
-## `-- --combat <dir>` does the same against a few walkers (headshot, machete, dying);
-## `-- --waves <dir>` calls wave 1 and watches it rise and close in;
-## `-- --gore <dir>` stages a pin, a head burst, an arm off and a crawler, with close-ups;
-## `-- --horde-perf` times 30 zombies on the hunter over 20 fresh ragdolls and quits.
 
-const START := Vector3(4, 0, 18)   # in the exported slice
+const START := Vector3(4, 0, 18)
 const HALLOWMERE := "res://assets/maps/hallowmere.json"
 const HUNTER_CLIPS := "res://assets/anims/hunter_clips.json"
 const ROUND_START := "res://assets/audio/sfx/round/round_start.wav"
 const ROUND_START_DB := -3.0
-const INTRO_AT := 1.0           # s in, the map's opening line
-## The demos and the perf run are staged in the exported slice; they use it unless --map says otherwise.
-const MAX_SHAKE := 0.8          # camera offset is shake² × 0.6 m: 0.38 m at most
+const INTRO_AT := 1.0
+const MAX_SHAKE := 0.8
 const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--perks", "--acid", "--armor", "--powers", "--newpowers", "--walls", "--debug", "--horde-perf"]
 const AIM_HEIGHT := 1.15
-const LINE_TOL := 0.6           # an arrow whose line passes this close to a torso goes for it (_aim_arrow)
+const LINE_TOL := 0.6
 
 var slice: Slice
 var player: Player
@@ -27,19 +18,19 @@ var arrows: Arrows
 var waves: GravWaves
 var pause_menu: PauseMenu
 var sfx: Sfx
-var music: Music                # quiet background tracks, crossfading round
-var weather: Weather            # rain, moving a step each wave (ambience for now)
-var daylight: Daylight          # day for 5 waves, night for 3, turning in the breaks
+var music: Music
+var weather: Weather
+var daylight: Daylight
 var sight: Sight
 var voices: Voices
 var dialogue: Dialogue
 var barks: Barks
-var _kills_seen := 0            # combat.stats.kills as Barks last heard of it
+var _kills_seen := 0
 var round_sting: AudioStreamPlayer
 var cam: IsoCamera
 var hud: Hud
 var aim_point := Vector3.ZERO
-const POINT_BLANK := 2.0        # m: a zombie aimed at nearer than this is shot from his middle (see _frame)
+const POINT_BLANK := 2.0
 var combat := Combat.new()
 var gore: Gore
 var fx: Fx
@@ -48,31 +39,29 @@ var effects: Effects
 var physics: PhysicsWorld
 var corpses: Corpses
 var horde: Horde
-var zombies: Array:             # alive and dead, until the bodies sink (Horde owns them)
+var zombies: Array:
 	get:
 		return horde.zombies
-## The zombies he can see (Sight), and the dead: what the cursor and the arrows' aim pick from, so an
-## arrow never bends toward one he can't see.
 var seen_zombies: Array:
 	get:
 		return horde.zombies.filter(func(z: Zombie) -> bool: return not z.alive or (z.seen > 0.5 and z.air == null))
-var slow_t := 0.0               # slow motion left (the hunter's death, a pin, a big shot)
+var slow_t := 0.0
 var time_scale := 1.0
 var _swinging := false
 var wheel_t := 0.0
 var fire_pressed := false
 var script_input := {}
 var scripted := false
-var scripted_crank := false     # demos: E held at the organ's crank
-var script_target := Vector3.ZERO  # scripted demo: the world point the cursor sits on
+var scripted_crank := false
+var script_target := Vector3.ZERO
 var debug: DebugPanel
-var aim_on_zombie := false      # the cursor is on a zombie or close enough for the aim assist (_aim)
-var aim_part: Node3D            # the zombie part it's on (_aim), null if none: TRINITY's mark follows it
-var perf := {}                  # section -> ms this frame, smoothed (the debug readout)
-var frame_timer: FrameTimer     # physics / process ms per frame (the engine's own monitors are per-second peaks)
+var aim_on_zombie := false
+var aim_part: Node3D
+var perf := {}
+var frame_timer: FrameTimer
 var _frame_ms: Array = []
 var _perf_t := 0.0
-var map_name := ""              # "hallowmere" (built in Godot) or "slice" (the web export)
+var map_name := ""
 var builder: MapBuilder
 var gates: Gates
 var quests: Quests
@@ -87,39 +76,37 @@ var mill: Mill
 var crafting: Crafting
 var offerings: Offerings
 var monk_lock: MonkLock
-var lab: Lab                    # Anselm's laboratory beyond the sealed door, and Edmund's quest (Lab)
-var edmund: Edmund              # Brother Edmund: in his cage, then the boss (Edmund)
-var _lab_lines: Array = []      # Edmund's lines waiting their turn
+var lab: Lab
+var edmund: Edmund
+var _lab_lines: Array = []
 var _edmund_over := false
 var _shed_t := 0.0
-const SHED_KEEP := 20           # arrows Edmund carries before the oldest fall out of him (the quiver mustn't run dry)
+const SHED_KEEP := 20
 
 
-## Edmund's health as a boss: by the round (55x a zombie's that round, at least 8000), capped (user: "round 40 he
-## has so much hp I don't think he's killable ... round is a good proxy, we just need to cap his hp").
 const EDMUND_HP_MIN := 8000.0
 const EDMUND_HP_MAX := 50000.0
 func _edmund_hp() -> float:
 	return clampf(55.0 * Horde.base_hp(maxi(horde.round, 10)), EDMUND_HP_MIN, EDMUND_HP_MAX)
 var cellar: Cellar
 var upstairs: Upstairs
-var loft: Upstairs              # the Lady chapel's stair up to Anselm's rooms (Upstairs; Study's grille keeps it)
-var study: Study                # Anselm's rooms: the grille, his chart, his safe (Study)
-var chart_open := false         # his chart of the mere's up on screen (Hud.chart)
-var dials_open := false         # the safe's dials are (Hud.safe)
-var _study_hp := 0.0            # his health when one of them opened: hit, it shuts
+var loft: Upstairs
+var study: Study
+var chart_open := false
+var dials_open := false
+var _study_hp := 0.0
 var _flame_t := 0.0
-var _ride_off := Vector3.ZERO   # where he stands on the platform as it rides
+var _ride_off := Vector3.ZERO
 var _chain_t := 0.0
-var _jangle_t := 0.0            # s to the gaoler's keys' next jangle
-var keys_open := false          # the organ's keyboard panel's up (Odditron "keys"; Hud.keys)
-var _keys_hp := 0.0             # his health when it opened: hit, it shuts
-var _gaoler_at := Vector3.INF   # where he last stood on his feet (the cog drops there)
+var _jangle_t := 0.0
+var keys_open := false
+var _keys_hp := 0.0
+var _gaoler_at := Vector3.INF
 var _cut_set := Vector2(INF, INF)
-var _kills := 0                 # kills counted so far (Blood Tithe heals on new ones)
-var _wrath_t := 0.0             # Heaven's Wrath: s until it can strike again
+var _kills := 0
+var _wrath_t := 0.0
 var gwave: GravityWave
-var _upgrade_sound: AudioStreamPlayer3D   # the last upgrade's strikes (cut short by the next one)
+var _upgrade_sound: AudioStreamPlayer3D
 var reached := { "S": true }
 
 
@@ -137,7 +124,7 @@ func _ready() -> void:
 	add_child(rig)
 	rig.setup(model, slice.meta.rig, float(slice.meta.hunterLeg), slice.meta.bow)
 	if ResourceLoader.exists(HUNTER_CLIPS) or FileAccess.file_exists(HUNTER_CLIPS):
-		rig.clips = ZombieClips.load_file(HUNTER_CLIPS)   # Mixamo longbow pack (tools/bake_hunter_clips.gd)
+		rig.clips = ZombieClips.load_file(HUNTER_CLIPS)
 	arrows = Arrows.new()
 	var nk := rig.nocked as MeshInstance3D
 	if nk:
@@ -152,7 +139,7 @@ func _ready() -> void:
 	sfx = Sfx.new()
 	sfx.space_at = slice.space_at
 	add_child(sfx)
-	Tones.fill(sfx)   # stand-ins for the sounds still waiting on names
+	Tones.fill(sfx)
 	music = Music.new()
 	add_child(music)
 	voices = Voices.new()
@@ -175,7 +162,7 @@ func _ready() -> void:
 	weather.daylight = daylight
 	sight = Sight.new()
 	sight.occlusion = slice.occlusion
-	if slice.occlusion and builder:   # buildings marked `known` show from the start (the old passage: user, 2026-12-05)
+	if slice.occlusion and builder:
 		for key: String in builder.layout.buildings:
 			if bool((builder.layout.buildings[key] as Dictionary).get("known", false)):
 				slice.occlusion.opened[key] = true
@@ -199,7 +186,6 @@ func _ready() -> void:
 	horde.corpses = corpses
 	add_child(horde)
 	if builder:
-		# before the horde builds nav: shut gates are walls to it
 		gates = Gates.new().setup(builder.gates, slice.grid)
 		add_child(gates)
 		gates.after_open = _gate_opened
@@ -314,7 +300,7 @@ func _ready() -> void:
 		return rig.bow_tip() if player.alive and player.weapon == "bow" else Vector3.INF
 	var start := START if not builder else Vector3(builder.layout.start.x, 0, builder.layout.start.y)
 	player.pos = start
-	effects.prewarm(start)   # (the first RIME used to hitch while its ice compiled)
+	effects.prewarm(start)
 	cam = IsoCamera.new()
 	add_child(cam)
 	cam.make_current()
@@ -371,7 +357,6 @@ func _ready() -> void:
 		_debug_demo(args[i + 1] if i + 1 < args.size() else "res://compare/debug")
 	i = args.find("--horde-perf")
 	if i >= 0:
-		# optional counts: --horde-perf [zombies] [bodies]
 		var nz := int(args[i + 1]) if i + 1 < args.size() and args[i + 1].is_valid_int() else 30
 		var nb := int(args[i + 2]) if i + 2 < args.size() and args[i + 2].is_valid_int() else 20
 		_horde_perf(nz, nb)
@@ -379,7 +364,7 @@ func _ready() -> void:
 	if i >= 0:
 		_weather_demo(args[i + 1] if i + 1 < args.size() else "res://compare/weather")
 	if args.has("--no-sight"):
-		sight.on = false   # e.g. --horde-perf with and without it
+		sight.on = false
 	i = args.find("--sight")
 	if i >= 0:
 		_sight_demo(args[i + 1] if i + 1 < args.size() else "res://compare/sight")
@@ -424,8 +409,6 @@ func _ready() -> void:
 		_intro()
 
 
-## The map's opening line, if it has one (Dialogue.LINES "<map>_intro"): a beat after he arrives the Ranger
-## takes in the place, and the first wave holds until he's done.
 func _intro() -> void:
 	var id := map_name + "_intro"
 	if not Dialogue.LINES.has(id):
@@ -436,7 +419,6 @@ func _intro() -> void:
 		dialogue.play(id)
 
 
-## `--map slice|hallowmere`; without it Hallowmere, except for the demos staged in the slice.
 static func _pick_map(args: PackedStringArray) -> String:
 	var i := args.find("--map")
 	if i >= 0 and i + 1 < args.size():
@@ -447,7 +429,6 @@ static func _pick_map(args: PackedStringArray) -> String:
 	return "hallowmere"
 
 
-## E: what the quest has here (the smithy's doors, the cart), else buy the gate in reach (web main.js pressE).
 func _press_e() -> void:
 	if not gates or not player.alive:
 		return
@@ -455,12 +436,12 @@ func _press_e() -> void:
 		return
 	var q := quests.near(player.pos) if quests else {}
 	if not q.is_empty():
-		if q.has("hammer"):   # the sledgehammer's work: out, up, down, and the blow lands as it comes down
+		if q.has("hammer"):
 			_swing_hammer(q.hammer, q.use)
 		else:
 			(q.use as Callable).call()
 		return
-	q = quests.wall_near(player.pos) if quests else {}   # the old passage's bricked ends: no prompt, the hammer or a knock
+	q = quests.wall_near(player.pos) if quests else {}
 	if not q.is_empty():
 		if quests.has_tool:
 			_swing_hammer(quests._gate_mid(q), quests.hit_wall.bind(q, player.pos))
@@ -487,7 +468,7 @@ func _press_e() -> void:
 					return
 				combat.points -= int(q.cost)
 			(q.use as Callable).call()
-		return   # the crank's held, not pressed (_odditron_frame)
+		return
 	q = _bell_near()
 	if not q.is_empty():
 		(q.use as Callable).call()
@@ -545,15 +526,13 @@ func _press_e() -> void:
 	combat.points -= gates.buy(g, combat.points)
 
 
-## A gate came down (bought, or from the debug panel): sight lines catch up, the arrows stuck in it
-## go back in the quiver, dust, and the name of whatever opened up.
 func _gate_opened(g: Dictionary) -> void:
 	slice.occlusion.rebuild_sight()
 	if String(g.get("building", "")) != "":
 		slice.occlusion.opened[g.building] = true
 	var c: Dictionary = g.collider
 	var mid := Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, 0.8, (float(c.min[1]) + float(c.max[1])) / 2.0)
-	var locked := String(g.get("lock", "")) != ""   # a quest door: the Ranger's line says it, no popup
+	var locked := String(g.get("lock", "")) != ""
 	for rec: Dictionary in arrows.stuck.duplicate():
 		var at: Vector3 = rec.at
 		if at.x > float(c.min[0]) - 1.2 and at.x < float(c.max[0]) + 1.2 and at.z > float(c.min[1]) - 1.2 and at.z < float(c.max[1]) + 1.2:
@@ -574,15 +553,13 @@ func _gate_opened(g: Dictionary) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if scripted:
-		return  # demos run on their own; keys typed elsewhere while the window has focus don't count
+		return
 	if e is InputEventMouseButton and e.pressed:
 		if shrine and shrine.use_t >= 0.0:
-			# before the shrine: a click on a card chooses it, and nothing else
 			if e.button_index == MOUSE_BUTTON_LEFT:
 				shrine.choose(hud.card_at(e.position))
 			return
 		if dials_open:
-			# the safe's dials: a click picks one, the wheel turns the one in hand
 			if e.button_index == MOUSE_BUTTON_LEFT:
 				var d := hud.safe_dial_at(e.position)
 				if d >= 0:
@@ -600,7 +577,6 @@ func _unhandled_input(e: InputEvent) -> void:
 				odditron.play(k)
 				return
 		if workbench and workbench.open:
-			# the workbench's panel: a click on a stat buys it (the bow doesn't fire)
 			var i := hud.bench_row_at(e.position) if e.button_index == MOUSE_BUTTON_LEFT else -1
 			if i >= 0:
 				_bench_upgrade(Workbench.ORDER[i])
@@ -611,7 +587,6 @@ func _unhandled_input(e: InputEvent) -> void:
 			wheel_t = 0.18
 			player.select((player.slot + 1) % player.slots.size())
 	elif e is InputEventKey and e.pressed and dials_open:
-		# the safe's dials: A D (or the arrows) pick one, W S turn it (held, it runs on), E or Enter tries the handle
 		match e.keycode:
 			KEY_A, KEY_LEFT:
 				if not e.echo:
@@ -640,9 +615,8 @@ func _unhandled_input(e: InputEvent) -> void:
 				shrine.choose(c)
 				return
 			if e.keycode in [KEY_E, KEY_Q, KEY_N]:
-				return   # held before it: no switching weapons, no calling a wave
+				return
 		if keys_open:
-			# the organ's keyboard: 1-6 play, E or Esc step back (the rest of the keys as ever)
 			var n: int = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6].find(e.keycode)
 			if n >= 0:
 				odditron.play(n)
@@ -651,7 +625,6 @@ func _unhandled_input(e: InputEvent) -> void:
 				keys_open = false
 				return
 		if workbench and workbench.open:
-			# the workbench's panel: 1-5 buy, E or Esc close (the rest of the keys as ever)
 			var k: int = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5].find(e.keycode)
 			if k >= 0:
 				_bench_upgrade(Workbench.ORDER[k])
@@ -683,7 +656,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				_set_unlimited(not player.infinite_ammo)
 			KEY_E:
 				_press_e()
-			KEY_F:   # the second thing to do here (the shrine: lay an offering)
+			KEY_F:
 				if shrine and player.alive:
 					shrine.round = horde.round
 					var q := shrine.near(player.pos, player.buffs)
@@ -694,12 +667,10 @@ func _unhandled_input(e: InputEvent) -> void:
 					get_tree().reload_current_scene()
 
 
-## A zombie placed by hand (demos): rising out of the ground facing the hunter, or standing.
 func spawn_zombie(variant: String, at: Vector3, base_hp: float, rising := true) -> Zombie:
 	return horde.spawn_at(variant, at, base_hp, rising, player.pos)
 
 
-## A zombie's blow lands: knocked back, shake, red flash; at 0 hp he goes down.
 func hurt_player(dmg: float, src: Zombie) -> void:
 	if not player.alive or player.downed > 0.0 or player.riding:
 		return
@@ -735,16 +706,11 @@ func hurt_player(dmg: float, src: Zombie) -> void:
 		player.locked = false
 
 
-## Heaven's Wrath: struck, a gravity wave bursts out of him and throws the dead round him up into the air and
-## back; then it needs WRATH_EVERY to come back.
 func _wrath() -> void:
 	_wrath_t = Buffs.WRATH_EVERY
 	_gravity_wave(Buffs.WRATH_R, 1.0)
 
 
-## A gravity wave out from him reaching `r`: every living zombie in it thrown up and away, limp till it lands
-## (Zombie.launch; nearer, harder; the big ones less), or just shoved if it can't fly (frozen, rising); the
-## purple ring and the ground heaving (GravityWave), dust and dark sparks blown out, a flash, the boom.
 func _gravity_wave(r: float, power: float) -> void:
 	var c := player.pos
 	gwave.burst(c, r)
@@ -776,7 +742,6 @@ func _gravity_wave(r: float, power: float) -> void:
 	cam.shake = minf(MAX_SHAKE, cam.shake + 0.5)
 
 
-## Second Rising: up again, a gravity wave throwing the dead round him into the air.
 func _risen() -> void:
 	_gravity_wave(Buffs.RISE_R, 1.2)
 	hud.popup("SECOND RISING", false, Color(String(Buffs.LIST.rising.color)))
@@ -790,18 +755,16 @@ func _input_state() -> Dictionary:
 		d.fire_pressed = fire_pressed or bool(d.get("fire_pressed", false))
 		script_input.erase("fire_pressed")
 		return d
-	# a click on the debug panel is the panel's; with the workbench open, the mouse is the bench's
 	var on_panel := debug.has_point(get_viewport().get_mouse_position()) or (workbench != null and workbench.open) or (shrine != null and shrine.use_t >= 0.0) \
 		or chart_open or dials_open
 	var k := Vector2(
 		float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
 		float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
 	var move := Vector2.ZERO
-	if chart_open or dials_open:   # (the keys are the chart's or the dials')
+	if chart_open or dials_open:
 		k = Vector2.ZERO
 	if k.length() > 0.0:
 		k = k.normalized()
-		# screen-relative: right and "up the screen", flattened onto the ground
 		var right := cam.global_transform.basis.x
 		var fwd := -cam.global_transform.basis.z
 		right.y = 0.0
@@ -829,11 +792,10 @@ func _process(delta: float) -> void:
 	wheel_t -= dt
 	var mouse := get_viewport().get_mouse_position()
 	if scripted:
-		# a point up off the ground is aimed at directly; a ground point at the aim plane above it
 		mouse = cam.unproject_position(script_target) if script_target.y > 0.01 else _over(script_target)
 	var at_shrine := shrine != null and shrine.use_t >= 0.0
 	if not (workbench and workbench.open) and not at_shrine and not chart_open and not dials_open:
-		aim_point = _aim(mouse)   # at the bench (or the shrine) he stays facing as he was while the mouse picks
+		aim_point = _aim(mouse)
 	var want_cursor := debug.visible or (workbench != null and workbench.open) or at_shrine or dials_open
 	var mode := Input.MOUSE_MODE_VISIBLE if want_cursor else Input.MOUSE_MODE_HIDDEN
 	if Input.mouse_mode != mode and not scripted:
@@ -846,7 +808,6 @@ func _process(delta: float) -> void:
 		_risen()
 	_wrath_t = maxf(0.0, _wrath_t - dt)
 	_tithe()
-	# the swish peaks ~0.35 s into the swing sound, about when the blade lands (0.3 s in)
 	if player.swing_t >= 0.0 and not _swinging:
 		sfx.play("machete_swing", player.pos)
 	_swinging = player.swing_t >= 0.0
@@ -859,8 +820,6 @@ func _process(delta: float) -> void:
 		var origin := rig.bow_tip()
 		var dir := Player.lead(origin, aim_point, player.aim_yaw(), shot.speed, shot.range)
 		if aim_on_zombie and Vector2(aim_point.x - player.pos.x, aim_point.z - player.pos.z).length() < POINT_BLANK:
-			# point blank: the bow's tip can be in or past it already, so the arrow leaves from his middle,
-			# straight at it
 			origin = Vector3(player.pos.x, origin.y, player.pos.z)
 			dir = (aim_point - origin).normalized()
 		if shot.get("wave", false):
@@ -868,7 +827,7 @@ func _process(delta: float) -> void:
 			sfx.play("graviton", origin)
 		else:
 			sfx.shoot(origin, arrows.volley(origin, dir, shot, _aim_arrow.bind(origin, shot), aim_point, aim_part))
-		if shot.get("overload", false):   # OVERLOAD's charged shot: a flash off the bow, a crack, sparks
+		if shot.get("overload", false):
 			fx.flash(origin, Color("#fff0a0"), 6.0, 0.25, 9.0)
 			fx.burst(origin, 22, { "colors": "spark", "speed": 5.0, "up": 1.0, "size": [0.03, 0.07], "life": [0.15, 0.4], "grav": 6.0 })
 			sfx.play("overload_shot", origin)
@@ -912,7 +871,7 @@ func _process(delta: float) -> void:
 	rig.pose(dt, player)
 	rig.penitent_frame(dt)
 	var ph := rig.penitent_head()
-	if ph != Vector3.INF and randf() < dt * 7.0:   # the censer: incense and a spark now and then
+	if ph != Vector3.INF and randf() < dt * 7.0:
 		fx.spawn(ph + Vector3(0, 0.1, 0), Vector3(randf_range(-0.2, 0.2), 0.6, randf_range(-0.2, 0.2)), randf_range(0.05, 0.1), randf_range(0.8, 1.4),
 			Color("#5a6a78") if randf() < 0.7 else Color("#9fe8ff"), -0.3, 1.0, 0.25)
 	if lab and lab.state in ["told", "fight"]:
@@ -935,7 +894,7 @@ func _process(delta: float) -> void:
 			(item as Zombie).armor_fell.clear()
 	sfx.listen(player.pos)
 	if player.alive:
-		for _k in rig.stepped:   # each foot as it comes down (the gait's own stride, not a fixed distance)
+		for _k in rig.stepped:
 			sfx.step(player.pos, player.sprinting, slice.floor_surface)
 	arrows.update_pickup(dt, player)
 	bombs.update(dt)
@@ -945,7 +904,7 @@ func _process(delta: float) -> void:
 	gore.update(dt)
 	fx.update(dt)
 	t1 = _lap("gore+fx", t1)
-	cam.follow(dt, player.pos, aim_point, 0.0)   # aiming doesn't zoom or lean the view
+	cam.follow(dt, player.pos, aim_point, 0.0)
 	_update_sight(dt)
 	if slice.lake:
 		slice.lake.sfx = sfx
@@ -1049,7 +1008,6 @@ func _process(delta: float) -> void:
 	_perf_frame(delta)
 
 
-## What the shrine did this frame: hold him while he stands before it, his gift, the vines' leaves, the news.
 func _shrine_events() -> void:
 	shrine.look.hunter = player.pos
 	if shrine.look.shed_cell and slice.occlusion:
@@ -1087,9 +1045,6 @@ func _shrine_events() -> void:
 	shrine.events.clear()
 
 
-## The lift this frame: him riding it (held on the deck, the view going down with him, crossing to the
-## Undercroft half way with the view kept on him exactly), the world cut away over his head and the room below
-## shown as he sinks into it, the light going underground, its chain's rattle, the news.
 func _lift_frame(dt: float) -> void:
 	_gaoler_frame(dt)
 	lift.update(dt)
@@ -1136,7 +1091,7 @@ func _lift_frame(dt: float) -> void:
 	if lift.riding():
 		var p := lift.at() + _ride_off
 		var jump := Vector3(p.x - player.pos.x, 0, p.z - player.pos.z)
-		if jump.length() > 20.0:   # the switch half way: the view goes with him, to the metre
+		if jump.length() > 20.0:
 			cam.target += jump
 			aim_point += jump
 		player.pos = p
@@ -1161,16 +1116,12 @@ func _lift_frame(dt: float) -> void:
 	lift_look.update(dt)
 
 
-## The cellar stairs: black while he goes down or up them, moved below or back to the doors while it's black,
-## the light underground while he's down there.
 func _cellar_frame(dt: float) -> void:
 	cellar.powered = mill != null and mill.powered()
-	# below or not by where he is, not by how he got there: the old passage joins the cellar and the Undercroft,
-	# so he can go down by one and come up by the other
 	var down_here := _underground(player.pos)
 	if not cellar.busy():
 		cellar.below = down_here
-		if player.alive and not player.locked:   # walking into the open doors, or into the stair from its foot
+		if player.alive and not player.locked:
 			var to := cellar.walk_in(player.pos, Vector2(player.vel.x, player.vel.z))
 			if to != "":
 				cellar.go(to, player.pos)
@@ -1198,7 +1149,7 @@ func _cellar_frame(dt: float) -> void:
 				player.walked = false
 				player.pos.y = 0.0
 	cellar.events.clear()
-	if cellar.busy():   # on the stair: walked there, his legs going, turning to face the way he goes
+	if cellar.busy():
 		var p := cellar.pose()
 		player.pos = p
 		player.step = Vector2(p.x - was.x, p.z - was.z)
@@ -1214,9 +1165,6 @@ func _cellar_frame(dt: float) -> void:
 		slice.lake.visible = weather.under < 0.01
 
 
-## A stair up to a floor off the map (Upstairs: the inn's back stair, the Lady chapel's to Anselm's rooms): walked
-## like the cellar's, black for a blink at the swap, moved up or down then. The Lady chapel's only once Study's
-## grille is open.
 func _upstairs_frame(dt: float, u: Upstairs) -> void:
 	if not u.busy():
 		u.up = builder.layout.area_at(player.pos.x, player.pos.z) == String(u.data.get("in", ""))
@@ -1258,14 +1206,11 @@ func _upstairs_frame(dt: float, u: Upstairs) -> void:
 			player.facing = lerp_angle(player.facing, atan2(hd.x, hd.y), 1.0 - exp(-dt * 14.0))
 	hud.dark = maxf(hud.dark, u.dark())
 	var here := builder.layout.area_at(player.pos.x, player.pos.z)
-	for z: Zombie in horde.zombies:   # a resident waits in its room while he's out of its building
+	for z: Zombie in horde.zombies:
 		if z.resident != "":
 			z.dormant = here != z.resident
 
 
-## The buildings off the map that must not be seen before their time (Slice.show_area): the old passage till a bricked
-## end of it's broken; Anselm's laboratory till its door opens; his rooms over the chapel only while he's up there (or on the stair to them), and while he is, the
-## Undercroft's side of things isn't drawn (it lies to the west of them, in the camera's sight).
 func _off_map_shown() -> void:
 	if builder == null or slice == null:
 		return
@@ -1277,15 +1222,13 @@ func _off_map_shown() -> void:
 	for k: String in ["U", "D"]:
 		if builder.layout.buildings.has(k):
 			slice.show_area(k, not up)
-	if builder.layout.buildings.has("P"):   # the old passage: not there at all till one of its bricked ends comes down
+	if builder.layout.buildings.has("P"):
 		var broken := quests != null and quests.bricks.any(func(g: Dictionary) -> bool: return bool(g.open))
 		slice.show_area("P", broken and not up)
 	if lab and builder.layout.buildings.has("X"):
-		slice.show_area("X", lab.state != "sealed" and not up)   # (Lab's own things go with it: Game._lab_frame)
+		slice.show_area("X", lab.state != "sealed" and not up)
 
 
-## Anselm's rooms (Study): his keys from the lab open the grille on the stair; his chart up on screen; the safe's
-## dials; the safe opened, the cage key's in it (Lab). The chart and the dials shut if he's hit.
 func _study_frame(dt: float) -> void:
 	study.has_keys = lab != null and lab.items.get("ring", "") == "carried"
 	study.update(dt)
@@ -1320,8 +1263,6 @@ func _study_frame(dt: float) -> void:
 	hud.safe = { "dials": study.dials.duplicate(), "sel": study.sel } if dials_open else {}
 
 
-## The smith (Smith), in his room upstairs: raised the first time the hunter comes up the back stair, standing (not
-## out of the floor), facing his door; tough, no part of any wave, and once killed gone for good.
 var _smith_raised := false
 
 
@@ -1335,8 +1276,6 @@ func _raise_smith() -> void:
 	Smith.dress(z)
 
 
-## The sledgehammer: he turns to `at`, pulls it off his back, swings it up over his head and brings it down;
-## `blow` lands on the downswing (HAMMER_HIT), then he puts it away. Held still the while (HunterRig draws it).
 const HAMMER_T := 1.35
 const HAMMER_HIT := 0.74
 var _hammer_blow := Callable()
@@ -1360,7 +1299,7 @@ func _hammer_frame(dt: float) -> void:
 	var to := Vector2(_hammer_at.x - player.pos.x, _hammer_at.z - player.pos.z)
 	if to.length() > 0.05:
 		player.facing = lerp_angle(player.facing, atan2(to.x, to.y), 1.0 - exp(-dt * 10.0))
-	if t0 < HAMMER_HIT - 0.16 and player.hammer_t >= HAMMER_HIT - 0.16:   # the downswing's rush
+	if t0 < HAMMER_HIT - 0.16 and player.hammer_t >= HAMMER_HIT - 0.16:
 		sfx.play("machete_swing", player.pos, -2.0)
 	if t0 < HAMMER_HIT and player.hammer_t >= HAMMER_HIT and _hammer_blow.is_valid():
 		_hammer_blow.call()
@@ -1371,21 +1310,17 @@ func _hammer_frame(dt: float) -> void:
 		player.locked = false
 
 
-## Whether a point's in a building under the ground (the Undercroft, the cellar, the passage between).
 func _underground(p: Vector3) -> bool:
 	var a := builder.layout.area_at(p.x, p.z)
 	return a != "" and bool((builder.layout.buildings.get(a, {}) as Dictionary).get("under", false))
 
 
-## What E does at the gaoler's bell's hook ({} if nothing there).
 func _bell_near() -> Dictionary:
 	if hand_bell == null or crafting == null:
 		return {}
 	return hand_bell.near(player.pos, crafting.parts.get("bell", "") == "carried", horde.round)
 
 
-## The gaoler (Gaoler): whether the horde should raise him, his keys jangling as he walks, and the cog down
-## where he fell once he's dead. Lost and recycled (freed on his feet), he keeps it, and rises again.
 func _gaoler_frame(dt: float) -> void:
 	horde.gaoler_wanted = lift.held()
 	if hand_bell:
@@ -1407,7 +1342,7 @@ func _gaoler_frame(dt: float) -> void:
 		hand_bell.events.clear()
 	var g := horde.gaoler
 	if g == null or not is_instance_valid(g):
-		return   # (his death and the cog: Horde's gaoler_killed, _update_zombies)
+		return
 	if g.alive:
 		if g.rise <= 0.0 and slice.grid.is_clear(g.pos.x, g.pos.z, 0.3):
 			_gaoler_at = g.pos
@@ -1417,8 +1352,6 @@ func _gaoler_frame(dt: float) -> void:
 			sfx.play("keys_jangle", g.pos + Vector3(0, 0.9, 0))
 
 
-## Where the cog lands when he's killed at `at`: there if it's open ground, else the nearest open spot round it,
-## else the last open spot he walked.
 func _cog_spot(at: Vector3) -> Vector3:
 	if slice.grid.is_clear(at.x, at.z, 0.3):
 		return at
@@ -1431,8 +1364,6 @@ func _cog_spot(at: Vector3) -> Vector3:
 	return _gaoler_at if _gaoler_at != Vector3.INF else at
 
 
-## The Ranger's asides this frame (Barks): kills (his quips; the first of the night), the night's dead close
-## for the first time, and the dark below without the lantern.
 func _barks_frame(dt: float) -> void:
 	var night := horde.state == "active" and Horde.lake_round(horde.round)
 	var k := int(combat.stats.kills)
@@ -1452,8 +1383,6 @@ func _barks_frame(dt: float) -> void:
 	barks.update(dt)
 
 
-## The bench and the lantern's parts this frame: what happened, the parts shown once their rooms are known,
-## the lantern on his belt once made (and off him if he's died).
 func _crafting_frame(dt: float) -> void:
 	for e: Dictionary in crafting.events:
 		match String(e.kind):
@@ -1478,8 +1407,6 @@ func _crafting_frame(dt: float) -> void:
 			l.light_energy = Crafting.LIGHT * Crafting.flicker(_flame_t)
 
 
-## What he carries for the HUD's panel: keys and tools while they're still to be used, the parts he's picked
-## up. A built thing's parts are gone (Crafting "used"), and the lantern is his, not carried.
 func _inventory() -> Array:
 	var key := Color("#d8b25a")
 	var out: Array = []
@@ -1511,8 +1438,6 @@ func _inventory() -> Array:
 	return out
 
 
-## Anselm's laboratory and Brother Edmund (Lab, Edmund): the door, his things, the pylons, the cage, his turning,
-## the fight, the end. Before he's the boss he isn't in the horde (arrows pass him by): he's moved here.
 func _lab_frame(dt: float) -> void:
 	lab.solved = monk_lock != null and monk_lock.solved
 	lab.powered = mill != null and mill.powered()
@@ -1533,13 +1458,12 @@ func _lab_frame(dt: float) -> void:
 	if edmund == null:
 		return
 	var zv := is_instance_valid(edmund.z)
-	# none of it shows till he knows the room (from the antechamber the camera sees over the wall into it)
 	var known := slice.occlusion == null or lab.state != "sealed" and slice.occlusion.knows_at(lab.data.font)
 	lab.visible = known
 	edmund.visible = known
 	if zv and edmund.mode != "boss":
 		edmund.z.visible = known
-	if zv and edmund.mode in ["caged", "out", "turning"]:   # (not in the horde yet: moved here)
+	if zv and edmund.mode in ["caged", "out", "turning"]:
 		edmund.z.update(dt, { "player": player, "grid": slice.grid, "hurt_player": hurt_player, "others": [] })
 	var feed := edmund.chest() if zv and edmund.mode in ["out", "turning", "boss"] else Vector3.INF
 	lab.update(dt, player.pos, feed)
@@ -1555,7 +1479,7 @@ func _lab_frame(dt: float) -> void:
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.4)
 				fx.burst(lab.data.door_at + Vector3(0, 1.5, 0), 30, { "colors": "smoke", "speed": 1.5, "up": 0.8, "size": [0.2, 0.5], "life": [1.0, 2.0], "grav": -0.2 })
 			"took":
-				if String(e.id) == "penitent":   # his flail: into the melee slot, in hand if a blade was
+				if String(e.id) == "penitent":
 					lab.items.penitent = "given"
 					player.slots[1] = "penitent"
 					player.melee = Melee.create("penitent")
@@ -1568,10 +1492,10 @@ func _lab_frame(dt: float) -> void:
 			"given":
 				if edmund:
 					edmund.drink()
-			"tank":   # a cracked tank: what was in it is out
+			"tank":
 				var lz := horde.spawn_at("lurker", e.at, Horde.wave_hp(maxi(horde.round, 1)), false, lab.data.font)
 				lz.resident = "X"
-			"trapped":   # the door slams behind him: out of its way if he's in it
+			"trapped":
 				hud.popup("THE DOOR SLAMS SHUT", true, Color("#ff5a4a"))
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.5)
 				if not slice.grid.is_clear(player.pos.x, player.pos.z, 0.3):
@@ -1616,7 +1540,7 @@ func _lab_frame(dt: float) -> void:
 					edmund.turn(_edmund_hp())
 					horde.hold = true
 					music.boss()
-			"goo":   # a tank burst over him: it hurts, the pylons or no
+			"goo":
 				if zv and edmund.z.alive:
 					var keep := edmund.z.dmg_in
 					edmund.z.dmg_in = 1.0
@@ -1631,12 +1555,12 @@ func _lab_frame(dt: float) -> void:
 				hud.popup("EDMUND, THE UNFEELING", true, Color("#5ff2e0"))
 	edmund.events.clear()
 	var drinking := edmund.drink_t >= 0.0
-	if dialogue.line == "" and not _lab_lines.is_empty() and not drinking:   # (what he says on the ale waits till it's down)
+	if dialogue.line == "" and not _lab_lines.is_empty() and not drinking:
 		dialogue.play(String(_lab_lines.pop_front()))
 	var rl := lab.ramble(dt, player.pos, dialogue.line == "" and _lab_lines.is_empty())
 	if rl != "":
 		dialogue.play(rl)
-	if zv and edmund.mode == "boss" and edmund.z.alive:   # past SHED_KEEP arrows in him, the oldest fall out
+	if zv and edmund.mode == "boss" and edmund.z.alive:
 		_shed_t -= dt
 		if _shed_t <= 0.0:
 			_shed_t = 0.5
@@ -1654,8 +1578,6 @@ func _lab_frame(dt: float) -> void:
 		if edmund.mode == "boss" and zv and edmund.z.alive else {}
 
 
-## The four brothers before the sealed door (MonkLock): their turning, a coffin's sign looked at (shown large), the
-## lock giving.
 func _monk_lock_frame(dt: float) -> void:
 	if lift:
 		lift.coded = true
@@ -1670,7 +1592,6 @@ func _monk_lock_frame(dt: float) -> void:
 	monk_lock.events.clear()
 
 
-## The sledgehammer shows once seen; its pick-up and the ferryman's padlock, said.
 func _quests_frame() -> void:
 	if slice.occlusion and not quests.tool.is_empty() and not quests.tool_known:
 		quests.tool_known = slice.occlusion.knows_at(quests.tool.at)
@@ -1680,7 +1601,7 @@ func _quests_frame() -> void:
 				hud.popup("A " + String(e.name), false, Hud.GOLD)
 			"padlocked":
 				hud.popup("PADLOCKED  ·  IT MIGHT BREAK", false, Color("#c96a4a"))
-			"broke":   # the bricks come down: dust, a shake, and nothing said
+			"broke":
 				var at: Vector3 = e.at
 				fx.burst(at, 26, { "colors": "stone", "speed": 3.5, "up": 1.2, "size": [0.04, 0.12], "life": [0.4, 0.9], "grav": 9.0 })
 				fx.burst(at + (e.push as Vector3) * 0.6, 22, { "colors": "smoke", "speed": 1.2, "up": 0.6, "size": [0.2, 0.5], "life": [0.9, 1.8], "grav": -0.3 })
@@ -1693,7 +1614,6 @@ func _quests_frame() -> void:
 	quests.events.clear()
 
 
-## The mill this frame: its wheel, the news, and its power to the organ and the sealed door.
 func _mill_frame(dt: float) -> void:
 	mill.hunter = player.pos
 	if slice.occlusion and not (mill.data.get("key", {}) as Dictionary).is_empty():
@@ -1745,7 +1665,6 @@ func _mill_frame(dt: float) -> void:
 		lift.powered = mill.powered()
 
 
-## The Odditron this frame: the crank turned while E is held at it, where the bow is, the dark rooms, the news.
 func _odditron_frame(dt: float) -> void:
 	var lk := odditron.look
 	lk.hunter = player.pos
@@ -1762,7 +1681,7 @@ func _odditron_frame(dt: float) -> void:
 	if keys_open and (not player.alive or player.hp < _keys_hp - 0.01 or not odditron.at_keys(player.pos) or odditron.state != "ready"):
 		keys_open = false
 	if keys_open:
-		_keys_hp = maxf(_keys_hp, player.hp)   # (healing doesn't count; only a hit does)
+		_keys_hp = maxf(_keys_hp, player.hp)
 	hud.keys = { "lit": lk.key_lit, "notes": Odditron.NOTES.size() } if keys_open else {}
 	for e: Dictionary in odditron.events:
 		match String(e.kind):
@@ -1800,7 +1719,6 @@ func _odditron_frame(dt: float) -> void:
 				player.slots[0] = ""
 				rig.bow_away = true
 			"granted":
-				# its name's over the altar already (Hud.roll): no popup on top of it
 				Bow.grant_perk(player.bow, String(e.id))
 				player.refill()
 				_rename_bow()
@@ -1818,7 +1736,6 @@ func _odditron_frame(dt: float) -> void:
 	odditron.events.clear()
 
 
-## Blood Tithe: each kill gives back some health.
 func _tithe() -> void:
 	var k: int = combat.stats.kills
 	if k > _kills and player.alive and player.buffs.has("tithe"):
@@ -1829,8 +1746,6 @@ func _tithe() -> void:
 	_kills = k
 
 
-## REAPER: an arrow back for each kill, or a cell with RIFT, its soul a few red motes flying from the body
-## to his quiver.
 func _reap(n: int) -> void:
 	player.reap(n)
 	if fx == null:
@@ -1848,14 +1763,12 @@ func _reap(n: int) -> void:
 func _build_debug() -> void:
 	debug = DebugPanel.new()
 	add_child(debug)
-	# three to a row where the labels are short: the panel has to fit an 800 px window, map section and all
 	debug.heading("TOGGLES", "", 3)
 	debug.toggle("God mode", func() -> bool: return player.god, func(on: bool) -> void: player.god = on)
 	debug.toggle("Endless arrows", func() -> bool: return player.infinite_ammo, _set_unlimited)
 	debug.toggle("Hold waves", func() -> bool: return horde.hold, func(on: bool) -> void: horde.hold = on)
 	debug.toggle("Music", func() -> bool: return music.on, music.set_on)
 	debug.toggle("4-layer blast", func() -> bool: return sfx.layered_blasts, func(on: bool) -> void: sfx.layered_blasts = on)
-	# the hour, round day, dusk, night (in the toggles' spare slot: a section of its own didn't fit)
 	debug.live_action(func() -> String: return "Time: " + daylight.phase().capitalize(), func() -> void:
 		daylight.set_time(0.5 if daylight.t > 0.75 else 0.0 if daylight.t > 0.25 else 1.0))
 	debug.action("Lake surge", func() -> void:
@@ -1863,13 +1776,11 @@ func _build_debug() -> void:
 			slice.lake.surge())
 	debug.toggle("Sight", func() -> bool: return sight.on, func(on: bool) -> void: sight.on = on)
 	debug.toggle("Sight fade", func() -> bool: return sight.fade, func(on: bool) -> void: sight.fade = on)
-	# the Mixamo Pro Longbow Pack over his whole body, or the old procedural body (to compare)
 	debug.toggle("Mixamo anims", func() -> bool: return rig.use_clips and rig.clips != null, func(on: bool) -> void: rig.use_clips = on)
-	# until the Odditron and the tool bench are in the world, the bow is built here
 	debug.heading("BOW PERKS", "one element; powder / rift: one; splinter / trinity: one; graviton: no rift, homing, powder", 3)
 	for id: String in Bow.PERKS:
 		debug.toggle(String(Bow.PERKS[id].name).capitalize(), func() -> bool: return Bow.has_perk(player.bow, id), _set_perk.bind(id))
-		if Bow.PERKS[id].get("excl", "") == "element" or Bow.PERKS[id].has("plus"):   # its + (bought twice)
+		if Bow.PERKS[id].get("excl", "") == "element" or Bow.PERKS[id].has("plus"):
 			debug.toggle(String(Bow.PERKS[id].name).capitalize() + " +",
 				func() -> bool: return (player.bow.get("perks", []) as Array).count(id) >= 2, _set_perk_plus.bind(id))
 	debug.heading("WORKBENCH", "free here")
@@ -1941,12 +1852,12 @@ func _build_debug() -> void:
 				cam.snap(player.pos)
 			lift.ride())
 	if lab:
-		debug.action("Lab: go in", func() -> void:   # the lock, the power, the door, and him stood before the cage
+		debug.action("Lab: go in", func() -> void:
 			_dbg_lab_in(false))
-		debug.action("Lab: free Edmund", func() -> void:   # in, the ale, the switch, the key: the cage opens, he walks out, the pillars wake, he turns
+		debug.action("Lab: free Edmund", func() -> void:
 			_dbg_lab_in(true)
 			lab.unlock())
-		debug.action("Lab: boss now", func() -> void:   # in, and he's turning already (no talk)
+		debug.action("Lab: boss now", func() -> void:
 			_dbg_lab_in(true)
 			lab.unlock()
 			lab.wake()
@@ -1959,7 +1870,7 @@ func _build_debug() -> void:
 				music.boss()
 				dialogue.stop()
 				_lab_lines.clear())
-		debug.action("Study: go up", func() -> void:   # Anselm's keys taken, the grille open, him up in the study before the safe
+		debug.action("Study: go up", func() -> void:
 			if study == null:
 				return
 			if lab:
@@ -1969,7 +1880,7 @@ func _build_debug() -> void:
 			player.pos = (study.data.at as Vector3) + Vector3(0, 0, -1.4)
 			player.vel = Vector3.ZERO
 			cam.snap(player.pos))
-		debug.action("Study: the combination", func() -> void:   # (said, for testing)
+		debug.action("Study: the combination", func() -> void:
 			if study:
 				hud.popup("SAFE  %d · %d · %d" % study.combo, false, Hud.GOLD))
 		debug.action("Lab: pylons down", func() -> void:
@@ -1993,8 +1904,6 @@ func _build_debug() -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 
 
-## Debug: into Anselm's laboratory: the four brothers set, the mill run, the door open, and him put in the room
-## before Edmund's cage (south-east of it, facing it). `gifts`: his three things given too (he's told how).
 func _dbg_lab_in(gifts: bool) -> void:
 	if monk_lock:
 		monk_lock.solved = true
@@ -2008,7 +1917,7 @@ func _dbg_lab_in(gifts: bool) -> void:
 	player.vel = Vector3.ZERO
 	player.facing = atan2(-2.4, -2.6)
 	cam.snap(player.pos)
-	if gifts and lab.state in ["open", "asking"]:   # the ale given, the switch thrown, the key in hand
+	if gifts and lab.state in ["open", "asking"]:
 		lab.met = true
 		lab.state = "asking"
 		lab.take("stout")
@@ -2016,10 +1925,9 @@ func _dbg_lab_in(gifts: bool) -> void:
 		lab.cut_power()
 		lab.reveal("key")
 		lab.take("key")
-		lab.events.clear()   # (no lines: straight on)
+		lab.events.clear()
 
 
-## Debug: a buff on or off.
 func _set_buff(on: bool, id: String) -> void:
 	if on:
 		Buffs.grant(player, id)
@@ -2038,7 +1946,6 @@ func _show_debug(on: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if on else Input.MOUSE_MODE_HIDDEN
 
 
-## Debug: a bow perk on or off (EMBER and RIME replace each other).
 func _set_perk(on: bool, id: String) -> void:
 	var name_: String = Bow.PERKS[id].name
 	if on:
@@ -2054,7 +1961,6 @@ func _set_perk(on: bool, id: String) -> void:
 	debug.refresh()
 
 
-## Debug: a perk's + on (granting it first if need be) or off (back to the one).
 func _set_perk_plus(on: bool, id: String) -> void:
 	var name_: String = Bow.PERKS[id].name
 	var ps: Array = player.bow.get("perks", [])
@@ -2079,7 +1985,6 @@ func _bench_label(key: String) -> String:
 	return "%s %d/%d" % [Bow.STATS[key].name, Bow.rank_of(player.bow, key), Bow.MAX_RANK]
 
 
-## Debug: the next rank of a stat, free. A bigger quiver comes filled (web BenchUI.buy).
 func _bench_buy(key: String) -> void:
 	var desc := Bow.rank_desc(player.bow, key)
 	var before := int(player.bow.quiver)
@@ -2092,10 +1997,9 @@ func _bench_buy(key: String) -> void:
 	debug.refresh()
 
 
-## The workbench: a rank of `key` on the weapon in hand, for points. A bigger quiver comes filled.
 func _bench_upgrade(key: String) -> void:
 	if player.weapon != "bow":
-		return   # only the bow upgrades so far (the panel says so)
+		return
 	var desc := Bow.rank_desc(player.bow, key)
 	var r := Workbench.upgrade(player.bow, key, combat.points)
 	if r.error != "":
@@ -2107,9 +2011,6 @@ func _bench_upgrade(key: String) -> void:
 	_upgrade_strikes()
 
 
-## A rank bought: the upgrade's strikes and its chime. Ranks bought in a row start the strikes over rather
-## than pile them up (they run 2 s), and chime once each; the pool player is only stopped while it's still
-## playing the strikes.
 func _upgrade_strikes() -> void:
 	var p := _upgrade_sound
 	if p and is_instance_valid(p) and p.playing and p.stream in sfx.streams.get("upgrade", []):
@@ -2117,7 +2018,6 @@ func _upgrade_strikes() -> void:
 	_upgrade_sound = sfx.play("upgrade", player.pos)
 
 
-## What the workbench's panel shows: the weapon, its level, the next price, each stat's rank and next step.
 func _bench_panel() -> Dictionary:
 	var rows: Array = []
 	for key: String in Workbench.ORDER:
@@ -2128,9 +2028,6 @@ func _bench_panel() -> Dictionary:
 		"points": combat.points, "rows": rows }
 
 
-## The bow's looks from its powers (BowAura: on it in his hands and slung on his back) and its name on the HUD.
-## The slung bow's mesh lies with its limbs along Y and its belly to -Z (the held bow's: limbs along Z, belly
-## to +Y), 0.63 m a limb to the held one's 0.67: the aura on it is turned and shrunk to match.
 const SLUNG_FRAME := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -0.93), Vector3(0, 0.93, 0)), Vector3.ZERO)
 
 
@@ -2153,7 +2050,6 @@ func _bow_look() -> void:
 	hud.bow_title_color = Color(String(Bow.PERKS[ps[-1]].color)) if not ps.is_empty() else Hud.GOLD
 
 
-## A RIFT beam has ended against something: a hard flash of its light and a spray of sparks.
 func _beam_end(point: Vector3, color: Color) -> void:
 	if fx == null:
 		return
@@ -2164,13 +2060,11 @@ func _beam_end(point: Vector3, color: Color) -> void:
 			color.lightened(0.3) if k % 3 == 0 else color, 4.0, 3.0)
 
 
-## A new name for the bow, from its powers (BowNames): each time it's given one.
 func _rename_bow() -> void:
 	var ps: Array = player.bow.get("perks", [])
 	player.bow.title = BowNames.make(ps, randf, String(player.bow.get("title", ""))) if not ps.is_empty() else ""
 
 
-## Debug: back to the plain bow (no ranks, no perks).
 func _bench_reset() -> void:
 	player.bow.ranks = {}
 	player.bow.perks = []
@@ -2190,7 +2084,6 @@ func _set_unlimited(on: bool) -> void:
 	debug.refresh()
 
 
-## A clear spot about `dist` m out toward where he's aiming (nothing solid within 0.7 m).
 func _spot_ahead(dist := 7.0, turn := 0.0) -> Vector3:
 	var fwd := Vector3(aim_point.x - player.pos.x, 0, aim_point.z - player.pos.z)
 	fwd = fwd.normalized() if fwd.length() > 0.1 else Vector3(0, 0, -1)
@@ -2244,7 +2137,6 @@ func _dbg_ragdolls() -> void:
 		combat.kill(zd, "torso", _part_pos(zd, "torso"), Vector3(sin(a), 0, cos(a)), 0.6, { "quiet": true, "points": 0 })
 
 
-## Time since `from` (µs ticks) into perf[name] (smoothed); returns now.
 func _lap(name: String, from: int) -> int:
 	var now := Time.get_ticks_usec()
 	var ms := (now - from) / 1000.0
@@ -2287,8 +2179,6 @@ func _perf_frame(delta: float) -> void:
 	debug.perf_label.text = "\n".join(lines)
 
 
-## Line of sight (Sight): which zombies are drawn, the rooms he sees into (Occlusion), and the dim
-## outside his cone (the shaders), all from where he faces.
 func _update_sight(dt: float) -> void:
 	var face := Vector2(sin(player.facing), cos(player.facing))
 	sight.near = player.sense
@@ -2303,8 +2193,6 @@ func _update_sight(dt: float) -> void:
 	RenderingServer.global_shader_parameter_set("bh_cone", Vector4(hc, Sight.NEAR, Sight.DIM, 1.0 if sight.on else 0.0))
 
 
-## Where the cursor aims: the zombie part under it, else a torso within 38 px (aim assist), else the
-## aim plane.
 func _aim(mouse: Vector2) -> Vector3:
 	aim_on_zombie = true
 	aim_part = null
@@ -2318,13 +2206,11 @@ func _aim(mouse: Vector2) -> Vector3:
 		return z.mesh_of("torso").global_transform.origin
 	aim_on_zombie = false
 	if lab and lab.state in ["told", "fight"]:
-		# a lit capacitor under the cursor: aim up at it
 		var o := cam.project_ray_origin(mouse)
 		var on := lab.cap_under(o, o + cam.project_ray_normal(mouse) * 200.0)
 		if on != Vector3.INF:
 			return on
 	if mill and not mill.log_out:
-		# the log jammed up on the mill wheel: the cursor on it aims up at it, not along the ground
 		var o := cam.project_ray_origin(mouse)
 		var on := mill.log_under(o, o + cam.project_ray_normal(mouse) * 200.0)
 		if on != Vector3.INF:
@@ -2332,8 +2218,6 @@ func _aim(mouse: Vector2) -> Vector3:
 	return cam.cursor_on_plane(mouse, AIM_HEIGHT)
 
 
-## HOMING (Arrows.seek): the torso of the nearest seen, living zombie within Bow.HOMING_R ahead of an arrow at
-## `pos` flying `dir`, in its cone (Bow.HOMING_CONE) and not behind a wall; null if none.
 func _seek(pos: Vector3, dir: Vector3, ignore: Array) -> Variant:
 	var best: Variant = null
 	var bd := Bow.HOMING_R
@@ -2354,8 +2238,6 @@ func _seek(pos: Vector3, dir: Vector3, ignore: Array) -> Variant:
 	return best
 
 
-## RICOCHET (Arrows.next_target): the torso of the nearest seen, living zombie within Bow.RICOCHET_R of `point`,
-## not one it's been in, not through a wall; null if none.
 func _next_target(point: Vector3, ignore: Array) -> Variant:
 	var best: Variant = null
 	var bd := Bow.RICOCHET_R
@@ -2374,12 +2256,8 @@ func _next_target(point: Vector3, ignore: Array) -> Variant:
 	return best
 
 
-## Where one arrow of a release goes (Arrows.volley): at the zombie its line passes close by (LINE_TOL),
-## unless it's the middle one and the cursor picked a zombie itself; then thrown off by the spread. So
-## aiming past a zombie, or a SPLINTERSHOT side arrow brushing one, takes it like aiming at it would.
 func _aim_arrow(d: Vector3, middle: bool, origin: Vector3, shot: Dictionary) -> Vector3:
 	if not (middle and aim_on_zombie):
-		# HOMING beams can't bend, so they're drawn to one further off the line at the release
 		var tol := LINE_TOL * (4.0 if shot.get("homing", false) and shot.get("beam", false) else 1.0)
 		var z := Combat.on_line(seen_zombies, origin, d, minf(float(shot.range), 40.0), tol, slice.grid)
 		var torso := z.mesh_of("torso") if z else null
@@ -2388,13 +2266,11 @@ func _aim_arrow(d: Vector3, middle: bool, origin: Vector3, shot: Dictionary) -> 
 	return Player.scatter(d, float(shot.spread))
 
 
-## Spray off the water at `at`, `power` 0..1 (a body falling in, a lake alien out); `glow`: lit cyan bits in it.
-## Into the water (or a lake thing out of it, `glow`): spray, and a splash by its size (`small`: a part, a gib).
 var _small_splash_t := 0
 func _splash(at: Vector3, power: float, glow := false, small := false) -> void:
 	if fx == null:
 		return
-	if small:   # (a burst of gibs is one splash, not a dozen)
+	if small:
 		var now := Time.get_ticks_msec()
 		if now - _small_splash_t < 150:
 			return
@@ -2411,8 +2287,6 @@ func _splash(at: Vector3, power: float, glow := false, small := false) -> void:
 	sfx.play("lurker_splash" if glow else "splash_large", at, -6.0 * (1.0 - power))
 
 
-## What the hunter sees and hears as one comes out of a lair (Horde "lair"): earth thrown up out of a grave, a pit
-## or a hatch; mud and water out of the bog and the shallows; leaves and twigs shaken out of a trail's mouth.
 func _lair_cue(lair: String, at: Vector3) -> void:
 	if fx == null:
 		return
@@ -2428,7 +2302,7 @@ func _lair_cue(lair: String, at: Vector3) -> void:
 				var v := Vector3(randf_range(-1.0, 1.0), randf_range(1.2, 3.0), randf_range(-1.0, 1.0))
 				fx.spawn(at + Vector3(randf_range(-0.35, 0.35), 0.05, randf_range(-0.35, 0.35)), v, randf_range(0.04, 0.09),
 					randf_range(0.4, 0.8), Color("#2a2a1e") if lair == "mire" else Color("#9ab8bc"), 9.0, 0.5)
-			sfx.play("step_mud", at, -7.0)   # (a squelch: the water's splash sounded wrong out of the shallows)
+			sfx.play("step_mud", at, -7.0)
 		"trail":
 			for k in 12:
 				var v := Vector3(randf_range(-0.8, 0.8), randf_range(0.6, 2.0), randf_range(-0.8, 0.8))
@@ -2454,7 +2328,7 @@ func _update_zombies(dt: float) -> void:
 			_splash(e.at, 1.0, true)
 		elif e.kind == "lair":
 			_lair_cue(String(e.lair), e.at)
-		elif e.kind == "lone_runs":   # the wave's last one, left too long: it comes running
+		elif e.kind == "lone_runs":
 			sfx.play("zombie_aggro", e.at, 4.0)
 			hud.popup("THE LAST ONE RUNS", false, Color("#d86a4a"))
 		elif e.kind == "gaoler_killed":
@@ -2487,7 +2361,6 @@ func _drain_combat() -> void:
 	combat.events.clear()
 
 
-## The debug panel open over a spawned crowd and a ragdoll test.
 func _debug_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
@@ -2514,8 +2387,6 @@ func _debug_demo(dir: String) -> void:
 	get_tree().quit()
 
 
-## Walls lowering and dark rooms (step 5): the hunter stood at spots around the Drowned Lantern,
-## the cottages and the church, and under a tree, one shot each.
 func _walls_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
@@ -2536,7 +2407,7 @@ func _walls_demo(dir: String) -> void:
 		cam.snap(player.pos)
 		script_target = player.pos + Vector3(-2, 0, -3)
 		await _secs(0.7)
-		await _frames(30)  # the first spot also waits out shader compiles
+		await _frames(30)
 		var low: Array = []
 		for id: String in slice.occlusion.occ:
 			if slice.occlusion.occ[id].lowered > 0.0:
@@ -2546,10 +2417,6 @@ func _walls_demo(dir: String) -> void:
 	get_tree().quit()
 
 
-## `-- --tour <dir>`: the built map with its gates shut, then every gate open and a shot from each
-## area in ring order, and quit.
-## `-- --weather <dir>`: the rain on Hallowmere. The camp in drizzle, rain and a storm (one shot on a
-## lightning flash), then inside the inn in the storm (the roof keeps it out).
 func _weather_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
@@ -2557,7 +2424,7 @@ func _weather_demo(dir: String) -> void:
 	horde.timer = INF
 	player.god = true
 	script_target = player.pos + Vector3(-2, 0, -3)
-	await _frames(30)  # shader compiles
+	await _frames(30)
 	for s: String in ["drizzle", "rain", "storm"]:
 		weather.set_state(s)
 		await _secs(Weather.EASE + 1.0)
@@ -2585,11 +2452,6 @@ func _weather_demo(dir: String) -> void:
 	get_tree().quit()
 
 
-## `-- --sight <dir>`: line of sight on Hallowmere. In the square facing north, zombies standing ahead, off
-## to the sides, behind, and one close behind (sensed); turned round, mid-fade and after; the inn seen into
-## through its south window from outside, first never been in (nothing), then with its doors bought (one
-## in line with the window shows, one behind its walls doesn't); popping;
-## and at night.
 func _sight_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
@@ -2609,7 +2471,7 @@ func _sight_demo(dir: String) -> void:
 	for at: Vector3 in [p + Vector3(0, 0, -8), p + Vector3(-5, 0, -6), p + Vector3(7, 0, -1), p + Vector3(-7, 0, 1),
 			p + Vector3(1, 0, 7), p + Vector3(0.4, 0, 1.6)]:
 		stand.call(at)
-	await _frames(30)  # shader compiles
+	await _frames(30)
 	await _secs(1.0)
 	await _shot(out, "v_square_north")
 	script_target = player.pos + Vector3(0, 0, 6)
@@ -2645,8 +2507,6 @@ func _sight_demo(dir: String) -> void:
 	get_tree().quit()
 
 
-## `-- --smithy <dir>`: the smithy quest on Hallowmere. The smithy's doors from the square, trying them
-## (locked), the cart and the skeleton, the key, the doors unlocked, inside by day and at night.
 func _smithy_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
@@ -2663,7 +2523,7 @@ func _smithy_demo(dir: String) -> void:
 		cam.snap(player.pos)
 		script_target = p + look
 	go.call(Vector3(at.x + 7.0, 0, at.y + 3.0), Vector3(-3, 0, -1))
-	await _frames(30)  # shader compiles
+	await _frames(30)
 	await _secs(1.0)
 	await _shot(out, "s_front")
 	go.call(Vector3(at.x + 1.2, 0, at.y), Vector3(-3, 0, 0))
@@ -2671,7 +2531,7 @@ func _smithy_demo(dir: String) -> void:
 	await _shot(out, "s_door_prompt")
 	quests.near(player.pos).use.call()
 	print("the locked line in %.2f s" % quests._say_t)
-	await _secs(quests._say_t + 2.0)   # the line waits for the rattle; "Locked." comes 1.8 s into it
+	await _secs(quests._say_t + 2.0)
 	await _shot(out, "s_door_locked")
 	go.call(Vector3(float(cr[0]) - 0.6, 0, float(cr[3]) + 0.4), Vector3(3, 0, -1))
 	await _secs(1.0)
@@ -2701,7 +2561,7 @@ func _smithy_demo(dir: String) -> void:
 	_bench_upgrade("damage")
 	_bench_upgrade("quiver")
 	for i in 4:
-		Bow.buy(player.bow, "velocity")   # free, to show a long line (its rank 5 note)
+		Bow.buy(player.bow, "velocity")
 	await _secs(0.5)
 	await _shot(out, "s_bench_panel")
 	print("bench: level %d, points %d, dmg %.0f quiver %d" % [Bow.level(player.bow), combat.points, float(player.bow.dmg), int(player.bow.quiver)])
@@ -2716,16 +2576,6 @@ func _smithy_demo(dir: String) -> void:
 	get_tree().quit()
 
 
-## `-- --odditron <dir>`: the chapel and its altar on Hallowmere, played through: the nave, the altar asleep,
-## the organ, the dead monk and the handle, the handle fitted and the crank turned, the light running to the
-## altar, the altar awake (by day and at night), the bow offered, the machine at work, its power, the bow back.
-## The lift played through: the parts found and fitted, the ride down (shots through the slice and the
-## switch), the Undercroft (the priest, the sealed door), and back up.
-## `-- --mill <dir>`: the mill's quest played through: shots of the wheel jammed, the stone, the sluice, the log
-## shot free, the belt, and the power running.
-## The gaoler: up close by day, then at night (his lantern the one light), killed, the cog where he fell.
-## Screenshots of the map wherever asked, to compare/look: each argument "name:x:z" (the hunter stood there,
-## the gates all open, by day), "night" after it for one more round of the same by night.
 func _look_demo(spots: Array) -> void:
 	var out := ProjectSettings.globalize_path("res://compare/look")
 	DirAccess.make_dir_recursive_absolute(out)
@@ -2735,7 +2585,7 @@ func _look_demo(spots: Array) -> void:
 	sight.on = false
 	if quests:
 		quests.tool_known = true
-	if spots.has("pack"):   # a few things carried, for the HUD's panel
+	if spots.has("pack"):
 		for id: String in crafting.parts.keys().slice(0, 2):
 			crafting.parts[id] = "carried"
 		mill.has_key = true
@@ -2755,16 +2605,13 @@ func _look_demo(spots: Array) -> void:
 			script_target = player.pos + Vector3(0, 0, 3)
 			await _frames(10)
 			await _secs(0.6)
-			if spots.has("surge") and slice.lake:   # (a surge under way: its pulses out on the water)
+			if spots.has("surge") and slice.lake:
 				slice.lake.surge()
 				await _secs(1.4)
 			await _shot(out, f[0] + ("_night" if night else ""))
 	get_tree().quit()
 
 
-## The Drowned Lantern and its cellar: the taproom, the bar's back shelf, the wake room, the kitchen and its stair,
-## the yard and the sign, the graveyard's fence, round the back to the cellar doors, opened, down, the cellar and
-## its brewhouse, back up. Headless it plays through.
 func _cellar_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
@@ -2795,7 +2642,7 @@ func _cellar_demo(dir: String) -> void:
 	await _secs(0.5)
 	await _shot(out, "c_opened")
 	print("opened: '%s'" % hud.prompt)
-	cellar.go("down", player.pos)   # (as walking into the doors does)
+	cellar.go("down", player.pos)
 	await _secs(0.25)
 	await _shot(out, "c_going_down")
 	await _secs(0.12)
@@ -2820,7 +2667,6 @@ func _cellar_demo(dir: String) -> void:
 	await _secs(2.5)
 	print("mill powered %s: pipe glow %.2f" % [mill.powered(), cellar.glow])
 	await _shot(out, "c_brew_powered")
-	# the old passage: the bricked end in the brewhouse, a knock, the hammer, through it, the far end, the Undercroft
 	var bw: Dictionary = quests.bricks.filter(func(x: Dictionary) -> bool: return x.building == "D")[0]
 	var uw: Dictionary = quests.bricks.filter(func(x: Dictionary) -> bool: return x.building == "U")[0]
 	var ba: Vector2 = bw.at
@@ -2904,9 +2750,6 @@ func _gaoler_demo(dir: String) -> void:
 	get_tree().quit()
 
 
-## `-- --lab [dir]`: Anselm's laboratory and Edmund, played through (runs headless too, for its errors): the door
-## sealed, opened, Edmund met, his things given, the pylons shot, the cage down, his turning, the fight (the
-## pylons broken, his pain, wounds), his end, the last page.
 func _lab_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
@@ -2959,10 +2802,10 @@ func _lab_demo(dir: String) -> void:
 	go.call(c + Vector3(3.0, 0, 5.5), Vector3(-1, 0, -2))
 	await _secs(2.5)
 	say.call("given")
-	await _shot(out, "lab_drink")   # (the ale going down, the bottle in his hand)
+	await _shot(out, "lab_drink")
 	var kq := lab.near(c + Vector3(2.2, 0, 1.8))
 	print("    at the cage, no key: %s" % kq.get("prompt", "(nothing)"))
-	if study:   # up in his rooms: the chart, the safe opened on its figures, the Bible in it
+	if study:
 		go.call((study.data.chart.at as Vector3) + Vector3(0, 0, 1.4), Vector3(0, 0, -2))
 		await _secs(0.6)
 		chart_open = true
@@ -3270,7 +3113,6 @@ func _odditron_demo(dir: String) -> void:
 			(n.use as Callable).call()
 	var f: Vector2 = q.front
 	var front := Vector3(f.x, 0, f.y + 0.3)
-	# walk him through the rooms first so they're known (Occlusion)
 	for p: Vector3 in [Vector3(f.x, 0, f.y + 10.0), Vector3(f.x + 7.5, 0, f.y + 16.0), Vector3(f.x + 12.0, 0, f.y - 2.5), front]:
 		go.call(p, Vector3(0, 0, -3))
 		await _frames(12)
@@ -3451,9 +3293,6 @@ func _odditron_demo(dir: String) -> void:
 	get_tree().quit()
 
 
-## `-- --shrine <dir>`: the shrine's quest on Hallowmere, played through: the shrine dormant and its journal,
-## the vines cut, the cell in the shed, the shrine powered (by day and at night), the bells (one wrong, then
-## its order), the energy arcing over, the shrine awake, a gift chosen and the light taking him.
 func _shrine_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
@@ -3590,9 +3429,6 @@ func _shrine_demo(dir: String) -> void:
 	get_tree().quit()
 
 
-## `-- --anim <dir>`: the hunter's Mixamo body (HunterAnim) in the camp, each state shot whole and close up:
-## standing, aiming, jogging every way round (facing up the screen), aim-walking, sprinting, a shot and the
-## reload after it.
 func _anim_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
@@ -3601,7 +3437,7 @@ func _anim_demo(dir: String) -> void:
 	player.god = true
 	player.infinite_ammo = true
 	var home := player.pos
-	var ahead := Vector3(-1, 0, -1).normalized()   # up the screen
+	var ahead := Vector3(-1, 0, -1).normalized()
 	var shot_close := func(name: String) -> void:
 		if DisplayServer.get_name() == "headless":
 			return
@@ -3656,7 +3492,7 @@ func _tour(dir: String) -> void:
 	player.god = true
 	script_target = player.pos + Vector3(-2, 0, -3)
 	await _secs(0.8)
-	await _frames(30)  # shader compiles
+	await _frames(30)
 	await _shot(out, "0_start_gates_shut")
 	if not builder:
 		get_tree().quit()
@@ -3696,7 +3532,6 @@ func _tour(dir: String) -> void:
 	get_tree().quit()
 
 
-## Soak: a shot with the bow as it is at the nearest living zombie within 18 m.
 func _soak_shot() -> void:
 	var best: Zombie = null
 	var bd := 18.0
@@ -3718,12 +3553,6 @@ func _soak_shot() -> void:
 	arrows.volley(origin, (_part_pos(best, "torso") - origin).normalized(), shot)
 
 
-## `-- --soak [secs] [area]`: every gate open, god mode, the hunter standing in an area (the camp by
-## default) while waves come back to back. Each zombie that reaches him is cut down at once so more
-## rise. At the end: where they rose, how long they took to reach him, and any that stopped getting
-## closer. Runs headless: godot --headless --fixed-fps 60 --path. -- --soak 90 V With `shoot` after the
-## area, he also fires at the nearest one every 0.35 s, the bow's perks changing every 15 s through
-## SOAK_PERKS (every effect under load, explosive with each element).
 const SOAK_PERKS := [["splinter", "lance", "livewire", "ember"], ["powder", "rime", "splinter"],
 	["livewire", "rime", "lance"], ["powder", "ember", "livewire"]]
 
@@ -3740,7 +3569,7 @@ func _soak(secs: float, spot: String, shoot := false) -> void:
 	cam.snap(player.pos)
 	script_target = player.pos + Vector3(-2, 0, -3)
 	horde.start_wave(4)
-	var info := {}                  # instance id -> { z, from, area, t0, best, best_t, reached } (never key on a node that gets freed)
+	var info := {}
 	var took: Array = []
 	var t := 0.0
 	while t < secs:
@@ -3788,7 +3617,7 @@ func _soak(secs: float, spot: String, shoot := false) -> void:
 			continue
 		if not is_instance_id_valid(zid) or not (instance_from_id(zid) as Zombie).alive:
 			recycled += 1
-		elif t - float(rec.best_t) > 12.0 and float(rec.best) > 4.0:  # queuing in the crowd round him isn't stuck
+		elif t - float(rec.best_t) > 12.0 and float(rec.best) > 4.0:
 			var zz := instance_from_id(zid) as Zombie
 			stuck.append("%s from %s (%.0f, %.0f), now (%.1f, %.1f), %.0f m off, path %d" % [zz.variant, rec.area,
 				rec.from.x, rec.from.z, zz.pos.x, zz.pos.z, rec.best, horde.nav.dist_at(zz.pos.x, zz.pos.z)])
@@ -3812,7 +3641,7 @@ func _frames(n: int) -> void:
 
 func _shot(out: String, name: String) -> void:
 	if DisplayServer.get_name() == "headless":
-		print("shot (headless, none) ", name)   # a demo run headless still plays through, for its errors
+		print("shot (headless, none) ", name)
 		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, name])
@@ -3830,7 +3659,6 @@ func _ready_to_fire() -> void:
 		await get_tree().process_frame
 
 
-## One click (keeping `held` inputs down), waiting until the arrow is away.
 func _release(held: Dictionary) -> void:
 	await _ready_to_fire()
 	var before := player.ammo
@@ -3841,7 +3669,6 @@ func _release(held: Dictionary) -> void:
 	script_input = held.duplicate()
 
 
-## Mouse position over a world point (aim plane height).
 func _over(w: Vector3) -> Vector2:
 	return cam.unproject_position(Vector3(w.x, AIM_HEIGHT, w.z))
 
@@ -4003,8 +3830,6 @@ func _waves_demo(dir: String) -> void:
 	get_tree().quit()
 
 
-## 30 zombies on the hunter (he can't die): average and worst frame over 6 s.
-## A full screenshot plus a 2x close-up around `at`.
 func _shot_at(out: String, name: String, at: Vector3) -> void:
 	if DisplayServer.get_name() == "headless":
 		print("shot (headless, none) ", name)
@@ -4021,8 +3846,6 @@ func _shot_at(out: String, name: String, at: Vector3) -> void:
 	print("shot ", name)
 
 
-## A straight shot from the hunter's bow at `part` of `z` with the given power and damage (dice loaded);
-## `outward` m out from the body's middle (an arm's outer edge, clear of the torso).
 func _demo_fire(z: Zombie, part: String, power: float, dmg: float, dice: float, outward := 0.0, explosive := false,
 		extra := {}) -> void:
 	combat.roll = func() -> float: return dice
@@ -4047,11 +3870,6 @@ func _demo_fire(z: Zombie, part: String, power: float, dmg: float, dice: float, 
 	rig.release()
 
 
-## `-- --perks <dir>`: the bow perks. EMBER into one of a pair (it burns, it spreads), RIME three times
-## into one (frozen solid) and once more to kill it (it shatters), LIVEWIRE into the first of a line
-## (the arcs, then the ones it locked up), and SPLINTERSHOT's fan with EMBER into the ground (no fire left).
-## `-- --armor <dir>`: armour. A lineup (a lone helmet, a few pieces of scrap, a lot of it, a knight), then
-## arrows glancing off the knight's helm till it falls, one punching through, and ACID on his plate.
 func _armor_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
@@ -4099,10 +3917,6 @@ func _armor_demo(dir: String) -> void:
 	get_tree().quit()
 
 
-## `-- --acid <dir>`: ACID. A tough one corroding (fumes), then a second melting down where it stands.
-## The Odditron's newer powers on a few walkers each: VOID's marks bursting into one another and a black hole,
-## TRAILBLAZER (ember) along the ground, SPLINTER through a line of them, SPLINTERSHOT + and TRINITY + in flight,
-## BARRAGE + and OVERLOAD.
 func _new_powers_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
@@ -4134,7 +3948,6 @@ func _new_powers_demo(dir: String) -> void:
 		for z: Variant in zombies.duplicate():
 			if is_instance_valid(z) and (z as Zombie).alive:
 				combat.hurt(z, 1e6, Vector3.UP, 0.1, { "quiet": true })
-	# VOID: five marked, one to collapse; kill the middle one
 	player.bow.perks = []
 	Bow.grant_perk(player.bow, "void")
 	_bow_look()
@@ -4156,7 +3969,6 @@ func _new_powers_demo(dir: String) -> void:
 	print("void: alive %d of %d" % [zs.filter(func(z: Variant) -> bool: return is_instance_valid(z) and (z as Zombie).alive).size(), zs.size()])
 	clear_all.call()
 	await _secs(2.0)
-	# TRAILBLAZER with EMBER, across a pack
 	player.bow.perks = []
 	Bow.grant_perk(player.bow, "ember")
 	Bow.grant_perk(player.bow, "trailblazer")
@@ -4173,7 +3985,6 @@ func _new_powers_demo(dir: String) -> void:
 	await _shot_at(out, "t2_trail_burning", (player.pos + c2) * 0.5 + Vector3(0, 1, 0))
 	clear_all.call()
 	await _secs(1.0)
-	# SPLINTER: a line of them, the first in the way
 	player.bow.perks = []
 	Bow.grant_perk(player.bow, "shrapnel")
 	_bow_look()
@@ -4191,7 +4002,6 @@ func _new_powers_demo(dir: String) -> void:
 	print("splinter: hp %s" % [line.map(func(z: Zombie) -> int: return roundi(z.hp))])
 	clear_all.call()
 	await _secs(1.0)
-	# SPLINTERSHOT + and TRINITY + in flight
 	for pk: String in ["splinter", "trinity"]:
 		player.bow.perks = []
 		Bow.grant_perk(player.bow, pk)
@@ -4203,7 +4013,6 @@ func _new_powers_demo(dir: String) -> void:
 		await _secs(0.09)
 		await _shot_at(out, "p_%s_plus" % pk, player.pos + Vector3(0, 1, -5))
 		await _secs(1.0)
-	# BARRAGE + and an OVERLOADED shot
 	player.bow.perks = []
 	Bow.grant_perk(player.bow, "barrage")
 	Bow.grant_perk(player.bow, "barrage")
@@ -4360,7 +4169,7 @@ func _acid_demo(dir: String) -> void:
 	e.speed = 0.0
 	f.speed = 0.0
 	await _secs(0.8)
-	effects.roll = func() -> float: return 0.5   # corroding, not melted
+	effects.roll = func() -> float: return 0.5
 	await _demo_fire(e, "torso", 0.4, 10.0, 0.9, 0.0, false, acid)
 	await _secs(0.8)
 	await _shot_at(out, "a1_corroding", s5 + Vector3(0.8, 1, 0))
@@ -4374,7 +4183,6 @@ func _acid_demo(dir: String) -> void:
 	get_tree().quit()
 
 
-## Headless check of the lake round on the real map: wave 7 from the square, what spawns and where.
 func _lake_probe() -> void:
 	scripted = true
 	player.max_hp = 1e9
@@ -4408,7 +4216,6 @@ func _lake_probe() -> void:
 	get_tree().quit()
 
 
-## The lake aliens (frames for a look at them): one standing, one trotting, one bounding out of the water.
 func _lurker_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
@@ -4522,15 +4329,12 @@ func _perks_demo(dir: String) -> void:
 	get_tree().quit()
 
 
-## Waits until an explosive arrow has lodged (or `limit` s pass).
 func _until_armed(limit := 2.0) -> void:
 	var end := Time.get_ticks_msec() + int(limit * 1000.0)
 	while bombs.list.is_empty() and Time.get_ticks_msec() < end:
 		await get_tree().process_frame
 
 
-## `-- --blast <dir>`: the explosive arrow. One lodged in a walker (the glow, the burst from the inside,
-## what's left), then one in the ground among four (chips, the kills, a survivor down to a crawler).
 func _blast_demo(dir: String) -> void:
 	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
 	DirAccess.make_dir_recursive_absolute(out)
@@ -4562,7 +4366,7 @@ func _blast_demo(dir: String) -> void:
 				far = maxf(far, Vector2((pp.body as Node3D).global_position.x - s1.x, (pp.body as Node3D).global_position.z - s1.z).length())
 	print("inside: furthest piece %.1f m" % far)
 	print("inside: alive ", is_instance_valid(z) and z.alive, " kills ", combat.stats.kills, " limbs ", combat.stats.limbs)
-	var away := -cam.global_transform.basis.z  # up the screen: nothing between it and the camera
+	var away := -cam.global_transform.basis.z
 	away.y = 0.0
 	var s2 := _open_spot(away.normalized(), 7.0, [s1])
 	var group: Array = []
@@ -4602,7 +4406,6 @@ func _blast_demo(dir: String) -> void:
 	get_tree().quit()
 
 
-## The first wall (not rock or stone) 4–8 m out from `from` in one of 16 directions: [wall point, dir].
 func _find_wall(from: Vector3) -> Array:
 	for k in 16:
 		var a := TAU * k / 16.0
@@ -4615,8 +4418,6 @@ func _find_wall(from: Vector3) -> Array:
 	return []
 
 
-## A spot `dist` out from the hunter, in clear view (nothing in the way at chest height), trying the
-## preferred direction first and then turning; never one of `taken`.
 func _open_spot(pref: Vector3, dist: float, taken: Array) -> Vector3:
 	var base := atan2(pref.x, pref.z)
 	for k in 24:
@@ -4713,7 +4514,6 @@ func _horde_perf(n_zombies := 30, n_bodies := 20) -> void:
 	player.hp = 1e9
 	cam.snap(player.pos)
 	script_target = Vector3(4, 0, 14)
-	# 20 bodies on the ground first (spec: 60 fps with 30 zombies and 20 ragdolls)
 	for k in n_bodies:
 		var a := TAU * k / float(n_bodies) + 0.1
 		var zd := spawn_zombie("walker", player.pos + Vector3(sin(a), 0, cos(a)) * (3.0 + float(k % 4)), 90.0, false)
@@ -4730,8 +4530,6 @@ func _horde_perf(n_zombies := 30, n_bodies := 20) -> void:
 	var last := t0
 	var vp := get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(vp, true)
-	# CPU work per frame (vsync hides the headroom): process, physics (FrameTimer: the engine's
-	# monitors are per-second peaks), the renderer's CPU side; the rest of the frame is "other"
 	var sums := { "process": 0.0, "physics": 0.0, "render": 0.0, "gpu": 0.0 }
 	var peaks := { "process": 0.0, "physics": 0.0, "render": 0.0 }
 	var spikes: Array = []

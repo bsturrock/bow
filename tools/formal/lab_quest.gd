@@ -1,20 +1,8 @@
 extends SceneTree
-## Exhaustive check of Anselm's laboratory (scripts/lab.gd): every order of the player's actions and the game's
-## calls into Lab, from the sealed door to Edmund's death, for one or more of the ways the breakers can be wired. It runs
-## the real Lab and Gates code, snapshotting the Lab's state between actions, and checks:
-##   TRAP_DOOR  the lab door is open exactly when the state is open, asking, told or done
-##   ALARM      the alarm sounds exactly while the trap holds (freed, fight)
-##   CAGE       the cage is open exactly from the freeing on (freed, fight, done)
-##   DARK_AFTER once he's dead no pylon is up
-##   NO_SOFTLOCK from every reachable state, Edmund's death (done) can still be reached
-## godot --headless --path . -s res://tools/formal/lab_quest.gd [-- --wirings N (1-24, default 1)] [--max-states N]
-## Prints PASS or the shortest action path to the first violation; writes .verify/formal/lab_quest.json.
 
 const DT := 1.0
 const MAX_STATES_DEFAULT := 400000
 
-## Lab variables the check tracks (the quest's logic). Every other variable must be in VISUAL_ONLY, or the run stops:
-## a new variable in Lab is new state the check doesn't know about yet.
 const TRACKED := ["data", "state", "cage_live", "_freed_t", "wiring", "_lever_t", "_sparks", "_flare_t", "alarm_t",
 	"_surge", "solved", "powered", "met", "items", "pylons", "pain_t", "flooded", "channel_t", "channel_phase",
 	"last_read", "_tanks", "events"]
@@ -106,8 +94,6 @@ func _fresh(seed_: int) -> void:
 	_list_actions()
 
 
-## Where the hunter stands to press E: at the door, at each thing to take, at each breaker, by the cage, at the desk;
-## and one spot outside the lab, for time passing while he's away.
 func _place_spots() -> void:
 	var d: Dictionary = lab.data
 	spots = { "door": d.door_at, "desk": d.desk }
@@ -124,8 +110,6 @@ func _place_spots() -> void:
 	spots["outside"] = Vector3(-60, 0, 60)
 
 
-## [name, enabled() -> bool, apply()]. E at a spot does what Game._press_e does with Lab: near(), then its use.
-## The rest are the game's own calls into Lab and when it makes them (scripts/game.gd _lab_frame, scripts/edmund.gd).
 func _list_actions() -> void:
 	actions = []
 	actions.append(["monks solved", func() -> bool: return not lab.solved, func() -> void: lab.solved = true])
@@ -133,7 +117,7 @@ func _list_actions() -> void:
 	actions.append(["strongbox opened", func() -> bool: return lab.items.get("key", "") == "hidden",
 		func() -> void: lab.reveal("key")])
 	for s: String in spots:
-		if s in ["outside", "item_ring"]:   # (the ring: taken, never given or asked for; nothing reads it)
+		if s in ["outside", "item_ring"]:
 			continue
 		var at: Vector3 = spots[s]
 		actions.append(["E at " + s, func() -> bool: return not lab.near(at).is_empty(),
@@ -142,8 +126,7 @@ func _list_actions() -> void:
 		func() -> void: lab.update(DT, spots.cage)])
 	actions.append(["%.0f s pass, he's away" % DT, func() -> bool: return true,
 		func() -> void: lab.update(DT, spots.outside)])
-	# Edmund turns (OUT_WAIT 10.6 s + TURN_T 4.5 s after he's out) long after the pylons wake (WAKE_AFTER 3.6 s).
-	actions.append(["Edmund turns: the fight", func() -> bool: return lab.state == "freed" and lab._freed_t < 0.0,
+	actions.append(["Edmund turns: the fight", _edmund_turns_after_the_pylons_wake,
 		func() -> void: lab.start_fight()])
 	for k in (lab.pylons as Array).size():
 		var cap: Vector3 = (lab.pylons[k].at as Vector3) + Vector3(0, float(lab.data.cap_y), 0)
@@ -155,9 +138,16 @@ func _list_actions() -> void:
 		func() -> void: lab.burst_tanks()])
 	actions.append(["phase three: the font floods", func() -> bool: return lab.state == "fight" and not lab.flooded,
 		func() -> void: lab.flood()])
-	# He's hurt only while no pylon feeds him (Edmund.on_damage), so that's when he can die.
-	actions.append(["he dies", func() -> bool: return lab.state == "fight" and lab.fed() == 0,
+	actions.append(["he dies", _edmund_dies_only_unfed,
 		func() -> void: lab.finish(spots.cage)])
+
+
+func _edmund_turns_after_the_pylons_wake() -> bool:
+	return lab.state == "freed" and lab._freed_t < 0.0
+
+
+func _edmund_dies_only_unfed() -> bool:
+	return lab.state == "fight" and lab.fed() == 0
 
 
 func _snapshot() -> Dictionary:
@@ -191,13 +181,6 @@ static func _r(x: float) -> float:
 	return -1.0 if x < 0.0 else (INF if is_inf(x) else snappedf(x, 0.001))
 
 
-## The state the quest's logic can tell apart. Timers that only count up past their last use are cut to their sentinel.
-## Left out, because nothing the properties depend on reads them: `solved` and `powered` once the door's open (only
-## `near` reads them, and only while sealed), `met` past "open" (only `update` reads it, in "open"), and which tanks
-## have burst (only the bursting reads it).
-## In the fight its countdowns (a pylon's reboot, his pain, the channels' cycle) are kept only coarsely: a pylon down
-## or about to come back, in pain or not. States that differ only in how far a countdown has run are explored once,
-## so a pass covers every order of events in the fight, not every timing of them.
 func _key() -> String:
 	var py: Array = []
 	var fight := lab.state == "fight"
@@ -234,7 +217,6 @@ func _check() -> String:
 	return ""
 
 
-## Breadth first over every reachable state: the first violation found is at its shortest path.
 func _explore() -> Dictionary:
 	var ids := {}
 	var snaps: Array = []
@@ -311,7 +293,6 @@ func _explore() -> Dictionary:
 	return { "pass": true, "states": snaps.size(), "bounded": bounded }
 
 
-## The first state (in breadth-first order, so the shortest path) from which no path leads to a done state; -1 if none.
 func _stuck(done: Array, edges: Array) -> int:
 	var back: Array = []
 	back.resize(edges.size())
@@ -347,7 +328,6 @@ func _path(id: int, parent: Array, via: Array) -> Array:
 	return out
 
 
-## Replays a path from the start so the report can describe the state it ends in.
 func _restore_path(start: Dictionary, path: Array) -> void:
 	_restore(start)
 	for name: String in path:

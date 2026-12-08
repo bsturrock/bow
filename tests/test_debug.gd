@@ -1,5 +1,4 @@
 extends RefCounted
-## The debug panel (generic: toggles, actions, readout) on its own.
 
 
 func test_toggle_follows_and_sets() -> String:
@@ -9,10 +8,10 @@ func test_toggle_follows_and_sets() -> String:
 	var state := { "on": false }
 	var b := p.toggle("God mode", func() -> bool: return state.on, func(on: bool) -> void: state.on = on)
 	var err := ""
-	b.button_pressed = true          # a click
+	b.button_pressed = true
 	if not state.on:
 		err = "click didn't set it"
-	state.on = false                 # flipped elsewhere (a key)
+	state.on = false
 	p.refresh()
 	if err == "" and b.button_pressed:
 		err = "refresh didn't follow the game"

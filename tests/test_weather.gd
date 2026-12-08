@@ -1,7 +1,4 @@
 extends RefCounted
-## Weather (ambience): states ease in, rain falls and stops, lightning strikes come as a flash and its
-## thunder (later the further off), the wind gusts on its own level, the weather moves a step a wave, the
-## rain beds crossfade with the rain, and indoors it's quieter and muffled.
 
 const DT := 1.0 / 60.0
 
@@ -73,8 +70,6 @@ func test_a_storm_flashes_then_thunders() -> String:
 	return err
 
 
-## The first wave is clear; after that the weather moves a step at most, never rains more than 8 waves in
-## a row, and over a long game comes up about as often as Weather.HOLD's note says.
 func test_weather_moves_a_step_at_a_time() -> String:
 	var w := _weather()
 	w.rng.seed = 9
@@ -104,7 +99,6 @@ func test_weather_moves_a_step_at_a_time() -> String:
 	return err
 
 
-## The weather most likely holds for its first SETTLED waves, more likely changes after.
 func test_weather_holds_then_changes() -> String:
 	var r := RandomNumberGenerator.new()
 	r.seed = 4
@@ -122,7 +116,6 @@ func test_weather_holds_then_changes() -> String:
 	return ""
 
 
-## After WET_MAX waves of rain it only clears, a step a wave, and the debug panel's pick starts the count over.
 func test_long_rain_clears() -> String:
 	var r := RandomNumberGenerator.new()
 	for i in 200:
@@ -174,9 +167,6 @@ func test_indoors_the_rain_is_muffled() -> String:
 	return err
 
 
-
-## A strike is its flash at once and its thunder after: a close crack with it, a distant roll seconds
-## later; the closer, the brighter.
 func test_thunder_follows_its_flash() -> String:
 	var w := _weather()
 	var err := ""
@@ -200,7 +190,6 @@ func test_thunder_follows_its_flash() -> String:
 	return err
 
 
-## The wind is its own layer: none in a drizzle, full in a storm, breathing between gusts.
 func test_the_wind_gusts_on_its_own() -> String:
 	var w := _weather()
 	w.set_state("drizzle")
@@ -220,8 +209,6 @@ func test_the_wind_gusts_on_its_own() -> String:
 	return err
 
 
-## The splash map: hard floors red, every building (cottages and sheds too, and a margin past the walls)
-## green, water blue; each pixel where its ground is.
 func test_the_splash_map_knows_the_floor() -> String:
 	var b := MapBuilder.build(MapLayout.load_file("res://assets/maps/hallowmere.json"))
 	var sl := Slice.new()
@@ -250,7 +237,6 @@ func test_the_splash_map_knows_the_floor() -> String:
 		for f: String in ["dry_grass", "lush_grass", "mud", "stone", "tile", "wood", "water"]:
 			if not seen.has(f):
 				err = "never sampled %s" % f
-	# a cottage (no room of its own for sound) and the chapel's near-wall margin are indoors
 	var px := func(x: float, z: float) -> Color: return img.get_pixel(int(x + 64.0), int(z + 64.0))
 	if err == "" and (px.call(-17.0, 12.0) as Color).g < 0.5:
 		err = "a cottage isn't indoors"

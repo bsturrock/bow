@@ -1,7 +1,4 @@
 #!/bin/sh
-# Rebuild assets/models/*.glb from tools/forma/*.forma with Forma (github.com/wrong-nebula/forma, via npm).
-# Each also gets a 4-view render beside its source (tools/forma/*.png, not committed) to eyeball.
-# usage: sh tools/forma/build.sh [name...]   (from the repo root; no names: all of them)
 set -e
 cd "$(dirname "$0")/../.."
 names="$*"

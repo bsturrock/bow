@@ -1,6 +1,4 @@
 extends RefCounted
-## The ferryman's cell under the church: the floodgate key is on his body behind a padlocked door, and the
-## sledgehammer that breaks it lies in one of the Undercroft's spots, a different one from game to game.
 
 const PATH := "res://assets/maps/hallowmere.json"
 
@@ -32,7 +30,6 @@ func _free(q: Quests) -> void:
 	q.free()
 
 
-## Where the hunter can stand in the Undercroft, flooded out from the passage (0.25 m steps).
 func _reach(grid: WorldGrid) -> Dictionary:
 	var u: Dictionary = b.layout.buildings["U"]
 	var o := MapLayout._v2(u.at)
@@ -52,7 +49,6 @@ func _reach(grid: WorldGrid) -> Dictionary:
 	return { "o": o, "step": step, "seen": seen }
 
 
-## Can he stand within `reach` of the rect?
 func _can_reach(fill: Dictionary, r: Array, reach: float) -> bool:
 	for c: Vector2i in fill.seen:
 		var p := Vector3(fill.o.x + c.x * fill.step, 0, fill.o.y + c.y * fill.step)
@@ -76,8 +72,6 @@ func test_the_key_is_on_the_ferryman_behind_a_padlocked_door() -> String:
 	return err
 
 
-## Shut, the key is out of reach (through the bars too); every one of the hammer's spots is in reach; smashed
-## open, he walks in to the ferryman.
 func test_the_spots_are_reachable_and_the_key_only_once_it_is_smashed() -> String:
 	var q := _quests()
 	var grid := q.gates.grid

@@ -1,6 +1,4 @@
 extends RefCounted
-## Anselm's laboratory beyond the sealed door and Brother Edmund (Lab, LabDress, Edmund): the door, his three things, the pylons, the cage, the
-## arena, the boss and how he's hurt.
 
 const PATH := "res://assets/maps/hallowmere.json"
 const DT := 1.0 / 30.0
@@ -25,7 +23,7 @@ func teardown() -> void:
 			l.free()
 
 
-func _world() -> Array:   # [grid, gates]
+func _world() -> Array:
 	var grid := WorldGrid.new(b.colliders.duplicate())
 	grid.bounds = b.layout.bounds()
 	var gates := Gates.new()
@@ -39,7 +37,6 @@ func _lab(gates: Gates) -> Lab:
 	return lab
 
 
-## Whether a body (r 0.3) can walk from `a` to `b` (0.25 m steps, within `far` of `b`).
 static func _walk(grid: WorldGrid, a: Vector2, b_: Vector2, far := 30.0) -> bool:
 	var step := 0.25
 	var seen := { Vector2i(roundi(a.x / step), roundi(a.y / step)): true }
@@ -82,7 +79,6 @@ func test_the_lab_lies_beyond_the_sealed_door() -> String:
 	return err
 
 
-## Nothing on the lab's floor stands outside its walls, nor anything of it up in the world above.
 func test_underground_out_of_sight() -> String:
 	var r: Rect2 = b.layout.buildings["X"].rect
 	var off: Vector2 = MapLayout._v2(b.layout.data.lift.under)
@@ -121,8 +117,6 @@ func test_the_door_opens_only_with_the_lock_and_the_power() -> String:
 	return err
 
 
-## The ale (the inn's brewhouse), Anselm's keys (his lab desk) and the cage key (his safe, upstairs over the chapel)
-## each have somewhere to stand.
 func test_his_things_can_be_reached() -> String:
 	var w := _world()
 	var grid: WorldGrid = w[0]
@@ -148,8 +142,6 @@ func test_his_things_can_be_reached() -> String:
 	return ""
 
 
-## The ale steadies him; the live bars bite till the cage's breaker is thrown; the key (out of the safe) opens the
-## cage; out, the door slams (the trap, the alarm) and the pylons (dark till then) wake on him; dead, it opens.
 func test_the_ale_the_switch_the_key() -> String:
 	var w := _world()
 	var gates: Gates = w[1]
@@ -207,8 +199,6 @@ func test_the_ale_the_switch_the_key() -> String:
 	return err
 
 
-## The board: four breakers wired to four things, a new way each game; a wrong one bites, does its harm when its
-## spark gets there (a tank cracks, the font surges, the pylons flare), and springs back; the cage's kills the bars.
 func test_the_breakers() -> String:
 	var w := _world()
 	var gates: Gates = w[1]
@@ -278,7 +268,6 @@ func test_the_breakers() -> String:
 	return err
 
 
-## The arena: round the font all the way, room to circle it, every pylon's capacitor seen from the floor.
 func test_the_arena_goes_round_the_font() -> String:
 	var w := _world()
 	var grid: WorldGrid = w[0]
@@ -295,7 +284,7 @@ func test_the_arena_goes_round_the_font() -> String:
 	return ""
 
 
-func _edmund(gates: Gates, grid: WorldGrid) -> Array:   # [edmund, lab, horde, player]
+func _edmund(gates: Gates, grid: WorldGrid) -> Array:
 	var h := Horde.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(h)
 	h.setup(grid, [], looks.map(func(l: Node3D) -> Node3D: return l.duplicate()), defs, clips)
@@ -313,8 +302,6 @@ func _ctx(pl: Player, grid: WorldGrid) -> Dictionary:
 	return { "player": pl, "grid": grid, "hurt_player": func(_d: float, _z: Zombie) -> void: pass, "others": [] }
 
 
-## Turned: bigger than a hulk, slower, heavy; fed by the pylons he takes a tenth and heals; all three down, he
-## takes it all.
 func test_the_boss_feels_nothing_while_fed() -> String:
 	var w := _world()
 	var grid: WorldGrid = w[0]
@@ -346,7 +333,6 @@ func test_the_boss_feels_nothing_while_fed() -> String:
 	z.hp -= 1000.0
 	if err == "" and (lab.fed() != 0 or lab.pain_t <= 0.0 or absf(was - z.hp - 1000.0) > 1.0):
 		err = "all three down: fed %d, pain %.1f, a 1000 blow took %.0f" % [lab.fed(), lab.pain_t, was - z.hp]
-	# the pain passes and they're all back
 	for k in int((Lab.PAIN_T + 0.5) / DT):
 		lab.update(DT, pl.pos, ed.chest())
 	if err == "" and lab.fed() != 3:
@@ -357,7 +343,6 @@ func test_the_boss_feels_nothing_while_fed() -> String:
 	return err
 
 
-## His charge into a lit pylon breaks it and stuns him.
 func test_his_charge_breaks_a_pylon() -> String:
 	var w := _world()
 	var grid: WorldGrid = w[0]
@@ -391,8 +376,6 @@ func test_his_charge_breaks_a_pylon() -> String:
 	return err
 
 
-## His charge into a specimen tank: it bursts over him (once), the goo's damage asked for whatever the pylons, and
-## he's stunned GOO_STUN s.
 func test_his_charge_bursts_a_tank() -> String:
 	var w := _world()
 	var grid: WorldGrid = w[0]
@@ -432,8 +415,6 @@ func test_his_charge_bursts_a_tank() -> String:
 	return err
 
 
-## The leap: the hunter close, he leaps up where he stands (the mutant's jump), hangs, comes down, and the shock
-## round him hurts the hunter in it; then not again till its cooldown's run.
 func test_his_leap() -> String:
 	var w := _world()
 	var grid: WorldGrid = w[0]
@@ -480,8 +461,6 @@ func test_his_leap() -> String:
 	return err
 
 
-## The line attack's eruption runs out from his fists: the hunter 5 m down the line isn't hurt at once, but is when
-## it reaches him (once); pillars of light go up along it; the cracks glow a while, then go.
 func test_the_line_runs_out() -> String:
 	var w := _world()
 	var grid: WorldGrid = w[0]
@@ -495,7 +474,7 @@ func test_the_line_runs_out() -> String:
 	ed.mode = "boss"
 	ed._grow(Edmund.SCALE)
 	var f: Vector3 = lab.data.font
-	z.pos = f + Vector3(-5.0, 0, -5.0)   # (open floor north-west of the font: the line runs east, clear)
+	z.pos = f + Vector3(-5.0, 0, -5.0)
 	pl.pos = z.pos + Vector3(5.0, 0, 0)
 	pl.alive = true
 	var hurt := [0.0]
@@ -521,7 +500,6 @@ func test_the_line_runs_out() -> String:
 	return err
 
 
-## Nothing kills him on a roll (ACID's melt), and he's drawn wherever he is (no sight cone, no dark).
 func test_no_melt_and_always_seen() -> String:
 	var w := _world()
 	var grid: WorldGrid = w[0]
@@ -533,7 +511,7 @@ func test_no_melt_and_always_seen() -> String:
 	z.max_hp = 10000.0
 	z.hp = 10000.0
 	var fx := Effects.new()
-	fx.roll = func() -> float: return 0.0   # every roll the major
+	fx.roll = func() -> float: return 0.0
 	fx.combat = Combat.new()
 	fx.acid(z, 100.0)
 	var err := ""
@@ -541,7 +519,7 @@ func test_no_melt_and_always_seen() -> String:
 		err = "acid on him: alive %s, melting %s, corroding %.1f" % [z.alive, z.melting, z.acid]
 	var sight := Sight.new()
 	sight.on = true
-	sight.update(0.1, z.pos + Vector3(0, 0, 20.0), Vector2(0, 1), [z])   # (facing away, far)
+	sight.update(0.1, z.pos + Vector3(0, 0, 20.0), Vector2(0, 1), [z])
 	if err == "" and (not z.seen_want or not z.visible):
 		err = "facing away from him, he's hidden"
 	fx.free()
@@ -551,7 +529,6 @@ func test_no_melt_and_always_seen() -> String:
 	return err
 
 
-## His reward: the Penitent lies where he fell, taken it's a melee weapon whose blows roll LIVEWIRE at its + odds.
 func test_the_penitent() -> String:
 	var w := _world()
 	var gates: Gates = w[1]
@@ -569,7 +546,6 @@ func test_the_penitent() -> String:
 	var pw: Dictionary = Melee.WEAPONS.get("penitent", {})
 	if err == "" and (pw.is_empty() or not pw.get("shock", false) or not pw.get("element_plus", false) or float(pw.dmg) <= float(Melee.WEAPONS.machete.dmg)):
 		err = "the weapon: %s" % [pw]
-	# a roll of 0.2 locks up at the + odds (0.25), not at the plain (0.15)
 	if err == "":
 		var all := _edmund(gates, w[0])
 		var z: Zombie = all[0].z
@@ -589,7 +565,6 @@ func test_the_penitent() -> String:
 	return err
 
 
-## Past 20 arrows in him the oldest fall out onto the floor, to be picked up.
 func test_he_sheds_arrows() -> String:
 	var w := _world()
 	var gates: Gates = w[1]

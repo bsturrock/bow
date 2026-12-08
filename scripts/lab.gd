@@ -1,53 +1,31 @@
 class_name Lab
 extends Node3D
-## Anselm's laboratory beyond the sealed door, and the quest to free Brother Edmund (the room is LabDress).
-##
-## The door: the four brothers turned right (MonkLock) and the mill's power on, E opens it: the motor strains, the
-## bar inside snaps, the leaves slide apart (Gates "sealed"). Inside, Edmund in his cage: its bars live, crackling
-## (the mill's power through the board on the wall by the door). He's raving till he has the Lantern Stout from the
-## inn's brewhouse; with it he's himself enough to say how: the cage's breaker on the board by the door (Anselm burnt
-## the switch on; four breakers, each cable traced along the ceiling to what it feeds, wired a new way each game:
-## `throw`; the cage's cuts the power, `cut_power`; a wrong one bites the hand on it and does its own harm: a tank
-## cracks and what's in it gets out, the font surges, the pylons flare into him; it springs back), then
-## Anselm's key (in a hollowed Bible in his strongbox, in his rooms over the chapel: the light lock, LightLock). Unlocked (`unlock`), the cage
-## falls and he walks out, and Anselm's trap closes: the three pylons, dark till now, wake (`wake`) and pour it all
-## into him. He turns (Edmund).
-##
-## The fight's mechanic is here: while any pylon is up its beam feeds him and he feels nothing (Edmund reads
-## `fed()`); all three down at once (their capacitors shot, CAP_HITS arrows each: `shot`, Game, as the mill's log;
-## or his charge into one: `overload`), he's in pain for PAIN_T, then they all come back. One down alone comes back
-## after REBOOT_T. In phase three (`flood`) the floor's channels flare every CHANNEL_EVERY s: whoever's on them burns.
-##
-## `near` gives the prompt ({ prompt, use, ok }); `events` ({ kind, ... }): "say" { line }, "say_after" { line },
-## "door", "took" { id, name }, "given" { id }, "power_cut", "shocked" { dmg }, "breaker" { load }, "tank" { at },
-## "wrong", "freed", "woke", "pylon" { i, rammed },
-## "pain", "pain_end", "burn" { dmg }, "done".
 
 const REACH := 1.3
-const TALK_R := 2.2             # from the cage's bars
+const TALK_R := 2.2
 const CAP_HITS := 3
 const CAP_R := 0.45
 const REBOOT_T := 28.0
 const REBOOT_T3 := 20.0
 const PAIN_T := 15.0
-const WARN_T := 3.0             # a downed pylon flickers this long before it's back
+const WARN_T := 3.0
 const CHANNEL_EVERY := 7.0
 const CHANNEL_WARN := 1.3
 const CHANNEL_BURN := 0.9
 const CHANNEL_DMG := 25.0
-const CHANNEL_W := 0.55         # m either side of a channel's line that burns
-const GIFTS := ["stout"]        # what he's given (the key's for the cage, not for him)
-const WAKE_AFTER := 3.6         # s after he's out before the pylons wake (his line: "the pillars...")
-const SHOCK_DMG := 12.0         # the live bars, touched; a wrong breaker thrown
-const LOADS := ["cage", "tanks", "font", "hub"]   # what the board's breakers feed
-const SPARK_T := 0.9            # s a spark takes along a thrown breaker's cable
-const FLARE_T := 2.6            # s the pylons flare, their breaker thrown
-const CABLE_Y := [4.35, 4.5, 4.65, 4.8]   # each breaker's cable's height along the ceiling (so crossings read)
-const CABLE_X := [26.2, 24.0, 22.8, 21.3] # (building x) where each turns off the wall
+const CHANNEL_W := 0.55
+const GIFTS := ["stout"]
+const WAKE_AFTER := 3.6
+const SHOCK_DMG := 12.0
+const LOADS := ["cage", "tanks", "font", "hub"]
+const SPARK_T := 0.9
+const FLARE_T := 2.6
+const CABLE_Y := [4.35, 4.5, 4.65, 4.8]
+const CABLE_X := [26.2, 24.0, 22.8, 21.3]
 const RAMBLE := ["edmund_ramble_01", "edmund_ramble_02", "edmund_ramble_03", "edmund_ramble_04", "edmund_ramble_05",
 	"edmund_ramble_06", "edmund_ramble_07", "edmund_ramble_08", "edmund_ramble_09", "edmund_ramble_10", "edmund_ramble_11",
-	"edmund_ramble_12", "edmund_ramble_13"]   # raving, round and round (`ramble`: the user's take, in its order)
-const RAMBLE_GAP := [2.5, 5.5]  # s of quiet between them
+	"edmund_ramble_12", "edmund_ramble_13"]
+const RAMBLE_GAP := [2.5, 5.5]
 const CYAN := Color("#5ff2e0")
 const DEAD := Color("#2a3a3a")
 
@@ -55,34 +33,34 @@ var data := {}
 var gates: Gates
 var sfx: Sfx
 var fx: Fx
-var state := "sealed"           # sealed, open, asking, told, freed, fight, done
-var cage_live := true           # the bars carry the mill's power till the cage's breaker is thrown
+var state := "sealed"
+var cage_live := true
 var _freed_t := -1.0
 var _bar_meshes: Array = []
 var _bar_live: StandardMaterial3D
 var _bar_dead: Material
-var _flashes: Array = []        # [bar mesh, s left]: a live bar lit a moment
-var wiring: Array = []          # breaker i -> the load its cable feeds (LOADS, shuffled each game)
-var cables: Array = []          # breaker i -> its cable's points (world)
-var _levers: Array = []         # breaker i -> its lever's Node3D
-var _lever_t: Array = []        # breaker i -> s since thrown (a wrong one springs back), -1 at rest
-var _sparks: Array = []         # { i, t, mesh }
+var _flashes: Array = []
+var wiring: Array = []
+var cables: Array = []
+var _levers: Array = []
+var _lever_t: Array = []
+var _sparks: Array = []
 var _flare_t := -1.0
-var alarm_t := -1.0             # s since the trap closed (the alarm: bells, red light), -1 none
-var _alarm: Array = []          # its red lights round the room
+var alarm_t := -1.0
+var _alarm: Array = []
 var _bell_t := 0.0
 var _surge := false
-var solved := false             # the four brothers turned right (Game, from MonkLock)
-var powered := false            # the mill's running (Game, from Mill)
+var solved := false
+var powered := false
 var met := false
-var items := {}                 # id -> "hidden" | "lying" | "carried" | "given" (the stout, Anselm's keys, the cage key; the Penitent at the end)
-var pylons: Array = []          # { at, up, hits, t, cap, mat, light, beam, beam_mat }
-var target := Vector3.INF       # where the beams go (the cage, then him); INF: none
+var items := {}
+var pylons: Array = []
+var target := Vector3.INF
 var pain_t := -1.0
 var flooded := false
 var channel_t := 0.0
-var channel_phase := ""         # "", "warn", "burn"
-var last_read := false          # Anselm's last page, read
+var channel_phase := ""
+var last_read := false
 var events: Array = []
 var ramble_i := 0
 var _ramble_t := 4.0
@@ -94,8 +72,8 @@ var _bars_t := -1.0
 var _orb: MeshInstance3D
 var _well_mat: StandardMaterial3D
 var _font_light: OmniLight3D
-var _channels: Array = []       # [mesh, mat]
-var _tanks: Array = []          # { at, glass, burst }
+var _channels: Array = []
+var _tanks: Array = []
 var _item_nodes := {}
 
 
@@ -146,7 +124,6 @@ func _mesh(m: Mesh, mat: Material, at: Vector3, parent: Node3D = null) -> MeshIn
 
 
 func _build() -> void:
-	# the capacitors, their lights and their beams
 	for p: Vector3 in data.pylons:
 		var sm := SphereMesh.new()
 		sm.radius = 0.28
@@ -164,7 +141,6 @@ func _build() -> void:
 		var beam_mat := _glow(CYAN, 2.2, 0.85)
 		var beam := _mesh(bm, beam_mat, p)
 		pylons.append({ "at": p, "up": false, "hits": 0, "t": 0.0, "cap": cap, "mat": mat, "light": light, "beam": beam, "beam_mat": beam_mat })
-	# the font's well, its orb, its light
 	var f: Vector3 = data.font
 	var disc := CylinderMesh.new()
 	disc.top_radius = 1.68
@@ -184,7 +160,6 @@ func _build() -> void:
 	_font_light.omni_range = 22.0
 	_font_light.position = f + Vector3(0, 1.6, 0)
 	add_child(_font_light)
-	# the channels' light, along their grooves
 	for s: Array in data.channels:
 		var a: Vector2 = s[0]
 		var b: Vector2 = s[1]
@@ -194,8 +169,6 @@ func _build() -> void:
 		var mi := _mesh(bm, mat, Vector3((a.x + b.x) / 2.0, 0.045, (a.y + b.y) / 2.0))
 		mi.rotation.y = -atan2(b.y - a.y, b.x - a.x)
 		_channels.append([mi, mat])
-	# the cage's iron bars, rails top and bottom (live, a bar flashes now and then: `update`; user, 2026-12-07: "his
-	# cage doesn't have to be so bright / electrified")
 	_bars = Node3D.new()
 	_bars.position = data.cage
 	add_child(_bars)
@@ -203,7 +176,7 @@ func _build() -> void:
 	_bar_dead = Grey.mat("#3a3c42")
 	var bar_mat := _bar_dead
 	var h: Vector2 = data.cage_half
-	_cage_light = OmniLight3D.new()   # over the cage, on him: he's seen from across the room; and one over each end
+	_cage_light = OmniLight3D.new()
 	_cage_light.light_color = Color("#e8e4d8")
 	_cage_light.light_energy = 2.6
 	_cage_light.omni_range = 6.5
@@ -216,7 +189,7 @@ func _build() -> void:
 		el.omni_range = 4.5
 		el.position = Vector3(sx * h.x * 0.65, 2.8, 0.4)
 		_bars.add_child(el)
-	var n_x := roundi(h.x * 2.0 / 0.45)   # bars a hand and a half apart round the long rectangle
+	var n_x := roundi(h.x * 2.0 / 0.45)
 	var n_z := roundi(h.y * 2.0 / 0.45)
 	var at: Array = []
 	for i in n_x + 1:
@@ -231,13 +204,12 @@ func _build() -> void:
 		var bm := BoxMesh.new()
 		bm.size = Vector3(0.05, 2.6, 0.05)
 		_bar_meshes.append(_mesh(bm, bar_mat, Vector3(b.x, 1.48, b.y), _bars))
-	for y: float in [0.22, 2.78]:   # rails top and bottom, all the way round
+	for y: float in [0.22, 2.78]:
 		for e: Array in [[Vector3(0, y, -h.y), Vector3(h.x * 2.0 + 0.05, 0.06, 0.06)], [Vector3(0, y, h.y), Vector3(h.x * 2.0 + 0.05, 0.06, 0.06)],
 				[Vector3(-h.x, y, 0), Vector3(0.06, 0.06, h.y * 2.0 + 0.05)], [Vector3(h.x, y, 0), Vector3(0.06, 0.06, h.y * 2.0 + 0.05)]]:
 			var bm := BoxMesh.new()
 			bm.size = e[1]
 			_bar_meshes.append(_mesh(bm, bar_mat, e[0], _bars))
-	# the specimen tanks' glass and what's in it
 	for t: Vector3 in data.tanks:
 		var g := Node3D.new()
 		g.position = t
@@ -247,17 +219,16 @@ func _build() -> void:
 		cm.bottom_radius = 0.55
 		cm.height = 1.94
 		_mesh(cm, _glow(Color("#3fa89a"), 0.7, 0.35), Vector3(0, 1.3, 0), g)
-		var thing := BoxMesh.new()   # something curled in the murk
+		var thing := BoxMesh.new()
 		thing.size = Vector3(0.36, 0.7, 0.3)
 		_mesh(thing, Grey.mat("#1c2a26"), Vector3(0, 1.2, 0), g).rotation = Vector3(0.3, 0.6, 0.2)
-		var tl := OmniLight3D.new()   # each lit green from inside
+		var tl := OmniLight3D.new()
 		tl.light_color = Color("#6fe8a0")
 		tl.light_energy = 1.6
 		tl.omni_range = 4.5
 		tl.position = Vector3(0.9, 1.4, 0)
 		g.add_child(tl)
 		_tanks.append({ "at": t, "glass": g, "burst": false })
-	# the key, in Anselm's hollowed Bible on his desk (the stout's cask is the map's)
 	var it: Dictionary = data.get("items", {})
 	if it.has("key"):
 		var n := Node3D.new()
@@ -265,14 +236,13 @@ func _build() -> void:
 		n.rotation.y = 0.3
 		add_child(n)
 		var st := Shapes.begin()
-		shapes.ob(st, Vector3(0, 0.05, 0), Vector3(0.26, 0.1, 0.36), Vector3.ZERO, "#1a1416")   # black boards, a gilt cross
+		shapes.ob(st, Vector3(0, 0.05, 0), Vector3(0.26, 0.1, 0.36), Vector3.ZERO, "#1a1416")
 		shapes.ob(st, Vector3(0, 0.101, 0), Vector3(0.03, 0.004, 0.16), Vector3.ZERO, "#b8943a")
 		shapes.ob(st, Vector3(0, 0.101, -0.03), Vector3(0.1, 0.004, 0.03), Vector3.ZERO, "#b8943a")
 		shapes.ob(st, Vector3(0.132, 0.05, 0), Vector3(0.01, 0.085, 0.34), Vector3.ZERO, "#d8ccae")
 		shapes.mesh(st, Grey.mat("#ffffff", "", true), n)
 		n.visible = items.key != "hidden"
 		_item_nodes.key = n
-	# Anselm's keys on his desk here (the grille on his stair, Study): an iron ring, three keys on it
 	if it.has("ring"):
 		var n := Node3D.new()
 		n.position = it.ring.at
@@ -286,28 +256,26 @@ func _build() -> void:
 			shapes.ob(st, d * 0.09 + Vector3(0, 0.008, 0), Vector3(0.1, 0.008, 0.018), Vector3(0, -a, 0), "#6a5a3a")
 			shapes.ob(st, d * 0.14 + Vector3(0, 0.008, 0), Vector3(0.02, 0.008, 0.035), Vector3(0, -a, 0), "#6a5a3a")
 		shapes.mesh(st, Grey.mat("#ffffff", "", true), n)
-		var gl := OmniLight3D.new()   # a glint on them, so they're seen on the desk
+		var gl := OmniLight3D.new()
 		gl.light_color = Color("#ffd89a")
 		gl.light_energy = 0.8
 		gl.omni_range = 1.2
 		gl.position = Vector3(0, 0.25, 0)
 		n.add_child(gl)
 		_item_nodes.ring = n
-	# the breakers: a knife lever in each slot of the board (the board's the map's), and the cable from each, up the
-	# wall, along the ceiling at its own height, to whatever it feeds; porcelain cleats along it
 	if data.has("breakers"):
-		var o: Vector3 = (data.board as Vector3) - Vector3(27.6, 0, 17.0)   # the building's corner
+		var o: Vector3 = (data.board as Vector3) - Vector3(27.6, 0, 17.0)
 		for i in data.breakers.size():
 			var b: Vector3 = data.breakers[i]
 			var lv := Node3D.new()
 			lv.position = b + Vector3(-0.05, 1.3, 0)
 			add_child(lv)
 			var st := Shapes.begin()
-			shapes.ob(st, Vector3(0, 0.0, 0), Vector3(0.08, 0.05, 0.05), Vector3.ZERO, "#2e2f33")    # its pivot
-			shapes.ob(st, Vector3(-0.12, 0.0, 0), Vector3(0.24, 0.025, 0.035), Vector3.ZERO, "#b87a4e")   # the blade
-			shapes.ob(st, Vector3(-0.27, 0.0, 0), Vector3(0.08, 0.06, 0.12), Vector3.ZERO, "#5a2a1e")   # its grip
+			shapes.ob(st, Vector3(0, 0.0, 0), Vector3(0.08, 0.05, 0.05), Vector3.ZERO, "#2e2f33")
+			shapes.ob(st, Vector3(-0.12, 0.0, 0), Vector3(0.24, 0.025, 0.035), Vector3.ZERO, "#b87a4e")
+			shapes.ob(st, Vector3(-0.27, 0.0, 0), Vector3(0.08, 0.06, 0.12), Vector3.ZERO, "#5a2a1e")
 			shapes.mesh(st, Grey.mat("#ffffff", "", true), lv)
-			lv.rotation.z = -0.5   # up: in
+			lv.rotation.z = -0.5
 			_levers.append(lv)
 			_lever_t.append(-1.0)
 			var load: Array = data.loads[wiring[i]]
@@ -325,10 +293,9 @@ func _build() -> void:
 					continue
 				shapes.tube(cs, a, c, 0.035, Color("#7a4a2e"), 6)
 				var n := int(a.distance_to(c) / 1.6)
-				for m in range(1, n + 1):   # cleats
+				for m in range(1, n + 1):
 					shapes.ob(cs, a.lerp(c, float(m) / (n + 1)) + Vector3(0, 0.08, 0), Vector3(0.08, 0.1, 0.08), Vector3.ZERO, "#d8d4c8")
 			shapes.mesh(cs, Grey.mat("#ffffff", "", true), self)
-	# the alarm's red lights round the walls (Anselm's trap: off till it springs)
 	var r: Array = data.rect
 	for p: Vector2 in [Vector2(float(r[0]) + 3.0, float(r[1]) + 3.0), Vector2(float(r[2]) - 3.0, float(r[1]) + 3.0),
 			Vector2(float(r[0]) + 3.0, float(r[3]) - 3.0), Vector2(float(r[2]) - 3.0, float(r[3]) - 3.0), (data.door_at as Vector3).x * Vector2(1, 0) + Vector2(-2.0, (data.door_at as Vector3).z)]:
@@ -359,7 +326,6 @@ func _gate(id: int) -> Dictionary:
 	return {}
 
 
-## What E does here.
 func near(pos: Vector3) -> Dictionary:
 	if data.is_empty():
 		return {}
@@ -394,7 +360,6 @@ static func _short(id: String) -> String:
 	return { "stout": "LANTERN STOUT", "beads": "BEADS", "psalter": "PSALTER" }.get(id, id.to_upper())
 
 
-## A point `k` (0..1) of the way round the cage's bars (x z, y 0), from its north-west corner clockwise.
 func _on_bars(k: float) -> Vector3:
 	var h: Vector2 = data.cage_half
 	var c: Vector3 = data.cage
@@ -411,7 +376,6 @@ func _on_bars(k: float) -> Vector3:
 	return Vector3(c.x + p.x, 0, c.z + p.y)
 
 
-## How far `pos` stands from the cage's bars (x z; 0 inside it).
 func cage_dist(pos: Vector3) -> float:
 	var h: Vector2 = data.cage_half
 	var c: Vector3 = data.cage
@@ -445,7 +409,6 @@ func take(id: String) -> void:
 	events.append({ "kind": "took", "id": id, "name": String(data.items[id].name) })
 
 
-## A hidden thing comes to light (the key: Anselm's strongbox opened, LightLock): it can be taken now.
 func reveal(id: String) -> void:
 	if items.get(id, "") != "hidden":
 		return
@@ -469,11 +432,9 @@ func give(id: String) -> void:
 	_sound("key_pickup", data.cage)
 	events.append({ "kind": "given", "id": id })
 	if given_count() >= GIFTS.size() and state == "asking":
-		state = "told"   # (no lines of his past the ale yet: only the user's recorded ones are in, 2026-12-07)
+		state = "told"
 
 
-## Raving, he talks on whether anyone's listening: while the hunter's in the room and nothing's being said (`quiet`),
-## after a breath (RAMBLE_GAP) the next of his lines, round and round. "" for none now.
 func ramble(dt: float, hunter: Vector3, quiet: bool) -> String:
 	if state != "asking" or not quiet or not _in_room(hunter):
 		return ""
@@ -485,14 +446,12 @@ func ramble(dt: float, hunter: Vector3, quiet: bool) -> String:
 	return RAMBLE[(ramble_i - 1) % RAMBLE.size()]
 
 
-## Spoken to (raving): the next of his rambles.
 func talk() -> void:
 	if state == "asking":
 		_say(RAMBLE[ramble_i % RAMBLE.size()])
 		ramble_i += 1
 
 
-## The breaker he's standing at on the board (the nearest along it, within reach), -1 if none.
 func breaker_at(pos: Vector3) -> int:
 	if not data.has("breakers"):
 		return -1
@@ -509,9 +468,6 @@ func breaker_at(pos: Vector3) -> int:
 	return best
 
 
-## Breaker `i` thrown: a spark runs along its cable to what it feeds. The cage's: its bars go dead (and the
-## breaker stays down). Any other: the board bites the hand on it, and what it fed does its harm when the spark gets
-## there; it springs back up.
 func throw(i: int) -> void:
 	if i < 0 or i >= wiring.size() or float(_lever_t[i]) >= 0.0 or (wiring[i] == "cage" and not cage_live):
 		return
@@ -535,22 +491,21 @@ func throw(i: int) -> void:
 			events.append({ "kind": "wrong" })
 
 
-## What a wrong breaker's cable does at its end (the spark's there).
 func _harm(load: String) -> void:
 	match load:
-		"tanks":   # its pumps stop: a tank cracks, and what's in it is out
+		"tanks":
 			for t: Dictionary in _tanks:
 				if not t.burst:
 					_burst(t)
 					events.append({ "kind": "tank", "at": (t.at as Vector3) + Vector3(1.4, 0, 0) })
 					break
-		"font":   # it surges: the floor's channels flare once
+		"font":
 			if channel_phase == "":
 				_surge = true
 				channel_phase = "warn"
 				channel_t = CHANNEL_WARN
 				_sound("lake_hum", data.font)
-		"hub":   # the pylons' damper: they flare and pour into him a moment
+		"hub":
 			if not state in ["freed", "fight", "done"]:
 				_flare_t = 0.0
 				for p: Dictionary in pylons:
@@ -558,7 +513,6 @@ func _harm(load: String) -> void:
 				_sound("power_on", data.font)
 
 
-## The cage's bars go dead (its breaker thrown).
 func cut_power() -> void:
 	if not cage_live:
 		return
@@ -571,7 +525,6 @@ func cut_power() -> void:
 	events.append({ "kind": "power_cut" })
 
 
-## The live bars, touched: they bite.
 func touch_bars() -> void:
 	_sound("zap", data.cage)
 	if fx:
@@ -579,7 +532,6 @@ func touch_bars() -> void:
 	events.append({ "kind": "shocked", "dmg": SHOCK_DMG })
 
 
-## The key turned: the cage opens, he's out; the trap's to close (`update` wakes the pylons).
 func unlock() -> void:
 	if state != "told" or cage_live or items.get("key", "") != "carried":
 		return
@@ -588,7 +540,6 @@ func unlock() -> void:
 	_free()
 
 
-## Anselm's trap: the pylons wake and pour it into him.
 func wake() -> void:
 	for p: Dictionary in pylons:
 		if not p.up:
@@ -601,13 +552,10 @@ func read_last() -> void:
 	_say("notes_anselm_last")
 
 
-## Whether the beams still feed him (how many pylons are up).
 func fed() -> int:
 	return pylons.filter(func(p: Dictionary) -> bool: return p.up).size()
 
 
-## An arrow's step through the air (p0 to p1): if it strikes a lit capacitor (they can be shot once he's said how,
-## and in the fight), it's spent there. Returns whether it struck.
 func shot(p0: Vector3, p1: Vector3) -> bool:
 	if state != "fight":
 		return false
@@ -629,7 +577,6 @@ func shot(p0: Vector3, p1: Vector3) -> bool:
 	return false
 
 
-## The lit capacitor nearest the cursor's ray (o to e), within 0.7 m of it: aim up at it. INF if none.
 func cap_under(o: Vector3, e: Vector3) -> Vector3:
 	var best := INF
 	var out := Vector3.INF
@@ -644,8 +591,6 @@ func cap_under(o: Vector3, e: Vector3) -> Vector3:
 	return out
 
 
-## Pylon `i` overloads (shot out, or rammed by his charge): its light bursts, its beam snaps. All three down: in
-## the freeing, the cage falls; in the fight, he's in pain.
 func overload(i: int, rammed := false) -> void:
 	var p: Dictionary = pylons[i]
 	if not p.up:
@@ -669,7 +614,6 @@ func overload(i: int, rammed := false) -> void:
 		events.append({ "kind": "pain" })
 
 
-## Anselm's trap (user, 2026-12-07): the door slams shut behind the hunter and the alarm goes, till Edmund's dead.
 func _trap() -> void:
 	var g := _gate(int(data.door))
 	if not g.is_empty() and gates:
@@ -693,7 +637,6 @@ func _free() -> void:
 	events.append({ "kind": "freed" })
 
 
-## The fight begins (he's turned): the pylons, woken, go on feeding him.
 func start_fight() -> void:
 	state = "fight"
 	for p: Dictionary in pylons:
@@ -708,7 +651,6 @@ func _reboot(p: Dictionary) -> void:
 	_sound("power_on", p.at)
 
 
-## Phase two: the tanks burst (Game lets what was in them out).
 func burst_tanks() -> void:
 	var at: Array = []
 	for t: Dictionary in _tanks:
@@ -719,7 +661,6 @@ func burst_tanks() -> void:
 	events.append({ "kind": "tanks", "at": at })
 
 
-## An intact specimen tank within `r` of `p` (x z), -1 if none.
 func tank_near(p: Vector3, r: float) -> int:
 	for i in _tanks.size():
 		var t: Dictionary = _tanks[i]
@@ -728,8 +669,6 @@ func tank_near(p: Vector3, r: float) -> int:
 	return -1
 
 
-## Tank `i` smashed (his charge into it, Edmund): the glass goes and what it held, the green of the lake's things,
-## splashes over him.
 func smash_tank(i: int) -> void:
 	var t: Dictionary = _tanks[i]
 	if t.burst:
@@ -751,19 +690,16 @@ func _burst(t: Dictionary) -> void:
 		fx.burst(c, 30, { "colors": "ice", "speed": 5.0, "up": 1.5, "size": [0.03, 0.08], "life": [0.4, 1.0], "grav": 9.0 })
 
 
-## Phase three: the font floods the channels; they flare every CHANNEL_EVERY s from now on.
 func flood() -> void:
 	flooded = true
 	channel_t = 2.0
 
 
-## Over: he's dead. The pylons die for good, the font goes dark; where he fell, his censer flail, the Penitent
-## (Melee "penitent"), lies lit for the taking.
 func finish(at := Vector3.INF) -> void:
 	if at != Vector3.INF:
 		_drop_penitent(at)
 	state = "done"
-	alarm_t = -1.0   # the trap lets go: the alarm's out, the door grinds open again
+	alarm_t = -1.0
 	for al: OmniLight3D in _alarm:
 		al.light_energy = 0.0
 	var g := _gate(int(data.door))
@@ -792,10 +728,10 @@ func _drop_penitent(at: Vector3) -> void:
 	n.rotation.y = 0.6
 	add_child(n)
 	var st := Shapes.begin()
-	shapes.ob(st, Vector3(-0.35, 0.03, 0), Vector3(0.5, 0.05, 0.05), Vector3.ZERO, "#3e2c1e")   # the haft, brass-bound
+	shapes.ob(st, Vector3(-0.35, 0.03, 0), Vector3(0.5, 0.05, 0.05), Vector3.ZERO, "#3e2c1e")
 	for x: float in [-0.55, -0.32, -0.12]:
 		shapes.ob(st, Vector3(x, 0.03, 0), Vector3(0.05, 0.06, 0.06), Vector3.ZERO, "#b8943a")
-	shapes.ob(st, Vector3(0.15, 0.015, 0.06), Vector3(0.5, 0.02, 0.02), Vector3(0, -0.3, 0), "#5a5850")   # its chain, slack
+	shapes.ob(st, Vector3(0.15, 0.015, 0.06), Vector3(0.5, 0.02, 0.02), Vector3(0, -0.3, 0), "#5a5850")
 	shapes.lathe(st, Vector3(0.52, 0.11, 0.18), [[0.0, -0.1], [0.1, -0.04], [0.11, 0.0], [0.09, 0.05], [0.04, 0.1], [0.0, 0.12]], Color("#b8943a"), 12)
 	shapes.mesh(st, Grey.mat("#ffffff", "", true), n)
 	var gs := Shapes.begin()
@@ -811,7 +747,6 @@ func _drop_penitent(at: Vector3) -> void:
 	_item_nodes.penitent = n
 
 
-## The point `k` (0..1) of the way along `pts` by length.
 static func _along(pts: Array, k: float) -> Vector3:
 	var total := 0.0
 	for i in range(1, pts.size()):
@@ -827,7 +762,6 @@ static func _along(pts: Array, k: float) -> Vector3:
 	return pts[-1]
 
 
-## Distance from `p` to the nearest channel (x z).
 func channel_dist(p: Vector3) -> float:
 	var best := INF
 	for s: Array in data.channels:
@@ -835,8 +769,6 @@ func channel_dist(p: Vector3) -> float:
 	return best
 
 
-## Each frame: `hunter` where the hunter is (he walks in: Edmund speaks); `feed_to` where the beams go now (his
-## chest), INF for none.
 func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 	if data.is_empty():
 		return
@@ -848,7 +780,7 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 		if _freed_t >= WAKE_AFTER:
 			_freed_t = -1.0
 			wake()
-	for i in _lever_t.size():   # a thrown breaker springs back (not the cage's, once it's dead)
+	for i in _lever_t.size():
 		if float(_lever_t[i]) >= 0.0:
 			_lever_t[i] = float(_lever_t[i]) + dt
 			if wiring[i] == "cage":
@@ -870,7 +802,7 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 			_sparks.remove_at(k)
 			if wiring[int(sp.i)] != "cage":
 				_harm(String(wiring[int(sp.i)]))
-	if alarm_t >= 0.0:   # the alarm: the bell at first, the red light pulsing (fast, then slow), till he's dead
+	if alarm_t >= 0.0:
 		alarm_t += dt
 		var fast := alarm_t < 6.0
 		var pulse := absf(sin(alarm_t * (7.0 if fast else 2.2)))
@@ -887,13 +819,13 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 			if not state in ["freed", "fight", "done"]:
 				for p: Dictionary in pylons:
 					p.up = false
-	for k in range(_flashes.size() - 1, -1, -1):   # a bar lit by a jolt goes back to iron
+	for k in range(_flashes.size() - 1, -1, -1):
 		var f: Array = _flashes[k]
 		f[1] = float(f[1]) - dt
 		if float(f[1]) <= 0.0 or not cage_live:
 			(f[0] as MeshInstance3D).material_override = _bar_dead
 			_flashes.remove_at(k)
-	if cage_live and _bars.is_visible_in_tree():   # the live bars: now and then a jolt runs up one, and a spark jumps off them
+	if cage_live and _bars.is_visible_in_tree():
 		if randf() < dt * 2.5 and _bar_meshes.size() > 0:
 			var m: MeshInstance3D = _bar_meshes[randi() % _bar_meshes.size()]
 			m.material_override = _bar_live
@@ -906,7 +838,6 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 		met = true
 		state = "asking"
 		_say("edmund_first")
-	# the pylons: their reboots, their lights, their beams
 	for p: Dictionary in pylons:
 		if not p.up and state == "fight":
 			p.t = float(p.t) - dt
@@ -915,7 +846,7 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 		var c: Vector3 = (p.at as Vector3) + Vector3(0, float(data.cap_y), 0)
 		var lit := 1.0 if p.up else 0.0
 		if not p.up and state == "fight" and float(p.t) < WARN_T:
-			lit = 0.25 + 0.25 * signf(sin(_t * 18.0))   # flickering back
+			lit = 0.25 + 0.25 * signf(sin(_t * 18.0))
 		var k := lit * (0.85 + 0.15 * sin(_t * 3.0 + c.x))
 		(p.mat as StandardMaterial3D).albedo_color = CYAN * (0.3 + 1.4 * k) if lit > 0.0 else DEAD
 		(p.light as OmniLight3D).light_energy = 1.4 * k
@@ -935,21 +866,18 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 				if state == "fight":
 					_reboot(p)
 			events.append({ "kind": "pain_end" })
-	# the font
 	var alive := state != "done"
 	_orb.visible = alive
 	_orb.rotation.y += dt * 0.8
 	_orb.position.y = float((data.font as Vector3).y) + 2.55 + sin(_t * 1.3) * 0.12
 	_font_light.light_energy = (6.0 + 1.0 * sin(_t * 2.0)) if alive else 0.4
 	_well_mat.albedo_color = CYAN * (1.0 + 0.3 * sin(_t * 2.0)) if alive else DEAD
-	# the cage's bars sinking into the dais
 	if _bars_t >= 0.0:
 		_bars_t += dt
 		_bars.position.y = float((data.cage as Vector3).y) - 2.9 * smoothstep(0.0, 1.6, _bars_t)
 		if _bars_t > 1.7:
 			_bars.visible = false
 			_bars_t = -1.0
-	# the channels: dim, or flooding in phase three
 	var glow := 0.6
 	if (flooded and state == "fight") or _surge:
 		channel_t -= dt

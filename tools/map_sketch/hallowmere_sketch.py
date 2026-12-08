@@ -1,15 +1,7 @@
-"""Hallowmere main-loop sketch: the layout grid, the map and the three building plans as SVG.
-
-Drawn into docs/map/. The layout is assets/maps/hallowmere.json (the game reads the same
-file): edit it and rerun (tools/bow sketch) to redraw. World metres: x east, z south, the map
-box -64..64 on both; 4 m tiles, row 0 = north (the lake).
-"""
 import os
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "docs", "map")
 
-# ----------------------------------------------------------------------------------------- layout
-# The layout lives in assets/maps/hallowmere.json, which the game reads too.
 import json
 
 with open(os.path.join(os.path.dirname(__file__), "..", "..", "assets", "maps", "hallowmere.json"), encoding="utf-8") as _fh:
@@ -20,7 +12,6 @@ CELL = DATA["cell"]
 grid = [list(r) for r in DATA["rows"]]
 AREAS = {k: dict(name=a["name"], short=a["short"], color=a["color"], out=a["kind"] == "outdoor", label=tuple(a["label"]))
          for k, a in DATA["areas"].items()}
-# id, between, name, style, cost, world x, z, axis of the barrier ('x': runs east-west)
 GATES = [(g["id"], "-".join(g["between"]), g["name"], g["style"], g["cost"], g["at"][0], g["at"][1], g["axis"])
          for g in DATA["gates"]]
 
@@ -47,14 +38,12 @@ def _building(b):
 
 
 BUILDINGS = {k: _building(b) for k, b in DATA["buildings"].items()}
-FUTURE = [(f["kind"], f["name"], f["at"][0], f["at"][1]) for f in DATA["later"]]  # (glyph, label, world x, z)
+FUTURE = [(f["kind"], f["name"], f["at"][0], f["at"][1]) for f in DATA["later"]]
 DEAD_ENDS = [(d["name"], d["at"][0], d["at"][1]) for d in DATA["dead_ends"]]
 ROUTE = [tuple(p) for p in DATA["route"]]
 
 
 def grid_cells(d):
-    """Positions of a patterned dressing item (rows of graves, orchard trees): a step grid over its
-    rect, x and z ends excluded, minus the skipped spots. The game expands it the same way."""
     x0, z0, x1, z1 = d["rect"]
     sx, sz = d["step"]
     skip = {tuple(p) for p in d.get("skip", [])}
@@ -70,7 +59,6 @@ def grid_cells(d):
     return out
 
 
-# ----------------------------------------------------------------------------------------- drawing
 K = 6.0
 PAD = 18
 INK = "#f1e8d6"
@@ -99,7 +87,6 @@ def ch(i, j):
 
 
 def edge_style(a, b):
-    """How the boundary between two tile kinds is drawn (None: not drawn)."""
     pair = {a, b}
     if pair == {"G", "L"} or pair == {"G", ","}:
         return "railing"
@@ -138,7 +125,6 @@ def defs():
 
 
 def building_svg(b, ox, oy, k, labels, detail):
-    """Floor plan of one building, its NW corner at (ox, oy) px, k px per metre."""
     out = []
     w, d = b["size"]
     P = lambda x, z: (ox + x * k, oy + z * k)
@@ -255,12 +241,10 @@ def map_svg():
             if c in AREAS:
                 o.append(f'<rect x="{f(x)}" y="{f(y)}" width="{f(s)}" height="{f(s)}" fill="#171c17"/>')
             o.append(f'<rect x="{f(x)}" y="{f(y)}" width="{f(s)}" height="{f(s)}" fill="{fillc}"{op}/>')
-    # the star in the lake
     sx, sz = 6, -57
     o.append(f'<circle cx="{f(X(sx))}" cy="{f(Y(sz))}" r="{f(16 * K)}" fill="url(#glow)"/>')
     o.append(f'<circle cx="{f(X(sx))}" cy="{f(Y(sz))}" r="{f(7 * K)}" fill="none" stroke="#8ff6ff" stroke-opacity=".7" stroke-width="2" stroke-dasharray="3 6"/>')
     o.append(f'<text x="{f(X(sx))}" y="{f(Y(sz) + 3)}" text-anchor="middle" font-size="13" fill="#bff8ff">the thing in the lake</text>')
-    # boundaries along tile edges
     segs = {}
     for j in range(N):
         for i in range(N):
@@ -292,18 +276,16 @@ def map_svg():
     for st, lst in segs.items():
         for x0, z0, x1, z1 in lst:
             o.append(f'<line x1="{f(X(x0))}" y1="{f(Y(z0))}" x2="{f(X(x1))}" y2="{f(Y(z1))}" {style[st]}/>')
-            if st == "railing":  # posts and finials
+            if st == "railing":
                 n = int(max(abs(x1 - x0), abs(z1 - z0)) / 1.33)
                 for t in range(n + 1):
                     px = X(x0 + (x1 - x0) * t / n)
                     py = Y(z0 + (z1 - z0) * t / n)
                     o.append(f'<circle cx="{f(px)}" cy="{f(py)}" r="2" fill="#d6dbe2"/>')
-    # crown wall along the camp's south edge, broken where the poacher came through
     cw = DATA["crown_wall"]
     for a, b in cw["spans"]:
         o.append(f'<line x1="{f(X(a))}" y1="{f(Y(cw["z"]))}" x2="{f(X(b))}" y2="{f(Y(cw["z"]))}" stroke="#8e8b84" stroke-width="6" stroke-dasharray="10 3"/>')
     o.append(f'<text x="{f(X(0))}" y="{f(Y(63))}" text-anchor="middle" font-size="13" fill="{SOFT}">the crown\'s wall, broken</text>')
-    # outdoor dressing (sketch level)
     def dot(x, z, r, c, op=1):
         o.append(f'<circle cx="{f(X(x))}" cy="{f(Y(z))}" r="{f(r)}" fill="{c}" fill-opacity="{op}"/>')
 
@@ -363,14 +345,11 @@ def map_svg():
         elif k == "drowned_roof":
             pts = " L".join(f"{f(X(x))} {f(Y(z))}" for x, z in d["poly"])
             o.append(f'<path d="M{pts} Z" fill="#4a3e2c" stroke="#6b5a40"/>')
-    # buildings
     for key, b in BUILDINGS.items():
         ax, az = b["at"]
         o.append(building_svg(b, X(ax), Y(az), K, False, False))
-    # the loop
     pts = " ".join(f"{f(X(x))},{f(Y(z))}" for x, z in ROUTE)
     o.append(f'<polyline points="{pts}" fill="none" stroke="#fff4dc" stroke-opacity=".55" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" stroke-linejoin="round"/>')
-    # future: boardwalk shortcut over the bog, up/down hooks, dead ends
     o.append(f'<path d="M{f(X(0))} {f(Y(8))} C{f(X(-6))} {f(Y(-4))} {f(X(6))} {f(Y(-12))} {f(X(1))} {f(Y(-24))}" fill="none" stroke="#9fe3ff" stroke-width="2.5" stroke-dasharray="8 6"/>')
     o.append(f'<text x="{f(X(-17))}" y="{f(Y(3))}" font-size="13" fill="#9fe3ff" paint-order="stroke" stroke="#141914" stroke-width="4">boardwalk (later)</text>')
     for glyph, label, x, z in FUTURE:
@@ -379,10 +358,8 @@ def map_svg():
                  f'<text x="{f(X(x))}" y="{f(Y(z) + 1)}" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="700" fill="#9fe3ff">{g}</text>')
     for label, x, z in DEAD_ENDS:
         o.append(f'<text x="{f(X(x))}" y="{f(Y(z))}" text-anchor="middle" font-size="13" fill="{SOFT}" paint-order="stroke" stroke="#141914" stroke-width="4">{esc(label)}</text>')
-    # gates
     for n, between, name, st, cost, x, z, axis in GATES:
         o.append(gate_badge(n, X(x), Y(z)))
-    # area labels
     for key, a in AREAS.items():
         lx, lz = a["label"]
         o.append(f'<text x="{f(X(lx))}" y="{f(Y(lz))}" text-anchor="middle" font-family="IM Fell English SC, Georgia, serif" '
@@ -392,7 +369,6 @@ def map_svg():
     o.append(f'<text x="{f(X(-40))}" y="{f(Y(-60))}" text-anchor="middle" font-family="IM Fell English SC, Georgia, serif" '
              f'font-size="19" fill="#9fd6dc" paint-order="stroke" stroke="#0d2b31" stroke-width="5">Hallowmere</text>')
     o.append(f'<text x="{f(X(-62))}" y="{f(Y(20))}" font-size="13" fill="#9fd6dc" transform="rotate(-90 {f(X(-62))} {f(Y(20))})" text-anchor="middle">the river</text>')
-    # scale bar and camera
     sx0, sy = X(22), Y(62.4)
     o.append(f'<line x1="{f(sx0)}" y1="{f(sy)}" x2="{f(sx0 + 20 * K)}" y2="{f(sy)}" stroke="{INK}" stroke-width="2"/>'
              f'<text x="{f(sx0 + 10 * K)}" y="{f(sy - 6)}" text-anchor="middle" font-size="13" fill="{INK}">20 m</text>')
@@ -419,7 +395,6 @@ def plan_svg(key):
         g = next(gt for gt in GATES if gt[0] == n)
         px, py = ml + x * k, m + z * k
         o.append(gate_badge(n, px, py))
-        # where the door leads
         side = g[1].split("-")
         other = [s for s in side if s != key][0]
         tx, ty, anchor = px, py, "middle"

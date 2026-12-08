@@ -1,5 +1,4 @@
 extends RefCounted
-## The altar's element swap and the powers that go with the elements: HOMING, RICOCHET, REAPER, TRINITY.
 
 const PATH := "res://assets/maps/hallowmere.json"
 
@@ -10,7 +9,6 @@ func setup() -> void:
 	b = MapBuilder.build(MapLayout.load_file(PATH))
 
 
-## An awake Odditron whose dice give `rolls` in turn (then 0.5).
 func _odd(rolls: Array) -> Odditron:
 	var o := Odditron.new().setup(b.quest, null)
 	var n := [0]
@@ -41,7 +39,7 @@ func test_element_upgrade() -> String:
 	var open := Odditron.open_perks(bow)
 	if not "rime" in open or "ember" in open:
 		return "open: %s" % [open]
-	if Odditron.weight("rime", bow) != float(Bow.elements().size()):   # every element's weight
+	if Odditron.weight("rime", bow) != float(Bow.elements().size()):
 		return "RIME + weighs %.2f" % Odditron.weight("rime", bow)
 	var r := 0.0
 	while Odditron.pick(open, r, bow) != "rime":
@@ -92,7 +90,6 @@ func test_trinity_meets_on_the_mark() -> String:
 		return "%d arrows for %d" % [ar.flying.size(), ammo - p.ammo]
 	var dmg_ok := ar.flying.all(func(a: Dictionary) -> bool: return absf(float(a.dmg) - float(p.bow.dmg) * Bow.CONVERGE_DMG) < 0.01)
 	var recover := ar.flying.filter(func(a: Dictionary) -> bool: return a.recoverable).size()
-	# out wide first: the middle of the flight is well off the line
 	var widest := 0.0
 	var closest := INF
 	for k in 90:
@@ -162,7 +159,7 @@ func test_reaper_and_the_new_powers_carry() -> String:
 	p.reap(2)
 	if p.ammo != int(p.bow.quiver):
 		return "over the quiver: %d" % p.ammo
-	Bow.grant_perk(p.bow, "rift")   # a fourth power for the test: RIFT's battery
+	Bow.grant_perk(p.bow, "rift")
 	p.cells = 4.0
 	p.reap(2)
 	return "" if absf(p.cells - 6.0) < 0.01 else "cells %.1f" % p.cells
@@ -179,7 +176,7 @@ func test_trinity_follows_a_staggered_one() -> String:
 	ar.bounds = Rect2(-500, -500, 1000, 1000)
 	var shot := { "speed": 42.0, "power": 0.5, "dmg": 10.0, "converge": true, "spread": 0.0, "range": 11.0 }
 	ar.volley(Vector3(0, 1.4, 0), Vector3(0, 0, -1), shot, Callable(), part.global_position, part)
-	part.global_position = Vector3(0.8, 1.2, -12.3)   # knocked back as the first lands
+	part.global_position = Vector3(0.8, 1.2, -12.3)
 	var closest := [INF, INF, INF]
 	for k in 90:
 		ar.update(1.0 / 120.0, null)
@@ -222,7 +219,6 @@ func test_graviton_wave_goes_through_a_line() -> String:
 	var gw := GravWaves.new()
 	root.add_child(gw)
 	var line: Array = []
-	# four in a line, one off to the side out of its path, one behind it
 	for at: Vector3 in [Vector3(0, 0, -3), Vector3(0.3, 0, -6), Vector3(-0.5, 0, -9), Vector3(1.0, 0, -12), Vector3(8, 0, -6), Vector3(0, 0, 3)]:
 		var z := Zombie.new()
 		z.pos = at
@@ -254,7 +250,6 @@ func test_graviton_weakens_and_slows_with_distance() -> String:
 		gw.update(1.0 / 60.0)
 		t += 1.0 / 60.0
 	gw.free()
-	# a constant SPEED would take RANGE / SPEED s; slowing, it takes longer, but it still ends
 	return "" if t > GravWaves.RANGE / GravWaves.SPEED * 1.3 and t < 5.0 else "took %.2f s" % t
 
 
@@ -267,7 +262,7 @@ func test_graviton_breaks_on_a_wall() -> String:
 	var near := Zombie.new()
 	near.pos = Vector3(0, 0, -3)
 	var far := Zombie.new()
-	far.pos = Vector3(0, 0, -9)   # behind the wall
+	far.pos = Vector3(0, 0, -9)
 	for z: Zombie in [near, far]:
 		z.alive = true
 		z.hp = 1000.0
@@ -285,7 +280,6 @@ func test_graviton_breaks_on_a_wall() -> String:
 	return "" if hit == [true, false] and gone and stopped < 6.0 else "hit %s, gone %s, stopped at %.1f m" % [hit, gone, stopped]
 
 
-## THE GAMBLER: arrow headshot kills in a row x1, x2, x3... to the cap; a body kill loses the streak; without it, nothing.
 func test_gambler_streak() -> String:
 	var c := Combat.new()
 	var got: Array = []
@@ -293,7 +287,6 @@ func test_gambler_streak() -> String:
 		got.append(c.gamble(head))
 	if got != [1, 2, 3, 4, 5, 5, 1, 1]:
 		return "multipliers %s" % [got]
-	# the shrine's buff, not a bow perk: it sets the bow he shoots
 	var pl := Player.new()
 	Buffs.grant(pl, "gambler")
 	var on := bool(pl.bow.gambler)
@@ -345,7 +338,7 @@ func test_barrage_looses_a_volley_on_one_arrow() -> String:
 	p.ammo = 10
 	var shots := 0
 	var grid := WorldGrid.new([])
-	for k in 90:   # a second and a half: one volley (the next is BARRAGE_CD away)
+	for k in 90:
 		var s: Dictionary = p.update(1.0 / 60.0, { "fire_down": k == 0, "fire_pressed": k == 0 }, grid)
 		if not s.is_empty():
 			shots += 1
@@ -402,7 +395,6 @@ func test_barrage_with_trinity_and_splintershot() -> String:
 	return ""
 
 
-## BARRAGE + OVERLOAD: a volley is one release; the fifth volley comes all charged.
 func test_overload_counts_barrage_volleys() -> String:
 	var p := Player.new()
 	p.bow = Bow.create()
@@ -429,8 +421,6 @@ func test_overload_counts_barrage_volleys() -> String:
 	return ""
 
 
-## The nocked arrow's power glow copies the arrow, never OVERLOAD's orb hung on it (copied at a rebuild, the orb
-## glowed on every arrow after).
 func test_the_arrow_glow_leaves_the_orb_out() -> String:
 	var nocked := MeshInstance3D.new()
 	nocked.mesh = BoxMesh.new()

@@ -1,5 +1,4 @@
 extends RefCounted
-## Player control: stamina, aim, shot quality, firing, cooldown, buffer, aim direction.
 
 const DT := 1.0 / 60.0
 
@@ -27,7 +26,6 @@ func test_sprint_drains_in_6s() -> String:
 
 func test_exhausted_walks_slower_then_recovers() -> String:
 	var pl := Player.new()
-	# empty at 6 s, regen from 7 s, back to 0.4 of the bar at 7 + 0.4 * 4 = 8.6 s
 	_run(pl, 6.2, { "move": Vector2(1, 0), "sprint": true })
 	_run(pl, 0.6, { "move": Vector2(1, 0), "sprint": true })
 	if pl.sprinting:
@@ -51,13 +49,11 @@ func test_aim_settles_in_aim_time() -> String:
 	_run(pl, 0.55, { "aim_down": true })
 	if pl.aim < 1.0:
 		return "aim %f after 1.05 s" % pl.aim
-	# settled into an aim the spread's a little tighter than from the hip, the range full either way
 	if absf(pl.spread - 0.07 * Player.AIM_SPREAD) > 1e-4 or absf(pl.shot_range - 20.0) > 1e-4 or absf(pl.draw_k - 1.0) > 1e-4:
 		return "aimed spread %f range %f draw %f" % [pl.spread, pl.shot_range, pl.draw_k]
 	return ""
 
 
-## A shot from the hip spreads wider than an aimed one, with the bow's full range and speed all the same.
 func test_hip_values() -> String:
 	var pl := Player.new()
 	_run(pl, 0.1, {})
@@ -75,7 +71,6 @@ func test_aiming_slows_walk() -> String:
 func test_fire_cooldown_and_ammo() -> String:
 	var pl := Player.new()
 	var shots := _run(pl, 2.0, { "fire_down": true })
-	# t=0, 0.9, 1.8 -> three shots in two seconds of holding
 	if shots.size() != 3:
 		return "%d shots in 2 s" % shots.size()
 	if pl.ammo != int(pl.bow.quiver) - 3:
@@ -112,7 +107,6 @@ func test_aim_dir_lifts_for_drop() -> String:
 	var o := Vector3(0, 1.2, 0)
 	var target := Vector3(0, 1.15, 15)
 	var d := Player.aim_dir(o, target, 0.0, 41.76, 11.0, 0.0)
-	# lift = 0.5 g t with t = min(L, range) / speed
 	var l := (target - o).length()
 	var want := (target - o) / (l / 41.76)
 	want.y += 0.5 * 4.5 * (11.0 / 41.76)
@@ -123,13 +117,11 @@ func test_aim_dir_close_uses_facing() -> String:
 	var d := Player.aim_dir(Vector3(0, 1.2, 0), Vector3(1, 1.15, 1), PI / 2.0, 41.76, 11.0, 0.0)
 	if absf(d.z) > 1e-4 or d.x < 0.99:
 		return "not his facing: %s" % d
-	# something low at his feet (a lake alien): shot at, down, not over it
 	var low := Player.aim_dir(Vector3(0, 1.2, 0), Vector3(1.5, 0.35, 0), PI / 2.0, 41.76, 11.0, 0.0)
 	var at_dist := Vector3(0, 1.2, 0) + low * (1.5 / low.x)
 	return "" if absf(at_dist.y - 0.35) < 0.1 else "low target: passes at %.2f m up" % at_dist.y
 
 
-## The bow: he turns to the mouse only when he means it (aiming, shooting); walking, he faces the way he goes.
 func test_faces_aim_point() -> String:
 	var pl := Player.new()
 	_run(pl, 0.5, { "aim_point": Vector3(-5, 1.15, 0) })

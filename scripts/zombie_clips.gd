@@ -1,18 +1,13 @@
 class_name ZombieClips
 extends RefCounted
-## Mixamo clips baked onto a box rig: the zombies' (tools/bake_zombie_clips.gd writes
-## assets/anims/zombie_clips.json) and the hunter's (tools/bake_hunter_clips.gd, hunter_clips.json): per frame a local rotation for every part and the hip pivot's
-## position (rig units at scale 1). Loops cover [0, length); one-shots run 0..length (a window cut
-## out of the source clip) with `hit` the moment the blow lands. Walk frames also carry the planted
-## sole's backward speed (`foot_speed`): advancing a walk by distance / foot speed keeps that foot still.
 
 const PATH := "res://assets/anims/zombie_clips.json"
 const LEGS := ["legUL", "legLL", "legUR", "legLR"]
 
 var fps := 30.0
 var parts := PackedStringArray()
-var clips := {}                 # name -> { loop, length, speed, hit, n, data: PackedFloat32Array, mean: Array }
-var _width := 0                 # floats per frame: 4 per part + hip xyz + foot speed
+var clips := {}
+var _width := 0
 var _legs := PackedInt32Array()
 
 
@@ -37,7 +32,6 @@ static func from_data(data: Dictionary) -> ZombieClips:
 		var src: Dictionary = data.clips[name]
 		var flat := PackedFloat32Array(src.frames)
 		var n := flat.size() / c._width
-		# each part's average rotation: the centre that `stride` swings the legs about
 		var mean: Array = []
 		for p in c.parts.size():
 			var acc := Vector4.ZERO
@@ -57,8 +51,6 @@ static func from_data(data: Dictionary) -> ZombieClips:
 	return c
 
 
-## Stride widening swings only these parts (by default every leg part; the hunter's thighs alone: widening
-## his knees too bent them backwards).
 func widen_only(names: Array) -> void:
 	_legs.clear()
 	for l: String in names:
@@ -75,16 +67,11 @@ func index(part: String) -> int:
 	return parts.find(part)
 
 
-## { length (s), speed (m/s at scale 1, rate 1), loop, hit (s from the start, -1 for loops), dir (the way a
-## walk goes, rad from ahead, + left; the hunter's) }
 func info(name: String) -> Dictionary:
 	var c: Dictionary = clips[name]
 	return { "length": c.length, "speed": c.speed, "loop": c.loop, "hit": c.hit, "dir": c.dir }
 
 
-## Pose at clip time t (loops wrap, one-shots clamp): { q: Array[Quaternion] in `parts` order,
-## hip: Vector3 }. `stride` > 1 swings the legs wider about their average pose, so a clip covers
-## more ground per cycle without playing faster.
 func sample(name: String, t: float, stride := 1.0) -> Dictionary:
 	var q: Array[Quaternion] = []
 	q.resize(parts.size())
@@ -92,7 +79,6 @@ func sample(name: String, t: float, stride := 1.0) -> Dictionary:
 	return { "q": q, "hip": hip }
 
 
-## `sample` writing the rotations into `q` (sized to `parts`); returns the hip position.
 func sample_into(name: String, t: float, stride: float, q: Array[Quaternion]) -> Vector3:
 	var c: Dictionary = clips[name]
 	var f := _frames(c, t)
@@ -115,30 +101,26 @@ func sample_into(name: String, t: float, stride: float, q: Array[Quaternion]) ->
 			var ang := off.get_angle()
 			if ang > 1e-5:
 				q[p] = m * Quaternion(off.get_axis().normalized(), ang * stride)
-	var h := parts.size() * 4
+	var h := _hip_at()
 	return Vector3(d[a + h], d[a + h + 1], d[a + h + 2]).lerp(Vector3(d[b + h], d[b + h + 1], d[b + h + 2]), k)
 
 
-## The planted sole's backward speed at clip time t (m/s at scale 1, rate 1); 0 for attacks.
 func foot_speed(name: String, t: float) -> float:
 	var c: Dictionary = clips[name]
 	var f := _frames(c, t)
 	var d: PackedFloat32Array = c.data
-	var o := parts.size() * 4 + 3
+	var o := _hip_at() + 3
 	return lerpf(d[int(f.x) * _width + o], d[int(f.y) * _width + o], f.z)
 
 
-## Which foot is planted at clip time t (0 left, 1 right), in clips that carry it (the hunter's: their frames
-## are one float wider); -1 otherwise.
 func planted(name: String, t: float) -> int:
-	if _width < parts.size() * 4 + 5:
+	if _width <= _planted_at():
 		return -1
 	var c: Dictionary = clips[name]
 	var f := _frames(c, t)
-	return int((c.data as PackedFloat32Array)[int(f.x) * _width + parts.size() * 4 + 4])
+	return int((c.data as PackedFloat32Array)[int(f.x) * _width + _planted_at()])
 
 
-## Frames around clip time t: (i0, i1, blend).
 func _frames(c: Dictionary, t: float) -> Vector3:
 	var n: int = c.n
 	var len_: float = c.length
@@ -149,3 +131,11 @@ func _frames(c: Dictionary, t: float) -> Vector3:
 	var g := clampf(t, 0.0, len_) / len_ * (n - 1)
 	var j0 := mini(int(g), n - 1)
 	return Vector3(j0, mini(j0 + 1, n - 1), g - j0)
+
+
+func _hip_at() -> int:
+	return parts.size() * 4
+
+
+func _planted_at() -> int:
+	return _hip_at() + 4

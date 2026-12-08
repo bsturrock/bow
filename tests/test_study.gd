@@ -1,7 +1,4 @@
 extends RefCounted
-## Anselm's rooms over the chapel (StudyDress, Study, LakeChart; user, 2026-12-07): the Lady chapel's stair up to
-## them, the grille that keeps it till his keys come out of the lab, every room walkable, the chart's three red
-## soundings (the combination: different each game, west to east, the chart's own figures), the safe's dials.
 
 const PATH := "res://assets/maps/hallowmere.json"
 
@@ -12,7 +9,6 @@ func setup() -> void:
 	b = MapBuilder.build(MapLayout.load_file(PATH))
 
 
-## The stair: its foot in the Lady chapel, walked onto west; up into the dark and out on Anselm's stairhead, clear.
 func test_the_stair_up_to_his_rooms() -> String:
 	if not b.quest.has("loft") or not b.layout.buildings.has("A"):
 		return "no stair, or no rooms"
@@ -50,7 +46,6 @@ func test_the_stair_up_to_his_rooms() -> String:
 	return err
 
 
-## Every room up there walkable from the stairhead, and the chart table and the safe stood at from it.
 func test_his_rooms_are_walkable() -> String:
 	var grid := b.full_grid()
 	var a: Dictionary = b.layout.buildings.A
@@ -88,7 +83,6 @@ func test_his_rooms_are_walkable() -> String:
 	return ""
 
 
-## The grille: locked, and offered as locked, till Anselm's keys are carried; then E opens it and the stair's free.
 func test_the_grille() -> String:
 	var st := Study.new().setup(b.quest, null, 5)
 	(Engine.get_main_loop() as SceneTree).root.add_child(st)
@@ -109,8 +103,6 @@ func test_the_grille() -> String:
 	return err
 
 
-## The chart: three marks west to east, well apart, their figures the chart's own depths there, all different, and
-## the combination; another game, another.
 func test_the_chart_gives_the_combination() -> String:
 	var combos := {}
 	for sd in 40:
@@ -132,7 +124,6 @@ func test_the_chart_gives_the_combination() -> String:
 	return ""
 
 
-## The safe: the dials run round 0..99; wrong, it holds; the chart's figures, it opens.
 func test_the_safe_opens_to_the_chart() -> String:
 	var st := Study.new().setup(b.quest, null, 77)
 	(Engine.get_main_loop() as SceneTree).root.add_child(st)

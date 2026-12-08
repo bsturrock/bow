@@ -1,5 +1,4 @@
 extends RefCounted
-## The millwright's bench and the belt lantern; Saint Lucy's Eyes; the journals below and at the organ.
 
 const PATH := "res://assets/maps/hallowmere.json"
 
@@ -21,7 +20,7 @@ func test_bench_and_parts_where_the_lore_puts_them() -> String:
 	var want := { "lamp": "G", "glass": "I", "oil": "L" }
 	for id: String in want:
 		var p: Vector3 = c.parts[id].at
-		if p.y < 0.1 and not b.full_grid().is_clear(p.x, p.z, 0.15):   # on the floor: not inside anything
+		if p.y < 0.1 and not b.full_grid().is_clear(p.x, p.z, 0.15):
 			return "%s at %s is in something" % [id, p]
 		if l.area_at(p.x, p.z) != want[id]:
 			return "%s in %s" % [id, l.area_at(p.x, p.z)]
@@ -89,7 +88,7 @@ func test_journals_by_the_organ_and_the_priest() -> String:
 func test_one_torch_left_below() -> String:
 	var n := 0
 	for l: Dictionary in b._late_lights:
-		if String(l.get("area", "")) == "U" and not l.get("votive", false):   # (the brothers' candles before the door aren't torches)
+		if String(l.get("area", "")) == "U" and not l.get("votive", false):
 			n += 1
 	return "" if n == 1 else "%d torches lit below" % n
 
@@ -104,7 +103,6 @@ func test_register_in_the_lift_house() -> String:
 			var hole: Array = b.quest.lift.rect
 			if Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]).grow(1.0).intersects(Rect2(hole[0], hole[1], hole[2] - hole[0], hole[3] - hole[1])):
 				return "register by the shaft"
-			# somewhere to stand to read it (its south side, where the stool is, or beside it)
 			for s: Vector2 in [Vector2(p.x, r[3] + 0.5), Vector2(r[0] - 0.5, p.y), Vector2(r[2] + 0.5, p.y)]:
 				if b.full_grid().is_clear(s.x, s.y, 0.3):
 					return ""
@@ -130,7 +128,6 @@ func test_power_line_from_the_mill_to_the_lift() -> String:
 	var e: Vector3 = p.engine
 	if b.layout.area_at(e.x, e.z) != "M":
 		return "the engine's not in the mill"
-	# the pipes: one to the organ's foot in the chapel, one into the lake, a thin one down
 	var names: Array = (p.pipes as Array).map(func(l: Dictionary) -> String: return String(l.name))
 	if names != ["organ", "lake", "below"]:
 		return "pipes: %s" % [names]

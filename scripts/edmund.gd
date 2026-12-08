@@ -1,48 +1,24 @@
 class_name Edmund
 extends Node3D
-## Brother Edmund: alive in his cage in Anselm's
-## laboratory, and what he becomes. He's a Zombie on the zombie's own skeleton and clips (so arrows, hits and his
-## ragdoll work as ever) whose moves are this script's (Zombie.driver).
-##
-## Modes: "caged" (pacing the long cage drunk, the user's drunken walk (Zombie "edmund_walk"); given the ale he drinks
-## it (the user's Drinking clip, the bottle in his left hand: `drink`), and steadied comes to the bars to talk), "out" (the cage down: he walks out and stands, talking), "turning"
-## (the font pours itself into him: he grows to SCALE x, his eyes light), "boss" (Edmund, the Unfeeling), "dead".
-##
-## The boss moves on the user's Mixamo "Creature NPC Pack" (Zombie clips boss_*): the mutant's walk, run (his charge),
-## breathing idle, swipe, jump (his leap, and the crouch of his rift), flexing (his roar).
-##
-## The boss: slow to begin with (SPEEDS), bigger than a hulk, heavy (no shove, throw, freeze or severing). Moves:
-## a swipe in reach; the rift (fists into the floor, a crack of light out toward the hunter, a warning, then it
-## erupts); the charge (a roar, then a run in a line: into the hunter knocks him flat, into a wall or pier stuns
-## him, into a lit pylon overloads it and stuns him longer); the throw (a slab torn up and hurled, a ring where it
-## lands); the leap (user, 2026-12-07: "jump attack => charge, jump => aoe around nearby edmund ... when player is close
-## to him, with a cooldown"): close in, he crouches, leaps at the hunter, and lands in a ring of shock round him. At 60% he roars and his eyes light the lake's cyan; at 30% the font floods the floor's
-## channels (Lab.flood). Each phase he's faster (SPEEDS) and quicker to his moves; from the second his eyes are lit. While any pylon is up (Lab.fed) he takes FED_TAKE of every blow
-## and heals; with none up he's in pain (`pain`: down on his knees, then hurt like anything else).
-##
-## Charged into one of the specimen tanks on the west wall, he smashes it: its green goo over him, a GOO_DMG share of
-## his health whether the pylons feed him or not (Game: "goo"), and he's stunned GOO_STUN s, dripping.
-##
-## `events` ({ kind }): "turning", "boss", "say" { line }, "goo" { k }.
 
 const SCALE := 3.0
 const TURN_T := 4.5
-const OUT_WAIT := 10.6          # s he stands talking before it takes him (his line)
-const SPEEDS := [1.1, 1.45, 1.7]   # by phase: he comes on faster as he goes
+const OUT_WAIT := 10.6
+const SPEEDS := [1.1, 1.45, 1.7]
 const REACH := 3.3
 const SWIPE_DMG := 90.0
-const RIFT_WIND := 1.1          # (the old crouch's; the jump attack's own timing is RIFT_*_AT)
-const RIFT_HOP := 3.0           # m he hops toward the hunter in the jump attack
-const RIFT_OFF_AT := 0.55       # s into the jump attack clip: off the floor...
-const RIFT_LAND_AT := 1.6       # ...down, his fists into it: the line erupts
-const RIFT_RATE := [0.8, 0.9, 1.0]   # the clip's speed by phase (slow enough to read)
-const RIFT_WAVE := 22.0         # m/s the eruption runs out along the line from his fists
-const RIFT_STEP := 0.55         # m between its pillars of light
-const RIFT_GLOW_T := 2.4        # s the cracks glow on after, fading
+const RIFT_WIND := 1.1
+const RIFT_HOP := 3.0
+const RIFT_OFF_AT := 0.55
+const RIFT_LAND_AT := 1.6
+const RIFT_RATE := [0.8, 0.9, 1.0]
+const RIFT_WAVE := 22.0
+const RIFT_STEP := 0.55
+const RIFT_GLOW_T := 2.4
 const RIFT_LEN := 14.0
 const RIFT_W := 0.8
 const RIFT_DMG := 55.0
-const CHARGE_WIND := 1.7          # s of his flex before the run
+const CHARGE_WIND := 1.7
 const CHARGE_SPEED := 9.0
 const CHARGE_T := 1.8
 const CHARGE_DMG := 70.0
@@ -51,31 +27,31 @@ const THROW_FLIGHT := 1.1
 const THROW_R := 2.4
 const THROW_DMG := 45.0
 const FED_TAKE := 0.1
-const REGEN := 0.005            # of his health a second, for each pylon up
+const REGEN := 0.005
 const KNEEL_T := 2.2
 const STUN_WALL := 1.5
 const STUN_PYLON := 3.0
 const ROAR_T := 1.8
-const LEAP_NEAR := 4.8          # m: the hunter this close, he may leap (in place: the shock's round him)
-const LEAP_CD := 11.0           # s between leaps (less as the phases go)
-const LEAP_R := 4.6             # m round him: the shock
+const LEAP_NEAR := 4.8
+const LEAP_CD := 11.0
+const LEAP_R := 4.6
 const LEAP_DMG := 65.0
-const LEAP_UP := 3.2            # m at the top of the leap
-const LEAP_OFF := 1.25          # s into the jump clip: his feet leave the floor...
-const LEAP_LAND := 1.9          # ...and come down
-const LEAP_END := 2.7           # s: he's up and on again
-const LEAP_RATE := [0.6, 0.38, 1.0]   # the clip's speed crouching, in the air, after: time to get out of the ring
-const SWIPE_RATE := 1.45        # the swipe clip's speed (its blow 0.9 s in)
-const GOO_STUN := 3.0           # s stunned, a tank smashed over him (user, 2026-12-07)
-const GOO_DMG := 0.08           # of his health, the pylons or no (Game deals it)
-const SHOCK_T := 0.45           # s the shockwave takes to reach the ring's edge
+const LEAP_UP := 3.2
+const LEAP_OFF := 1.25
+const LEAP_LAND := 1.9
+const LEAP_END := 2.7
+const LEAP_RATE := [0.6, 0.38, 1.0]
+const SWIPE_RATE := 1.45
+const GOO_STUN := 3.0
+const GOO_DMG := 0.08
+const SHOCK_T := 0.45
 const CYAN := Color("#5ff2e0")
 const HABIT := "#3a2a22"
 const HABIT_DARK := "#2a1e18"
 const CORD := "#b8a880"
-const PACE_SPEED := 0.55        # m/s, end to end of his cage
-const PACE_PAUSE := [0.6, 2.4]  # s he stands at an end, swaying, before he turns back
-const PACE_SWAY := 0.35         # m his line wanders either side
+const PACE_SPEED := 0.55
+const PACE_PAUSE := [0.6, 2.4]
+const PACE_SWAY := 0.35
 
 var z: Zombie
 var lab: Lab
@@ -87,19 +63,19 @@ var phase := 1
 var cds := { "swipe": 0.0, "rift": 4.0, "charge": 7.0, "throw": 5.0, "leap": 6.0 }
 var dir := Vector2.ZERO
 var events: Array = []
-var hurt_player := Callable()   # (dmg, src) Game's
-var knock := Callable()         # (dir: Vector3, speed) shove the hunter
-var shake := Callable()         # (amount)
+var hurt_player := Callable()
+var knock := Callable()
+var shake := Callable()
 var sfx: Sfx
 var fx: Fx
 var _home := Vector3.ZERO
 var _out_to := Vector3.ZERO
 var _t := 0.0
 var _bark_t := 0.0
-var _act := ""                  # what a roar does at its height: "tanks", "flood"
+var _act := ""
 var _marks: Array = []
 var _mark_mat: StandardMaterial3D
-var _rift: Array = []           # [a, b] (x z) of the rift being wound up
+var _rift: Array = []
 var _slab: MeshInstance3D
 var _ring: MeshInstance3D
 var _ring_mat: StandardMaterial3D
@@ -107,16 +83,16 @@ var _slab_from := Vector3.ZERO
 var _slab_to := Vector3.ZERO
 var _slab_t := -1.0
 var _leap_ring: MeshInstance3D
-var _leap_t := 0.0              # s into the jump clip (it runs at its own speeds: LEAP_RATE)
-var _shock: MeshInstance3D      # the shockwave, out from where he lands
+var _leap_t := 0.0
+var _shock: MeshInstance3D
 var _shock_mat: StandardMaterial3D
 var _shock_t := -1.0
-var _shell: Array = []          # the pylons' shell on him: a glowing copy of each part (user, 2026-12-07)
+var _shell: Array = []
 var _shell_mat: ShaderMaterial
 var _shell_k := 0.0
 var _goo_t := 0.0
-var _vein_mat: StandardMaterial3D   # the light's veins in him: they go dark with the shell (user: pylons down, no cyan)
-var _vein_light: OmniLight3D               # s of the goo still dripping off him
+var _vein_mat: StandardMaterial3D
+var _vein_light: OmniLight3D
 const SHELL_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_back, fog_disabled;
@@ -130,23 +106,22 @@ void fragment() {
 }
 """
 var _rift_from := Vector3.ZERO
-var _wave := -1.0               # m the eruption's run along the line (-1: none)
+var _wave := -1.0
 var _wave_hit := false
-var _wave_done := 0             # pillars raised so far
-var _glow_t := -1.0             # s since it erupted (the cracks fading)
-var _pillars: Array = []        # [MeshInstance3D, mat, t] (t -1: free)
+var _wave_done := 0
+var _glow_t := -1.0
+var _pillars: Array = []
 var _rift_to := Vector3.ZERO
-var last_pos := Vector3.ZERO    # where he was last (his body's gone to its ragdoll: the Penitent drops here)
-var _rot := 0                   # how far turned he's been dressed (_zombify: 1 sleeves, 2 habit, 3 rot)
-var _hunch := 0.0               # rad his back's bent forward (turned)
-var steady := false             # the ale's in him: no more pacing, he comes to the bars to talk
-var drink_t := -1.0             # s into the ale, -1 not drinking
-var _pace_end := 1.0            # the end of the cage he's making for (+1 east, -1 west)
+var last_pos := Vector3.ZERO
+var _rot := 0
+var _hunch := 0.0
+var steady := false
+var drink_t := -1.0
+var _pace_end := 1.0
 var _pause := 0.0
 var _bottle: Node3D
 
 
-## Edmund as a Zombie in his cage, facing out (not in the horde's list: arrows don't find him till he's the boss).
 static func make(horde: Horde, at: Vector3, face: Vector3) -> Zombie:
 	var nz := Zombie.new()
 	nz.corpses = horde.corpses
@@ -164,7 +139,7 @@ func setup(z_: Zombie, lab_: Lab) -> Edmund:
 	_home = z.pos
 	_mark_mat = Lab._glow(CYAN, 2.0, 0.7)
 	var torso := z.mesh_of("torso")
-	if torso:   # a soft light on him in his cage, so he's seen in the dark of it (gone when he turns)
+	if torso:
 		var l := OmniLight3D.new()
 		l.name = "Edmund_caged_light"
 		l.light_color = Color("#ffe6c8")
@@ -207,7 +182,7 @@ func setup(z_: Zombie, lab_: Lab) -> Edmund:
 	_shock.visible = false
 	_shock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_shock)
-	for k in 28:   # the eruption's pillars of light (a pool)
+	for k in 28:
 		var pm := BoxMesh.new()
 		pm.size = Vector3(0.5, 1.0, 0.5)
 		var pmat := Lab._glow(CYAN, 2.4, 0.75)
@@ -231,8 +206,6 @@ func setup(z_: Zombie, lab_: Lab) -> Edmund:
 	return self
 
 
-## His habit: a robe over him, the scapular down its front, a cord with three knots, the hood down his back; the
-## tonsure; his eyes a living man's, dark (the dead's red put out).
 static func dress(nz: Zombie) -> void:
 	_living(nz)
 	var shapes := Shapes.new()
@@ -243,24 +216,24 @@ static func dress(nz: Zombie) -> void:
 		var st := Shapes.begin()
 		shapes.ob(st, Vector3(0, 0, 0), h * 2.0 * Vector3(1.14, 1.02, 1.16), Vector3.ZERO, HABIT)
 		shapes.ob(st, Vector3(0, -h.y * 0.2, h.z * 1.18), Vector3(h.x * 0.9, h.y * 1.9, 0.02), Vector3.ZERO, HABIT_DARK)
-		shapes.ob(st, Vector3(0, -h.y * 1.55, 0), h * 2.0 * Vector3(1.2, 0.75, 1.2), Vector3.ZERO, HABIT)   # the skirt, to the knee
+		shapes.ob(st, Vector3(0, -h.y * 1.55, 0), h * 2.0 * Vector3(1.2, 0.75, 1.2), Vector3.ZERO, HABIT)
 		shapes.ob(st, Vector3(0, -h.y * 0.85, 0), h * 2.0 * Vector3(1.2, 0.06, 1.22), Vector3.ZERO, CORD)
 		for k in 3:
 			shapes.ob(st, Vector3(h.x * 0.35, -h.y * (1.0 + 0.3 * k), h.z * 1.25), Vector3(0.03, 0.03, 0.03), Vector3.ZERO, CORD)
-		shapes.ob(st, Vector3(0, h.y * 1.0, -h.z * 0.95), Vector3(h.x * 1.4, h.y * 0.5, h.z * 0.5), Vector3(0.3, 0, 0), HABIT_DARK)   # the hood, down
+		shapes.ob(st, Vector3(0, h.y * 1.0, -h.z * 0.95), Vector3(h.x * 1.4, h.y * 0.5, h.z * 0.5), Vector3(0.3, 0, 0), HABIT_DARK)
 		Gaoler._hang(shapes, st, mat, torso, "Edmund_habit")
 	for arm: String in ["armUL", "armUR"]:
 		var m := nz.mesh_of(arm)
 		if m:
 			var h: Vector3 = nz.half[nz.parts.find(arm)]
 			var st := Shapes.begin()
-			shapes.ob(st, Vector3(0, h.y * 0.1, 0), h * 2.0 * Vector3(1.25, 0.95, 1.25), Vector3.ZERO, HABIT)   # sleeves
+			shapes.ob(st, Vector3(0, h.y * 0.1, 0), h * 2.0 * Vector3(1.25, 0.95, 1.25), Vector3.ZERO, HABIT)
 			Gaoler._hang(shapes, st, mat, m, "Edmund_sleeve")
 	var head := nz.mesh_of("head")
 	if head:
 		var h: Vector3 = nz.half[nz.parts.find("head")]
 		var st := Shapes.begin()
-		for s: Vector2 in [Vector2(0, 1), Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0)]:   # the ring of hair round the tonsure
+		for s: Vector2 in [Vector2(0, 1), Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0)]:
 			shapes.ob(st, Vector3(s.x * h.x * 0.98, h.y * 0.35, s.y * h.z * 0.98), Vector3(h.x * (0.4 if s.x != 0.0 else 2.0), h.y * 0.35, h.z * (2.0 if s.x != 0.0 else 0.4)),
 				Vector3.ZERO, "#4a3a2a")
 		Gaoler._hang(shapes, st, mat, head, "Edmund_tonsure")
@@ -273,10 +246,6 @@ static func dress(nz: Zombie) -> void:
 	shapes.free_root()
 
 
-## A living man under the habit, not a dead one (user, 2026-12-07: "brother edmund shouldn't look like a zombie
-## until he transitions"): the look's dead colours (its grey-green skin, its blood and rags) painted over, pale
-## skin on his head and hands, his habit's brown on the rest, hose on his shins; the eyes are dressed after. The
-## dead colours come back as he turns (`_rot_skin`).
 const LIVING := { "head": "#c8a68c", "armLL": "#c3a088", "armLR": "#c3a088", "armUL": HABIT, "armUR": HABIT,
 	"torso": HABIT, "legUL": HABIT, "legUR": HABIT, "legLL": "#2a221c", "legLR": "#2a221c" }
 
@@ -297,7 +266,6 @@ static func _living(nz: Zombie) -> void:
 	nz.set_meta("edmund_living", painted)
 
 
-## Turning: the dead colours come back through him.
 func _rot_skin() -> void:
 	if not z.has_meta("edmund_living"):
 		return
@@ -307,7 +275,6 @@ func _rot_skin() -> void:
 	z.remove_meta("edmund_living")
 
 
-## The light in him (turned): veins of it down his chest and arms, his eyes lit.
 func _veins() -> void:
 	var glow := Lab._glow(CYAN, 1.6)
 	_vein_mat = glow
@@ -326,12 +293,12 @@ func _veins() -> void:
 			mi.rotation.z = randf_range(-0.5, 0.5)
 			m.add_child(mi)
 	var torso := z.mesh_of("torso")
-	if torso:   # the light in him lights him: always seen, wherever he is in the room
+	if torso:
 		var l := OmniLight3D.new()
 		l.name = "Edmund_light"
 		l.light_color = CYAN
 		l.light_energy = 1.2
-		l.omni_range = 3.0   # (in his own scale: about 9 m)
+		l.omni_range = 3.0
 		l.position = Vector3(0, 0, 0.5)
 		torso.add_child(l)
 		_vein_light = l
@@ -351,15 +318,12 @@ func _shake(k: float) -> void:
 		shake.call(k)
 
 
-## The cage down: he walks out toward the font (`to`) and stands.
 func release(to: Vector3) -> void:
 	mode = "out"
 	_out_to = to
 	st_t = 0.0
 
 
-## The ale handed through the bars: he drinks it down (the clip as Zombie's attack pose), the bottle in his left
-## hand; done, he drops it at his feet.
 func drink() -> void:
 	if mode != "caged" or drink_t >= 0.0:
 		return
@@ -375,16 +339,15 @@ func drink() -> void:
 			m.add_child(_bottle)
 			var shapes := Shapes.new()
 			var st := Shapes.begin()
-			shapes.ob(st, Vector3(0, 0, 0), Vector3(0.075, 0.2, 0.075), Vector3.ZERO, "#1e2a1c")   # dark glass
+			shapes.ob(st, Vector3(0, 0, 0), Vector3(0.075, 0.2, 0.075), Vector3.ZERO, "#1e2a1c")
 			shapes.ob(st, Vector3(0, 0.14, 0), Vector3(0.03, 0.08, 0.03), Vector3.ZERO, "#1e2a1c")
-			shapes.ob(st, Vector3(0, 0.0, 0.039), Vector3(0.05, 0.07, 0.002), Vector3.ZERO, "#c8a040")   # the lantern on its label
+			shapes.ob(st, Vector3(0, 0.0, 0.039), Vector3(0.05, 0.07, 0.002), Vector3.ZERO, "#c8a040")
 			shapes.mesh(st, BhMat.make(BhMat.info({ "color": "#ffffff" }), true, false, true, []), _bottle)
 			shapes.free_root()
 	if _bottle:
 		_bottle.visible = true
 
 
-## The bottle, empty, dropped where he stands.
 func _drop_bottle() -> void:
 	if _bottle == null:
 		return
@@ -396,7 +359,6 @@ func _drop_bottle() -> void:
 	_sound("hit_wood", at)
 
 
-## He's out of time: the font takes him (Game gives his health as a boss).
 func turn(hp: float) -> void:
 	mode = "turning"
 	st_t = 0.0
@@ -405,15 +367,14 @@ func turn(hp: float) -> void:
 	z.heavy = true
 	z.V = Zombie.VARIANTS.edmund_boss
 	z.atk = -1.0
-	z.pick_clips()   # (the mutant's walk and swipe: Zombie.VARIANTS.edmund_boss)
+	z.pick_clips()
 	var cl := z.find_child("Edmund_caged_light", true, false)
 	if cl:
-		cl.queue_free()   # (a monster's walk and blows now: his own were a man's)
+		cl.queue_free()
 	events.append({ "kind": "turning" })
 	_sound("shrine_wake", z.pos)
 
 
-## All the pylons down (Lab): he feels it. Down on his knees a moment.
 func pain() -> void:
 	if mode != "boss":
 		return
@@ -437,9 +398,6 @@ func _start(s: String, len_ := 0.0) -> void:
 	st_len = len_
 
 
-## Where his chest is (the beams go there).
-## The pylons' shell: while any beam feeds him a cyan glow round every part of him (a slightly bigger copy of each,
-## brightest at its edges, pulsing); it fades in with the beams and drops away when they're all down.
 func _goo_frame(dt: float) -> void:
 	if _goo_t <= 0.0:
 		return
@@ -471,9 +429,9 @@ func _shell_frame(dt: float) -> void:
 			_shell.append(sh)
 	if _shell_mat:
 		_shell_mat.set_shader_parameter("k", _shell_k)
-	if _vein_mat:   # the veins: lit with the beams, dead grey-green without
+	if _vein_mat:
 		_vein_mat.albedo_color = Color("#20302c").lerp(Color(CYAN.r * 1.6, CYAN.g * 1.6, CYAN.b * 1.6), _shell_k)
-	if _vein_light and is_instance_valid(_vein_light):   # (dimmed, not out: he's still to be seen)
+	if _vein_light and is_instance_valid(_vein_light):
 		_vein_light.light_color = Color("#a8c8b8").lerp(CYAN, _shell_k)
 		_vein_light.light_energy = lerpf(0.5, 1.2, _shell_k)
 	for sh: Variant in _shell:
@@ -481,7 +439,6 @@ func _shell_frame(dt: float) -> void:
 			(sh as MeshInstance3D).visible = _shell_k > 0.01
 
 
-## (Where his torso is drawn this frame: the mutant's clips lean and crouch him off the line over his feet, user.)
 func chest() -> Vector3:
 	var t := z.mesh_of("torso")
 	if t and t.is_inside_tree():
@@ -514,7 +471,7 @@ func drive(nz: Zombie, dt: float, ctx: Dictionary) -> void:
 	_shock_frame(dt)
 	_wave_frame(dt, pl)
 	nz._animate(dt)
-	if _hunch > 0.0:   # bent forward over himself, his head thrust out to see
+	if _hunch > 0.0:
 		var tp: Node3D = nz.piv[nz.idx.torso]
 		tp.quaternion = Quaternion(Vector3.RIGHT, _hunch) * tp.quaternion
 		var hp: Node3D = nz.piv[nz.idx.head]
@@ -522,9 +479,6 @@ func drive(nz: Zombie, dt: float, ctx: Dictionary) -> void:
 	nz._sync()
 
 
-## In his cage. Raving (before the ale): pacing it end to end, drunk, his line wandering, standing a moment at each
-## end swaying before he turns back, the hunter or no hunter. Drinking: still, the clip. Steadied: at the bars
-## nearest the hunter, facing him; the hunter gone from the room, he paces again (slower).
 func _caged(dt: float, pl: Player) -> void:
 	var half: Vector2 = lab.data.get("cage_half", Vector2(1.2, 1.2)) if lab else Vector2(1.2, 1.2)
 	var to := pl.pos - z.pos
@@ -548,7 +502,7 @@ func _caged(dt: float, pl: Player) -> void:
 	if _pause > 0.0:
 		_pause -= dt
 		z.step = Vector2.ZERO
-		z.facing += sin(_t * 1.7) * dt * 0.6   # swaying where he stands
+		z.facing += sin(_t * 1.7) * dt * 0.6
 		if _pause <= 0.0:
 			_pace_end = -_pace_end
 		return
@@ -559,7 +513,6 @@ func _caged(dt: float, pl: Player) -> void:
 		_pause = randf_range(PACE_PAUSE[0], PACE_PAUSE[1])
 
 
-## Straight to `want` at `sp` without the grid (in the cage its collider's round him); his legs follow the step.
 func _step_to(want: Vector3, sp: float, dt: float) -> void:
 	var d := Vector2(want.x - z.pos.x, want.z - z.pos.z)
 	var n := minf(d.length(), sp * dt)
@@ -649,7 +602,7 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 	if not st in ["leap", "rift_wind"]:
 		z.pos.y = move_toward(z.pos.y, 0.0, dt * 0.5) if st != "kneel" else z.pos.y
 	_gait("boss_run" if st in ["charge_wind", "charge"] else "boss_walk")
-	if z.clips and z.clips.has("boss_idle"):   # standing, he breathes: the mutant's idle under everything
+	if z.clips and z.clips.has("boss_idle"):
 		z.hip_idle = z.clips.sample_into("boss_idle", _t, 1.0, z.q_idle)
 	match st:
 		"chase":
@@ -660,7 +613,7 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				_start("leap")
 				_clip("boss_jump")
 				_leap_t = 0.0
-				_leap_ring.position = Vector3(z.pos.x, 0.07, z.pos.z)   # where he stands: the shock's round him (shown as he comes down)
+				_leap_ring.position = Vector3(z.pos.x, 0.07, z.pos.z)
 				_sound("zombie_aggro", z.pos)
 			elif d < REACH and float(cds.swipe) <= 0.0:
 				_start("swipe")
@@ -679,7 +632,7 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 					hop -= 0.5
 				_rift_to = z.pos + Vector3(tn.x, 0, tn.y) * maxf(hop, 0.0)
 				var keep := z.pos
-				z.pos = _rift_to   # (the line runs out from where he'll land)
+				z.pos = _rift_to
 				_wind_rift(grid, tn)
 				z.pos = keep
 			elif d > 5.0 and float(cds.throw) <= 0.0 and clear:
@@ -700,11 +653,11 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				if d < REACH + 0.7 and fwd.dot(tn) > 0.2:
 					_hurt(SWIPE_DMG)
 					_shake(0.35)
-			if z.atk >= z.atk_len - 0.4:   # (its tail's him standing: his idle from there)
+			if z.atk >= z.atk_len - 0.4:
 				z.atk = -1.0
 				cds.swipe = 1.6 * quick
 				_start("chase")
-		"rift_wind":   # the jump attack: crouch, a hop at him, fists down on landing (the line erupts), up again
+		"rift_wind":
 			var was := z.atk
 			z.atk = minf(z.atk + dt * float(RIFT_RATE[phase - 1]), z.atk_len)
 			var flick := 0.4 + 0.6 * absf(sin(st_t * 16.0))
@@ -722,16 +675,16 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				z.pos = Vector3(_rift_to.x, 0.0, _rift_to.z)
 				_erupt(pl)
 				_shockwave(2.2)
-			if z.atk < RIFT_LAND_AT and fx and not _rift.is_empty() and randf() < dt * 14.0:   # the floor rumbles along it
+			if z.atk < RIFT_LAND_AT and fx and not _rift.is_empty() and randf() < dt * 14.0:
 				var ra: Vector2 = _rift[0]
 				var rb: Vector2 = _rift[1]
 				var rp := ra.lerp(rb, randf())
 				fx.burst(Vector3(rp.x, 0.05, rp.y), 2, { "colors": "dirt", "speed": 0.8, "up": 1.2, "size": [0.05, 0.12], "life": [0.4, 0.8], "grav": 6.0 })
-			if z.atk >= z.atk_len - 0.5:   # (the clip's last half second is him standing again: from here, his idle)
+			if z.atk >= z.atk_len - 0.5:
 				z.atk = -1.0
 				cds.rift = 7.0 * quick
 				_start("chase")
-		"leap":   # in place: he crouches (the ring warns), springs, hangs, comes down in a shockwave round him
+		"leap":
 			var rate: float = LEAP_RATE[0] if _leap_t < LEAP_OFF else (LEAP_RATE[1] if _leap_t < LEAP_LAND else LEAP_RATE[2])
 			var was := _leap_t
 			_leap_t += dt * rate * [1.0, 1.08, 1.16][phase - 1]
@@ -741,7 +694,7 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 			elif _leap_t < LEAP_LAND:
 				var k: float = (_leap_t - LEAP_OFF) / (LEAP_LAND - LEAP_OFF)
 				z.pos.y = LEAP_UP * sin(k * PI)
-				if k >= 0.5 and not _leap_ring.visible:   # past the top, coming down: the ring where he'll land (user)
+				if k >= 0.5 and not _leap_ring.visible:
 					_leap_ring.visible = true
 			if was < LEAP_LAND and _leap_t >= LEAP_LAND:
 				z.pos.y = 0.0
@@ -754,7 +707,7 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				cds.leap = LEAP_CD * quick
 				cds.swipe = maxf(float(cds.swipe), 0.8)
 				_start("chase")
-		"charge_wind":   # his flex, his roar; then the run
+		"charge_wind":
 			if z.attack != "boss_flex":
 				_clip("boss_flex")
 				_sound("zombie_aggro", z.pos)
@@ -779,7 +732,7 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				return
 			if lab:
 				var ti := lab.tank_near(z.pos, z.radius + 0.95)
-				if ti >= 0:   # into a tank: it bursts over him
+				if ti >= 0:
 					lab.smash_tank(ti)
 					events.append({ "kind": "goo", "k": GOO_DMG })
 					_sound("acid_hiss", z.pos)
@@ -807,7 +760,7 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				_hurl(pl)
 				cds.throw = 8.0 * quick
 				_start("throw_after")
-		"throw_after":   # the rest of the throw, then back to his idle
+		"throw_after":
 			z.atk += dt * 1.4
 			if z.atk >= z.atk_len:
 				z.atk = -1.0
@@ -829,7 +782,7 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 			look.call(3.0)
 			if z.attack != "boss_flex":
 				_clip("boss_flex")
-			z.atk = minf(0.9 + st_t / ROAR_T * 2.2, z.atk_len)   # the flex's middle: arms up, his chest thrown out
+			z.atk = minf(0.9 + st_t / ROAR_T * 2.2, z.atk_len)
 			if st_t < dt * 1.5:
 				_sound("zombie_aggro", z.pos)
 				_shake(0.4)
@@ -851,7 +804,6 @@ func _boss(dt: float, pl: Player, grid: WorldGrid) -> void:
 				_start("chase")
 
 
-## Pose him by clip `name` (Zombie's attack slot), from its start.
 func _clip(name: String) -> void:
 	if z.clips == null or not z.clips.has(name):
 		return
@@ -864,7 +816,6 @@ func _clip(name: String) -> void:
 	z.atk_done = false
 
 
-## His walk clip: the mutant's walk, or its run in a charge.
 func _gait(name: String) -> void:
 	if z.walk == name or z.clips == null or not z.clips.has(name):
 		return
@@ -873,8 +824,6 @@ func _gait(name: String) -> void:
 	z.stride = 1.0
 
 
-## A shockwave out from where he stands, `r` m across in SHOCK_T: a ring of light along the floor, dust and stones
-## thrown up along it.
 func _shockwave(r: float) -> void:
 	_shock_t = 0.0
 	_shock.set_meta("r", r)
@@ -903,7 +852,6 @@ func _shock_frame(dt: float) -> void:
 		_shock.visible = false
 
 
-## Down: the shock round him. The hunter in it is hurt and thrown out of it.
 func _land(pl: Player) -> void:
 	_leap_ring.visible = false
 	_shockwave(LEAP_R)
@@ -936,8 +884,6 @@ func _hurt(dmg: float) -> void:
 		hurt_player.call(dmg, z)
 
 
-## The rift's line, from his feet out toward the hunter (`n`), as far as the floor goes (a wall stops it): the
-## marks along it lit as a warning.
 func _wind_rift(grid: WorldGrid, n: Vector2) -> void:
 	var a := Vector2(z.pos.x, z.pos.z) + n * 1.2
 	var len_ := 0.0
@@ -958,9 +904,6 @@ func _wind_rift(grid: WorldGrid, n: Vector2) -> void:
 			mi.rotation.y = -atan2(n.y, n.x) + randf_range(-0.5, 0.5)
 
 
-## His fists land: the eruption runs out along the line from them (`_wave_frame`): a pillar of light up out of the
-## floor every RIFT_STEP, stones and dust thrown up, flashes; the hunter's hurt when it reaches him. The cracks
-## glow on a while after.
 func _erupt(_pl: Player) -> void:
 	if _rift.is_empty():
 		return
@@ -977,9 +920,8 @@ func _erupt(_pl: Player) -> void:
 		fx.flash(Vector3(a.x, 0.8, a.y), CYAN, 6.0, 0.5, 9.0)
 
 
-## The eruption's run, the pillars rising and going, the cracks' glow.
 func _wave_frame(dt: float, pl: Player) -> void:
-	for pp: Array in _pillars:   # each pillar: up in a blink, then thins and goes
+	for pp: Array in _pillars:
 		if float(pp[2]) < 0.0:
 			continue
 		pp[2] = float(pp[2]) + dt
@@ -1023,7 +965,6 @@ func _wave_frame(dt: float, pl: Player) -> void:
 				fx.flash(Vector3(p.x, 1.0, p.y), CYAN, 3.5, 0.3, 6.0)
 		if _wave_done % 6 == 0:
 			_sound("blast_ground", Vector3(p.x, 0.5, p.y))
-	# the hunter, when the front reaches him
 	var me := Vector2(pl.pos.x, pl.pos.z)
 	var q := Geometry2D.get_closest_point_to_segment(me, a, b)
 	if not _wave_hit and pl.alive and q.distance_to(me) < RIFT_W + 0.3 and a.distance_to(q) <= _wave:
@@ -1054,7 +995,6 @@ func _hide_marks() -> void:
 	_rift = []
 
 
-## A slab torn up and hurled at where the hunter will be; a ring marks where it'll land.
 func _hurl(pl: Player) -> void:
 	var fwd := Vector3(sin(z.facing), 0, cos(z.facing))
 	_slab_from = z.pos + Vector3(0, 1.3 * z.body_scale, 0) + fwd * 0.8
@@ -1094,9 +1034,6 @@ func _slab_frame(dt: float, pl: Player) -> void:
 			_hurt(THROW_DMG)
 
 
-## Turning (`k` 0..1 of TURN_T): what's left of the man goes in three tears. His sleeves (a fifth in); his habit
-## off his chest, rags left at his waist, his ribs and wounds bared (under half); the rot over the rest of him, bone
-## at his forearms, his hair gone in patches, his jaw hanging (seven tenths). Each with blood flying off him.
 func _zombify(k: float) -> void:
 	var stage := 3 if k >= 0.7 else (2 if k >= 0.45 else (1 if k >= 0.2 else 0))
 	while _rot < stage:
@@ -1122,7 +1059,7 @@ func _tear(stage: int) -> void:
 	if stage >= 2:
 		_rot_skin()
 	match stage:
-		1:   # the sleeves split and hang off him in strips
+		1:
 			hide.call("Edmund_sleeve*")
 			for arm: String in ["armUL", "armUR"]:
 				hang.call(arm, "Edmund_rag", func(st: SurfaceTool, h: Vector3) -> void:
@@ -1130,22 +1067,22 @@ func _tear(stage: int) -> void:
 						shapes.ob(st, Vector3(h.x * (0.9 - 0.9 * k), -h.y * 0.3, h.z * 0.6), Vector3(0.05, h.y * randf_range(0.8, 1.4), 0.02),
 							Vector3(0, 0, randf_range(-0.3, 0.3)), HABIT)
 					shapes.ob(st, Vector3(0, h.y * 0.1, h.z * 1.05), Vector3(h.x * 1.2, h.y * 0.5, 0.02), Vector3.ZERO, blood[0]))
-		2:   # the habit off his chest: rags at his waist, his ribs and wounds
+		2:
 			hide.call("Edmund_habit*")
 			hang.call("torso", "Edmund_rags", func(st: SurfaceTool, h: Vector3) -> void:
-				for k in 9:   # strips round his waist, every length
+				for k in 9:
 					var a := TAU * k / 9.0
 					shapes.ob(st, Vector3(sin(a) * h.x * 1.1, -h.y * 1.25, cos(a) * h.z * 1.1), Vector3(0.09, h.y * randf_range(0.5, 1.3), 0.025),
 						Vector3(randf_range(-0.2, 0.2), a, randf_range(-0.15, 0.15)), HABIT if k % 3 else HABIT_DARK)
 				shapes.ob(st, Vector3(0, -h.y * 0.85, 0), h * 2.0 * Vector3(1.18, 0.05, 1.2), Vector3.ZERO, CORD)
-				shapes.ob(st, Vector3(0, h.y * 0.3, -h.z * 1.02), Vector3(h.x * 1.6, h.y * 1.2, 0.03), Vector3(0.1, 0, 0), HABIT_DARK)   # a rag still on his back
-				for k in 5:   # his ribs through the split skin
+				shapes.ob(st, Vector3(0, h.y * 0.3, -h.z * 1.02), Vector3(h.x * 1.6, h.y * 1.2, 0.03), Vector3(0.1, 0, 0), HABIT_DARK)
+				for k in 5:
 					shapes.ob(st, Vector3(0, h.y * (0.55 - 0.22 * k), h.z * 1.03), Vector3(h.x * (1.3 - 0.08 * k), 0.025, 0.02), Vector3(0, 0, 0.1 * (k % 2) - 0.05), "#d8cfb8")
 				shapes.ob(st, Vector3(-h.x * 0.1, h.y * 0.05, h.z * 1.01), Vector3(h.x * 1.0, h.y * 1.3, 0.015), Vector3.ZERO, blood[1])
 				for k in 4:
 					shapes.ob(st, Vector3(randf_range(-h.x, h.x) * 0.9, randf_range(-h.y, h.y) * 0.8, h.z * 1.04), Vector3(randf_range(0.06, 0.14), randf_range(0.05, 0.12), 0.015),
 						Vector3(0, 0, randf()), blood[k % 3]))
-		3:   # the rot over the rest of him; bone at his forearms; his hair in patches; his jaw hanging
+		3:
 			for part: String in ["armUL", "armUR", "armLL", "armLR", "legUL", "legUR", "legLL", "legLR", "torso", "head"]:
 				hang.call(part, "Edmund_rot", func(st: SurfaceTool, h: Vector3) -> void:
 					for k in 5:
@@ -1158,12 +1095,12 @@ func _tear(stage: int) -> void:
 					shapes.ob(st, Vector3(h.x * 0.4, -h.y * 0.3, h.z * 1.05), Vector3(0.025, h.y * 1.1, 0.02), Vector3.ZERO, "#d8cfb8"))
 			hide.call("Edmund_tonsure*")
 			hang.call("head", "Edmund_face", func(st: SurfaceTool, h: Vector3) -> void:
-				shapes.ob(st, Vector3(h.x * 0.98, h.y * 0.35, 0), Vector3(0.02, h.y * 0.3, h.z * 1.2), Vector3.ZERO, "#4a3a2a")   # a patch of his hair left
-				shapes.ob(st, Vector3(0, -h.y * 0.55, h.z * 1.02), Vector3(h.x * 0.8, h.y * 0.35, 0.02), Vector3.ZERO, "#140606")   # the mouth, open
-				shapes.ob(st, Vector3(0, -h.y * 0.95, h.z * 0.75), Vector3(h.x * 0.8, 0.04, h.z * 0.5), Vector3(0.5, 0, 0), "#5a4a3a")   # the jaw, hanging
-				for s: float in [-1.0, 1.0]:   # sunken sockets
+				shapes.ob(st, Vector3(h.x * 0.98, h.y * 0.35, 0), Vector3(0.02, h.y * 0.3, h.z * 1.2), Vector3.ZERO, "#4a3a2a")
+				shapes.ob(st, Vector3(0, -h.y * 0.55, h.z * 1.02), Vector3(h.x * 0.8, h.y * 0.35, 0.02), Vector3.ZERO, "#140606")
+				shapes.ob(st, Vector3(0, -h.y * 0.95, h.z * 0.75), Vector3(h.x * 0.8, 0.04, h.z * 0.5), Vector3(0.5, 0, 0), "#5a4a3a")
+				for s: float in [-1.0, 1.0]:
 					shapes.ob(st, Vector3(s * h.x * 0.4, h.y * 0.2, h.z * 1.01), Vector3(h.x * 0.38, h.y * 0.25, 0.015), Vector3.ZERO, "#1a0c0a"))
-			if z.clips and z.clips.has("walk_c"):   # the heavy gait of the big ones
+			if z.clips and z.clips.has("walk_c"):
 				z.walk = "walk_c"
 	shapes.free_root()
 	_sound("splatter", chest())
@@ -1173,12 +1110,11 @@ func _tear(stage: int) -> void:
 		fx.burst(chest(), 14, { "colors": "rot", "speed": 3.0, "up": 1.0, "size": [0.08, 0.2], "life": [0.6, 1.4], "grav": 8.0 })
 
 
-## Gone: his things put away.
 func finish() -> void:
 	mode = "dead"
 	_hide_marks()
 	_shell_k = 0.0
-	for sh: Variant in _shell:   # (his body's a ragdoll now: no glow left on it)
+	for sh: Variant in _shell:
 		if is_instance_valid(sh):
 			(sh as Node).queue_free()
 	_shell.clear()

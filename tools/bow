@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# The repo's one CLI for running, proving and building Bowhunter. `tools/bow help` lists the commands.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 GODOT="${GODOT:-/c/Users/brand/Desktop/Godot_v4.7.2-stable_win64_console.exe}"
@@ -8,7 +7,6 @@ WANT_VERSION="4.7.2.stable"
 JOURNEYS="$ROOT/.claude/skills/verify-bow/journeys"
 RUNS="$ROOT/.verify"
 PIDS="$RUNS/.pids"
-# Game flags that aren't demos: other commands own them.
 NOT_DEMOS="horde-perf soak look map no-sight"
 mkdir -p "$RUNS"
 
@@ -25,8 +23,10 @@ Play and look
   clips [--stride s]                 contact sheets of the baked zombie clips
 
 Prove
-  doctor                             is this machine ready (Godot, import, the user's game, strays)
-  test [filter]                      unit tests (tests/test_*.gd)
+  setup                              once per clone: the pre-commit hook (comments check)
+  doctor                             is this machine ready (Godot, import, hook, the user's game, strays)
+  comments                           fail on any comment not in tools/comments_allowed.txt
+  test [filter]                      the comments check, then the unit tests (tests/test_*.gd)
   journeys                           list the verify-bow journeys
   drive <journey> [--headless] [-- <game args>]
                                      play a journey with real input (skill: verify-bow)
@@ -82,7 +82,6 @@ refuse_if_user_playing() {
   fi
 }
 
-# Runs Godot in the foreground, logging to $1, with its PID recorded for cleanup.
 run_godot() {
   local log="$1"; shift
   "$GODOT" "$@" > "$log" 2>&1 &
@@ -115,6 +114,7 @@ doctor() {
   local stale=""
   for p in $(our_pids); do tasklist //fi "pid eq $p" //nh 2>/dev/null | grep -qi godot && stale="$stale $p"; done
   if [ -n "$stale" ]; then echo "WARN stray instance this CLI started still running:$stale (tools/bow cleanup)"; else echo "ok   no stray instances"; fi
+  if [ "$(git -C "$ROOT" config core.hooksPath)" = ".githooks" ]; then echo "ok   pre-commit hook on"; else echo "FAIL pre-commit hook off: tools/bow setup"; bad=1; fi
   echo "ok   output goes to $RUNS"
   return $bad
 }
@@ -146,7 +146,7 @@ case "$cmd" in
     [ $headless = 1 ] || refuse_if_user_playing "Rerun with --headless (no screenshots)."
     out="$(out_dir "demo/$name")"
     flags=(--path "$ROOT")
-    if [ $headless = 1 ]; then flags=(--headless --fixed-fps 60 "${flags[@]}"); else flags=(--resolution 1280x800 "${flags[@]}"); fi
+    if [ $headless = 1 ]; then flags=(--headless "${flags[@]}"); else flags=(--resolution 1280x800 "${flags[@]}"); fi
     run_godot "$out/stdout.log" "${flags[@]}" -- "--$name" "$(winpath "$out")"
     n="$(grep -c "SCRIPT ERROR" "$out/stdout.log")"
     ls "$out"/*.png 2>/dev/null | sed 's/^/shot: /'
@@ -168,7 +168,14 @@ case "$cmd" in
 
   doctor) doctor ;;
 
+  setup)
+    git -C "$ROOT" config core.hooksPath .githooks
+    echo "pre-commit hook on (.githooks/pre-commit)" ;;
+
+  comments) py -3 "$ROOT/tools/comments.py" check "$@" ;;
+
   test)
+    py -3 "$ROOT/tools/comments.py" check || exit 1
     out="$(out_dir tests)"
     run_godot "$out/stdout.log" --headless --fixed-fps 60 --path "$ROOT" -s res://tests/run.gd -- "$@"
     grep -E "^FAIL " "$out/stdout.log"
@@ -238,7 +245,7 @@ case "$cmd" in
       *) godot_script audit res://tools/audit/audit.gd "$@" ;;
     esac ;;
 
-  sketch) python "$ROOT/tools/map_sketch/hallowmere_sketch.py" ;;
+  sketch) py -3 "$ROOT/tools/map_sketch/hallowmere_sketch.py" ;;
 
   forma) sh "$ROOT/tools/forma/build.sh" "$@" ;;
 
@@ -249,7 +256,7 @@ case "$cmd" in
     [ "$o" = "-" ] || { mkdir -p "$o"; o="$(winpath "$(cd "$o" && pwd)")"; }
     godot_script takes res://tools/sfx/tidy_takes.gd "$in" "$o" "$@" ;;
 
-  sfx) python "$ROOT/tools/sfx/elevenlabs_sfx.py" "$@" ;;
+  sfx) py -3 "$ROOT/tools/sfx/elevenlabs_sfx.py" "$@" ;;
 
   bake)
     which="${1:?zombies or hunter}"; shift

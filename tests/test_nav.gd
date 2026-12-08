@@ -1,5 +1,4 @@
 extends RefCounted
-## Flow field, steering and wall checks.
 
 
 func _box(x0: float, z0: float, x1: float, z1: float, kind := "building", h := 2.5) -> Dictionary:
@@ -12,7 +11,6 @@ func _grid(cols: Array) -> WorldGrid:
 	return g
 
 
-## Walk the flow field from `from` in 0.25 m steps; returns the path (stops at the goal or after n).
 func _walk(nav: Nav, grid: WorldGrid, from: Vector3, goal: Vector3, n := 200) -> Array:
 	var p := from
 	var path := [p]
@@ -28,7 +26,6 @@ func _walk(nav: Nav, grid: WorldGrid, from: Vector3, goal: Vector3, n := 200) ->
 
 
 func test_routes_through_gap() -> String:
-	# wall across the map with a doorway at x 3..5
 	var grid := _grid([_box(-12, 0, 3, 0.3), _box(5, 0, 12, 0.3)])
 	var nav := Nav.new(grid, grid.bounds)
 	var goal := Vector3(0, 0, 5)
@@ -49,7 +46,6 @@ func test_no_corner_cutting() -> String:
 	var grid := _grid([_box(0, 0, 1, 1)])
 	var nav := Nav.new(grid, grid.bounds)
 	nav.update(-1.5, 2.5)
-	# from the cell below-right of the block, the diagonal past its corner is not allowed
 	var d := nav.dir_to(0.5, -0.5)
 	if d == Vector2.ZERO:
 		return "no route"
@@ -57,7 +53,6 @@ func test_no_corner_cutting() -> String:
 
 
 func test_unreachable() -> String:
-	# the goal sealed in a room
 	var grid := _grid([_box(-3, -3, 3, -2.7), _box(-3, 2.7, 3, 3), _box(-3, -3, -2.7, 3), _box(2.7, -3, 3, 3)])
 	var nav := Nav.new(grid, grid.bounds)
 	nav.update(0, 0)
@@ -89,10 +84,10 @@ func test_steer_straight_when_open() -> String:
 
 func test_wall_between() -> String:
 	var grid := _grid([
-		_box(-1, 2, 1, 2.3),                        # house wall
-		_box(4, 2, 6, 2.6, "prop", 0.8),            # table
-		_box(8, 2, 9, 2.4, "stone", 1.0),           # grave
-		_box(-8, 2, -6, 2.4, "stone", 5.4),         # church wall
+		_box(-1, 2, 1, 2.3),
+		_box(4, 2, 6, 2.6, "prop", 0.8),
+		_box(8, 2, 9, 2.4, "stone", 1.0),
+		_box(-8, 2, -6, 2.4, "stone", 5.4),
 	])
 	if not grid.wall_between(0, 0, 0, 4):
 		return "house wall missed"

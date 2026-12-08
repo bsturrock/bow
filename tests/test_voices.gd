@@ -1,6 +1,4 @@
 extends RefCounted
-## The zombies' voices: groans now and then from those in earshot, never a chorus (a gap between starts,
-## a cap at once); a snarl when one starts a swing or gets very close, not again straight away.
 
 const DT := 1.0 / 60.0
 
@@ -50,11 +48,11 @@ func test_a_swing_or_coming_close_snarls() -> String:
 	var z: Zombie = zs[0]
 	_run(v, zs, 0.2)
 	v.played.clear()
-	z.atk = 0.0                 # the swing starts
+	z.atk = 0.0
 	_run(v, zs, DT)
 	var err := "" if v.played == ["zombie_aggro"] else "a swing: %s" % [v.played]
 	z.atk = -1.0
-	z.dist = 1.5                # and it's right on him
+	z.dist = 1.5
 	_run(v, zs, 1.0)
 	if err == "" and v.played.count("zombie_aggro") != 1:
 		err = "snarled again within a second: %s" % [v.played]

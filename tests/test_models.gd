@@ -1,6 +1,4 @@
 extends RefCounted
-## Props modelled in Forma (tools/forma -> assets/models): each glb reads, is closed and faces out; a headstone
-## stands where its piece is (MapMeshes._model).
 
 
 func test_every_model_reads_closed_and_facing_out() -> String:
@@ -17,7 +15,7 @@ func test_every_model_reads_closed_and_facing_out() -> String:
 			var a: Vector3 = (t[0] as Vector3) - box.get_center()
 			vol += a.dot(((t[2] as Vector3) - box.get_center()).cross((t[1] as Vector3) - box.get_center())) / 6.0
 		var fill := vol / (box.size.x * box.size.y * box.size.z)
-		if fill < 0.01 or fill > 2.0:   # (a thin thing, an axe, fills little of its box; parts overlap, a log; inside out: negative)
+		if fill < 0.01 or fill > 2.0:
 			return "%s: volume %.3f of its box %s (%.2f): inside out or open" % [f, vol, box.size, fill]
 	return ""
 

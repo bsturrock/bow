@@ -1,41 +1,34 @@
 class_name Quests
 extends Node
-## The village's first quest: unlocking the smithy, where the anvil is. Its doors are locked: trying them rattles the
-## latch and the Ranger says so. The key's on the smith's nightstand in his room at the inn, upstairs, where he
-## lodged (and where he still is, turned: Game's resident): taking it, the key clinks and he says what he's found. Back at the doors with it, the key turns, and as it
-## finishes the doors creak open. Each line waits for its sound effect to finish, and at least SAY_GAP, and each is
-## said once: the doors tried again only rattle. Game asks near what E does where the hunter stands, and calls its
-## `use`.
 
-const CART_REACH := 1.0         # m from the nightstand (or the hammer): right up to it, like the doors (Gates.REACH)
-const RATTLE_EVERY := 1.2       # s: E mashed at a locked door rattles it this often at most
-const SAY_GAP := 1.0            # s: the least a line waits after its sound effect starts
+const CART_REACH := 1.0
+const RATTLE_EVERY := 1.2
+const SAY_GAP := 1.0
 const LINES := { "locked": "smithy_locked", "key": "smithy_key", "opened": "smithy_open" }
 
 var gates: Gates
-var dialogue: Dialogue          # null: no lines (tests)
-var sfx: Sfx                    # null: no sounds (tests)
-var door := {}                  # the smithy's gate (an entry of gates.list)
-var key_spot := {}              # { at: Vector3, rect: [x0, z0, x1, z1] }: the smithy's key on the smith's nightstand
+var dialogue: Dialogue
+var sfx: Sfx
+var door := {}
+var key_spot := {}
 var key_n: Node3D
 var has_key := false
 var opened := false
-var events: Array = []          # { kind: "locked" | "key" | "opened" }
+var events: Array = []
 var _rattle_t := 0.0
-var said := {}                  # lines already said (or waiting to be): each only once
-var say_id := ""                # the line waiting for its sound effect to end
+var said := {}
+var say_id := ""
 var _say_t := 0.0
-var _then: Array = []           # [s to go, Callable]: what happens when a sound before it ends
-var latched: Array = []         # doors only latched (the tool shed's): E opens them
-var cell := {}                  # the ferryman's cell door (lock "cell"): the sledgehammer breaks its padlock
-var tool := {}                  # { name, at: Vector3, yaw, rect }: where the sledgehammer lies this game
-var bricks: Array = []          # the old passage's bricked-up ends (lock "bricks"): the sledgehammer breaks them, no prompt
+var _then: Array = []
+var latched: Array = []
+var cell := {}
+var tool := {}
+var bricks: Array = []
 var has_tool := false
-var tool_known := false         # Game: the hunter's seen where it lies (it shows from then on)
+var tool_known := false
 var tool_n: Node3D
 
 
-## `quest` as MapBuilder.quest has it; Gates already set up with the builder's gates.
 func setup(quest: Dictionary, gates_: Gates, dialogue_: Dialogue, sfx_: Sfx) -> Quests:
 	gates = gates_
 	dialogue = dialogue_
@@ -58,7 +51,6 @@ func setup(quest: Dictionary, gates_: Gates, dialogue_: Dialogue, sfx_: Sfx) -> 
 	return self
 
 
-## Lay the sledgehammer at `spot` ([Vector3, yaw]).
 func place_tool(tool_name: String, spot: Array) -> void:
 	var at: Vector3 = spot[0]
 	tool = { "name": tool_name, "at": at, "yaw": float(spot[1]), "rect": [at.x - 0.5, at.z - 0.5, at.x + 0.5, at.z + 0.5] }
@@ -68,18 +60,18 @@ func place_tool(tool_name: String, spot: Array) -> void:
 
 
 func _ready() -> void:
-	if not key_spot.is_empty():   # the key, lying on the nightstand
+	if not key_spot.is_empty():
 		key_n = Node3D.new()
 		add_child(key_n)
 		key_n.position = key_spot.at
 		key_n.rotation.y = 0.5
 		var ks := Shapes.begin()
 		var ksh := Shapes.new()
-		ksh.ring(ks, Vector3(-0.07, 0.008, 0), Vector3.UP, 0.02, 0.035, 0.012, Color("#5a5a5e"), 10)   # the bow
-		ksh.ob(ks, Vector3(0.03, 0.008, 0), Vector3(0.14, 0.014, 0.016), Vector3.ZERO, "#5a5a5e")        # the shank
-		ksh.ob(ks, Vector3(0.09, 0.008, 0.015), Vector3(0.03, 0.014, 0.03), Vector3.ZERO, "#5a5a5e")     # the bit
+		ksh.ring(ks, Vector3(-0.07, 0.008, 0), Vector3.UP, 0.02, 0.035, 0.012, Color("#5a5a5e"), 10)
+		ksh.ob(ks, Vector3(0.03, 0.008, 0), Vector3(0.14, 0.014, 0.016), Vector3.ZERO, "#5a5a5e")
+		ksh.ob(ks, Vector3(0.09, 0.008, 0.015), Vector3(0.03, 0.014, 0.03), Vector3.ZERO, "#5a5a5e")
 		ksh.mesh(ks, Grey.mat("#ffffff", "", true), key_n)
-		key_n.scale = Vector3.ONE * 1.6   # (read at the game's distance)
+		key_n.scale = Vector3.ONE * 1.6
 	if tool.is_empty():
 		return
 	tool_n = Node3D.new()
@@ -88,8 +80,8 @@ func _ready() -> void:
 	tool_n.rotation.y = tool.yaw
 	var st := Shapes.begin()
 	var shapes := Shapes.new()
-	shapes.ob(st, Vector3(0, 0.035, 0), Vector3(0.9, 0.05, 0.05), Vector3.ZERO, "#5a4630")        # the haft
-	shapes.ob(st, Vector3(0.48, 0.07, 0), Vector3(0.12, 0.12, 0.26), Vector3.ZERO, "#3a3a3c")    # the head
+	shapes.ob(st, Vector3(0, 0.035, 0), Vector3(0.9, 0.05, 0.05), Vector3.ZERO, "#5a4630")
+	shapes.ob(st, Vector3(0.48, 0.07, 0), Vector3(0.12, 0.12, 0.26), Vector3.ZERO, "#3a3a3c")
 	shapes.ob(st, Vector3(0.48, 0.07, 0), Vector3(0.14, 0.1, 0.06), Vector3.ZERO, "#2a2b2f")
 	shapes.mesh(st, Grey.mat("#ffffff", "", true), tool_n)
 	tool_n.visible = false
@@ -115,7 +107,6 @@ func _process(dt: float) -> void:
 			say_id = ""
 
 
-## What E does where the hunter stands: { prompt, use: Callable } or {} if nothing.
 func near(pos: Vector3) -> Dictionary:
 	for g: Dictionary in latched:
 		if not g.open and is_same(gates.near(pos), g):
@@ -135,14 +126,11 @@ func near(pos: Vector3) -> Dictionary:
 	return {}
 
 
-## A bricked-up end of the old passage within reach, shut ({} if none). Nothing says it's there: E at it with the
-## sledgehammer breaks it (smash_wall); without, it only knocks (it sounds hollow).
 func wall_near(pos: Vector3) -> Dictionary:
 	var g := gates.near(pos) if gates else {}
 	return g if bricks.has(g) else {}
 
 
-## E at a bricked-up doorway: with the sledgehammer, it comes down toward the far side from `from`; without, a knock.
 func hit_wall(g: Dictionary, from: Vector3) -> void:
 	if g.is_empty() or g.open:
 		return
@@ -159,8 +147,6 @@ func hit_wall(g: Dictionary, from: Vector3) -> void:
 	events.append({ "kind": "broke", "at": at, "push": n * float(g.push) })
 
 
-## A door barred on the inside (the floodgate house's back door): it joins two areas, so it's only a short cut: lifted from inside, and only once the
-## far side's been reached the long way (one of its `needs` gates bought). From outside it doesn't give.
 func _bar(g: Dictionary, pos: Vector3) -> Dictionary:
 	var r: Array = g.get("inside", [])
 	var rattle := func() -> void:
@@ -177,7 +163,6 @@ func _bar(g: Dictionary, pos: Vector3) -> Dictionary:
 	return { "prompt": "LIFT THE BAR", "use": open_latched.bind(g) }
 
 
-## A door only latched (the tool shed's): it opens.
 func open_latched(g: Dictionary) -> void:
 	if g.open:
 		return
@@ -204,7 +189,6 @@ func rattle_cell() -> void:
 	events.append({ "kind": "padlocked" })
 
 
-## Two blows and the rusted padlock gives: it drops, and the door swings in.
 func smash_cell() -> void:
 	if cell.is_empty() or cell.open:
 		return
@@ -222,7 +206,6 @@ func _gate_mid(g: Dictionary) -> Vector3:
 	return Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, 1.0, (float(c.min[1]) + float(c.max[1])) / 2.0)
 
 
-## The smith's nightstand: the key, its clink, and the Ranger's line.
 func take_key() -> void:
 	if has_key:
 		return
@@ -233,8 +216,6 @@ func take_key() -> void:
 	events.append({ "kind": "key" })
 
 
-## The smithy's doors: locked (tried, and a line), or with the key: it turns in the lock, and when it's
-## done the doors creak open, and then the line.
 func use_door() -> void:
 	if door.is_empty() or door.open or opened:
 		return
@@ -258,13 +239,11 @@ func _door_at() -> Vector3:
 	return Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, 1.2, (float(c.min[1]) + float(c.max[1])) / 2.0)
 
 
-## Play a cue; how long it lasts (s), 0 without one.
 func _sound(cue: String, at: Vector3) -> float:
 	var p: AudioStreamPlayer3D = sfx.play(cue, at) if sfx else null
 	return p.stream.get_length() if p and p.stream else 0.0
 
 
-## Do `f` once a sound `after` s long is over (now, if there's none).
 func _when(after: float, f: Callable) -> void:
 	if after <= 0.0:
 		f.call()
@@ -272,7 +251,6 @@ func _when(after: float, f: Callable) -> void:
 		_then.append([after, f])
 
 
-## Say line `id` once a sound `after` s long is over, and SAY_GAP at least from now; never twice.
 func _then_say(after: float, id: String) -> void:
 	if said.has(id):
 		return

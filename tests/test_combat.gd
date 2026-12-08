@@ -1,6 +1,4 @@
 extends RefCounted
-## Combat: arrows into zombie parts (damage multipliers, riding in the body, pickup after the kill),
-## the machete (cleave, arc, walls), weapon switching, the hunter dying, aim assist.
 
 const DT := 1.0 / 60.0
 
@@ -52,7 +50,6 @@ func _arrows(c: Combat, zs: Array) -> Arrows:
 	return a
 
 
-## Shoots the bow's standard arrow from `from` along `dir` until it lands; returns the events.
 func _shoot(a: Arrows, from: Vector3, dir: Vector3) -> Array:
 	var shot := Bow.create()
 	shot.range = 30.0
@@ -77,7 +74,7 @@ func test_body_arrow_full_damage() -> String:
 	var z := _zombie(Vector3.ZERO)
 	var a := _arrows(c, [z])
 	var p := _center(z, "torso")
-	var ev := _shoot(a, p + Vector3(0, 0, -4), Vector3(0, 0, 1))  # from behind
+	var ev := _shoot(a, p + Vector3(0, 0, -4), Vector3(0, 0, 1))
 	var hp := z.hp
 	var stag := z.stagger
 	_done(a, [z])

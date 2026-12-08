@@ -1,7 +1,5 @@
 class_name Grey
 extends RefCounted
-## Flat greybox materials in the game's own shader (BhMat), one per colour and occlusion kind.
-## occl "cut": slices down with its building; "tree": dithers out in front of the hunter.
 
 static var _mats := {}
 
@@ -13,7 +11,6 @@ static func mat(color: String, occl := "", vc := false) -> ShaderMaterial:
 	return _mats[key]
 
 
-## Something that gives off light: a lantern's glass, flames.
 static func glow(color: String) -> ShaderMaterial:
 	var key := "glow|" + color
 	if not _mats.has(key):
@@ -21,7 +18,6 @@ static func glow(color: String) -> ShaderMaterial:
 	return _mats[key]
 
 
-## Stained glass: lit a little by its own colour (the day behind it); `cut` with its building's walls.
 static func glass(color: String, cut := true) -> ShaderMaterial:
 	var key := "glass|%s|%s" % [color, cut]
 	if not _mats.has(key):
@@ -30,8 +26,6 @@ static func glass(color: String, cut := true) -> ShaderMaterial:
 	return _mats[key]
 
 
-## A water surface: the lake's teal glow (it breathes in Slice), the river darker, the bog murky.
-## Where the lake meets the river (MapMeshes.mouths): both waters blend to the same look along it.
 static func set_mouths(mouths: Array) -> void:
 	for kind: String in ["lake", "river"]:
 		var m := water(kind)
@@ -58,9 +52,6 @@ static func water(kind: String) -> ShaderMaterial:
 	return _mats[key]
 
 
-## The bog's water: the game's own shader (its fog, dark rooms and cone of sight kept), and on it peat-dark
-## water whose colour drifts in slow broad patches, a ripple run over it that catches the sun or the moon,
-## and the sky caught in it in pale streaks where it lies flattest.
 static func _bog_water(m: ShaderMaterial) -> void:
 	var code: String = m.shader.code
 	var parts := [
@@ -110,11 +101,6 @@ void fragment() {
 	m.shader = sh
 
 
-## The river and the lake. Both see down to their beds (MapMeshes: the bed and its banks under each). The river
-## runs: streaks and a ripple carried along its flow (the quad's vertex colour, MapMeshes), clearer where it's
-## slack. The lake's slow and dark; its glow sits round
-## `glow_at` (the crash), not over the whole of it, and in that glow a shape lies on the bottom: a darker disc,
-## a dome on it, light spilling round its rim, broken by the murk so it never quite reads.
 static func _clear_water(m: ShaderMaterial, kind: String) -> void:
 	var code: String = m.shader.code
 	var river := kind == "river"

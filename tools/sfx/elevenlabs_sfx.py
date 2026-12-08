@@ -1,14 +1,3 @@
-"""Game sound effects from ElevenLabs Sound Effects, ready for Sfx (scripts/sfx.gd).
-
-For each cue below it asks for a few takes, trims the silence off both ends, fades the tail, peak-
-normalises to -1 dBFS and writes them as WAV (or the MP3 as it came, if raw PCM isn't offered) to
-assets/audio/sfx/<folder>/<name>_NN. Takes that already exist are skipped, so a re-run only fills gaps.
-
-The API key comes from ELEVENLABS_API_KEY in the environment or, on Windows, the user environment
-(`setx ELEVENLABS_API_KEY ...` in your own terminal), so it never goes through a chat or the repo.
-
-  python tools/sfx/elevenlabs_sfx.py [cue ...]      (no cues: all of them)
-"""
 from __future__ import annotations
 
 import json
@@ -23,10 +12,9 @@ import numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 OUT = os.path.join(ROOT, "assets", "audio", "sfx")
 API = "https://api.elevenlabs.io/v1/sound-generation"
-MODEL = "eleven_text_to_sound_v3"   # what the first batch used (assets/audio/CREDITS.md)
+MODEL = "eleven_text_to_sound_v3"
 RATE = 44100
 
-# cue: (folder/name, prompt, seconds, takes)
 CUES = {
     "ignite": ("perks/ignite", "a body catching fire: a quick whoomp of flame igniting, then a short crackle, "
                "no voice, close and dry", 1.2, 3),
@@ -64,7 +52,6 @@ def request(key: str, text: str, seconds: float, fmt: str, model: str | None) ->
 
 
 def generate(key: str, text: str, seconds: float) -> tuple[bytes, str]:
-    """Raw 16-bit PCM if the account offers it, else MP3; the first batch's model, else the default."""
     last = None
     for fmt in ("pcm_44100", "mp3_44100_128"):
         for model in (MODEL, None):
@@ -78,7 +65,6 @@ def generate(key: str, text: str, seconds: float) -> tuple[bytes, str]:
 
 
 def tidy(pcm: bytes) -> np.ndarray:
-    """Trim the silence (40 dB under the peak) off both ends, fade the tail, peak at -1 dBFS."""
     x = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
     peak = float(np.max(np.abs(x))) if x.size else 0.0
     if peak <= 0.0:

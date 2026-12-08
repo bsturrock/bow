@@ -1,12 +1,9 @@
 class_name Shapes
 extends RefCounted
-## Meshes built in code for the machines (ShrineLook, OdditronLook): turned boxes, round bars, flat rings,
-## lathed surfaces and gears, vertex-coloured, through MapMeshes' face builders.
 
 var mm := MapMeshes.new()
 
 
-## MapMeshes makes a root node it never needs here: free it when done.
 func free_root() -> void:
 	if is_instance_valid(mm.root):
 		mm.root.free()
@@ -34,7 +31,6 @@ func ob(st: SurfaceTool, at: Vector3, size: Vector3, rot: Vector3, col: String) 
 	mm._obox(st, { "at": [at.x, at.y, at.z], "size": [size.x, size.y, size.z], "rot": [rot.x, rot.y, rot.z], "color": col })
 
 
-## A round bar from p0 to p1, capped.
 func tube(st: SurfaceTool, p0: Vector3, p1: Vector3, r: float, col: Color, n := 10) -> void:
 	var ax := (p1 - p0).normalized()
 	var u := ax.cross(Vector3.UP if absf(ax.y) < 0.9 else Vector3.RIGHT).normalized()
@@ -47,7 +43,6 @@ func tube(st: SurfaceTool, p0: Vector3, p1: Vector3, r: float, col: Color, n := 
 		mm._tri_toward(st, -ax, col.darkened(0.25), p0, p0 + d1 * r, p0 + d0 * r)
 
 
-## A flat ring about axis `ax` through `c`: r0 to r1, `thick` deep.
 func ring(st: SurfaceTool, c: Vector3, ax: Vector3, r0: float, r1: float, thick: float, col: Color, n := 28) -> void:
 	var u := ax.cross(Vector3.UP if absf(ax.y) < 0.9 else Vector3.RIGHT).normalized()
 	var v := ax.cross(u)
@@ -63,8 +58,6 @@ func ring(st: SurfaceTool, c: Vector3, ax: Vector3, r0: float, r1: float, thick:
 			mm._quad_toward(st, -(d0 + d1), col.darkened(0.35), f + d0 * r0, b + d0 * r0, b + d1 * r0, f + d1 * r0)
 
 
-## A surface turned about the vertical through `base` from a profile [[r, y],...], each step's outside
-## facing away from the axis (or down, inside a bell).
 func lathe(st: SurfaceTool, base: Vector3, prof: Array, col: Color, n := 14) -> void:
 	for k in prof.size() - 1:
 		var r0: float = prof[k][0]
@@ -82,7 +75,6 @@ func lathe(st: SurfaceTool, base: Vector3, prof: Array, col: Color, n := 14) -> 
 				base + d1 * r1 + Vector3(0, y1, 0), base + d0 * r1 + Vector3(0, y1, 0))
 
 
-## A gear about axis `ax`: a ring with teeth round it.
 func gear(st: SurfaceTool, r: float, ax: Vector3, col: Color, teeth: int) -> void:
 	ring(st, Vector3.ZERO, ax, r * 0.35, r * 0.82, 0.05, col, teeth * 2)
 	ring(st, Vector3.ZERO, ax, 0.0, r * 0.2, 0.08, col.darkened(0.2), 10)
@@ -95,7 +87,7 @@ func gear(st: SurfaceTool, r: float, ax: Vector3, col: Color, teeth: int) -> voi
 		var z := ax
 		var x := y.cross(z)
 		ob(st, d * r * 0.88, Vector3(r * 0.16, r * 0.22, 0.05), Basis(x, y, z).get_euler(), col.to_html(false))
-	for k in 3:   # spokes
+	for k in 3:
 		var a := TAU * k / 3.0 + 0.3
 		var d := u * cos(a) + v * sin(a)
 		ob(st, d * r * 0.27, Vector3(0.03, r * 0.5, 0.04), Basis(d.cross(ax), d, ax).get_euler(), col.darkened(0.15).to_html(false))

@@ -1,19 +1,12 @@
 class_name Arrows
 extends Node3D
-## Arrows in flight, stuck in the world, and on their way back to the quiver (web arrows.js).
-## Flight: light gravity until the shot's range, then it bleeds speed and drops out of the air.
-## Hits zombies and bodies (`flesh_ray` finds the part, `on_flesh` deals the damage; the arrow then
-## rides in that part, flies on, or carries the body to a wall and pins it there), the world grid
-## (stone and rock bounce, the rest takes the arrow) or the ground. Stuck arrows wobble, glint, and fly
-## back to the hip when the hunter walks over them; one in a zombie can only be pulled out once it's
-## dead, and goes when the body sinks; pulling a pinning arrow out of the wall drops the body.
 
-const GRAVITY := 4.5            # light: flat-ish trajectory
-const BEAM_LEN := 9.0           # m of light behind a RIFT beam's head
-const FAN := 0.21               # SPLINTERSHOT's fan, rad edge to edge: 6° either side
+const GRAVITY := 4.5
+const BEAM_LEN := 9.0
+const FAN := 0.21
 const MAX_STUCK := 240
-const PICKUP_HEIGHT := 2.6      # arrows stuck higher than this (up a trunk) are out of reach
-const GLINT_SIZE := 0.34        # web points of size 1.2 at fov 32 ≈ a 0.34 m quad
+const PICKUP_HEIGHT := 2.6
+const GLINT_SIZE := 0.34
 const GLINT_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
@@ -37,41 +30,27 @@ var arrow_mesh: Mesh
 var arrow_mat: Material
 var trail_mesh: ArrayMesh
 var beam_mesh: ArrayMesh
-## A beam (RIFT) has ended against something: func(point: Vector3, color: Color) (Game: a flash, sparks).
 var on_beam_end: Callable
 var trail_mat: Material
-var _trail_mats := {}           # perk colour -> trail material
-var flying: Array = []          # { node, trail, pos, vel, v0, power, dmg, range, pierce, ignore, age, travel, since, bounces, recoverable }
-var stuck: Array = []           # { node, at, recoverable, live, riding? (in a body part), pin? { ragdoll, id } }
-var collecting: Array = []      # { node, t, from }
-var wobbles: Array = []         # { node, q, t }
-## Into the lake: an arrow that comes down on the water doesn't stick: it goes under, slowing, tipping
-## toward level, drifting down and out of sight, lost (SINK_T).
-var sinking: Array = []         # { node, v: Vector3, t }
+var _trail_mats := {}
+var flying: Array = []
+var stuck: Array = []
+var collecting: Array = []
+var wobbles: Array = []
+var sinking: Array = []
 const SINK_T := 2.2
 var glints: MultiMeshInstance3D
 var glint_mat: ShaderMaterial
 var glint_t := 0.0
 var bounds := Rect2(-64, -64, 128, 128)
 var floor_surface: Callable = func(_p: Vector3) -> String: return "earth"
-## func(p0, p1, ignore: Array) -> { target (Zombie | Ragdoll), part, mesh, t, point, normal } or {}
-## (Combat.ray_flesh)
 var flesh_ray: Callable
-## func(arrow, hit, dir) -> "stick" | "pierce" | "pass" | "pinned" (Combat.arrow_hit)
 var on_flesh: Callable
-## func(rec: Dictionary, a: Dictionary, surface: String): an arrow just stuck (rec is its stuck record,
-## a its flight record) — explosive arrows arm here.
 var on_land: Callable
-## Where an arrow stopped, whatever in (flesh, the world, the ground, a beam's end): func(a, point, dir) (SPLINTER).
 var on_stop: Callable
-## TRAILBLAZER: a patch of the arrow's element dropped under it: func(at: Vector3, element, a).
 var on_trail: Callable
-const TRAIL_STEP := 0.9         # m of flight between TRAILBLAZER's patches
-## func(pos: Vector3, dir: Vector3, ignore: Array) -> Vector3 or null: the point a HOMING arrow bends toward
-## (Game: the nearest seen zombie's torso in a cone ahead).
+const TRAIL_STEP := 0.9
 var seek: Callable
-## func(point: Vector3, ignore: Array) -> Vector3 or null: where a RICOCHET arrow springs to next (Game: the
-## nearest other zombie in reach, in sight of the point).
 var next_target: Callable
 
 
@@ -104,7 +83,6 @@ func _init() -> void:
 	add_child(glints)
 
 
-## The arrow as the hunter's model has it (tip at the origin, shaft along -Z, slice material).
 func use_model(mesh: Mesh, mat: Material) -> void:
 	arrow_mesh = mesh
 	arrow_mat = mat
@@ -133,8 +111,6 @@ func _new_arrow_node() -> MeshInstance3D:
 	return mi
 
 
-## shot: { speed (m/s), power (0-1), dmg, range (m before the arrow dives), pierce?, and the bow's perk
-## effects: explosive?, burn?, chill?, shock?, color? (the trail's, the newest perk's) }
 func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) -> Dictionary:
 	var trail := MeshInstance3D.new()
 	trail.mesh = trail_mesh
@@ -160,11 +136,11 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 		"void": bool(shot.get("void", false)), "blaze": shot.trail if shot.get("trail") is String else "", "blaze_d": 0.0,
 		"overload": bool(shot.get("overload", false)),
 	}
-	if a.overload and glow:   # OVERLOAD's charged shot: a bigger arrow, white-hot, lighting the ground as it goes
+	if a.overload and glow:
 		(a.node as Node3D).scale = Vector3(1.35, 1.35, 1.2)
 		for part: Array in [[Vector3(0.05, 0.05, 1.15), Vector3.ZERO, Color(1, 1, 0.92), 0.95],
 				[Vector3(0.2, 0.2, 1.2), Vector3(0, 0, -0.1), Color("#fff36a"), 0.25],
-				[0.12, Vector3(0, 0, 0.55), Color(1, 1, 0.9), 1.0],      # the head: a ball of light
+				[0.12, Vector3(0, 0, 0.55), Color(1, 1, 0.9), 1.0],
 				[0.26, Vector3(0, 0, 0.55), Color("#fff36a"), 0.35]]:
 			var mi := MeshInstance3D.new()
 			if part[0] is float:
@@ -194,8 +170,6 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 		if glow:
 			glow.scale = Vector3(0.7, 0.7, 0.35)
 	if shot.has("curve"):
-		# TRINITY: on a curve to the mark (quadratic: from here, out past `curve.via`, to `curve.to`), then on
-		# straight as it leaves it
 		var c: Dictionary = shot.curve
 		a.curve = { "p0": origin, "p1": c.via, "p2": c.to, "s": 0.0, "len": _bez_len(origin, c.via, c.to) }
 		if c.has("track"):
@@ -215,17 +189,13 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary, recoverable := true) 
 	return a
 
 
-## A release: one arrow, or a fan of `shot.shots` FAN wide about `dir` (SPLINTERSHOT). A fan costs
-## one arrow, so only the middle one can be picked up again (web Player.shoot). `aim`, if given, has the
-## last word on each arrow: func(dir, middle: bool) -> Vector3 (Game: who it's going for, the spread).
-## Returns the middle one.
 func volley(origin: Vector3, dir: Vector3, shot: Dictionary, aim := Callable(), to = null, track: Node3D = null) -> Dictionary:
 	if shot.get("converge", false):
 		return converge(origin, dir, shot, to, track)
 	var n := maxi(1, int(shot.get("shots", 1)))
 	var mid := (n - 1) >> 1
 	var out := {}
-	var fan := FAN * (2.2 if n >= 5 else 1.0)   # SPLINTERSHOT + : a shotgun's spread
+	var fan := FAN * (2.2 if n >= 5 else 1.0)
 	for k in n:
 		var d := dir.rotated(Vector3.UP, (float(k) / (n - 1) - 0.5) * fan) if n > 1 else dir
 		if aim.is_valid():
@@ -236,18 +206,13 @@ func volley(origin: Vector3, dir: Vector3, shot: Dictionary, aim := Callable(), 
 	return out
 
 
-const SMALL_TRAIL := 0.35       # TRINITY: its arrows' streaks (and beams), x a full arrow's
-const CONVERGE_SPREAD := 0.3    # TRINITY: how far out the arrows swing, x the distance to the mark
-const CONVERGE_MIN := 3.0       # m: nearer than this, straight at it
+const SMALL_TRAIL := 0.35
+const CONVERGE_SPREAD := 0.3
+const CONVERGE_MIN := 3.0
 
 
-## TRINITY: three lesser arrows (Bow.CONVERGE_DMG each) out left, right and over, curving in to meet on `to` (the
-## mark: a Vector3, or null for the shot's range along `dir`), then flying on as one would. Costs one arrow: only
-## the middle (the left) comes back. Beams don't bend: they start apart and meet there straight. `track`: the
-## zombie part the mark is on, if it is: the mark moves with it (the first to land staggers it; the others still
-## meet on it). Returns the first.
 func converge(origin: Vector3, dir: Vector3, shot: Dictionary, to = null, track: Node3D = null) -> Dictionary:
-	var reach := 40.0   # they meet on the crosshair wherever it is, a hip shot's range or not
+	var reach := 40.0
 	var mark: Vector3 = to if to is Vector3 else origin + dir.normalized() * reach
 	var flat := mark - origin
 	var dist := flat.length()
@@ -266,11 +231,10 @@ func converge(origin: Vector3, dir: Vector3, shot: Dictionary, to = null, track:
 	var out := {}
 	var k := 0
 	var offs: Array = [-side, side, up * 0.8]
-	if int(shot.get("converge_n", 3)) >= 5:   # TRINITY + : five, round the mark
+	if int(shot.get("converge_n", 3)) >= 5:
 		offs = [-side, side, up * 0.85, (-side + up) * 0.62, (side + up) * 0.62]
 	for off: Vector3 in offs:
 		var s := sub.duplicate()
-		# each its own wobble about the mark: the spread still counts, a little
 		var m := mark + (Gore.rand_dir() * dist * spread * 0.35 if spread > 0.0 else Vector3.ZERO)
 		var a: Dictionary
 		if shot.get("beam", false):
@@ -305,8 +269,6 @@ static func _bez_len(p0: Vector3, p1: Vector3, p2: Vector3) -> float:
 	return maxf(l, 0.01)
 
 
-## A powered bow's arrow in flight: a skin of light over the shaft in its powers' colours mixed, the head
-## brighter in the newest's. Gone when it lands. null: plain.
 func _glow(colors: Array) -> Node3D:
 	if colors.is_empty():
 		return null
@@ -344,7 +306,6 @@ func _glow_mat(c: Color, a: float) -> Material:
 	return _glow_mats[key]
 
 
-## A perked bow's arrows trail its newest perk's colour (web trailFor).
 func _trail_for(color: String) -> Material:
 	if color == "":
 		return trail_mat
@@ -354,10 +315,7 @@ func _trail_for(color: String) -> Material:
 	return _trail_mats[color]
 
 
-## How long an arrow's streak is: up to 1.5 + 4 power² m at its launch speed, shrinking with the square of
-## what speed it has left, and never longer than it has flown since launch or its last bounce.
 static func trail_len(a: Dictionary) -> float:
-	# TRINITY's lesser arrows keep short whatever else the bow has: their streak or beam a third as long
 	var short := SMALL_TRAIL if a.get("small", false) else 1.0
 	if a.get("beam", false):
 		return BEAM_LEN * short
@@ -380,10 +338,6 @@ func _orient(a: Dictionary) -> void:
 		(a.glow as Node3D).quaternion = q
 
 
-## Advance arrows in flight. Returns what landed this frame:
-## [{ kind: "stick" | "bounce" | "pierce" | "pass" | "pinned", surface: "wood" | "stone" | "metal" | "earth" |
-##    "flesh", point: Vector3, on: "world" | "ground" | "flesh", target?, part?, power, node? (the
-##    arrow, where it came to rest or passed through) }]
 func update(dt: float, grid: WorldGrid) -> Array:
 	var events: Array = []
 	for i in range(flying.size() - 1, -1, -1):
@@ -411,7 +365,7 @@ func update(dt: float, grid: WorldGrid) -> Array:
 		if curving:
 			pass
 		elif a.beam:
-			pass   # light: no arc, never runs out of steam
+			pass
 		elif a.travel > a.range:
 			var k := exp(-dt * 1.6)
 			v.x *= k
@@ -455,7 +409,7 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			a.pos = nxt
 			a.travel += len
 			a.since += len
-			if a.blaze != "" and on_trail.is_valid() and nxt.y < 3.5:   # (TRAILBLAZER's element: "trail" is its streak)
+			if a.blaze != "" and on_trail.is_valid() and nxt.y < 3.5:
 				a.blaze_d = float(a.blaze_d) + len
 				if a.blaze_d >= TRAIL_STEP:
 					a.blaze_d = 0.0
@@ -482,7 +436,6 @@ func update(dt: float, grid: WorldGrid) -> Array:
 				_orient(a)
 				continue
 			if res == "deflect":
-				# off armour: it glances away, slower, and won't come back at the same one
 				a.ignore.append(hit.target)
 				var nn: Vector3 = best.normal
 				if a.beam:
@@ -540,7 +493,7 @@ func update(dt: float, grid: WorldGrid) -> Array:
 			var ground: bool = best.kind == "ground"
 			var depth: float = 0.22 + 0.25 * a.power if ground else 0.16 + 0.22 * a.power
 			if not ground and (best.kind == "rock" or best.kind == "stone"):
-				depth = 0.06  # an explosive head lodges in a crack, it doesn't sink in
+				depth = 0.06
 			var rec := _stick_to(a, best.point, dir, depth)
 			var surf: String = floor_surface.call(best.point) if ground else grid.surface(best.collider)
 			events.append({ "kind": "stick", "surface": surf, "point": best.point, "on": "ground" if ground else "world",
@@ -571,8 +524,6 @@ func update(dt: float, grid: WorldGrid) -> Array:
 	for i in range(wobbles.size() - 1, -1, -1):
 		var w: Dictionary = wobbles[i]
 		if not is_instance_valid(w.node):
-			# gone with the zombie it was in (recycled, sunk): a freed node in the typed variable below is a
-			# script error, which cut this off before it returned the frame's hits (and their sounds)
 			wobbles.remove_at(i)
 			continue
 		w.t += dt
@@ -584,7 +535,6 @@ func update(dt: float, grid: WorldGrid) -> Array:
 	return events
 
 
-## An arrow's flight ended at `point` going `dir` (once each: SPLINTER's shards).
 func _stopped(a: Dictionary, point: Vector3, dir: Vector3) -> void:
 	if a.get("stopped", false):
 		return
@@ -593,8 +543,6 @@ func _stopped(a: Dictionary, point: Vector3, dir: Vector3) -> void:
 		on_stop.call(a, point, dir)
 
 
-## RICOCHET: an arrow that stopped in (or glanced off) `from` springs on to the next zombie in reach, at the
-## speed it had (no slower than most of its launch). Not a powder arrow (it sticks to go off). True if it went.
 func _ricochet(a: Dictionary, from: Object, point: Vector3, v: Vector3) -> bool:
 	if int(a.get("ricochet", 0)) <= 0 or a.explosive or not next_target.is_valid():
 		return false
@@ -608,7 +556,7 @@ func _ricochet(a: Dictionary, from: Object, point: Vector3, v: Vector3) -> bool:
 	a.vel = d * maxf(v.length(), float(a.v0) * 0.8)
 	a.pos = point + d * 0.05
 	a.since = 0.0
-	a.travel = 0.0   # a fresh flight from here: it doesn't dive straight away
+	a.travel = 0.0
 	a.age = minf(float(a.age), 2.5)
 	return true
 
@@ -630,7 +578,6 @@ func _kill(i: int, remove_mesh: bool) -> void:
 	flying.remove_at(i)
 
 
-## Leave the arrow in the world (or in `part`, moving with it from now on) `depth` past `point`.
 func _stick_to(a: Dictionary, point: Vector3, dir: Vector3, depth: float, part: Node3D = null) -> Dictionary:
 	var node: Node3D = a.node
 	node.position = point + dir * depth
@@ -643,7 +590,6 @@ func _stick_to(a: Dictionary, point: Vector3, dir: Vector3, depth: float, part: 
 	wobbles.append({ "node": node, "q": node.quaternion, "t": 0.0 })
 	stuck.append(rec)
 	if stuck.size() > MAX_STUCK:
-		# cull clutter first, never an arrow the hunter could still pick up
 		var j := 0
 		for k in stuck.size():
 			if not stuck[k].recoverable:
@@ -656,8 +602,6 @@ func _stick_to(a: Dictionary, point: Vector3, dir: Vector3, depth: float, part: 
 	return rec
 
 
-## A body that's taken too many (a boss, Edmund): past `keep` riding in `host`, the oldest work loose and fall to
-## the floor round him, to be picked up as ever. `grid` keeps them out of walls. Returns how many fell.
 func shed(host: Node, keep: int, grid: WorldGrid = null) -> int:
 	var in_him: Array = []
 	for rec: Dictionary in stuck:
@@ -684,7 +628,6 @@ func shed(host: Node, keep: int, grid: WorldGrid = null) -> int:
 	return n
 
 
-## Take a stuck arrow out of play for good (an explosive one going off).
 func consume(node: Node3D) -> void:
 	for i in range(stuck.size() - 1, -1, -1):
 		if stuck[i].node == node:
@@ -701,7 +644,6 @@ static func _unpin(rec: Dictionary) -> void:
 	rec.erase("pin")
 
 
-## The body an arrow rides in: the Zombie or Ragdoll above it in the tree (null in the world).
 static func host_of(node: Node) -> Node:
 	var n := node.get_parent()
 	while n:
@@ -711,7 +653,6 @@ static func host_of(node: Node) -> Node:
 	return null
 
 
-## An arrow in a body can be pulled out once the body lies still: dead and not sinking away.
 static func host_still(node: Node) -> bool:
 	var h := host_of(node)
 	if h is Zombie:
@@ -727,7 +668,6 @@ func _forget_wobble(node: Node3D) -> void:
 			wobbles.remove_at(k)
 
 
-## Walk over stuck arrows to pull them back into the quiver. Returns how many came back.
 func update_pickup(dt: float, pl: Player) -> int:
 	var space: int = int(pl.bow.quiver) - pl.ammo if pl.alive else 0
 	var reach: float = maxf(float(pl.bow.pickup), pl.glean)
@@ -735,7 +675,6 @@ func update_pickup(dt: float, pl: Player) -> int:
 	for i in range(stuck.size() - 1, -1, -1):
 		var rec: Dictionary = stuck[i]
 		if rec.get("riding", false):
-			# riding in a body part: gone with it, out of reach while it walks or sinks
 			if not is_instance_valid(rec.node) or not (rec.node as Node3D).is_inside_tree():
 				stuck.remove_at(i)
 				continue

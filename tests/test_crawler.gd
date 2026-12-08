@@ -1,7 +1,4 @@
 extends RefCounted
-## Limbs off living zombies (web severLive) and crawlers (spec): a strong arrow takes an arm off and
-## the zombie keeps coming; a leg off drops it to the ground, crawling slower and biting from 1.1 m;
-## crawlers still count for the wave.
 
 const DT := 1.0 / 60.0
 
@@ -41,7 +38,6 @@ func _zombie(variant: String, at: Vector3, face: Vector3) -> Zombie:
 	return z
 
 
-## Runs z for `secs` against a hunter standing at pl.pos; returns how many blows landed.
 func _run(z: Zombie, pl: Player, secs: float) -> int:
 	var hits := [0]
 	var ctx := { "player": pl, "grid": _grid(), "nav": null, "others": [z],
@@ -80,7 +76,6 @@ func test_strong_arm_hit_takes_the_arm_off() -> String:
 		return "arm still on (alive %s)" % z.alive
 	if not _popups(c).has("ARM OFF") or c.stats.limbs != 1:
 		return "popups %s stats %s" % [_popups(c), c.stats]
-	# no longer hittable on the zombie
 	var r := z.ray(arm_at + Vector3(0, 0, -1), arm_at + Vector3(0, 0, 1))
 	if not r.is_empty() and r.part in ["armUL", "armLL"]:
 		return "the lost arm still takes hits"
@@ -88,7 +83,6 @@ func test_strong_arm_hit_takes_the_arm_off() -> String:
 	_run(z, pl, 2.0)
 	if z.crawler or z.pos.z - z0 < 1.0:
 		return "stopped coming (moved %.2f, crawler %s)" % [z.pos.z - z0, z.crawler]
-	# a bad roll leaves the arm on
 	var z2 := _zombie("walker", Vector3(3, 0, 0), pl.pos)
 	_run(z2, pl, 0.1)
 	_hit(_combat(0.7), z2, "armUR", 0.75)
@@ -127,13 +121,12 @@ func test_leg_off_makes_a_crawler() -> String:
 	var v := (z.pos.z - z0) / 3.0
 	if absf(z.speed - 0.9) > 1e-4 or v < 0.7 or v > 0.95:
 		return "crawls at %.2f m/s (speed %.2f)" % [v, z.speed]
-	# a bad roll: the leg stays
 	var z2 := _zombie("runner", Vector3(3, 0, 0), pl.pos)
 	_run(z2, pl, 0.1)
 	_hit(_combat(0.2), z2, "legUR", 0.8)
 	if z2.crawler:
 		return "crawler on a 0.2 roll"
-	z2.sever("legLR")  # the shin is enough
+	z2.sever("legLR")
 	return "" if z2.crawler and absf(z2.speed - 1.4) < 1e-4 else "runner crawler speed %.2f" % z2.speed
 
 
@@ -147,7 +140,7 @@ func test_crawler_bites_from_close() -> String:
 	var d := Vector2(z.pos.x - pl.pos.x, z.pos.z - pl.pos.z).length()
 	if bites < 1:
 		return "never bit (ended %.2f m away)" % d
-	if d > Zombie.BITE or d < 0.5:  # stops short of the bite range, not on top of him
+	if d > Zombie.BITE or d < 0.5:
 		return "bit from %.2f m" % d
 	return "" if absf(z.dmg - float(Zombie.VARIANTS.walker.dmg)) < 1e-4 else "damage %.1f" % z.dmg
 

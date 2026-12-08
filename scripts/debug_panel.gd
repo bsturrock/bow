@@ -1,20 +1,18 @@
 class_name DebugPanel
 extends CanvasLayer
-## The debug panel on ` (web debug.js look: dark box, dashed pink edge, two-column buttons). Generic:
-## Game fills it with toggles (a getter and a setter), actions and a perf readout, so the panel knows
-## nothing about the game. Play goes on while it's open; clicks on it don't reach the bow.
 
 const PINK := Color("#ff6ad0")
 const PINK_SOFT := Color("#ff9ae0")
 const INK := Color("#f1ead8")
 const WIDTH := 300.0
+const NO_WINDOW_BELOW := 200.0
 
 var box: Control
 var body: VBoxContainer
 var scroll: ScrollContainer
 var perf_label: Label
-var toggles: Array = []         # { button, get }
-var labels: Array = []          # { button, text: Callable } (buttons whose text follows the game)
+var toggles: Array = []
+var labels: Array = []
 var _grid: GridContainer
 var _cols := 2
 var _font: FontVariation
@@ -39,7 +37,6 @@ func _init() -> void:
 	box.mouse_filter = Control.MOUSE_FILTER_STOP
 	box.draw.connect(_edge)
 	add_child(box)
-	# taller than the window (an 800 px one, since the buffs came), it scrolls under the mouse wheel
 	scroll = ScrollContainer.new()
 	scroll.position = Vector2(10, 8)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -47,7 +44,7 @@ func _init() -> void:
 	box.add_child(scroll)
 	body = VBoxContainer.new()
 	body.custom_minimum_size = Vector2(WIDTH - 20, 0)
-	body.add_theme_constant_override("separation", 3)   # tight: 5 pushed the panel past 800 px
+	body.add_theme_constant_override("separation", 3)
 	body.resized.connect(_fit)
 	scroll.add_child(body)
 	heading("DEBUG", "` / Esc close")
@@ -59,13 +56,12 @@ func _ready() -> void:
 	_fit()
 
 
-## The box round what's in it, no taller than the window has room for (the rest scrolls).
 func _fit() -> void:
-	var room := 1e6
+	var room := INF
 	if is_inside_tree():
 		room = get_viewport().get_visible_rect().size.y - box.position.y - 10.0
-		if room < 200.0:
-			room = 1e6   # no real window (headless): no cap
+		if room < NO_WINDOW_BELOW:
+			room = INF
 	var inner := body.get_combined_minimum_size()
 	var w := maxf(WIDTH - 20.0, inner.x)
 	var h := minf(inner.y, room - 16.0)
@@ -96,8 +92,6 @@ func _label(text: String, size: int, col: Color, font: Font) -> Label:
 	return l
 
 
-## A section title (pink, letter-spaced) with a dim note on the right; later buttons go under it,
-## `columns` to a row.
 func heading(title: String, note := "", columns := 2) -> void:
 	_cols = columns
 	if body.get_child_count() > 0:
@@ -153,7 +147,6 @@ static func _style(bg: Color, edge: Color) -> StyleBoxFlat:
 	return s
 
 
-## An on/off button: lit while get is true; a click calls set(not get).
 func toggle(text: String, get_fn: Callable, set_fn: Callable) -> Button:
 	var b := _button(text)
 	b.toggle_mode = true
@@ -171,7 +164,6 @@ func action(text: String, fn: Callable) -> Button:
 	return b
 
 
-## A button whose text follows the game (`text_fn` is asked again on refresh); a click calls `fn`.
 func live_action(text_fn: Callable, fn: Callable) -> Button:
 	var b := _button(String(text_fn.call()))
 	b.pressed.connect(fn)
@@ -179,7 +171,6 @@ func live_action(text_fn: Callable, fn: Callable) -> Button:
 	return b
 
 
-## A block of text under the last heading (the perf readout).
 func readout() -> Label:
 	_grid = null
 	perf_label = _label("", 10, Color(INK, 0.85), _font)
@@ -196,7 +187,6 @@ func close() -> void:
 	visible = false
 
 
-## Toggles and live labels follow the game (a key like X may have flipped one while the panel was shut).
 func refresh() -> void:
 	for t: Dictionary in toggles:
 		var b: Button = t.button
@@ -205,6 +195,5 @@ func refresh() -> void:
 		(l.button as Button).text = String((l.text as Callable).call())
 
 
-## Is the cursor over the panel (so a click there is the panel's, not the bow's)?
 func has_point(p: Vector2) -> bool:
 	return visible and Rect2(box.position, box.size).has_point(p)

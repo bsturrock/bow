@@ -1,5 +1,4 @@
 extends RefCounted
-## Arrows: flight, dive past range, sticking depth and surface, stone bounce, pickup, lifetime.
 
 const DT := 1.0 / 60.0
 
@@ -32,7 +31,7 @@ func test_gravity_then_dive() -> String:
 		return "vy %f before range" % vy
 	a = _arrows()
 	arr = a.fire(Vector3(0, 30, 0), Vector3(0, 0, 1), { "speed": 40.0, "power": 0.5, "range": 10.0 })
-	_fly(a, null, 0.3)  # 12 m: past range
+	_fly(a, null, 0.3)
 	var v0: Vector3 = arr.vel
 	a.update(DT, null)
 	var v1: Vector3 = arr.vel
@@ -96,14 +95,13 @@ func test_stone_bounces() -> String:
 	return res
 
 
-## In full flight the streak behind an arrow is its full length; it shrinks as the arrow slows.
 func test_streak_follows_speed() -> String:
 	var a := _arrows()
 	a.fire(Vector3(0, 1.2, 0), Vector3(0, 0, 1), { "speed": 40.0, "power": 0.5, "range": 20.0 })
 	_fly(a, null, 0.15)
 	var full := (a.flying[0].trail as Node3D).scale.z
 	var res := "" if full > 2.0 else "a %.2f m streak in full flight" % full
-	_fly(a, null, 1.2)   # past its range: bleeding speed
+	_fly(a, null, 1.2)
 	if res == "" and not a.flying.is_empty() and (a.flying[0].trail as Node3D).scale.z > full * 0.6:
 		res = "streak %.2f m on a slowing arrow (%.1f m/s)" % [(a.flying[0].trail as Node3D).scale.z, a.flying[0].vel.length()]
 	_done(a)
@@ -163,7 +161,6 @@ func test_no_pickup_high_up() -> String:
 	return "" if n == 1 and got == 0 else "stuck %d got %d" % [n, got]
 
 
-## Into the lake: an arrow coming down on the water doesn't stick; it sinks out of sight and is gone.
 func test_sinks_in_the_lake() -> String:
 	var keep := LakeGlow.water
 	LakeGlow.water = [[-50.0, 2.0, 50.0, 60.0]]

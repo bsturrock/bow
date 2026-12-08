@@ -1,26 +1,23 @@
 class_name Nav
 extends RefCounted
-## Flow field toward the hunter on a 1 m grid, so zombies thread doorways (port of the web nav.js).
-## Rebuilt when the hunter changes cell (`update`), or the map opens up (`rebuild`).
 
 const FAR := 1 << 30
-# 4 straight neighbours first, then the diagonals
 const NB := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
 	Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
 
 var grid: WorldGrid
 var cell := 1.0
-var clear_r := 0.3              # a cell is walkable if a body this wide fits at its centre
+var clear_r := 0.3
 var x0 := 0.0
 var z0 := 0.0
 var w := 0
 var h := 0
 var blocked := PackedByteArray()
-var edges := PackedByteArray()   # bit 1: wall between this cell and +x; bit 2:... and +z
+var edges := PackedByteArray()
 var dist := PackedInt32Array()
 var queue := PackedInt32Array()
 var target := -1
-var mirror: Nav                 # another field on the same grid, rebuilt alongside this one (the gaoler's beat)
+var mirror: Nav
 
 
 func _init(grid_: WorldGrid, bounds: Rect2, cell_ := 1.0) -> void:
@@ -42,7 +39,6 @@ func rebuild() -> void:
 	_rebuild(0, w - 1, 0, h - 1)
 
 
-## Rebuild only the cells over a world rect (a gate that just opened), and a cell round it.
 func rebuild_rect(r: Rect2) -> void:
 	if mirror:
 		mirror.rebuild_rect(r)
@@ -54,8 +50,6 @@ func _rebuild(i0: int, i1: int, j0: int, j1: int) -> void:
 	for j in range(j0, j1 + 1):
 		for i in range(i0, i1 + 1):
 			blocked[j * w + i] = 0 if grid.is_clear(x0 + (i + 0.5) * cell, z0 + (j + 0.5) * cell, clear_r) else 1
-	# walls are thinner than a cell: both sides can be clear while the step between them isn't
-	# (railings and water count: they stop feet even though arrows and eyes pass)
 	for j in range(maxi(0, j0 - 1), j1 + 1):
 		for i in range(maxi(0, i0 - 1), i1 + 1):
 			var c := j * w + i
@@ -70,7 +64,6 @@ func _rebuild(i0: int, i1: int, j0: int, j1: int) -> void:
 	target = -1
 
 
-## Can a body step from cell c in straight direction k (index into NB, 0..3)?
 func open(c: int, k: int) -> bool:
 	match k:
 		0: return not (edges[c] & 1)
@@ -87,7 +80,6 @@ func cell_of(x: float, z: float) -> int:
 	return j * w + i
 
 
-## Breadth-first distances from the hunter's cell (only when he moved to another cell).
 func update(px: float, pz: float) -> void:
 	var c := cell_of(px, pz)
 	if c < 0 or c == target:
@@ -118,8 +110,6 @@ func update(px: float, pz: float) -> void:
 			tail += 1
 
 
-## Unit heading (x, z) toward the next cell downhill, or ZERO at the goal / when unreachable.
-## A body wedged into a blocked cell (against a wall) steps out to the best open neighbour.
 func dir_to(x: float, z: float) -> Vector2:
 	var c := cell_of(x, z)
 	if c < 0:
@@ -140,9 +130,8 @@ func dir_to(x: float, z: float) -> Vector2:
 			if not open(c, k):
 				continue
 		else:
-			# diagonal: both L-shaped routes round the corner must be walkable (no corner cutting)
-			var a := cj * w + ni    # step x first
-			var b := nj * w + ci    # step z first
+			var a := cj * w + ni
+			var b := nj * w + ci
 			if blocked[a] or blocked[b]:
 				continue
 			var kx := 0 if NB[k].x > 0 else 1
@@ -161,7 +150,6 @@ func dir_to(x: float, z: float) -> Vector2:
 	return v.normalized() if v.length() > 1e-6 else Vector2.ZERO
 
 
-## Path distance to the hunter in cells (FAR = unreachable).
 func dist_at(x: float, z: float) -> int:
 	var c := cell_of(x, z)
 	return FAR if c < 0 else dist[c]

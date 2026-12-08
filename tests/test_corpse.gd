@@ -1,8 +1,4 @@
 extends RefCounted
-## Bodies on the ground (web main.js kill / onArrowHitFlesh corpse branch / explodePart /
-## severRagdollPart / meleeHit): kills hand over to ragdolls, arrows shove and stick in them, heads
-## burst, limbs come off, strong shots pin bodies to walls and pulling the arrow drops them.
-## Physics: run with --fixed-fps 60.
 
 const DT := 1.0 / 60.0
 
@@ -34,7 +30,6 @@ func _steps(n: int) -> void:
 		await _tree().physics_frame
 
 
-## { combat, corpses, grid, arrows } around `cols` (slice-style colliders); the dice always show `dice`.
 func _scene(cols: Array = [], dice := 0.99) -> Dictionary:
 	var w := PhysicsWorld.new()
 	_tree().root.add_child(w)
@@ -76,7 +71,6 @@ func _center(z: Zombie, part: String) -> Vector3:
 	return z.meshes[z.parts.find(part)].global_position
 
 
-## Flies a shot from `from` along `dir` (power `power`) for up to `frames`; returns the arrow events.
 func _shoot(sc: Dictionary, from: Vector3, dir: Vector3, power: float, dmg := 45.0, frames := 30) -> Array:
 	var shot := Bow.create()
 	shot.range = 30.0
@@ -126,7 +120,7 @@ func test_strong_head_kill_bursts_the_head() -> String:
 	var cb: Combat = sc.combat
 	var z := _zombie(sc, Vector3.ZERO)
 	var a := { "ignore": [] }
-	cb.roll = func() -> float: return 0.0   # (a burst: Combat.HEAD_BURST)
+	cb.roll = func() -> float: return 0.0
 	var res := cb.kill(z, "head", _center(z, "head"), Vector3(0, 0, 1), 0.8, { "arrow": a })
 	var rd := z.corpse
 	if res != "pass" or not rd.part("head").destroyed or not a.ignore.has(rd):
@@ -137,7 +131,6 @@ func test_strong_head_kill_bursts_the_head() -> String:
 	res = cb.kill(z2, "head", _center(z2, "head"), Vector3(0, 0, 1), 0.4, { "arrow": { "ignore": [] } })
 	if res != "stick" or z2.corpse.part("head").destroyed:
 		return "a weak headshot burst it (%s)" % res
-	# the roll against it: the head stays on, the arrow in it; an arrow that's burst one bursts the next
 	cb.roll = func() -> float: return 0.99
 	var z3 := _zombie(sc, Vector3(8, 0, 0))
 	res = cb.kill(z3, "head", _center(z3, "head"), Vector3(0, 0, 1), 0.9, { "arrow": { "ignore": [] } })
@@ -210,7 +203,6 @@ func test_strong_kill_shot_pins_the_body_and_pulling_it_drops_it() -> String:
 		return "still pinned after the arrow came out"
 	await _steps(120)
 	var tp2 := torso.global_position
-	# off the wall: down on the ground or slumped against it
 	return "" if tp2.y < minf(0.55, tp.y - 0.2) else "body didn't drop (%s, pinned at %s)" % [tp2, tp]
 
 

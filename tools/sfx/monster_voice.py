@@ -1,7 +1,3 @@
-"""Edmund's boss voice (assets/audio/voice/edmund/{turn,nopain,pain,phase2,phase3,death}.wav): the take pitched down
-(its length kept), a sub-octave under it, a detuned double, growl and saturation, a stone room. `light` for his dying
-words: nearly himself again. numpy only. Feed it lines tidied by tidy_takes.gd (@-22.3).
-usage: python tools/sfx/monster_voice.py in.wav out.wav [light]"""
 import sys, wave
 import numpy as np
 
@@ -26,13 +22,11 @@ def save(p, x):
 
 
 def resample(x, factor):
-    """Length x factor (linear interpolation)."""
     n = int(len(x) * factor)
     return np.interp(np.arange(n) / factor, np.arange(len(x)), x)
 
 
 def wsola(x, rate, n=1764, hop=441, search=220):
-    """Time-scale by 1/rate (rate < 1 longer), pitch kept: WSOLA, Hann frames."""
     win = np.hanning(n)
     out_len = int(len(x) / rate) + n
     y = np.zeros(out_len)
@@ -63,9 +57,8 @@ def wsola(x, rate, n=1764, hop=441, search=220):
 
 
 def pitch(x, p):
-    """Pitch x p, the length kept."""
-    slow = resample(x, 1.0 / p)          # longer, lower
-    y = wsola(slow, 1.0 / p)[:len(x)]    # back to its length
+    slow = resample(x, 1.0 / p)
+    y = wsola(slow, 1.0 / p)[:len(x)]
     return np.pad(y, (0, len(x) - len(y)))
 
 
@@ -85,7 +78,7 @@ def reverb(x, t60=1.6, wet=0.3, seed=7):
     t = np.arange(n) / SR
     ir = rng.standard_normal(n) * np.exp(-6.9 * t / t60)
     ir[: int(SR * 0.012)] = 0
-    for d, g in [(0.017, 0.5), (0.031, 0.35), (0.047, 0.28)]:   # a few early reflections off the stone
+    for d, g in [(0.017, 0.5), (0.031, 0.35), (0.047, 0.28)]:
         ir[int(SR * d)] += g * 20
     ir = lowpass(ir, 3500)
     ir /= np.sqrt(np.sum(ir ** 2))
@@ -97,7 +90,6 @@ def reverb(x, t60=1.6, wet=0.3, seed=7):
 
 
 def finish(y, rms_db=-22.3):
-    # trim the tail where the room has died away
     env = np.abs(y)
     last = np.max(np.nonzero(env > 10 ** (-60 / 20))[0]) if np.any(env > 1e-3) else len(y)
     y = y[: last + int(SR * 0.05)]
@@ -113,9 +105,9 @@ def monster(x):
     main = pitch(x, 0.79)
     sub = lowpass(pitch(x, 0.56), 900) * 0.45
     double = np.concatenate([np.zeros(int(SR * 0.021)), pitch(x, 0.75)])[: len(x)] * 0.4
-    growl = main * (1.0 + 0.35 * np.sin(2 * np.pi * 31 * t))            # a rattle in the throat
+    growl = main * (1.0 + 0.35 * np.sin(2 * np.pi * 31 * t))
     mix = 0.55 * main + 0.45 * growl + sub + double
-    mix = np.tanh(mix * 3.0) / 3.0 * 1.4 + mix * 0.3                     # saturated
+    mix = np.tanh(mix * 3.0) / 3.0 * 1.4 + mix * 0.3
     return reverb(mix, 1.7, 0.32)
 
 

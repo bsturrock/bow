@@ -1,26 +1,16 @@
 class_name LakeGlow
 extends Node3D
-## Something under the lake: now and then a surge of light comes up from the crash in the deep middle of the lake,
-## a flash at its heart and bright pulses rolling out from it in circles one after another (user, 2026-12-05: "bright
-## pulses coming out circularly from the ufo center", not a line across the lake), lighting the shore in a cold
-## colour, with a low hum heard near the water.
-## Rare by day, about twice as often at night (`night`, Game), and once at once when the Odditron wakes
-## (`surge`, Game). It comes from the crash on the lake's bed (the map's `lake_crash`, MapBuilder._water_dress),
-## barely seen through the murk: the UFO is the story's end.
-##
-## An overlay over the lake's own water quads (`rects`, MapMeshes.lake_rects) with an additive shader; Slice
-## raises the water's own breathing glow by `level` too.
 
-const EVERY := Vector2(60.0, 150.0)   # s between surges by day (random in this range)
-const NIGHT_K := 0.5                  # x that at night
-const SURGE_T := 6.0                  # s: up, out, and down again
-const PULSES := [0.25, 1.0, 1.75, 2.5]   # s into a surge each pulse leaves the centre
-const PULSE_V := 15.0                 # m/s a pulse rolls out
-const REACH := 48.0                   # m out it fades to nothing
-const PULSE_W := 1.3                  # m a pulse's bright band
-const COLOR := Color("#8ffff0")       # cold, a little off the lake's teal
-const RIM := Color("#b9a4ff")         # the ring's leading edge, the machine's violet
-const LIGHT := 1.4                    # the shore light's energy at the peak
+const EVERY := Vector2(60.0, 150.0)
+const NIGHT_K := 0.5
+const SURGE_T := 6.0
+const PULSES := [0.25, 1.0, 1.75, 2.5]
+const PULSE_V := 15.0
+const REACH := 48.0
+const PULSE_W := 1.3
+const COLOR := Color("#8ffff0")
+const RIM := Color("#b9a4ff")
+const LIGHT := 1.4
 const SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
@@ -50,24 +40,22 @@ void fragment() {
 }
 """
 
-## The lake's water for anything that wants to know if a point's in it (Ragdoll floats, Arrows sink): set by
-## Slice with the map (empty: no lake).
 static var water: Array = []
-static var dry: Array = []      # boards over it (MapMeshes.deck_rects): not wet
-const SURFACE := -0.08          # the water's surface (MapMeshes draws it there)
+static var dry: Array = []
+const SURFACE := -0.08
 
-var rects: Array = []           # [x0, z0, x1, z1] the lake's water
+var rects: Array = []
 var centre := Vector3.ZERO
 var radius := 10.0
 var night := false
-var sfx: Sfx                    # null: silent (tests)
-var t := -1.0                   # s into the surge, -1 between them
-var wait := 0.0                 # s to the next one
+var sfx: Sfx
+var t := -1.0
+var wait := 0.0
 var roll: Callable = randf
 var _mat: ShaderMaterial
 var _light: OmniLight3D
 var _hum: AudioStreamPlayer3D
-var frenzy := 0.0               # the lake round (Horde.lake_round): 0..1, eased toward frenzy_to; aglow and humming loud, surges one after another
+var frenzy := 0.0
 var frenzy_to := 0.0
 var _clock := 0.0
 
@@ -110,8 +98,6 @@ func _build() -> void:
 		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# over the shore's sand and mud where it spills past the water's edge (at 2 cm it fought them for the same depth
-	# and they flickered through every surge), not over the jetty's deck
 	var cut: Array = []
 	for r: Array in rects:
 		cut.append_array(MapBuilder.cut(r, LakeGlow.dry))
@@ -136,7 +122,7 @@ func _build() -> void:
 	_mat.set_shader_parameter("rim", RIM)
 	_mat.set_shader_parameter("reach", REACH)
 	_mat.set_shader_parameter("band", PULSE_W)
-	_mat.render_priority = 1   # (over the lake's own clear water)
+	_mat.render_priority = 1
 	mi.material_override = _mat
 	add_child(mi)
 	_light = OmniLight3D.new()
@@ -154,14 +140,12 @@ func _next() -> void:
 	wait = lerpf(EVERY.x, EVERY.y, float(roll.call())) * (NIGHT_K if night else 1.0)
 
 
-## A surge now (the Odditron waking; the debug panel).
 func surge() -> void:
 	if rects.is_empty() or t >= 0.0:
 		return
 	t = 0.0
 
 
-## How bright the surge is now, 0..1 (Slice adds it to the water's own glow).
 func level() -> float:
 	var f := frenzy * (0.7 + 0.3 * (0.5 + 0.5 * sin(_clock * 1.9)) * (0.8 + 0.2 * sin(_clock * 5.3)))
 	if t < 0.0:
@@ -180,7 +164,7 @@ func update(dt: float) -> void:
 		wait -= dt * (1.0 + 8.0 * frenzy)
 		if wait <= 0.0:
 			surge()
-		elif frenzy > 0.0:   # the lake round: pulses keep coming, smaller
+		elif frenzy > 0.0:
 			var fp: Array = []
 			for k in 4:
 				fp.append(Vector2(fposmod(_clock * PULSE_V * 0.6 + k * REACH / 4.0, REACH), 0.5 * frenzy))
@@ -194,7 +178,6 @@ func update(dt: float) -> void:
 		_next()
 
 
-## The surge's pulses `ts` s into it: each Vector2(m out, brightness), bright as it leaves, fading as it goes.
 static func pulses_at(ts: float) -> Array:
 	var out: Array = []
 	for t0: float in PULSES:
@@ -207,9 +190,6 @@ static func pulses_at(ts: float) -> Array:
 	return out
 
 
-## The hum: one player of the lake's own, looping, never restarted (Sfx's shared players get taken by the
-## next sound, which cut it and started it over), its volume following the surge, and in the frenzy held
-## loud; always fading with his distance from the water.
 func _hum_frame() -> void:
 	if sfx == null:
 		return
@@ -237,11 +217,9 @@ func _hum_frame() -> void:
 		(_hum.stream as AudioStreamWAV).loop_end = (_hum.stream as AudioStreamWAV).data.size() / 2
 	if not _hum.playing:
 		_hum.play()
-	# loud by the water, quiet from across the village
 	_hum.volume_db = linear_to_db(loud) + float(Sfx.CUES.lake_hum.db) - _hum_falloff()
 
 
-## Heard near the water only: the falloff from the hunter Sfx gives everything, three times over.
 func _hum_falloff() -> float:
 	if sfx == null:
 		return 0.0

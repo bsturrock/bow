@@ -1,63 +1,46 @@
 class_name Occlusion
 extends RefCounted
-## Zomboid-style views into buildings (spec "Wall lowering and interior darkness"). Pure logic: Slice applies the
-## results to the meshes and paints the shared dark map the shaders read.
-##
-## Lowering: a ray runs from the hunter's hips toward the camera. Any occluder (a building, or an indoor zone such as
-## the church) whose footprint it crosses below the occluder's top is lowered: roof off, and the walls in front of him
-## (camera side) sliced to 1 m; those behind him stay whole. It rises again once he's clear. Easing 0.15 s. Darkness:
-## each room of a lowered occluder (a building's rooms, a zone's 4 m cells) that the hunter can't see into goes under
-## a dark fog (BhMat). Sight lines run at chest height to points in the room; walls and high stone stop them,
-## furniture doesn't, doors and windows let them through. Easing 0.25 s. Line of sight (spec
-## line-of-sight-design): sight lines only count inside his cone of vision (`face`, `cone_cos`) or the ring
-## round him (`near`), so a room behind him goes dark when he turns from its doorway. Outside, a building keeps its
-## roof on: seeing in through a doorway or window doesn't open it (it did, and the church came open as he walked
-## past its porch). A room he doesn't know (not been in, its building's door or gate not opened: `opened`) stays dark
-## and shows none of the zombies in it. Trees: canopies the ray passes through (between him and the camera) dither
-## out to 30%.
 
-const FROM_Y := 0.6             # the ray leaves from his hips, so a wall he stands behind always drops
-const CUT := 0.35               # lowered walls in front of him drop to ankle height (the shader keeps those behind); door frames stay up, so doorways read
+const FROM_Y := 0.6
+const CUT := 0.35
 const LOWER_T := 0.15
-const DARK_T := 0.45             # s for a room to fog over, or clear (any quicker and it blinked as the cone swept it)
-const EDGE := 0.35              # walls stand on a footprint's edge: count this far past it
-const BEHIND := 2.5             # the ray test reaches this far above the roof: a building drops while he's anywhere close behind it (about 8 m), not only once it hides him, so the doors on its far side show
-const EDGE_KEEP := 0.9          # once lowered, it takes this far clear to rise (no flicker along a wall)
-const HOLD := 0.35              # and it stays down at least this long after the last cross
-const SEEN_HOLD := 0.6          # a room lost from sight waits this long before going dark
-const ROOM_KEEP := 15.0         # degrees past the cone's edge a lit room stays seen (a room seen through a window blinked lit and black as the cone swept)
-const SEE_Y := 1.4              # sight lines: above window sills, below door heads
+const DARK_T := 0.45
+const EDGE := 0.35
+const BEHIND := 2.5
+const EDGE_KEEP := 0.9
+const HOLD := 0.35
+const SEEN_HOLD := 0.6
+const ROOM_KEEP := 15.0
+const SEE_Y := 1.4
 const SAMPLE_STEP := 1.6
-const LOS_BUDGET := 64          # sight lines per frame: rooms just opened first (nearest first), then round-robin
-const TREE_LOOK := 14.0         # trees this close (m) are tested
-const SIGHT_CELL := 0.25        # sight lines walk a grid of what blocks the eye at SEE_Y
-const TOP_SCALE := 20.0         # dark map: G = room top / TOP_SCALE
+const LOS_BUDGET := 64
+const TREE_LOOK := 14.0
+const SIGHT_CELL := 0.25
+const TOP_SCALE := 20.0
 
-var occ := {}                   # id -> { kind, h, reach, boxes: [rect...], lowered (0..1), want }
-var rooms: Array = []           # { occ, rect [x0,x1,z0,z1], top, dark (0..1), seen, samples }
-var trees: Array = []           # [x, z, r, h]
-var tree_fade := {}             # tree index -> 0..1
+var occ := {}
+var rooms: Array = []
+var trees: Array = []
+var tree_fade := {}
 var grid: WorldGrid
-var dirty := false              # the dark map needs repainting
-var rays := 0                   # sight lines cast (for tests and the perf readout)
+var dirty := false
+var rays := 0
 var _cursor := 0
-var _pending: Array = []        # rooms of just-opened occluders, not looked into yet
+var _pending: Array = []
 var _clock := 0.0
-var sight := PackedByteArray()  # 1: a wall at eye height (building walls, stone 2 m and up)
+var sight := PackedByteArray()
 var sight_w := 0
 var sight_h := 0
 var sight_o := Vector2.ZERO
-var face := Vector2(0, 1)       # where he faces (unit, x z): his cone of vision (Sight)
-var cone_cos := -2.0            # cosine of its half angle; -2: he sees all round
-var near := 2.0                 # m round him seen whatever way he faces
-var opened := {}                # occluder id -> true: its door or gate has been opened (Game)
+var face := Vector2(0, 1)
+var cone_cos := -2.0
+var near := 2.0
+var opened := {}
 var _tree_xz := PackedVector2Array()
-var _near := PackedInt32Array() # trees within reach of the last refresh point
+var _near := PackedInt32Array()
 var _near_at := Vector2(1e9, 1e9)
 
 
-## occluders: meta.occluders; trees_: meta.trees; grid_: for sight lines (null: every room is seen);
-## tops: id -> highest point of its meshes (a building's roof ridge), how high the ray test reaches.
 func setup(occluders: Dictionary, trees_: Array, grid_: WorldGrid, tops := {}) -> Occlusion:
 	grid = grid_
 	trees = trees_
@@ -78,8 +61,6 @@ func setup(occluders: Dictionary, trees_: Array, grid_: WorldGrid, tops := {}) -
 	return self
 
 
-## Rasterise what stops the eye into `sight` (cells a blocker overlaps at all, so no line slips
-## through a thin wall): the same colliders WorldGrid.wall_between stops at, far cheaper to walk.
 func _build_sight() -> void:
 	sight_o = grid.bounds.position
 	sight_w = ceili(grid.bounds.size.x / SIGHT_CELL)
@@ -103,15 +84,12 @@ func _build_sight() -> void:
 				sight[iz * sight_w + ix] = 1
 
 
-## The walls changed (a door opened): redo what stops the eye, and repaint.
 func rebuild_sight() -> void:
 	if grid:
 		_build_sight()
 	dirty = true
 
 
-## Nothing that stops the eye between a and b (their own cells don't count: he stands by walls,
-## and sample points sit close to them).
 func clear_line(a: Vector2, b: Vector2) -> bool:
 	var p := (a - sight_o) / SIGHT_CELL
 	var q := (b - sight_o) / SIGHT_CELL
@@ -135,13 +113,12 @@ func clear_line(a: Vector2, b: Vector2) -> bool:
 			z += sz
 			tmz += tdz
 		if i == n - 1:
-			break  # b's own cell
+			break
 		if x >= 0 and z >= 0 and x < sight_w and z < sight_h and sight[z * sight_w + x] != 0:
 			return false
 	return true
 
 
-## Grid cells (zone squares) into as few rectangles as a greedy sweep finds (for the ray test).
 static func merge_cells(cells: Array) -> Array:
 	var left := {}
 	for c: Array in cells:
@@ -181,7 +158,6 @@ static func merge_cells(cells: Array) -> Array:
 	return out
 
 
-## Where sight lines aim in a room: a grid of points kept off the walls.
 static func _samples(r: Array) -> PackedVector2Array:
 	var w := float(r[1]) - float(r[0]) - 0.6
 	var d := float(r[3]) - float(r[2]) - 0.6
@@ -198,7 +174,6 @@ func _active(o: Dictionary) -> bool:
 	return o.want or o.lowered > 0.0
 
 
-## to_cam: unit vector from the scene toward the camera.
 func update(dt: float, hunter: Vector3, to_cam: Vector3) -> void:
 	_clock += dt
 	var p0 := Vector3(hunter.x, FROM_Y, hunter.z)
@@ -214,8 +189,6 @@ func update(dt: float, hunter: Vector3, to_cam: Vector3) -> void:
 		if (was > 0.0) != (o.lowered > 0.0):
 			dirty = true
 		if was <= 0.0 and o.lowered > 0.0:
-			# opening up: rooms start black (but his own) and light up as sight lines reach them,
-			# nearest first, while the walls come down
 			for r: Dictionary in rooms:
 				if r.occ == id:
 					r.seen = _inside(hunter, r.rect) or _clock - float(r.seen_at) < SEEN_HOLD
@@ -245,7 +218,6 @@ func update(dt: float, hunter: Vector3, to_cam: Vector3) -> void:
 	_update_trees(dt, p0, to_cam)
 
 
-## Re-check sight into the rooms of open occluders, a few rooms a frame, round-robin. The rest aren't seen.
 func _look(hunter: Vector3) -> void:
 	var n := rooms.size()
 	var start := rays
@@ -268,13 +240,10 @@ static func _dist2(p: Vector3, rc: Array) -> float:
 	return Vector2((float(rc[0]) + float(rc[1])) * 0.5 - p.x, (float(rc[2]) + float(rc[3])) * 0.5 - p.z).length_squared()
 
 
-## A room he's been in, or whose building's way in has been opened.
 func _knows(r: Dictionary) -> bool:
 	return r.visited or opened.has(r.occ)
 
 
-## Whether he knows the room p is in (been in it, or its building opened): what's in one he doesn't shows
-## nothing. True outside every room.
 func knows_at(p: Vector3) -> bool:
 	for r: Dictionary in rooms:
 		if _inside(p, r.rect):
@@ -282,7 +251,6 @@ func knows_at(p: Vector3) -> bool:
 	return true
 
 
-## Whether p stands in occluder `id`'s footprint.
 func in_occluder(p: Vector3, id: String) -> bool:
 	for b: Array in occ[id].boxes:
 		if _inside(p, b):
@@ -290,8 +258,6 @@ func in_occluder(p: Vector3, id: String) -> bool:
 	return false
 
 
-## Whether the hunter can see what's at p (a zombie) as far as rooms go: not if p is in a room he doesn't
-## know and he's outside its building, nor in a room drawn dark, one he can't see into now.
 func sees_into(p: Vector2, hunter: Vector3) -> bool:
 	var q := Vector3(p.x, 0, p.y)
 	for r: Dictionary in rooms:
@@ -304,7 +270,6 @@ func sees_into(p: Vector2, hunter: Vector3) -> bool:
 	return true
 
 
-## Squared distance from p to a room's rect (0 inside).
 static func _rect_dist2(p: Vector3, rc: Array) -> float:
 	var q := Vector2(clampf(p.x, float(rc[0]), float(rc[1])), clampf(p.z, float(rc[2]), float(rc[3])))
 	return q.distance_squared_to(Vector2(p.x, p.z))
@@ -314,7 +279,6 @@ static func _inside(p: Vector3, rc: Array) -> bool:
 	return p.x > float(rc[0]) and p.x < float(rc[1]) and p.z > float(rc[2]) and p.z < float(rc[3])
 
 
-## Does the segment from p0 toward the camera, up to height h, cross any of `boxes` (grown by `edge`)?
 static func ray_crosses(p0: Vector3, to_cam: Vector3, h: float, boxes: Array, edge := EDGE) -> bool:
 	if to_cam.y <= 0.0 or p0.y >= h:
 		return false
@@ -356,11 +320,11 @@ func _sees(hunter: Vector3, r: Dictionary) -> bool:
 	if _inside(hunter, r.rect) or grid == null:
 		return true
 	if not _knows(r) and not in_occluder(hunter, r.occ):
-		return false   # a room he doesn't know can't be seen into from outside
+		return false
 	var at := Vector2(hunter.x, hunter.z)
 	var c := cone_cos
 	if cone_cos > -1.0 and float(r.dark) < 0.5:
-		c = cos(minf(PI, acos(cone_cos) + deg_to_rad(ROOM_KEEP)))   # lit: it takes more to lose it
+		c = cos(minf(PI, acos(cone_cos) + deg_to_rad(ROOM_KEEP)))
 	for s: Vector2 in r.samples:
 		if not Sight.in_view(at, face, s, c, near):
 			continue
@@ -373,7 +337,6 @@ func _sees(hunter: Vector3, r: Dictionary) -> bool:
 func _update_trees(dt: float, p0: Vector3, to_cam: Vector3) -> void:
 	var here := Vector2(p0.x, p0.z)
 	if here.distance_squared_to(_near_at) > 4.0:
-		# who's near, refreshed every 2 m he moves
 		_near_at = here
 		_near.clear()
 		for i in _tree_xz.size():
@@ -393,7 +356,7 @@ func _update_trees(dt: float, p0: Vector3, to_cam: Vector3) -> void:
 			if h > p0.y and to_cam.y > 0.0:
 				var p1 := p0 + to_cam * ((h - p0.y) / to_cam.y)
 				var was_k: float = tree_fade.get(i, 0.0)
-				var rad := float(t[2]) * (1.3 if was_k > 0.0 else 1.0)   # wider to stop than to start
+				var rad := float(t[2]) * (1.3 if was_k > 0.0 else 1.0)
 				want = _seg_circle(Vector2(p0.x, p0.z), Vector2(p1.x, p1.z), Vector2(t[0], t[1]), rad)
 		var was: float = tree_fade.get(i, 0.0)
 		var k := move_toward(was, 1.0 if want else 0.0, dt / LOWER_T)
@@ -412,7 +375,6 @@ static func _seg_circle(a: Vector2, b: Vector2, c: Vector2, r: float) -> bool:
 	return (a + d * t).distance_squared_to(c) < r * r
 
 
-## Cut height for an occluder's meshes (1000: whole).
 func cut_for(id: String) -> float:
 	var o: Dictionary = occ.get(id, {})
 	if o.is_empty() or o.lowered <= 0.0:
@@ -420,12 +382,10 @@ func cut_for(id: String) -> float:
 	return CUT + (float(o.h) + 0.6 - CUT) * (1.0 - float(o.lowered))
 
 
-## Whether an occluder's roof should be off.
 func roof_off(id: String) -> bool:
 	return occ.has(id) and _active(occ[id])
 
 
-## How dark a point is (0 lit.. 1 black), as the shaders will see it.
 func dark_at(x: float, z: float) -> float:
 	for r: Dictionary in rooms:
 		if occ[r.occ].lowered > 0.0 and _inside(Vector3(x, 0, z), r.rect):
@@ -433,9 +393,6 @@ func dark_at(x: float, z: float) -> float:
 	return 0.0
 
 
-## Paint the dark map: R darkness, G room top / TOP_SCALE and A whether he's been in it (only then does
-## its fog show what's there) over each open room; B how faded the tree canopy over a texel is. `img`
-## is RGBA8, texel `texel` m, its (0, 0) corner at world `origin`.
 func paint(img: Image, origin: Vector2, texel: float) -> void:
 	img.fill(Color(0, 0, 0, 0))
 	var bounds := Rect2i(0, 0, img.get_width(), img.get_height())

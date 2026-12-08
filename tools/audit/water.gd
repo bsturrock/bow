@@ -1,5 +1,4 @@
 extends SceneTree
-## What stands in the water (cleanup pass): pieces whose middle is over a water rect, by the line that made them.
 func _init() -> void:
 	MapBuilder.trace = true
 	var b := MapBuilder.build(MapLayout.load_file("res://assets/maps/hallowmere.json"))

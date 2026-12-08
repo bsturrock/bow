@@ -1,5 +1,4 @@
 extends RefCounted
-## The light under the lake (LakeGlow): it surges now and then, rolls out, and goes dark again.
 
 
 func test_surges_now_and_then() -> String:

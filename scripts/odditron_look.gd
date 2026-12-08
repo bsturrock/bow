@@ -1,54 +1,47 @@
 class_name OdditronLook
 extends Node3D
-## What the Odditron looks like as it goes (Odditron drives it; ChapelDress built the stone, wood and gilt round
-## it). On the altar, the machine: a dark six-sided cradle with three talons, the orb they hold (banded, an eye
-## in its face), two rings round it and a broken circle of stone blocks behind; the cross in the altar's face;
-## the channel in the floor from the organ and the veins round the dais. The organ's crystal pipes, filling
-## with light as the crank turns; the crank, and the handle on the dead monk's knees. Candles lit as it wakes.
-## And the bow's trip through it: up out of his hands, turning over the altar in the beam while the machine
-## works, its new colour, back to him.
 
-const GLOW := "#6ae8ff"         # its cold light (the shrine's: they're the same make)
+const GLOW := "#6ae8ff"
 const METAL := "#20232a"
 const STONE := "#3a3d46"
 const CANDLE := "#ffb24a"
 const HUM_R := 20.0
 
-var q := {}                     # MapBuilder.quest.odditron
+var q := {}
 var fx: Fx
 var effects: Effects
 var sfx: Sfx
 var hunter := Vector3.ZERO
 var hand := Vector3.ZERO
-var known := true               # he knows the nave (Game, each frame): till then none of it shows
-var handle_known := true        # and the Lady chapel, where the handle is
+var known := true
+var handle_known := true
 var charge := 0.0
 var cranking := false
-var state := "dormant"          # dormant | flowing | awake
-var use := ""                   # "" | take | work | ready | back
+var state := "dormant"
+var use := ""
 var shapes := Shapes.new()
-var nave: Node3D                # all of it but the handle
-var orb_root: Node3D            # the orb and its rings: down in the talons asleep, up over them awake
+var nave: Node3D
+var orb_root: Node3D
 var orb: Node3D
-var rings: Array = []           # [spinner, rad/s awake]
-var segs: Node3D                # the broken outer circle
-var seam_mat: ShaderMaterial    # the machine's lines of light
+var rings: Array = []
+var segs: Node3D
+var seam_mat: ShaderMaterial
 var orb_mat: ShaderMaterial
 var cross_mat: ShaderMaterial
 var vein_mat: ShaderMaterial
-var conduit: Array = []         # [mat, from (m along), to]
+var conduit: Array = []
 var conduit_len := 0.0
-var pipes: Array = []           # [glow node, fill offset]
+var pipes: Array = []
 var pipe_mat: ShaderMaterial
 var crank: Node3D
 var handle: Node3D
-var glint: Node3D               # its glint in the pond's mud
-var flames: Array = []          # [node, lit at (s after waking), base scale]
+var glint: Node3D
+var flames: Array = []
 var beam: MeshInstance3D
 var beam_mat: StandardMaterial3D
 var aura: MeshInstance3D
 var aura_mat: StandardMaterial3D
-var bow_pivot: Node3D           # the bow's copy, in the machine
+var bow_pivot: Node3D
 var bow_copy: Node3D
 var machine_light: OmniLight3D
 var candle_light: OmniLight3D
@@ -56,18 +49,18 @@ var organ_light: OmniLight3D
 var bow_light: OmniLight3D
 var hum: AudioStreamPlayer3D
 var talon_tips: Array = []
-var flow_t := -1.0              # s since the charge set off down the channel
+var flow_t := -1.0
 var flow_dur := 2.4
-var wake_t := -1.0              # s since it woke
+var wake_t := -1.0
 var use_t := 0.0
-var spin := 0.0                 # the rings' speed now
+var spin := 0.0
 var _t := 0.0
 var _bolt_t := 0.0
-var _rise := 0.0                # 0 resting in the talons, 1 up
-var waiting := false            # cranked full, waiting to be played (Odditron "ready")
-var key_lit: Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # per key, 1 as it's played, fading (Hud's keyboard reads it)
-var note_mats: Array = []       # per note, the glow of the pipes that sound it (long ones low, short high)
-var _sour := 0.0                # 1 as it sours, fading
+var _rise := 0.0
+var waiting := false
+var key_lit: Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var note_mats: Array = []
+var _sour := 0.0
 
 
 func setup(quest: Dictionary, fx_: Fx, effects_: Effects, sfx_: Sfx) -> OdditronLook:
@@ -103,27 +96,20 @@ func setup(quest: Dictionary, fx_: Fx, effects_: Effects, sfx_: Sfx) -> Odditron
 	return self
 
 
-## The hymn's windows (Odditron.order: a note for each, door end to altar).
 func build_hymn(order: Array) -> void:
 	var wins: Array = q.get("windows", [])
 	for i in mini(wins.size(), order.size()):
 		_hymn_window(wins[i], int(order[i]), i)
 
 
-## Key `i` played: it and its pipes flare.
 func note(i: int) -> void:
 	key_lit[i] = 1.0
 
 
-## A sour hymn: the pipes flare red and gutter out.
 func sour() -> void:
 	_sour = 1.0
 
 
-## One of the hymn's windows: a ruby-and-gold border, a field of small panes in blue, green and amber with a
-## broken one or two, and in the upper half a roundel: a ruby ring round a blue disc, a rank of six organ pipes
-## leaded into it, long to short as the keys go low to high, the window's note's pipe in gold, the rest pale. A
-## small red boss low down. Lit from behind like the chapel's other glass; lead between every piece.
 const HYMN_FIELD := ["#1f3f8a", "#24356e", "#2a6a3a", "#b8862a", "#1f3f8a", "#5a2a7a"]
 const RUBY := "#8a1e24"
 const AMBER := "#c89a2a"
@@ -134,7 +120,7 @@ func _hymn_window(w: Dictionary, note_: int, n: int) -> void:
 	var at: Vector3 = w.at
 	var ww: float = w.w
 	var wh: float = w.h
-	var glass := {}   # colour -> SurfaceTool (each colour its own glow)
+	var glass := {}
 	var lead := Shapes.begin()
 	var tool := func(col: String) -> SurfaceTool:
 		if not glass.has(col):
@@ -149,7 +135,6 @@ func _hymn_window(w: Dictionary, note_: int, n: int) -> void:
 	var hx := ww / 2.0
 	var hy := wh / 2.0
 	var bw := 0.1
-	# the border: up each side in short lengths, ruby and gold by turns; ruby across the top and bottom
 	var k := 0
 	var y := -hy + bw
 	while y < hy - bw - 0.01:
@@ -163,7 +148,6 @@ func _hymn_window(w: Dictionary, note_: int, n: int) -> void:
 		pane.call(-hx, minf(s * hy, s * (hy - bw)), hx, maxf(s * hy, s * (hy - bw)), RUBY)
 		bar.call(Vector2(s * (hx - bw), -hy), Vector2(s * (hx - bw), hy))
 		bar.call(Vector2(-hx, s * (hy - bw)), Vector2(hx, s * (hy - bw)))
-	# the field: small panes, two or three knocked out low down (the lead's dark behind: run down)
 	var cols := 3
 	var rows := 7
 	var fx0 := -hx + bw
@@ -180,7 +164,6 @@ func _hymn_window(w: Dictionary, note_: int, n: int) -> void:
 		bar.call(Vector2(fx0 + c * pw, fy0), Vector2(fx0 + c * pw, -fy0))
 	for r in range(1, rows):
 		bar.call(Vector2(fx0, fy0 + r * ph), Vector2(-fx0, fy0 + r * ph))
-	# the roundel, standing just in front of the field: a ruby ring, a blue disc, the sign in gold
 	var rc := at + Vector3(0, hy * 0.28, 0.02)
 	var ro := hx - bw - 0.03
 	var ri := ro - 0.1
@@ -199,14 +182,13 @@ func _hymn_window(w: Dictionary, note_: int, n: int) -> void:
 		var tall := lerpf(ri * 1.2, ri * 0.5, float(i) / (kn - 1))
 		var bw2 := gap * 0.8
 		var body := rc + Vector3(x, foot + 0.07 + tall / 2.0, 0.008)
-		shapes.ob(lead, body, Vector3(bw2 + 0.03, tall + 0.03, 0.006), Vector3.ZERO, LEAD)   # its lead
+		shapes.ob(lead, body, Vector3(bw2 + 0.03, tall + 0.03, 0.006), Vector3.ZERO, LEAD)
 		var st: SurfaceTool = gold if i == note_ else pale
 		var col := "#ffffff"
 		shapes.ob(st, body + Vector3(0, 0, 0.004), Vector3(bw2, tall, 0.006), Vector3.ZERO, col)
-		shapes.ob(st, rc + Vector3(x, foot + 0.035, 0.012), Vector3(bw2 * 0.55, 0.055, 0.006), Vector3.ZERO, col)   # its foot
-		shapes.ob(lead, rc + Vector3(x, foot + 0.07 + tall * 0.18, 0.014), Vector3(bw2 * 0.7, 0.018, 0.004), Vector3.ZERO, LEAD)   # its mouth
+		shapes.ob(st, rc + Vector3(x, foot + 0.035, 0.012), Vector3(bw2 * 0.55, 0.055, 0.006), Vector3.ZERO, col)
+		shapes.ob(lead, rc + Vector3(x, foot + 0.07 + tall * 0.18, 0.014), Vector3(bw2 * 0.7, 0.018, 0.004), Vector3.ZERO, LEAD)
 	_glass_mesh(pale, "#6f8296", 0.35)
-	# a small boss low down: a red disc, four gold lobes
 	var lc := at + Vector3(0, -hy * 0.55, 0.02)
 	shapes.ring(tool.call(RUBY), lc, Vector3.BACK, 0.0, 0.17, 0.012, Color(RUBY), 20)
 	shapes.ring(lead, lc + Vector3(0, 0, 0.01), Vector3.BACK, 0.158, 0.184, 0.014, Color(LEAD), 20)
@@ -256,7 +238,6 @@ static func _vc() -> ShaderMaterial:
 	return Grey.mat("#ffffff", "", true)
 
 
-## A strip from a to b, `w` wide and `t` thick, lying flat (its width level).
 func _strip(st: SurfaceTool, a: Vector3, b: Vector3, w: float, t: float, col: String) -> void:
 	var z := (b - a).normalized()
 	var x := Vector3.UP.cross(z).normalized()
@@ -268,10 +249,8 @@ func _build_cradle() -> void:
 	var c: Vector3 = q.cradle
 	var root := _node(c)
 	var st := Shapes.begin()
-	# a squat six-sided base, stepped in and out: nothing a mason made
 	shapes.lathe(st, Vector3.ZERO, [[0.0, 0.0], [0.38, 0.0], [0.42, 0.05], [0.35, 0.15], [0.22, 0.21], [0.27, 0.29], [0.19, 0.34],
 		[0.0, 0.35]], Color(METAL), 6)
-	# three talons from its shoulders, out and up and curling in over where the orb sits
 	for k in 3:
 		var a := -PI / 2.0 + TAU * k / 3.0
 		var d := Vector3(cos(a), 0, sin(a))
@@ -282,7 +261,6 @@ func _build_cradle() -> void:
 			shapes.tube(st, p0, p1, lerpf(0.055, 0.022, float(i) / 3.0), Color(METAL).lightened(0.05 * i), 6)
 		talon_tips.append(c + d * 0.25 + Vector3(0, 0.9, 0))
 	shapes.mesh(st, _vc(), root)
-	# its seams: a ring round the waist, a line up each talon's inside, the tips
 	st = Shapes.begin()
 	shapes.ring(st, Vector3(0, 0.15, 0), Vector3.UP, 0.33, 0.365, 0.03, Color.WHITE, 6)
 	shapes.ring(st, Vector3(0, 0.3, 0), Vector3.UP, 0.2, 0.24, 0.02, Color.WHITE, 6)
@@ -304,7 +282,6 @@ func _build_orb() -> void:
 		prof.append([sin(a) * 0.3, -cos(a) * 0.3])
 	shapes.lathe(st, Vector3.ZERO, prof, Color(STONE), 14)
 	shapes.mesh(st, _vc(), orb)
-	# its bands and its eye: a ring round the middle, one tilted across, and in its face a ring and a dot
 	orb_mat = shapes.glow_mat("#4a7a80", GLOW, 0.0)
 	st = Shapes.begin()
 	shapes.ring(st, Vector3.ZERO, Vector3.UP, 0.29, 0.315, 0.05, Color.WHITE, 24)
@@ -312,14 +289,13 @@ func _build_orb() -> void:
 	shapes.ring(st, Vector3(0, 0.06, 0.29), Vector3(0, 0.2, 1).normalized(), 0.05, 0.085, 0.02, Color.WHITE, 12)
 	shapes.ring(st, Vector3(0, 0.06, 0.3), Vector3(0, 0.2, 1).normalized(), 0.0, 0.025, 0.025, Color.WHITE, 8)
 	shapes.mesh(st, orb_mat, orb)
-	# two rings round it, each on its own tilt, turning
 	for r: Array in [[0.5, 0.56, Vector3(0.45, 0, 0.2), 0.9], [0.63, 0.69, Vector3(-0.3, 0, -0.55), -0.6]]:
 		var tilt := _node(Vector3.ZERO, orb_root)
 		tilt.rotation = r[2]
 		var spinner := _node(Vector3.ZERO, tilt)
 		st = Shapes.begin()
 		shapes.ring(st, Vector3.ZERO, Vector3.UP, float(r[0]), float(r[1]), 0.035, Color(METAL).lightened(0.08), 36)
-		for k in 6:   # studs round it
+		for k in 6:
 			var a := TAU * k / 6.0
 			shapes.ob(st, Vector3(cos(a), 0, sin(a)) * (float(r[1]) + 0.015), Vector3(0.05, 0.06, 0.05), Vector3(0, -a, 0), STONE)
 		shapes.mesh(st, _vc(), spinner)
@@ -328,7 +304,6 @@ func _build_orb() -> void:
 			0.042, Color.WHITE, 36)
 		shapes.mesh(st, seam_mat, spinner)
 		rings.append([spinner, float(r[3])])
-	# the broken circle behind: blocks on a ring facing out of the altar, gaps between runs of them
 	segs = _node(Vector3(0, 0, -0.12), orb_root)
 	st = Shapes.begin()
 	var st2 := Shapes.begin()
@@ -353,7 +328,7 @@ func _build_cross() -> void:
 	var st := Shapes.begin()
 	shapes.ob(st, b * Vector3(0, 0.03, 0.0), Vector3(0.07, 0.52, 0.02), b.get_euler(), "#ffffff")
 	shapes.ob(st, b * Vector3(0, 0.12, 0.0), Vector3(0.38, 0.07, 0.02), b.get_euler(), "#ffffff")
-	shapes.ring(st, b * Vector3(0, 0.12, 0.005), b * Vector3.BACK, 0.09, 0.11, 0.02, Color.WHITE, 16)   # and a circle through it
+	shapes.ring(st, b * Vector3(0, 0.12, 0.005), b * Vector3.BACK, 0.09, 0.11, 0.02, Color.WHITE, 16)
 	shapes.mesh(st, cross_mat, _node(p))
 
 
@@ -373,7 +348,6 @@ func _build_conduit() -> void:
 	conduit_len = at
 
 
-## Cracks of light out from the dais into the floor, like roots.
 func _build_veins() -> void:
 	vein_mat = shapes.glow_mat("#2a4a50", GLOW, 0.0)
 	var r: Array = q.rect
@@ -410,8 +384,7 @@ func _build_organ() -> void:
 		shapes.tube(st, at, at + Vector3(0, h, 0), r, glass, 8)
 		shapes.ring(st, at + Vector3(0, 0.08, 0), Vector3.UP, r * 0.9, r * 1.25, 0.05, Color(ChapelDress.GOLD), 8)
 		shapes.ring(st, at + Vector3(0, h - 0.03, 0), Vector3.UP, r * 0.9, r * 1.15, 0.04, Color(ChapelDress.GOLD_DIM), 8)
-		shapes.ob(st, at + Vector3(0, 0.42, r * 0.9), Vector3(r * 1.1, 0.12, 0.02), Vector3.ZERO, "#101214")   # its mouth
-		# the light in it: a sleeve over the glass, scaled up from its foot as it fills
+		shapes.ob(st, at + Vector3(0, 0.42, r * 0.9), Vector3(r * 1.1, 0.12, 0.02), Vector3.ZERO, "#101214")
 		var g := _node(at + Vector3(0, 0.16, 0))
 		var gs := Shapes.begin()
 		shapes.tube(gs, Vector3.ZERO, Vector3(0, h - 0.22, 0), r * 1.04, Color.WHITE, 8)
@@ -428,7 +401,6 @@ func _build_organ() -> void:
 	shapes.mesh(st, _vc(), nave)
 
 
-## The crank: an iron arm off the spindle and a wooden grip.
 func _crank_mesh(parent: Node3D) -> void:
 	var st := Shapes.begin()
 	shapes.ob(st, Vector3(0, -0.17, 0.03), Vector3(0.06, 0.4, 0.04), Vector3.ZERO, "#3a3b40")
@@ -448,10 +420,8 @@ func _build_handle() -> void:
 	handle.position = q.handle.at
 	add_child(handle)
 	_crank_mesh(handle)
-	handle.rotation = q.handle.get("rot", Vector3(PI / 2.0, 0.5, 0))   # lying across a lap, or where it's hidden
+	handle.rotation = q.handle.get("rot", Vector3(PI / 2.0, 0.5, 0))
 	if q.handle.get("pond", false):
-		# in the mud: bigger than life (read from the game's height), a wet glint flashing off its iron now and then,
-		# and a faint cold light on the mud round it
 		handle.scale = Vector3.ONE * 1.6
 		glint = Node3D.new()
 		glint.position = q.handle.at + Vector3(0, 0.12, 0)
@@ -540,7 +510,6 @@ func _build_bow() -> void:
 	bow_pivot.add_child(aura)
 
 
-## A copy of the bow in his hands (Game, at the start), to send through the machine: laid level, centred.
 func set_weapon(src: Node3D) -> void:
 	if src == null or bow_pivot == null:
 		return
@@ -556,7 +525,7 @@ func set_weapon(src: Node3D) -> void:
 	dress_copy(_perks_of(src), _seed_of(src), null)
 	var holder := Node3D.new()
 	bow_pivot.add_child(holder)
-	holder.scale = src.global_transform.basis.get_scale() if src.is_inside_tree() else Vector3.ONE   # the rig's own scale
+	holder.scale = src.global_transform.basis.get_scale() if src.is_inside_tree() else Vector3.ONE
 	holder.add_child(bow_copy)
 	var box := AABB()
 	var first := true
@@ -566,13 +535,12 @@ func set_weapon(src: Node3D) -> void:
 		box = bb if first else box.merge(bb)
 		first = false
 	bow_copy.position = -box.get_center()
-	# its longest side level, across the altar
 	var s := box.size
 	if s.y >= s.x and s.y >= s.z:
 		holder.rotation = Vector3(0, 0, PI / 2.0)
 	elif s.z >= s.x:
 		holder.rotation = Vector3(0, PI / 2.0, 0)
-	holder.scale *= 1.15   # a touch big, to read over the altar
+	holder.scale *= 1.15
 
 
 static func _perks_of(src: Node3D) -> Array:
@@ -585,7 +553,6 @@ static func _seed_of(src: Node3D) -> int:
 	return int(a.rng.seed) if a else 0
 
 
-## The copy in the machine in its powers' looks (its new ones as it lands).
 func dress_copy(perks: Array, seed_: int, fx_: Fx) -> void:
 	if bow_copy == null:
 		return
@@ -622,7 +589,6 @@ func fitted() -> void:
 		(p[0] as Node3D).visible = true
 
 
-## Full: the organ's chord, and the light runs down the channel to the altar.
 func flow(dur: float) -> void:
 	state = "flowing"
 	flow_t = 0.0
@@ -707,7 +673,7 @@ func _process(dt: float) -> void:
 		handle.visible = handle_known and not bool(q.handle.get("hidden", false))
 		if glint:
 			glint.visible = handle.visible
-			var f := fmod(_t, 1.9) / 0.35   # a flash every 1.9 s, a dim gleam between
+			var f := fmod(_t, 1.9) / 0.35
 			var k := 0.35 + (sin(f * PI) if f < 1.0 else 0.0) * 1.1
 			glint.scale = Vector3.ONE * k
 			glint.rotation.y = _t * 0.6
@@ -721,14 +687,14 @@ func _process(dt: float) -> void:
 func _organ(dt: float) -> void:
 	if crank.visible and cranking:
 		crank.rotate_z(-dt * 5.5)
-	var k := maxf(charge, _sour)   # (soured, the pipes stay lit red a moment, draining)
+	var k := maxf(charge, _sour)
 	for p: Array in pipes:
 		var g: Node3D = p[0]
 		var fill := clampf(k * 1.25 - float(p[1]) * 0.25, 0.0, 1.0)
 		g.scale.y = maxf(0.001, fill)
 	var on := 1.0 if state == "awake" else k
 	var shimmer := 0.85 + 0.15 * sin(_t * (14.0 if cranking else 3.0))
-	if waiting:   # full and waiting: a slow breath through the pipes
+	if waiting:
 		shimmer = 0.8 + 0.2 * sin(_t * 2.2)
 	_sour = move_toward(_sour, 0.0, dt * 0.8)
 	for b in note_mats.size():
@@ -745,7 +711,7 @@ func _organ(dt: float) -> void:
 
 
 func _flow(dt: float) -> void:
-	var front := -1.0                # m along the channel the light's reached
+	var front := -1.0
 	if flow_t >= 0.0:
 		flow_t += dt
 		front = conduit_len * clampf(flow_t / flow_dur, 0.0, 1.0)
@@ -797,7 +763,7 @@ func _machine(dt: float) -> void:
 	orb.rotate_y(0.3 * spin * dt)
 	var pulse := 0.5 + 0.5 * sin(_t * (10.0 if working else 1.8))
 	var on := clampf(wake_t / 1.5, 0.0, 1.0) if awake else 0.0
-	var dim := 0.12 + 0.06 * sin(_t * 0.7)        # asleep, a breath of light in its seams: something's in there
+	var dim := 0.12 + 0.06 * sin(_t * 0.7)
 	seam_mat.set_shader_parameter("emissive_intensity", dim + on * (1.4 + 0.8 * pulse + (2.5 if working else 0.0)))
 	orb_mat.set_shader_parameter("emissive_intensity", dim + on * (1.8 + 1.2 * pulse + (3.0 if working else 0.0)))
 	cross_mat.set_shader_parameter("emissive_intensity", dim * 0.6 + on * (2.0 + 0.6 * pulse))
@@ -823,7 +789,6 @@ func _machine(dt: float) -> void:
 		_sparks(2 if working else 1)
 
 
-## Lightning about the machine: talon to talon, and at work, from the talons into the bow.
 func _sparks(n: int) -> void:
 	if not effects or talon_tips.is_empty():
 		return
@@ -880,7 +845,6 @@ func _hum() -> void:
 			w.loop_end = int(w.get_length() * w.mix_rate)
 	if hum.stream == null:
 		return
-	# awake it hums by the altar; charging, the organ does, rising with the charge
 	var src: Vector3 = q.orb if state == "awake" else q.organ.light
 	var level := 1.0 if state == "awake" else charge
 	var d := src.distance_to(hunter)

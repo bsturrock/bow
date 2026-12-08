@@ -1,25 +1,17 @@
 class_name Upstairs
 extends Node
-## A stair up to a floor built off the map (MapBuilder._upstairs): the Drowned Lantern's back stair, up from the
-## kitchen to its upper floor (the map's `upstairs`), and the stair in the chapel's Lady chapel up to Anselm's rooms
-## (`loft`). Walked like the cellar's stair (Cellar): into the stair from the floor at its foot, up it into the dark
-## for a blink (`DIP` either side of the swap), and out of the stairwell onto the floor above; into the stairwell's
-## head from up there takes him back down. Both climb west.
-##
-## `walk_in` says whether he's walking into it; `pose` where he is while `busy`. `events` ({ kind,... }) tell Game:
-## "start" { to }, "swap" { to, at } (move him now: the screen's black), "landed" { to }.
 
-const SPEED := 2.4              # m/s along the way (a walk)
-const DIP := 0.22               # s to black before the swap, and back after it
-const PUSH := 1.0               # m/s he must be walking into it to take it
-const STRAIGHT := 0.6           # across / along his walk at most (about 30 degrees): a stair's taken head on
+const SPEED := 2.4
+const DIP := 0.22
+const PUSH := 1.0
+const STRAIGHT := 0.6
 
-var data := {}                  # MapBuilder.quest.upstairs
-var up := false                 # he's on the upper floor
-var t := -1.0                   # s into a trip, -1 at rest
+var data := {}
+var up := false
+var t := -1.0
 var going := ""
 var events: Array = []
-var _first: Array = []          # this trip's points (Vector3, y the height) before the swap, and after
+var _first: Array = []
 var _second: Array = []
 var _split := 0.0
 var _total := 0.0
@@ -39,9 +31,6 @@ static func _in(r: Array, p: Vector3) -> bool:
 	return p.x >= float(r[0]) and p.x <= float(r[2]) and p.z >= float(r[1]) and p.z <= float(r[3])
 
 
-## "up" if he's walking (`vel`, x z) west onto the stair's foot in the kitchen, "down" east into the stairwell's
-## head upstairs, else "". Head on only (user, 2026-12-06: "only do stairs animation when approaching the stairs
-## straight"): not from its side, not slanting across it.
 func walk_in(pos: Vector3, vel: Vector2) -> String:
 	if data.is_empty() or busy() or vel.length() < PUSH:
 		return ""
@@ -79,7 +68,6 @@ static func _length(pts: Array) -> float:
 	return n
 
 
-## The point `k` (0..1) of the way along `pts` by distance walked (x z), its height eased with it.
 static func _along(pts: Array, k: float) -> Vector3:
 	var want := clampf(k, 0.0, 1.0) * _length(pts)
 	for i in range(1, pts.size()):
@@ -92,7 +80,6 @@ static func _along(pts: Array, k: float) -> Vector3:
 	return pts[-1]
 
 
-## Where he is while `busy` (y: how far up the stair, or below the upper floor).
 func pose() -> Vector3:
 	if not busy() or _first.is_empty():
 		return Vector3.INF
@@ -101,7 +88,6 @@ func pose() -> Vector3:
 	return _along(_second, (t - _split) / maxf(_total - _split, 1e-3))
 
 
-## The way he's going now (x z), for his facing.
 func heading() -> Vector2:
 	if not busy():
 		return Vector2.ZERO
@@ -126,7 +112,6 @@ func update(dt: float) -> void:
 		events.append({ "kind": "landed", "to": going })
 
 
-## How black the screen is (Hud.dark).
 func dark() -> float:
 	if not busy():
 		return 0.0

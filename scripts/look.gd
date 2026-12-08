@@ -1,7 +1,4 @@
 extends Node3D
-## Look test: Hallowmere village-to-church slice, exported from the web game, rendered to match it. WASD move
-## (screen-relative), Shift sprint, C toggles today's camera / isometric, wheel zooms iso.
-## `godot --path. res://look.tscn -- --shots <dir>` saves the six comparison views (both cameras) and quits.
 
 const VIEWS := {
 	"square": Vector2(4, 18), "oak": Vector2(10, 15), "door": Vector2(-15, -38),
@@ -20,7 +17,7 @@ var cam_offset := Vector3(0, 27, 18)
 var look_y := 0.6
 var iso := false
 var iso_size := 18.6
-var fade_mode := 0             # 0 off (default), 1 clean circle, 2 web dither
+var fade_mode := 0
 const FADE_NAMES := ["NO CUT-OUT", "CLEAN CUT-OUT", "DITHER CUT-OUT (WEB)"]
 var t := 0.0
 var hud: Label
@@ -82,7 +79,6 @@ func _process(dt: float) -> void:
 		fwd.y = 0.0
 		move = (right.normalized() * input.x - fwd.normalized() * input.y).normalized()
 	if OS.get_cmdline_user_args().has("--fps"):
-		# perf probe: walk a lap of the slice in each camera, report each second, quit
 		var lap := [Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 0, 1)]
 		if int(t) != int(t - dt):
 			print("fps ", Engine.get_frames_per_second(), " iso " if iso else " web ", player.pos)

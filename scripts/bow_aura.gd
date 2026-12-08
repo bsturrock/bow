@@ -1,9 +1,5 @@
 class_name BowAura
 extends Node3D
-## What the Odditron's powers do to the bow's looks. A child of a bow model (its frame: the limbs along z, tips at z ±0.66 and y 0.24 where the string is, the grip
-## at the origin). Simple now: the bow itself glowing in its power's colour (its own meshes again in light, breathing; with more than one, pulsing from one colour
-## to the next), each power's own breath of particles off the limbs (EMBER embers rising, RIME frost falling, LIVEWIRE sparks,...), and a little light on him. (The
-## veins, gyroscope rings, motes and tip crystals went.)
 
 const TIP := Vector3(0, 0.24, 0.66)
 const SPIN := [1.7, -2.3, 2.9]
@@ -12,17 +8,17 @@ var fx: Fx
 var perks: Array = []
 var colors: Array = []
 var _veins: Array = []
-var _rings: Array = []          # [node, axis, speed]
-var _motes: Array = []          # [node, perk i, phase, radius, speed]
+var _rings: Array = []
+var _motes: Array = []
 var _halo: Node3D
 var _tips: Array = []
 var _light: OmniLight3D
 var _shapes := Shapes.new()
 var _t := 0.0
 var _emit := 0.0
-var belly := -0.03              # the grip's belly, y (set from the bow's own mesh)
-var rng := RandomNumberGenerator.new()   # its looks roll anew with each name
-var style := 0                  # the halo: 0 broken arcs, 1 a sunburst of spikes, 2 two rings of beads turning against each other
+var belly := -0.03
+var rng := RandomNumberGenerator.new()
+var style := 0
 
 
 func _init() -> void:
@@ -38,8 +34,6 @@ func setup(fx_: Fx) -> BowAura:
 	return self
 
 
-## The powers it shows (Bow perks, oldest first): rebuilt from scratch. `seed_`: its looks (the bow's name's
-## hash: the same bow looks the same till it's powered again).
 func set_perks(ids: Array, seed_ := 0) -> void:
 	perks = ids.duplicate()
 	rng.seed = seed_
@@ -67,22 +61,19 @@ func set_perks(ids: Array, seed_ := 0) -> void:
 	add_child(_light)
 
 
-## The bow's own belly at the grip, from its mesh, so the veins lie on the limbs.
 func _measure() -> void:
 	var p := get_parent() as Node3D
 	if p == null:
 		return
 	for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", false, false):
 		if mi.mesh and mi.get_parent() == p:
-			# in the aura's own frame: the slung bow's mesh lies another way (Game._bow_look turns the aura to it)
 			belly = minf(belly, (transform.affine_inverse() * mi.transform * mi.mesh.get_aabb()).position.y)
 	belly = clampf(belly, -0.08, 0.0)
 
 
-const CYCLE := 1.6             # s on each power's colour (held, then eased into the next)
+const CYCLE := 1.6
 
 
-## The glow's colour now: its one power's, or stepping round them all.
 func _now_color() -> Color:
 	if colors.size() <= 1:
 		return _mix()
@@ -99,7 +90,6 @@ func _mix() -> Color:
 	return c / maxf(1.0, colors.size())
 
 
-## A point on a limb: s 0 the grip, 1 the tip; `side` +1 / -1 the limb; `x` across it.
 func _limb(s: float, side: float, x := 0.0) -> Vector3:
 	var y := lerpf(belly, TIP.y, s * s)
 	return Vector3(x, y - 0.012, side * TIP.z * s)
@@ -144,7 +134,7 @@ func _build_ring(i: int) -> void:
 	var r := 0.085 + 0.03 * i
 	var st := Shapes.begin()
 	_shapes.ring(st, Vector3.ZERO, Vector3.BACK, r, r + 0.016, 0.012, Color.WHITE, 24)
-	for k in 3:   # beads on it
+	for k in 3:
 		var a := TAU * k / 3.0
 		_shapes.ob(st, Vector3(cos(a), sin(a), 0) * (r + 0.004), Vector3(0.032, 0.032, 0.032), Vector3(0.6, 0.6, a), "#ffffff")
 	_mesh(st, _add(colors[i], 0.85), spinner)
@@ -172,9 +162,6 @@ func _build_tips() -> void:
 		_tips.append(node)
 
 
-## A halo standing round the whole bow, in the bow's plane: broken arcs (two more for each power held), each
-## in one of its colours, turning slowly; a thin whole ring inside them.
-## The bow itself aglow: its own meshes again, a shade bigger, in light (its powers' colours mixed), breathing.
 var _shell: Array = []
 
 
@@ -184,11 +171,9 @@ func _build_shell() -> void:
 	if p == null:
 		return
 	for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", false, false):
-		# not the nocked arrow: it moves with the draw, and a copy of it here stayed put, a glowing arrow out ahead
-		# of the real one (it has its own glow: glow_over)
 		if mi.mesh == null or mi.get_parent() != p or mi.name == "nocked":
 			continue
-		for k in 3:   # a tight bright skin, a wider one, a soft bloom
+		for k in 3:
 			var g := MeshInstance3D.new()
 			g.mesh = mi.mesh
 			var c := _mix().lightened(0.35) if k == 0 else _mix()
@@ -197,14 +182,11 @@ func _build_shell() -> void:
 			g.material_override = m
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var grow: float = [1.03, 1.12, 1.3][k]
-			# the copy sits on the mesh as it is in the parent, whichever way the aura itself is turned
 			g.transform = transform.affine_inverse() * mi.transform * Transform3D(Basis().scaled(Vector3(grow, grow, 1.02)), Vector3.ZERO)
 			add_child(g)
 			_shell.append([m, a, k])
 
 
-## A glow over another thing's meshes (the nocked arrow): its own meshes again, a shade bigger, in light.
-## Replaces any glow it had; no colours: none.
 static func glow_over(target: Node3D, colors: Array) -> void:
 	var old := target.get_node_or_null("PowerGlow")
 	if old:
@@ -219,8 +201,8 @@ static func glow_over(target: Node3D, colors: Array) -> void:
 	var holder := Node3D.new()
 	holder.name = "PowerGlow"
 	var meshes: Array = target.find_children("*", "MeshInstance3D", true, false)
-	if target is MeshInstance3D:   # the nocked arrow: itself only, not what hangs on it (OVERLOAD's orb, which
-		meshes = [target]          # comes and goes: copied, it glowed on every arrow after a rebuild)
+	if target is MeshInstance3D:
+		meshes = [target]
 	for mi: MeshInstance3D in meshes:
 		if mi.mesh == null or holder.is_ancestor_of(mi) or (mi.get_parent() != null and mi.get_parent().name == "PowerGlow"):
 			continue
@@ -241,7 +223,6 @@ func _build_halo() -> void:
 	var arcs := 2 + 2 * perks.size()
 	var r := rng.randf_range(0.76, 0.9)
 	if style == 1:
-		# a sunburst: spikes out from the bow, long and short, in its colours
 		var n := 16 + 4 * perks.size()
 		for k in n:
 			var a := TAU * k / n
@@ -251,7 +232,6 @@ func _build_halo() -> void:
 			_mesh(st, _add(colors[k % colors.size()], 0.6), _halo)
 		return
 	if style == 2:
-		# two rings of beads, turning against each other (the inner one is the halo's child)
 		for ring in 2:
 			var holder := _halo if ring == 0 else Node3D.new()
 			if ring == 1:
@@ -308,7 +288,6 @@ func _process(dt: float) -> void:
 	_particles(dt)
 
 
-## Each power's own breath off the limbs, in the world.
 func _particles(dt: float) -> void:
 	if fx == null:
 		return
@@ -339,7 +318,6 @@ func _particles(dt: float) -> void:
 				fx.spawn(p, Vector3(randf_range(-0.05, 0.05), randf_range(-0.6, -0.2), randf_range(-0.05, 0.05)), randf_range(0.03, 0.05),
 					randf_range(0.4, 0.8), Color("#c8ff5a") if randf() < 0.4 else c, 1.5, 1.0)
 			"homing":
-				# motes drawn in to the bow, as if it were looking for something
 				var inward := (global_transform.origin - p).normalized()
 				fx.spawn(p - inward * 0.25, inward * randf_range(0.6, 1.1), randf_range(0.03, 0.05), 0.25, c, 0.0, 0.5)
 			"ricochet":
@@ -353,11 +331,9 @@ func _particles(dt: float) -> void:
 					fx.spawn(p, Vector3(randf_range(-0.2, 0.2), randf_range(0.2, 0.6), randf_range(-0.2, 0.2)), randf_range(0.03, 0.05),
 						randf_range(0.5, 0.9), c, 0.0, 1.0)
 			"graviton":
-				# motes pulled down and in, as if the bow were heavier than it is
 				var down := (global_transform.origin - p).normalized() * 0.4 + Vector3(0, -1.0, 0)
 				fx.spawn(p, down * randf_range(0.5, 1.0), randf_range(0.03, 0.06), randf_range(0.3, 0.6), Color("#d9d2ff") if randf() < 0.3 else c, 0.0, 0.5)
 			"gambler":
-				# coins flipped off the limbs: gold glints spun up and dropping, now and then its green
 				fx.spawn(p, Vector3(randf_range(-0.3, 0.3), randf_range(0.8, 1.4), randf_range(-0.3, 0.3)), randf_range(0.03, 0.05),
 					randf_range(0.4, 0.7), Color("#ffd36b") if randf() < 0.6 else c, 5.0, 0.5)
 			"lance":

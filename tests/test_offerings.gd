@@ -1,6 +1,4 @@
 extends RefCounted
-## The shrine's offerings (Offerings): one for every gift, each where a body can stand to pick it up; laid on the
-## shrine, the next judgement offers that gift alone. Past Buffs.FREE gifts the shrine turns.
 
 var b: MapBuilder
 
@@ -54,7 +52,6 @@ func test_an_offering_decides_the_judgement() -> String:
 	return err
 
 
-## Carrying an offering doesn't lay it: E still stands in judgement for two cards; F lays it, its own choice.
 func test_carrying_an_offering_still_gives_two_cards() -> String:
 	var o := Offerings.new().setup(b.quest, null)
 	var s := Shrine.new()

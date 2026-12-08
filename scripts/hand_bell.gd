@@ -1,21 +1,15 @@
 class_name HandBell
 extends Node3D
-## The gaoler's hand bell. He rang it at prime with the bread and water (his register). It hangs on a nail on the
-## gibbet's post in the square (Crafting's part "bell": E takes it); in the lift house an iron hook by his desk
-## takes it (E: hang it), and from then on E there rings it, once a round: if the cog's still on him, he walks the
-## next round (Horde.gaoler_called), and far off his keys answer. Off him, nobody answers.
-##
-## `near` gives { prompt, use, ok }; `events` ({ kind }): "hung", "rung" { answered }.
 
 const REACH := 1.0
 
-var hook := Vector3.INF         # where it hangs (MapBuilder.quest.lift.bell_hook)
+var hook := Vector3.INF
 var hung := false
-var rung_round := -1            # the round it was last rung in (once a round)
+var rung_round := -1
 var events: Array = []
 var sfx: Sfx
-var bell_n: Node3D              # the bell on its hook, once hung
-var _swing := 0.0               # s left of its swing
+var bell_n: Node3D
+var _swing := 0.0
 var shapes := Shapes.new()
 
 
@@ -27,7 +21,6 @@ func setup(quest: Dictionary, sfx_: Sfx) -> HandBell:
 	return self
 
 
-## What E does here: `carrying` the bell (Crafting), `round` the horde's, `wanted` the cog still on him.
 func near(pos: Vector3, carrying: bool, round_: int) -> Dictionary:
 	if hook == Vector3.INF or Vector2(pos.x - hook.x, pos.z - hook.z).length() > REACH + 0.4:
 		return {}
@@ -48,7 +41,6 @@ func hang() -> void:
 	events.append({ "kind": "hung" })
 
 
-## Rung: its peal, a swing; Game calls him (or doesn't, if the cog's off him) and has the keys answer.
 func ring(round_: int) -> void:
 	if not hung or rung_round == round_:
 		return
@@ -66,13 +58,12 @@ func _process(dt: float) -> void:
 	bell_n.rotation.x = sin(_swing * 18.0) * 0.6 * _swing / 1.6
 
 
-## The iron hook on the wall (always there: an empty hook by the desk), and the bell, shown once hung.
 func _build() -> void:
 	var mat := Grey.mat("#ffffff", "", true)
 	var st := Shapes.begin()
-	shapes.ob(st, hook + Vector3(0, 0.12, -0.05), Vector3(0.06, 0.2, 0.03), Vector3.ZERO, "#2e2f33")      # its plate
-	shapes.ob(st, hook + Vector3(0, 0.05, 0.03), Vector3(0.025, 0.025, 0.14), Vector3.ZERO, "#2e2f33")   # its arm
-	shapes.ob(st, hook + Vector3(0, 0.09, 0.09), Vector3(0.025, 0.08, 0.025), Vector3.ZERO, "#2e2f33")   # turned up
+	shapes.ob(st, hook + Vector3(0, 0.12, -0.05), Vector3(0.06, 0.2, 0.03), Vector3.ZERO, "#2e2f33")
+	shapes.ob(st, hook + Vector3(0, 0.05, 0.03), Vector3(0.025, 0.025, 0.14), Vector3.ZERO, "#2e2f33")
+	shapes.ob(st, hook + Vector3(0, 0.09, 0.09), Vector3(0.025, 0.08, 0.025), Vector3.ZERO, "#2e2f33")
 	shapes.mesh(st, mat, self)
 	bell_n = Node3D.new()
 	bell_n.position = hook + Vector3(0, 0.05, 0.09)
@@ -85,13 +76,12 @@ func _build() -> void:
 	shapes.free_root()
 
 
-## The bell: a bronze cup, its lip, a clapper, a turned wooden handle (up, or `hanging` from a loop at its top).
 static func model(sh: Shapes, st: SurfaceTool, at: Vector3, hanging := false) -> void:
 	var bronze := Color("#9a7a3a")
 	var down := -1.0 if hanging else 1.0
 	var base := at + Vector3(0, -0.17 if hanging else 0.0, 0)
 	sh.lathe(st, base, [[0.0, 0.14], [0.035, 0.14], [0.05, 0.11], [0.06, 0.05], [0.075, 0.01], [0.08, 0.0], [0.07, 0.0]], bronze, 12)
-	sh.tube(st, base + Vector3(0, -0.02, 0), base + Vector3(0, 0.06, 0), 0.012, Color("#4a4030"), 6)   # the clapper
+	sh.tube(st, base + Vector3(0, -0.02, 0), base + Vector3(0, 0.06, 0), 0.012, Color("#4a4030"), 6)
 	if hanging:
 		sh.ring(st, at + Vector3(0, -0.02, 0), Vector3.RIGHT, 0.012, 0.024, 0.01, Color("#4a4030"), 10)
 	else:

@@ -1,40 +1,31 @@
 class_name Cellar
 extends Node3D
-## The Drowned Lantern's cellar. Round the back of the inn, on the graveyard side behind the woodpile, two slanted
-## doors against its west wall (MapBuilder._cellar, InnDress._round_back). E opens them; then he just walks in.
-## The cellar is built off the map like the Undercroft (InnDress.cellar), so the stair is walked in two legs:
-## down into the doors' dark till it's black for a blink (`DIP` either side), then on down the cellar's stair to its
-## foot below. Walking back into the stair from its foot takes him up the same way.
-##
-## `near` gives the prompt ({ prompt, use, ok }: only the doors, shut); `walk_in` whether he's walking into the
-## stair; `pose` where he is on it while `busy`. `events` ({ kind,... }) tell Game what happened: "opened",
-## "start" { to }, "swap" { to, at } (move him now: the screen is black), "landed" { to }.
 
 const REACH := 1.0
-const SPEED := 2.6              # m/s down or up the stair (a walk: the gait is stride-matched)
-const DIP := 0.22               # s to black before the swap, and back after it
-const PUSH := 1.0               # m/s he must be walking into the stair to take it
-const DOWN := 1.0               # m the doors' steps drop to where it goes black
-const SLOPE := 0.6              # the cellar stair's rise a metre (InnDress._cellar_stair: 0.21 in 0.35)
-const ON_STAIR := 2.0           # m up the stair from its foot he comes into the cellar (and leaves it)
-const PIPE := "lake_pipe"        # the brewhouse pipe's lights' area (Slice.area_dim): out till the mill's power runs
+const SPEED := 2.6
+const DIP := 0.22
+const PUSH := 1.0
+const DOWN := 1.0
+const SLOPE := 0.6
+const ON_STAIR := 2.0
+const PIPE := "lake_pipe"
 const OAK := "#4a3626"
 const IRON := "#2a2b2f"
 
-var data := {}                  # MapBuilder.quest.cellar
+var data := {}
 var opened := false
 var below := false
-var t := -1.0                   # s into a trip, -1 at rest
+var t := -1.0
 var going := ""
 var events: Array = []
 var sfx: Sfx
 var _swapped := false
-var _legs: Array = []           # this trip's [from, to] (each a Vector3; y from `_height`), before and after the swap
-var _split := 0.0               # s the first leg takes (the swap), and the whole trip
+var _legs: Array = []
+var _split := 0.0
 var _total := 0.0
 var _leaves: Array[Node3D] = []
-var powered := false            # the mill's running (Game sets it from Mill)
-var glow := 0.0                 # how lit the pipe's joints are, eased to `powered`
+var powered := false
+var glow := 0.0
 var _glow_node: Node3D
 var shapes := Shapes.new()
 
@@ -60,7 +51,6 @@ func near(pos: Vector3) -> Dictionary:
 	return {}
 
 
-## "down" if he's walking (`vel`, x z) into the open doors, "up" if into the cellar stair from its foot, else "".
 func walk_in(pos: Vector3, vel: Vector2) -> String:
 	if data.is_empty() or busy() or vel.length() < PUSH:
 		return ""
@@ -74,7 +64,6 @@ func walk_in(pos: Vector3, vel: Vector2) -> String:
 	return ""
 
 
-## Where he stands on the stair while `busy` (y: how far down the doors' steps or up the cellar's).
 func pose() -> Vector3:
 	if not busy() or _legs.is_empty():
 		return Vector3.INF
@@ -87,7 +76,6 @@ func pose() -> Vector3:
 	return p
 
 
-## The way he's going on the stair now (x z), for his facing.
 func heading() -> Vector2:
 	if not busy() or _legs.is_empty():
 		return Vector2.ZERO
@@ -96,7 +84,6 @@ func heading() -> Vector2:
 	return Vector2(d.x, d.z).normalized()
 
 
-## How high a point on the stair is: down the doors' steps (above), up the cellar's (below).
 func _height(p: Vector3, under: bool) -> float:
 	if under:
 		return maxf(0.0, (float(data.stair[2]) - p.x) * SLOPE)
@@ -123,7 +110,6 @@ func open() -> void:
 	events.append({ "kind": "opened" })
 
 
-## Take the stair, from `from` (where he is).
 func go(to: String, from: Vector3) -> void:
 	if busy() or (to == "down") == below:
 		return
@@ -158,7 +144,6 @@ func update(dt: float) -> void:
 		events.append({ "kind": "landed", "to": going })
 
 
-## How black the screen is (Hud.dark).
 func dark() -> float:
 	if not busy():
 		return 0.0
@@ -167,12 +152,10 @@ func dark() -> float:
 	return 1.0 - smoothstep(_split, _split + DIP, t)
 
 
-## 0 above ground, 1 in the cellar (Weather.under).
 func under() -> float:
 	return 1.0 if below else 0.0
 
 
-## The lake pipe's joints in the brewhouse (InnDress._brewhouse), lit once the mill's power runs.
 func _build_glow() -> void:
 	var by_col := {}
 	for gd: Dictionary in data.get("glow", []):
@@ -193,8 +176,6 @@ func _build_glow() -> void:
 	_glow_node.visible = false
 
 
-## The two leaves, hinged on the inn's wall, sloping down to the kerb; they swing up and back against the wall
-## when opened. Below them, the dark of the stair.
 func _build_doors() -> void:
 	var h: Array = data.hatch
 	var x0 := float(h[0])
@@ -206,7 +187,7 @@ func _build_doors() -> void:
 	var slope := atan2(drop, run)
 	var dark := Shapes.begin()
 	shapes.ob(dark, Vector3((x0 + x1) / 2.0, 0.02, (z0 + z1) / 2.0), Vector3(run, 0.02, z1 - z0), Vector3.ZERO, "#0c0a08")
-	for k in 4:   # the first steps down, going into the black
+	for k in 4:
 		shapes.ob(dark, Vector3(x0 + 0.3 + k * 0.3, -0.05 - k * 0.1, (z0 + z1) / 2.0), Vector3(0.3, 0.06, z1 - z0 - 0.1), Vector3.ZERO,
 			["#3a342e", "#2a2622", "#1c1a18", "#100e0c"][k])
 	shapes.mesh(dark, Grey.mat("#ffffff", "", true), self)
@@ -222,9 +203,9 @@ func _build_doors() -> void:
 		var st := Shapes.begin()
 		var len_ := sqrt(run * run + drop * drop)
 		shapes.ob(st, Vector3(-len_ / 2.0, 0.03, 0), Vector3(len_, 0.06, half - 0.03), Vector3.ZERO, OAK)
-		for k in 4:   # its planks' seams
+		for k in 4:
 			shapes.ob(st, Vector3(-len_ / 2.0, 0.065, -half / 2.0 + (k + 0.5) * half / 4.0), Vector3(len_ - 0.04, 0.006, 0.012), Vector3.ZERO, "#2e2216")
-		for f: float in [0.2, 0.8]:   # iron straps, a ring
+		for f: float in [0.2, 0.8]:
 			shapes.ob(st, Vector3(-len_ * f, 0.07, 0), Vector3(0.06, 0.012, half - 0.08), Vector3.ZERO, IRON)
 		shapes.ring(st, Vector3(-len_ + 0.18, 0.08, (-0.15 if side == 0 else 0.15)), Vector3(0, 1, 0), 0.04, 0.055, 0.015, Color(IRON), 10)
 		shapes.mesh(st, Grey.mat("#ffffff", "", true), leaf)
@@ -237,7 +218,7 @@ func _show() -> void:
 	for i in _leaves.size():
 		var leaf := _leaves[i]
 		var h := leaf.get_parent() as Node3D
-		if opened:   # swung up over the hinge and back against the wall, the two opening apart
+		if opened:
 			h.rotation = Vector3(0, 0, 0)
 			leaf.rotation = Vector3(0, 0, -PI / 2.0 + 0.15)
 		else:

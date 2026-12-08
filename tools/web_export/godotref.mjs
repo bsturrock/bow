@@ -2,14 +2,6 @@ import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-// Re-export the Hallowmere slice from the web game into this Godot project, and take the web
-// reference shots at the six look-test viewpoints (compare/web).
-//
-//   cd tools/web_export && npm install && node godotref.mjs [outDir]
-//
-// Needs the web game (repo `bowhunter`, branch feedback-1, src/exportslice.js) served by Vite:
-// `npx vite --port 5317` in that repo. Env overrides: WEB_URL (default http://localhost:5317),
-// CHROME (path to a Chrome/Chromium binary; defaults per platform below).
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = process.argv[2] || path.join(ROOT, 'assets', 'slice');
 const SHOTS = path.join(ROOT, 'compare', 'web');
@@ -35,7 +27,7 @@ await page.goto(`${WEB_URL}/?map=hallowmere&export`, { waitUntil: 'networkidle0'
 await wait(800);
 await page.mouse.click(640, 400);
 await wait(300);
-await page.mouse.move(640, 760); // hunter faces down-screen (toward the camera)
+await page.mouse.move(640, 760);
 await ev(async (ZOMBIES) => {
   game.hurtPlayer = () => {};
   game.wave.timer = 9999;
@@ -64,8 +56,6 @@ for (const [name, [x, z]] of Object.entries(VIEWS)) {
   await page.screenshot({ path: `${SHOTS}/${name}.png` });
   console.log('shot', name);
 }
-// the hunter stands at the start of the slice for the export (pose: idle)
-// the comparison zombies stay out of the export (the Godot game spawns its own)
 await ev(() => { for (const zz of game.zombies) zz.root.removeFromParent(); game.zombies.length = 0; game.player.pos.set(4, 0, 18); game.player.vel.set(0, 0, 0); });
 await wait(1200);
 const res = await ev(async () => {

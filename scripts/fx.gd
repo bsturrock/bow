@@ -1,12 +1,9 @@
 class_name Fx
 extends Node3D
-## Unlit dusty and glowing particles (web fx.js): smoke, dirt, chips, embers, plus a few pooled flash
-## lights. Boxes in one MultiMesh, each with its own colour, gravity, drag and growth. Blood stays in
-## Gore; this is everything else a blast throws.
 
 const MAX := 3000
 const LIGHTS := 3
-const BALLS := 4                # fireballs on screen at once (pooled)
+const BALLS := 4
 const BALL_T := 0.25
 
 const PAL := {
@@ -19,15 +16,12 @@ const PAL := {
 	"stone": ["#6f6a62", "#58544d", "#857f75", "#4a4741"],
 	"spark": ["#fff1b0", "#ffd34d", "#ffffff"],
 	"ember": ["#ff5a1e", "#c8320f", "#ff8a3a"],
-	# bow perks (Effects): RIME's ice, LIVEWIRE's sparks
 	"ice": ["#c8f7ff", "#8fe3ff", "#effdff", "#6fcfff"],
 	"zap": ["#ffffff", "#b8dcff", "#6fb0ff"],
 	"acid": ["#9dff3a", "#c8ff5a", "#6ad020", "#e2ffa0"],
 	"fume": ["#4f6a2a", "#5d7a30", "#3e5222"],
-	# the shrine (Shrine): its cold light, and the vines the machete cuts
 	"holy": ["#ffffff", "#c8f8ff", "#6ae8ff", "#9fd8ff"],
 	"leaf": ["#2f5a24", "#3d6a2a", "#264a1e", "#4a7a30", "#5a4a2a"],
-	# a gravity wave (Heaven's Wrath, Second Rising)
 	"void": ["#e0c8ff", "#b07aff", "#7a3aff", "#4a1a90"],
 }
 
@@ -42,9 +36,9 @@ var grow := PackedFloat32Array()
 var rot := PackedVector2Array()
 var n := 0
 var mm: MultiMesh
-var lights: Array = []          # { light: OmniLight3D, t, dur, peak }
-var balls: Array = []           # { core, edge (MeshInstance3D), t, r }
-var _pal := {}                  # name -> PackedColorArray (linear)
+var lights: Array = []
+var balls: Array = []
+var _pal := {}
 
 
 func _init() -> void:
@@ -108,8 +102,6 @@ func _ball(mesh: Mesh, col: Color) -> MeshInstance3D:
 	return mi
 
 
-## A small fireball at `at`: a white-yellow core inside an orange edge, swelling to `r` m and fading
-## over BALL_T.
 func fireball(at: Vector3, r := 0.9) -> void:
 	var best: Dictionary = balls[0]
 	for b: Dictionary in balls:
@@ -165,11 +157,9 @@ func spawn(p: Vector3, v: Vector3, sz: float, lf: float, col: Color, g := 0.0, d
 	mm.set_instance_color(i, col)
 
 
-## A ball of particles (web Fx.burst): o = { speed, up, colors (PAL name), size [lo, hi], life [lo, hi],
-## grav, drag, grow, spread }.
 func burst(pt: Vector3, count: int, o: Dictionary) -> void:
 	if n > MAX * 0.55:
-		count = ceili(count * 0.4)  # heavy load: thin out, keep the shape
+		count = ceili(count * 0.4)
 	var sp: float = o.get("speed", 4.0)
 	var up: float = o.get("up", 2.0)
 	var cols := palette(o.get("colors", "smoke"))
@@ -184,7 +174,6 @@ func burst(pt: Vector3, count: int, o: Dictionary) -> void:
 			o.get("grav", 0.0), o.get("drag", 1.5), o.get("grow", 0.0))
 
 
-## A brief light at `pt`, fading out over `dur` (the oldest of the pooled lights is reused).
 func flash(pt: Vector3, color: Color, energy: float, dur: float, reach := 8.0) -> void:
 	var best: Dictionary = lights[0]
 	for s: Dictionary in lights:
@@ -225,7 +214,6 @@ func update(dt: float) -> void:
 		i -= 1
 	for k in n:
 		var f := life[k] / max_life[k]
-		# puffs swell, then shrink away over their last quarter instead of popping out at full size
 		var s := size[k] * ((1.0 + (1.0 - f) * grow[k] * 3.0) * minf(1.0, f * 4.0) if grow[k] > 0.0 else 0.3 + 0.7 * f)
 		var b := Basis.from_euler(Vector3(rot[k].x, rot[k].y, 0.0)) * Basis.from_scale(Vector3(s, s, s))
 		mm.set_instance_transform(k, Transform3D(b, pos[k]))
@@ -261,10 +249,6 @@ func _remove(i: int) -> void:
 	mm.set_instance_color(i, mm.get_instance_color(n))
 
 
-## How a blast looks: a small, real detonation under the gore. A bright warm flash that lights the
-## walls and ground around it, a short fireball (white-yellow core, orange edge), embers thrown out
-## and a darker smoke puff that hangs about a second. In the world, also dirt, stone or wood chips.
-## Kept small: the blood (Gore's) is the star.
 func blast(at: Vector3, inside: bool, surface := "earth") -> void:
 	flash(at, Color("#ffc98a"), 26.0, 0.13, 9.0)
 	fireball(at, 0.8 if inside else 0.65)

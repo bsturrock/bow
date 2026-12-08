@@ -1,16 +1,12 @@
 class_name GravityWave
 extends Node3D
-## A gravity wave out from the hunter (Heaven's Wrath when he's struck, Second Rising as he gets up): a
-## purple ring racing out along the ground, a lens of warped air swelling and gone, and the ground heaving
-## in a ring as it passes (BhMat's bh_quake: flat ground lifts, a trough behind the crest). Game throws
-## the zombies (Zombie.launch).
 
-const SPEED := 15.0             # m/s the ring runs out
-const PAST := 4.0               # m it carries on past the reach, fading
-const HEAVE := 0.55             # m the ground lifts at the crest, at the start
+const SPEED := 15.0
+const PAST := 4.0
+const HEAVE := 0.55
 const VOID := Color("#9a5aff")
 
-var waves: Array = []           # { at, t, reach, ring, lens }
+var waves: Array = []
 var _ring_mesh: TorusMesh
 var _lens_mesh: SphereMesh
 
@@ -39,7 +35,6 @@ static func _mat(col: Color, a: float) -> StandardMaterial3D:
 	return m
 
 
-## A wave out from `at`, reaching `reach` m with full force.
 func burst(at: Vector3, reach: float) -> void:
 	var ring := MeshInstance3D.new()
 	ring.mesh = _ring_mesh

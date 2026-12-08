@@ -1,41 +1,32 @@
 class_name Ragdoll
 extends Node3D
-## A limp body (web rig.js Ragdoll on Jolt): one box RigidBody3D per rig part, sized and weighted from
-## the rig defs, joined to its parent part by a cone-twist joint with the def's limits. The part meshes
-## (and any arrows in them) move under the bodies. Every body uses continuous collision and speeds are
-## capped, so nothing tunnels through a wall or a roof. Parts can be cut loose (sever), destroyed (a
-## head bursting) or pinned to a wall; a sinking ragdoll drops its physics and slides into the ground.
 
-const GRAVITY := 16.0           # web physics.js
-const MAX_SPEED := 16.0         # impulse cap (m/s)
-const MAX_SPIN := 30.0          # rad/s
+const GRAVITY := 16.0
+const MAX_SPEED := 16.0
+const MAX_SPIN := 30.0
 const SINK_SPEED := 0.5
 const SINK_TIME := 2.6
-const PIN_PULL := 0.8           # seconds a pinned part is drawn to the wall before it's fixed there
+const PIN_PULL := 0.8
 
 var kind := "zombie"
-var parts: Array = []           # { name, def, mesh, body, joint (to parent), parent, half, destroyed, severed }
+var parts: Array = []
 var by_name := {}
 var age := 0.0
 var sinking := 0.0
 var pooled := false
-var pins: Array = []            # { id, part, local, anchor, t, joint }
+var pins: Array = []
 var pin_ids := 0
-var on_pool: Callable           # func(x, z, r) when it settles: a blood pool under the torso
-## In the lake: a part over the water leaves the ground plane and the water holds it up, about FLOAT_DEPTH
-## under its centre, a plunge, a bob or two, then lolling on the swell, drifting, slowed by the water.
-const FLOAT_DEPTH := 0.05       # m: its centre this far under the surface at rest
-const BUOY := 2.2               # how hard the water pushes up per m under (in g)
-const WATER_DRAG := 2.5         # 1/s
-const WATER_SPIN := 1.6         # 1/s
-static var on_splash: Callable  # func(at: Vector3, power: float, small: bool): it hits the water (Game); small: a part
+var on_pool: Callable
+const FLOAT_DEPTH := 0.05
+const BUOY := 2.2
+const WATER_DRAG := 2.5
+const WATER_SPIN := 1.6
+static var on_splash: Callable
 var wet := false
 var _bob := randf() * TAU
 var _mat: PhysicsMaterial
 
 
-## parts_in (parent first): [{ name, def, mesh: MeshInstance3D, joint: Vector3 (world), parent: String }].
-## Call once this node is in the tree.
 func build(parts_in: Array, scale: float, vel: Vector3, world_mat: PhysicsMaterial = null) -> Ragdoll:
 	_mat = world_mat
 	for p: Dictionary in parts_in:
@@ -80,7 +71,7 @@ func build(parts_in: Array, scale: float, vel: Vector3, world_mat: PhysicsMateri
 		dir = dir.normalized() if dir.length() > 1e-4 else Vector3.DOWN
 		var j := ConeTwistJoint3D.new()
 		add_child(j)
-		j.global_transform = Transform3D(_basis_x(dir), jp)  # twist about the bone, swing off it
+		j.global_transform = Transform3D(_basis_x(dir), jp)
 		j.set_param(ConeTwistJoint3D.PARAM_SWING_SPAN, float(rec.def.get("cone", 0.9)))
 		j.set_param(ConeTwistJoint3D.PARAM_TWIST_SPAN, float(rec.def.get("twist", 0.4)))
 		j.node_a = j.get_path_to(par.body)
@@ -91,7 +82,6 @@ func build(parts_in: Array, scale: float, vel: Vector3, world_mat: PhysicsMateri
 	return self
 
 
-## How far a joint has pulled apart (0 when it holds; -1 if the part is loose).
 func joint_gap(nm: String) -> float:
 	var p := part(nm)
 	if p.is_empty() or p.joint == null or p.destroyed:
@@ -130,7 +120,6 @@ func add_velocity(v: Vector3) -> void:
 		_cap(b)
 
 
-## An impulse at a world point on one part (capped like everything else).
 func impulse(nm: String, j: Vector3, at: Vector3) -> void:
 	var p := part(nm)
 	if p.is_empty() or p.destroyed:
@@ -153,7 +142,6 @@ static func _cap(b: RigidBody3D) -> void:
 		b.angular_velocity = b.angular_velocity.normalized() * MAX_SPIN
 
 
-## Where a part hangs off its parent, in the world (null if it's loose).
 func joint_world(nm: String) -> Variant:
 	var p := part(nm)
 	if p.is_empty() or p.joint == null:
@@ -161,7 +149,6 @@ func joint_world(nm: String) -> Variant:
 	return (p.joint as Node3D).global_position
 
 
-## Cut a part loose from its parent. False if it already was.
 func sever(nm: String) -> bool:
 	var p := part(nm)
 	if p.is_empty() or p.joint == null:
@@ -173,7 +160,6 @@ func sever(nm: String) -> bool:
 	return true
 
 
-## Gone entirely (a head bursting): its body, mesh, joints to parent and children.
 func destroy_part(nm: String) -> void:
 	var p := part(nm)
 	if p.is_empty() or p.destroyed:
@@ -190,7 +176,6 @@ func destroy_part(nm: String) -> void:
 	p.mesh = null
 
 
-## Draw `nm`'s point `hit` to `anchor` on a wall and fix it there. Returns the pin id (for unpin).
 func pin(nm: String, hit: Vector3, anchor: Vector3) -> int:
 	var p := part(nm)
 	if p.is_empty() or p.destroyed:
@@ -202,7 +187,6 @@ func pin(nm: String, hit: Vector3, anchor: Vector3) -> int:
 	return pin_ids
 
 
-## Pulling the pinning arrow out drops the body.
 func unpin(id: int) -> void:
 	for k in range(pins.size() - 1, -1, -1):
 		if pins[k].id == id:
@@ -236,7 +220,6 @@ func _physics_process(dt: float) -> void:
 			j.node_a = j.get_path_to(b)
 			pn.joint = j
 		else:
-			# a stiff pull toward the wall (web: point-to-point constraint, max force 1400)
 			b.sleeping = false
 			var dv := to * 18.0 - b.linear_velocity * 0.6
 			b.apply_impulse(dv * b.mass * dt * 6.0, w - b.global_position)
@@ -264,13 +247,13 @@ func _float(dt: float) -> void:
 		var surf := LakeGlow.SURFACE + sin(age * 1.4 + _bob + at.x * 0.6) * 0.035
 		var under := surf - FLOAT_DEPTH - at.y
 		if under > -0.3:
-			var k := clampf(under / 0.25 + 1.0, 0.0, 3.0)   # 1 at rest depth: as much as gravity
+			var k := clampf(under / 0.25 + 1.0, 0.0, 3.0)
 			var v := b.linear_velocity
 			b.apply_central_force(Vector3(0, b.mass * g * BUOY * k * 0.5, 0))
 			b.apply_central_force(-Vector3(v.x, v.y * 1.6, v.z) * b.mass * WATER_DRAG)
 			b.apply_torque(-b.angular_velocity * b.mass * WATER_SPIN * 0.05)
 			b.sleeping = false
-		if at.y < -1.2:   # (never through the bed)
+		if at.y < -1.2:
 			b.linear_velocity.y = maxf(b.linear_velocity.y, 0.0)
 	if any and not wet:
 		wet = true
@@ -296,14 +279,13 @@ func _process(dt: float) -> void:
 		if mb.global_position.y < 0.9:
 			pooled = true
 			if LakeGlow.wet(mb.global_position):
-				return   # (no pool on the water)
+				return
 			var sz: Vector3 = m.half * 2.0
 			var r := minf(1.5, maxf(sz.x, maxf(sz.y, sz.z)) * 1.25) * randf_range(0.8, 1.3)
 			if on_pool.is_valid():
 				on_pool.call(mb.global_position.x, mb.global_position.z, r)
 
 
-## Off the physics and into the ground; freed after SINK_TIME.
 func start_sink() -> void:
 	if sinking > 0.0:
 		return
@@ -324,7 +306,6 @@ func start_sink() -> void:
 		p.destroyed = true
 
 
-## Segment against the parts still here: { t, point, normal, part, mesh } or {}.
 func ray(p0: Vector3, p1: Vector3) -> Dictionary:
 	if sinking > 0.0:
 		return {}

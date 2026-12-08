@@ -1,9 +1,4 @@
 extends SceneTree
-## Headless test runner: `godot --headless --path. -s res://tests/run.gd [-- name_filter]` Loads every
-## res://tests/test_*.gd, calls each method named test_*; a test fails by returning a non-empty String.
-## Exit code = number of failures. A test may `await` (e.g. physics frames); run with
-## `--fixed-fps 60` so simulated time doesn't wait on the wall clock. Optional setup / teardown run
-## once per file around its tests.
 
 ## Counts script errors: a test typed `-> String` that crashes returns "" (its type's default), which
 ## would read as a pass, so any script error during a test fails it.
@@ -24,7 +19,6 @@ var errors := ErrorCount.new()
 
 func _initialize() -> void:
 	OS.add_logger(errors)
-	# run once the tree is live, so tests can add nodes to root and use the viewport
 	process_frame.connect(_run_all, CONNECT_ONE_SHOT)
 
 
@@ -64,8 +58,8 @@ func _run_all() -> void:
 			var errs := errors.n
 			var res = await inst.call(name)
 			if errors.n > errs and res is String and res == "":
-				res = null  # it crashed
-			for n in root.get_children():  # whatever a test left in the tree (e.g. ragdolls) goes
+				res = null
+			for n in root.get_children():
 				if not before.has(n) and not n.is_queued_for_deletion():
 					n.queue_free()
 			await process_frame

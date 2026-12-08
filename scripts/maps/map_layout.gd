@@ -1,15 +1,11 @@
 class_name MapLayout
 extends RefCounted
-## A map as authored in assets/maps/<name>.json (tools/map_sketch draws the same file): a grid of 4 m
-## tiles (areas, water, bog, forest), the areas, the gates between them, and the buildings with
-## their rooms and walls in metres from the building's north-west corner. World metres: x east,
-## z south; row 0 of the grid is the north edge.
 
 const LAKE := "~"
 const WATER := "="
 const BOG := ","
 const FOREST := "#"
-const UNDER_MARGIN := 8.0        # m of nothing kept round an underground building inside the bounds
+const UNDER_MARGIN := 8.0
 
 var name := ""
 var cell := 4.0
@@ -17,10 +13,10 @@ var origin := Vector2(-64, -64)
 var rows := PackedStringArray()
 var w := 0
 var h := 0
-var areas := {}                 # key -> { name, short, color, kind ("outdoor" | "building"), label }
-var gates: Array = []           # { id, between [a, b], name, style, cost, at: Vector2, axis, width, building }
-var buildings := {}             # key -> the file's building, plus rect: Rect2 (world)
-var borders := {}               # "a|b" -> border kind
+var areas := {}
+var gates: Array = []
+var buildings := {}
+var borders := {}
 var start := Vector2.ZERO
 var data := {}
 
@@ -67,7 +63,6 @@ static func _v2(a: Array) -> Vector2:
 	return Vector2(float(a[0]), float(a[1]))
 
 
-## The width of the opening in an outer wall that a door point (local metres) sits in, 0 if none.
 static func _door_width(b: Dictionary, p: Vector2) -> float:
 	for wall: Dictionary in b.walls:
 		if wall.kind != "outer":
@@ -103,8 +98,6 @@ func tile_rect(i: int, j: int) -> Rect2:
 	return Rect2(origin.x + i * cell, origin.y + j * cell, cell, cell)
 
 
-## The grid, and any building laid out off it (the Undercroft, under the chapel: `"under": true`) with
-## UNDER_MARGIN round it.
 func bounds() -> Rect2:
 	var r := Rect2(origin, Vector2(w, h) * cell)
 	for key: String in buildings:
@@ -117,24 +110,21 @@ func is_area(c: String) -> bool:
 	return areas.has(c)
 
 
-## The area (an outdoor area or a building) under a point, "" for water, bog or forest.
 func area_at(x: float, z: float) -> String:
 	var c := tile_at(x, z)
 	if is_area(c):
 		return c
-	for key: String in buildings:   # off the grid (underground): its own rect
+	for key: String in buildings:
 		var b: Dictionary = buildings[key]
 		if b.get("under", false) and (b.rect as Rect2).has_point(Vector2(x, z)):
 			return key
 	return ""
 
 
-## How the border between two tile kinds is built ("railing", "reeds"...), "" if it has no special kind.
 func border(a: String, b: String) -> String:
 	return String(borders.get(a + "|" + b, borders.get(b + "|" + a, "")))
 
 
-## The areas either side of a gate, across its barrier (half a tile out each way).
 func gate_sides(g: Dictionary) -> Array:
 	var n := Vector2(0, 1) if g.axis == "x" else Vector2(1, 0)
 	var p: Vector2 = g.at
@@ -153,6 +143,5 @@ func to_world(key: String, local: Vector2) -> Vector2:
 	return Vector2(float(b.at[0]), float(b.at[1])) + local
 
 
-## A building's door for a gate, in world metres.
 func door_world(key: String, gate_id: int) -> Vector2:
 	return to_world(key, _v2(buildings[key].doors[str(gate_id)]))

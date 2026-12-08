@@ -1,19 +1,15 @@
 class_name GravWaves
 extends Node3D
-## GRAVITON's waves. A wave leaves the bow along the ground, a bowed band of warped light widening as it goes (W0
-## to W1 across RANGE), and hits every living zombie it sweeps over once (Combat.wave_hit: the bow's damage, the
-## bow's element, a hard shove), and flings the bodies on the ground. It passes through them all; a wall between
-## the bow and one keeps that one out of it.
 
-const SPEED := 24.0             # m/s
-const RANGE := 15.0             # m
-const W0 := 0.6                 # m either side of its line at the release
-const W1 := 2.8                 # and at RANGE
-const BODY := 0.35              # a zombie's reach into it
-const POWER := 0.9              # impact: it throws what it kills
-const FAR := 0.25               # its strength (damage, shove) at RANGE, of the release's
-const SLOW := 0.35              # and its speed there
-const DIE_T := 0.25             # s to fade where it breaks on a wall
+const SPEED := 24.0
+const RANGE := 15.0
+const W0 := 0.6
+const W1 := 2.8
+const BODY := 0.35
+const POWER := 0.9
+const FAR := 0.25
+const SLOW := 0.35
+const DIE_T := 0.25
 const SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
@@ -29,9 +25,9 @@ void fragment() {
 }
 """
 
-var flying: Array = []          # { nodes: [MeshInstance3D], origin, dir (flat), d, hit: [], shot }
+var flying: Array = []
 var zombies: Array = []
-var corpses: Callable           # func -> Array of Ragdoll (null: none)
+var corpses: Callable
 var grid: WorldGrid
 var combat: Combat
 var fx: Fx
@@ -43,7 +39,6 @@ func _init() -> void:
 	_mesh = _band()
 
 
-## The band: a curve bowed forward at its middle, 1 m either side (scaled to the wave's width), 1.9 m tall.
 static func _band() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -81,7 +76,6 @@ static func half_width(d: float) -> float:
 	return lerpf(W0, W1, clampf(d / RANGE, 0.0, 1.0))
 
 
-## Its strength `d` m out, 1 at the bow to FAR at RANGE.
 static func strength(d: float) -> float:
 	return lerpf(1.0, FAR, clampf(d / RANGE, 0.0, 1.0))
 
@@ -90,7 +84,6 @@ static func speed_at(d: float) -> float:
 	return SPEED * lerpf(1.0, SLOW, clampf(d / RANGE, 0.0, 1.0))
 
 
-## A release: one wave, or a fan of `shot.shots` (SPLINTERSHOT) Arrows.FAN wide.
 func volley(origin: Vector3, dir: Vector3, shot: Dictionary) -> Dictionary:
 	var n := maxi(1, int(shot.get("shots", 1)))
 	var out := {}
@@ -122,7 +115,7 @@ func fire(origin: Vector3, dir: Vector3, shot: Dictionary) -> Dictionary:
 
 
 func _place(w: Dictionary) -> void:
-	var basis := Basis.looking_at(-w.dir, Vector3.UP)   # the band's +z (its bow) along the wave's way
+	var basis := Basis.looking_at(-w.dir, Vector3.UP)
 	var fade := (1.0 - smoothstep(RANGE * 0.6, RANGE, float(w.d))) * (float(w.die) / DIE_T if w.has("die") else 1.0)
 	for mi: MeshInstance3D in w.nodes:
 		var d := maxf(0.0, float(w.d) - float(mi.get_meta("lag")))
@@ -132,7 +125,6 @@ func _place(w: Dictionary) -> void:
 		(mi.material_override as ShaderMaterial).set_shader_parameter("fade", fade)
 
 
-## Is a point (flat) inside the band the wave swept this frame, between `d0` and `d1` along it?
 static func swept(origin: Vector3, dir: Vector3, d0: float, d1: float, at: Vector3, reach := BODY) -> bool:
 	var rel := Vector3(at.x - origin.x, 0, at.z - origin.z)
 	var along := rel.dot(dir)

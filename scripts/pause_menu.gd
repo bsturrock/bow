@@ -1,8 +1,5 @@
 class_name PauseMenu
 extends CanvasLayer
-## Esc pauses. The whole tree stops (zombies, arrows, bodies, sounds); this runs on regardless. Resume (or
-## Esc again), a volume slider, the controls, restart, quit. Game opens it (its own Esc goes to the
-## workbench and the debug panel first).
 
 const INK := Color("#f1ead8")
 const GOLD := Color("#ffcf7a")

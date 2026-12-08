@@ -1,26 +1,21 @@
 class_name Hud
 extends CanvasLayer
-## HUD (web index.html styles): health and stamina bars, points with +N pops, arrow count, weapon
-## slots, the crosshair (bow: spread brackets / lock pulse / reload ring; machete: a dot that goes
-## red when a swing would connect, ring tracking the swing), an aim vignette, the red hurt flash,
-## popups, the key hint and the YOU DIED screen.
 
 const INK := Color("#f1ead8")
 const GOLD := Color("#ffcf7a")
-const DIAL_R := 30.0            # the time-of-day dial's dome, px
+const DIAL_R := 30.0
 const SKY_DAY := Color("#5f8fbf")
 const SKY_DUSK := Color("#b8643c")
 const SKY_NIGHT := Color("#141b30")
 const MOON := Color("#e8ecf4")
-const BENCH_PIC := 116.0        # the workbench panel's picture of the weapon, px square
-const BENCH_ROW0 := 160.0       # its first stat row's text line, from the panel's top
-const CARD := Vector2(210, 270)  # the shrine's cards, px
+const BENCH_PIC := 116.0
+const BENCH_ROW0 := 160.0
+const CARD := Vector2(210, 270)
 const CARD_GAP := 28.0
-const HOLY := Color("#6ae8ff")   # the shrine's light
-## a weapon's level as a colour: white at 1, green at 10, blue at 20, magenta at 30
+const HOLY := Color("#6ae8ff")
 const LEVEL_COLORS := [[1, Color("#f1ead8")], [10, Color("#6fd36b")], [20, Color("#5aa8ff")], [30, Color("#e05ae0")]]
 const STARS := [Vector2(-0.62, -0.3), Vector2(-0.3, -0.72), Vector2(0.05, -0.42), Vector2(0.38, -0.78),
-	Vector2(0.66, -0.36), Vector2(-0.12, -0.16), Vector2(0.3, -0.14)]   # on the dome, x its radius
+	Vector2(0.66, -0.36), Vector2(-0.12, -0.16), Vector2(0.3, -0.14)]
 const VIGNETTE := """
 shader_type canvas_item;
 uniform float amount = 0.0;
@@ -30,7 +25,6 @@ void fragment() {
 	COLOR = vec4(0.0, 0.0, 0.0, clamp((r / 1.4142 - 0.45) / 0.55, 0.0, 1.0) * 0.55 * amount);
 }
 """
-# web #flash: radial gradient, clear inside 40%, rgba(140,0,0,.75) at the corners
 const FLASH := """
 shader_type canvas_item;
 uniform float amount = 0.0;
@@ -42,16 +36,16 @@ void fragment() {
 
 var font: FontVariation
 var font_bold: FontVariation
-var font_title: FontVariation    # wide-spaced, for YOU DIED
-var font_wave: SystemFont        # the wave number (web: Georgia, heavy)
-var font_sub: FontVariation      # letter-spaced small caps line under it
+var font_title: FontVariation
+var font_wave: SystemFont
+var font_sub: FontVariation
 var canvas: Control
 var vignette: ColorRect
 var vignette_mat: ShaderMaterial
 var flash_mat: ShaderMaterial
 var hint: Label
 var blackout: ColorRect
-var dark := 0.0                  # the screen going black (down or up the cellar stairs)
+var dark := 0.0
 
 var pl: Player
 var mouse := Vector2.ZERO
@@ -60,45 +54,45 @@ var oor := false
 var was_locked := false
 var lock_t := 9.0
 var t := 0.0
-var pops: Array = []            # { text, t, big, color }
+var pops: Array = []
 var points := 0
-var wave := 0                   # round number (0 before the first)
+var wave := 0
 var wave_sub := ""
-var pt_pops: Array = []         # { n, t }
-var slots: Array = []           # weapon names, slot 1 first
+var pt_pops: Array = []
+var slots: Array = []
 var slot := 0
 var melee_hot := false
 var flash_t := 9.0
-var dead_t := -1.0              # seconds since the hunter died (-1 alive)
+var dead_t := -1.0
 var dead_stats := ""
-var prompt := ""                # E and what it does here (a gate and its cost)
-var dial := 0.0                 # where the sun/moon wheel should stand (Daylight.wheel), eased into _dial
-var sky_t := 1.0                # the light (Daylight.t): 1 day, 0 night
-var phase := ""                 # DAY, DUSK, NIGHT or DAWN, under the dial
-var bench := {}                 # the workbench's panel while it's open (Game._bench_panel), {} shut
-var keys := {}                  # the organ's keyboard while it's open (Game: { lit: [0..1 per key], notes }), {} shut
-var boss := {}                  # a boss fighting (Game: { name, k: health 0..1, fed: the pylons feed him })
-var chart := {}                 # Anselm's chart of the mere, up on screen (LakeChart.plan), {} put down
-var safe := {}                  # the safe's dials while he's at them ({ dials, sel }), {} not
-var clue := {}                  # a sign looked at (Game: { sym, n (notches, 0 none), t }): shown a while, large
+var prompt := ""
+var dial := 0.0
+var sky_t := 1.0
+var phase := ""
+var bench := {}
+var keys := {}
+var boss := {}
+var chart := {}
+var safe := {}
+var clue := {}
 var _weapon_vp: SubViewport
 var _weapon_spin: Node3D
 var _dial := 0.0
-var prompt_ok := true           # the points cover it
-var subtitle := ""              # what's being said now (Dialogue.sub), bottom centre
+var prompt_ok := true
+var subtitle := ""
 var subtitle_who := ""
-var _sub_text := ""             # the last said, kept while it fades
+var _sub_text := ""
 var _sub_who := ""
 var _sub_a := 0.0
-var buffs: Array = []           # the buffs he holds (Player.buffs), as glyphs right of the health bar
-var buff_cool := {}             # buff id -> 0..1 back (Heaven's Wrath's wait): its tile fills up as it comes
-var inventory: Array = []       # what he carries: { name, color } (Game._inventory); the lantern isn't one, it's his
-var meter := -1.0               # the organ's charge while he cranks it, 0..1 (-1: none)
-var bow_title := ""             # the bow's name, from its powers (BowNames), over the weapon slots
+var buffs: Array = []
+var buff_cool := {}
+var inventory: Array = []
+var meter := -1.0
+var bow_title := ""
 var bow_title_color := GOLD
-var roll := {}                  # what the Odditron gives the bow: { text, color, settled, desc } (Odditron.showing)
-var cards: Array = []           # the shrine's cards while he's before it (Shrine.cards), [] none
-var cards_choosing := false     # they've landed: 1 / 2 or a click picks
+var roll := {}
+var cards: Array = []
+var cards_choosing := false
 
 
 func _init() -> void:
@@ -171,14 +165,12 @@ func popup(text: String, big := true, color := Color("#ff3b2a")) -> void:
 		pops.pop_front()
 
 
-## +N beside the points (web.ptpop).
 func add_points(n: int) -> void:
 	pt_pops.append({ "n": n, "t": 0.0 })
 	while pt_pops.size() > 5:
 		pt_pops.pop_front()
 
 
-## The red edge flash when the hunter takes a hit: full for 0.14 s, then a 0.25 s fade.
 func flash() -> void:
 	flash_t = 0.0
 
@@ -211,11 +203,10 @@ func update(dt: float, player: Player, cam: Camera3D, aim_point: Vector3, mouse_
 		pt_pops[i].t += dt
 		if pt_pops[i].t > 0.9:
 			pt_pops.remove_at(i)
-	# brackets sit where the shot can land: the spread cone's width at the cursor, in pixels
 	var d := maxf(2.5, Vector2(aim_point.x - pl.pos.x, aim_point.z - pl.pos.z).length())
 	var s0 := cam.unproject_position(aim_point)
 	var s1 := cam.unproject_position(aim_point + Vector3(d * tan(pl.spread), 0, 0))
-	var rt := minf(72.0, maxf(28.0, s0.distance_to(s1)))   # the hip's: aiming doesn't tighten it
+	var rt := minf(72.0, maxf(28.0, s0.distance_to(s1)))
 	cross_r = rt if cross_r < 0.0 else cross_r + (rt - cross_r) * 0.35
 	oor = pl.alive and d > pl.shot_range
 	vignette_mat.set_shader_parameter("amount", 0.0)
@@ -364,14 +355,10 @@ func _draw_hud() -> void:
 	if dead_t >= 1.6:
 		_draw_dead(vs)
 		return
-	if pl.alive and bench.is_empty() and cards.is_empty() and chart.is_empty() and safe.is_empty():   # at the workbench or the shrine the mouse is a pointer
+	if pl.alive and bench.is_empty() and cards.is_empty() and chart.is_empty() and safe.is_empty():
 		_draw_cross()
 
 
-## web #dead overlay: dim the world, YOU DIED, the run's stats, how to go again. The time of day, top right:
-## a dome of sky over the horizon with the sun and the moon on a wheel behind it that turns once a day and a
-## night (Daylight.wheel: the sun crosses over the day's waves, the moon over the night's), the sky's colour
-## following the light, stars at night.
 func _draw_dial(vs: Vector2) -> void:
 	var c := canvas
 	var o := Vector2(vs.x - 24.0 - DIAL_R, 16.0 + DIAL_R)
@@ -405,9 +392,6 @@ func _draw_dial(vs: Vector2) -> void:
 		c.draw_string(font_sub, tp, phase, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(INK, 0.75))
 
 
-## The workbench's panel, right of centre: the weapon's picture, its name and level (coloured by the level:
-## LEVEL_COLORS), what the next upgrade costs against his points, and each stat with its key, its ranks as
-## pips and what the next rank does. The mouse picks a row (bench_row_at); hovering one lights it.
 func _draw_bench(vs: Vector2) -> void:
 	var c := canvas
 	var box := _bench_box(vs)
@@ -455,8 +439,6 @@ func _draw_bench(vs: Vector2) -> void:
 		_text(Vector2(o.x + 258, y), String(r.desc), 11, Color(INK, 0.45 if maxed else 0.75))
 
 
-## The buffs he holds, right of the health bar: each its glyph in its colour on a dark tile; and the shrine's
-## cell while he carries it, under the arrows.
 func _draw_buffs() -> void:
 	var c := canvas
 	for i in buffs.size():
@@ -473,10 +455,6 @@ func _draw_buffs() -> void:
 	_draw_inventory()
 
 
-## What he's carrying, always up under the arrows: a small header and a row for each thing, a swatch in its
-## colour; "nothing" when his hands are empty.
-## The boss's name and his health across the top, under the wave: cyan-edged while the pylons feed him (he feels
-## nothing), red while he's in pain.
 func _draw_boss(vs: Vector2) -> void:
 	var c := canvas
 	var w := minf(460.0, vs.x * 0.5)
@@ -510,9 +488,6 @@ func _draw_inventory() -> void:
 		y += 18.0
 
 
-## The shrine's two cards, in the middle of the screen: while they cycle, a pale glyph flickering; landed,
-## the buff's glyph in its colour, its name and what it does, and its key. The one he picks glows; the
-## other fades. The mouse picks one too (card_at).
 func _draw_cards(vs: Vector2) -> void:
 	var c := canvas
 	var title := "CHOOSE HIS GIFT" if cards_choosing else "HE JUDGES YOU"
@@ -555,7 +530,6 @@ func _card_rect(vs: Vector2, i: int) -> Rect2:
 	return Rect2(Vector2(vs.x * 0.5 - w * 0.5 + i * (CARD.x + CARD_GAP), vs.y * 0.42 - CARD.y * 0.5), CARD)
 
 
-## The card under a screen point while they're up, -1 if none.
 func card_at(p: Vector2) -> int:
 	for i in cards.size():
 		if _card_rect(canvas.size, i).has_point(p):
@@ -563,8 +537,6 @@ func card_at(p: Vector2) -> int:
 	return -1
 
 
-## A weapon's level as a colour: white at level 1, green at 10, blue at 20, magenta at 30 (gold is kept
-## for the powers, later).
 static func level_color(lv: int) -> Color:
 	for i in range(LEVEL_COLORS.size() - 1):
 		var a: Array = LEVEL_COLORS[i]
@@ -574,10 +546,6 @@ static func level_color(lv: int) -> Color:
 	return LEVEL_COLORS.back()[1]
 
 
-## Where the workbench's panel sits: right of centre, its header and its rows. The organ's keyboard, low in
-## the middle: over each of its six keys the pipe it sounds, long to short as in the windows' glass, so a
-## window's gold pipe is a key; a key lights, and its pipe with it, as it's played. 1-6 or a click plays; it
-## shuts if he's hit or steps away (Game).
 const KEY_W := 46.0
 const KEY_H := 92.0
 
@@ -634,13 +602,10 @@ func _draw_keys(vs: Vector2) -> void:
 		_text(Vector2(down.get_center().x, down.end.y - 14), str(i + 1), 14, Color("#2a1e14"), true, HORIZONTAL_ALIGNMENT_CENTER)
 
 
-## Where the chart goes on screen: as big as fits, above the prompt.
 static func _chart_rect(vs: Vector2) -> Rect2:
-	return Rect2(Vector2(vs.x * 0.04, vs.y * 0.025), Vector2(vs.x * 0.92, vs.y * 0.76))   # (clear of the subtitles)
+	return Rect2(Vector2(vs.x * 0.04, vs.y * 0.025), Vector2(vs.x * 0.92, vs.y * 0.76))
 
 
-## The safe's door close up: three dials side by side, each its figure large in a window over a strip of the
-## figures either side running past, the one in hand ringed in gold.
 func _draw_safe(vs: Vector2) -> void:
 	var c := canvas
 	var box := _safe_box(vs)
@@ -656,11 +621,11 @@ func _draw_safe(vs: Vector2) -> void:
 		var rad := r.size.x * 0.5
 		c.draw_circle(ctr, rad, Color("#1a1b1f"))
 		c.draw_arc(ctr, rad, 0, TAU, 48, Color("#b8943a"), 3.0, true)
-		for k in 50:   # its graduations, turned with the figure
+		for k in 50:
 			var a := TAU * (k * 2.0 - float(dials[i])) / 100.0 - PI / 2.0
 			var d := Vector2.from_angle(a)
 			c.draw_line(ctr + d * rad * (0.8 if k % 5 == 0 else 0.88), ctr + d * rad * 0.95, Color(INK, 0.55), 1.2, true)
-		c.draw_line(ctr + Vector2(0, -rad - 10), ctr + Vector2(0, -rad + 4), Color("#e8d8a0"), 3.0)   # the index mark
+		c.draw_line(ctr + Vector2(0, -rad - 10), ctr + Vector2(0, -rad + 4), Color("#e8d8a0"), 3.0)
 		var n := "%02d" % int(dials[i])
 		_text(ctr + Vector2(0, 12), n, 34, GOLD if on else INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 		_text(ctr + Vector2(0, -rad * 0.45), "%02d" % posmod(int(dials[i]) + 1, 100), 12, Color(INK, 0.35), false, HORIZONTAL_ALIGNMENT_CENTER)
@@ -679,7 +644,6 @@ static func _safe_dial(box: Rect2, i: int) -> Rect2:
 	return Rect2(x, box.position.y + 70, d, d)
 
 
-## The dial under a screen point while the safe's up, -1 if none.
 func safe_dial_at(p: Vector2) -> int:
 	if safe.is_empty():
 		return -1
@@ -690,7 +654,6 @@ func safe_dial_at(p: Vector2) -> int:
 	return -1
 
 
-## A sign looked at (a coffin's, MonkLock): large, any notches beside it, fading after a few seconds.
 func _draw_clue(vs: Vector2) -> void:
 	clue.t = float(clue.get("t", 0.0)) + get_process_delta_time()
 	var a := clampf(4.5 - float(clue.t), 0.0, 1.0)
@@ -715,12 +678,10 @@ func _bench_box(vs: Vector2) -> Rect2:
 	return Rect2(vs.x - w - 24.0, vs.y * 0.5 - h * 0.5, w, h)
 
 
-## Row i's band in the panel (its text sits on y = BENCH_ROW0 + 34 i).
 static func _bench_row(box: Rect2, i: int) -> Rect2:
 	return Rect2(box.position.x + 8, box.position.y + BENCH_ROW0 + i * 34.0 - 22.0, box.size.x - 16, 30)
 
 
-## The stat row under a screen point while the workbench's panel is open, -1 if none.
 func bench_row_at(p: Vector2) -> int:
 	if bench.is_empty() or bench.get("weapon", "") != "bow":
 		return -1
@@ -731,9 +692,6 @@ func bench_row_at(p: Vector2) -> int:
 	return -1
 
 
-## The picture of the weapon for the workbench's panel: a copy of the bow (Game hands its node over)
-## turning in a little world of its own, lit by its own two lights with plain materials, so fog, night,
-## the dark map and the cone's dim never touch it. Rendered only while the panel is open.
 func set_weapon_model(src: Node3D) -> void:
 	if src == null:
 		return
@@ -778,16 +736,12 @@ func set_weapon_model(src: Node3D) -> void:
 		_weapon_vp.add_child(light)
 
 
-## A disc of `r` at `p`, cut off at the horizon `h` (screen y): only what's above it shows.
 func _disc(p: Vector2, r: float, h: float, col: Color) -> void:
-	# Slivers under ~1 px (just rising, or nearly whole) are near-degenerate polygons that fail to
-	# triangulate, so treat them as hidden or whole.
 	if p.y - r >= h - 1.0:
 		return
 	if p.y + r <= h + 1.0:
 		canvas.draw_circle(p, r, col, true, -1.0, true)
 		return
-	# above the horizon where sin(a) <= s: from PI - b over the top (3PI/2) to TAU + b
 	var b := asin(clampf((h - p.y) / r, -1.0, 1.0))
 	var pts := PackedVector2Array()
 	for i in 17:
@@ -817,7 +771,7 @@ func _draw_cross() -> void:
 		c.draw_circle(mouse, 3.4, Color(0, 0, 0, 0.4))
 		c.draw_circle(mouse, 2.6, Color("#ff3b2a") if melee_hot else Color.WHITE)
 		return
-	var e := 0.0   # the hip brackets always: aiming doesn't settle the shot
+	var e := 0.0
 	var locked := false
 	var reloading := pl.cool > 0.0
 	var alpha := 0.7 if reloading else 1.0
@@ -848,7 +802,6 @@ func _draw_cross() -> void:
 		_text(m + Vector2(0, r + (28 if oor else 16)), at, 10, Color("#ff5a44") if pl.ammo == 0 else GOLD, true, HORIZONTAL_ALIGNMENT_CENTER, 3)
 
 
-## An arc, solid or dashed (3 px on, 4 px off like the web's stroke-dasharray).
 func _arc(center: Vector2, r: float, a0: float, a1: float, width: float, col: Color, dashed: bool) -> void:
 	if not dashed:
 		canvas.draw_arc(center, r, a0, a1, 16, col, width, true)

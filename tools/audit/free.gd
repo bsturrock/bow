@@ -1,5 +1,4 @@
 extends SceneTree
-## Clear spots (r) in a rect: godot -s res://tools/audit/free.gd -- x0 z0 x1 z1 r
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	var b := MapBuilder.build(MapLayout.load_file("res://assets/maps/hallowmere.json"))

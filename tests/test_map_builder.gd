@@ -1,6 +1,4 @@
 extends RefCounted
-## Hallowmere's world data (MapBuilder): the gates hold the ring shut and open it area by area, both
-## ways round; railings and water stop feet but not arrows; spawns stand clear in their areas.
 
 const PATH := "res://assets/maps/hallowmere.json"
 const RING := ["S", "V", "I", "G", "C", "L", "M", "O"]
@@ -12,7 +10,6 @@ func setup() -> void:
 	b = MapBuilder.build(MapLayout.load_file(PATH))
 
 
-## Areas nav reaches from the start, with these gates open.
 func _reached(open: Array) -> Array:
 	var all: Array = b.colliders.duplicate()
 	for g: Dictionary in b.gates:
@@ -45,7 +42,6 @@ func test_shut_gates_keep_him_in_the_camp() -> String:
 
 
 func test_gates_open_the_ring_area_by_area() -> String:
-	# one way round: camp, village, inn, graveyard, chapel, shore, mill, orchard
 	var order := [[1, "V"], [3, "I"], [5, "G"], [7, "C"], [8, "L"], [6, "M"], [4, "O"]]
 	var open: Array = []
 	var want := ["S"]
@@ -62,7 +58,6 @@ func test_gates_open_the_ring_area_by_area() -> String:
 
 
 func test_the_ring_goes_both_ways() -> String:
-	# with any one gate shut, every area is still reachable the other way round
 	for shut in [1, 2, 3, 4, 5, 6, 7, 8]:
 		var open: Array = [1, 2, 3, 4, 5, 6, 7, 8]
 		open.erase(shut)
@@ -74,7 +69,6 @@ func test_the_ring_goes_both_ways() -> String:
 
 func test_railings_and_water_stop_feet_not_arrows() -> String:
 	var grid := b.full_grid()
-	# the graveyard's railings at x = 12, and the lake
 	for p: Vector2 in [Vector2(12, -10), Vector2(0, -58)]:
 		if grid.is_clear(p.x, p.y, 0.3):
 			return "a walker fits at %s" % p
@@ -93,7 +87,7 @@ func test_spawns_stand_clear_in_their_areas() -> String:
 	for s: Array in b.spawns:
 		if not grid.is_clear(float(s[0]), float(s[1]), 0.45):
 			return "spawn at %.1f, %.1f is blocked" % [s[0], s[1]]
-		var trail: bool = s.size() > 3 and s[3] == "trail"   # (back in the trees, a few metres from its area)
+		var trail: bool = s.size() > 3 and s[3] == "trail"
 		if b.layout.area_at(float(s[0]), float(s[1])) != (MapLayout.FOREST if trail else s[2]) 				and not (trail and b.layout.area_at(float(s[0]), float(s[1])) == ""):
 			return "spawn at %.1f, %.1f is tagged %s but stands in '%s'" % [s[0], s[1], s[2], b.layout.area_at(float(s[0]), float(s[1]))]
 		per[s[2]] = int(per.get(s[2], 0)) + 1
@@ -104,7 +98,7 @@ func test_spawns_stand_clear_in_their_areas() -> String:
 
 
 func test_buildings_have_their_rooms_and_roofs() -> String:
-	var want := { "C": 7, "I": 3, "M": 4 }   # the chapel: the north aisle went into the nave
+	var want := { "C": 7, "I": 3, "M": 4 }
 	for key: String in want:
 		if not b.occluders.has(key) or b.occluders[key].rooms.size() != want[key]:
 			return "%s occluder rooms: %s" % [key, b.occluders.get(key, {}).get("rooms", []).size()]
@@ -114,7 +108,6 @@ func test_buildings_have_their_rooms_and_roofs() -> String:
 
 
 func test_doors_are_shut_walls_until_bought() -> String:
-	# a shut door stops the eye like the wall round it (rooms behind it stay dark); a cell's barred door doesn't
 	for g: Dictionary in b.gates:
 		if g.building != "" and g.collider.kind != ("bars" if g.style == "cell" else "building"):
 			return "gate %d's door is a %s" % [g.id, g.collider.kind]
@@ -137,7 +130,6 @@ func test_meshes_build_with_roofs_and_cutaways() -> String:
 			err = "%s has no roof mesh" % key
 		elif m.occ_nodes.get(key, []).is_empty():
 			err = "%s has no walls that drop" % key
-	# the lowering reaches to the roof ridge, not up the chapel's tower
 	if err == "" and not is_equal_approx(float(m.occ_tops.get("C", 0.0)), 5.4 + 3.2):
 		err = "chapel top %.2f" % float(m.occ_tops.get("C", 0.0))
 	if err == "" and m.root.get_child_count() < 20:
@@ -147,16 +139,12 @@ func test_meshes_build_with_roofs_and_cutaways() -> String:
 
 
 func test_walls_drop_or_stay_whole() -> String:
-	# every piece of a building's walls carries the line it stands on, so the shader drops the ones in
-	# front of the hunter and keeps the ones behind, each whole (BhMat bh_front)
 	for p: Dictionary in b.pieces:
 		if p.group in ["C", "I", "M"] and p.kind in ["wall", "rail", "trim", "post"] and not p.has("line"):
 			return "%s %s at %s has no line" % [p.group, p.kind, p.rect]
-	# a window's trims stand on its wall's line
 	var trims := b.pieces.filter(func(p: Dictionary) -> bool: return p.kind == "trim")
 	if trims.is_empty() or not trims.all(func(p: Dictionary) -> bool: return int(p.line[0]) in [1, 2]):
 		return "window trims off their walls"
-	# untagged pieces: read off their shape
 	var cases := [
 		[{ "rect": [0.0, 5.0, 8.0, 5.3] }, Color(2, 5.15, 0, 0)],
 		[{ "rect": [3.0, 0.0, 3.3, 8.0] }, Color(1, 3.15, 0, 0)],
@@ -171,7 +159,6 @@ func test_walls_drop_or_stay_whole() -> String:
 	return ""
 
 
-## Whether a box sits flush over a face's point (u, v on plane `key`), hiding it from the camera.
 static func _covered(boxes: Array, key: String, u: float, v: float) -> bool:
 	var at := float(key.substr(1)) / 1000.0 + 0.005
 	var p := { "x": Vector3(at, v, u), "z": Vector3(u, v, at), "y": Vector3(u, at, v) }[key[0]] as Vector3
@@ -181,10 +168,8 @@ static func _covered(boxes: Array, key: String, u: float, v: float) -> bool:
 	return false
 
 
-## Faces that lie flush with each other in different colours z-fight: they flicker as the camera moves.
-## Only faces the camera can see count (up, +x, +z: it looks from the south-east, above).
 func test_no_flush_faces_in_different_colours() -> String:
-	var boxes: Array = []   # [x0, z0, x1, z1, y0, y1, color, what]
+	var boxes: Array = []
 	for p: Dictionary in b.pieces:
 		if not p.has("rect") or p.kind in ["ground", "roof", "water"]:
 			continue
@@ -195,19 +180,18 @@ func test_no_flush_faces_in_different_colours() -> String:
 			y0 = { "floor": 0.02, "floorseam": 0.03 }[p.kind]
 			y1 = y0
 		boxes.append([float(r[0]), float(r[1]), float(r[2]), float(r[3]), y0, y1, String(p.color), "%s %s" % [p.group, p.kind]])
-	# the shut gates' blocks, as Gates builds them
 	var gates := Gates.new()
 	var grid := WorldGrid.new(b.colliders.duplicate())
 	gates.setup(b.gates, grid, false)
 	for g: Dictionary in gates.list:
-		if g.style in ["bricks", "sealed", "cage"]:   # (bricks recessed in their gap; the sealed door's leaves and the cage's bars drawn their own way)
+		if g.style in ["bricks", "sealed", "cage"]:
 			continue
 		var mi: MeshInstance3D = g.node.get_child(0)
 		var s: Vector3 = (mi.mesh as BoxMesh).size
 		var c := mi.position
 		boxes.append([c.x - s.x / 2, c.z - s.z / 2, c.x + s.x / 2, c.z + s.z / 2, c.y - s.y / 2, c.y + s.y / 2, "gate%d" % g.id, String(g.name)])
 	gates.free()
-	var faces := {}   # plane -> [[a0, b0, a1, b1, color, what]]
+	var faces := {}
 	var add := func(key: String, f: Array) -> void:
 		if f[2] - f[0] > 0.001 and f[3] - f[1] > 0.001:
 			if not faces.has(key):
@@ -232,7 +216,6 @@ func test_no_flush_faces_in_different_colours() -> String:
 						(maxf(f[1], e[1]) + minf(f[3], e[3])) / 2.0):
 					return "%s %s and %s %s flush on %s (%.2f x %.2f m): %s / %s" % [f[5], f[4], e[5], e[4], key, w, d,
 						f.slice(0, 4), e.slice(0, 4)]
-	# paths: neighbours overlap at the joins, so they sit a step apart
 	var paths := b.pieces.filter(func(p: Dictionary) -> bool: return p.kind == "path")
 	for i in range(paths.size() - 1):
 		var pa: Dictionary = paths[i]
@@ -242,8 +225,6 @@ func test_no_flush_faces_in_different_colours() -> String:
 	return ""
 
 
-## Underfoot (Slice.floor_surface): each outdoor area's ground, dirt on the paths (mud in the rain), the
-## jetty's boards, the chapel's tiles and the inn's and mill's planks; and indoors, where sound rings.
 func test_floors_underfoot_and_rooms() -> String:
 	var sl := Slice.new()
 	sl.use_map(b)
@@ -282,7 +263,6 @@ func test_floors_underfoot_and_rooms() -> String:
 	return err
 
 
-## No tree's canopy reaches into a building.
 func test_no_tree_grows_into_a_building() -> String:
 	for key: String in b.layout.buildings:
 		var r: Rect2 = b.layout.buildings[key].rect
@@ -293,8 +273,6 @@ func test_no_tree_grows_into_a_building() -> String:
 	return ""
 
 
-## Decks (the jetty, the mill's bridge) are where feet are (y 0, a few cm up), not over them: walkers
-## stay at y 0, and feet sank 0.3 m into the jetty.
 func test_decks_are_underfoot() -> String:
 	var n := 0
 	for p: Dictionary in b.pieces:
@@ -306,7 +284,6 @@ func test_decks_are_underfoot() -> String:
 	return "" if n > 0 else "no deck"
 
 
-## Every grave (its mound and headstone) well inside the area it's dressed in: none across a fence.
 func test_graves_lie_inside_their_area() -> String:
 	var l := MapLayout.load_file("res://assets/maps/hallowmere.json")
 	for d: Dictionary in l.data.dressing:
@@ -320,9 +297,6 @@ func test_graves_lie_inside_their_area() -> String:
 	return ""
 
 
-## The dead come from places in the scenery (MapBuilder.lairs, LairDress): every kind is on the map; a trail's
-## back is clear and the trees behind it aren't (it's a notch, not a way through); each outdoor area of the ring
-## has some.
 func test_lairs_are_built_into_the_scenery() -> String:
 	var grid := b.full_grid()
 	var kinds := {}
@@ -349,9 +323,6 @@ func test_lairs_are_built_into_the_scenery() -> String:
 	return ""
 
 
-## Nothing stands in the paths (user, 2026-12-06: "a path by definition shouldn't have things in the middle of it"):
-## no piece knee high or more, below head height, reaches a hand's breadth into a path's strip. (Trees by their
-## trunks: their crowns may hang over; lintels over doorways are above the head.)
 func test_nothing_stands_in_the_paths() -> String:
 	var paths := b.pieces.filter(func(p: Dictionary) -> bool: return p.kind == "path")
 	for p: Dictionary in b.pieces:

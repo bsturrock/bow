@@ -1,5 +1,4 @@
 extends SceneTree
-## Pieces near a point: godot --headless --path . -s res://tools/audit/near.gd -- x z [r]
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	var c := Vector2(float(a[0]), float(a[1]))

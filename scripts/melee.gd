@@ -1,25 +1,20 @@
 class_name Melee
 extends RefCounted
-## Melee weapons (web weapons.js). Slot 1 is always the bow; slot 2 holds the melee weapon. Damage is
-## flat, so a weapon that two-shots early zombies falls off as wave health climbs.
 
-const SWITCH_T := 0.35          # seconds to swap weapons
+const SWITCH_T := 0.35
 
 const WEAPONS := {
 	"machete": {
 		"id": "machete", "name": "MACHETE",
-		"dmg": 60.0,            # wave 1-2 walkers (90 / 115 hp) die in two hits; three from wave 3
-		"range": 2.0,           # m from the hunter's centre to the zombie's edge
-		"arc": 1.1,             # half-angle of the swing in front of the hunter (rad)
-		"swing": 0.72,          # seconds per swing
-		"hitAt": 0.42,          # fraction of the swing where the blade connects
-		"cleave": 2,            # zombies hit per swing
-		"power": 0.75,          # knockback
-		"points": 130,          # melee kills pay more than arrow kills
+		"dmg": 60.0,
+		"range": 2.0,
+		"arc": 1.1,
+		"swing": 0.72,
+		"hitAt": 0.42,
+		"cleave": 2,
+		"power": 0.75,
+		"points": 130,
 	},
-	# Brother Edmund's (user, 2026-12-06: "The Penitent ... a censer flail melee weapon that basically has
-	# livewire+ on it"): the censer on its chain, heavy and wide, and every blow rolls LIVEWIRE at its + odds
-	# (Effects.post_hit: arcs through up to four more, its major locking them all up)
 	"penitent": {
 		"id": "penitent", "name": "THE PENITENT",
 		"dmg": 170.0,
@@ -43,7 +38,6 @@ static func create(id: String) -> Dictionary:
 	return w
 
 
-## A zombie inside the blade's reach and swing arc (walls not considered).
 static func in_reach(from: Vector3, facing: float, z_pos: Vector3, z_radius: float, w: Dictionary) -> bool:
 	var dx := z_pos.x - from.x
 	var dz := z_pos.z - from.z
@@ -56,11 +50,10 @@ static func in_reach(from: Vector3, facing: float, z_pos: Vector3, z_radius: flo
 	return acos(c) <= float(w.arc)
 
 
-## The zombies the blade connects with: the closest `cleave` inside the arc, not through walls.
 static func targets(from: Vector3, facing: float, zombies: Array, grid: WorldGrid, w: Dictionary) -> Array:
 	var hits: Array = []
 	for z: Zombie in zombies:
-		if not z.alive or z.rise > 0.0 or z.air or not in_reach(from, facing, z.pos, z.radius, w):   # not one thrown in the air
+		if not z.alive or z.rise > 0.0 or z.air or not in_reach(from, facing, z.pos, z.radius, w):
 			continue
 		if grid and grid.wall_between(from.x, from.z, z.pos.x, z.pos.z):
 			continue

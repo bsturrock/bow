@@ -1,41 +1,31 @@
 class_name MapMeshes
 extends RefCounted
-## Greybox meshes from MapBuilder's pieces, merged per area or building so the camera culls whole
-## pieces of the map. Ground, floors and water lie flat; walls, props and borders are boxes; posts,
-## columns and trunks are cylinders; canopies are cones. Whatever stands in an occluder's footprint
-## gets the "cut" material and slices down with it; each roof has its own fading material; trees get
-## the dithering one. Colours ride on the vertices, so a bucket is one draw call.
 
 const FLAT := ["ground", "floor", "floorseam", "water", "deck", "reeds"]
-const CUT_KINDS := ["wall", "column", "block", "rail", "post", "trim"]   # slice down with their building; furniture and door frames stay
+const CUT_KINDS := ["wall", "column", "block", "rail", "post", "trim"]
 const DARK := Color("#161b15")
-## A piece's part in a room, carried in its vertex colour's alpha (BhMat, a hidden room): the building
-## itself (shown plain in a room he's never been in), its floor (under the fog), or what's in it (not
-## drawn there at all). Outdoors it makes no difference.
 const ROLE_BUILT := 1.0
 const ROLE_FLOOR := 0.5
 const ROLE_CONTENTS := 0.25
 const BUILT := ["wall", "trim", "post", "column", "doorpost", "threshold", "rail", "beam", "roof", "glass"]
 const ROOF := "#3a3c40"
-## Pieces drawn from a model (tools/forma, assets/models/<name>.glb) in place of their box, one of these picked
-## by where it stands: fit to the piece's rect and height, coloured its colour, shaded like a box.
 const MODELED := { "headstone": ["headstone_round", "headstone_peak"] }
 const MODELS := "res://assets/models/"
 
 var root := Node3D.new()
-var occ_nodes := {}             # occluder id -> [MeshInstance3D] (cut_h set per instance)
-var occ_tops := {}              # occluder id -> its tallest piece
-var roof_nodes := {}            # roof id -> { node, mat }
+var occ_nodes := {}
+var occ_tops := {}
+var roof_nodes := {}
 var lake_mat: ShaderMaterial
-var lake_rects: Array = []      # the lake's water, [x0, z0, x1, z1] each (LakeGlow)
-var crash := Vector3.INF        # what's down in the lake (the map's lake_crash): the glow comes from it
+var lake_rects: Array = []
+var crash := Vector3.INF
 var crash_yaw := 0.0
-var water_rects: Array = []     # all of it, lake, river and bog (floating, sinking, the lake aliens)
-var deck_rects: Array = []      # boards over it (bridges, the jetty): dry, whatever's under them
+var water_rects: Array = []
+var deck_rects: Array = []
 
-var _buckets := {}              # key -> { st: SurfaceTool, mat, occ }
-static var _models := {}        # model name -> { tris: [[a, b, c, albedo]...] (Godot's winding), box: AABB }
-var _role := ROLE_CONTENTS      # the piece being built's (ROLE_*), on every vertex _tri writes
+var _buckets := {}
+static var _models := {}
+var _role := ROLE_CONTENTS
 
 
 static func build(b: MapBuilder) -> MapMeshes:
@@ -64,7 +54,7 @@ func _bucket(key: String, mat: Material, occ := "") -> SurfaceTool:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		if occ != "":
-			st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)   # each piece's wall line (cut_line)
+			st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
 		_buckets[key] = { "st": st, "mat": mat, "occ": occ }
 	return _buckets[key].st
 
@@ -77,7 +67,7 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 	var h := float(p.h)
 	if kind == "water":
 		var st := _bucket("water|" + String(p.group), Grey.water(String(p.group)))
-		var fl: Array = p.get("flow", [0.0, 1.0])   # which way it runs, in its vertex colour (Grey._clear_water)
+		var fl: Array = p.get("flow", [0.0, 1.0])
 		_quad(st, p.rect, -0.08, Color(float(fl[0]) * 0.5 + 0.5, float(fl[1]) * 0.5 + 0.5, 1.0))
 		water_rects.append(p.rect)
 		if BED_DEPTH.has(String(p.group)):
@@ -127,11 +117,9 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		var z := float(at[1])
 		_cylinder(st, x, z, 0.16, 0.0, h * 0.45, Color("#3a2a1c"), 6)
 		if p.get("style", "pine") == "round":
-			# an apple tree's crown: two cones base to base
 			_cone(st, x, z, r, h * 0.62, h, col)
 			_cone_down(st, x, z, r, h * 0.62, h * 0.34, col.darkened(0.15))
 		else:
-			# a pine: three tiers
 			_cone(st, x, z, r, h * 0.22, h * 0.62, col.darkened(0.1))
 			_cone(st, x, z, r * 0.75, h * 0.45, h * 0.85, col)
 			_cone(st, x, z, r * 0.5, h * 0.66, h, col.lightened(0.06))
@@ -140,7 +128,6 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		_fruit_tree(p)
 		return
 	if kind == "glow" or kind == "flame":
-		# one bucket a colour; in a building off the map, one of its own, so it hides with it (Slice.show_area)
 		var bg := String(p.group)
 		var own := b.layout.buildings.has(bg) and bool(b.layout.buildings[bg].get("under", false))
 		var st := _bucket("glow|" + String(p.color) + ("|" + bg if own else ""), Grey.glow(String(p.color)))
@@ -155,7 +142,6 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		_cone(st, float(at[0]), float(at[1]), float(p.r), 0.0, h, col, 5)
 		return
 	if kind == "glass":
-		# stained glass: its own colour lit a little, as if the day were behind it; drops with its wall
 		var go := _occ_at(b, float(p.rect[0] + p.rect[2]) / 2.0, float(p.rect[1] + p.rect[3]) / 2.0)
 		var sg := _bucket("glass|%s|%s" % [go, p.color], Grey.glass(String(p.color), go != ""), go)
 		if go != "":
@@ -163,7 +149,6 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		_box(sg, p.rect, y0, y0 + h, Color.WHITE)
 		return
 	if kind == "obox":
-		# one hung off a building's wall (the smithy's sign) names its occluder and drops with the wall
 		var oc: String = p.get("occ", "")
 		var sto := _bucket(("cut|" + oc) if oc != "" else ("solid|" + String(p.group)), Grey.mat("#ffffff", "cut" if oc != "" else "", true), oc)
 		if oc != "":
@@ -171,7 +156,6 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		_obox(sto, p)
 		return
 	if kind == "model":
-		# a model stood anywhere (MapBuilder.model): its foot's middle at `at`, turned by `rot`, sized by `scale`
 		var at: Array = p.at
 		var sc: Array = p.get("scale", [1.0, 1.0, 1.0])
 		var ro: Array = p.get("rot", [0.0, 0.0, 0.0])
@@ -184,7 +168,6 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		var st := _bucket("flat|" + String(p.group), Grey.mat("#ffffff", "", true))
 		_strip(st, Vector2(float(p.a[0]), float(p.a[1])), Vector2(float(p.b[0]), float(p.b[1])), float(p.w), maxf(y0, 0.012), col)
 		return
-	# everything else stands up: cut with its building if it's in one
 	var cx: float
 	var cz: float
 	if p.has("rect"):
@@ -201,7 +184,7 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 	var occ := _occ_at(b, cx, cz) if kind in CUT_KINDS else ""
 	var key := ("cut|" + occ) if occ != "" else ("solid|" + String(p.group))
 	var st := _bucket(key, Grey.mat("#ffffff", "cut" if occ != "" else "", true), occ)
-	if occ != "" and y0 < 0.01:   # what stands on the ground: the tower's upper walls don't widen the lowering
+	if occ != "" and y0 < 0.01:
 		occ_tops[occ] = maxf(float(occ_tops.get(occ, 0.0)), y0 + h)
 	if occ != "":
 		st.set_custom(0, cut_line(p))
@@ -211,7 +194,6 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		_cylinder(st, cx, cz, float(p.r), y0, y0 + h, col)
 
 
-## A model's triangles, read once from its glb: { tris: [[a, b, c, albedo], ...] in Godot's winding, box }.
 static func model(name: String) -> Dictionary:
 	if not _models.has(name):
 		var root := Slice.load_glb(MODELS + name + ".glb")
@@ -239,8 +221,6 @@ static func model(name: String) -> Dictionary:
 	return _models[name]
 
 
-## A model (`model`) stood in `rect` from y0, `h` tall, its front (+z) to the rect's long side's +z (+x if it's
-## deeper than wide).
 func _model(st: SurfaceTool, name: String, rect: Array, y0: float, h: float, col: Color) -> void:
 	var box: AABB = model(name).box
 	var w := float(rect[2]) - float(rect[0])
@@ -251,8 +231,6 @@ func _model(st: SurfaceTool, name: String, rect: Array, y0: float, h: float, col
 	_model_xf(st, name, Transform3D((Basis(Vector3.UP, PI / 2.0) if turn else Basis()).scaled_local(k), c), col)
 
 
-## A model (`model`) put by `xf` (its foot's middle, the bottom of its box's middle, to the origin first); in `col`
-## if given (not white), else its own colours. Shaded like _obox: tops lit, sides and undersides darker.
 func _model_xf(st: SurfaceTool, name: String, xf: Transform3D, col: Color) -> void:
 	var m := model(name)
 	var box: AABB = m.box
@@ -269,12 +247,8 @@ func _model_xf(st: SurfaceTool, name: String, xf: Transform3D, col: Color) -> vo
 		_tri(st, n, base.darkened(0.12 * (1.0 - n.y) if n.y >= 0.0 else 0.12 - 0.2 * n.y), p[0], p[1], p[2])
 
 
-## Which line a cut piece stands on, for the shader's in-front test (BhMat bh_front): the one
-## MapBuilder tagged it with, or one read off its shape: a thin box is a wall along its long side, a
-## small one a post; anything bigger (a cottage) drops whole.
 static func cut_line(p: Dictionary) -> Color:
 	if p.has("line"):
-		# w: 1 for a building wall's body, whose ends the shader leaves out (MapBuilder._wall)
 		var l: Array = p.line
 		return Color(float(l[0]), float(l[1]) if l.size() > 1 else 0.0, float(l[2]) if l.size() > 2 else 0.0,
 			1.0 if p.get("ends_hidden", false) else 0.0)
@@ -301,19 +275,15 @@ func _reeds(b: MapBuilder, p: Dictionary) -> void:
 		_cone(st, x, z, 0.25, 0.0, b.rng.randf_range(0.6, 1.2), Color(p.color).lerp(DARK, b.rng.randf_range(0.0, 0.4)))
 
 
-## What lies under the clear water (Grey._clear_water): its bed at its depth, and banks down to it wherever
-## its edge meets ground (or shallower water). The bog's opaque: no bed.
-const BED_DEPTH := { "river": 1.0, "lake": 9.0 }   # (the lake deepened, 2026-12-05 and again 2026-12-06: "need the lake to be deeper")
+const BED_DEPTH := { "river": 1.0, "lake": 9.0 }
 const BED := { "river": "#2c3226", "lake": "#1c2420" }
 const BANK := "#2e2a22"
-const SHELF := { "river": 1.8, "lake": 9.0 }      # m the bed takes to shelve down from a shore (the lake's: a long drop-off)
+const SHELF := { "river": 1.8, "lake": 9.0 }
 const SHALLOWS := { "river": "#4a4834", "lake": "#706a52" }
-## Where the lake takes in shallower water (the river's mouth) its bed climbs to meet that bed over this many
-## metres, instead of dropping away under a wall; the surfaces blend over the same band (Grey._clear_water).
 const MOUTH_RAMP := 6.0
 const MOUTHS_MAX := 8
-var _beds: Array = []           # [rect, group]
-var mouths: Array = []          # Vector4(x0, z0, x1, z1): lake edges meeting the river
+var _beds: Array = []
+var mouths: Array = []
 
 
 func _depth_at(x: float, z: float) -> float:
@@ -360,7 +330,6 @@ func _bed_meshes() -> void:
 					_ramp(st, p0, p1, inward, top, -deep, Color(_bed_color_at(mid.x, mid.y)), Color(BED[bd[1]]))
 					continue
 				if top > -0.01 and SHELF.has(bd[1]):
-					# a shore: a lip of bank, then the bed shelving down from the shallows to the deep
 					var lip := -0.14
 					_quad_toward(st, inward, Color(BANK), Vector3(p0.x, top, p0.y), Vector3(p1.x, top, p1.y),
 						Vector3(p1.x, lip, p1.y), Vector3(p0.x, lip, p0.y))
@@ -386,8 +355,6 @@ func _mouth(a: Vector2, b: Vector2) -> void:
 		mouths.append(Vector4(a.x, a.y, b.x, b.y))
 
 
-## The bed rising to a shore over `wide` m: steep at first off the lip, then easing into the deep, its colour from
-## the shallows' sand to the bed's.
 func _shelf(st: SurfaceTool, p0: Vector2, p1: Vector2, inward: Vector3, top: float, bottom: float, wide: float, c0: Color, c1: Color) -> void:
 	var steps := 5
 	var d := Vector2(inward.x, inward.z) * wide
@@ -416,10 +383,6 @@ func _ramp(st: SurfaceTool, p0: Vector2, p1: Vector2, inward: Vector3, top: floa
 			Vector3(q2.x, y1, q2.y), Vector3(q3.x, y1, q3.y))
 
 
-## An orchard tree: a trunk with a little lean forking into three or four limbs, and a crown of lumps round
-## their ends; each its own (`seed`).
-## `style`: apple (broad, red fruit), pear (tall and narrow, yellow), plum (small, dark, purple), dead (bare
-## limbs), young (a sapling on its stake).
 func _fruit_tree(p: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(p.seed)
@@ -461,7 +424,7 @@ func _fruit_tree(p: Dictionary) -> void:
 		var lw := tw * (0.55 if style != "dead" else 0.45)
 		_obox(st, { "at": [mid.x, mid.y, mid.z], "size": [lw * 2.0, fork.distance_to(e) + 0.1, lw * 2.0], "rot": [eu.x, eu.y, eu.z],
 			"color": bark.to_html(false) })
-		if style == "dead":   # a twig off it
+		if style == "dead":
 			var tdir := (dir + Vector3(rng.randf_range(-0.8, 0.8), 0.3, rng.randf_range(-0.8, 0.8))).normalized()
 			var t0 := fork.lerp(e, 0.6)
 			var t1 := t0 + tdir * 0.7
@@ -471,7 +434,6 @@ func _fruit_tree(p: Dictionary) -> void:
 			_obox(st, { "at": [tm.x, tm.y, tm.z], "size": [0.05, 0.75, 0.05], "rot": [te.x, te.y, te.z], "color": bark.to_html(false) })
 	if style == "dead":
 		return
-	# the crown: a lump at each limb's end and one over the middle, a little overlapping
 	var fruit: Array = { "apple": ["#a8322a", "#b8402a", "#8a2a22"], "pear": ["#b8b04a", "#a8a840"], "plum": ["#4a2a4a", "#5a2a50"] }.get(style, [])
 	var lumps: Array = []
 	for e: Vector3 in ends:
@@ -489,7 +451,6 @@ func _fruit_tree(p: Dictionary) -> void:
 		_obox(st, { "at": [c.x, c.y, c.z], "size": [0.12, 0.12, 0.12], "rot": [0, rng.randf(), 0], "color": fruit[rng.randi() % fruit.size()] })
 
 
-## A lump of leaves: a rough ball, low poly, each vertex pushed in or out a little, lighter on top.
 func _lump(st: SurfaceTool, c: Vector3, rad: Vector3, col: Color, rng: RandomNumberGenerator) -> void:
 	var n := 7
 	var lats := [-0.55, 0.05, 0.6]
@@ -513,7 +474,6 @@ func _lump(st: SurfaceTool, c: Vector3, rad: Vector3, col: Color, rng: RandomNum
 		var i2 := (i + 1) % n
 		tri.call(bot, rings[0][i], rings[0][i2])
 		for r in range(lats.size() - 1):
-			# (the rings' starts are turned apart: each quad to its nearest on the next ring)
 			var a: Vector3 = rings[r][i]
 			var b: Vector3 = rings[r][i2]
 			var d: Vector3 = rings[r + 1][i]
@@ -544,7 +504,6 @@ func _finish() -> void:
 			roof_nodes[key.substr(5)].node = mi
 
 
-## A quad facing `want` (corners in order round it, either way): flips the order if need be.
 func _quad_toward(st: SurfaceTool, want: Vector3, c: Color, a: Vector3, b: Vector3, d: Vector3, e: Vector3) -> void:
 	var n := (b - a).cross(d - a)
 	if n.dot(want) > 0.0:
@@ -560,15 +519,12 @@ func _tri_toward(st: SurfaceTool, want: Vector3, c: Color, a: Vector3, b: Vector
 		_tri(st, want.normalized(), c, a, b, d)
 
 
-## A gable roof over a rect (web Building.gable): two slopes past the walls by `ov`, rows of shingle,
-## a ridge cap, and the gable ends in the wall colour.
 func _gable(st: SurfaceTool, p: Dictionary, col: Color) -> void:
 	var r: Array = p.rect
 	var y := float(p.y0)
 	var rise := float(p.h)
 	var ov := float(p.ov)
 	var along_x: bool = p.ridge == "x"
-	# a: along the ridge, b: across it
 	var a0: float = (r[0] if along_x else r[1]) - ov
 	var a1: float = (r[2] if along_x else r[3]) + ov
 	var b0: float = r[1] if along_x else r[0]
@@ -583,7 +539,6 @@ func _gable(st: SurfaceTool, p: Dictionary, col: Color) -> void:
 		var be := bm + s * (half + ov)
 		var want: Vector3 = (P.call(0.0, s, 0.0) - P.call(0.0, 0.0, 0.0)) * rise / half + Vector3.UP
 		_quad_toward(st, want, col, P.call(a0, be, y - drop), P.call(a1, be, y - drop), P.call(a1, bm, y + rise), P.call(a0, bm, y + rise))
-		# shingle rows down the slope
 		var k := 0.12
 		while k < 0.96:
 			var bb := lerpf(be, bm, k)
@@ -592,11 +547,9 @@ func _gable(st: SurfaceTool, p: Dictionary, col: Color) -> void:
 			var yy2 := lerpf(y - drop, y + rise, k + 0.025) + 0.03
 			_quad_toward(st, want, sh, P.call(a0, bb, yy), P.call(a1, bb, yy), P.call(a1, bb2, yy2), P.call(a0, bb2, yy2))
 			k += 0.11
-	# the ridge cap
 	var rc := col.darkened(0.25)
 	_quad_toward(st, Vector3.UP, rc, P.call(a0, bm - 0.12, y + rise + 0.06), P.call(a1, bm - 0.12, y + rise + 0.06),
 		P.call(a1, bm + 0.12, y + rise + 0.06), P.call(a0, bm + 0.12, y + rise + 0.06))
-	# gable ends, flush with the end walls
 	var gc := Color(p.gable)
 	for end: Array in [[(r[0] if along_x else r[1]), -1.0], [(r[2] if along_x else r[3]), 1.0]]:
 		var ae: float = end[0]
@@ -604,7 +557,6 @@ func _gable(st: SurfaceTool, p: Dictionary, col: Color) -> void:
 		_tri_toward(st, want, gc, P.call(ae, b0, y), P.call(ae, b1, y), P.call(ae, bm, y + rise))
 
 
-## A four-sided spire over a rect.
 func _spire(st: SurfaceTool, r: Array, y: float, h: float, col: Color) -> void:
 	var x0 := float(r[0])
 	var z0 := float(r[1])
@@ -635,8 +587,6 @@ func _face(st: SurfaceTool, n: Vector3, c: Color, a: Vector3, b: Vector3, d: Vec
 	_tri(st, n, c, a, e, d)
 
 
-## Open ground (an outdoor area's, MapBuilder._ground): each corner coloured from the area's palette by where it
-## is, so the colours run into each other in broad patches instead of a checkerboard of 2 m squares.
 func _ground_quad(st: SurfaceTool, r: Array, palette: Array, grass: Array) -> void:
 	var x0 := float(r[0])
 	var z0 := float(r[1])
@@ -654,8 +604,6 @@ func _ground_quad(st: SurfaceTool, r: Array, palette: Array, grass: Array) -> vo
 		st.add_vertex(v)
 
 
-## The ground's colour at x z from an area's palette: a slow drift through it, a quicker mottle over that, and
-## where the grass grows thick (its `grass` colours, darkened) broad patches of it.
 static func ground_color(x: float, z: float, palette: Array, grass := []) -> Color:
 	var n := palette.size()
 	var u := _vnoise(x * 0.11, z * 0.11) * 0.75 + _vnoise(x * 0.37 + 11.0, z * 0.37 + 5.0) * 0.25
@@ -669,7 +617,6 @@ static func ground_color(x: float, z: float, palette: Array, grass := []) -> Col
 	return c.darkened(m * 0.08) if m > 0.0 else c.lightened(-m * 0.05)
 
 
-## Smooth value noise, 0..1.
 static func _vnoise(x: float, z: float) -> float:
 	var ix := floorf(x)
 	var iz := floorf(z)
@@ -702,9 +649,6 @@ func _box(st: SurfaceTool, r: Array, y0: float, y1: float, c: Color) -> void:
 	_face(st, Vector3.LEFT, side, Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x0, y1, z0))
 
 
-## A box turned any way (MapBuilder.obox: an overturned cart, a skeleton's bones, an anvil): `at` its
-## centre, `size` its edges, `rot` Euler angles (rad, Godot's YXZ order). Bottom face included, since a
-## tilted box shows it.
 func _obox(st: SurfaceTool, p: Dictionary) -> void:
 	var c := Vector3(float(p.at[0]), float(p.at[1]), float(p.at[2]))
 	var hs := Vector3(float(p.size[0]), float(p.size[1]), float(p.size[2])) / 2.0
@@ -731,7 +675,6 @@ func _cylinder(st: SurfaceTool, x: float, z: float, r: float, y0: float, y1: flo
 		_tri(st, Vector3.UP, c, Vector3(x, y1, z), Vector3(p0.x, y1, p0.z), Vector3(p1.x, y1, p1.z))
 
 
-## A flat band between two points, rounded off at the ends with a square so joins don't gap.
 func _strip(st: SurfaceTool, a: Vector2, b: Vector2, w: float, y: float, c: Color) -> void:
 	var d := (b - a).normalized()
 	var n := Vector2(-d.y, d.x) * w / 2.0
@@ -742,7 +685,6 @@ func _strip(st: SurfaceTool, a: Vector2, b: Vector2, w: float, y: float, c: Colo
 	_quad_toward(st, Vector3.UP, c, v[0], v[1], v[2], v[3])
 
 
-## A cone pointing down (the underside of a round crown).
 func _cone_down(st: SurfaceTool, x: float, z: float, r: float, y0: float, y1: float, c: Color, n := 7) -> void:
 	var tip := Vector3(x, y1, z)
 	for i in n:

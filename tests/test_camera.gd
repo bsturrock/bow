@@ -1,5 +1,4 @@
 extends RefCounted
-## IsoCamera: cursor-to-ground projection and the aim lead.
 
 
 func _cam() -> IsoCamera:
@@ -14,7 +13,7 @@ func test_centre_of_screen_hits_look_point() -> String:
 	var centre := cam.get_viewport().get_visible_rect().size * 0.5
 	var p := cam.cursor_on_plane(centre, 1.15)
 	var look := Vector3(4, IsoCamera.LOOK_Y, 18)
-	var d := cam.global_transform.basis.z  # back toward the camera
+	var d := cam.global_transform.basis.z
 	var want := look + d * ((1.15 - IsoCamera.LOOK_Y) / d.y)
 	cam.queue_free()
 	return "" if p.distance_to(want) < 1e-3 else "got %s want %s" % [p, want]
@@ -36,7 +35,6 @@ func test_lead_toward_cursor_when_aiming() -> String:
 		cam.follow(1.0 / 60.0, focus, focus + Vector3(20, 0, 0), 1.0)
 	var lead := cam.target.x - focus.x
 	cam.queue_free()
-	# min(20, 26) * 0.55 = 11
 	if absf(lead - 11.0) > 0.05:
 		return "lead %f" % lead
 	return "" if absf(cam.zoom - 1.14) < 0.01 else "zoom %f" % cam.zoom
