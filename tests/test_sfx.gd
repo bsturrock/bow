@@ -42,6 +42,18 @@ func test_arrow_events_pick_impact_by_surface() -> String:
 	return "" if s.played == want else "played %s" % [s.played]
 
 
+func test_one_splash_for_everything_into_the_water() -> String:
+	var s := _sfx()
+	s.arrow_events([{ "kind": "stick", "surface": "water", "point": Vector3.ZERO, "on": "water" }])
+	if s.played != ["splash_small"]:
+		return "an arrow into the water played %s" % [s.played]
+	for cue: String in Sfx.CUES:
+		var wet := (Sfx.CUES[cue].files as Array).any(func(f: String) -> bool: return f.begins_with("water/"))
+		if wet != (cue in ["splash_small", "splash_large"]):
+			return "%s: a splash outside the two splash cues" % cue
+	return "" if not Sfx.CUES.has("lurker_splash") else "the old splash is still a cue"
+
+
 func test_shoot_plays_string_and_flight_on_the_arrow() -> String:
 	var s := _sfx()
 	var arrow := Node3D.new()

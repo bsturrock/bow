@@ -2083,7 +2083,7 @@ func _splash(at: Vector3, power: float, glow := false, small := false) -> void:
 		var v := Vector3(randf_range(-1.4, 1.4), randf_range(1.5, 4.5) * (0.5 + 0.5 * power), randf_range(-1.4, 1.4))
 		fx.spawn(at + Vector3(randf_range(-0.4, 0.4), 0.05, randf_range(-0.4, 0.4)), v, randf_range(0.04, 0.09),
 			randf_range(0.5, 0.9), Color("#8ffff0") if glow and k % 3 == 0 else Color("#cfe8ec"), 9.0, 0.5)
-	sfx.play("lurker_splash" if glow else "splash_large", at, -6.0 * (1.0 - power))
+	sfx.play("splash_large", at, -6.0 * (1.0 - power))
 
 
 func _lair_cue(lair: String, at: Vector3) -> void:

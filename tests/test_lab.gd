@@ -618,3 +618,18 @@ func test_the_cage_bars_drop_away() -> String:
 	lab.free()
 	gates.free()
 	return err
+
+
+func test_a_burst_tank_splashes() -> String:
+	var gates := Gates.new()
+	var s := Sfx.new()
+	var root := (Engine.get_main_loop() as SceneTree).root
+	root.add_child(s)
+	var lab := Lab.new().setup(b.quest, gates, s, null)
+	root.add_child(lab)
+	lab.smash_tank(0)
+	var heard := s.played.duplicate()
+	lab.queue_free()
+	s.queue_free()
+	gates.free()
+	return "" if heard.has("splash_large") else "a tank burst to %s" % [heard]

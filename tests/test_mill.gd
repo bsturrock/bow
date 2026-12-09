@@ -261,3 +261,21 @@ func test_the_back_door_is_only_a_short_cut() -> String:
 	qs.free()
 	gs.free()
 	return out
+
+
+func test_the_log_splashes_into_the_water() -> String:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var s := Sfx.new()
+	root.add_child(s)
+	var m := Mill.new().setup(b.quest, s, null, true)
+	root.add_child(m)
+	var mid: Vector3 = ((m.data.log.a as Vector3) + (m.data.log.b as Vector3)) / 2.0
+	var broke := m.shot(mid - Vector3(1, 0, 0), mid + Vector3(1, 0, 0))
+	for i in 300:
+		m.update(1.0 / 60.0)
+	var heard := s.played.duplicate()
+	m.free()
+	s.free()
+	if not broke:
+		return "the shot didn't break the log free"
+	return "" if heard.has("splash_large") else "the log fell into the water to %s" % [heard]

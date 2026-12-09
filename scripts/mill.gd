@@ -364,7 +364,7 @@ func _fall_log(dt: float) -> void:
 		log_n.rotation.z += 2.0 * dt
 	else:
 		if _log_v.y < -1.0:
-			_sound("lurker_splash", log_n.global_position)
+			_sound("splash_large", log_n.global_position)
 			if fx:
 				fx.burst(log_n.global_position, 40, { "colors": "smoke", "speed": 3.0, "up": 3.0, "size": [0.06, 0.14], "life": [0.4, 0.9], "grav": 8.0 })
 		_log_v = Vector3(-0.8, 0, 0)

@@ -7,7 +7,6 @@ const CUES := {
 		"arrow/shoot/bow_shoot_08"], "db": -8.0 },
 	"flight": { "files": ["arrow/fly/flight_01", "arrow/fly/flight_02", "arrow/fly/flight_03", "arrow/fly/flight_04"], "db": -19.0 },
 	"hit_flesh": { "files": ["arrow/impact_zombie/hit_zombie_01"], "db": 2.0 },
-	"hit_water": { "files": ["water/splash_small_01", "water/splash_small_02"], "db": -8.0 },
 	"splash_large": { "files": ["water/splash_large_01"], "db": -2.0 },
 	"splash_small": { "files": ["water/splash_small_01", "water/splash_small_02"], "db": -6.0 },
 	"hit_wood": { "files": ["arrow/impact_wood/wood_01"], "db": -4.0 },
@@ -82,7 +81,6 @@ const CUES := {
 	"organ_note": { "files": ["odditron/organ_note_01"], "db": -3.0, "synth": "organ_note", "jitter": 0.0, "falloff": 0.3 },
 	"odd_wake": { "files": ["odditron/wake_01"], "db": -1.0, "synth": "power", "jitter": 0.0 },
 	"hand_bell": { "files": ["pickups/hand_bell_01"], "db": -4.0, "synth": "hand_bell", "jitter": 0.02, "falloff": 0.3 },
-	"lurker_splash": { "files": ["lake/splash_01"], "db": -4.0, "synth": "vines_fall", "pitch": 0.6 },
 	"lake_hum": { "files": ["lake/hum_01"], "db": -6.0, "synth": "drone", "jitter": 0.0, "pitch": 0.7 },
 	"odd_hum": { "files": ["odditron/hum_loop_01"], "db": -8.0, "synth": "hum", "jitter": 0.0 },
 	"odd_take": { "files": ["odditron/take_01"], "db": -2.0, "synth": "engulf" },
@@ -114,6 +112,7 @@ const MERGE_T := 0.06
 const MERGE_R := 3.0
 const STEP_ALIAS := { "earth": "dry_grass", "grass": "lush_grass" }
 const HIT_ALIAS := { "tile": "stone", "dry_grass": "earth", "lush_grass": "earth", "dirt": "earth", "mud": "earth" }
+const HIT_CUE := { "water": "splash_small" }
 const SPACES := {
 	"hall": { "room_size": 0.75, "damping": 0.35, "wet": 0.28, "predelay": 40.0, "feedback": 0.2, "hipass": 0.1 },
 	"room": { "room_size": 0.4, "damping": 0.7, "wet": 0.18, "predelay": 15.0, "feedback": 0.1, "hipass": 0.15 },
@@ -280,7 +279,7 @@ func arrow_events(events: Array) -> void:
 		if node is Node and is_instance_valid(node) and e.get("kind", "") in ["stick", "pinned"]:
 			_hush_riders(node)
 		var surf := String(e.get("surface", "earth"))
-		var cue := "hit_" + String(HIT_ALIAS.get(surf, surf))
+		var cue := String(HIT_CUE.get(surf, "hit_" + String(HIT_ALIAS.get(surf, surf))))
 		if not streams.has(cue):
 			cue = "hit_earth"
 		var at: Vector3 = e.get("point", focus)

@@ -674,7 +674,7 @@ func _burst(t: Dictionary) -> void:
 	(t.glass as Node3D).visible = false
 	var c: Vector3 = (t.at as Vector3) + Vector3(0, 1.2, 0)
 	_sound("shatter", c)
-	_sound("lurker_splash", c)
+	_sound("splash_large", c)
 	if fx:
 		fx.burst(c, 30, { "colors": "ice", "speed": 5.0, "up": 1.5, "size": [0.03, 0.08], "life": [0.4, 1.0], "grav": 9.0 })
 
