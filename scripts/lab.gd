@@ -15,6 +15,7 @@ const CHANNEL_BURN := 0.9
 const CHANNEL_DMG := 25.0
 const CHANNEL_W := 0.55
 const GIFTS := ["stout"]
+const TAKE_PROMPTS := { "stout": "DRAW A BOTTLE OF THE LANTERN STOUT", "key": "LOOK IN THE BIBLE", "penitent": "TAKE THE PENITENT" }
 const WAKE_AFTER := 3.6
 const SHOCK_DMG := 12.0
 const LOADS := ["cage", "tanks", "font", "hub"]
@@ -84,7 +85,7 @@ func setup(quest: Dictionary, gates_: Gates, sfx_: Sfx, fx_: Fx, seed_ := -1) ->
 	if data.is_empty():
 		return self
 	for id: String in data.get("items", {}):
-		items[id] = "hidden" if bool(data.items[id].get("hidden", false)) else "lying"
+		items[id] = "hidden" if bool(data.items[id].get("hidden", false)) else Items.LYING
 	var rng := RandomNumberGenerator.new()
 	if seed_ >= 0:
 		rng.seed = seed_
@@ -327,10 +328,9 @@ func near(pos: Vector3) -> Dictionary:
 	var door: Vector3 = data.door_at
 	if state == "sealed" and solved and powered and Vector2(pos.x - door.x, pos.z - door.z).length() < 2.2:
 		return { "prompt": "OPEN THE DOOR", "use": open_door, "ok": true }
-	for id: String in items:
-		if items[id] == "lying" and Quests._to_rect(data.items[id].rect, pos) < REACH:
-			var nm: String = { "stout": "DRAW A BOTTLE OF THE LANTERN STOUT", "key": "LOOK IN THE BIBLE", "penitent": "TAKE THE PENITENT" }.get(id, "TAKE %s" % data.items[id].name)
-			return { "prompt": nm, "use": take.bind(id), "ok": true }
+	var pick := Items.offer(items, data.get("items", {}), pos, REACH, take, TAKE_PROMPTS, "TAKE %s")
+	if not pick.is_empty():
+		return pick
 	var bi := breaker_at(pos)
 	if state != "sealed" and bi >= 0:
 		if wiring[bi] == "cage" and not cage_live:
@@ -338,9 +338,9 @@ func near(pos: Vector3) -> Dictionary:
 		return { "prompt": "THROW BREAKER %d" % (bi + 1), "use": throw.bind(bi), "ok": true }
 	if state in ["asking", "told"] and _in_room(pos):
 		if cage_dist(pos) < TALK_R:
-			if items.get("stout", "") == "carried":
+			if items.get("stout", "") == Items.CARRIED:
 				return { "prompt": "GIVE HIM THE LANTERN STOUT", "use": give.bind("stout"), "ok": true }
-			if state == "told" and items.get("key", "") == "carried":
+			if state == "told" and items.get("key", "") == Items.CARRIED:
 				if cage_live:
 					return { "prompt": "THE BARS ARE LIVE", "use": touch_bars, "ok": false }
 				return { "prompt": "UNLOCK THE CAGE", "use": unlock, "ok": true }
@@ -395,25 +395,19 @@ func open_door() -> void:
 
 
 func take(id: String) -> void:
-	if items.get(id, "") != "lying":
-		return
-	items[id] = "carried"
-	if _item_nodes.has(id):
-		(_item_nodes[id] as Node3D).visible = false
-	_sound("key_pickup", data.items[id].at)
-	events.append({ "kind": "took", "id": id, "name": String(data.items[id].name) })
+	Items.take(items, data.get("items", {}), id, sfx, events, _item_nodes)
 
 
 func reveal(id: String) -> void:
 	if items.get(id, "") != "hidden":
 		return
-	items[id] = "lying"
+	items[id] = Items.LYING
 	if _item_nodes.has(id):
 		(_item_nodes[id] as Node3D).visible = true
 
 
 func carried() -> Array:
-	return items.keys().filter(func(id: String) -> bool: return items[id] == "carried")
+	return Items.carried(items)
 
 
 func given_count() -> int:
@@ -421,7 +415,7 @@ func given_count() -> int:
 
 
 func give(id: String) -> void:
-	if items.get(id, "") != "carried" or not state in ["asking", "told"]:
+	if items.get(id, "") != Items.CARRIED or not state in ["asking", "told"]:
 		return
 	items[id] = "given"
 	_sound("key_pickup", data.cage)
@@ -528,7 +522,7 @@ func touch_bars() -> void:
 
 
 func unlock() -> void:
-	if state != "told" or cage_live or items.get("key", "") != "carried":
+	if state != "told" or cage_live or items.get("key", "") != Items.CARRIED:
 		return
 	items.key = "given"
 	_sound("key_unlock", data.cage)
@@ -716,7 +710,7 @@ func _drop_penitent(at: Vector3) -> void:
 	if not data.has("items"):
 		data.items = {}
 	data.items.penitent = { "name": "THE PENITENT", "at": p, "rect": [p.x - 0.7, p.z - 0.5, p.x + 0.7, p.z + 0.5] }
-	items.penitent = "lying"
+	items.penitent = Items.LYING
 	var n := Node3D.new()
 	n.position = p
 	n.rotation.y = 0.6

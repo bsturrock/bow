@@ -228,5 +228,5 @@ func apply() -> void:
 	shaft_down.visible = lift.upper_shaft()
 	lantern.visible = fixed or lift.level == "down"
 	for id: String in items:
-		(items[id] as Node3D).visible = lift.parts[id] == "lying" and bool(known.get(id, true))
+		(items[id] as Node3D).visible = lift.parts[id] == Items.LYING and bool(known.get(id, true))
 		(items[id] as Node3D).position = q.parts[id].at

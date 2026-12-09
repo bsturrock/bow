@@ -24,14 +24,10 @@ func setup(quest: Dictionary, sfx_: Sfx) -> Crafting:
 	data = quest.get("crafting", {})
 	sfx = sfx_
 	for id: String in data.get("parts", {}):
-		parts[id] = "lying"
+		parts[id] = Items.LYING
 	if not data.is_empty():
 		_build_items()
 	return self
-
-
-func carrying() -> Array:
-	return parts.keys().filter(func(id: String) -> bool: return parts[id] == "carried")
 
 
 func next_recipe() -> String:
@@ -42,15 +38,15 @@ func next_recipe() -> String:
 
 
 func missing(recipe: String) -> Array:
-	return (RECIPES[recipe].parts as Array).filter(func(id: String) -> bool: return parts.get(id, "") != "carried")
+	return (RECIPES[recipe].parts as Array).filter(func(id: String) -> bool: return parts.get(id, "") != Items.CARRIED)
 
 
 func near(pos: Vector3) -> Dictionary:
 	if data.is_empty():
 		return {}
-	for id: String in parts:
-		if parts[id] == "lying" and Quests._to_rect(data.parts[id].rect, pos) < REACH:
-			return { "prompt": "TAKE THE %s" % data.parts[id].name, "use": take.bind(id), "ok": true }
+	var pick := Items.offer(parts, data.get("parts", {}), pos, REACH, take)
+	if not pick.is_empty():
+		return pick
 	if Quests._to_rect(data.bench, pos) < REACH + 0.2:
 		var r := next_recipe()
 		if r == "":
@@ -61,13 +57,7 @@ func near(pos: Vector3) -> Dictionary:
 
 
 func take(id: String) -> void:
-	if parts.get(id, "") != "lying":
-		return
-	parts[id] = "carried"
-	if sfx:
-		sfx.play("key_pickup", data.parts[id].at)
-	events.append({ "kind": "took", "id": id, "name": data.parts[id].name })
-	_show()
+	Items.take(parts, data.get("parts", {}), id, sfx, events, items)
 
 
 func make(recipe: String) -> void:
@@ -148,7 +138,7 @@ func _lamp_body(st: SurfaceTool, glass: bool) -> void:
 
 func _show() -> void:
 	for id: String in items:
-		(items[id] as Node3D).visible = parts[id] == "lying" and bool(known.get(id, true))
+		(items[id] as Node3D).visible = parts[id] == Items.LYING and bool(known.get(id, true))
 
 
 func update(_dt: float) -> void:

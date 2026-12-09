@@ -243,7 +243,7 @@ func _ready() -> void:
 			add_child(hand_bell)
 		if builder.quest.has("mill"):
 			mill = Mill.new().setup(builder.quest, sfx)
-			mill.has_shovel = func() -> bool: return crafting != null and crafting.parts.get("shovel", "") == "carried"
+			mill.has_shovel = func() -> bool: return crafting != null and crafting.parts.get("shovel", "") == Items.CARRIED
 			add_child(mill)
 	horde.setup(slice.grid, slice.world.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
 	if slice.map_meshes and not slice.map_meshes.water_rects.is_empty():
@@ -1124,7 +1124,7 @@ func _off_map_shown() -> void:
 
 
 func _study_frame(dt: float) -> void:
-	study.has_keys = lab != null and lab.items.get("ring", "") == "carried"
+	study.has_keys = lab != null and lab.items.get("ring", "") == Items.CARRIED
 	study.update(dt)
 	for e: Dictionary in study.events:
 		match String(e.kind):
@@ -1212,7 +1212,7 @@ func _underground(p: Vector3) -> bool:
 func _bell_near() -> Dictionary:
 	if hand_bell == null or crafting == null:
 		return {}
-	return hand_bell.near(player.pos, crafting.parts.get("bell", "") == "carried", horde.round)
+	return hand_bell.near(player.pos, crafting.parts.get("bell", "") == Items.CARRIED, horde.round)
 
 
 func _gaoler_frame(dt: float) -> void:
@@ -1312,13 +1312,11 @@ func _inventory() -> Array:
 	if mill and mill.has_key:
 		out.append({ "name": "FLOODGATE KEY", "color": key })
 	if crafting:
-		for id: String in crafting.parts:
-			if crafting.parts[id] == "carried":
-				out.append({ "name": String(crafting.data.parts[id].name), "color": Color("#c9a86a") })
+		for id: String in Items.carried(crafting.parts):
+			out.append({ "name": String(crafting.data.parts[id].name), "color": Color("#c9a86a") })
 	if lift:
-		for id: String in lift.parts:
-			if lift.parts[id] == "carried":
-				out.append({ "name": String(lift.data.parts[id].name), "color": Color("#8a8c92") })
+		for id: String in lift.carrying():
+			out.append({ "name": String(lift.data.parts[id].name), "color": Color("#8a8c92") })
 	if odditron and odditron.has_handle:
 		out.append({ "name": "IRON HANDLE", "color": Color("#8a8c92") })
 	if shrine and shrine.has_cell:

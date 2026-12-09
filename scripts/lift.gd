@@ -29,7 +29,7 @@ func setup(quest: Dictionary, sfx_: Sfx, broken: Variant = null) -> Lift:
 	sfx = sfx_
 	var b: bool = bool(data.get("broken", true)) if broken == null else bool(broken)
 	for id: String in data.get("parts", {}):
-		parts[id] = ("held" if data.parts[id].has("held") else "lying") if b else "fitted"
+		parts[id] = ("held" if data.parts[id].has("held") else Items.LYING) if b else "fitted"
 	return self
 
 
@@ -39,7 +39,7 @@ func drop(id: String, at: Vector3) -> void:
 	var p: Dictionary = data.parts[id]
 	p.at = Vector3(at.x, 0, at.z)
 	p.rect = [at.x - 0.45, at.z - 0.45, at.x + 0.45, at.z + 0.45]
-	parts[id] = "lying"
+	parts[id] = Items.LYING
 	_sound("armor_fall", p.at)
 	events.append({ "kind": "dropped", "id": id, "name": p.name })
 
@@ -53,7 +53,7 @@ func fixed() -> bool:
 
 
 func carrying() -> Array:
-	return parts.keys().filter(func(id: String) -> bool: return parts[id] == "carried")
+	return Items.carried(parts)
 
 
 func riding() -> bool:
@@ -77,9 +77,9 @@ func on_platform(pos: Vector3) -> bool:
 func near(pos: Vector3) -> Dictionary:
 	if data.is_empty() or riding() or call_t >= 0.0:
 		return {}
-	for id: String in parts:
-		if parts[id] == "lying" and Quests._to_rect(data.parts[id].rect, pos) < REACH:
-			return { "prompt": "TAKE THE %s" % data.parts[id].name, "use": take.bind(id), "ok": true }
+	var pick := Items.offer(parts, data.get("parts", {}), pos, REACH, take)
+	if not pick.is_empty():
+		return pick
 	if level == "up" and not fixed() and Quests._to_rect(data.winch, pos) < REACH:
 		var c := carrying()
 		if not c.is_empty():
@@ -102,11 +102,7 @@ func near(pos: Vector3) -> Dictionary:
 
 
 func take(id: String) -> void:
-	if parts.get(id, "") != "lying":
-		return
-	parts[id] = "carried"
-	_sound("key_pickup", data.parts[id].at)
-	events.append({ "kind": "took", "id": id, "name": data.parts[id].name })
+	Items.take(parts, data.get("parts", {}), id, sfx, events)
 
 
 func fit() -> void:

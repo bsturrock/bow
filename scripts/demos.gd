@@ -309,7 +309,7 @@ func _look_demo(spots: Array) -> void:
 		game.quests.tool_known = true
 	if spots.has("pack"):
 		for id: String in game.crafting.parts.keys().slice(0, 2):
-			game.crafting.parts[id] = "carried"
+			game.crafting.parts[id] = Items.CARRIED
 		game.mill.has_key = true
 		game.quests.has_tool = true
 	for g: Dictionary in game.gates.list:
@@ -677,7 +677,7 @@ func _mill_demo(dir: String) -> void:
 	await _secs(0.6)
 	await _shot(out, "m_stone")
 	use.call()
-	game.crafting.parts["shovel"] = "carried"
+	game.crafting.parts["shovel"] = Items.CARRIED
 	use.call()
 	go.call(Vector3(q.engine.x + 1.2, 0, q.engine.z + 1.0), Vector3(-1, 0, 2))
 	await _secs(0.6)

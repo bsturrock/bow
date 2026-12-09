@@ -28,35 +28,25 @@ func setup(quest: Dictionary, sfx_: Sfx) -> Offerings:
 	data = quest.get("offerings", {})
 	sfx = sfx_
 	for id: String in data:
-		state[id] = "lying"
+		state[id] = Items.LYING
 	_build()
 	return self
 
 
 func near(pos: Vector3) -> Dictionary:
-	for id: String in data:
-		if state[id] == "lying" and Quests._to_rect(data[id].rect, pos) < REACH:
-			return { "prompt": "TAKE THE %s" % data[id].name, "use": take.bind(id), "ok": true }
-	return {}
+	return Items.offer(state, data, pos, REACH, take)
 
 
 func take(id: String) -> void:
-	if state.get(id, "") != "lying":
-		return
-	state[id] = "carried"
-	if nodes.has(id):
-		(nodes[id] as Node3D).visible = false
-	if sfx:
-		sfx.play("key_pickup", data[id].at)
-	events.append({ "kind": "took", "id": id, "name": data[id].name })
+	Items.take(state, data, id, sfx, events, nodes)
 
 
 func carried() -> Array:
-	return state.keys().filter(func(id: String) -> bool: return state[id] == "carried")
+	return Items.carried(state)
 
 
 func lay(id: String) -> void:
-	if state.get(id, "") == "carried":
+	if state.get(id, "") == Items.CARRIED:
 		state[id] = "laid"
 
 
