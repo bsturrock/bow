@@ -64,13 +64,22 @@ static func set_shore(l: MapLayout) -> void:
 	var img := Image.create(l.w, l.h, false, Image.FORMAT_L8)
 	for j in l.h:
 		for i in l.w:
-			var wet := l.tile(i, j) in [MapLayout.LAKE, MapLayout.WATER]
-			img.set_pixel(i, j, Color.WHITE if wet else Color.BLACK)
+			img.set_pixel(i, j, Color.WHITE if _open_water(l, i, j) else Color.BLACK)
 	var tex := ImageTexture.create_from_image(img)
 	for kind: String in ["lake", "river"]:
 		var m := water(kind)
 		m.set_shader_parameter("shore_mask", tex)
 		m.set_shader_parameter("shore_box", Vector4(l.origin.x, l.origin.y, l.w * l.cell, l.h * l.cell))
+
+
+static func _open_water(l: MapLayout, i: int, j: int) -> bool:
+	var wet := [MapLayout.LAKE, MapLayout.WATER]
+	if l.tile(i, j) not in wet:
+		return false
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if l.tile(i + d.x, j + d.y) in wet:
+			return true
+	return false
 
 
 static func water(kind: String) -> ShaderMaterial:
@@ -190,7 +199,7 @@ static func _clear_water(m: ShaderMaterial, kind: String) -> void:
 			float churn = bog_noise(q * 1.6 + vec2(t * 0.21, -t * 0.17));
 			float wet = texture(shore_mask, (q - shore_box.xy) / shore_box.zw).r;
 			float shore = (wet < 0.4 || wet > 0.99) ? 9.0 : (wet - 0.5) * shore_box.z / float(textureSize(shore_mask, 0).x);
-			float edge = min(deep, max(shore - SHORE_HIDDEN, 0.0) * FOAM_D / SHORE_W) + (churn - 0.5) * FOAM_D * 0.6;
+			float edge = min(wet < 0.4 ? 9.0 : deep, max(shore - SHORE_HIDDEN, 0.0) * FOAM_D / SHORE_W) + (churn - 0.5) * FOAM_D * 0.6;
 			float lap = 0.5 + 0.5 * sin(edge * 14.0 / FOAM_D - t * 1.4 + bog_noise(q * 0.5) * 5.0);
 			float wash = 1.0 - smoothstep(FOAM_D * 0.1, FOAM_D, edge);
 			float foam = clamp(wash * (0.35 + 0.65 * pow(lap, 5.0)) * smoothstep(0.2, 0.55, churn + 0.15), 0.0, 1.0);
