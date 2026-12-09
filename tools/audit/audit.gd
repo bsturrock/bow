@@ -1,5 +1,11 @@
 extends SceneTree
 
+const SHELL := ["ground", "tuft", "path", "water", "floor", "floorseam", "glow", "flame", "roof", "wall", "trim", "glass", "post",
+	"doorpost", "threshold", "rail", "weed", "pad", "tussock", "mound"]
+const POKE := 0.12
+const OVERHEAD := 2.0
+const TRUNK := 0.35
+const TREES := ["tree", "fruit_tree", "deadtree"]
 const FLAT := ["ground", "tuft", "path", "water", "floor", "floorseam", "glow", "weed", "pad", "inlay", "threshold", "roof",
 	"flame", "mound"]
 
@@ -16,6 +22,8 @@ func _init() -> void:
 		_float()
 	if what.is_empty() or what.has("flush"):
 		_flush()
+	if what.is_empty() or what.has("poke"):
+		_poke()
 	quit()
 
 
@@ -73,10 +81,10 @@ func _paths() -> void:
 		if p.kind in FLAT:
 			continue
 		var bx := box(p)
-		if bx.is_empty() or bx[5] < 0.12 or bx[4] > 2.2:
+		if bx.is_empty() or bx[5] < 0.12 or bx[4] > OVERHEAD:
 			continue
 		var c := Vector2((bx[0] + bx[2]) / 2.0, (bx[1] + bx[3]) / 2.0)
-		var rad := minf(bx[2] - bx[0], bx[3] - bx[1]) / 2.0
+		var rad := TRUNK if p.kind in TREES else minf(bx[2] - bx[0], bx[3] - bx[1]) / 2.0
 		for q: Dictionary in paths:
 			var a := Vector2(q.a[0], q.a[1])
 			var e := Vector2(q.b[0], q.b[1])
@@ -218,3 +226,29 @@ func _flush() -> void:
 	for o: Array in out.slice(0, 250):
 		print(o[1])
 	print("== FLUSH faces: %d" % n)
+
+
+func _poke() -> void:
+	var hits: Array = []
+	for key: String in b.layout.buildings:
+		var bd: Dictionary = b.layout.buildings[key]
+		var r: Rect2 = bd.rect
+		var top := float(bd.wall_h)
+		for p: Dictionary in b.pieces:
+			if p.kind in SHELL:
+				continue
+			var bx := box(p)
+			if bx.is_empty() or bx[4] >= top or bx[5] < 0.1:
+				continue
+			var lo := Vector2(bx[0], bx[1])
+			var hi := Vector2(bx[2], bx[3])
+			var inside := Rect2(lo, hi - lo).intersection(r)
+			if inside.size.x <= POKE or inside.size.y <= POKE:
+				continue
+			var out := maxf(maxf(r.position.x - lo.x, hi.x - r.end.x), maxf(r.position.y - lo.y, hi.y - r.end.y))
+			if out > POKE:
+				hits.append("  %s  (%.2f m through the %s wall)" % [_what(p, bx), out, key])
+	hits.sort()
+	for h: String in hits:
+		print(h)
+	print("== THROUGH outer walls: %d" % hits.size())

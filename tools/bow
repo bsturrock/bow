@@ -37,7 +37,7 @@ Prove
 
 Map and assets
   import                             reimport the project (after new or changed assets)
-  audit [paths|float|flush]          map audit: things on paths, floating, flush faces
+  audit [paths|float|flush|poke]     map audit: things on paths, floating, flush faces, through walls
   audit near <x> <z> [r] | free <x0> <z0> <x1> <z1> <r> | kinds | quests | water
   sketch                             redraw the Hallowmere map sketch (python)
   forma [name...]                    rebuild assets/models/*.glb from tools/forma/*.forma

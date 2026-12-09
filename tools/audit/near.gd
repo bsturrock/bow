@@ -3,8 +3,8 @@ func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	var c := Vector2(float(a[0]), float(a[1]))
 	var r := float(a[2]) if a.size() > 2 else 2.0
+	MapBuilder.trace = true
 	var b := MapBuilder.build(MapLayout.load_file("res://assets/maps/hallowmere.json"))
-	var au: Object = load("res://tools/audit/audit.gd").new() if false else null
 	for p: Dictionary in b.pieces:
 		if p.kind in ["ground", "tuft", "floorseam"]:
 			continue
@@ -16,5 +16,6 @@ func _init() -> void:
 		if at.distance_to(c) < r:
 			var d := p.duplicate()
 			d.erase("group")
-			print(p.group, " ", JSON.stringify(d).left(170))
+			d.erase("src")
+			print(p.group, " ", p.get("src", ""), " ", JSON.stringify(d).left(150))
 	quit()
