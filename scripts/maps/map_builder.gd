@@ -2096,8 +2096,6 @@ func _mill_dress(key: String) -> void:
 			var a := TAU * k / 5.0 + 0.4
 			obox(key, c + Vector3(cos(a) * 1.45, 0.012, sin(a) * 1.3), Vector3(0.9, 0.01, 0.6), Vector3(0, a, 0), FLOUR)
 	obox(key, W.call(15.0, 0.012, 4.6), Vector3(2.4, 0.01, 1.0), Vector3(0, 0.2, 0), FLOUR)
-	obox(key, W.call(22.6, (1.2 + wh) / 2.0, 6.4), Vector3(0.04, wh - 1.2, 0.04), Vector3.ZERO, IRON)
-	obox(key, W.call(22.6, 1.15, 6.4), Vector3(0.12, 0.14, 0.04), Vector3.ZERO, IRON)
 	box([o.x + 22.6, o.y + 6.6, o.x + 23.8, o.y + 7.8], 0.9, "prop", { "surface": "wood" })
 	for s: Array in [[22.95, 0.0, 6.95, 0.2], [23.5, 0.0, 7.0, -0.3], [23.2, 0.0, 7.5, 1.4], [23.2, 0.4, 7.15, 0.6]]:
 		sack.call(s[0], s[1], s[2], s[3])
