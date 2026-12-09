@@ -1,0 +1,24 @@
+{
+  "feature": "doors: a latched door opens with E",
+  "timeout": 60,
+  "steps": [
+    { "do": "stage", "label": "no wave while we look", "expr": "horde.set('timer', 9999.0)" },
+    { "do": "stage", "label": "god mode", "expr": "player.set('god', true)" },
+    { "do": "expect", "label": "the second latched door is on a latch, not a bar", "expr": "quests.latched[1].lock == 'latch'" },
+    { "do": "note", "label": "which door", "expr": "quests.latched[1].name" },
+    { "do": "expect", "label": "it starts shut", "expr": "not quests.latched[1].open" },
+    { "do": "stage", "label": "outside the door, facing it", "expr": "player.set('pos', gates.mid(quests.latched[1], 0.0) + Vector3(0, 0, 0.6))" },
+    { "do": "wait", "secs": 0.5 },
+    { "do": "note", "label": "where", "expr": "[player.pos, gates.mid(quests.latched[1], 0.0), gates.near(player.pos).get('name'), hud.prompt]" },
+    { "do": "expect", "label": "the door is the one in reach", "expr": "gates.near(player.pos) == quests.latched[1]" },
+    { "do": "expect", "label": "the prompt offers to open it", "expr": "hud.prompt == 'E   OPEN THE ' + String(quests.latched[1].name).to_upper()" },
+    { "do": "shot", "name": "01_prompt" },
+    { "do": "press", "key": "E", "label": "open it with E" },
+    { "do": "wait_until", "expr": "quests.latched[1].open", "timeout": 3, "label": "the door opens" },
+    { "do": "expect", "label": "its collider left the grid", "expr": "not gates.grid.cols.has(quests.latched[1].live)" },
+    { "do": "wait", "secs": 1.0 },
+    { "do": "expect", "label": "the door has finished lowering", "expr": "quests.latched[1].anim == 1.0" },
+    { "do": "expect", "label": "the prompt moved on", "expr": "hud.prompt != 'E   OPEN THE ' + String(quests.latched[1].name).to_upper()" },
+    { "do": "shot", "name": "02_open" }
+  ]
+}
