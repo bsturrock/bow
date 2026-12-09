@@ -15,6 +15,7 @@ const LAMP_LIGHT := "ffb46a"
 const ANGEL := "#b8b2a2"
 const ANGEL_SHADE := "#a49e8e"
 const PLINTH := ["#7e7a70", "#8c887c", "#6a665c"]
+const IRON_POST := "#1f2023"
 const JITTER := Vector2(0.22, 0.18)
 const LEAN := 0.2
 const LIT_APART := 11.0
@@ -22,6 +23,7 @@ const ANGEL_AT := Vector2(42.65, -23.0)
 const ANGEL_YAW := 0.35
 const LEDGER := ["#6f6c66", "#77736a", "#65645c", "#706e74"]
 const CHEST_TOMBS := [[Vector2(34.6, -26.95), 0.0], [Vector2(39.2, -26.95), 0.32]]
+const GLASS_GLOW := { "C": 1.25, "K": 1.0 }
 const LEAN_MODELS := ["headstone_round", "headstone_peak"]
 
 
@@ -50,6 +52,10 @@ static func dress(mb_: MapBuilder) -> void:
 	gd._angel(ANGEL_AT, ANGEL_YAW)
 	for t: Array in CHEST_TOMBS:
 		gd._chest_tomb(t[0], float(t[1]))
+	gd._porch_lanterns()
+	for p: Dictionary in mb_.pieces:
+		if p.kind == "glass" and GLASS_GLOW.has(String(p.group)):
+			p.glow = GLASS_GLOW[p.group]
 
 
 func _grave(d: Dictionary, p: Vector2, w: float, len_: float, r2: RandomNumberGenerator) -> void:
@@ -285,3 +291,28 @@ func _chest_tomb(c: Vector2, askew: float) -> void:
 	_ob(at + Vector3(-0.5, 0.81, -0.2), Vector3(0.7, 0.03, 0.4), Vector3(0, 0.3, 0), MOSS[1])
 	_ob(at + Vector3(0.7, 0.16, 0.42), Vector3(0.5, 0.06, 0.2), Vector3(0, -0.2, 0), MOSS[0])
 	mb.box([c.x - 1.0, c.y - 0.48, c.x + 1.0, c.y + 0.48], 0.85, "stone")
+
+
+func _porch_lanterns() -> void:
+	for spot: Array in [[Vector2(26.1, -27.1), 1.0, "G"], [Vector2(30.9, -27.1), -1.0, "G"],
+			[Vector2(11.1, -42.0), 1.0, "L"], [Vector2(11.1, -37.0), -1.0, "L"]]:
+		var p: Vector2 = spot[0]
+		var toward := Vector2(spot[1], 0) if p.y > -30.0 else Vector2(0, spot[1])
+		_lamp_post(p, toward, String(spot[2]))
+
+
+func _lamp_post(p: Vector2, toward: Vector2, area: String) -> void:
+	var keep := g
+	g = area
+	var at := Vector3(p.x, 0, p.y)
+	var yaw := atan2(toward.x, toward.y)
+	var b := Basis(Vector3.UP, yaw)
+	_ob(at + Vector3(0, 0.1, 0), Vector3(0.3, 0.2, 0.3), Vector3(0, yaw, 0), PLINTH[1])
+	_ob(at + Vector3(0, 1.3, 0), Vector3(0.09, 2.4, 0.09), Vector3(0, yaw, 0), IRON_POST)
+	_ob(at + b * Vector3(0, 2.45, 0.24), Vector3(0.05, 0.05, 0.56), Vector3(0, yaw, 0), IRON_POST)
+	_ob(at + b * Vector3(0, 2.25, 0.12), Vector3(0.04, 0.04, 0.34), Vector3(-0.8, yaw, 0), IRON_POST)
+	_ob(at + b * Vector3(0, 2.35, 0.48), Vector3(0.02, 0.18, 0.02), Vector3(0, yaw, 0), IRON_POST)
+	_lantern(at + b * Vector3(0, 1.84, 0.48), yaw, 1.0)
+	mb.circle(p.x, p.y, 0.16, 2.6, "prop", { "surface": "metal" })
+	_light(at + b * Vector3(0, 2.0, 0.48), 3.2, 8.0, area)
+	g = keep

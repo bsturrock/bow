@@ -39,10 +39,13 @@ static func glow(color: String) -> ShaderMaterial:
 	return _mats[key]
 
 
-static func glass(color: String, cut := true) -> ShaderMaterial:
-	var key := "glass|%s|%s" % [color, cut]
+const GLASS_GLOW := 0.55
+
+
+static func glass(color: String, cut := true, glow := GLASS_GLOW) -> ShaderMaterial:
+	var key := "glass|%s|%s|%s" % [color, cut, glow]
 	if not _mats.has(key):
-		_mats[key] = BhMat.make(BhMat.info({ "color": color, "emissive": color, "emissiveIntensity": 0.55 }), true, false, true, [],
+		_mats[key] = BhMat.make(BhMat.info({ "color": color, "emissive": color, "emissiveIntensity": glow }), true, false, true, [],
 			"cut" if cut else "")
 	return _mats[key]
 

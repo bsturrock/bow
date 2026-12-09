@@ -145,7 +145,8 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		return
 	if kind == "glass":
 		var go := _occ_at(b, float(p.rect[0] + p.rect[2]) / 2.0, float(p.rect[1] + p.rect[3]) / 2.0)
-		var sg := _bucket("glass|%s|%s" % [go, p.color], Grey.glass(String(p.color), go != ""), go)
+		var glow := float(p.get("glow", Grey.GLASS_GLOW))
+		var sg := _bucket("glass|%s|%s|%s" % [go, p.color, glow], Grey.glass(String(p.color), go != "", glow), go)
 		if go != "":
 			sg.set_custom(0, cut_line(p))
 		_box(sg, p.rect, y0, y0 + h, Color.WHITE)
