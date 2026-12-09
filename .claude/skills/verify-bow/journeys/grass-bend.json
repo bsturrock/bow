@@ -1,0 +1,20 @@
+{
+  "feature": "tall grass parts round the hunter and springs back",
+  "timeout": 90,
+  "steps": [
+    { "do": "stage", "label": "no wave while we look", "expr": "horde.set('timer', 9999.0)" },
+    { "do": "stage", "label": "god mode", "expr": "player.set('god', true)" },
+    { "do": "stage", "label": "west of the camp's tall grass", "expr": "player.set('pos', Vector3(-3.8, 0, 57.2))" },
+    { "do": "stage", "label": "camera on him", "expr": "cam.snap(player.pos)" },
+    { "do": "wait", "secs": 1.5 },
+    { "do": "shot", "name": "01_before_the_patch" },
+    { "do": "walk_to", "x": -1.2, "z": 57.2, "within": 0.4, "label": "into the patch" },
+    { "do": "shot", "name": "02_walking_in" },
+    { "do": "wait", "secs": 2.5 },
+    { "do": "shot", "name": "03_standing_in_it" },
+    { "do": "walk_to", "x": -1.2, "z": 60.8, "within": 0.4, "label": "out the south side" },
+    { "do": "shot", "name": "04_just_through" },
+    { "do": "wait", "secs": 2.5 },
+    { "do": "shot", "name": "05_sprung_back" }
+  ]
+}

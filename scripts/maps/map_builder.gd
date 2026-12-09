@@ -275,6 +275,20 @@ func _grass(area: String, grass: Array, x: float, z: float) -> void:
 			var clump := g.randf() < 0.12 * Ground.lush(cx, cz)
 			pieces.append({ "kind": "tuft", "group": area, "at": [cx, cz], "r": g.randf_range(0.14, 0.26) * (1.4 if clump else 1.0),
 				"h": g.randf_range(0.5, 0.75) if clump else g.randf_range(0.2, 0.45), "color": grass[g.randi() % grass.size()], "y0": 0.0 })
+	if Ground.lush(mid.x, mid.y) > 0.6 and mid_d > Ground.TALL_CLEAR and g.randf() < Ground.TALL_PATCH_CHANCE:
+		_tall_patch(area, grass, mid, g.randf_range(1.0, 1.9))
+
+
+func _tall_patch(area: String, grass: Array, c: Vector2, rad: float) -> void:
+	var g := _grass_rng
+	var n := int(rad * rad * 9.0)
+	for k in n:
+		var p := c + Vector2.from_angle(g.randf() * TAU) * rad * sqrt(g.randf())
+		if layout.area_at(p.x, p.y) != area or _in_pit(p.x, p.y) or path_dist(p.x, p.y) < Ground.TALL_CLEAR - 0.6:
+			continue
+		var edge := 1.0 - p.distance_to(c) / rad
+		pieces.append({ "kind": "tuft", "group": area, "at": [p.x, p.y], "r": g.randf_range(0.16, 0.28), "tall": true,
+			"h": lerpf(0.95, 1.25, edge) * g.randf_range(0.85, 1.0), "color": grass[g.randi() % grass.size()], "y0": 0.0 })
 
 
 var _pits: Array = []

@@ -11,6 +11,8 @@ const DAMP := Color("#221f17")
 const DRY_LIFT := 0.16
 const LUSH_PULL := 0.72
 const GRASS_CHANCE := { "bare": 0.05, "lush": 0.95 }
+const TALL_PATCH_CHANCE := 0.16
+const TALL_CLEAR := 3.2
 
 var route: Array = []
 var path_color := Color("#5a4a34")

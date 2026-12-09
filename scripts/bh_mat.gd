@@ -19,6 +19,7 @@ global uniform vec3 bh_hemi_ground;
 global uniform sampler2D bh_dark_map;
 global uniform vec4 bh_dark_box;
 global uniform vec4 bh_hunter;
+global uniform vec2 bh_trail;
 global uniform vec2 bh_face;     // where the hunter faces (x, z), for his cone of vision (Sight)
 global uniform vec4 bh_cone;     // cos of the cone's half angle, the sense ring's radius, the dim outside, on
 global uniform float bh_room_dim; // how bright a room he can't see into is drawn (Occlusion)
@@ -82,6 +83,21 @@ void vertex() {
 		VERTEX.y += lift;
 		world_p.y += lift;
 	}
+#ifdef BEND
+	float stem = max(world_p.y, 0.0);
+	vec2 now = world_p.xz - bh_hunter.xy;
+	vec2 then = world_p.xz - bh_trail;
+	vec2 push = normalize(now + vec2(1e-4, 0.0)) * (1.0 - smoothstep(0.25, 1.2, length(now)))
+		+ normalize(then + vec2(1e-4, 0.0)) * (1.0 - smoothstep(0.25, 1.2, length(then)));
+	push = push / max(1.0, length(push)) * 0.85;
+	push += vec2(sin(TIME * 1.7 + world_p.x * 0.7 + world_p.z * 0.4), sin(TIME * 1.3 + world_p.z * 0.6 - world_p.x * 0.3)) * 0.07;
+	vec2 shift = push * stem * min(stem, 1.0);
+	float sink = dot(shift, shift) * 0.45 / max(stem, 0.05);
+	VERTEX.xz += shift;
+	VERTEX.y -= sink;
+	world_p.xz += shift;
+	world_p.y -= sink;
+#endif
 #ifdef CUT
 	cut_line = CUSTOM0;
 #endif
@@ -243,6 +259,8 @@ static func shader_for(info: Dictionary, vc: bool, uv: bool, recv: bool, occl :=
 		modes.append("unshaded")
 	if info.flat:
 		defs.append("FLAT")
+	if info.get("bend", false):
+		defs.append("BEND")
 	if vc:
 		defs.append("VC")
 	if uv and info.map >= 0:
@@ -294,7 +312,7 @@ static func shader_for(info: Dictionary, vc: bool, uv: bool, recv: bool, occl :=
 static func info(over: Dictionary) -> Dictionary:
 	var d := { "kind": "lambert", "color": "#ffffff", "emissive": "#000000", "emissiveIntensity": 0.0, "opacity": 1.0,
 		"transparent": false, "blend": "normal", "flat": true, "map": -1, "depthWrite": true, "depthTest": true,
-		"fog": true, "fade": "", "cut": "", "side": "front", "anim": "" }
+		"fog": true, "fade": "", "cut": "", "side": "front", "anim": "", "bend": false }
 	d.merge(over, true)
 	return d
 

@@ -40,6 +40,10 @@ bh_hunter={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+bh_trail={
+"type": "vec2",
+"value": Vector2(100000, 100000)
+}
 bh_face={
 "type": "vec2",
 "value": Vector2(0, 1)

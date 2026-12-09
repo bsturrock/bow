@@ -2,6 +2,10 @@ class_name Grey
 extends RefCounted
 
 static var _mats := {}
+static var _trail := Vector2.INF
+
+const TRAIL_EASE := 3.5
+const TRAIL_SNAP := 6.0
 
 
 static func mat(color: String, occl := "", vc := false) -> ShaderMaterial:
@@ -13,8 +17,14 @@ static func mat(color: String, occl := "", vc := false) -> ShaderMaterial:
 
 static func grass() -> ShaderMaterial:
 	if not _mats.has("grass"):
-		_mats["grass"] = BhMat.make(BhMat.info({ "side": "double" }), true, false, true, [])
+		_mats["grass"] = BhMat.make(BhMat.info({ "side": "double", "bend": true }), true, false, true, [])
 	return _mats["grass"]
+
+
+static func trail(hunter: Vector3, delta: float) -> void:
+	var at := Vector2(hunter.x, hunter.z)
+	_trail = at if _trail.distance_to(at) > TRAIL_SNAP else _trail.lerp(at, 1.0 - exp(-delta * TRAIL_EASE))
+	RenderingServer.global_shader_parameter_set("bh_trail", _trail)
 
 
 static func glow(color: String) -> ShaderMaterial:
