@@ -115,7 +115,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	map_name = _pick_map(args)
 	var si := args.find("--seed")
-	var puzzle_seed := int(args[si + 1]) if si >= 0 and si + 1 < args.size() else -1
+	var fixed_seed := int(args[si + 1]) if si >= 0 and si + 1 < args.size() else -1
 	slice = Slice.new()
 	if map_name == "hallowmere":
 		builder = MapBuilder.build(MapLayout.load_file(HALLOWMERE))
@@ -158,6 +158,8 @@ func _ready() -> void:
 	weather = Weather.new()
 	add_child(weather)
 	weather.setup(slice)
+	if fixed_seed >= 0:
+		weather.rng.seed = fixed_seed
 	weather.space_at = slice.space_at
 	weather.heard = sfx.played
 	daylight = Daylight.new()
@@ -196,10 +198,10 @@ func _ready() -> void:
 		add_child(quests)
 		workbench = Workbench.new().setup(builder.quest)
 		fletcher = Fletcher.new().setup(builder.quest)
-		shrine = Shrine.new().setup(builder.quest, gates, dialogue, sfx, puzzle_seed)
+		shrine = Shrine.new().setup(builder.quest, gates, dialogue, sfx, fixed_seed)
 		add_child(shrine)
 		if builder.quest.has("odditron"):
-			odditron = Odditron.new().setup(builder.quest, sfx, puzzle_seed)
+			odditron = Odditron.new().setup(builder.quest, sfx, fixed_seed)
 			add_child(odditron)
 		if builder.quest.has("lift"):
 			lift = Lift.new().setup(builder.quest, sfx)
@@ -212,10 +214,10 @@ func _ready() -> void:
 			offerings = Offerings.new().setup(builder.quest, sfx)
 			add_child(offerings)
 		if builder.quest.has("monks"):
-			monk_lock = MonkLock.new().setup(builder.quest, sfx, puzzle_seed)
+			monk_lock = MonkLock.new().setup(builder.quest, sfx, fixed_seed)
 			add_child(monk_lock)
 		if builder.quest.has("lab"):
-			lab = Lab.new().setup(builder.quest, gates, sfx, fx, puzzle_seed)
+			lab = Lab.new().setup(builder.quest, gates, sfx, fx, fixed_seed)
 			add_child(lab)
 		if builder.quest.has("cellar"):
 			cellar = Cellar.new().setup(builder.quest, sfx)
@@ -227,7 +229,7 @@ func _ready() -> void:
 			loft = Upstairs.new().setup(builder.quest, "loft")
 			add_child(loft)
 		if builder.quest.has("safe"):
-			study = Study.new().setup(builder.quest, sfx, puzzle_seed)
+			study = Study.new().setup(builder.quest, sfx, fixed_seed)
 			add_child(study)
 		if builder.quest.get("lift", {}).has("bell_hook"):
 			hand_bell = HandBell.new().setup(builder.quest, sfx)

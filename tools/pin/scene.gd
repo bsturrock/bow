@@ -3,6 +3,8 @@ extends SceneTree
 const SETTLE_FRAMES := 5
 const DIGITS := 4
 const LONG := 160
+const SEED := 7
+const WALL_CLOCK := ["perf", "_proc", "_cur_physics", "_frame_ms", "_perf_t"]
 
 var out := ""
 
@@ -19,6 +21,7 @@ func _start() -> void:
 		quit(1)
 		return
 	out = args[at + 1]
+	seed(SEED)
 	change_scene_to_file("res://game.tscn")
 	for i in SETTLE_FRAMES:
 		await process_frame
@@ -44,7 +47,7 @@ func _walk(n: Node, parent: String, lines: PackedStringArray) -> void:
 		if not (usage & PROPERTY_USAGE_STORAGE or usage & PROPERTY_USAGE_SCRIPT_VARIABLE):
 			continue
 		var key := String(p.name)
-		if key in ["script", "owner", "unique_name_in_owner", "scene_file_path"]:
+		if key in ["script", "owner", "unique_name_in_owner", "scene_file_path"] or key in WALL_CLOCK:
 			continue
 		lines.append("%s .%s = %s" % [path, key, _say(n.get(key), 0)])
 	for c in n.get_children(true):
