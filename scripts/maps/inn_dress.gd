@@ -11,6 +11,12 @@ const BONE := "#e3dac4"
 const CLOTH := "#cfc6b0"
 const HEARTH_STONE := "#6e665a"
 const GLOW := "#6fe8d8"
+const EMBER := "#ff5a1e"
+const FIRELIGHT := "ff8a3a"
+const SPILT := "#1e160e"
+const CANDLELIGHT := "ffb060"
+const SEEP := "#262b28"
+const SEEP_POOL := "#1d2224"
 const BOTTLES := ["#2f4a32", "#3a2a1a", "#4a3220", "#5a6a5c", "#26382a"]
 const STAIRWELL_TREADS_IN_VIEW := 5
 
@@ -36,6 +42,9 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d._yard()
 	d.g = "G"
 	d._round_back()
+	d.g = key
+	d._fires()
+	d._inn_floors()
 
 
 static func cellar(mb_: MapBuilder, key: String, o_: Vector2) -> void:
@@ -48,6 +57,7 @@ static func cellar(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d._cellar_casks()
 	d._cellar_stores()
 	d._brewhouse()
+	d._cellar_lived_in()
 
 
 static func passage(mb_: MapBuilder, key: String, o_: Vector2) -> void:
@@ -57,6 +67,7 @@ static func passage(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d.o = o_
 	d.rng.seed = 41
 	d._passage()
+	d._passage_damp()
 
 
 static func upstairs(mb_: MapBuilder, key: String, o_: Vector2) -> void:
@@ -74,6 +85,8 @@ static func upstairs(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d._maids_room()
 	d._linen()
 	d._shut_room()
+	d._vigil()
+	d._upstairs_floors()
 
 
 const LINEN := "#d8d0bc"
@@ -266,7 +279,7 @@ func _dead_guest() -> void:
 	_ob(Vector3(0.85, 0.66, 18.5), Vector3(0.3, 0.26, 0.32), Vector3.ZERO, LINEN)
 	for sz: float in [17.1, 19.9]:
 		_round(0.6, sz, 0.05, 0.06, "#6a5a4a", 0.0)
-		_candle(0.6, sz, 0.06, 0.03, 0.05)
+		_candle(0.6, sz, 0.06, 0.03, 0.05, true)
 	_ob(Vector3(2.9, 0.12, 17.5), Vector3(0.14, 0.24, 0.3), Vector3.ZERO, "#2a2018")
 	_ob(Vector3(3.1, 0.12, 17.45), Vector3(0.14, 0.24, 0.3), Vector3(0, 0.3, 0), "#2a2018")
 	_chair(3.5, 18.9, Basis(Vector3.UP, -PI / 2.0))
@@ -314,6 +327,39 @@ func _shut_room() -> void:
 		_ob(Vector3(26.2 + k * 0.22, 0.2 + k * 0.24, 19.6 - k * 0.04), Vector3(0.12, 0.4, 0.12), Vector3(0.2, 0, 0.4), LINEN)
 	_ob(Vector3(25.0, 1.2, 19.85), Vector3(1.02, 0.03, 0.03), Vector3.ZERO, WOOD, { "occ": g, "line": [2.0, o.y + 20.0] })
 	_chair(26.8, 15.6, Basis(Vector3.UP, 1.0) * Basis(Vector3.RIGHT, 1.45))
+
+
+func _vigil() -> void:
+	_light(1.3, 0.9, 18.5, CANDLELIGHT, 1.1, 5.0)
+
+
+func _upstairs_floors() -> void:
+	FloorWear.rooms(self, mb.layout.buildings[g], { "Landing": PackedVector2Array([Vector2(0.7, 10.25), Vector2(20.5, 10.25)]) })
+
+
+func _cellar_lived_in() -> void:
+	FloorWear.rooms(self, mb.layout.buildings[g], {}, 0.4)
+	for k: int in [0, 2, 3]:
+		FloorWear.stain(self, Vector2(2.25, 3.85 + k * 1.6), Vector2(0.5, 0.35), SPILT)
+	var top := Vector3(7.02, 1.54, 6.9)
+	_round(top.x, top.z, 0.07, 0.012, PEWTER, top.y)
+	_round(top.x, top.z, 0.035, 0.09, WAX[1], top.y + 0.012)
+	for k in 3:
+		_ob(top + Vector3(0.04 * cos(k * 2.1), 0.05, 0.04 * sin(k * 2.1)), Vector3(0.012, 0.07, 0.012), Vector3.ZERO, WAX[0])
+	_flame(top.x, top.z, top.y + 0.1, 0.025)
+	_light(top.x, top.y + 0.8, top.z + 0.3, CANDLELIGHT, 3.0, 7.5)
+
+
+func _passage_damp() -> void:
+	FloorWear.rooms(self, mb.layout.buildings[g], {}, 0.45)
+	_flame(0.13, 16.95, 1.48, 0.02)
+	_light(0.6, 1.6, 16.95, CANDLELIGHT, 1.0, 3.5)
+	for k in 3:
+		_ob(Vector3(0.115, 1.36 - k * 0.05, 16.92 + k * 0.025), Vector3(0.01, 0.06, 0.012), Vector3.ZERO, WAX[0])
+	var west_wall := { "occ": g, "line": [1.0, o.x] }
+	for z: float in [6.2, 12.9, 24.3]:
+		_ob(Vector3(0.105, 1.2, z), Vector3(0.008, 2.0, 0.3), Vector3.ZERO, SEEP, west_wall)
+		FloorWear.stain(self, Vector2(0.6, z), Vector2(0.9, 0.6), SEEP_POOL)
 
 
 func _passage() -> void:
@@ -391,6 +437,7 @@ func _bottle_candle(x: float, z: float, y: float) -> void:
 	_bottle(x, z, y, 0.24, BOTTLES[0])
 	_round(x, z, 0.022, 0.07, WAX[0], y + 0.24)
 	_round(x, z, 0.05, 0.012, WAX[1], y + 0.16)
+	_flame(x, z, y + 0.31, 0.022)
 
 
 func _bread(x: float, z: float, y: float, yaw: float) -> void:
@@ -641,6 +688,31 @@ func _hearth() -> void:
 		_ob(Vector3(3.0 + k * 0.06, 0.67, 11.05 - k * 0.05), Vector3(0.03, 0.03, 0.03), Vector3(0, rng.randf() * TAU, 0), "#e0d8c0")
 
 
+func _fire(at: Vector2, half: float, y: float, flames: Array) -> void:
+	mb.pieces.append({ "kind": "glow", "group": g, "rect": R(at.x - 0.16, at.y - half, at.x + 0.16, at.y + half), "h": 0.03,
+		"color": EMBER, "y0": y })
+	for f: Vector2 in flames:
+		_flame(at.x, at.y + f.x, y + 0.03, f.y)
+
+
+func _fires() -> void:
+	_fire(Vector2(1.42, 11.0), 0.75, 0.06, [Vector2(-0.45, 0.1), Vector2(0.0, 0.14), Vector2(0.45, 0.09)])
+	_light(2.1, 0.8, 11.0, FIRELIGHT, 3.0, 8.0)
+	_fire(Vector2(18.42, 15.1), 0.6, 0.5, [Vector2(-0.5, 0.07), Vector2(0.5, 0.06)])
+	_light(19.3, 0.9, 15.1, FIRELIGHT, 2.2, 6.0)
+
+
+func _inn_floors() -> void:
+	FloorWear.rooms(self, mb.layout.buildings[g], {
+		"Taproom": PackedVector2Array([Vector2(6.5, 19.8), Vector2(7.5, 12.0), Vector2(8.0, 5.4), Vector2(7.5, 12.0), Vector2(16.8, 11.4),
+			Vector2(7.5, 12.0), Vector2(2.4, 11.0)]),
+		"Wake room": PackedVector2Array([Vector2(17.2, 6.2), Vector2(22.0, 4.6)]),
+		"Kitchen": PackedVector2Array([Vector2(17.2, 11.4), Vector2(22.6, 13.8), Vector2(26.6, 9.8), Vector2(22.6, 13.8), Vector2(19.2, 15.1)]),
+	})
+	for s: Rect2 in [Rect2(6.4, 5.0, 0.9, 0.6), Rect2(1.9, 5.05, 0.8, 0.5), Rect2(10.5, 10.45, 0.6, 0.45), Rect2(5.6, 9.2, 0.5, 0.4)]:
+		FloorWear.stain(self, s.position, s.size, SPILT)
+
+
 func _rug(cx: float, cz: float, w: float, l: float) -> void:
 	_ob(Vector3(cx, 0.04, cz), Vector3(w, 0.012, l), Vector3(0, 0.04, 0), "#6a2e24")
 	_ob(Vector3(cx, 0.047, cz), Vector3(w - 0.24, 0.004, l - 0.24), Vector3(0, 0.04, 0), "#7e4a2a")
@@ -778,6 +850,7 @@ func _bier(cx: float, cz: float, k: int) -> void:
 	_round(hx, cz, 0.08, 0.03, IRON, 1.1)
 	_round(hx, cz, 0.04, 0.12 + 0.06 * k, WAX[k], 1.13)
 	_round(hx, cz, 0.07, 0.01, WAX[(k + 1) % 3], 1.13)
+	_flame(hx, cz, 1.13 + 0.12 + 0.06 * k, 0.03)
 
 
 func _kitchen() -> void:
