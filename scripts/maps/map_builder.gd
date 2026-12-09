@@ -2790,8 +2790,6 @@ func _tomb_vault(id: String, r: Array, door: Vector2) -> void:
 	for k in 6:
 		obox(id, Vector3(rng_local(k, r[0] + 0.5, r[2] - 0.5), 0.03, rng_local(k + 30, r[1] + 0.5, r[3] - 1.4)), Vector3(0.3, 0.04, 0.05),
 			Vector3(0, rng_local(k + 60, 0.0, TAU), 0), "#d8cfb8", occ)
-	for corner: Vector2 in [Vector2(r[0] + 0.3, r[1] + 0.3), Vector2(r[2] - 0.3, r[1] + 0.3), Vector2(r[0] + 0.3, r[3] - 0.5)]:
-		obox(id, Vector3(corner.x, 2.6, corner.y), Vector3(0.9, 0.01, 0.9), Vector3(0.5, 0.785, 0.3), "#b8b4aa", occ)
 	_late_lights.append(Lamp.light(Vector3(cx, 2.6, r[1] + 0.8), id, 2.0, 9.0, "c8d8e0"))
 	quest.tomb = { "tombs": tombs, "door": TOMB_DOOR }
 
