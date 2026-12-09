@@ -48,6 +48,7 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d._odds()
 	d._fills()
 	d._board()
+	FloorWear.rooms(d, mb_.layout.buildings[key], {}, 0.35, [Rect2(FONT - Vector2.ONE * (FONT_R + 0.4), Vector2.ONE * (FONT_R + 0.4) * 2.0)])
 	var w := func(p: Vector2) -> Vector3: return Vector3(o_.x + p.x, 0, o_.y + p.y)
 	mb_.quest.lab = {
 		"room": key, "rect": [o_.x, o_.y, o_.x + 28.0, o_.y + 26.0],
