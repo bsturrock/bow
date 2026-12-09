@@ -70,6 +70,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	b._dressing()
 	ShoreDress.dress(b)
 	CampDress.dress(b)
+	GraveDress.dress(b)
 	VillageDress.dress(b)
 	LairDress.dress(b)
 	b._crafting()
@@ -1554,36 +1555,7 @@ func _dressing() -> void:
 				circle(float(d.at[0]), float(d.at[1]), float(d.r), 1.0, "stone")
 				round_piece("well", g, float(d.at[0]), float(d.at[1]), float(d.r), 1.0, "#6a675e")
 			"graves":
-				var r2 := RandomNumberGenerator.new()
-				r2.seed = hash(Vector2i(int(float(d.rect[0]) * 10.0), int(float(d.rect[1]) * 10.0)))
-				for p: Vector2 in grid_cells(d):
-					var w := float(d.size[0])
-					var len_ := float(d.size[1])
-					if rect_path_dist([p.x, p.y, p.x + w, p.y + len_]) < PATH_CLEAR:
-						continue
-					var dug := r2.randf() < float(d.get("open", 0.0))
-					var mid := Vector2(p.x + w / 2.0, p.y + 0.25 + (len_ - 0.25) / 2.0)
-					if dug:
-						_open_grave(g, p, w, len_, r2)
-						lairs.append({ "kind": "grave", "at": mid, "area": g })
-					else:
-						piece("mound", g, [p.x + 0.05, p.y + 0.25, p.x + w - 0.05, p.y + len_], 0.14, "#3a3428")
-						if r2.randf() < float(d.get("restless", 0.12)):
-							lairs.append({ "kind": "grave", "at": mid, "area": g })
-							for k in 3:
-								obox(g, Vector3(mid.x + r2.randf_range(-0.3, 0.3), 0.15, mid.y + r2.randf_range(-0.6, 0.6)), Vector3(0.5, 0.02, 0.06),
-									Vector3(0, r2.randf_range(-0.6, 0.6), 0), "#1e1a14")
-					if bool(d.get("cross", false)):
-						var c := Vector3(p.x + w / 2.0, 0, p.y + 0.12)
-						var lean := Vector3(r2.randf_range(-0.12, 0.12), 0, r2.randf_range(-0.15, 0.15))
-						obox(g, c + Basis.from_euler(lean) * Vector3(0, 0.5, 0), Vector3(0.08, 1.0, 0.06), lean, "#4a3c2c")
-						obox(g, c + Basis.from_euler(lean) * Vector3(0, 0.72, 0), Vector3(0.5, 0.08, 0.06), lean, "#4a3c2c")
-						circle(c.x, c.z, 0.12, 1.0, "prop", { "surface": "wood" })
-						continue
-					var hs := [p.x + 0.12, p.y, p.x + w - 0.12, p.y + 0.24]
-					var hh := rng.randf_range(0.75, 1.05)
-					box(hs, hh, "stone")
-					piece("headstone", g, hs, hh, ["#8f8a9c", "#7d7a88", "#9a96a6"][rng.randi() % 3])
+				GraveDress.graves(self, g, d)
 			"yew":
 				var p := Vector2(float(d.at[0]), float(d.at[1]))
 				circle(p.x, p.y, 0.5, 4.5, "tree")
