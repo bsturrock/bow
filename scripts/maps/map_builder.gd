@@ -77,6 +77,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	b._crafting()
 	b._power()
 	b._mill()
+	WeirDress.dress(b)
 	b._forest_edge()
 	b._gates()
 	b._lights()
