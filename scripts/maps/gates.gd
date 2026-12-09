@@ -2,8 +2,8 @@ class_name Gates
 extends Node3D
 
 const REACH := 1.2
-const OPEN_T := 0.8
-const BRICK_T := 1.6
+const LOWER_T := [0.8, 0.8]
+const MOTION_T := { "cell": [0.8, 0.8], "sealed": [3.2, 0.7], "bricks": [1.6, 0.0] }
 
 signal opened(gate: Dictionary)
 
@@ -11,10 +11,6 @@ var list: Array = []
 var grid: WorldGrid
 var nav: Nav
 var after_open: Callable
-
-
-const SEALED_T := 3.2
-const SLAM_T := 0.7
 
 
 var _bodies := true
@@ -328,6 +324,19 @@ func _bricks_fly(g: Dictionary, dt: float) -> void:
 			c.rest = true
 
 
+func _bricks_mend(g: Dictionary) -> void:
+	var n: Node3D = g.node
+	(n.get_node("Wall") as Node3D).visible = true
+	(n.get_node("Broken") as Node3D).visible = false
+	(n.get_node("Chunks") as Node3D).visible = false
+	for c: Dictionary in g.chunks:
+		var mi: MeshInstance3D = c.node
+		mi.position = c.p
+		mi.rotation = Vector3.ZERO
+		c.erase("vel")
+		c.erase("rest")
+
+
 func _vines(root: Node3D, c: Vector3, size: Vector3, along_x: bool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
@@ -414,23 +423,25 @@ func open(g: Dictionary) -> void:
 		g.body.queue_free()
 		g.erase("body")
 	g.label.visible = false
-	if nav:
-		var c: Dictionary = g.collider
-		nav.rebuild_rect(Rect2(float(c.min[0]), float(c.min[1]), float(c.max[0]) - float(c.min[0]), float(c.max[1]) - float(c.min[1])))
+	_renav(g)
 	if after_open.is_valid():
 		after_open.call(g)
 	opened.emit(g)
 
 
 func close(g: Dictionary) -> void:
-	if not g.open or g.style != "sealed":
+	if not g.open:
 		return
 	g.open = false
-	g.closing = true
 	g.live = grid.add(g.collider)
 	if _bodies:
 		g.body = _body(g)
 		add_child(g.body)
+	g.label.visible = String(g.get("lock", "")) == ""
+	_renav(g)
+
+
+func _renav(g: Dictionary) -> void:
 	if nav:
 		var c: Dictionary = g.collider
 		nav.rebuild_rect(Rect2(float(c.min[0]), float(c.min[1]), float(c.max[0]) - float(c.min[0]), float(c.max[1]) - float(c.min[1])))
@@ -447,36 +458,31 @@ func shut_count() -> int:
 
 func _process(dt: float) -> void:
 	for g: Dictionary in list:
-		if bool(g.get("closing", false)):
-			g.anim = maxf(0.0, float(g.anim) - dt / SLAM_T)
-			var kc: float = smoothstep(0.25, 1.0, float(g.anim))
-			(g.wheel as Node3D).rotation.x = float(g.anim) * TAU * 1.5
-			for i in (g.leaf_nodes as Array).size():
-				var leaf: Node3D = g.leaf_nodes[i]
-				leaf.position.z = float(g.leaves.z) + (-1.0 if i == 0 else 1.0) * float(g.leaves.half) * (0.5 + 0.92 * kc)
-			if g.anim <= 0.0:
-				g.closing = false
+		var to := 1.0 if g.open else 0.0
+		if float(g.anim) == to:
 			continue
-		if not g.open or g.anim >= 1.0:
-			continue
-		g.anim = minf(1.0, g.anim + dt / OPEN_T)
-		var n: Node3D = g.node
-		if g.style == "cell":
-			n.rotation.y = 1.5 * (1.0 - pow(1.0 - float(g.anim), 3.0))
-			continue
-		if g.style == "sealed":
-			g.anim = minf(1.0, float(g.anim) - dt / OPEN_T + dt / SEALED_T)
-			var k: float = smoothstep(0.25, 1.0, float(g.anim))
-			(g.wheel as Node3D).rotation.x = float(g.anim) * TAU * 1.5
+		var t: float = MOTION_T.get(g.style, LOWER_T)[0 if g.open else 1]
+		g.anim = move_toward(float(g.anim), to, dt / t) if t > 0.0 else to
+		_pose(g, dt)
+
+
+func _pose(g: Dictionary, dt: float) -> void:
+	var n: Node3D = g.node
+	var a := float(g.anim)
+	match String(g.style):
+		"cell":
+			n.rotation.y = 1.5 * (1.0 - pow(1.0 - a, 3.0))
+		"sealed":
+			var k: float = smoothstep(0.25, 1.0, a)
+			(g.wheel as Node3D).rotation.x = a * TAU * 1.5
 			for i in (g.leaf_nodes as Array).size():
 				var leaf: Node3D = g.leaf_nodes[i]
 				leaf.position.z = float(g.leaves.z) + (-1.0 if i == 0 else 1.0) * float(g.leaves.half) * (0.5 + 0.92 * k)
-			continue
-		if g.style == "bricks":
-			g.anim = minf(1.0, float(g.anim) - dt / OPEN_T + dt / BRICK_T)
-			_bricks_fly(g, dt)
-			continue
-		var e: float = g.anim * g.anim
-		n.position.y = -e * float(g.collider.h)
-		if g.anim >= 1.0:
-			n.visible = false
+		"bricks":
+			if g.open:
+				_bricks_fly(g, dt)
+			else:
+				_bricks_mend(g)
+		_:
+			n.position.y = -a * a * float(g.collider.h)
+			n.visible = a < 1.0

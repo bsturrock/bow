@@ -67,3 +67,25 @@ func test_opening_lets_nav_through() -> String:
 			err = "%d shut" % gs.shut_count()
 	gs.free()
 	return err
+
+
+func test_any_door_closes_again() -> String:
+	var gs := _gates()
+	var nav := Nav.new(gs.grid, gs.grid.bounds)
+	gs.nav = nav
+	var v: Vector2 = b.homes["V"]
+	var g: Dictionary = gs.list[0]
+	gs.open(g)
+	gs.close(g)
+	nav.update(b.layout.start.x, b.layout.start.y)
+	var err := ""
+	if g.open or not gs.grid.cols.has(g.live):
+		err = "the barricade didn't come back"
+	elif nav.dist_at(v.x, v.y) < Nav.FAR:
+		err = "the village is still reachable"
+	elif gs.shut_count() != gs.list.size():
+		err = "%d shut" % gs.shut_count()
+	elif not (g.label as Label3D).visible:
+		err = "its price is hidden"
+	gs.free()
+	return err

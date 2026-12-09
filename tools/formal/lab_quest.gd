@@ -158,7 +158,7 @@ func _snapshot() -> Dictionary:
 		var val = lab.get(v)
 		s[v] = val.duplicate(true) if (val is Array or val is Dictionary) else val
 	s["@items_data"] = (lab.data.get("items", {}) as Dictionary).duplicate(true)
-	s["@door"] = [door.open, door.get("closing", false), door.get("live", -1)]
+	s["@door"] = [door.open, door.get("live", -1)]
 	s["@cage"] = [cage_gate.open, cage_gate.get("live", -1)]
 	return s
 
@@ -171,8 +171,7 @@ func _restore(s: Dictionary) -> void:
 		lab.set(v, val.duplicate(true) if (val is Array or val is Dictionary) else val)
 	lab.data.items = (s["@items_data"] as Dictionary).duplicate(true)
 	door.open = s["@door"][0]
-	door.closing = s["@door"][1]
-	door.live = s["@door"][2]
+	door.live = s["@door"][1]
 	cage_gate.open = s["@cage"][0]
 	cage_gate.live = s["@cage"][1]
 
