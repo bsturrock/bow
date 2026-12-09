@@ -10,6 +10,7 @@ const MAX_SHAKE := 0.8
 const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--perks", "--acid", "--armor", "--powers", "--newpowers", "--walls", "--debug", "--horde-perf"]
 const AIM_HEIGHT := 1.15
 const LINE_TOL := 0.6
+const REFUSED := Color("#c96a4a")
 
 var slice: Slice
 var player: Player
@@ -440,100 +441,112 @@ static func _pick_map(args: PackedStringArray) -> String:
 
 
 func _press_e() -> void:
-	if not gates or not player.alive:
-		return
 	if player.hammer_t >= 0.0:
 		return
-	var q := quests.near(player.pos) if quests else {}
-	if not q.is_empty():
-		if q.has("hammer"):
-			_swing_hammer(q.hammer, q.use)
-		else:
-			(q.use as Callable).call()
+	var o := _offer()
+	if not o.has("use"):
 		return
-	q = quests.wall_near(player.pos) if quests else {}
-	if not q.is_empty():
-		if quests.has_tool:
-			_swing_hammer(quests._gate_mid(q), quests.hit_wall.bind(q, player.pos))
-		else:
-			quests.hit_wall(q, player.pos)
-		return
-	if shrine:
-		shrine.round = horde.round
-	q = shrine.near(player.pos, player.buffs) if shrine else {}
-	if not q.is_empty():
-		if q.has("cost"):
-			if combat.points < int(q.cost):
-				hud.popup("NOT ENOUGH POINTS", false, Color("#c96a4a"))
-				return
-			combat.points -= int(q.cost)
-		(q.use as Callable).call()
-		return
-	q = odditron.near(player.pos, player.weapon, player.bow) if odditron else {}
-	if not q.is_empty():
-		if q.has("use"):
-			if q.has("cost"):
-				if combat.points < int(q.cost):
-					hud.popup("NOT ENOUGH POINTS", false, Color("#c96a4a"))
-					return
-				combat.points -= int(q.cost)
-			(q.use as Callable).call()
-		return
-	q = _bell_near()
-	if not q.is_empty():
-		(q.use as Callable).call()
-		return
-	q = lab.near(player.pos) if lab else {}
-	if not q.is_empty():
-		(q.use as Callable).call()
-		return
-	q = study.near(player.pos) if study else {}
-	if not q.is_empty():
-		(q.use as Callable).call()
-		return
-	q = lift.near(player.pos) if lift else {}
-	if not q.is_empty():
-		(q.use as Callable).call()
-		return
-	q = mill.near(player.pos) if mill else {}
-	if not q.is_empty():
-		(q.use as Callable).call()
-		return
-	q = cellar.near(player.pos) if cellar else {}
-	if not q.is_empty():
-		(q.use as Callable).call()
-		return
-	q = crafting.near(player.pos) if crafting else {}
-	if not q.is_empty():
-		(q.use as Callable).call()
-		return
-	q = offerings.near(player.pos) if offerings else {}
-	if not q.is_empty():
-		(q.use as Callable).call()
-		return
-	q = monk_lock.near(player.pos) if monk_lock else {}
-	if not q.is_empty():
-		(q.use as Callable).call()
-		return
-	if workbench and workbench.near(player.pos):
-		workbench.open = true
-		return
-	if fletcher and fletcher.near(player.pos):
-		var made := Fletcher.craft(player, combat.points)
-		if String(made.error) != "":
-			hud.popup(String(made.error), false, Color("#c96a4a"))
+	if o.has("cost"):
+		if combat.points < int(o.cost):
+			hud.popup("NOT ENOUGH POINTS", false, REFUSED)
 			return
-		combat.points -= int(made.spent)
-		sfx.play("upgrade", player.pos)
-		hud.popup("+%d ARROWS" % int(made.made), false, Color("#ffd36b"))
+		combat.points -= int(o.cost)
+	if o.has("hammer"):
+		_swing_hammer(o.hammer, o.use)
+	else:
+		(o.use as Callable).call()
+
+
+func _offer() -> Dictionary:
+	if not gates or not player.alive:
+		return {}
+	for source: Callable in [_mode_offer, _near.bind(quests), _wall_offer, _shrine_offer, _odditron_offer, _bell_near,
+			_near.bind(lab), _near.bind(study), _near.bind(lift), _near.bind(mill), _near.bind(cellar),
+			_near.bind(crafting), _near.bind(offerings), _near.bind(monk_lock), _bench_offer, _fletcher_offer, _gate_offer]:
+		var o: Dictionary = source.call()
+		if not o.is_empty():
+			return o
+	return {}
+
+
+static func _offer_text(o: Dictionary) -> String:
+	if o.is_empty():
+		return ""
+	return (String(o.prompt) if o.get("hold", false) else "E   %s" % o.prompt) \
+		+ ("   %d" % int(o.cost) if o.has("cost") else "") \
+		+ ("      F   %s" % o.alt.prompt if o.has("alt") else "")
+
+
+func _offer_ok(o: Dictionary) -> bool:
+	return bool(o.get("ok", combat.points >= int(o.get("cost", 0))))
+
+
+func _near(thing: Variant) -> Dictionary:
+	return thing.near(player.pos) if thing else {}
+
+
+func _mode_offer() -> Dictionary:
+	if chart_open:
+		return { "prompt": "E   PUT THE CHART DOWN", "hold": true }
+	if dials_open:
+		return { "prompt": "A D   CHOOSE A DIAL      W S   TURN IT      E   TRY THE HANDLE      ESC   STEP BACK", "hold": true }
+	if keys_open:
+		return { "prompt": "1 - 6   PLAY      E   STEP BACK", "hold": true }
+	return {}
+
+
+func _wall_offer() -> Dictionary:
+	var g := quests.wall_near(player.pos) if quests else {}
+	if g.is_empty():
+		return {}
+	var o := { "prompt": "", "hold": true, "use": quests.hit_wall.bind(g, player.pos) }
+	if quests.has_tool:
+		o.hammer = quests._gate_mid(g)
+	return o
+
+
+func _shrine_offer() -> Dictionary:
+	if not shrine:
+		return {}
+	shrine.round = horde.round
+	return shrine.near(player.pos, player.buffs)
+
+
+func _odditron_offer() -> Dictionary:
+	return odditron.near(player.pos, player.weapon, player.bow) if odditron else {}
+
+
+func _bench_offer() -> Dictionary:
+	if not (workbench and workbench.near(player.pos)):
+		return {}
+	if workbench.open:
+		return { "prompt": "CLICK OR 1 - 5   UPGRADE      E   CLOSE", "hold": true }
+	return { "prompt": "WORKBENCH", "use": func() -> void: workbench.open = true }
+
+
+func _fletcher_offer() -> Dictionary:
+	if not (fletcher and fletcher.near(player.pos)):
+		return {}
+	var full := player.ammo >= int(player.bow.quiver)
+	return { "prompt": "QUIVER FULL" if full else "CRAFT ARROWS   %d" % Fletcher.COST, "hold": full,
+		"ok": not full and combat.points >= Fletcher.COST, "use": _craft_arrows }
+
+
+func _craft_arrows() -> void:
+	var made := Fletcher.craft(player, combat.points)
+	if String(made.error) != "":
+		hud.popup(String(made.error), false, REFUSED)
 		return
+	combat.points -= int(made.spent)
+	sfx.play("upgrade", player.pos)
+	hud.popup("+%d ARROWS" % int(made.made), false, Color("#ffd36b"))
+
+
+func _gate_offer() -> Dictionary:
 	var g := gates.near(player.pos)
 	if g.is_empty() or String(g.get("lock", "")) != "":
-		return
-	if combat.points < int(g.cost):
-		hud.popup("NOT ENOUGH POINTS", false, Color("#c96a4a"))
-		return
-	combat.points -= gates.buy(g, combat.points)
+		return {}
+	return { "prompt": String(g.name).to_upper(), "cost": int(g.cost), "use": gates.open.bind(g) }
 
 
 func _gate_opened(g: Dictionary) -> void:
@@ -959,61 +972,13 @@ func _process(delta: float) -> void:
 	hud.slot = player.slot
 	hud.melee_hot = player.alive and player.weapon != "bow" and not Melee.targets(player.pos, player.facing, zombies, null, player.melee).is_empty()
 	if gates:
-		var q := quests.near(player.pos) if quests and player.alive else {}
-		if shrine:
-			shrine.round = horde.round
-		var sq := shrine.near(player.pos, player.buffs) if shrine and player.alive and q.is_empty() else {}
-		if sq.is_empty() and q.is_empty() and odditron and player.alive:
-			sq = odditron.near(player.pos, player.weapon, player.bow)
-		if keys_open:
-			sq = { "prompt": "1 - 6   PLAY      E   STEP BACK", "hold": true }
-		var lq := _bell_near() if player.alive and q.is_empty() and sq.is_empty() else {}
-		if lq.is_empty() and lab and player.alive and q.is_empty() and sq.is_empty():
-			lq = lab.near(player.pos)
-		if lq.is_empty() and study and player.alive and q.is_empty() and sq.is_empty():
-			lq = study.near(player.pos)
-		if chart_open:
-			sq = { "prompt": "E   PUT THE CHART DOWN", "hold": true }
-		elif dials_open:
-			sq = { "prompt": "A D   CHOOSE A DIAL      W S   TURN IT      E   TRY THE HANDLE      ESC   STEP BACK", "hold": true }
-		if lq.is_empty() and lift and player.alive and q.is_empty() and sq.is_empty():
-			lq = lift.near(player.pos)
-		if lq.is_empty() and mill and player.alive and q.is_empty() and sq.is_empty():
-			lq = mill.near(player.pos)
-		if lq.is_empty() and cellar and player.alive and q.is_empty() and sq.is_empty():
-			lq = cellar.near(player.pos)
-		if lq.is_empty() and crafting and player.alive and q.is_empty() and sq.is_empty():
-			lq = crafting.near(player.pos)
-		if lq.is_empty() and offerings and player.alive and q.is_empty() and sq.is_empty():
-			lq = offerings.near(player.pos)
-		if lq.is_empty() and monk_lock and player.alive and q.is_empty() and sq.is_empty():
-			lq = monk_lock.near(player.pos)
-		var g := gates.near(player.pos) if player.alive and q.is_empty() and sq.is_empty() and lq.is_empty() else {}
-		if String(g.get("lock", "")) != "":
-			g = {}
 		var at_bench := workbench != null and player.alive and workbench.near(player.pos)
 		if workbench and workbench.open and not at_bench:
 			workbench.open = false
 		hud.bench = _bench_panel() if workbench and workbench.open else {}
-		if not q.is_empty():
-			hud.prompt = "E   %s" % q.prompt
-			hud.prompt_ok = true
-		elif at_bench:
-			hud.prompt = "CLICK OR 1 - 5   UPGRADE      E   CLOSE" if workbench.open else "E   WORKBENCH"
-			hud.prompt_ok = true
-		elif fletcher and player.alive and fletcher.near(player.pos):
-			var full := player.ammo >= int(player.bow.quiver)
-			hud.prompt = "QUIVER FULL" if full else "E   CRAFT ARROWS   %d" % Fletcher.COST
-			hud.prompt_ok = not full and combat.points >= Fletcher.COST
-		elif not sq.is_empty():
-			hud.prompt = (String(sq.prompt) if sq.has("hold") else "E   %s" % sq.prompt) + ("   %d" % int(sq.cost) if sq.has("cost") else "") 				+ ("      F   %s" % sq.alt.prompt if sq.has("alt") else "")
-			hud.prompt_ok = not sq.has("cost") or combat.points >= int(sq.cost)
-		elif not lq.is_empty():
-			hud.prompt = "E   %s" % lq.prompt
-			hud.prompt_ok = bool(lq.ok)
-		else:
-			hud.prompt = "" if g.is_empty() else "E   %s   %d" % [String(g.name).to_upper(), int(g.cost)]
-			hud.prompt_ok = g.is_empty() or combat.points >= int(g.cost)
+		var o := _offer()
+		hud.prompt = _offer_text(o)
+		hud.prompt_ok = o.is_empty() or _offer_ok(o)
 	hud.update(dt, player, cam, aim_point, mouse)
 	_lap("hud", t1)
 	_perf_frame(delta)
@@ -1071,12 +1036,12 @@ func _lift_frame(dt: float) -> void:
 			"fixed":
 				hud.popup("THE LIFT IS MENDED", false, Hud.GOLD)
 			"broken":
-				hud.popup("MISSING: %s" % ", ".join(e.missing), false, Color("#c96a4a"))
+				hud.popup("MISSING: %s" % ", ".join(e.missing), false, REFUSED)
 				barks.once("lift_broken", 0.3)
 			"door":
 				hud.popup("IT NEEDS POWER", false, Color("#6ae8ff"))
 			"barred":
-				hud.popup("SOMETHING SHIFTS BEHIND IT", false, Color("#c96a4a"))
+				hud.popup("SOMETHING SHIFTS BEHIND IT", false, REFUSED)
 			"calling":
 				hud.popup("THE CHAIN RUNS", false, Hud.GOLD)
 			"start":
@@ -1256,7 +1221,7 @@ func _study_frame(dt: float) -> void:
 				dials_open = true
 				_study_hp = player.hp
 			"wrong":
-				hud.popup("THE HANDLE WON'T TURN", false, Color("#c96a4a"))
+				hud.popup("THE HANDLE WON'T TURN", false, REFUSED)
 			"opened":
 				dials_open = false
 				if lab:
@@ -1400,7 +1365,7 @@ func _crafting_frame(dt: float) -> void:
 			"took":
 				hud.popup(String(e.name), false, Hud.GOLD)
 			"wanting":
-				hud.popup("WANTS  " + "  ·  ".join(e.missing), false, Color("#c96a4a"))
+				hud.popup("WANTS  " + "  ·  ".join(e.missing), false, REFUSED)
 			"built":
 				hud.popup(String(e.name), false, Hud.GOLD)
 				if String(e.id) == "lantern":
@@ -1611,7 +1576,7 @@ func _quests_frame() -> void:
 			"tool":
 				hud.popup("A " + String(e.name), false, Hud.GOLD)
 			"padlocked":
-				hud.popup("PADLOCKED  ·  IT MIGHT BREAK", false, Color("#c96a4a"))
+				hud.popup("PADLOCKED  ·  IT MIGHT BREAK", false, REFUSED)
 			"broke":
 				var at: Vector3 = e.at
 				fx.burst(at, 26, { "colors": "stone", "speed": 3.5, "up": 1.2, "size": [0.04, 0.12], "life": [0.4, 0.9], "grav": 9.0 })
@@ -1638,7 +1603,7 @@ func _mill_frame(dt: float) -> void:
 				barks.said["key_unread" if read else "key_read"] = true
 				barks.once("key_read" if read else "key_unread", 0.8)
 			"chained":
-				hud.popup("CHAINED AND LOCKED", false, Color("#c96a4a"))
+				hud.popup("CHAINED AND LOCKED", false, REFUSED)
 			"sluice":
 				hud.popup("THE FLOODGATE OPENS", false, Hud.GOLD)
 				if not mill.hatch_open:
@@ -1648,14 +1613,14 @@ func _mill_frame(dt: float) -> void:
 			"drained":
 				hud.popup("THE POND RUNS DRY", false, Hud.GOLD)
 			"dry":
-				hud.popup("NOTHING COMES  ·  THE RACE IS DRY", false, Color("#c96a4a"))
+				hud.popup("NOTHING COMES  ·  THE RACE IS DRY", false, REFUSED)
 			"hatch":
 				hud.popup("THE RACE TURNS ONTO THE WHEEL", false, Hud.GOLD)
 			"strain":
 				if player.pos.distance_to(mill.data.wheel) < 20.0:
 					cam.shake = minf(MAX_SHAKE, cam.shake + 0.05)
 			"wedged":
-				hud.popup("IT WON'T BUDGE BY HAND", false, Color("#c96a4a"))
+				hud.popup("IT WON'T BUDGE BY HAND", false, REFUSED)
 				barks.once("stone_no_shovel", 0.3)
 			"stone":
 				hud.popup("THE STONE COMES FREE", false, Hud.GOLD)
@@ -1710,10 +1675,10 @@ func _odditron_frame(dt: float) -> void:
 				_keys_hp = player.hp
 			"ebbed":
 				keys_open = false
-				hud.popup("THE ORGAN FALLS SILENT", false, Color("#c96a4a"))
+				hud.popup("THE ORGAN FALLS SILENT", false, REFUSED)
 			"sour":
 				keys_open = false
-				hud.popup("THE ORGAN SOURS", false, Color("#c96a4a"))
+				hud.popup("THE ORGAN SOURS", false, REFUSED)
 				cam.shake = minf(MAX_SHAKE, cam.shake + 0.2)
 			"starved":
 				hud.popup("IT NEEDS POWER", false, Color("#6ae8ff"))
@@ -2015,7 +1980,7 @@ func _bench_upgrade(key: String) -> void:
 	var desc := Bow.rank_desc(player.bow, key)
 	var r := Workbench.upgrade(player.bow, key, combat.points)
 	if r.error != "":
-		hud.popup(String(r.error), false, Color("#c96a4a"))
+		hud.popup(String(r.error), false, REFUSED)
 		return
 	combat.points -= int(r.spent)
 	player.refill()
