@@ -139,12 +139,10 @@ func hit_wall(g: Dictionary, from: Vector3) -> void:
 		_sound("hit_stone", at)
 		events.append({ "kind": "knock", "at": at })
 		return
-	var n: Vector3 = g.get("normal", Vector3(1, 0, 0) if String(g.axis) == "z" else Vector3(0, 0, 1))
-	g.push = 1.0 if (at - from).dot(n) >= 0.0 else -1.0
 	_sound("stone_prise", at)
 	_sound("log_break", at)
-	gates.open(g)
-	events.append({ "kind": "broke", "at": at, "push": n * float(g.push) })
+	gates.open(g, from)
+	events.append({ "kind": "broke", "at": at, "push": (g.normal as Vector3) * float(g.push) })
 
 
 func _bar(g: Dictionary, pos: Vector3) -> Dictionary:

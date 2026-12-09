@@ -414,10 +414,12 @@ func buy(g: Dictionary, points: int) -> int:
 	return int(g.cost)
 
 
-func open(g: Dictionary) -> void:
+func open(g: Dictionary, from := Vector3.INF) -> void:
 	if g.open:
 		return
 	g.open = true
+	if from != Vector3.INF and g.has("normal"):
+		g.push = 1.0 if (mid(g) - from).dot(g.normal) >= 0.0 else -1.0
 	grid.remove(g.live)
 	if g.has("body"):
 		g.body.queue_free()
@@ -438,6 +440,11 @@ func close(g: Dictionary) -> void:
 	g.label.visible = String(g.get("lock", "")) == ""
 	_renav(g)
 	closed.emit(g)
+
+
+static func mid(g: Dictionary, y := 1.0) -> Vector3:
+	var c: Dictionary = g.collider
+	return Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, y, (float(c.min[1]) + float(c.max[1])) / 2.0)
 
 
 func _renav(g: Dictionary) -> void:
