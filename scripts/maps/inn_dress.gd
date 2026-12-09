@@ -19,6 +19,7 @@ const SEEP := "#262b28"
 const SEEP_POOL := "#1d2224"
 const BOTTLES := ["#2f4a32", "#3a2a1a", "#4a3220", "#5a6a5c", "#26382a"]
 const STAIRWELL_TREADS_IN_VIEW := 5
+const KITCHEN_STACK_CORNER := Vector2(18.9, 18.8)
 
 
 static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
@@ -506,6 +507,14 @@ static func _chair_parts() -> Array:
 		[Vector3(0.18, 0.72, -0.19), Vector3(0.05, 0.56, 0.05)], [Vector3(0, 0.88, -0.19), Vector3(0.42, 0.16, 0.04)]]
 
 
+func _post_at(corner: Vector2) -> Array:
+	return [3.0, o.x + corner.x, o.y + corner.y]
+
+
+func _block(x0: float, z0: float, x1: float, z1: float, h: float, col: String, y0: float, drops_past: Vector2) -> void:
+	mb.piece("block", g, R(x0, z0, x1, z1), h, col, y0, { "line": _post_at(drops_past) })
+
+
 func _chair(x: float, z: float, b: Basis) -> void:
 	_pose(_chair_parts(), Vector3(x, 0, z), b, [OAK, WOOD, WOOD, WOOD, WOOD, WOOD, WOOD, OAK])
 
@@ -632,7 +641,7 @@ func _tally() -> void:
 func _hearth() -> void:
 	var z0 := 8.4
 	var z1 := 13.6
-	_box(0.15, z0, 1.25, z1, 2.9, HEARTH_STONE, 0.0, "block")
+	_block(0.15, z0, 1.25, z1, 2.9, HEARTH_STONE, 0.0, Vector2(1.25, z1))
 	_box(1.24, 9.5, 1.27, 12.5, 1.25, "#141210")
 	_box(1.22, 9.3, 1.36, 12.7, 0.24, "#3e2a1c", 1.25)
 	_box(1.25, z0, 1.5, z1, 0.08, OAK, 1.72)
@@ -848,12 +857,13 @@ func _bier(cx: float, cz: float, k: int) -> void:
 
 
 func _kitchen() -> void:
-	_box(17.15, 13.6, 18.55, 16.6, 0.5, HEARTH_STONE, 0.0, "block")
+	_block(17.15, 13.6, 18.55, 16.6, 0.5, HEARTH_STONE, 0.0, KITCHEN_STACK_CORNER)
 	_box(18.5, 13.9, 18.56, 16.3, 0.45, "#1a1612", 0.5)
-	_box(17.15, 13.5, 18.9, 16.7, 0.9, "#8a7c62", 1.95)
-	_box(17.15, 13.6, 18.55, 16.6, 1.0, HEARTH_STONE, 0.95, "block")
-	_box(17.15, 16.7, 18.6, 18.8, 1.3, "#7a6650", 0.0, "block")
-	_round(17.9, 17.75, 0.7, 0.35, "#7a6650", 1.3)
+	_block(17.15, 13.5, 18.9, 16.7, 0.9, "#8a7c62", 1.95, KITCHEN_STACK_CORNER)
+	_block(17.15, 13.6, 18.55, 16.6, 1.0, HEARTH_STONE, 0.95, KITCHEN_STACK_CORNER)
+	_block(17.15, 16.7, 18.6, 18.8, 1.3, "#7a6650", 0.0, KITCHEN_STACK_CORNER)
+	_round(17.9, 17.75, 0.7, 0.35, "#7a6650", 1.3, "block")
+	mb.pieces[-1].line = _post_at(KITCHEN_STACK_CORNER)
 	_box(18.58, 17.3, 18.62, 18.2, 0.5, IRON, 0.55)
 	_ob(Vector3(18.64, 0.8, 17.75), Vector3(0.04, 0.05, 0.14), Vector3.ZERO, IRON)
 	_collide(17.15, 13.5, 18.9, 18.8, 2.85, "stone")
