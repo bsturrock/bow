@@ -161,10 +161,12 @@ func _hostel(r: Array) -> void:
 	_ob(Vector3(st.x - 0.9, 0.02, st.y), Vector3(0.9, 0.03, 1.2), Vector3.ZERO, "#3a3632")
 	for k in 2:
 		var bx := x0 + 5.0 + k * 2.2
-		_ob(Vector3(bx, 0.35, z0 + 0.9), Vector3(1.9, 0.08, 0.8), Vector3(0, 0, 0.0 if k == 0 else 0.25), "#4a3a2a")
+		var sag := 0.0 if k == 0 else 0.25
+		_ob(Vector3(bx, 0.35, z0 + 0.9), Vector3(1.9, 0.08, 0.8), Vector3(0, 0, sag), "#4a3a2a")
 		for c: Vector2 in [Vector2(-0.9, -0.35), Vector2(0.9, -0.35), Vector2(-0.9, 0.35), Vector2(0.9, 0.35)]:
-			_ob(Vector3(bx + c.x, 0.4, z0 + 0.9 + c.y), Vector3(0.07, 0.8, 0.07), Vector3.ZERO, "#3a2e22")
-		_ob(Vector3(bx, 0.42, z0 + 0.9), Vector3(1.6, 0.08, 0.6), Vector3(0, 0.1, 0.05), "#5a5242")
+			var leg := 0.8 if sag == 0.0 or c.x > 0.0 else 0.12
+			_ob(Vector3(bx + c.x, leg / 2.0, z0 + 0.9 + c.y), Vector3(0.07, leg, 0.07), Vector3.ZERO, "#3a2e22")
+		_ob(Vector3(bx, 0.42, z0 + 0.9), Vector3(1.6, 0.08, 0.6), Vector3(0, 0.1, 0.05 + sag), "#5a5242")
 	mb.box([x0 + 3.95, z0 + 0.45, x0 + 8.25, z0 + 1.35], 0.8, "prop", { "surface": "wood" })
 	_fish_rack(Vector2(x1 + 2.2, z1 + 1.2))
 
@@ -202,7 +204,10 @@ func _gear() -> void:
 	var w := Vector2(-21.5, -40.8)
 	_model("capstan", Vector3(w.x, 0, w.y), Vector3(0, 0.3, 0))
 	mb.circle(w.x, w.y, 0.55, 0.9, "prop", { "surface": "wood" })
-	_ob(Vector3(w.x + 1.3, 0.12, w.y - 1.8), Vector3(0.03, 0.03, 4.0), Vector3(0.05, 0.55, 0), ROPE)
+	var tie := Vector2(-19.85, -43.0)
+	var from := w + (tie - w).normalized() * 0.45
+	_ob(Vector3((from.x + tie.x) / 2.0, 0.12, (from.y + tie.y) / 2.0), Vector3(0.03, 0.03, from.distance_to(tie)),
+		Vector3(0, atan2(tie.x - from.x, tie.y - from.y), 0), ROPE)
 	for p: Vector2 in [Vector2(-25.5, -47.2), Vector2(-3.0, -47.4)]:
 		_round(p.x, p.y, 0.13, 0.9, POST)
 		_ob(Vector3(p.x, 0.75, p.y), Vector3(0.3, 0.05, 0.3), Vector3(0, 0.4, 0), ROPE)

@@ -560,7 +560,7 @@ func _fence_seg(vertical: bool, e: float, s0: float, s1: float) -> void:
 		k += 1
 	for p: float in [s0, s1]:
 		var key := Vector2(e, p) if vertical else Vector2(p, e)
-		if _fence_piers.has(key):
+		if _fence_piers.has(key) or _on_building(key):
 			continue
 		_fence_piers[key] = true
 		box([key.x - 0.26, key.y - 0.26, key.x + 0.26, key.y + 0.26], FENCE_H, "stone")
@@ -568,6 +568,13 @@ func _fence_seg(vertical: bool, e: float, s0: float, s1: float) -> void:
 		piece("block", "G", [key.x - 0.3, key.y - 0.3, key.x + 0.3, key.y + 0.3], 0.1, CAP, 1.78)
 		round_piece("furn", "G", key.x, key.y, 0.13, 0.22, CAP)
 		pieces[-1].y0 = 1.88
+
+
+func _on_building(p: Vector2) -> bool:
+	for key: String in layout.buildings:
+		if (layout.buildings[key].rect as Rect2).grow(0.3).has_point(p):
+			return true
+	return false
 
 
 func _bog_dress() -> void:
@@ -819,6 +826,7 @@ func _boulder(g: String, p: Vector2, k: float, r2: RandomNumberGenerator, dry: b
 
 func _reed_clump(g: String, at: Vector2, r2: RandomNumberGenerator, n: int) -> void:
 	var cols := ["#4e6236", "#5a6e3a", "#6a7442", "#8a8250", "#a89a62", "#46582e"]
+	var placed := pieces.size()
 	for k in n:
 		var o := Vector2(r2.randf_range(-0.35, 0.35), r2.randf_range(-0.35, 0.35))
 		var h := r2.randf_range(0.8, 1.9)
@@ -835,6 +843,8 @@ func _reed_clump(g: String, at: Vector2, r2: RandomNumberGenerator, n: int) -> v
 		obox(g, base + up * h / 2.0, Vector3(0.028, h, 0.028), lean, c)
 		if r2.randf() < 0.22:
 			obox(g, base + up * (h - 0.2), Vector3(0.065, 0.24, 0.065), lean, "#5a3a22")
+	if _on_building(at):
+		pieces.resize(placed)
 
 
 func _tussock(g: String, at: Vector2, r2: RandomNumberGenerator) -> void:
@@ -1243,6 +1253,8 @@ func _lift() -> void:
 	box(winch, 1.6, "prop", { "surface": "wood" })
 	var beam_y := wh - 0.55
 	piece("beam", g, [o.x + 0.0, at.y - 0.16, o.x + float(up.size[0]), at.y + 0.16], 0.32, WOOD, beam_y)
+	for x: float in [o.x + 0.26, o.x + float(up.size[0]) - 0.26]:
+		obox(g, Vector3(x, beam_y / 2.0, at.y), Vector3(0.2, beam_y, 0.2), Vector3.ZERO, WOOD)
 	obox(g, Vector3(at.x, beam_y - 0.2, at.y), Vector3(0.12, 0.4, 0.36), Vector3.ZERO, IRON)
 	for e: Array in [[at.x - half - 0.08, at.y - half - 0.08, at.x + half + 0.08, at.y - half], [at.x - half - 0.08, at.y + half, at.x + half + 0.08, at.y + half + 0.08],
 			[at.x - half - 0.08, at.y - half, at.x - half, at.y + half], [at.x + half, at.y - half, at.x + half + 0.08, at.y + half]]:
@@ -1570,11 +1582,11 @@ func _dressing() -> void:
 			"jetty":
 				piece("deck", g, _floats(d.rect), 0.3, "#6b5536", -0.27)
 			"deadtree":
-				round_piece("deadtree", g, float(d.at[0]), float(d.at[1]), 0.3, 3.0, "#3a3326")
+				_dead_tree(g, MapLayout._v2(d.at))
 			"drowned_roof":
 				var xs: Array = d.poly.map(func(p: Array) -> float: return float(p[0]))
 				var zs: Array = d.poly.map(func(p: Array) -> float: return float(p[1]))
-				piece("roof_wreck", g, [xs.min(), zs.min(), xs.max(), zs.max()], 1.2, "#4a3e2c")
+				_drowned_roof(g, [xs.min(), zs.min(), xs.max(), zs.max()])
 
 
 func _ruin(g: String, r: Array, door: String, col := "#6e6c66", h := 1.0) -> void:
@@ -1726,6 +1738,54 @@ func _power() -> void:
 		"dial": Vector3(e.x + 0.6, 1.85, e.y - 0.85), "belt": Vector3(e.x + 0.9, 0.02, e.y + 1.6) }
 
 
+func _dead_tree(g: String, at: Vector2) -> void:
+	const BARK := "#3a3326"
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = hash(Vector2i(roundi(at.x * 10.0), roundi(at.y * 10.0)))
+	var lean := Vector3(r2.randf_range(-0.14, 0.14), r2.randf_range(0.0, TAU), 0.0)
+	var up := Basis.from_euler(lean) * Vector3.UP
+	var h := r2.randf_range(2.6, 3.4)
+	var base := Vector3(at.x, -0.4, at.y)
+	obox(g, base + up * (h / 2.0), Vector3(0.34, h, 0.34), lean, BARK)
+	var snag := lean + Vector3(r2.randf_range(-0.3, 0.3), 0.0, r2.randf_range(-0.3, 0.3))
+	obox(g, base + up * h + Basis.from_euler(snag) * Vector3.UP * 0.3, Vector3(0.18, 0.6, 0.18), snag, BARK)
+	for k in 3:
+		var arm := Vector3(r2.randf_range(0.75, 1.1), lean.y + TAU * k / 3.0 + r2.randf_range(-0.5, 0.5), 0.0)
+		var dir := Basis.from_euler(arm) * Vector3.UP
+		var root := base + up * (h * r2.randf_range(0.5, 0.85))
+		var l := r2.randf_range(0.8, 1.4)
+		obox(g, root + dir * (l / 2.0), Vector3(0.11, l, 0.11), arm, BARK)
+		var twig := Vector3(arm.x * 0.4, arm.y, 0.0)
+		obox(g, root + dir * l + Basis.from_euler(twig) * Vector3.UP * 0.25, Vector3(0.06, 0.5, 0.06), twig, BARK)
+
+
+func _drowned_roof(g: String, r: Array) -> void:
+	const SHINGLE := "#4a3e2c"
+	const RAFTER := "#33281c"
+	const STONE := "#5a554c"
+	const RIDGE_Y := 0.8
+	const EAVE_Y := -0.25
+	var x0 := float(r[0]) + 1.0
+	var x1 := float(r[2]) - 1.0
+	var zr := (float(r[1]) + float(r[3])) / 2.0
+	var run := (float(r[3]) - float(r[1])) / 2.0
+	var pitch := atan2(RIDGE_Y - EAVE_Y, run)
+	var slope := Vector2(run, RIDGE_Y - EAVE_Y).length()
+	var mid := (RIDGE_Y + EAVE_Y) / 2.0
+	var torn := x1 - 2.2
+	obox(g, Vector3((x0 + torn) / 2.0, mid, zr + run / 2.0), Vector3(torn - x0, 0.1, slope), Vector3(pitch, 0, 0), SHINGLE)
+	obox(g, Vector3((x0 + x1) / 2.0, mid, zr - run / 2.0), Vector3(x1 - x0, 0.1, slope), Vector3(-pitch, 0, 0), SHINGLE)
+	obox(g, Vector3((x0 + x1) / 2.0, RIDGE_Y + 0.05, zr), Vector3(x1 - x0 + 0.3, 0.16, 0.16), Vector3.ZERO, RAFTER)
+	var x := torn + 0.35
+	while x < x1:
+		obox(g, Vector3(x, mid - 0.04, zr + run / 2.0), Vector3(0.1, 0.1, slope + 0.2), Vector3(pitch, 0, 0), RAFTER)
+		x += 0.6
+	obox(g, Vector3(x0 + 2.5, 0.7, zr - run * 0.45), Vector3(0.6, 1.4, 0.6), Vector3.ZERO, STONE)
+
+
+const PIPE_UNDER_PATH := 1.3
+
+
 func _pipe_y(x: float, z: float) -> float:
 	match layout.tile_at(x, z):
 		MapLayout.BOG:
@@ -1734,6 +1794,8 @@ func _pipe_y(x: float, z: float) -> float:
 			return -0.6
 		MapLayout.LAKE:
 			return -1.1
+	if path_dist(x, z) < PIPE_UNDER_PATH and not _on_building(Vector2(x, z)):
+		return -0.35
 	return 0.05
 
 
@@ -2077,6 +2139,9 @@ func _sag(g: String, a: Vector3, b: Vector3, col: String) -> void:
 		prev = p
 
 
+const HOUSE_DROPS_WHOLE := 0.0
+
+
 func _house(g: String, d: Dictionary, n: int) -> void:
 	var r := _floats(d.rect)
 	var h := float(d.get("storey", 2.6))
@@ -2089,7 +2154,7 @@ func _house(g: String, d: Dictionary, n: int) -> void:
 	var ridge := "z" if r[3] - r[1] > r[2] - r[0] else "x"
 	piece("roof", id, r, float(d.get("roof_h", 1.7)), String(d.get("roof", "#6e5a34")), h,
 		{ "ridge": ridge, "ov": 0.35, "shingle": String(d.get("shingle", "#58482a")), "gable": wall })
-	var occ := { "occ": id }
+	var occ := { "occ": id, "line": [HOUSE_DROPS_WHOLE] }
 	var face: String = d.get("face", "e")
 	var out := { "e": Vector3(1, 0, 0), "w": Vector3(-1, 0, 0), "n": Vector3(0, 0, -1), "s": Vector3(0, 0, 1) }[face] as Vector3
 	var along := Vector3(0, 0, 1) if face == "e" or face == "w" else Vector3(1, 0, 0)
