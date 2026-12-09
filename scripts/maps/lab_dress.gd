@@ -244,19 +244,20 @@ func _anselm() -> void:
 	_ob(Vector3(26.9, 0.08, DOOR_Z - 1.15), Vector3(0.16, 0.16, 1.6), Vector3(0, 0.25, 0.1), "#2e2f33")
 	_ob(Vector3(26.7, 0.08, DOOR_Z + 1.25), Vector3(0.16, 0.16, 1.4), Vector3(0, -0.35, -0.1), "#2e2f33")
 	for s: float in [-1.0, 1.0]:
-		_ob(Vector3(27.75, 1.4, DOOR_Z + s * 1.85), Vector3(0.18, 0.3, 0.2), Vector3.ZERO, "#2e2f33")
+		_ob(Vector3(27.75, 1.4, DOOR_Z + s * 1.85), Vector3(0.18, 0.3, 0.2), Vector3.ZERO, "#2e2f33", _east_wall())
 
 
 func _scripture() -> void:
-	for wall: Array in [[0.17, 1.0, 0.0, 27.0], [25.83, -1.0, 1.0, 27.0]]:
+	for wall: Array in [[0.17, 0.0, {}], [25.83, 1.0, _south_wall()]]:
 		var z: float = wall[0]
 		for row in 3:
-			var x: float = wall[2] + rng.randf_range(0.0, 0.6)
+			var x: float = wall[1] + rng.randf_range(0.0, 0.6)
 			var y := 2.6 + row * 0.24
-			while x < float(wall[3]):
+			while x < 27.0:
 				var w := rng.randf_range(0.08, 0.32)
 				if rng.randf() < 0.85:
-					_ob(Vector3(x + w / 2.0, y + rng.randf_range(-0.02, 0.02), z), Vector3(w, 0.05, 0.01), Vector3(0, 0, rng.randf_range(-0.05, 0.05)), PAINT)
+					_ob(Vector3(x + w / 2.0, y + rng.randf_range(-0.02, 0.02), z), Vector3(w, 0.05, 0.01), Vector3(0, 0, rng.randf_range(-0.05, 0.05)), PAINT,
+						wall[2])
 				x += w + rng.randf_range(0.06, 0.14)
 	for row in 3:
 		var zz := 1.0 + rng.randf_range(0.0, 0.6)
@@ -331,8 +332,8 @@ func _stores() -> void:
 	_ob(Vector3(9.8, 0.45, 24.9), Vector3(1.0, 0.05, 0.85), Vector3(0, 0.1, 0.05), "#5a5c5e")
 	_collide(8.4, 24.4, 10.6, 25.4, 0.45)
 	_box(11.4, 24.9, 12.0, 25.3, 0.18, "#3e2c1e")
-	_ob(Vector3(11.7, 1.9, 25.8), Vector3(0.08, 0.8, 0.04), Vector3.ZERO, "#6a5236")
-	_ob(Vector3(11.7, 2.05, 25.8), Vector3(0.45, 0.08, 0.04), Vector3.ZERO, "#6a5236")
+	_ob(Vector3(11.7, 1.9, 25.835), Vector3(0.08, 0.8, 0.04), Vector3.ZERO, "#6a5236", _south_wall())
+	_ob(Vector3(11.7, 2.05, 25.835), Vector3(0.45, 0.08, 0.04), Vector3.ZERO, "#6a5236", _south_wall())
 	_light(9.5, 1.4, 23.6, "ffb46a", 1.4, 5.0)
 
 
@@ -359,13 +360,13 @@ func _board() -> void:
 	var c := BOARD
 	var z0: float = BREAKERS[0] - 0.4
 	var z1: float = BREAKERS[-1] + 0.4
-	_box(c.x + 0.1, z0, c.x + 0.25, z1, 1.3, "#26282e", 0.75)
+	_box(c.x + 0.1, z0, c.x + 0.25, z1, 2.05, "#26282e")
 	for z: float in BREAKERS:
 		_box(c.x + 0.04, z - 0.12, c.x + 0.1, z + 0.12, 0.7, "#1a1b1f", 0.95)
 		for y: float in [1.05, 1.5]:
 			_box(c.x + 0.0, z - 0.04, c.x + 0.1, z + 0.04, 0.1, PORCELAIN, y)
-	_ob(Vector3(c.x + 0.16, 1.1, z0 - 0.25), Vector3(0.1, 0.5, 0.25), Vector3.ZERO, "#3a2a1e")
-	_ob(Vector3(c.x + 0.18, 3.0, z0 - 0.25), Vector3(0.07, 3.6, 0.07), Vector3.ZERO, COPPER)
+	_ob(Vector3(c.x + 0.2, 1.1, z0 - 0.25), Vector3(0.1, 0.5, 0.25), Vector3.ZERO, "#3a2a1e", _east_wall())
+	_ob(Vector3(c.x + 0.215, 3.0, z0 - 0.25), Vector3(0.07, 3.6, 0.07), Vector3.ZERO, COPPER, _east_wall())
 	_box(c.x - 0.3, z0 - 0.2, c.x + 0.25, z1 + 0.2, 0.004, "#3a1a10", 0.0, "inlay")
 	_collide(c.x - 0.05, z0, c.x + 0.25, z1, 2.0)
 	_light(c.x - 0.6, 2.2, c.y, "ffd08a", 1.4, 4.5)
@@ -376,6 +377,14 @@ func _fills() -> void:
 		_light(float(p[0]), 3.6, float(p[1]), String(p[2]), 2.6, 12.0)
 	_light(2.2, 2.4, 13.8, "4fd8c0", 2.4, 9.0)
 	_light(TABLE.x, 2.2, TABLE.y + 0.4, "ff9a6a", 1.8, 6.0)
+
+
+func _east_wall() -> Dictionary:
+	return { "occ": g, "line": [1.0, o.x + 28.0] }
+
+
+func _south_wall() -> Dictionary:
+	return { "occ": g, "line": [2.0, o.y + 26.0] }
 
 
 func _light(x: float, y: float, z: float, col: String, intensity: float, dist: float) -> void:

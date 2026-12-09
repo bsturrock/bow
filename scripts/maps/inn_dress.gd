@@ -12,6 +12,7 @@ const CLOTH := "#cfc6b0"
 const HEARTH_STONE := "#6e665a"
 const GLOW := "#6fe8d8"
 const BOTTLES := ["#2f4a32", "#3a2a1a", "#4a3220", "#5a6a5c", "#26382a"]
+const STAIRWELL_TREADS_IN_VIEW := 5
 
 
 static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
@@ -137,7 +138,7 @@ func _stairhead() -> void:
 	var top := 20.58
 	var run := 0.43
 	var rise := 0.205
-	for k in 14:
+	for k in STAIRWELL_TREADS_IN_VIEW:
 		var x0 := top + k * run
 		_box(x0, 9.15, x0 + run, 10.3, 0.06, "#5a4030" if k % 2 == 0 else "#543c2c", -(k + 1) * rise - 0.06)
 		_box(x0, 9.15, x0 + 0.03, 10.3, rise, "#3e2a1c", -(k + 1) * rise)
@@ -155,7 +156,7 @@ func _stairhead() -> void:
 	for k in 5:
 		_ob(Vector3(rng.randf_range(15.5, 21.0), 0.06, rng.randf_range(9.4, 11.1)), Vector3(rng.randf_range(0.8, 1.3), 0.04, 0.14),
 			Vector3(0, rng.randf() * TAU, 0), "#6a5038")
-	_ob(Vector3(20.2, 1.3, 9.13), Vector3(0.6, 0.9, 0.01), Vector3(0, 0, 0.3), "#3a1612")
+	_ob(Vector3(20.2, 1.3, 9.13), Vector3(0.6, 0.9, 0.01), Vector3(0, 0, 0.3), "#3a1612", { "occ": g, "line": [2.0, o.y + 9.0] })
 	_ob(Vector3(19.9, 0.04, 9.6), Vector3(0.9, 0.004, 0.6), Vector3(0, 0.4, 0), "#2a100c")
 
 
@@ -167,14 +168,12 @@ func _landing() -> void:
 	_ob(Vector3(0.74, 1.78, 10.22), Vector3(0.01, 0.12, 0.02), Vector3(0.6, 0, 0), "#1a1a1a")
 	_ob(Vector3(0.74, 1.72, 10.28), Vector3(0.01, 0.1, 0.02), Vector3(-1.2, 0, 0), "#1a1a1a")
 	_collide(0.2, 9.9, 0.75, 10.6, 2.1)
-	_ob(Vector3(10.6, 1.9, 9.2), Vector3(0.14, 0.06, 0.3), Vector3.ZERO, IRON)
-	_ob(Vector3(10.6, 1.78, 9.36), Vector3(0.16, 0.24, 0.16), Vector3.ZERO, "#3a3a36")
-	mb.pieces.append({ "kind": "glow", "group": g, "rect": R(10.54, 9.3, 10.66, 9.42), "h": 0.16, "color": "#ffc070", "y0": 1.7 })
+	var north_wall := { "occ": g, "line": [2.0, o.y + 9.0] }
+	for lx: float in [3.5, 10.6, 17.6]:
+		_ob(Vector3(lx, 1.9, 9.2), Vector3(0.14, 0.06, 0.3), Vector3.ZERO, IRON, north_wall)
+		_ob(Vector3(lx, 1.78, 9.36), Vector3(0.16, 0.24, 0.16), Vector3.ZERO, "#3a3a36", north_wall)
 	_light(10.6, 1.9, 9.7, "ffc27a", 5.0, 11.0)
 	for lx: float in [3.5, 17.6]:
-		_ob(Vector3(lx, 1.9, 9.2), Vector3(0.14, 0.06, 0.3), Vector3.ZERO, IRON)
-		_ob(Vector3(lx, 1.78, 9.36), Vector3(0.16, 0.24, 0.16), Vector3.ZERO, "#3a3a36")
-		mb.pieces.append({ "kind": "glow", "group": g, "rect": R(lx - 0.06, 9.3, lx + 0.06, 9.42), "h": 0.16, "color": "#ffc070", "y0": 1.7 })
 		_light(lx, 1.9, 9.7, "ffc27a", 4.2, 10.0)
 	_light(23.4, 1.9, 10.6, "ffc27a", 2.6, 7.0)
 
@@ -203,10 +202,12 @@ func _smiths_room() -> void:
 		_ob(Vector3(10.35, 0.48 + k * 0.01, 3.2), Vector3(0.5, 0.02, 0.025), Vector3(0, 0.5 + k * 0.15, 0), IRON)
 	for k in 2:
 		_ob(Vector3(9.75 + k * 0.18, 0.48, 3.3), Vector3(0.14, 0.04, 0.22), Vector3(0, 0.4 * k, 0), "#3a2418")
-	_ob(Vector3(16.85, 1.6, 2.2), Vector3(0.06, 0.06, 0.08), Vector3.ZERO, WOOD_DARK)
-	_ob(Vector3(16.8, 1.05, 2.2), Vector3(0.06, 1.0, 0.6), Vector3.ZERO, "#4a2e1c")
-	_ob(Vector3(16.85, 1.6, 3.4), Vector3(0.06, 0.06, 0.08), Vector3.ZERO, WOOD_DARK)
-	_ob(Vector3(16.78, 1.0, 3.4), Vector3(0.12, 1.1, 0.55), Vector3.ZERO, "#2a2622")
+	var east_wall := { "occ": g, "line": [1.0, o.x + 17.0] }
+	var south_wall := { "occ": g, "line": [2.0, o.y + 9.0] }
+	_ob(Vector3(16.85, 1.6, 2.2), Vector3(0.06, 0.06, 0.08), Vector3.ZERO, WOOD_DARK, east_wall)
+	_ob(Vector3(16.8, 1.05, 2.2), Vector3(0.06, 1.0, 0.6), Vector3.ZERO, "#4a2e1c", east_wall)
+	_ob(Vector3(16.85, 1.6, 3.4), Vector3(0.06, 0.06, 0.08), Vector3.ZERO, WOOD_DARK, east_wall)
+	_ob(Vector3(16.78, 1.0, 3.4), Vector3(0.12, 1.1, 0.55), Vector3.ZERO, "#2a2622", east_wall)
 	_round(15.6, 6.2, 0.26, 0.55, "#5a4630")
 	_ob(Vector3(15.6, 0.62, 6.2), Vector3(0.36, 0.12, 0.14), Vector3(0, 0.4, 0), "#2e2f33")
 	_ob(Vector3(15.6 + 0.24, 0.63, 6.2 + 0.1), Vector3(0.18, 0.05, 0.05), Vector3(0, 0.4, 0.3), "#2e2f33")
@@ -215,8 +216,8 @@ func _smiths_room() -> void:
 		_ob(Vector3(15.6 + rng.randf_range(-0.6, 0.6), 0.03, 6.2 + rng.randf_range(-0.6, 0.6)), Vector3(0.05, 0.01, 0.01), Vector3(0, rng.randf() * TAU, 0), IRON)
 	for k in 3:
 		var x := 12.15 + k * 0.6
-		for part: Array in [[Vector3(-0.07, 2.35, 8.88), Vector3(0.025, 0.14, 0.02), 0.2], [Vector3(0.07, 2.35, 8.88), Vector3(0.025, 0.14, 0.02), -0.2],
-				[Vector3(0, 2.27, 8.88), Vector3(0.12, 0.025, 0.02), 0.0]]:
+		for part: Array in [[Vector3(-0.07, 2.31, 8.795), Vector3(0.025, 0.14, 0.02), 0.2], [Vector3(0.07, 2.31, 8.795), Vector3(0.025, 0.14, 0.02), -0.2],
+				[Vector3(0, 2.23, 8.795), Vector3(0.12, 0.025, 0.02), 0.0]]:
 			_ob(Vector3(x, 0, 0) + (part[0] as Vector3), part[1], Vector3(0, 0, float(part[2])), "#4a4a4e")
 	_model("bucket", W(14.2, 0, 1.0))
 	_ob(Vector3(14.2, 0.27, 1.0), Vector3(0.26, 0.01, 0.26), Vector3.ZERO, "#1a2a2a")
@@ -224,7 +225,8 @@ func _smiths_room() -> void:
 	_ob(Vector3(16.4, 0.6, 1.09), Vector3(0.52, 0.31, 0.02), Vector3.ZERO, "#6a6050")
 	_chair(13.2, 4.4, Basis(Vector3.UP, 0.8) * Basis(Vector3.RIGHT, -1.45))
 	for k in 5:
-		_ob(Vector3(12.25 + k * 0.22, 1.1 + rng.randf_range(-0.2, 0.2), 8.88), Vector3(0.02, 0.5, 0.01), Vector3(0, 0, rng.randf_range(-0.2, 0.2)), "#c8b090")
+		_ob(Vector3(14.25 + k * 0.22, 1.1 + rng.randf_range(-0.2, 0.2), 8.846), Vector3(0.02, 0.5, 0.01), Vector3(0, 0, rng.randf_range(-0.2, 0.2)), "#c8b090",
+			south_wall)
 	_ob(Vector3(12.0, 2.05, 9.1), Vector3(0.14, 0.06, 0.3), Vector3.ZERO, IRON)
 	_light(13.0, 2.0, 4.0, "ffb46a", 3.4, 9.0)
 	mb.quest.smith = { "at": W(14.0, 0, 6.6), "face": W(12.75, 0, 9.0), "in": g }
@@ -251,8 +253,9 @@ func _innkeeper() -> void:
 	_box(17.4, 7.8, 18.3, 8.6, 0.5, "#3a3a3c")
 	_ob(Vector3(17.85, 0.72, 7.8), Vector3(0.9, 0.04, 0.45), Vector3(-1.2, 0, 0), "#3a3a3c")
 	_collide(17.4, 7.8, 18.3, 8.6, 0.5)
-	_ob(Vector3(27.85, 1.6, 6.0), Vector3(0.08, 0.06, 0.06), Vector3.ZERO, WOOD_DARK)
-	_ob(Vector3(27.78, 1.1, 6.0), Vector3(0.12, 1.0, 0.5), Vector3.ZERO, "#3a3028")
+	var east_wall := { "occ": g, "line": [1.0, o.x + 28.0] }
+	_ob(Vector3(27.85, 1.6, 6.0), Vector3(0.08, 0.06, 0.06), Vector3.ZERO, WOOD_DARK, east_wall)
+	_ob(Vector3(27.78, 1.1, 6.0), Vector3(0.12, 1.0, 0.5), Vector3.ZERO, "#3a3028", east_wall)
 	_wardrobe(25.9, 7.7, 27.8, 8.7, Vector3(0, 0, -1))
 	_light(23.0, 2.0, 4.0, "a8b8d8", 2.8, 9.0)
 
@@ -276,9 +279,10 @@ func _maids_room() -> void:
 	_chair(13.2, 18.6, Basis(Vector3.UP, PI))
 	_round(14.0, 19.1, 0.22, 0.25, "#8a7448")
 	_ob(Vector3(14.0, 0.28, 19.1), Vector3(0.3, 0.06, 0.25), Vector3(0, 0.4, 0), "#9a8a7a")
-	_box(16.5, 12.2, 16.9, 14.0, 0.03, OAK, 1.5)
+	var east_wall := { "occ": g, "line": [1.0, o.x + 17.0] }
+	_ob(Vector3(16.7, 1.515, 13.1), Vector3(0.4, 0.03, 1.8), Vector3.ZERO, OAK, east_wall)
 	for k in 3:
-		_ob(Vector3(16.6, 1.62, 12.5 + k * 0.5), Vector3(0.12, 0.2, 0.08), Vector3.ZERO, [CLAY, PEWTER, "#4a3a2a"][k])
+		_ob(Vector3(16.6, 1.62, 12.5 + k * 0.5), Vector3(0.12, 0.2, 0.08), Vector3.ZERO, [CLAY, PEWTER, "#4a3a2a"][k], east_wall)
 	_light(13.0, 2.0, 16.0, "a8b8d8", 2.8, 8.0)
 
 
@@ -308,7 +312,7 @@ func _shut_room() -> void:
 	_collide(23.0, 17.6, 24.0, 19.6, 0.4)
 	for k in 5:
 		_ob(Vector3(26.2 + k * 0.22, 0.2 + k * 0.24, 19.6 - k * 0.04), Vector3(0.12, 0.4, 0.12), Vector3(0.2, 0, 0.4), LINEN)
-	_ob(Vector3(25.0, 1.2, 19.85), Vector3(0.9, 0.03, 0.03), Vector3.ZERO, WOOD)
+	_ob(Vector3(25.0, 1.2, 19.85), Vector3(1.02, 0.03, 0.03), Vector3.ZERO, WOOD, { "occ": g, "line": [2.0, o.y + 20.0] })
 	_chair(26.8, 15.6, Basis(Vector3.UP, 1.0) * Basis(Vector3.RIGHT, 1.45))
 
 
@@ -713,17 +717,19 @@ func _regular() -> void:
 func _taproom_odds() -> void:
 	_bench(11.5, 19.45, 2.4)
 	_ob(Vector3(11.0, 0.5, 19.4), Vector3(0.7, 0.06, 0.35), Vector3(0, 0.2, 0.05), "#3a4a3a")
+	var south_wall := { "occ": g, "line": [2.0, o.y + 20.0] }
 	for k in 3:
-		_ob(Vector3(4.0 + k * 0.35, 1.7, 19.8), Vector3(0.03, 0.03, 0.12), Vector3.ZERO, WOOD_DARK)
-	_ob(Vector3(4.35, 1.3, 19.72), Vector3(0.36, 0.75, 0.08), Vector3.ZERO, "#4a3e2e")
+		_ob(Vector3(4.0 + k * 0.35, 1.7, 19.8), Vector3(0.03, 0.03, 0.12), Vector3.ZERO, WOOD_DARK, south_wall)
+	_ob(Vector3(4.35, 1.3, 19.72), Vector3(0.36, 0.75, 0.08), Vector3.ZERO, "#4a3e2e", south_wall)
 	for k in 4:
 		_ob(Vector3(4.9, 1.2 + k * 0.17, 19.83), Vector3(0.06, 0.08, 0.01), Vector3(0, 0, 0.3 * (k - 1)), ["#9a9a92", "#a8903a"][k % 2])
 	_ob(Vector3(16.6, 0.9, 14.0), Vector3(0.04, 1.8, 0.04), Vector3(0.1, 0, 0.08), "#7a5c3a")
 	_ob(Vector3(16.55, 0.85, 14.3), Vector3(0.04, 1.7, 0.04), Vector3(-0.06, 0, 0.1), "#6a4a30")
-	_ob(Vector3(16.79, 2.05, 8.9), Vector3(0.24, 0.03, 0.03), Vector3.ZERO, IRON)
-	_ob(Vector3(16.68, 2.0, 8.9), Vector3(0.015, 0.09, 0.015), Vector3.ZERO, IRON)
-	_ob(Vector3(16.68, 1.86, 8.9), Vector3(0.14, 0.2, 0.14), Vector3.ZERO, "#3a3a36")
-	_ob(Vector3(16.68, 1.86, 8.9), Vector3(0.1, 0.14, 0.15), Vector3.ZERO, "#8a8a70")
+	var kitchen_wall := { "occ": g, "line": [1.0, o.x + 17.0] }
+	_ob(Vector3(16.79, 2.05, 8.9), Vector3(0.24, 0.03, 0.03), Vector3.ZERO, IRON, kitchen_wall)
+	_ob(Vector3(16.68, 2.0, 8.9), Vector3(0.015, 0.09, 0.015), Vector3.ZERO, IRON, kitchen_wall)
+	_ob(Vector3(16.68, 1.86, 8.9), Vector3(0.14, 0.2, 0.14), Vector3.ZERO, "#3a3a36", kitchen_wall)
+	_ob(Vector3(16.68, 1.86, 8.9), Vector3(0.1, 0.14, 0.15), Vector3.ZERO, "#8a8a70", kitchen_wall)
 
 
 func _wake_room() -> void:
@@ -837,8 +843,8 @@ func _kitchen() -> void:
 	_round(26.6, 16.9, 0.14, 0.28, "#6a5a48")
 	_ob(Vector3(25.2, 0.12, 17.4), Vector3(0.3, 0.22, 0.3), Vector3(PI / 2.0, 0.4, 0), "#6a5a48")
 	for k in 6:
-		_ob(Vector3(19.8 + k * 0.7, 2.25, 19.78), Vector3(0.12, 0.34, 0.08), Vector3(0, 0, rng.randf_range(-0.1, 0.1)),
-			["#5a6a3a", "#6a6a42", "#4a5a32"][k % 3])
+		_ob(Vector3(19.8 + k * 0.7, 2.25, 19.815), Vector3(0.12, 0.34, 0.08), Vector3(0, 0, rng.randf_range(-0.1, 0.1)),
+			["#5a6a3a", "#6a6a42", "#4a5a32"][k % 3], { "occ": g, "line": [2.0, o.y + 20.0] })
 
 
 func _stair() -> void:
@@ -851,7 +857,7 @@ func _stair() -> void:
 		_box(x1 - run, 9.15, x1, 10.3, (k + 1) * rise, "#5a4030" if k % 2 == 0 else "#543c2c")
 		_box(x1 - run - 0.02, 9.15, x1 - run + 0.04, 10.32, 0.03, "#3e2a1c", (k + 1) * rise - 0.022)
 	var top := foot - n * run
-	var b := Basis(Vector3.FORWARD, -atan2(rise, run))
+	var b := Basis(Vector3.FORWARD, atan2(rise, run))
 	var mid := Vector3((top + foot) / 2.0, n * rise / 2.0 + 0.85, 10.32)
 	_ob(mid, Vector3(n * run * 1.08, 0.06, 0.06), b.get_euler(), WOOD_DARK)
 	for k in range(1, n, 3):
@@ -979,8 +985,12 @@ func _cellar_stair() -> void:
 	_box(0.15, 2.0, foot, 2.12, 0.7, "#4c3c2e", n * rise - 0.4)
 	_collide(0.15, 0.15, foot + 0.02, 2.1, 1.2, "stone")
 	_light(1.0, 3.4, 1.1, "c8d8e0", 3.5, 6.0)
-	_ob(Vector3((foot + 0.3) / 2.0, n * rise / 2.0 + 0.9, 0.2), Vector3(foot - 0.3, 0.03, 0.03),
-		Vector3(0, 0, atan2(rise, run)), "#8a7a5a")
+	var rail_foot := 0.85
+	var rail_top := 2.9
+	var rail_run := (rail_top - rail_foot) * run / rise
+	var pitch := atan2(rise, run)
+	_ob(Vector3(foot - rail_run / 2.0, (rail_foot + rail_top) / 2.0, 0.2), Vector3(rail_run / cos(pitch), 0.03, 0.03),
+		Vector3(0, 0, -pitch), "#8a7a5a")
 	_ob(Vector3(foot + 0.2, 1.7, 0.2), Vector3(0.14, 0.2, 0.14), Vector3.ZERO, "#3a3a36")
 
 
@@ -1033,6 +1043,8 @@ func _cellar_stores() -> void:
 				x += 0.22
 	_collide(x0 - 0.05, 0.15, x1 + 0.05, 0.65, 2.3)
 	_box(x0, 0.95, x1, 1.05, 0.08, WOOD_DARK, 2.55)
+	for bx: float in [x0 + 0.05, x1 - 0.05]:
+		_box(bx - 0.03, 0.12, bx + 0.03, 1.05, 0.06, WOOD_DARK, 2.63)
 	for k in 2:
 		var hx := x0 + 0.5 + k * 0.9
 		_ob(Vector3(hx, 2.42, 1.0), Vector3(0.02, 0.22, 0.02), Vector3.ZERO, IRON)

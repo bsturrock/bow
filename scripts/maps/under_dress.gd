@@ -10,6 +10,7 @@ const RIVET := "#4a4640"
 const BRASS := "#7a6438"
 const COPPER := "#7a4a2e"
 const PORCELAIN := "#d8d4c8"
+const LAB := "X"
 
 
 static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
@@ -29,13 +30,13 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d._stores()
 
 
-func _torch(x: float, z: float, n: Vector2, y := 2.1, lit := false) -> void:
-	_ob(Vector3(x, y - 0.25, z), Vector3(0.1, 0.3, 0.1), Vector3.ZERO, IRON)
-	_ob(Vector3(x + n.x * 0.12, y - 0.1, z + n.y * 0.12), Vector3(0.06, 0.06, 0.24), Vector3(0, atan2(n.x, n.y), 0), IRON)
+func _torch(x: float, z: float, n: Vector2, wall: Dictionary, y := 2.1, lit := false) -> void:
+	_ob(Vector3(x, y - 0.25, z), Vector3(0.1, 0.3, 0.1), Vector3.ZERO, IRON, wall)
+	_ob(Vector3(x + n.x * 0.12, y - 0.1, z + n.y * 0.12), Vector3(0.06, 0.06, 0.24), Vector3(0, atan2(n.x, n.y), 0), IRON, wall)
 	if not lit:
-		_ob(Vector3(x + n.x * 0.22, y - 0.2, z + n.y * 0.22), Vector3(0.08, 0.16, 0.08), Vector3(-n.y * 0.25, 0, n.x * 0.25), "#1a1612")
+		_ob(Vector3(x + n.x * 0.22, y - 0.2, z + n.y * 0.22), Vector3(0.08, 0.16, 0.08), Vector3(-n.y * 0.25, 0, n.x * 0.25), "#1a1612", wall)
 		return
-	_ob(Vector3(x + n.x * 0.22, y - 0.12, z + n.y * 0.22), Vector3(0.09, 0.32, 0.09), Vector3(-n.y * 0.25, 0, n.x * 0.25), "#4a3626")
+	_ob(Vector3(x + n.x * 0.22, y - 0.12, z + n.y * 0.22), Vector3(0.09, 0.32, 0.09), Vector3(-n.y * 0.25, 0, n.x * 0.25), "#4a3626", wall)
 	_flame(x + n.x * 0.24, z + n.y * 0.24, y + 0.04, 0.1)
 	mb._late_lights.append({ "type": "point", "pos": [o.x + x + n.x * 0.5, y + 0.3, o.y + z + n.y * 0.5], "color": TORCH,
 		"intensity": 7.0, "distance": 9.0, "decay": 1.5, "area": g })
@@ -69,7 +70,7 @@ func _cells() -> void:
 		_ob(Vector3(25.3 + s * 0.4, 0.9, 0.24), Vector3(0.03, 0.8, 0.03), Vector3(0, 0, s * 0.1), IRON)
 	_straw(26.5, 2.8)
 	_ob(Vector3(24.0, 0.015, 3.6), Vector3(0.26, 0.03, 0.26), Vector3(0, 0.4, 0), "#6a6a66")
-	_torch(14.5, 7.85, Vector2(0, -1))
+	_torch(14.5, 7.85, Vector2(0, -1), { "occ": g, "line": [2.0, o.y + 8.0] })
 
 
 func _ferryman(p: Vector3) -> void:
@@ -83,9 +84,12 @@ func _ferryman(p: Vector3) -> void:
 	for s: float in [-1.0, 1.0]:
 		_ob(p + Vector3(s * 0.34, 0.85, 0.02), Vector3(0.07, 0.5, 0.07), Vector3(0, 0, s * 0.4), coat)
 		_ob(p + Vector3(s * 0.46, 1.16, 0.0), Vector3(0.12, 0.07, 0.12), Vector3.ZERO, IRON)
-		_ob(p + Vector3(s * 0.46, 1.5, 0.04), Vector3(0.03, 0.6, 0.03), Vector3.ZERO, IRON)
+		var ring := Vector3(s * 0.46, 1.8, 0.15 - p.z)
+		var link := ring - Vector3(s * 0.46, 1.2, 0.0)
+		_ob(p + ring + Vector3(0, 0, 0.03), Vector3(0.06, 0.06, 0.08), Vector3.ZERO, IRON)
+		_ob(p + ring - link / 2.0, Vector3(0.03, link.length(), 0.03), Vector3(atan2(link.z, link.y), 0, 0), IRON)
 		_ob(p + Vector3(s * 0.14, 0.11, 0.98), Vector3(0.13, 0.15, 0.5), Vector3(0, s * 0.15, 0), "#2a2018")
-	_ob(p + Vector3(0.12, 0.3, 0.52), Vector3(0.36, 0.05, 0.07), Vector3(0, 0.1, 0), "#2e2216")
+	_ob(p + Vector3(0.12, 0.25, 0.52), Vector3(0.36, 0.05, 0.07), Vector3(0, 0.1, 0), "#2e2216")
 	_round(p.x - 0.6, p.z + 0.85, 0.32, 0.04, "#2e2a1e")
 	_round(p.x - 0.6, p.z + 0.85, 0.17, 0.16, "#2e2a1e", 0.04)
 	_collide(p.x - 0.45, p.z - 0.4, p.x + 0.45, p.z + 1.3, 0.7)
@@ -140,7 +144,7 @@ func _charnel() -> void:
 		_round(float(c[0]), float(c[1]), 0.4, 1.0, "#4a3a28")
 		_round(float(c[0]), float(c[1]), 0.42, 0.06, IRON, 0.75)
 		mb.circle(o.x + float(c[0]), o.y + float(c[1]), 0.4, 1.0, "prop", { "surface": "wood" })
-	_torch(20.0, 19.0, Vector2(0, -1))
+	_torch(20.0, 19.8, Vector2(0, -1), { "occ": g, "line": [2.0, o.y + 20.0] }, 3.1)
 	_bone_heap(13.2, 13.0)
 
 
@@ -156,20 +160,21 @@ func _antechamber() -> void:
 	for k in 9:
 		_ob(Vector3(0.76, h + 0.35, dz - half - 0.3 + k * (2.0 * half + 0.6) / 8.0), Vector3(0.05, 0.06, 0.06), Vector3.ZERO, RIVET)
 	var gr := R(-0.15, dz - half, 0.45, dz + half)
-	mb._late_gates.append({ "id": MapBuilder.LAB_DOOR, "between": [g, "X"], "name": "The sealed door", "style": "sealed", "cost": 0,
+	mb._late_gates.append({ "id": MapBuilder.LAB_DOOR, "between": [g, LAB], "name": "The sealed door", "style": "sealed", "cost": 0,
 		"lock": "sealed", "at": Vector2(o.x, o.y + dz), "axis": "z", "width": 2.0 * half, "building": "", "rect": gr,
 		"leaves": { "x": o.x + 0.3, "z": o.y + dz, "half": half, "h": h },
 		"collider": { "type": "box", "min": [gr[0], gr[1]], "max": [gr[2], gr[3]], "h": h, "kind": "building", "surface": "metal" } })
-	var dc := Vector3(0.5, h * 0.82, dz)
+	var dc := Vector3(0.78, h * 0.82, dz - half - 0.3)
 	_ob(dc, Vector3(0.08, 0.36, 0.36), Vector3.ZERO, BRASS)
 	_ob(dc + Vector3(0.045, 0, 0), Vector3(0.01, 0.28, 0.28), Vector3.ZERO, "#2a2a24")
 	_ob(dc + Vector3(0.055, -0.04, -0.05), Vector3(0.008, 0.12, 0.014), Vector3(0.7, 0, 0), "#b03a2a")
 	var cy := float(h) + 0.72
 	var cz := dz - half - 0.55
-	_ob(Vector3(0.28, (cy + 4.0) / 2.0, cz), Vector3(0.06, 4.0 - cy + 0.06, 0.06), Vector3.ZERO, COPPER)
-	_ob(Vector3(0.28, 3.93, (cz + 0.3) / 2.0), Vector3(0.06, 0.06, cz - 0.3), Vector3.ZERO, COPPER)
+	var lab_wall := { "occ": LAB, "line": [1.0, o.x] }
+	_ob(Vector3(0.28, (cy + 4.0) / 2.0, cz), Vector3(0.06, 4.0 - cy + 0.06, 0.06), Vector3.ZERO, COPPER, lab_wall)
+	_ob(Vector3(0.28, 3.93, (cz + 0.3) / 2.0), Vector3(0.06, 0.06, cz - 0.3), Vector3.ZERO, COPPER, lab_wall)
 	for k in 4:
-		_ob(Vector3(0.22, 3.93, 1.0 + k * 2.0), Vector3(0.1, 0.1, 0.1), Vector3.ZERO, PORCELAIN)
+		_ob(Vector3(0.22, 3.93, 1.0 + k * 2.0), Vector3(0.1, 0.1, 0.1), Vector3.ZERO, PORCELAIN, lab_wall)
 	for s: float in [-1.0, 1.0]:
 		_collide(0.0, dz + (half if s > 0 else -half - 0.6), 0.8, dz + (half + 0.6 if s > 0 else -half), h + 0.6, "stone")
 	for k in 9:
@@ -181,8 +186,8 @@ func _antechamber() -> void:
 			p.z += 2.0 * signf(p.z - dz + 0.01)
 		var sz := rng.randf_range(0.15, 0.4)
 		_ob(p + Vector3(0, sz * 0.4, 0), Vector3(sz, sz * 0.7, sz * 0.9), Vector3(rng.randf(), rng.randf() * TAU, rng.randf()), [ROCK, ROCK_DARK, "#4a4640"][k % 3])
-	_torch(0.3, 6.6, Vector2(1, 0))
-	_torch(0.3, 13.4, Vector2(1, 0))
+	_torch(0.2, 6.6, Vector2(1, 0), lab_wall)
+	_torch(0.2, 13.4, Vector2(1, 0), lab_wall)
 	_ob(Vector3(8.6, 0.25, 3.2), Vector3(0.5, 0.5, 1.7), Vector3(0, 0.5, 0.1), "#8a8474")
 	_ob(Vector3(9.5, 0.17, 2.0), Vector3(0.3, 0.32, 0.3), Vector3(0.3, 0.9, 0.2), "#8a8474")
 	_collide(8.0, 2.2, 9.3, 4.2, 0.5, "stone")
@@ -194,8 +199,8 @@ func _well() -> void:
 	for e: Array in [[c.x - hf - 0.15, c.y - hf - 0.15, c.x + hf + 0.15, c.y - hf], [c.x - hf - 0.15, c.y + hf, c.x + hf + 0.15, c.y + hf + 0.15],
 			[c.x + hf, c.y - hf, c.x + hf + 0.15, c.y + hf]]:
 		_box(float(e[0]), float(e[1]), float(e[2]), float(e[3]), 0.08, ROCK)
-	_torch(35.7, 3.0, Vector2(-1, 0), 2.1, true)
-	_torch(35.7, 17.0, Vector2(-1, 0))
+	_torch(33.6, 0.2, Vector2(0, 1), {}, 2.1, true)
+	_torch(35.8, 17.0, Vector2(-1, 0), { "occ": g, "line": [1.0, o.x + 36.0] })
 
 
 func _rubble_under() -> void:
@@ -268,9 +273,10 @@ func _gaolers_corner() -> void:
 	_collide(25.6, 7.1, 27.0, 7.8, 0.8)
 	_round(26.3, 6.5, 0.2, 0.45, "#3a2c20")
 	mb.circle(o.x + 26.3, o.y + 6.5, 0.2, 0.45, "prop", { "surface": "wood" })
-	_ob(Vector3(24.4, 1.6, 7.9), Vector3(0.9, 0.3, 0.04), Vector3.ZERO, "#3a2c20")
+	var passage_wall := { "occ": g, "line": [2.0, o.y + 8.0] }
+	_ob(Vector3(24.4, 1.6, 7.84), Vector3(0.9, 0.3, 0.04), Vector3.ZERO, "#3a2c20", passage_wall)
 	for k in 5:
-		_ob(Vector3(24.05 + k * 0.18, 1.55, 7.86), Vector3(0.02, 0.06, 0.05), Vector3.ZERO, IRON)
+		_ob(Vector3(24.05 + k * 0.18, 1.55, 7.8), Vector3(0.02, 0.06, 0.05), Vector3.ZERO, IRON, passage_wall)
 	_round(13.1, 7.3, 0.2, 0.34, "#3e3830")
 	mb.circle(o.x + 13.1, o.y + 7.3, 0.2, 0.34, "prop", { "surface": "wood" })
 

@@ -127,8 +127,8 @@ func _sealed(g: Dictionary) -> Node3D:
 				_box_into(leaf, Vector3(0.2, y, s * (0.12 + k * (half - 0.3) / 4.0) - s * half / 2.0), Vector3(0.04, 0.05, 0.05), RIVET)
 		g.leaf_nodes.append(leaf)
 	var wheel := Node3D.new()
-	wheel.position = Vector3(float(lv.x) + 0.25, h * 0.48, float(lv.z))
-	root.add_child(wheel)
+	wheel.position = Vector3(0.21, h * 0.48, 0.0)
+	(g.leaf_nodes[1] as Node3D).add_child(wheel)
 	_box_into(wheel, Vector3.ZERO, Vector3(0.12, 0.16, 0.16), BRASS)
 	for k in 6:
 		var a := TAU * k / 6.0
