@@ -216,7 +216,7 @@ static func lady_stair(mb_: MapBuilder) -> void:
 	for k in n:
 		var x1 := foot - k * run
 		d._box(x1 - run, st[1], x1, st[3], (k + 1) * rise, "#7c776b" if k % 2 == 0 else "#88826f", 0.0, "stone")
-	var b := Basis(Vector3.FORWARD, -atan2(rise, run))
+	var b := Basis(Vector3.FORWARD, atan2(rise, run))
 	var mid := Vector3((top + foot) / 2.0, n * rise / 2.0 + 0.85, st[3] + 0.02)
 	d._ob(mid, Vector3(n * run * 1.08, 0.06, 0.06), b.get_euler(), WOOD_DARK)
 	for k in range(1, n, 3):
