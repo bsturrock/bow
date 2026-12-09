@@ -367,3 +367,19 @@ func test_dressing_stays_in_its_building() -> String:
 		if not Rect2(at, size).grow(REACH).has_point(c):
 			return "a %s piece of %s stands at %s, outside it" % [String(p.color), String(p.group), c]
 	return ""
+
+
+func test_the_loft_rail_climbs_with_its_stair() -> String:
+	var lf: Dictionary = b.layout.data.loft
+	var o := MapLayout._v2(b.layout.buildings[lf.from].at)
+	var st := MapBuilder._floats(lf.stair)
+	for p: Dictionary in b.pieces:
+		if String(p.kind) != "obox" or String(p.group) != String(lf.from) or float(p.size[0]) < 3.0:
+			continue
+		var c := Vector3(float(p.at[0]), float(p.at[1]), float(p.at[2]))
+		if absf(c.z - (o.y + float(st[3]))) > 0.1:
+			continue
+		var axis := Basis.from_euler(Vector3(float(p.rot[0]), float(p.rot[1]), float(p.rot[2]))) * Vector3.RIGHT
+		var toward_top := axis if axis.x < 0.0 else -axis
+		return "" if toward_top.y > 0.0 else "the rail falls toward the top of the stair"
+	return "no loft rail"
