@@ -62,10 +62,7 @@ func setup(quest: Dictionary, gates_: Gates, dialogue_: Dialogue, sfx_: Sfx, see
 		var t: String = order[i]
 		order[i] = order[j]
 		order[j] = t
-	var id := int(quest.get("shed", {}).get("door", -1))
-	for g: Dictionary in gates.list:
-		if int(g.id) == id:
-			vines = g
+	vines = gates.by_id(int(quest.get("shed", {}).get("door", -1)))
 	return self
 
 
@@ -165,8 +162,7 @@ func strike(pos: Vector3, facing: float) -> bool:
 func open_shed() -> void:
 	if not vines_cleared or vines.open:
 		return
-	var r: Array = vines.rect
-	_sound("door_open", Vector3((float(r[0]) + float(r[2])) / 2.0, 1.2, (float(r[1]) + float(r[3])) / 2.0))
+	_sound("door_open", Gates.mid(vines, 1.2))
 	gates.open(vines)
 	events.append({ "kind": "shed_open" })
 

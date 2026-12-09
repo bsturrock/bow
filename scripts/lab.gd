@@ -319,11 +319,7 @@ func _say(line: String) -> void:
 
 
 func _gate(id: int) -> Dictionary:
-	if gates:
-		for g: Dictionary in gates.list:
-			if int(g.id) == id:
-				return g
-	return {}
+	return gates.by_id(id) if gates else {}
 
 
 func near(pos: Vector3) -> Dictionary:

@@ -415,7 +415,7 @@ func _wall_offer() -> Dictionary:
 		return {}
 	var o := { "prompt": "", "hold": true, "use": quests.hit_wall.bind(g, player.pos) }
 	if quests.has_tool:
-		o.hammer = quests._gate_mid(g)
+		o.hammer = Gates.mid(g)
 	return o
 
 
@@ -458,7 +458,7 @@ func _craft_arrows() -> void:
 
 func _gate_offer() -> Dictionary:
 	var g := gates.near(player.pos)
-	if g.is_empty() or String(g.get("lock", "")) != "":
+	if g.is_empty() or Gates.locked(g):
 		return {}
 	return { "prompt": String(g.name).to_upper(), "cost": int(g.cost), "use": gates.open.bind(g) }
 
@@ -468,8 +468,7 @@ func _gate_opened(g: Dictionary) -> void:
 	if String(g.get("building", "")) != "":
 		slice.occlusion.opened[g.building] = true
 	var c: Dictionary = g.collider
-	var mid := Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, 0.8, (float(c.min[1]) + float(c.max[1])) / 2.0)
-	var locked := String(g.get("lock", "")) != ""
+	var mid := Gates.mid(g, 0.8)
 	for rec: Dictionary in arrows.stuck.duplicate():
 		var at: Vector3 = rec.at
 		if at.x > float(c.min[0]) - 1.2 and at.x < float(c.max[0]) + 1.2 and at.z > float(c.min[1]) - 1.2 and at.z < float(c.max[1]) + 1.2:
@@ -478,7 +477,7 @@ func _gate_opened(g: Dictionary) -> void:
 				player.ammo = mini(player.ammo + 1, int(player.bow.quiver))
 	fx.burst(mid, 70, { "colors": "dirt", "speed": 6.0, "up": 3.0, "size": [0.1, 0.3], "life": [0.6, 1.4], "grav": 8.0, "drag": 2.0, "spread": 1.4 })
 	cam.shake = minf(MAX_SHAKE, cam.shake + 0.5)
-	if locked:
+	if Gates.locked(g):
 		return
 	var fresh := ""
 	for k: String in g.between:

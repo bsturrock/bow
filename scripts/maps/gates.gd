@@ -96,7 +96,7 @@ func _block(g: Dictionary) -> Node3D:
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.position = Vector3((lo.x + hi.x) / 2.0, 3.4, (lo.z + hi.z) / 2.0)
-	label.visible = String(g.get("lock", "")) == ""
+	label.visible = not locked(g)
 	root.add_child(label)
 	g.label = label
 	return root
@@ -408,7 +408,7 @@ func near(pos: Vector3) -> Dictionary:
 
 
 func buy(g: Dictionary, points: int) -> int:
-	if g.is_empty() or g.open or points < int(g.cost) or String(g.get("lock", "")) != "":
+	if g.is_empty() or g.open or points < int(g.cost) or locked(g):
 		return 0
 	open(g)
 	return int(g.cost)
@@ -437,9 +437,20 @@ func close(g: Dictionary) -> void:
 	if _bodies:
 		g.body = _body(g)
 		add_child(g.body)
-	g.label.visible = String(g.get("lock", "")) == ""
+	g.label.visible = not locked(g)
 	_renav(g)
 	closed.emit(g)
+
+
+static func locked(g: Dictionary) -> bool:
+	return String(g.get("lock", "")) != ""
+
+
+func by_id(id: int) -> Dictionary:
+	for g: Dictionary in list:
+		if int(g.id) == id:
+			return g
+	return {}
 
 
 static func mid(g: Dictionary, y := 1.0) -> Vector3:

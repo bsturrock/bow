@@ -313,7 +313,7 @@ func _look_demo(spots: Array) -> void:
 		game.mill.has_key = true
 		game.quests.has_tool = true
 	for g: Dictionary in game.gates.list:
-		if String(g.get("lock", "")) == "":
+		if not Gates.locked(g):
 			game.gates.open(g)
 	var nights := [false, true] if spots.has("night") else [false]
 	for night: bool in nights:
@@ -342,7 +342,7 @@ func _cellar_demo(dir: String) -> void:
 	game.player.god = true
 	game.sight.on = false
 	for g: Dictionary in game.gates.list:
-		if String(g.get("lock", "")) == "":
+		if not Gates.locked(g):
 			game.gates.open(g)
 	game.daylight.set_time(1.0)
 	var o := game.builder.layout.to_world("I", Vector2.ZERO)
@@ -621,7 +621,7 @@ func _mill_demo(dir: String) -> void:
 	game.player.god = true
 	game.sight.on = false
 	for g: Dictionary in game.gates.list:
-		if String(g.get("lock", "")) == "":
+		if not Gates.locked(g):
 			game.gates.open(g)
 	var q: Dictionary = game.mill.data
 	var go := func(p: Vector3, look: Vector3) -> void:
@@ -721,7 +721,7 @@ func _lift_demo(dir: String) -> void:
 	game.horde.timer = INF
 	game.player.god = true
 	for g: Dictionary in game.gates.list:
-		if String(g.get("lock", "")) == "":
+		if not Gates.locked(g):
 			game.gates.open(g)
 	var q: Dictionary = game.lift.data
 	var go := func(p: Vector3, look: Vector3) -> void:
@@ -817,7 +817,7 @@ func _odditron_demo(dir: String) -> void:
 	game.horde.timer = INF
 	game.player.god = true
 	for g: Dictionary in game.gates.list:
-		if String(g.get("lock", "")) == "":
+		if not Gates.locked(g):
 			game.gates.open(g)
 	var q: Dictionary = game.odditron.data
 	if game.mill:
@@ -1022,7 +1022,7 @@ func _shrine_demo(dir: String) -> void:
 	game.horde.timer = INF
 	game.player.god = true
 	for g: Dictionary in game.gates.list:
-		if String(g.get("lock", "")) == "":
+		if not Gates.locked(g):
 			game.gates.open(g)
 	var q: Dictionary = game.builder.quest
 	var go := func(p: Vector3, look: Vector3) -> void:

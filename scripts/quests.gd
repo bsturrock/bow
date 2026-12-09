@@ -34,18 +34,12 @@ func setup(quest: Dictionary, gates_: Gates, dialogue_: Dialogue, sfx_: Sfx) -> 
 	dialogue = dialogue_
 	sfx = sfx_
 	key_spot = quest.get("smith_key", {})
-	var id := int(quest.get("smithy", {}).get("door", -1))
+	door = gates.by_id(int(quest.get("smithy", {}).get("door", -1)))
+	latched = gates.list.filter(func(g: Dictionary) -> bool: return String(g.get("lock", "")) in ["latch", "bar"])
+	bricks = gates.list.filter(func(g: Dictionary) -> bool: return String(g.get("lock", "")) == "bricks")
 	var cq: Dictionary = quest.get("cell", {})
-	for g: Dictionary in gates.list:
-		if int(g.id) == id:
-			door = g
-		if String(g.get("lock", "")) in ["latch", "bar"]:
-			latched.append(g)
-		if not cq.is_empty() and int(g.id) == int(cq.door):
-			cell = g
-		if String(g.get("lock", "")) == "bricks":
-			bricks.append(g)
 	if not cq.is_empty():
+		cell = gates.by_id(int(cq.door))
 		var spots: Array = cq.spots
 		place_tool(String(cq.tool), spots[randi() % spots.size()])
 	return self
@@ -117,7 +111,7 @@ func near(pos: Vector3) -> Dictionary:
 		return { "prompt": "TAKE THE %s" % tool.name, "use": take_tool }
 	if not cell.is_empty() and not cell.open and is_same(gates.near(pos), cell):
 		if has_tool:
-			return { "prompt": "SMASH THE PADLOCK", "use": smash_cell, "hammer": _gate_mid(cell) }
+			return { "prompt": "SMASH THE PADLOCK", "use": smash_cell, "hammer": Gates.mid(cell) }
 		return { "prompt": "PADLOCKED  ·  THE LOCK IS RUSTED", "use": rattle_cell }
 	if not key_spot.is_empty() and not has_key and _to_rect(key_spot.rect, pos) < CART_REACH:
 		return { "prompt": "TAKE THE KEY", "use": take_key }
@@ -134,7 +128,7 @@ func wall_near(pos: Vector3) -> Dictionary:
 func hit_wall(g: Dictionary, from: Vector3) -> void:
 	if g.is_empty() or g.open:
 		return
-	var at := _gate_mid(g)
+	var at := Gates.mid(g)
 	if not has_tool:
 		_sound("hit_stone", at)
 		events.append({ "kind": "knock", "at": at })
@@ -147,16 +141,10 @@ func hit_wall(g: Dictionary, from: Vector3) -> void:
 
 func _bar(g: Dictionary, pos: Vector3) -> Dictionary:
 	var r: Array = g.get("inside", [])
-	var rattle := func() -> void:
-		var c: Dictionary = g.collider
-		_sound("lift_clunk", Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, 1.2, (float(c.min[1]) + float(c.max[1])) / 2.0))
+	var rattle := func() -> void: _sound("lift_clunk", Gates.mid(g, 1.2))
 	if r.is_empty() or not (pos.x > float(r[0]) and pos.x < float(r[2]) and pos.z > float(r[1]) and pos.z < float(r[3])):
 		return { "prompt": "BARRED FROM INSIDE", "use": rattle }
-	var ok := false
-	for h: Dictionary in gates.list:
-		if (g.get("needs", []) as Array).has(float(h.id)) or (g.get("needs", []) as Array).has(int(h.id)):
-			ok = ok or bool(h.open)
-	if not ok:
+	if not (g.get("needs", []) as Array).any(func(id: Variant) -> bool: return bool(gates.by_id(int(id)).get("open", false))):
 		return { "prompt": "BARRED  ·  OPENS ONTO THE LAKE SHORE, NOT YET REACHED", "use": rattle }
 	return { "prompt": "LIFT THE BAR", "use": open_latched.bind(g) }
 
@@ -164,8 +152,7 @@ func _bar(g: Dictionary, pos: Vector3) -> Dictionary:
 func open_latched(g: Dictionary) -> void:
 	if g.open:
 		return
-	var c: Dictionary = g.collider
-	_sound("door_open", Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, 1.2, (float(c.min[1]) + float(c.max[1])) / 2.0))
+	_sound("door_open", Gates.mid(g, 1.2))
 	gates.open(g)
 
 
@@ -183,25 +170,20 @@ func rattle_cell() -> void:
 	if _rattle_t > 0.0:
 		return
 	_rattle_t = RATTLE_EVERY
-	_sound("door_try_locked", _gate_mid(cell))
+	_sound("door_try_locked", Gates.mid(cell))
 	events.append({ "kind": "padlocked" })
 
 
 func smash_cell() -> void:
 	if cell.is_empty() or cell.open:
 		return
-	var at := _gate_mid(cell)
+	var at := Gates.mid(cell)
 	_sound("lock_break", at)
 	var lk: Node3D = (cell.node as Node).get_node_or_null("Lock") if cell.has("node") else null
 	if lk:
 		lk.visible = false
 	gates.open(cell)
 	events.append({ "kind": "smashed", "at": at })
-
-
-func _gate_mid(g: Dictionary) -> Vector3:
-	var c: Dictionary = g.collider
-	return Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, 1.0, (float(c.min[1]) + float(c.max[1])) / 2.0)
 
 
 func take_key() -> void:
@@ -217,7 +199,7 @@ func take_key() -> void:
 func use_door() -> void:
 	if door.is_empty() or door.open or opened:
 		return
-	var at := _door_at()
+	var at := Gates.mid(door, 1.2)
 	if has_key:
 		opened = true
 		_when(_sound("key_unlock", at), func() -> void:
@@ -230,11 +212,6 @@ func use_door() -> void:
 	_rattle_t = RATTLE_EVERY
 	_then_say(_sound("door_try_locked", at), LINES.locked)
 	events.append({ "kind": "locked" })
-
-
-func _door_at() -> Vector3:
-	var c: Dictionary = door.collider
-	return Vector3((float(c.min[0]) + float(c.max[0])) / 2.0, 1.2, (float(c.min[1]) + float(c.max[1])) / 2.0)
 
 
 func _sound(cue: String, at: Vector3) -> float:
