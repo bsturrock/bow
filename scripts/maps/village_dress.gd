@@ -7,7 +7,6 @@ const SETT_MISSING := 0.1
 const SETT := Vector2(0.38, 0.3)
 const SETT_GAP := 0.07
 const SETT_TURN := 0.35
-const LAMP := "#ffb45a"
 const BLOOMS := ["#c8bca0", "#8a2a3a", "#6a4a7a", "#d8d0b8"]
 
 
@@ -20,12 +19,12 @@ static func dress(mb_: MapBuilder) -> void:
 	d._apron([[Vector2(-4.0, 22.0), 3.5], [Vector2(0.0, 16.5), 3.1], [Vector2(-2.0, 19.3), 2.6], [Vector2(-1.0, 24.2), 2.3]],
 		[[Vector2(-4.0, 22.0), 1.35], [Vector2(0.0, 16.5), 1.55], [Vector2(0.5, 13.2), 1.0]], [[-2.15, 24.45, 0.35, 25.45]])
 	d._vigil(Vector2(0.0, 16.5))
-	d._lantern(Vector3(-5.0, 1.95, 22.08), Vector3(0, 0, 1), 2.5)
+	Lamp.bracket_lantern(mb_, d.g, Vector3(-5.0, 1.95, 22.08), Vector3(0, 0, 1), 2.5)
 	d._lamp_post(Vector2(-13.7, 23.3), 2.1, Vector3(0, 0, 1))
 	d.g = "O"
 	d._scarecrow(Vector2(-38.5, 29.9))
 	d._lamp_post(Vector2(-36.4, 35.4), 1.8, Vector3(1, 0, 0))
-	d._lantern(Vector3(-41.54, 1.9, 45.4), Vector3(1, 0, 0), 3.0)
+	Lamp.bracket_lantern(mb_, d.g, Vector3(-41.54, 1.9, 45.4), Vector3(1, 0, 0), 3.0)
 	d.g = "S"
 	d._crown_wall()
 
@@ -97,29 +96,14 @@ func _vigil(c: Vector2) -> void:
 			var tip := at + along * (0.17 + f * 0.035) + along.cross(Vector3.UP) * (f - 1) * 0.045
 			_ob(tip + Vector3(0, 0.02, 0), Vector3(0.07, 0.045, 0.07), Vector3(0, yaw + f, 0), BLOOMS[(k + f) % BLOOMS.size()])
 	_ob(Vector3(c.x - 0.75, 0.255, c.y + 0.62), Vector3(0.22, 0.012, 0.16), Vector3(0, 0.5, 0), "#d8d0bc")
-	mb._late_lights.append({ "type": "point", "pos": [c.x + 0.8, 0.7, c.y + 0.8], "color": "ffb45a", "intensity": 2.5,
-		"distance": 6.0, "decay": 1.3, "area": g })
-
-
-func _lantern(hook: Vector3, out: Vector3, power: float) -> void:
-	var at := hook + out * 0.28
-	_ob(hook + out * 0.15 + Vector3(0, 0.06, 0), Vector3(0.03 + absf(out.x) * 0.3, 0.03, 0.03 + absf(out.z) * 0.3), Vector3.ZERO, IRON)
-	_ob(at + Vector3(0, -0.02, 0), Vector3(0.012, 0.16, 0.012), Vector3.ZERO, IRON)
-	_ob(at + Vector3(0, -0.12, 0), Vector3(0.17, 0.05, 0.17), Vector3(0, 0.785, 0), IRON)
-	mb.pieces.append({ "kind": "glow", "group": g, "rect": [at.x - 0.065, at.z - 0.065, at.x + 0.065, at.z + 0.065], "h": 0.215,
-		"color": LAMP, "y0": at.y - 0.355 })
-	_ob(at + Vector3(0, -0.36, 0), Vector3(0.16, 0.03, 0.16), Vector3.ZERO, IRON)
-	for k in 4:
-		_ob(at + Vector3(0.06 if k & 1 else -0.06, -0.24, 0.06 if k & 2 else -0.06), Vector3(0.015, 0.24, 0.015), Vector3.ZERO, IRON)
-	mb._late_lights.append({ "type": "point", "pos": [at.x + out.x * 0.3, at.y - 0.3, at.z + out.z * 0.3], "color": "ffb45a",
-		"intensity": power, "distance": 7.0, "decay": 1.3, "area": g })
+	mb._late_lights.append(Lamp.light(Vector3(c.x + 0.8, 0.7, c.y + 0.8), g, 2.5, 6.0))
 
 
 func _lamp_post(p: Vector2, h: float, out: Vector3) -> void:
 	_ob(Vector3(p.x, h / 2.0, p.y), Vector3(0.09, h, 0.09), Vector3.ZERO, WOOD_DARK)
 	_ob(Vector3(p.x, 0.12, p.y), Vector3(0.2, 0.24, 0.2), Vector3(0, 0.3, 0), "#5e5a52")
 	mb.circle(p.x, p.y, 0.12, h, "prop", { "surface": "wood" })
-	_lantern(Vector3(p.x, h - 0.08, p.y), out, 3.0)
+	Lamp.bracket_lantern(mb, g, Vector3(p.x, h - 0.08, p.y), out, 3.0)
 
 
 const COAT := "#5a2a24"

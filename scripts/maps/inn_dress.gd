@@ -519,11 +519,6 @@ func _logs(x0: float, z0: float, n: int, rows: int, len_: float, y0 := 0.0) -> v
 			_ob(Vector3(x0 + len_ + 0.002, y0 + 0.08 + j * 0.145, z), Vector3(0.004, 0.12, 0.12), Vector3.ZERO, "#a88a5a")
 
 
-func _light(x: float, y: float, z: float, col: String, intensity: float, dist: float, area := "") -> void:
-	mb._late_lights.append({ "type": "point", "pos": [o.x + x, y, o.y + z], "color": col, "intensity": intensity,
-		"distance": dist, "decay": 1.4, "area": area if area != "" else g })
-
-
 func _glow(x0: float, z0: float, x1: float, z1: float, h: float, y0: float, col := GLOW) -> void:
 	if not mb.quest.has("pipe_glow"):
 		mb.quest.pipe_glow = []
@@ -689,8 +684,7 @@ func _hearth() -> void:
 
 
 func _fire(at: Vector2, half: float, y: float, flames: Array) -> void:
-	mb.pieces.append({ "kind": "glow", "group": g, "rect": R(at.x - 0.16, at.y - half, at.x + 0.16, at.y + half), "h": 0.03,
-		"color": EMBER, "y0": y })
+	mb.piece("glow", g, R(at.x - 0.16, at.y - half, at.x + 0.16, at.y + half), 0.03, EMBER, y)
 	for f: Vector2 in flames:
 		_flame(at.x, at.y + f.x, y + 0.03, f.y)
 

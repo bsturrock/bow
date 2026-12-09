@@ -199,11 +199,6 @@ func _library() -> void:
 	_light(14.5, 2.2, 10.5, "ffc080", 1.5, 7.0)
 
 
-func _light(x: float, y: float, z: float, col: String, intensity: float, dist: float) -> void:
-	mb._late_lights.append({ "type": "point", "pos": [o.x + x, y, o.y + z], "color": col, "intensity": intensity,
-		"distance": dist, "decay": 1.4, "area": g })
-
-
 static func lady_stair(mb_: MapBuilder) -> void:
 	var lf: Dictionary = mb_.layout.data.get("loft", {})
 	if lf.is_empty():
@@ -232,5 +227,4 @@ static func lady_stair(mb_: MapBuilder) -> void:
 	d._box(26.9, 4.4, 27.5, 4.8, 0.2, WOOD_DARK)
 	d._box(26.9, 4.8, 27.5, 4.9, 0.9, WOOD_DARK)
 	d._collide(26.9, 4.4, 27.5, 4.9, 0.9)
-	mb_._late_lights.append({ "type": "point", "pos": [d.o.x + foot + 0.5, 1.0, d.o.y + st[3] + 0.4], "color": "ffb46a",
-		"intensity": 1.6, "distance": 5.0, "decay": 1.4, "area": d.g })
+	d._light(foot + 0.5, 1.0, st[3] + 0.4, "ffb46a", 1.6, 5.0)

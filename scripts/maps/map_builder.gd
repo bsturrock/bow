@@ -733,8 +733,7 @@ func _water_dress() -> void:
 	for k in 12:
 		var a := TAU * k / 12.0
 		var lp := c + frame * (Vector3(cos(a) * 2.65, 0.05, sin(a) * 2.65) * k_)
-		pieces.append({ "kind": "glow", "group": "lake", "rect": [lp.x - 0.13, lp.z - 0.13, lp.x + 0.13, lp.z + 0.13], "h": 0.18,
-			"color": "#9ffcff" if k % 3 else "#d0b8ff", "y0": lp.y })
+		piece("glow", "lake", [lp.x - 0.13, lp.z - 0.13, lp.x + 0.13, lp.z + 0.13], 0.18, "#9ffcff" if k % 3 else "#d0b8ff", lp.y)
 	for k in 3:
 		var a := yaw + PI + r2.randf_range(-0.8, 0.8)
 		var d := r2.randf_range(3.4, 5.5) * k_
@@ -1244,8 +1243,7 @@ func _monk_statues() -> void:
 			var cp := Vector2(c.x + sx, c.y + 0.62)
 			round_piece("candle", "U", cp.x, cp.y, 0.04, 0.2, "#e6dcc2")
 			pieces.append({ "kind": "flame", "group": "U", "at": [cp.x, cp.y], "r": 0.035, "h": 0.09, "y0": 0.2, "color": "#ffb24a" })
-		_late_lights.append({ "type": "point", "pos": [c.x, 1.1, c.y + 1.1], "color": "ffb46a", "intensity": 2.8, "distance": 5.5,
-			"decay": 1.3, "area": "U", "votive": true })
+		_late_lights.append(Lamp.light(Vector3(c.x, 1.1, c.y + 1.1), "U", 2.8, 5.5, "ffb46a").merged({ "votive": true }))
 		at.append(Vector3(c.x, 0.68, c.y))
 	quest.monks = { "statues": at, "door": quest.lift.door }
 
@@ -2480,8 +2478,7 @@ func _smithy(g: String, d: Dictionary) -> void:
 		var tx: float = bench[0] + 0.4 + k * (bench[2] - bench[0] - 0.8) / 3.0
 		obox(id, Vector3(tx, 0.93, r[1] + 0.55), Vector3(0.5, 0.05, 0.08), Vector3(0, 0.3 * (k - 1.5), 0), "#3a3b40")
 	_smithy_sign(id, side, at, wh)
-	_late_lights.append({ "type": "point", "pos": [ax, wh - 0.6, fz], "color": "ffcf9a", "intensity": 4.0, "distance": 11.0,
-		"decay": 1.3, "area": id })
+	_late_lights.append(Lamp.light(Vector3(ax, wh - 0.6, fz), id, 4.0, 11.0, "ffcf9a"))
 	var out := Vector2(1, 0) if side == "e" else Vector2(-1, 0)
 	var front: Vector2 = Vector2((hearth[0] + hearth[2]) / 2.0, fz) + out * ((hearth[2] - hearth[0]) / 2.0 + 0.6)
 	quest.smithy = { "door": SMITHY_DOOR, "rect": r, "anvil": Vector2(ax, fz), "bench": hearth, "bench_out": out,
@@ -2845,8 +2842,7 @@ func _tomb_vault(id: String, r: Array, door: Vector2) -> void:
 					round_piece("candle", id, cp.x, cp.y, 0.035, 0.16, "#e6dcc2")
 					pieces[-1].y0 = 1.03
 					pieces.append({ "kind": "flame", "group": id, "at": [cp.x, cp.y], "r": 0.03, "h": 0.08, "y0": 1.19, "color": "#ffb24a" })
-				_late_lights.append({ "type": "point", "pos": [c.x, 1.6, c.y + 1.0], "color": "ffb46a", "intensity": 2.6, "distance": 6.5,
-					"decay": 1.4, "area": id })
+				_late_lights.append(Lamp.light(Vector3(c.x, 1.6, c.y + 1.0), id, 2.6, 6.5, "ffb46a", 1.4))
 				tombs.append({ "niche": Vector3(c.x, 0.38, c.y + 0.36), "scale": 0.72, "key": key, "fallen": false })
 				continue
 			model(id, "tomb_upright", Vector3(c.x, 0, c.y))
@@ -2864,8 +2860,7 @@ func _tomb_vault(id: String, r: Array, door: Vector2) -> void:
 			Vector3(0, rng_local(k + 60, 0.0, TAU), 0), "#d8cfb8", occ)
 	for corner: Vector2 in [Vector2(r[0] + 0.3, r[1] + 0.3), Vector2(r[2] - 0.3, r[1] + 0.3), Vector2(r[0] + 0.3, r[3] - 0.5)]:
 		obox(id, Vector3(corner.x, 2.6, corner.y), Vector3(0.9, 0.01, 0.9), Vector3(0.5, 0.785, 0.3), "#b8b4aa", occ)
-	_late_lights.append({ "type": "point", "pos": [cx, 2.6, r[1] + 0.8], "color": "c8d8e0", "intensity": 2.0, "distance": 9.0,
-		"decay": 1.3, "area": id })
+	_late_lights.append(Lamp.light(Vector3(cx, 2.6, r[1] + 0.8), id, 2.0, 9.0, "c8d8e0"))
 	quest.tomb = { "tombs": tombs, "door": TOMB_DOOR }
 
 
@@ -3363,21 +3358,16 @@ func _lights() -> void:
 		var a: Dictionary = l.areas[key]
 		if a.kind != "outdoor":
 			continue
-		var lp := _lamp_spot(Vector2(float(a.label[0]), float(a.label[1]) + 3.0), grid)
-		lights.append({ "type": "point", "pos": [lp.x, 2.4, lp.y], "color": "ffb45a",
-			"intensity": 8.0, "distance": 18.0, "decay": 1.3, "area": key })
-	for lt: Dictionary in lights:
-		var p := Vector2(float(lt.pos[0]), float(lt.pos[2]))
+		var p := _lamp_spot(Vector2(float(a.label[0]), float(a.label[1]) + 3.0), grid)
+		lights.append(Lamp.light(Vector3(p.x, 2.4, p.y), key, 8.0, 18.0))
 		pieces = pieces.filter(func(t: Dictionary) -> bool:
 			return not (t.kind == "tuft" and t.get("tall", false) and p.distance_to(Vector2(float(t.at[0]), float(t.at[1]))) < LAMP_CLEAR))
 		circle(p.x, p.y, 0.12, 2.3, "prop", { "surface": "wood" })
-		round_piece("post", String(lt.area), p.x, p.y, 0.07, 2.3, "#2e2a26")
-		pieces.append({ "kind": "glow", "group": String(lt.area), "rect": [p.x - 0.14, p.y - 0.14, p.x + 0.14, p.y + 0.14],
-			"h": 0.34, "color": "#ffb45a", "y0": 2.0 })
+		round_piece("post", key, p.x, p.y, 0.07, 2.3, "#2e2a26")
+		piece("glow", key, [p.x - 0.14, p.y - 0.14, p.x + 0.14, p.y + 0.14], 0.34, Lamp.GLOW, 2.0)
 	for d: Dictionary in l.data.get("dressing", []):
 		if d.kind == "campfire":
-			lights.append({ "type": "point", "pos": [float(d.at[0]), 0.9, float(d.at[1])], "color": "ff8a3a",
-				"intensity": 14.0, "distance": 16.0, "decay": 1.3, "area": d.area })
+			lights.append(Lamp.light(Vector3(float(d.at[0]), 0.9, float(d.at[1])), d.area, 14.0, 16.0, "ff8a3a"))
 	for key: String in l.buildings:
 		var b: Dictionary = l.buildings[key]
 		for rm: Array in b.rooms:
@@ -3386,8 +3376,7 @@ func _lights() -> void:
 			if (hi.x - lo.x) * (hi.y - lo.y) < 30.0 or not b.get("lit", true):
 				continue
 			var c := (lo + hi) / 2.0
-			lights.append({ "type": "point", "pos": [c.x, float(b.wall_h) - 0.6, c.y], "color": "ffcf9a",
-				"intensity": 5.0, "distance": 12.0, "decay": 1.3, "area": key })
+			lights.append(Lamp.light(Vector3(c.x, float(b.wall_h) - 0.6, c.y), key, 5.0, 12.0, "ffcf9a"))
 	lights.append_array(_late_lights)
 
 

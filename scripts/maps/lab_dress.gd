@@ -388,11 +388,6 @@ func _south_wall() -> Dictionary:
 	return { "occ": g, "line": [2.0, o.y + 26.0] }
 
 
-func _light(x: float, y: float, z: float, col: String, intensity: float, dist: float) -> void:
-	mb._late_lights.append({ "type": "point", "pos": [o.x + x, y, o.y + z], "color": col, "intensity": intensity,
-		"distance": dist, "decay": 1.4, "area": g })
-
-
 static func items(mb: MapBuilder) -> void:
 	var it: Dictionary = mb.layout.data.get("lab", {}).get("items", {})
 	if it.is_empty() or not mb.quest.has("lab"):

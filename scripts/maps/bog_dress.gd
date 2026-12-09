@@ -28,10 +28,10 @@ func _foxfire() -> void:
 			var a := rng.randf() * TAU
 			var p := c + Vector2(cos(a), sin(a)) * rng.randf_range(0.18, 0.55)
 			var w := rng.randf_range(0.05, 0.11)
-			mb.pieces.append({ "kind": "glow", "group": BOG, "rect": [p.x - w, p.y - w * 0.8, p.x + w, p.y + w * 0.8], "h": 0.025,
-				"color": FOXFIRE[k % FOXFIRE.size()], "y0": rng.randf_range(-0.04, 0.35) if k % 3 == 0 else -0.04 + k * CAP_STEP })
+			mb.piece("glow", BOG, [p.x - w, p.y - w * 0.8, p.x + w, p.y + w * 0.8], 0.025, FOXFIRE[k % FOXFIRE.size()],
+				rng.randf_range(-0.04, 0.35) if k % 3 == 0 else -0.04 + k * CAP_STEP)
 		if lit < FOXFIRE_LIGHTS:
-			mb._late_lights.append({ "type": "point", "pos": [c.x, 0.4, c.y], "color": "9ff0c0", "intensity": 1.4, "distance": 4.5, "decay": 1.6, "area": BOG })
+			mb._late_lights.append(Lamp.light(Vector3(c.x, 0.4, c.y), BOG, 1.4, 4.5, "9ff0c0", 1.6))
 			lit += 1
 
 

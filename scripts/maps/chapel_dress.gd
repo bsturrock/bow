@@ -74,6 +74,10 @@ func _candle(x: float, z: float, y0: float, r: float, h: float, lit := false) ->
 		candles.append([W(x, y0 + h, z), r])
 
 
+func _light(x: float, y: float, z: float, col: String, intensity: float, dist: float, area := "") -> void:
+	mb._late_lights.append(Lamp.light(W(x, y, z), area if area != "" else g, intensity, dist, col, 1.4))
+
+
 func _collide(x0: float, z0: float, x1: float, z1: float, h: float, kind := "prop") -> void:
 	mb.box(R(x0, z0, x1, z1), h, kind, { "surface": "wood" } if kind == "prop" else {})
 
@@ -407,10 +411,8 @@ func _lanterns() -> void:
 		_ob(Vector3(x, 2.25, lz), Vector3(0.2, 0.04, 0.2), Vector3(0, 0, tilt), IRON)
 		_ob(Vector3(x, 2.5, lz), Vector3(0.16, 0.05, 0.16), Vector3(0, 0.785, tilt), IRON)
 		if lit:
-			mb.pieces.append({ "kind": "glow", "group": g, "rect": R(x - 0.07, lz - 0.07, x + 0.07, lz + 0.07), "h": 0.2,
-				"color": "#ffb45a", "y0": 2.27 })
-			mb._late_lights.append({ "type": "point", "pos": [o.x + x, 2.4, o.y + lz - 0.3], "color": "ffb45a", "intensity": 3.0,
-				"distance": 8.0, "decay": 1.3, "area": g })
+			mb.piece("glow", g, R(x - 0.07, lz - 0.07, x + 0.07, lz + 0.07), 0.2, Lamp.GLOW, 2.27)
+			mb._late_lights.append(Lamp.light(W(x, 2.4, lz - 0.3), g, 3.0, 8.0))
 		else:
 			_ob(Vector3(x, 2.37, lz), Vector3(0.13, 0.2, 0.13), Vector3(0, 0, tilt), "#2a2c26")
 
@@ -511,5 +513,4 @@ func _votives(p: Vector2) -> void:
 		var z := p.y + (0.1 if k % 2 == 0 else -0.1)
 		_candle(x, z, 0.88, 0.03, 0.04 + 0.05 * float((k * 7) % 3), k in [1, 4, 5, 8])
 	mb.box(R(p.x - 0.6, p.y - 0.3, p.x + 0.6, p.y + 0.3), 0.9, "prop", { "surface": "wood" })
-	mb._late_lights.append({ "type": "point", "pos": [o.x + p.x, 1.4, o.y + p.y], "color": "ffb45a", "intensity": 1.6,
-		"distance": 5.0, "decay": 1.3, "area": g })
+	mb._late_lights.append(Lamp.light(W(p.x, 1.4, p.y), g, 1.6, 5.0))

@@ -10,7 +10,6 @@ const KERB := "#8a867a"
 const GRAVEL := "#5c5850"
 const STEM := "#3e5a2c"
 const PETALS := ["#a8222a", "#e6dec6", "#c89a2e", "#7a2a6e"]
-const LAMP := "#ffb45a"
 const LAMP_LIGHT := "ffb46a"
 const ANGEL := "#b8b2a2"
 const ANGEL_SHADE := "#a49e8e"
@@ -201,24 +200,9 @@ func _votives(at: Vector2) -> void:
 
 
 func _grave_lantern(at: Vector2, yaw: float) -> void:
-	_lantern(Vector3(at.x, 0.0, at.y), yaw, 0.7)
+	Lamp.box_lantern(mb, g, Vector3(at.x, 0.0, at.y), yaw, 0.7)
 	if _far_from_lights(at):
-		_light(Vector3(at.x, 0.5, at.y), 2.0, 5.5)
-
-
-func _lantern(at: Vector3, yaw: float, k: float) -> void:
-	var s := 0.26 * k
-	var h := 0.42 * k
-	_ob(at + Vector3(0, 0.02 * k, 0), Vector3(s + 0.04, 0.04 * k, s + 0.04), Vector3(0, yaw, 0), IRON)
-	var b := Basis(Vector3.UP, yaw)
-	for cx: float in [-1.0, 1.0]:
-		for cz: float in [-1.0, 1.0]:
-			_ob(at + b * Vector3(cx * s / 2.0, h / 2.0, cz * s / 2.0), Vector3(0.025 * k, h, 0.025 * k), Vector3(0, yaw, 0), IRON)
-	mb.pieces.append({ "kind": "glow", "group": g, "rect": [at.x - s * 0.3, at.z - s * 0.3, at.x + s * 0.3, at.z + s * 0.3],
-		"h": h * 0.55, "color": LAMP, "y0": at.y + 0.06 * k })
-	_ob(at + Vector3(0, h + 0.03 * k, 0), Vector3(s + 0.06, 0.05 * k, s + 0.06), Vector3(0, yaw, 0), IRON)
-	_ob(at + Vector3(0, h + 0.1 * k, 0), Vector3(s * 0.6, s * 0.6, s * 0.6), Vector3(0.785, yaw + 0.785, 0), IRON)
-	_ob(at + Vector3(0, h + 0.22 * k, 0), Vector3(0.03, 0.1 * k, 0.1 * k), Vector3(0, yaw, 0), IRON)
+		_light(at.x, 0.5, at.y, LAMP_LIGHT, 2.0, 5.5)
 
 
 func _far_from_lights(p: Vector2) -> bool:
@@ -226,11 +210,6 @@ func _far_from_lights(p: Vector2) -> bool:
 		if Vector2(float(lt.pos[0]), float(lt.pos[2])).distance_to(p) < LIT_APART:
 			return false
 	return true
-
-
-func _light(at: Vector3, intensity: float, reach: float, area := "") -> void:
-	mb._late_lights.append({ "type": "point", "pos": [at.x, at.y, at.z], "color": LAMP_LIGHT, "intensity": intensity,
-		"distance": reach, "decay": 1.4, "area": area if area != "" else g })
 
 
 func _part(at: Vector3, b: Basis, c: Vector3, size: Vector3, rot: Vector3, col: String) -> void:
@@ -269,7 +248,7 @@ func _angel(p: Vector2, yaw: float) -> void:
 		_flame(c.x, c.z, 0.38, 0.03)
 	mb.circle(p.x, p.y, 0.68, 3.2, "stone")
 	var lp := at + b * Vector3(0, 0.9, 1.0)
-	_light(lp, 2.4, 6.5)
+	_light(lp.x, lp.y, lp.z, LAMP_LIGHT, 2.4, 6.5)
 
 
 func _chest_tomb(c: Vector2, askew: float) -> void:
@@ -313,9 +292,10 @@ func _lamp_post(p: Vector2, toward: Vector2, area: String) -> void:
 	_ob(at + b * Vector3(0, 2.45, 0.24), Vector3(0.05, 0.05, 0.56), Vector3(0, yaw, 0), IRON_POST)
 	_ob(at + b * Vector3(0, 2.25, 0.12), Vector3(0.04, 0.04, 0.34), Vector3(-0.8, yaw, 0), IRON_POST)
 	_ob(at + b * Vector3(0, 2.35, 0.48), Vector3(0.02, 0.18, 0.02), Vector3(0, yaw, 0), IRON_POST)
-	_lantern(at + b * Vector3(0, 1.84, 0.48), yaw, 1.0)
+	Lamp.box_lantern(mb, g, at + b * Vector3(0, 1.84, 0.48), yaw, 1.0)
 	mb.circle(p.x, p.y, 0.16, 2.6, "prop", { "surface": "metal" })
-	_light(at + b * Vector3(0, 2.0, 0.48), 3.2, 8.0, area)
+	var lp := at + b * Vector3(0, 2.0, 0.48)
+	_light(lp.x, lp.y, lp.z, LAMP_LIGHT, 3.2, 8.0, area)
 	g = keep
 
 
@@ -327,8 +307,8 @@ func _lift_house() -> void:
 	for k in 9:
 		var y := 4.42 - k * 0.2
 		_ob(Vector3(beam_x, y, beam_z), Vector3(0.05 if k % 2 == 0 else 0.015, 0.2, 0.015 if k % 2 == 0 else 0.05), Vector3.ZERO, IRON)
-	_lantern(Vector3(beam_x, 2.08, beam_z), 0.3, 1.1)
-	_light(Vector3(beam_x, 2.3, beam_z), 3.4, 9.0, "K")
+	Lamp.box_lantern(mb, g, Vector3(beam_x, 2.08, beam_z), 0.3, 1.1)
+	_light(beam_x, 2.3, beam_z, LAMP_LIGHT, 3.4, 9.0, "K")
 	_crates(Vector2(45.0, -33.0))
 	_rope(Vector2(49.0, -33.2))
 	_shackles(45.0, 46.8)

@@ -208,14 +208,8 @@ func _build_sprites() -> void:
 
 func _build_lights() -> void:
 	for l in world.lights:
-		var o := OmniLight3D.new()
-		o.position = Vector3(l.pos[0], l.pos[1], l.pos[2])
-		o.light_color = Color.html(l.color)
-		o.light_energy = l.intensity
-		o.light_specular = 0.0
-		o.omni_range = l.distance if float(l.distance) > 0.0 else 200.0
-		o.omni_attenuation = l.decay
-		o.shadow_enabled = false
+		var o := Lamp.omni(Vector3(l.pos[0], l.pos[1], l.pos[2]), Color.html(l.color), l.intensity,
+			l.distance if float(l.distance) > 0.0 else 200.0, l.decay)
 		add_child(o)
 		lamps.append([o, float(l.intensity), String(l.get("area", ""))])
 

@@ -176,14 +176,7 @@ static func belt_lantern() -> Node3D:
 	sh.mesh(gl, Grey.glow("#ffc070"), root)
 	sh.free_root()
 	c.free()
-	var l := OmniLight3D.new()
+	var l := Lamp.omni(Vector3(0, 0.12, 0), Color("#ffc27a"), LIGHT, 14.0, 0.55)
 	l.name = "Light"
-	l.position = Vector3(0, 0.12, 0)
-	l.light_color = Color("#ffc27a")
-	l.light_energy = LIGHT
-	l.omni_range = 14.0
-	l.omni_attenuation = 0.55
-	l.light_specular = 0.0
-	l.shadow_enabled = false
 	root.add_child(l)
 	return root

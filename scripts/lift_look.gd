@@ -84,13 +84,7 @@ func _build_platform() -> void:
 	var glow := Shapes.begin()
 	shapes.ob(glow, tp + Vector3(-0.24, 1.42, 0), Vector3(0.09, 0.15, 0.09), Vector3.ZERO, "#ffffff")
 	shapes.mesh(glow, Grey.glow("#ffb45a"), platform)
-	lantern = OmniLight3D.new()
-	lantern.position = tp + Vector3(-0.24, 1.42, 0)
-	lantern.light_color = Color("#ffb45a")
-	lantern.light_energy = 1.6
-	lantern.omni_range = 6.0
-	lantern.omni_attenuation = 1.4
-	lantern.light_specular = 0.0
+	lantern = Lamp.omni(tp + Vector3(-0.24, 1.42, 0), Color("#ffb45a"), 1.6, 6.0, 1.4)
 	platform.add_child(lantern)
 	st = Shapes.begin()
 	shapes.ob(st, Vector3(0, 0.5, 0), Vector3(0.05, 1.0, 0.025), Vector3(0, PI / 4.0, 0), CHAIN)

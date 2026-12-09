@@ -194,14 +194,7 @@ func _build_machine(order: Array) -> void:
 
 
 func _light(at: Vector3, col: Color, reach: float) -> OmniLight3D:
-	var l := OmniLight3D.new()
-	l.position = at
-	l.light_color = col
-	l.light_energy = 0.0
-	l.light_specular = 0.0
-	l.omni_range = reach
-	l.omni_attenuation = 1.3
-	l.shadow_enabled = false
+	var l := Lamp.omni(at, col, 0.0, reach)
 	l.visible = false
 	add_child(l)
 	return l
