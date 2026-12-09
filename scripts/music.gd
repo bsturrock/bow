@@ -15,6 +15,7 @@ const SILENT := -60.0
 var streams: Array = []
 var players: Array[AudioStreamPlayer] = []
 var track := -1
+var rng := RandomNumberGenerator.new()
 var up := 0
 var on := true
 var _fading := false
@@ -57,7 +58,7 @@ func _ready() -> void:
 		add_child(p)
 		players.append(p)
 	if not streams.is_empty():
-		_next(randi() % streams.size())
+		_next(rng.randi() % streams.size())
 
 
 func _process(_dt: float) -> void:

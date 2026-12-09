@@ -148,6 +148,8 @@ func _ready() -> void:
 	add_child(sfx)
 	Tones.fill(sfx)
 	music = Music.new()
+	if fixed_seed >= 0:
+		music.rng.seed = fixed_seed
 	add_child(music)
 	voices = Voices.new()
 	voices.sfx = sfx
