@@ -3,7 +3,10 @@ extends Node3D
 
 const REACH := 1.2
 const LOWER_T := [0.8, 0.8]
-const MOTION_T := { "cell": [0.8, 0.8], "sealed": [3.2, 0.7], "bricks": [1.6, 0.0] }
+const CAGE_T := 1.7
+const CAGE_FALL_T := 1.6
+const CAGE_DROP := 2.9
+const MOTION_T := { "cell": [0.8, 0.8], "sealed": [3.2, 0.7], "bricks": [1.6, 0.0], "cage": [CAGE_T, CAGE_T] }
 
 signal opened(gate: Dictionary)
 signal closed(gate: Dictionary)
@@ -495,6 +498,9 @@ func _pose(g: Dictionary, dt: float) -> void:
 			for i in (g.leaf_nodes as Array).size():
 				var leaf: Node3D = g.leaf_nodes[i]
 				leaf.position.z = float(g.leaves.z) + (-1.0 if i == 0 else 1.0) * float(g.leaves.half) * (0.5 + 0.92 * k)
+		"cage":
+			n.position.y = -CAGE_DROP * smoothstep(0.0, CAGE_FALL_T, a * CAGE_T)
+			n.visible = a < 1.0
 		"bricks":
 			if g.open:
 				_bricks_fly(g, dt)

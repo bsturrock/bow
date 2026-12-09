@@ -587,3 +587,34 @@ func test_he_sheds_arrows() -> String:
 	gates.free()
 	return err
 
+
+
+static func _shown(n: Node) -> bool:
+	while n:
+		if n is Node3D and not (n as Node3D).visible:
+			return false
+		n = n.get_parent()
+	return true
+
+
+func test_the_cage_bars_drop_away() -> String:
+	var w := _world()
+	var gates: Gates = w[1]
+	var lab := _lab(gates)
+	var cage := gates.by_id(MapBuilder.LAB_CAGE)
+	var err := ""
+	if not _shown(lab._bars):
+		err = "the bars are hidden before the cage opens"
+	gates.open(cage)
+	for k in int(Gates.CAGE_T / DT) + 2:
+		gates._process(DT)
+	if err == "" and _shown(lab._bars):
+		err = "the bars still stand after the cage opened"
+	gates.close(cage)
+	for k in int(Gates.CAGE_T / DT) + 2:
+		gates._process(DT)
+	if err == "" and not _shown(lab._bars):
+		err = "the bars didn't come back when the cage shut"
+	lab.free()
+	gates.free()
+	return err

@@ -68,7 +68,6 @@ var shapes := Shapes.new()
 var _t := 0.0
 var _bars: Node3D
 var _cage_light: OmniLight3D
-var _bars_t := -1.0
 var _orb: MeshInstance3D
 var _well_mat: StandardMaterial3D
 var _font_light: OmniLight3D
@@ -171,7 +170,7 @@ func _build() -> void:
 		_channels.append([mi, mat])
 	_bars = Node3D.new()
 	_bars.position = data.cage
-	add_child(_bars)
+	(_gate(int(data.cage_gate)).get("node", self) as Node).add_child(_bars)
 	_bar_live = _glow(Color("#bfe8ff"), 2.2, 0.95)
 	_bar_dead = Grey.mat("#3a3c42")
 	var bar_mat := _bar_dead
@@ -625,7 +624,6 @@ func _free() -> void:
 	_trap()
 	state = "freed"
 	_freed_t = 0.0
-	_bars_t = 0.0
 	var g := _gate(int(data.cage_gate))
 	if not g.is_empty():
 		gates.open(g)
@@ -868,12 +866,6 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 	_orb.position.y = float((data.font as Vector3).y) + 2.55 + sin(_t * 1.3) * 0.12
 	_font_light.light_energy = (6.0 + 1.0 * sin(_t * 2.0)) if alive else 0.4
 	_well_mat.albedo_color = CYAN * (1.0 + 0.3 * sin(_t * 2.0)) if alive else DEAD
-	if _bars_t >= 0.0:
-		_bars_t += dt
-		_bars.position.y = float((data.cage as Vector3).y) - 2.9 * smoothstep(0.0, 1.6, _bars_t)
-		if _bars_t > 1.7:
-			_bars.visible = false
-			_bars_t = -1.0
 	var glow := 0.6
 	if (flooded and state == "fight") or _surge:
 		channel_t -= dt

@@ -7,7 +7,7 @@ const TRACKED := ["data", "state", "cage_live", "_freed_t", "wiring", "_lever_t"
 	"_surge", "solved", "powered", "met", "items", "pylons", "pain_t", "flooded", "channel_t", "channel_phase",
 	"last_read", "_tanks", "events"]
 const VISUAL_ONLY := ["gates", "sfx", "fx", "_bar_meshes", "_bar_live", "_bar_dead", "_flashes", "cables", "_levers",
-	"_alarm", "_bell_t", "ramble_i", "_ramble_t", "shapes", "_t", "_bars", "_cage_light", "_bars_t", "_orb",
+	"_alarm", "_bell_t", "ramble_i", "_ramble_t", "shapes", "_t", "_bars", "_cage_light", "_orb",
 	"_well_mat", "_font_light", "_channels", "_item_nodes", "target"]
 const DOOR_OPEN_IN := ["open", "asking", "told", "done"]
 const TRAPPED_IN := ["freed", "fight"]
