@@ -100,7 +100,8 @@ out_dir() { local d="$RUNS/$1/$(stamp)"; mkdir -p "$d"; echo "$d"; }
 winpath() { cygpath -w "$1"; }
 
 demo_names() {
-  grep -oE 'args\.(find|has)\("--[a-z-]+"\)' "$ROOT/scripts/game.gd" | grep -oE -- '--[a-z-]+' | sed 's/^--//' | sort -u |
+  { grep -oE 'args\.(find|has)\("--[a-z-]+"\)' "$ROOT/scripts/game.gd"; grep -oE '^	\["--[a-z-]+"' "$ROOT/scripts/demos.gd"; } |
+    grep -oE -- '--[a-z-]+' | sed 's/^--//' | sort -u |
     while read -r n; do case " $NOT_DEMOS " in *" $n "*) ;; *) echo "$n";; esac; done
 }
 
