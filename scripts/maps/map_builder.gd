@@ -74,6 +74,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	VillageDress.dress(b)
 	LairDress.dress(b)
 	WaterDress.dress(b)
+	BogDress.dress(b)
 	b._crafting()
 	b._power()
 	b._mill()
