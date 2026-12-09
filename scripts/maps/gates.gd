@@ -6,11 +6,11 @@ const LOWER_T := [0.8, 0.8]
 const MOTION_T := { "cell": [0.8, 0.8], "sealed": [3.2, 0.7], "bricks": [1.6, 0.0] }
 
 signal opened(gate: Dictionary)
+signal closed(gate: Dictionary)
 
 var list: Array = []
 var grid: WorldGrid
 var nav: Nav
-var after_open: Callable
 
 
 var _bodies := true
@@ -424,8 +424,6 @@ func open(g: Dictionary) -> void:
 		g.erase("body")
 	g.label.visible = false
 	_renav(g)
-	if after_open.is_valid():
-		after_open.call(g)
 	opened.emit(g)
 
 
@@ -439,6 +437,7 @@ func close(g: Dictionary) -> void:
 		add_child(g.body)
 	g.label.visible = String(g.get("lock", "")) == ""
 	_renav(g)
+	closed.emit(g)
 
 
 func _renav(g: Dictionary) -> void:

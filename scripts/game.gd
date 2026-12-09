@@ -199,7 +199,8 @@ func _ready() -> void:
 	if builder:
 		gates = Gates.new().setup(builder.gates, slice.grid)
 		add_child(gates)
-		gates.after_open = _gate_opened
+		gates.opened.connect(_gate_opened)
+		gates.closed.connect(_gate_closed)
 		quests = Quests.new().setup(builder.quest, gates, dialogue, sfx)
 		add_child(quests)
 		workbench = Workbench.new().setup(builder.quest)
@@ -485,6 +486,11 @@ func _gate_opened(g: Dictionary) -> void:
 			reached[k] = true
 			fresh = k
 	hud.popup(String(builder.layout.areas[fresh].name).to_upper() if fresh != "" else "PATH CLEARED", fresh != "", Hud.GOLD)
+
+
+func _gate_closed(g: Dictionary) -> void:
+	slice.occlusion.rebuild_sight()
+	slice.occlusion.opened.erase(String(g.get("building", "")))
 
 
 func _unhandled_input(e: InputEvent) -> void:
