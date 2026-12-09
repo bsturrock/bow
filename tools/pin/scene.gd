@@ -3,7 +3,6 @@ extends SceneTree
 const SETTLE_FRAMES := 5
 const DIGITS := 4
 const LONG := 160
-const SEED := 7
 const WALL_CLOCK := ["perf", "_proc", "_cur_physics", "_frame_ms", "_perf_t"]
 
 var out := ""
@@ -21,7 +20,6 @@ func _start() -> void:
 		quit(1)
 		return
 	out = args[at + 1]
-	seed(SEED)
 	change_scene_to_file("res://game.tscn")
 	for i in SETTLE_FRAMES:
 		await process_frame

@@ -116,6 +116,8 @@ func _ready() -> void:
 	map_name = _pick_map(args)
 	var si := args.find("--seed")
 	var fixed_seed := int(args[si + 1]) if si >= 0 and si + 1 < args.size() else -1
+	if fixed_seed >= 0:
+		seed(fixed_seed)
 	slice = Slice.new()
 	if map_name == "hallowmere":
 		builder = MapBuilder.build(MapLayout.load_file(HALLOWMERE))
