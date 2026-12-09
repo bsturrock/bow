@@ -72,7 +72,7 @@ func unlock_grille() -> void:
 	_grille_t = 0.0
 	_sound("key_unlock", data.grille)
 	_sound("door_open", data.grille)
-	events.append({ "kind": "grille" })
+	events.append({ "kind": "grille", "popup": "THE GRILLE SWINGS BACK" })
 
 
 func dial(i: int, by: int) -> void:
@@ -89,13 +89,13 @@ func try_open() -> bool:
 	for i in 3:
 		if int(dials[i]) != int(combo[i]):
 			_sound("door_try_locked", data.at)
-			events.append({ "kind": "wrong" })
+			events.append({ "kind": "wrong", "popup": "THE HANDLE WON'T TURN", "color": Hud.REFUSED })
 			return false
 	opened = true
 	_door_t = 0.0
 	_sound("lock_break", data.at)
 	_sound("key_unlock", data.at)
-	events.append({ "kind": "opened" })
+	events.append({ "kind": "opened", "popup": "THE SAFE SWINGS OPEN", "shake": 0.15 })
 	return true
 
 

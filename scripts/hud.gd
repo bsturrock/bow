@@ -13,6 +13,8 @@ const BENCH_ROW0 := 160.0
 const CARD := Vector2(210, 270)
 const CARD_GAP := 28.0
 const HOLY := Color("#6ae8ff")
+const REFUSED := Color("#c96a4a")
+const POWER := Color("#6ae8ff")
 const LEVEL_COLORS := [[1, Color("#f1ead8")], [10, Color("#6fd36b")], [20, Color("#5aa8ff")], [30, Color("#e05ae0")]]
 const STARS := [Vector2(-0.62, -0.3), Vector2(-0.3, -0.72), Vector2(0.05, -0.42), Vector2(0.38, -0.78),
 	Vector2(0.66, -0.36), Vector2(-0.12, -0.16), Vector2(0.3, -0.14)]

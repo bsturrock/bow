@@ -560,7 +560,7 @@ func _turning(dt: float) -> void:
 		_say("edmund_turn")
 		_sound("second_rising", z.pos)
 		_shake(0.6)
-		events.append({ "kind": "boss" })
+		events.append({ "kind": "boss", "popup": "EDMUND, THE UNFEELING", "big": true, "color": Color("#5ff2e0") })
 
 
 func _grow(s: float) -> void:

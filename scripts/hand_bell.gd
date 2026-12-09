@@ -38,7 +38,7 @@ func hang() -> void:
 	bell_n.visible = true
 	if sfx:
 		sfx.play("lift_fit", hook)
-	events.append({ "kind": "hung" })
+	events.append({ "kind": "hung", "popup": "THE BELL HANGS BY HIS DESK" })
 
 
 func ring(round_: int) -> void:

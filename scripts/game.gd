@@ -11,7 +11,6 @@ const MAX_SHAKE := 0.8
 const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--perks", "--acid", "--armor", "--powers", "--newpowers", "--walls", "--debug", "--horde-perf"]
 const AIM_HEIGHT := 1.15
 const LINE_TOL := 0.6
-const REFUSED := Color("#c96a4a")
 
 var slice: Slice
 var player: Player
@@ -362,7 +361,7 @@ func _press_e() -> void:
 		return
 	if o.has("cost"):
 		if combat.points < int(o.cost):
-			hud.popup("NOT ENOUGH POINTS", false, REFUSED)
+			hud.popup("NOT ENOUGH POINTS", false, Hud.REFUSED)
 			return
 		combat.points -= int(o.cost)
 	if o.has("hammer"):
@@ -449,7 +448,7 @@ func _fletcher_offer() -> Dictionary:
 func _craft_arrows() -> void:
 	var made := Fletcher.craft(player, combat.points)
 	if String(made.error) != "":
-		hud.popup(String(made.error), false, REFUSED)
+		hud.popup(String(made.error), false, Hud.REFUSED)
 		return
 	combat.points -= int(made.spent)
 	sfx.play("upgrade", player.pos)
@@ -476,7 +475,7 @@ func _gate_opened(g: Dictionary) -> void:
 			if rec.recoverable:
 				player.ammo = mini(player.ammo + 1, int(player.bow.quiver))
 	fx.burst(mid, 70, { "colors": "dirt", "speed": 6.0, "up": 3.0, "size": [0.1, 0.3], "life": [0.6, 1.4], "grav": 8.0, "drag": 2.0, "spread": 1.4 })
-	cam.shake = minf(MAX_SHAKE, cam.shake + 0.5)
+	_kick(0.5)
 	if Gates.locked(g):
 		return
 	var fresh := ""
@@ -619,7 +618,7 @@ func hurt_player(dmg: float, src: Zombie) -> void:
 	if player.downed > 0.0:
 		slow_t = maxf(slow_t, 0.5)
 		hud.flash()
-		cam.shake = minf(MAX_SHAKE, cam.shake + 0.6)
+		_kick(0.6)
 		fx.flash(player.pos + Vector3(0, 1, 0), Color("#f2e6c0"), 6.0, 0.8, 8.0)
 		if shrine:
 			shrine.cancel()
@@ -631,7 +630,7 @@ func hurt_player(dmg: float, src: Zombie) -> void:
 		_wrath()
 	var away := Vector3(player.pos.x - src.pos.x, 0, player.pos.z - src.pos.z).normalized()
 	gore.burst(player.pos + Vector3(0, 1.3, 0), away, 22, 4.0, "player")
-	cam.shake = minf(MAX_SHAKE, cam.shake + 0.45)
+	_kick(0.45)
 	hud.flash()
 	if died:
 		gore.burst(player.pos + Vector3(0, 1.2, 0), away, 90, 7.0, "player")
@@ -680,7 +679,7 @@ func _gravity_wave(r: float, power: float) -> void:
 			randf_range(0.04, 0.1), randf_range(0.3, 0.7), dark[k % dark.size()], 0.0, 1.5)
 	fx.flash(c + Vector3(0, 1.0, 0), GravityWave.VOID, 7.0, 0.5, 11.0)
 	sfx.play("second_rising", c)
-	cam.shake = minf(MAX_SHAKE, cam.shake + 0.5)
+	_kick(0.5)
 
 
 func _risen() -> void:
@@ -754,9 +753,9 @@ func _process(delta: float) -> void:
 	_swinging = player.swing_t >= 0.0
 	if shot.has("strike"):
 		if combat.melee_strike(player, zombies, slice.grid) > 0:
-			cam.shake = minf(MAX_SHAKE, cam.shake + 0.28)
+			_kick(0.28)
 		if shrine and shrine.strike(player.pos, player.facing):
-			cam.shake = minf(MAX_SHAKE, cam.shake + 0.15)
+			_kick(0.15)
 	elif not shot.is_empty():
 		var origin := rig.bow_tip()
 		var dir := Player.lead(origin, aim_point, player.aim_yaw(), shot.speed, shot.range)
@@ -772,7 +771,7 @@ func _process(delta: float) -> void:
 			fx.flash(origin, Color("#fff0a0"), 6.0, 0.25, 9.0)
 			fx.burst(origin, 22, { "colors": "spark", "speed": 5.0, "up": 1.0, "size": [0.03, 0.07], "life": [0.15, 0.4], "grav": 6.0 })
 			sfx.play("overload_shot", origin)
-			cam.shake = minf(MAX_SHAKE, cam.shake + 0.12)
+			_kick(0.12)
 		rig.release()
 	var t1 := _lap("hunter", t0)
 	_update_zombies(dt)
@@ -909,6 +908,7 @@ func _shrine_events() -> void:
 	if player.alive:
 		shrine.notice(player.pos)
 	for e: Dictionary in shrine.events:
+		_cue(e)
 		match String(e.kind):
 			"use":
 				player.locked = true
@@ -917,11 +917,8 @@ func _shrine_events() -> void:
 				aim_point = Vector3(d.x, AIM_HEIGHT, d.z)
 			"chosen":
 				Buffs.grant(player, String(e.id))
-				var b: Dictionary = Buffs.LIST[e.id]
-				hud.popup(String(b.name).to_upper(), true, Color(String(b.color)))
 				if shrine.look:
 					shrine.look.set_taint(Buffs.taint(player))
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.35)
 				debug.refresh()
 			"done":
 				player.locked = false
@@ -930,12 +927,6 @@ func _shrine_events() -> void:
 			"vines":
 				fx.burst(e.at, 140, { "colors": "leaf", "speed": 4.0, "up": 2.0, "size": [0.06, 0.16], "life": [0.8, 1.8],
 					"grav": 4.0, "drag": 2.5, "spread": 1.2 })
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.15)
-			"cell":
-				hud.popup("A STRANGE OBJECT", false, Hud.HOLY)
-			"awake":
-				hud.popup("THE SHRINE AWAKENS", false, Hud.HOLY)
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.3)
 	shrine.events.clear()
 
 
@@ -943,25 +934,10 @@ func _lift_frame(dt: float) -> void:
 	_gaoler_frame(dt)
 	lift.update(dt)
 	for e: Dictionary in lift.events:
+		_cue(e)
 		match String(e.kind):
-			"took":
-				hud.popup(String(e.name), false, Hud.GOLD)
-			"dropped":
-				hud.popup("SOMETHING FELL FROM HIM", false, Hud.GOLD)
-			"fitted":
-				hud.popup("FITTED: %s" % ", ".join(e.names), false, Hud.GOLD)
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.15)
-			"fixed":
-				hud.popup("THE LIFT IS MENDED", false, Hud.GOLD)
 			"broken":
-				hud.popup("MISSING: %s" % ", ".join(e.missing), false, REFUSED)
 				barks.once("lift_broken", 0.3)
-			"door":
-				hud.popup("IT NEEDS POWER", false, Color("#6ae8ff"))
-			"barred":
-				hud.popup("SOMETHING SHIFTS BEHIND IT", false, REFUSED)
-			"calling":
-				hud.popup("THE CHAIN RUNS", false, Hud.GOLD)
 			"start":
 				if lift.level == "up":
 					barks.once("lift_first_ride", 0.8)
@@ -971,13 +947,11 @@ func _lift_frame(dt: float) -> void:
 				player.riding = true
 				player.locked = true
 				player.vel = Vector3.ZERO
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.2)
 			"landed":
 				player.riding = false
 				player.locked = false
 				player.pos.y = 0.0
 				cam.lift_y = 0.0
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.2)
 				if String(e.level) == "down":
 					hud.popup(String(builder.layout.buildings[lift.data.down].name).to_upper(), false, Color("#b9a4ff"))
 					barks.landed_below(player.pos)
@@ -1127,25 +1101,21 @@ func _study_frame(dt: float) -> void:
 	study.has_keys = lab != null and lab.items.get("ring", "") == Items.CARRIED
 	study.update(dt)
 	for e: Dictionary in study.events:
+		_cue(e)
 		match String(e.kind):
 			"grille":
 				if lab:
 					lab.items.ring = "given"
-				hud.popup("THE GRILLE SWINGS BACK", false, Hud.GOLD)
 			"chart":
 				chart_open = true
 				_study_hp = player.hp
 			"dials":
 				dials_open = true
 				_study_hp = player.hp
-			"wrong":
-				hud.popup("THE HANDLE WON'T TURN", false, REFUSED)
 			"opened":
 				dials_open = false
 				if lab:
 					lab.reveal("key")
-				hud.popup("THE SAFE SWINGS OPEN", false, Hud.GOLD)
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.15)
 	study.events.clear()
 	if (chart_open or dials_open) and (not player.alive or player.hp < _study_hp - 0.01):
 		chart_open = false
@@ -1198,7 +1168,7 @@ func _hammer_frame(dt: float) -> void:
 	if t0 < HAMMER_HIT and player.hammer_t >= HAMMER_HIT and _hammer_blow.is_valid():
 		_hammer_blow.call()
 		_hammer_blow = Callable()
-		cam.shake = minf(MAX_SHAKE, cam.shake + 0.15)
+		_kick(0.15)
 	if player.hammer_t >= HAMMER_T:
 		player.hammer_t = -1.0
 		player.locked = false
@@ -1219,10 +1189,10 @@ func _gaoler_frame(dt: float) -> void:
 	horde.gaoler_wanted = lift.held()
 	if hand_bell:
 		for e: Dictionary in hand_bell.events:
+			_cue(e)
 			match String(e.kind):
 				"hung":
 					crafting.parts["bell"] = "used"
-					hud.popup("THE BELL HANGS BY HIS DESK", false, Hud.GOLD)
 				"rung":
 					if lift.held():
 						horde.gaoler_called = true
@@ -1279,13 +1249,9 @@ func _barks_frame(dt: float) -> void:
 
 func _crafting_frame(dt: float) -> void:
 	for e: Dictionary in crafting.events:
+		_cue(e)
 		match String(e.kind):
-			"took":
-				hud.popup(String(e.name), false, Hud.GOLD)
-			"wanting":
-				hud.popup("WANTS  " + "  ·  ".join(e.missing), false, REFUSED)
 			"built":
-				hud.popup(String(e.name), false, Hud.GOLD)
 				if String(e.id) == "lantern":
 					player.lantern = true
 	crafting.events.clear()
@@ -1346,7 +1312,7 @@ func _lab_frame(dt: float) -> void:
 		edmund.fx = fx
 		edmund.hurt_player = hurt_player
 		edmund.knock = func(d: Vector3, k: float) -> void: player.vel += d * k
-		edmund.shake = func(k: float) -> void: cam.shake = minf(MAX_SHAKE, cam.shake + k)
+		edmund.shake = func(k: float) -> void: _kick(k)
 	if edmund == null:
 		return
 	var zv := is_instance_valid(edmund.z)
@@ -1360,6 +1326,7 @@ func _lab_frame(dt: float) -> void:
 	var feed := edmund.chest() if zv and edmund.mode in ["out", "turning", "boss"] else Vector3.INF
 	lab.update(dt, player.pos, feed)
 	for e: Dictionary in lab.events:
+		_cue(e)
 		match String(e.kind):
 			"say":
 				dialogue.play(String(e.line))
@@ -1367,8 +1334,6 @@ func _lab_frame(dt: float) -> void:
 			"say_after":
 				_lab_lines.append(String(e.line))
 			"door":
-				hud.popup("THE BAR GIVES", false, Hud.GOLD)
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.4)
 				fx.burst(lab.data.door_at + Vector3(0, 1.5, 0), 30, { "colors": "smoke", "speed": 1.5, "up": 0.8, "size": [0.2, 0.5], "life": [1.0, 2.0], "grav": -0.2 })
 			"took":
 				if String(e.id) == "penitent":
@@ -1378,9 +1343,6 @@ func _lab_frame(dt: float) -> void:
 					if player.slot == 1:
 						player.weapon = "penitent"
 					sfx.play("upgrade", player.pos)
-					hud.popup("THE PENITENT", true, Color("#7fe8ff"))
-				else:
-					hud.popup(String(e.name), false, Hud.GOLD)
 			"given":
 				if edmund:
 					edmund.drink()
@@ -1388,27 +1350,13 @@ func _lab_frame(dt: float) -> void:
 				var lz := horde.spawn_at("lurker", e.at, Horde.wave_hp(maxi(horde.round, 1)), false, lab.data.font)
 				lz.resident = "X"
 			"trapped":
-				hud.popup("THE DOOR SLAMS SHUT", true, Color("#ff5a4a"))
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.5)
 				if not slice.grid.is_clear(player.pos.x, player.pos.z, 0.3):
 					var d: Vector3 = lab.data.door_at
 					player.pos = Vector3(d.x - 1.6, 0, clampf(player.pos.z, d.z - 1.5, d.z + 1.5))
 					player.vel = Vector3.ZERO
-			"released":
-				hud.popup("THE DOOR GRINDS OPEN", false, Hud.GOLD)
-			"power_cut":
-				hud.popup("THE BARS GO DEAD", false, Color("#5ff2e0"))
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.15)
 			"shocked":
 				if zv:
 					hurt_player(float(e.dmg), edmund.z)
-			"woke":
-				hud.popup("THE PILLARS WAKE", true, Color("#5ff2e0"))
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.5)
-			"pylon":
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.3)
-				if bool(e.rammed):
-					hud.popup("HE BROKE A PYLON", false, Color("#5ff2e0"))
 			"freed":
 				var c: Vector3 = lab.data.cage
 				var f: Vector3 = lab.data.font
@@ -1416,14 +1364,12 @@ func _lab_frame(dt: float) -> void:
 				_lab_lines.clear()
 			"pain":
 				edmund.pain()
-				hud.popup("HE FEELS IT", true, Color("#ff5a6e"))
-			"pain_end":
-				hud.popup("THE PYLONS WAKE", false, Color("#5ff2e0"))
 			"burn":
 				if zv:
 					hurt_player(float(e.dmg), edmund.z)
 	lab.events.clear()
 	for e: Dictionary in edmund.events:
+		_cue(e)
 		match String(e.kind):
 			"say":
 				dialogue.play(String(e.line))
@@ -1440,11 +1386,10 @@ func _lab_frame(dt: float) -> void:
 					if is_instance_valid(edmund.z):
 						edmund.z.dmg_in = keep
 					hud.popup("THE GOO BURNS HIM", false, Color("#7fd06a"))
-					cam.shake = minf(MAX_SHAKE, cam.shake + 0.4)
+					_kick(0.4)
 			"boss":
 				lab.start_fight()
 				horde.zombies.append(edmund.z)
-				hud.popup("EDMUND, THE UNFEELING", true, Color("#5ff2e0"))
 	edmund.events.clear()
 	var drinking := edmund.drink_t >= 0.0
 	if dialogue.line == "" and not _lab_lines.is_empty() and not drinking:
@@ -1475,12 +1420,10 @@ func _monk_lock_frame(dt: float) -> void:
 		lift.coded = true
 	monk_lock.update(dt)
 	for e: Dictionary in monk_lock.events:
+		_cue(e)
 		match String(e.kind):
 			"clue":
 				hud.clue = { "sym": String(e.sym), "n": 0, "t": 0.0 }
-			"solved":
-				hud.popup("THE LOCK GIVES", false, Hud.GOLD)
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.25)
 	monk_lock.events.clear()
 
 
@@ -1488,20 +1431,15 @@ func _quests_frame() -> void:
 	if slice.occlusion and not quests.tool.is_empty() and not quests.tool_known:
 		quests.tool_known = slice.occlusion.knows_at(quests.tool.at)
 	for e: Dictionary in quests.events:
+		_cue(e)
 		match String(e.kind):
-			"tool":
-				hud.popup("A " + String(e.name), false, Hud.GOLD)
-			"padlocked":
-				hud.popup("PADLOCKED  ·  IT MIGHT BREAK", false, REFUSED)
 			"broke":
 				var at: Vector3 = e.at
 				fx.burst(at, 26, { "colors": "stone", "speed": 3.5, "up": 1.2, "size": [0.04, 0.12], "life": [0.4, 0.9], "grav": 9.0 })
 				fx.burst(at + (e.push as Vector3) * 0.6, 22, { "colors": "smoke", "speed": 1.2, "up": 0.6, "size": [0.2, 0.5], "life": [0.9, 1.8], "grav": -0.3 })
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.35)
 			"knock":
 				fx.burst(e.at, 4, { "colors": "smoke", "speed": 0.4, "up": 0.2, "size": [0.05, 0.1], "life": [0.4, 0.8], "grav": 0.5 })
 			"smashed":
-				hud.popup("THE PADLOCK GIVES", false, Hud.GOLD)
 				fx.burst(e.at, 18, { "colors": "spark", "speed": 4.0, "up": 1.5, "size": [0.03, 0.07], "life": [0.2, 0.5], "grav": 9.0 })
 	quests.events.clear()
 
@@ -1512,44 +1450,22 @@ func _mill_frame(dt: float) -> void:
 		mill.key_known = slice.occlusion.knows_at(mill.data.key.at)
 	mill.update(dt)
 	for e: Dictionary in mill.events:
+		_cue(e)
 		match String(e.kind):
 			"key":
-				hud.popup("AN IRON KEY", false, Hud.GOLD)
 				var read := dialogue.heard.has("register_cells")
 				barks.said["key_unread" if read else "key_read"] = true
 				barks.once("key_read" if read else "key_unread", 0.8)
-			"chained":
-				hud.popup("CHAINED AND LOCKED", false, REFUSED)
 			"sluice":
-				hud.popup("THE FLOODGATE OPENS", false, Hud.GOLD)
 				if not mill.hatch_open:
 					get_tree().create_timer(2.5).timeout.connect(func() -> void:
 						if not mill.hatch_open:
 							hud.popup("THE WATER RUNS PAST THE WHEEL  ·  ITS HATCH IS SHUT", false, Color("#c9b07a")))
-			"drained":
-				hud.popup("THE POND RUNS DRY", false, Hud.GOLD)
-			"dry":
-				hud.popup("NOTHING COMES  ·  THE RACE IS DRY", false, REFUSED)
-			"hatch":
-				hud.popup("THE RACE TURNS ONTO THE WHEEL", false, Hud.GOLD)
 			"strain":
 				if player.pos.distance_to(mill.data.wheel) < 20.0:
-					cam.shake = minf(MAX_SHAKE, cam.shake + 0.05)
+					_kick(0.05)
 			"wedged":
-				hud.popup("IT WON'T BUDGE BY HAND", false, REFUSED)
 				barks.once("stone_no_shovel", 0.3)
-			"stone":
-				hud.popup("THE STONE COMES FREE", false, Hud.GOLD)
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.1)
-			"log":
-				hud.popup("THE LOG BREAKS FREE", false, Hud.GOLD)
-			"belt":
-				hud.popup("THE BELT IS ON", false, Hud.GOLD)
-			"turning":
-				hud.popup("THE WHEEL TURNS", false, Hud.GOLD)
-			"powered":
-				hud.popup("THE ENGINE WAKES", false, Color("#6ae8ff"))
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.2)
 	mill.events.clear()
 	if odditron:
 		odditron.powered = mill.powered()
@@ -1576,31 +1492,18 @@ func _odditron_frame(dt: float) -> void:
 		_keys_hp = maxf(_keys_hp, player.hp)
 	hud.keys = { "lit": lk.key_lit, "notes": Odditron.NOTES.size() } if keys_open else {}
 	for e: Dictionary in odditron.events:
+		_cue(e)
 		match String(e.kind):
-			"handle":
-				hud.popup("AN IRON HANDLE", false, Hud.GOLD)
-			"fitted":
-				hud.popup("IT FITS THE ORGAN", false, Hud.GOLD)
 			"charged":
 				keys_open = false
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.25)
-			"organ_ready":
-				hud.popup("THE ORGAN IS READY", false, Color("#6ae8ff"))
 			"keys":
 				keys_open = true
 				_keys_hp = player.hp
 			"ebbed":
 				keys_open = false
-				hud.popup("THE ORGAN FALLS SILENT", false, REFUSED)
 			"sour":
 				keys_open = false
-				hud.popup("THE ORGAN SOURS", false, REFUSED)
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.2)
-			"starved":
-				hud.popup("IT NEEDS POWER", false, Color("#6ae8ff"))
 			"awake":
-				hud.popup("THE RELIC AWAKENS", false, Hud.HOLY)
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.3)
 				if slice.lake:
 					slice.lake.surge()
 			"take":
@@ -1616,7 +1519,6 @@ func _odditron_frame(dt: float) -> void:
 				_rename_bow()
 				_bow_look()
 				lk.dress_copy(player.bow.perks, hash(String(player.bow.title)), fx)
-				cam.shake = minf(MAX_SHAKE, cam.shake + 0.3)
 				debug.refresh()
 			"returned":
 				player.slots[0] = "bow"
@@ -1896,7 +1798,7 @@ func _bench_upgrade(key: String) -> void:
 	var desc := Bow.rank_desc(player.bow, key)
 	var r := Workbench.upgrade(player.bow, key, combat.points)
 	if r.error != "":
-		hud.popup(String(r.error), false, REFUSED)
+		hud.popup(String(r.error), false, Hud.REFUSED)
 		return
 	combat.points -= int(r.spent)
 	player.refill()
@@ -2246,12 +2148,23 @@ func _drain_combat() -> void:
 			else:
 				hud.popup(e.text, false, Hud.GOLD)
 		elif e.kind == "shake":
-			cam.shake = minf(MAX_SHAKE, cam.shake + float(e.amount))
+			_kick(float(e.amount))
 		elif e.kind == "slowmo":
 			slow_t = maxf(slow_t, float(e.t))
 		elif e.kind == "sound":
 			sfx.play(e.cue, e.at, float(e.get("db", 0.0)))
 	combat.events.clear()
+
+
+func _kick(k: float) -> void:
+	cam.shake = minf(MAX_SHAKE, cam.shake + k)
+
+
+func _cue(e: Dictionary) -> void:
+	if e.has("popup"):
+		hud.popup(String(e.popup), bool(e.get("big", false)), e.get("color", Hud.GOLD))
+	if e.has("shake"):
+		_kick(float(e.shake))
 
 
 func _over(w: Vector3) -> Vector2:

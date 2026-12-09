@@ -152,7 +152,7 @@ func strike(pos: Vector3, facing: float) -> bool:
 		var vn: Node = (vines.node as Node).get_node_or_null("Vines") if vines.has("node") else null
 		if vn:
 			(vn as Node3D).visible = false
-		events.append({ "kind": "vines", "at": at })
+		events.append({ "kind": "vines", "at": at, "shake": 0.15 })
 	else:
 		_sound("vine_cut", at)
 		events.append({ "kind": "vines_cut", "at": at })
@@ -175,7 +175,7 @@ func take_cell() -> void:
 	_sound("cell_take", data.shed.cell)
 	if look:
 		look.cell_taken()
-	events.append({ "kind": "cell" })
+	events.append({ "kind": "cell", "popup": "A STRANGE OBJECT", "color": Hud.HOLY })
 
 
 func place_cell() -> void:
@@ -235,7 +235,7 @@ func wake() -> void:
 	_say(LINES.awake, _sound("shrine_wake", _dial()))
 	if look:
 		look.wake(order)
-	events.append({ "kind": "awake" })
+	events.append({ "kind": "awake", "popup": "THE SHRINE AWAKENS", "color": Hud.HOLY, "shake": 0.3 })
 
 
 func lay(id: String) -> void:
@@ -283,7 +283,8 @@ func choose(i: int) -> void:
 		_say(LINES.gift, maxf(engulf, ENGULF_T))
 	if look:
 		look.engulf()
-	events.append({ "kind": "chosen", "id": picked })
+	var buff: Dictionary = Buffs.LIST[picked]
+	events.append({ "kind": "chosen", "id": picked, "popup": String(buff.name).to_upper(), "big": true, "color": Color(String(buff.color)), "shake": 0.35 })
 	_after(ENGULF_T, func() -> void:
 		use_t = -1.0
 		offer = []

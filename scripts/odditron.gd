@@ -87,7 +87,7 @@ func play(i: int) -> void:
 			look.charge = 0.0
 			look.waiting = false
 			look.sour()
-		events.append({ "kind": "sour" })
+		events.append({ "kind": "sour", "popup": "THE ORGAN SOURS", "color": Hud.REFUSED, "shake": 0.2 })
 		return
 	played.clear()
 	state = "flowing"
@@ -97,7 +97,7 @@ func play(i: int) -> void:
 		_sound("organ_chord", data.organ.light)
 		if look:
 			look.flow(FLOW_T))
-	events.append({ "kind": "charged" })
+	events.append({ "kind": "charged", "shake": 0.25 })
 	_after(FLOW_T + 0.45, wake)
 
 
@@ -208,7 +208,7 @@ func take_handle() -> void:
 	_sound("key_pickup", data.handle.at)
 	if look:
 		look.handle_taken()
-	events.append({ "kind": "handle" })
+	events.append({ "kind": "handle", "popup": "AN IRON HANDLE" })
 
 
 func fit() -> void:
@@ -220,7 +220,7 @@ func fit() -> void:
 	_sound("key_unlock", data.organ.spindle)
 	if look:
 		look.fitted()
-	events.append({ "kind": "fitted" })
+	events.append({ "kind": "fitted", "popup": "IT FITS THE ORGAN" })
 
 
 func crank(dt: float, held: bool) -> void:
@@ -237,7 +237,7 @@ func crank(dt: float, held: bool) -> void:
 			state = "charging"
 			played.clear()
 			_sound("organ_dead", data.organ.light)
-			events.append({ "kind": "ebbed" })
+			events.append({ "kind": "ebbed", "popup": "THE ORGAN FALLS SILENT", "color": Hud.REFUSED })
 		if look:
 			look.charge = charge
 			look.cranking = cranking
@@ -252,7 +252,7 @@ func crank(dt: float, held: bool) -> void:
 		if charge >= top and not powered and _starve_t <= 0.0:
 			_starve_t = STARVE_EVERY
 			_sound("organ_dead", data.organ.light)
-			events.append({ "kind": "starved" })
+			events.append({ "kind": "starved", "popup": "IT NEEDS POWER", "color": Hud.POWER })
 		_ratchet -= dt
 		if _ratchet <= 0.0:
 			_ratchet = 0.32
@@ -269,7 +269,7 @@ func crank(dt: float, held: bool) -> void:
 		_note(0)
 		if look:
 			look.waiting = true
-		events.append({ "kind": "organ_ready" })
+		events.append({ "kind": "organ_ready", "popup": "THE ORGAN IS READY", "color": Hud.POWER })
 
 
 func wake() -> void:
@@ -281,7 +281,7 @@ func wake() -> void:
 	_sound("odd_wake", data.cradle)
 	if look:
 		look.wake()
-	events.append({ "kind": "awake" })
+	events.append({ "kind": "awake", "popup": "THE RELIC AWAKENS", "color": Hud.HOLY, "shake": 0.3 })
 
 
 func begin(bow: Dictionary) -> void:
@@ -332,7 +332,7 @@ func _using(dt: float) -> void:
 				_sound("odd_ready", data.float)
 				if look:
 					look.landed(String(Bow.PERKS[perk].color))
-				events.append({ "kind": "granted", "id": perk, "upgrade": upgrade })
+				events.append({ "kind": "granted", "id": perk, "upgrade": upgrade, "shake": 0.3 })
 				events.append({ "kind": "ready" })
 				return
 			_tick -= dt
@@ -372,7 +372,7 @@ func cancel() -> void:
 	if use == "":
 		return
 	if use in ["take", "work"]:
-		events.append({ "kind": "granted", "id": perk, "upgrade": upgrade })
+		events.append({ "kind": "granted", "id": perk, "upgrade": upgrade, "shake": 0.3 })
 	use = ""
 	shown = ""
 	events.append({ "kind": "returned" })

@@ -65,15 +65,16 @@ func make(recipe: String) -> void:
 	if not m.is_empty():
 		if sfx:
 			sfx.play("shrine_click", data.at)
-		events.append({ "kind": "wanting", "id": recipe, "name": RECIPES[recipe].name,
-			"missing": m.map(func(id: String) -> String: return String(data.parts[id].name)) })
+		var missing := m.map(func(id: String) -> String: return String(data.parts[id].name))
+		events.append({ "kind": "wanting", "id": recipe, "name": RECIPES[recipe].name, "missing": missing,
+			"popup": "WANTS  " + "  ·  ".join(missing), "color": Hud.REFUSED })
 		return
 	for id: String in RECIPES[recipe].parts:
 		parts[id] = "used"
 	built[recipe] = true
 	if sfx:
 		sfx.play("lift_fit", data.at)
-	events.append({ "kind": "built", "id": recipe, "name": RECIPES[recipe].name })
+	events.append({ "kind": "built", "id": recipe, "name": RECIPES[recipe].name, "popup": String(RECIPES[recipe].name) })
 
 
 func give_all() -> void:
@@ -82,7 +83,7 @@ func give_all() -> void:
 			parts[id] = "used"
 		if not built.has(r):
 			built[r] = true
-			events.append({ "kind": "built", "id": r, "name": RECIPES[r].name })
+			events.append({ "kind": "built", "id": r, "name": RECIPES[r].name, "popup": String(RECIPES[r].name) })
 	_show()
 
 

@@ -14,7 +14,7 @@ static func offer(state: Dictionary, defs: Dictionary, pos: Vector3, reach: floa
 	return {}
 
 
-static func take(state: Dictionary, defs: Dictionary, id: String, sfx: Sfx, events: Array, nodes := {}) -> bool:
+static func take(state: Dictionary, defs: Dictionary, id: String, sfx: Sfx, events: Array, nodes := {}, cue := {}) -> bool:
 	if state.get(id, "") != LYING:
 		return false
 	state[id] = CARRIED
@@ -22,7 +22,7 @@ static func take(state: Dictionary, defs: Dictionary, id: String, sfx: Sfx, even
 		(nodes[id] as Node3D).visible = false
 	if sfx:
 		sfx.play(PICKUP, defs[id].at)
-	events.append({ "kind": "took", "id": id, "name": String(defs[id].name) })
+	events.append({ "kind": "took", "id": id, "name": String(defs[id].name), "popup": String(defs[id].name) }.merged(cue, true))
 	return true
 
 

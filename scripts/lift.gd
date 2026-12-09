@@ -41,7 +41,7 @@ func drop(id: String, at: Vector3) -> void:
 	p.rect = [at.x - 0.45, at.z - 0.45, at.x + 0.45, at.z + 0.45]
 	parts[id] = Items.LYING
 	_sound("armor_fall", p.at)
-	events.append({ "kind": "dropped", "id": id, "name": p.name })
+	events.append({ "kind": "dropped", "id": id, "name": p.name, "popup": "SOMETHING FELL FROM HIM" })
 
 
 func held() -> bool:
@@ -112,27 +112,31 @@ func fit() -> void:
 	for id: String in c:
 		parts[id] = "fitted"
 	_sound("lift_fit", data.drum)
-	events.append({ "kind": "fitted", "names": c.map(func(id: String) -> String: return String(data.parts[id].name)) })
+	var names := c.map(func(id: String) -> String: return String(data.parts[id].name))
+	events.append({ "kind": "fitted", "names": names, "popup": "FITTED: %s" % ", ".join(names), "shake": 0.15 })
 	if fixed():
-		events.append({ "kind": "fixed" })
+		events.append({ "kind": "fixed", "popup": "THE LIFT IS MENDED" })
 
 
 func broken() -> void:
 	_sound("shrine_click", data.drum if level == "up" else spot(level))
 	var missing := parts.keys().filter(func(id: String) -> bool: return parts[id] != "fitted").map(
 		func(id: String) -> String: return String(data.parts[id].name))
-	events.append({ "kind": "broken", "missing": missing })
+	events.append({ "kind": "broken", "missing": missing, "popup": "MISSING: %s" % ", ".join(missing), "color": Hud.REFUSED })
 
 
 func try_door() -> void:
 	_sound("door_strain" if powered else "door_dead", data.door.at)
-	events.append({ "kind": "barred" if powered else "door" })
+	if powered:
+		events.append({ "kind": "barred", "popup": "SOMETHING SHIFTS BEHIND IT", "color": Hud.REFUSED })
+	else:
+		events.append({ "kind": "door", "popup": "IT NEEDS POWER", "color": Hud.POWER })
 
 
 func mend() -> void:
 	for id: String in parts:
 		parts[id] = "fitted"
-	events.append({ "kind": "fixed" })
+	events.append({ "kind": "fixed", "popup": "THE LIFT IS MENDED" })
 
 
 func call_lift(to: String) -> void:
@@ -142,7 +146,7 @@ func call_lift(to: String) -> void:
 	call_t = RIDE_T * 0.6
 	_sound("lift_clunk", spot(to))
 	_sound("lift_chain", spot(to))
-	events.append({ "kind": "calling" })
+	events.append({ "kind": "calling", "popup": "THE CHAIN RUNS" })
 
 
 func ride() -> void:
@@ -150,7 +154,7 @@ func ride() -> void:
 		return
 	going = "down" if level == "up" else "up"
 	t = 0.0
-	events.append({ "kind": "start" })
+	events.append({ "kind": "start", "shake": 0.2 })
 
 
 func d() -> float:
@@ -229,7 +233,7 @@ func update(dt: float) -> void:
 	if t >= RIDE_T:
 		t = -1.0
 		level = going
-		events.append({ "kind": "landed", "level": level })
+		events.append({ "kind": "landed", "level": level, "shake": 0.2 })
 
 
 func _hole_on(on: bool) -> void:

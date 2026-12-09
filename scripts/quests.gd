@@ -136,7 +136,7 @@ func hit_wall(g: Dictionary, from: Vector3) -> void:
 	_sound("stone_prise", at)
 	_sound("log_break", at)
 	gates.open(g, from)
-	events.append({ "kind": "broke", "at": at, "push": (g.normal as Vector3) * float(g.push) })
+	events.append({ "kind": "broke", "at": at, "push": (g.normal as Vector3) * float(g.push), "shake": 0.35 })
 
 
 func _bar(g: Dictionary, pos: Vector3) -> Dictionary:
@@ -163,7 +163,7 @@ func take_tool() -> void:
 	if tool_n:
 		tool_n.visible = false
 	_sound("key_pickup", tool.at)
-	events.append({ "kind": "tool", "name": tool.name })
+	events.append({ "kind": "tool", "name": tool.name, "popup": "A " + String(tool.name) })
 
 
 func rattle_cell() -> void:
@@ -171,7 +171,7 @@ func rattle_cell() -> void:
 		return
 	_rattle_t = RATTLE_EVERY
 	_sound("door_try_locked", Gates.mid(cell))
-	events.append({ "kind": "padlocked" })
+	events.append({ "kind": "padlocked", "popup": "PADLOCKED  ·  IT MIGHT BREAK", "color": Hud.REFUSED })
 
 
 func smash_cell() -> void:
@@ -183,7 +183,7 @@ func smash_cell() -> void:
 	if lk:
 		lk.visible = false
 	gates.open(cell)
-	events.append({ "kind": "smashed", "at": at })
+	events.append({ "kind": "smashed", "at": at, "popup": "THE PADLOCK GIVES" })
 
 
 func take_key() -> void:

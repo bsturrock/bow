@@ -98,7 +98,7 @@ func turn(i: int) -> void:
 		solved = true
 		if sfx:
 			sfx.play("lock_break", door.get("at", statues[i]))
-		events.append({ "kind": "solved" })
+		events.append({ "kind": "solved", "popup": "THE LOCK GIVES", "shake": 0.25 })
 
 
 func update(dt: float) -> void:

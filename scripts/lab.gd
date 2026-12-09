@@ -16,6 +16,7 @@ const CHANNEL_DMG := 25.0
 const CHANNEL_W := 0.55
 const GIFTS := ["stout"]
 const TAKE_PROMPTS := { "stout": "DRAW A BOTTLE OF THE LANTERN STOUT", "key": "LOOK IN THE BIBLE", "penitent": "TAKE THE PENITENT" }
+const TAKE_CUES := { "penitent": { "big": true, "color": Color("#7fe8ff") } }
 const WAKE_AFTER := 3.6
 const SHOCK_DMG := 12.0
 const LOADS := ["cage", "tanks", "font", "hub"]
@@ -391,11 +392,11 @@ func open_door() -> void:
 		gates.open(g)
 	_sound("door_strain", data.door_at)
 	_sound("lock_break", data.door_at)
-	events.append({ "kind": "door" })
+	events.append({ "kind": "door", "popup": "THE BAR GIVES", "shake": 0.4 })
 
 
 func take(id: String) -> void:
-	Items.take(items, data.get("items", {}), id, sfx, events, _item_nodes)
+	Items.take(items, data.get("items", {}), id, sfx, events, _item_nodes, TAKE_CUES.get(id, {}))
 
 
 func reveal(id: String) -> void:
@@ -511,7 +512,7 @@ func cut_power() -> void:
 		m.material_override = _bar_dead
 	if fx:
 		fx.burst((data.cage as Vector3) + Vector3(0, 2.8, 0), 20, { "colors": "zap", "speed": 4.0, "up": 1.0, "size": [0.02, 0.05], "life": [0.2, 0.5] })
-	events.append({ "kind": "power_cut" })
+	events.append({ "kind": "power_cut", "popup": "THE BARS GO DEAD", "color": CYAN, "shake": 0.15 })
 
 
 func touch_bars() -> void:
@@ -533,7 +534,7 @@ func wake() -> void:
 	for p: Dictionary in pylons:
 		if not p.up:
 			_reboot(p)
-	events.append({ "kind": "woke" })
+	events.append({ "kind": "woke", "popup": "THE PILLARS WAKE", "big": true, "color": CYAN, "shake": 0.5 })
 
 
 func read_last() -> void:
@@ -593,14 +594,14 @@ func overload(i: int, rammed := false) -> void:
 	if fx:
 		fx.burst(c, 40, { "colors": "zap", "speed": 7.0, "up": 2.0, "size": [0.03, 0.08], "life": [0.3, 0.9], "grav": 4.0 })
 		fx.flash(c, CYAN, 6.0, 0.5, 10.0)
-	events.append({ "kind": "pylon", "i": i, "rammed": rammed })
+	events.append({ "kind": "pylon", "i": i, "rammed": rammed, "shake": 0.3 }.merged({ "popup": "HE BROKE A PYLON", "color": CYAN } if rammed else {}))
 	if fed() > 0:
 		return
 	if state == "fight":
 		pain_t = PAIN_T
 		for q: Dictionary in pylons:
 			q.t = PAIN_T
-		events.append({ "kind": "pain" })
+		events.append({ "kind": "pain", "popup": "HE FEELS IT", "big": true, "color": Color("#ff5a6e") })
 
 
 func _trap() -> void:
@@ -611,7 +612,7 @@ func _trap() -> void:
 	_sound("lift_clunk", data.door_at)
 	_sound("lock_break", data.door_at)
 	alarm_t = 0.0
-	events.append({ "kind": "trapped" })
+	events.append({ "kind": "trapped", "popup": "THE DOOR SLAMS SHUT", "big": true, "color": Color("#ff5a4a"), "shake": 0.5 })
 
 
 func _free() -> void:
@@ -694,7 +695,7 @@ func finish(at := Vector3.INF) -> void:
 	if not g.is_empty() and gates and not g.open:
 		gates.open(g)
 		_sound("door_strain", data.door_at)
-	events.append({ "kind": "released" })
+	events.append({ "kind": "released", "popup": "THE DOOR GRINDS OPEN" })
 	pain_t = -1.0
 	flooded = false
 	for p: Dictionary in pylons:
@@ -853,7 +854,7 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 			for p: Dictionary in pylons:
 				if state == "fight":
 					_reboot(p)
-			events.append({ "kind": "pain_end" })
+			events.append({ "kind": "pain_end", "popup": "THE PYLONS WAKE", "color": CYAN })
 	var alive := state != "done"
 	_orb.visible = alive
 	_orb.rotation.y += dt * 0.8
