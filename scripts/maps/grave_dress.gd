@@ -53,6 +53,7 @@ static func dress(mb_: MapBuilder) -> void:
 	for t: Array in CHEST_TOMBS:
 		gd._chest_tomb(t[0], float(t[1]))
 	gd._porch_lanterns()
+	gd._lift_house()
 	for p: Dictionary in mb_.pieces:
 		if p.kind == "glass" and GLASS_GLOW.has(String(p.group)):
 			p.glow = GLASS_GLOW[p.group]
@@ -316,3 +317,58 @@ func _lamp_post(p: Vector2, toward: Vector2, area: String) -> void:
 	mb.circle(p.x, p.y, 0.16, 2.6, "prop", { "surface": "metal" })
 	_light(at + b * Vector3(0, 2.0, 0.48), 3.2, 8.0, area)
 	g = keep
+
+
+func _lift_house() -> void:
+	var keep := g
+	g = "K"
+	var beam_x := 45.1
+	var beam_z := -37.5
+	for k in 9:
+		var y := 4.42 - k * 0.2
+		_ob(Vector3(beam_x, y, beam_z), Vector3(0.05 if k % 2 == 0 else 0.015, 0.2, 0.015 if k % 2 == 0 else 0.05), Vector3.ZERO, IRON)
+	_lantern(Vector3(beam_x, 2.08, beam_z), 0.3, 1.1)
+	_light(Vector3(beam_x, 2.3, beam_z), 3.4, 9.0, "K")
+	_crates(Vector2(45.0, -33.0))
+	_rope(Vector2(49.0, -33.2))
+	_shackles(45.0, 46.8)
+	_drag(Vector2(44.4, -41.0), Vector2(46.9, -39.3))
+	g = keep
+
+
+func _crates(c: Vector2) -> void:
+	var wood := ["#5a4430", "#4e3a28", "#634c34"]
+	_ob(Vector3(c.x, 0.4, c.y), Vector3(0.8, 0.8, 0.8), Vector3(0, 0.12, 0), wood[0])
+	_ob(Vector3(c.x + 0.95, 0.3, c.y + 0.1), Vector3(0.62, 0.6, 0.62), Vector3(0, -0.2, 0), wood[1])
+	_ob(Vector3(c.x + 0.1, 1.1, c.y - 0.05), Vector3(0.6, 0.6, 0.6), Vector3(0, 0.5, 0), wood[2])
+	for k in 3:
+		_ob(Vector3(c.x - 0.1 + k * 0.5, 0.2, c.y - 0.75), Vector3(0.44, 0.4, 0.34), Vector3(0.15, k * 0.6, 0.1), ["#8a7a58", "#7e6e4e"][k % 2])
+	mb.box([c.x - 0.5, c.y - 1.0, c.x + 1.35, c.y + 0.5], 1.4, "prop", { "surface": "wood" })
+
+
+func _rope(c: Vector2) -> void:
+	for k in 4:
+		_round(c.x, c.y, 0.36 - k * 0.04, 0.05, ["#8a7448", "#7a6640"][k % 2], k * 0.05)
+	_round(c.x, c.y, 0.14, 0.205, "#2a241a", 0.0)
+	_ob(Vector3(c.x + 0.5, 0.025, c.y + 0.1), Vector3(0.6, 0.04, 0.05), Vector3(0, 0.4, 0), "#8a7448")
+	for k in 6:
+		_ob(Vector3(c.x - 0.6 - k * 0.09, 0.03, c.y + 0.25 + (k % 2) * 0.03), Vector3(0.1, 0.04, 0.06), Vector3(0, 0.3 + (k % 2) * 1.2, 0), IRON)
+	mb.circle(c.x, c.y, 0.38, 0.25, "prop", { "surface": "wood" })
+
+
+func _shackles(x0: float, x1: float) -> void:
+	var wall := -43.85
+	for x: float in [x0, (x0 + x1) / 2.0, x1]:
+		_ob(Vector3(x, 2.0, wall + 0.02), Vector3(0.12, 0.12, 0.06), Vector3.ZERO, IRON)
+		for k in 5:
+			_ob(Vector3(x, 1.88 - k * 0.11, wall + 0.06), Vector3(0.04 if k % 2 == 0 else 0.012, 0.11, 0.012 if k % 2 == 0 else 0.04), Vector3.ZERO, IRON)
+		_ob(Vector3(x, 1.28, wall + 0.08), Vector3(0.16, 0.05, 0.1), Vector3(0, 0, 0.2), IRON)
+
+
+func _drag(a: Vector2, b: Vector2) -> void:
+	var n := 7
+	for k in n:
+		var t := (k + 0.5) / n
+		var p := a.lerp(b, t) + Vector2(rng.randf_range(-0.08, 0.08), rng.randf_range(-0.08, 0.08))
+		_ob(Vector3(p.x, 0.04, p.y), Vector3(a.distance_to(b) / n + 0.08, 0.01, rng.randf_range(0.12, 0.3)),
+			Vector3(0, -(b - a).angle() + rng.randf_range(-0.2, 0.2), 0), ["#3a1612", "#2e120e"][k % 2])
