@@ -38,6 +38,7 @@ static func build(b: MapBuilder) -> MapMeshes:
 		m.crash = Vector3(float(cd.at[0]), 0, float(cd.at[1]))
 		m.crash_yaw = float(cd.get("yaw", 0.0))
 	m.ground = Ground.of(b)
+	Grey.set_shore(b.layout)
 	for p: Dictionary in b.pieces:
 		m._piece(b, p)
 	m._finish()

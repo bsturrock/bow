@@ -6,6 +6,11 @@ static var _trail := Vector2.INF
 
 const TRAIL_EASE := 3.5
 const TRAIL_SNAP := 6.0
+const FOAM := Color("#c4cfc2")
+const LAKE_FOAM_DEPTH := 0.4
+const RIVER_FOAM_DEPTH := 0.3
+const SHORE_FOAM_WIDTH := 1.0
+const SHORE_UNDER_STRAND := 0.7
 
 
 static func mat(color: String, occl := "", vc := false) -> ShaderMaterial:
@@ -50,6 +55,19 @@ static func set_mouths(mouths: Array) -> void:
 			arr.append(Vector4.ZERO)
 		m.set_shader_parameter("mouths", arr)
 		m.set_shader_parameter("mouth_n", mini(mouths.size(), 8))
+
+
+static func set_shore(l: MapLayout) -> void:
+	var img := Image.create(l.w, l.h, false, Image.FORMAT_L8)
+	for j in l.h:
+		for i in l.w:
+			var wet := l.tile(i, j) in [MapLayout.LAKE, MapLayout.WATER]
+			img.set_pixel(i, j, Color.WHITE if wet else Color.BLACK)
+	var tex := ImageTexture.create_from_image(img)
+	for kind: String in ["lake", "river"]:
+		var m := water(kind)
+		m.set_shader_parameter("shore_mask", tex)
+		m.set_shader_parameter("shore_box", Vector4(l.origin.x, l.origin.y, l.w * l.cell, l.h * l.cell))
 
 
 static func water(kind: String) -> ShaderMaterial:
@@ -166,12 +184,23 @@ static func _clear_water(m: ShaderMaterial, kind: String) -> void:
 			float dk = 1.0 - exp(-deep * DEPTH_K);
 			base = mix(base * 1.3 + vec3(0.02, 0.03, 0.025), base * DEEP_DIM, dk);
 			a = mix(a * 0.5, max(a, 0.82), dk);
+			float churn = bog_noise(q * 1.6 + vec2(t * 0.21, -t * 0.17));
+			float wet = texture(shore_mask, (q - shore_box.xy) / shore_box.zw).r;
+			float shore = (wet < 0.4 || wet > 0.99) ? 9.0 : (wet - 0.5) * shore_box.z / float(textureSize(shore_mask, 0).x);
+			float edge = min(deep, max(shore - SHORE_HIDDEN, 0.0) * FOAM_D / SHORE_W) + (churn - 0.5) * FOAM_D * 0.6;
+			float lap = 0.5 + 0.5 * sin(edge * 14.0 / FOAM_D - t * 1.4 + bog_noise(q * 0.5) * 5.0);
+			float wash = 1.0 - smoothstep(FOAM_D * 0.1, FOAM_D, edge);
+			float foam = clamp(wash * (0.35 + 0.65 * pow(lap, 5.0)) * smoothstep(0.2, 0.55, churn + 0.15), 0.0, 1.0);
+			base = mix(base, FOAM_COL, foam);
+			a = max(a, foam * 0.9);
 		}
 		GLOW
 	}
 	ALBEDO = base;"""
 	body = body.replace("OTHER_A", "0.84" if river else "0.62").replace("MOUTH_R", "%.1f" % MapMeshes.MOUTH_RAMP)
 	body = body.replace("DEPTH_K", "1.1" if river else "0.3").replace("DEEP_DIM", "0.42" if river else "0.26")
+	var foam_col := FOAM.srgb_to_linear()
+	body = body.replace("SHORE_W", "%.2f" % SHORE_FOAM_WIDTH).replace("SHORE_HIDDEN", "%.2f" % SHORE_UNDER_STRAND).replace("FOAM_D", "%.2f" % (RIVER_FOAM_DEPTH if river else LAKE_FOAM_DEPTH)).replace("FOAM_COL", "vec3(%f, %f, %f)" % [foam_col.r, foam_col.g, foam_col.b])
 	if river:
 		body = body.replace("SPEED", "0.55").replace("TILT", "1.3").replace("GLOW", "")
 	else:
@@ -211,6 +240,8 @@ uniform float glow_r = 14.0;
 uniform float glow_yaw = 0.5;
 uniform vec4 mouths[8];
 uniform int mouth_n = 0;
+uniform sampler2D shore_mask : hint_default_white, filter_linear, repeat_disable;
+uniform vec4 shore_box = vec4(0.0, 0.0, 1.0, 1.0);
 
 void fragment() {
 	float bog_sheen = 0.0;
