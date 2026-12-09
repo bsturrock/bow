@@ -140,7 +140,7 @@ func test_meshes_build_with_roofs_and_cutaways() -> String:
 
 func test_walls_drop_or_stay_whole() -> String:
 	for p: Dictionary in b.pieces:
-		if p.group in ["C", "I", "M"] and p.kind in ["wall", "rail", "trim", "post"] and not p.has("line"):
+		if p.group in ["C", "I", "M"] and p.kind in ["wall", "rail", "trim", "post", "block"] and not p.has("line"):
 			return "%s %s at %s has no line" % [p.group, p.kind, p.rect]
 	var trims := b.pieces.filter(func(p: Dictionary) -> bool: return p.kind == "trim")
 	if trims.is_empty() or not trims.all(func(p: Dictionary) -> bool: return int(p.line[0]) in [1, 2]):
