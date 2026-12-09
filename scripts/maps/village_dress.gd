@@ -22,6 +22,10 @@ static func dress(mb_: MapBuilder) -> void:
 	d._vigil(Vector2(0.0, 16.5))
 	d._lantern(Vector3(-5.0, 1.95, 22.08), Vector3(0, 0, 1), 2.5)
 	d._lamp_post(Vector2(-13.7, 23.3), 2.1, Vector3(0, 0, 1))
+	d.g = "O"
+	d._scarecrow(Vector2(-38.5, 29.9))
+	d._lamp_post(Vector2(-36.4, 35.4), 1.8, Vector3(1, 0, 0))
+	d._lantern(Vector3(-41.54, 1.9, 45.4), Vector3(1, 0, 0), 3.0)
 
 
 func _blob_edge(p: Vector2, blobs: Array) -> float:
@@ -114,3 +118,55 @@ func _lamp_post(p: Vector2, h: float, out: Vector3) -> void:
 	_ob(Vector3(p.x, 0.12, p.y), Vector3(0.2, 0.24, 0.2), Vector3(0, 0.3, 0), "#5e5a52")
 	mb.circle(p.x, p.y, 0.12, h, "prop", { "surface": "wood" })
 	_lantern(Vector3(p.x, h - 0.08, p.y), out, 3.0)
+
+
+const COAT := "#5a2a24"
+const COAT_DARK := "#4a2220"
+const SLEEVE := "#4a3a2e"
+const STRAW := "#c8b070"
+const BURLAP := "#a8945a"
+const HAT := "#2a2420"
+const CROW := "#121214"
+const WINDFALL := ["#8a2a22", "#6a2a1e", "#9a4a2a"]
+
+
+func _scarecrow(c: Vector2) -> void:
+	var yaw := PI / 4.0 + 0.15
+	var b := Basis(Vector3.UP, yaw)
+	var base := Vector3(c.x, 0, c.y)
+	var put := func(local: Vector3, size: Vector3, col: String, roll := 0.0) -> void:
+		_ob(base + b * local, size, Vector3(0, yaw, roll), col)
+	put.call(Vector3(0, 1.15, 0), Vector3(0.09, 2.3, 0.09), WOOD_DARK)
+	put.call(Vector3(0, 1.74, -0.02), Vector3(1.7, 0.07, 0.07), WOOD_DARK, 0.04)
+	put.call(Vector3(0, 1.42, 0), Vector3(0.52, 0.66, 0.27), COAT)
+	for k in 4:
+		put.call(Vector3(-0.19 + k * 0.125, 0.98 - (k % 2) * 0.06, 0.005), Vector3(0.11, 0.3 + (k % 2) * 0.12, 0.25), COAT_DARK, (k - 1.5) * 0.08)
+	put.call(Vector3(0, 1.2, 0.137), Vector3(0.5, 0.05, 0.02), "#8a7450")
+	for s: float in [-1.0, 1.0]:
+		put.call(Vector3(s * 0.5, 1.72, -0.02), Vector3(0.53, 0.2, 0.22), SLEEVE, s * 0.05)
+		for k in 4:
+			put.call(Vector3(s * (0.8 + k * 0.025), 1.68 + (k - 1.5) * 0.05, -0.04 + (k % 2) * 0.05), Vector3(0.16, 0.025, 0.03), STRAW, s * (k - 1.5) * 0.35)
+	put.call(Vector3(0, 1.92, 0), Vector3(0.2, 0.06, 0.2), "#8a7450")
+	put.call(Vector3(0, 2.11, 0), Vector3(0.3, 0.34, 0.28), BURLAP, 0.12)
+	for s: float in [-1.0, 1.0]:
+		put.call(Vector3(s * 0.07, 2.15, 0.142), Vector3(0.05, 0.05, 0.02), "#141210")
+	put.call(Vector3(0, 2.03, 0.142), Vector3(0.15, 0.018, 0.02), "#3a2a1c")
+	put.call(Vector3(0, 2.3, 0), Vector3(0.62, 0.03, 0.56), HAT, 0.1)
+	put.call(Vector3(0, 2.4, 0), Vector3(0.3, 0.2, 0.28), HAT, 0.1)
+	put.call(Vector3(0, 2.33, 0), Vector3(0.32, 0.04, 0.3), COAT, 0.1)
+	put.call(Vector3(-0.62, 1.875, -0.02), Vector3(0.2, 0.12, 0.1), CROW, -0.2)
+	put.call(Vector3(-0.52, 1.95, -0.02), Vector3(0.08, 0.08, 0.08), CROW)
+	put.call(Vector3(-0.47, 1.94, -0.02), Vector3(0.06, 0.02, 0.025), "#3a3430")
+	put.call(Vector3(-0.76, 1.86, -0.02), Vector3(0.14, 0.025, 0.07), CROW, 0.35)
+	mb.circle(c.x, c.y, 0.15, 2.3, "prop", { "surface": "wood" })
+	for spot: Vector3 in [Vector3(0.9, 0.0, 0.6), Vector3(-0.7, 0.0, 1.2)]:
+		var p := base + b * spot
+		var turn := rng.randf() * TAU
+		var fwd := Vector3.RIGHT.rotated(Vector3.UP, turn)
+		_ob(p + Vector3(0, 0.075, 0), Vector3(0.18, 0.1, 0.09), Vector3(0, turn, -0.25), CROW)
+		_ob(p + fwd * 0.1 + Vector3(0, 0.05, 0), Vector3(0.07, 0.07, 0.07), Vector3(0, turn, 0), CROW)
+		_ob(p - fwd * 0.12 + Vector3(0, 0.1, 0), Vector3(0.12, 0.02, 0.06), Vector3(0, turn, 0.4), CROW)
+		for k in 3:
+			var a := rng.randf() * TAU
+			_ob(p + Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.25, 0.5) + Vector3(0, 0.045, 0), Vector3(0.11, 0.1, 0.11),
+				Vector3(0, a, 0), WINDFALL[k % WINDFALL.size()])

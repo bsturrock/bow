@@ -145,10 +145,11 @@ void fragment() {
 	if (!FRONT_FACING && (shadow_pass || world_p.y < ch - 0.6)) discard;
 #endif
 #ifdef TREE
-	// a canopy between the hunter and the camera dithers out to 30%
 	if (dk.b > 0.0) {
-		float d = fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.9898, 78.233))) * 43758.5453);
-		if (d > 1.0 - 0.7 * dk.b) discard;
+		int qy = int(FRAGCOORD.y) & 3;
+		int qx = (int(FRAGCOORD.x) & 3) ^ qy;
+		float d = (float((qx & 1) * 8 + (qy & 1) * 4 + ((qx >> 1) & 1) * 2 + ((qy >> 1) & 1)) + 0.5) / 16.0;
+		if (d > 1.0 - 0.8 * dk.b) discard;
 	}
 #endif
 #ifdef FADE

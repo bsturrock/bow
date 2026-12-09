@@ -15,6 +15,7 @@ const SEE_Y := 1.4
 const SAMPLE_STEP := 1.6
 const LOS_BUDGET := 64
 const TREE_LOOK := 14.0
+const CROWN_REACH := 1.35
 const SIGHT_CELL := 0.25
 const TOP_SCALE := 20.0
 
@@ -411,7 +412,7 @@ func paint(img: Image, origin: Vector2, texel: float) -> void:
 		var t: Array = trees[i]
 		var cx := (float(t[0]) - origin.x) / texel
 		var cz := (float(t[1]) - origin.y) / texel
-		var rr := float(t[2]) / texel
+		var rr := float(t[2]) * CROWN_REACH / texel
 		for row in range(floori(cz - rr), ceili(cz + rr)):
 			var dz := row + 0.5 - cz
 			if absf(dz) >= rr:
