@@ -353,3 +353,17 @@ func test_nothing_stands_in_the_paths() -> String:
 			if float(q.w) / 2.0 + rad - d > 0.3:
 				return "%s %s at (%.1f, %.1f) stands %.2f m into the %s path" % [p.group, p.kind, c.x, c.y, float(q.w) / 2.0 + rad - d, q.group]
 	return ""
+
+
+func test_dressing_stays_in_its_building() -> String:
+	const REACH := 2.0
+	for p: Dictionary in b.pieces:
+		if String(p.kind) != "obox" or not b.layout.buildings.has(String(p.group)):
+			continue
+		var bd: Dictionary = b.layout.buildings[p.group]
+		var at := MapLayout._v2(bd.at)
+		var size := MapLayout._v2(bd.size)
+		var c := Vector2(float(p.at[0]), float(p.at[2]))
+		if not Rect2(at, size).grow(REACH).has_point(c):
+			return "a %s piece of %s stands at %s, outside it" % [String(p.color), String(p.group), c]
+	return ""
