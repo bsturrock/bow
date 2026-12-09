@@ -3350,6 +3350,9 @@ func _lamp_spot(want: Vector2, grid: WorldGrid) -> Vector2:
 	return first
 
 
+const LAMP_CLEAR := 2.0
+
+
 func _lights() -> void:
 	var l := layout
 	var grid := full_grid()
@@ -3362,6 +3365,8 @@ func _lights() -> void:
 			"intensity": 8.0, "distance": 18.0, "decay": 1.3, "area": key })
 	for lt: Dictionary in lights:
 		var p := Vector2(float(lt.pos[0]), float(lt.pos[2]))
+		pieces = pieces.filter(func(t: Dictionary) -> bool:
+			return not (t.kind == "tuft" and t.get("tall", false) and p.distance_to(Vector2(float(t.at[0]), float(t.at[1]))) < LAMP_CLEAR))
 		circle(p.x, p.y, 0.12, 2.3, "prop", { "surface": "wood" })
 		round_piece("post", String(lt.area), p.x, p.y, 0.07, 2.3, "#2e2a26")
 		pieces.append({ "kind": "glow", "group": String(lt.area), "rect": [p.x - 0.14, p.y - 0.14, p.x + 0.14, p.y + 0.14],

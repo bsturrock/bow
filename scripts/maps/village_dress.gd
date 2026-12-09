@@ -26,6 +26,8 @@ static func dress(mb_: MapBuilder) -> void:
 	d._scarecrow(Vector2(-38.5, 29.9))
 	d._lamp_post(Vector2(-36.4, 35.4), 1.8, Vector3(1, 0, 0))
 	d._lantern(Vector3(-41.54, 1.9, 45.4), Vector3(1, 0, 0), 3.0)
+	d.g = "S"
+	d._crown_wall()
 
 
 func _blob_edge(p: Vector2, blobs: Array) -> float:
@@ -170,3 +172,131 @@ func _scarecrow(c: Vector2) -> void:
 			var a := rng.randf() * TAU
 			_ob(p + Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.25, 0.5) + Vector3(0, 0.045, 0), Vector3(0.11, 0.1, 0.11),
 				Vector3(0, a, 0), WINDFALL[k % WINDFALL.size()])
+
+
+const COPE := ["#77756e", "#6c6a63", "#7e7b72", "#706d65"]
+const COURSE := ["#74726b", "#666460", "#7a776e", "#5e5c57"]
+const PIER := "#686660"
+const MOSS := ["#34422a", "#3a4a2c", "#2e3a26"]
+const IVY := ["#2e4426", "#36502a", "#283c22"]
+const BONE := "#e4dcc4"
+const ANTLER := "#c8b898"
+const WALL_TOP := 1.2
+const COPE_SINK := 0.02
+const PIER_H := 1.55
+const BUTTRESS_EVERY := 3.4
+
+
+func _crown_wall() -> void:
+	var cw: Dictionary = mb.layout.data.get("crown_wall", {})
+	var front := float(cw.z) - 0.1
+	var back := float(cw.z) - 0.9
+	var spans: Array = cw.get("spans", [])
+	for i in spans.size():
+		var x0 := float(spans[i][0])
+		var x1 := float(spans[i][1])
+		var gate_end := x1 if i == 0 else x0
+		for e: float in [x0 + 0.35, x1 - 0.35]:
+			_pier(e, front, back, absf(e - gate_end) < 0.5)
+		var n := maxi(1, roundi((x1 - x0) / BUTTRESS_EVERY))
+		var buttresses: Array = []
+		for k in range(1, n):
+			buttresses.append(x0 + (x1 - x0) * k / n)
+		for x: float in buttresses:
+			_buttress(x, front)
+		_coping(x0 + 0.78, x1 - 0.78, front, back)
+		_courses(x0 + 0.8, x1 - 0.8, front, buttresses)
+		_ivy(x0 + 1.0, x1 - 1.0, front, buttresses)
+
+
+func _pier(x: float, front: float, back: float, trophy: bool) -> void:
+	var z := (front + back) / 2.0
+	var depth := front - back + 0.24
+	_ob(Vector3(x, PIER_H / 2.0, z), Vector3(0.8, PIER_H, depth), Vector3.ZERO, PIER)
+	_ob(Vector3(x, PIER_H + 0.06, z), Vector3(0.96, 0.12, depth + 0.16), Vector3.ZERO, COPE[2])
+	mb.box([x - 0.4, back - 0.12, x + 0.4, front + 0.12], PIER_H + 0.12, "stone")
+	var top := PIER_H + 0.12
+	if not trophy:
+		_ob(Vector3(x, top + 0.13, z), Vector3(0.28, 0.28, 0.28), Vector3(0.62, 0.785, 0.0), COPE[0])
+		return
+	_ob(Vector3(x, top + 0.055, z + 0.05), Vector3(0.16, 0.12, 0.34), Vector3(0.12, 0.2, 0), BONE)
+	_ob(Vector3(x, top + 0.03, z + 0.25), Vector3(0.1, 0.07, 0.14), Vector3(0.12, 0.2, 0), "#d4ccb2")
+	for s: float in [-1.0, 1.0]:
+		var foot := Vector3(x + s * 0.06, top + 0.1, z - 0.06)
+		var tip := foot + Vector3(s * 0.28, 0.36, -0.12)
+		_strut(foot, tip, 0.035, ANTLER)
+		for t: float in [0.45, 0.8]:
+			var at := foot.lerp(tip, t)
+			_strut(at, at + Vector3(s * 0.04, 0.14, 0.1), 0.025, ANTLER)
+
+
+func _strut(a: Vector3, b: Vector3, w: float, col: String) -> void:
+	var dir := (b - a).normalized()
+	var side := dir.cross(Vector3.UP)
+	side = Vector3.RIGHT if side.length() < 0.01 else side.normalized()
+	_ob((a + b) / 2.0, Vector3(w, a.distance_to(b) + w, w), Basis(side, dir, side.cross(dir)).get_euler(), col)
+
+
+func _buttress(x: float, front: float) -> void:
+	_ob(Vector3(x, 0.52, front + 0.13), Vector3(0.5, 1.04, 0.36), Vector3.ZERO, PIER)
+	_ob(Vector3(x, 1.1, front + 0.07), Vector3(0.44, 0.16, 0.24), Vector3.ZERO, COPE[1])
+	mb.box([x - 0.25, front, x + 0.25, front + 0.31], 1.2, "stone")
+
+
+func _coping(x0: float, x1: float, front: float, back: float) -> void:
+	var z := (front + back) / 2.0
+	var x := x0
+	while x < x1 - 0.2:
+		var len_ := minf(rng.randf_range(0.45, 0.8), x1 - x)
+		var mid := x + len_ / 2.0
+		x += len_ + 0.04
+		if rng.randf() < 0.08:
+			var p := Vector2(mid + rng.randf_range(-0.3, 0.3), front + rng.randf_range(0.55, 1.2))
+			if not mb._in_trail(p, 0.5):
+				_ob(Vector3(p.x, 0.07, p.y), Vector3(len_, 0.14, 0.7), Vector3(rng.randf_range(-0.08, 0.08), rng.randf_range(-0.6, 0.6), 0.06), COPE[rng.randi() % COPE.size()])
+			continue
+		var h := rng.randf_range(0.12, 0.17)
+		var y := WALL_TOP - COPE_SINK + h / 2.0
+		_ob(Vector3(mid, y, z), Vector3(len_, h, front - back + 0.15), Vector3(0, 0, rng.randf_range(-0.03, 0.03)), COPE[rng.randi() % COPE.size()])
+		if rng.randf() < 0.3:
+			_ob(Vector3(mid + rng.randf_range(-0.08, 0.08), y + h / 2.0 + 0.01, z + rng.randf_range(-0.15, 0.15)), Vector3(len_ * 0.45, 0.025, 0.35),
+				Vector3(0, rng.randf_range(-0.5, 0.5), 0), MOSS[rng.randi() % MOSS.size()])
+
+
+func _clear_of(x: float, half: float, posts: Array, pad: float) -> bool:
+	for b: float in posts:
+		if absf(x - b) < half + pad:
+			return false
+	return true
+
+
+func _courses(x0: float, x1: float, front: float, buttresses: Array) -> void:
+	var x := x0
+	while x < x1 - 0.3:
+		var len_ := minf(rng.randf_range(0.6, 1.1), x1 - x)
+		_ob(Vector3(x + len_ / 2.0, 0.065, front + 0.03), Vector3(len_, 0.15, 0.2), Vector3.ZERO, COURSE[3])
+		x += len_ + 0.03
+	for y: float in [0.36, 0.62, 0.9]:
+		x = x0 + rng.randf_range(0.0, 0.3)
+		while x < x1 - 0.3:
+			var len_ := rng.randf_range(0.35, 0.65)
+			var mid := x + len_ / 2.0
+			x += len_ + 0.05
+			if rng.randf() > 0.45 or not _clear_of(mid, len_ / 2.0, buttresses, 0.3):
+				continue
+			var out := rng.randf_range(0.03, 0.05)
+			_ob(Vector3(mid, y + rng.randf_range(-0.02, 0.02), front + out - 0.05), Vector3(len_, rng.randf_range(0.17, 0.21), 0.1), Vector3.ZERO,
+				COURSE[rng.randi() % COURSE.size()])
+
+
+func _ivy(x0: float, x1: float, front: float, buttresses: Array) -> void:
+	for k in 4:
+		var x := rng.randf_range(x0, x1)
+		if not _clear_of(x, 0.2, buttresses, 0.35):
+			continue
+		var len_ := rng.randf_range(0.5, 1.0)
+		var w := rng.randf_range(0.22, 0.35)
+		_ob(Vector3(x, WALL_TOP - len_ / 2.0 + 0.02, front + 0.075), Vector3(w, len_, 0.02), Vector3(0, 0, rng.randf_range(-0.08, 0.08)), IVY[k % IVY.size()])
+		for j in 4:
+			_ob(Vector3(x + rng.randf_range(-w, w) * 0.6, WALL_TOP - rng.randf_range(0.05, len_), front + 0.1), Vector3(0.12, 0.1, 0.05),
+				Vector3(0, rng.randf_range(-0.4, 0.4), rng.randf_range(-0.4, 0.4)), IVY[(k + j) % IVY.size()])
