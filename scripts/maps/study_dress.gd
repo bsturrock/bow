@@ -5,6 +5,8 @@ const STUDY := Rect2(0, 0, 11, 13)
 const SAFE := Rect2(8.95, 11.95, 1.1, 0.85)
 const SAFE_H := 1.25
 const CHART := Rect2(3.6, 5.2, 2.6, 1.6)
+const RUG := Rect2(2.4, 3.6, 6.2, 5.4)
+const RUG_Y := 0.031
 const WOOD_LIGHT := "#5a4030"
 const BRASS := "#b8943a"
 const BOOKS := ["#5a1e18", "#2a3a5a", "#3a4a2a", "#5a4a2a", "#2a2a2e"]
@@ -22,6 +24,7 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d._stairhead()
 	d._cell()
 	d._library()
+	FloorWear.rooms(d, mb_.layout.buildings[key], {}, 0.3, [RUG])
 	var rr := func(r: Rect2) -> Array: return [o_.x + r.position.x, o_.y + r.position.y, o_.x + r.end.x, o_.y + r.end.y]
 	mb_.quest.safe = {
 		"at": Vector3(o_.x + SAFE.get_center().x, 0, o_.y + SAFE.position.y), "rect": rr.call(SAFE), "size": SAFE.size, "h": SAFE_H,
@@ -30,8 +33,8 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 
 
 func _study() -> void:
-	_box(2.4, 3.6, 8.6, 9.0, 0.012, "#4a1a1a", 0.0, "inlay")
-	_box(2.6, 3.8, 8.4, 8.8, 0.004, "#5a2420", 0.012, "inlay")
+	_box(RUG.position.x, RUG.position.y, RUG.end.x, RUG.end.y, 0.006, "#4a1a1a", RUG_Y, "inlay")
+	_box(RUG.position.x + 0.2, RUG.position.y + 0.2, RUG.end.x - 0.2, RUG.end.y - 0.2, 0.004, "#5a2420", RUG_Y + 0.006, "inlay")
 	for span: Array in [[0.3, 2.4], [3.6, 8.8]]:
 		_shelves(float(span[0]), float(span[1]), 0.15, 0.55)
 	mb._desk(g, { "rect": R(1.0, 10.2, 2.8, 10.9), "line": "notes_study" })
@@ -76,7 +79,7 @@ func _study() -> void:
 		for s: float in [-1.0, 1.0]:
 			_ob(Vector3(0.185, 1.35, pz + s * 0.07), Vector3(0.004, 0.3, 0.015), Vector3(s * 0.3, 0, 0), "#6a6a70")
 	_light(5.5, 2.5, 6.5, "bfd0e0", 2.2, 10.0)
-	_light(1.9, 1.4, 10.4, "ffc070", 1.2, 4.0)
+	_light(1.9, 1.4, 10.4, "ffc070", 2.0, 5.0)
 
 
 func _safe() -> void:
@@ -119,7 +122,7 @@ func _chart_table() -> void:
 	for s: float in [-1.0, 1.0]:
 		_ob(Vector3(r.get_center().x + 0.55, 0.945, r.get_center().y - 0.3 + s * 0.04), Vector3(0.3, 0.008, 0.012), Vector3(0, s * 0.25, 0), BRASS)
 	_collide(r.position.x, r.position.y, r.end.x, r.end.y, 1.0)
-	_light(r.get_center().x, 2.0, r.get_center().y, "ffd49a", 1.4, 4.5)
+	_light(r.get_center().x, 2.0, r.get_center().y, "ffd49a", 2.4, 6.0)
 
 
 func _shelves(a: float, b: float, z0: float, z1: float) -> void:
