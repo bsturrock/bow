@@ -11,6 +11,7 @@ const BRASS := "#7a6438"
 const COPPER := "#7a4a2e"
 const PORCELAIN := "#d8d4c8"
 const LAB := "X"
+const ABOVE_FLAGS := 0.031
 
 
 static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
@@ -28,6 +29,7 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d._masons()
 	d._gaolers_corner()
 	d._stores()
+	FloorWear.rooms(d, mb_.layout.buildings[key], {}, 0.35)
 
 
 func _torch(x: float, z: float, n: Vector2, wall: Dictionary, y := 2.1, lit := false) -> void:
@@ -217,12 +219,12 @@ func _damp() -> void:
 			[11.55, 0.2, 11.8, 8.4], [11.55, 11.6, 11.8, 19.8], [12.2, 0.2, 12.45, 8.4], [12.2, 11.6, 12.45, 19.8],
 			[27.55, 0.2, 27.8, 8.4], [27.55, 11.6, 27.8, 19.8], [28.2, 0.2, 28.45, 8.4], [28.2, 11.6, 28.45, 19.8],
 			[12.2, 8.2, 18.4, 8.45], [21.6, 8.2, 27.8, 8.45], [12.2, 11.55, 18.4, 11.8], [21.6, 11.55, 27.8, 11.8]]:
-		_box(float(e[0]), float(e[1]), float(e[2]), float(e[3]), 0.012, grime, 0.002)
+		_box(float(e[0]), float(e[1]), float(e[2]), float(e[3]), 0.004, grime, ABOVE_FLAGS)
 	for p: Array in [[6.2, 8.0, 1.6], [4.0, 15.2, 1.1], [9.0, 12.4, 0.8], [15.5, 10.6, 0.9], [24.0, 9.4, 1.2], [31.0, 15.5, 1.3],
 			[33.5, 5.0, 0.8], [22.5, 16.8, 0.9]]:
 		_puddle(float(p[0]), float(p[1]), float(p[2]))
 	var dc := Vector2(20.0, 10.0)
-	_box(dc.x - 0.4, dc.y - 0.4, dc.x + 0.4, dc.y + 0.4, 0.01, "#121110", 0.004)
+	_box(dc.x - 0.4, dc.y - 0.4, dc.x + 0.4, dc.y + 0.4, 0.008, "#121110", ABOVE_FLAGS)
 	for k in 5:
 		_box(dc.x - 0.34 + k * 0.16, dc.y - 0.38, dc.x - 0.3 + k * 0.16, dc.y + 0.38, 0.03, IRON, 0.006)
 	_box(dc.x - 0.42, dc.y - 0.42, dc.x + 0.42, dc.y - 0.36, 0.035, IRON, 0.006)
@@ -233,7 +235,7 @@ func _damp() -> void:
 func _puddle(x: float, z: float, r: float) -> void:
 	for k in 3:
 		var a := rng.randf() * TAU
-		var c := Vector3(x + cos(a) * r * 0.3, 0.004 + 0.001 * k, z + sin(a) * r * 0.3)
+		var c := Vector3(x + cos(a) * r * 0.3, ABOVE_FLAGS + 0.002 + 0.002 * k, z + sin(a) * r * 0.3)
 		_ob(c, Vector3(r * rng.randf_range(0.9, 1.4), 0.006, r * rng.randf_range(0.5, 0.8)), Vector3(0, rng.randf() * TAU, 0),
 			["#24282a", "#202426", "#282c2c"][k])
 

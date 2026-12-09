@@ -11,11 +11,11 @@ const WORN_REACH := 1.6
 const FLOOR_UNSET := "#4a3d2c"
 
 
-static func rooms(d: ChapelDress, b: Dictionary, walks := {}, odd := 0.3) -> void:
+static func rooms(d: ChapelDress, b: Dictionary, walks := {}, odd := 0.3, keep_clear: Array = []) -> void:
 	var look: Dictionary = b.get("look", {})
 	var bare := Color(String(look.get("floor", FLOOR_UNSET)))
 	var base := bare.lerp(MapMeshes.DARK, SHOWN_DIM)
-	var holes: Array = []
+	var holes := keep_clear.duplicate()
 	for h: Array in b.get("holes", []):
 		holes.append(Rect2(float(h[0]), float(h[1]), float(h[2]) - float(h[0]), float(h[3]) - float(h[1])))
 	for rm: Array in b.rooms:
