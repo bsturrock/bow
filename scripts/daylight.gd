@@ -106,11 +106,16 @@ func look() -> Dictionary:
 	return blend(t)
 
 
-static func blend(v: float) -> Dictionary:
-	var a: Dictionary = LOOKS.night if v < 0.5 else LOOKS.dusk
-	var b: Dictionary = LOOKS.dusk if v < 0.5 else LOOKS.day
+static func span(v: float) -> Array:
 	var k := v * 2.0 if v < 0.5 else (v - 0.5) * 2.0
-	k = k * k * (3.0 - 2.0 * k)
+	return ["night" if v < 0.5 else "dusk", "dusk" if v < 0.5 else "day", k * k * (3.0 - 2.0 * k)]
+
+
+static func blend(v: float) -> Dictionary:
+	var s := span(v)
+	var a: Dictionary = LOOKS[s[0]]
+	var b: Dictionary = LOOKS[s[1]]
+	var k: float = s[2]
 	var sun_a := _light(a.sun)
 	var sun_b := _light(b.sun)
 	var sun := sun_a.lerp(sun_b, k)

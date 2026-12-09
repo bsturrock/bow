@@ -7,7 +7,7 @@ WANT_VERSION="4.7.2.stable"
 JOURNEYS="$ROOT/.claude/skills/verify-bow/journeys"
 RUNS="$ROOT/.verify"
 PIDS="$RUNS/.pids"
-NOT_DEMOS="horde-perf soak look map no-sight"
+NOT_DEMOS="horde-perf soak look map no-sight lens"
 mkdir -p "$RUNS"
 
 usage() {
@@ -17,8 +17,8 @@ tools/bow <command> [args]          (run from anywhere; Git Bash)
 Play and look
   play [--map slice]                 open the game for the user to play (not tracked by cleanup)
   demos                              list the scripted demos game.gd knows
-  demo <name> [--headless]           play a demo; screenshots go to .verify/demo/<name>/<time>/
-  look <name:x:z>... [night] [surge] [pack]
+  demo <name> [--headless] [args]    play a demo (args go to the game, e.g. --lens off); shots go to .verify/demo/<name>/<time>/
+  look <name:x:z>... [night] [surge] [pack] [--lens <name>]
                                      screenshots of map spots, gates open (to compare/look/)
   clips [--stride s]                 contact sheets of the baked zombie clips
 
@@ -142,12 +142,12 @@ case "$cmd" in
   demo)
     name="${1:?demo name (tools/bow demos)}"; shift
     demo_names | grep -qx "$name" || { echo "no demo '$name'. tools/bow demos lists them"; exit 2; }
-    headless=0; [ "${1:-}" = "--headless" ] && headless=1
+    headless=0; [ "${1:-}" = "--headless" ] && { headless=1; shift; }
     [ $headless = 1 ] || refuse_if_user_playing "Rerun with --headless (no screenshots)."
     out="$(out_dir "demo/$name")"
     flags=(--path "$ROOT")
     if [ $headless = 1 ]; then flags=(--headless "${flags[@]}"); else flags=(--resolution 1280x800 "${flags[@]}"); fi
-    run_godot "$out/stdout.log" "${flags[@]}" -- "--$name" "$(winpath "$out")"
+    run_godot "$out/stdout.log" "${flags[@]}" -- "--$name" "$(winpath "$out")" "$@"
     n="$(grep -c "SCRIPT ERROR" "$out/stdout.log")"
     ls "$out"/*.png 2>/dev/null | sed 's/^/shot: /'
     echo "script errors: $n"; echo "out: $out"

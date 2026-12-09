@@ -55,6 +55,7 @@ var scripted := false
 var scripted_crank := false
 var script_target := Vector3.ZERO
 var debug: DebugPanel
+var lens: Lens
 var aim_on_zombie := false
 var aim_part: Node3D
 var perf := {}
@@ -308,6 +309,9 @@ func _ready() -> void:
 	aim_point = start + Vector3(0, AIM_HEIGHT, -4)
 	hud = Hud.new()
 	add_child(hud)
+	var li := args.find("--lens")
+	lens = Lens.new().setup(slice.env, cam, daylight, String(args[li + 1]) if li >= 0 and li + 1 < args.size() else Lens.ORDER[0])
+	add_child(lens)
 	_bow_look()
 	hud.set_weapon_model(rig.bow)
 	frame_timer = FrameTimer.new()
@@ -1771,6 +1775,7 @@ func _build_debug() -> void:
 	debug.toggle("4-layer blast", func() -> bool: return sfx.layered_blasts, func(on: bool) -> void: sfx.layered_blasts = on)
 	debug.live_action(func() -> String: return "Time: " + daylight.phase().capitalize(), func() -> void:
 		daylight.set_time(0.5 if daylight.t > 0.75 else 0.0 if daylight.t > 0.25 else 1.0))
+	debug.live_action(func() -> String: return "Lens: " + lens.current.capitalize(), lens.cycle)
 	debug.action("Lake surge", func() -> void:
 		if slice.lake:
 			slice.lake.surge())
