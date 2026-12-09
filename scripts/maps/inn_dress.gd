@@ -162,7 +162,7 @@ func _stairhead() -> void:
 	_box(top - 0.12, 10.25, top + 0.08, 10.45, 1.15, WOOD_DARK)
 	_pose([[Vector3(0, 0.38, 0), Vector3(1.6, 0.07, 0.85)], [Vector3(-0.6, 0.0, -0.3), Vector3(0.08, 0.7, 0.08)], [Vector3(0.6, 0.0, -0.3), Vector3(0.08, 0.7, 0.08)],
 		[Vector3(-0.6, 0.0, 0.3), Vector3(0.08, 0.7, 0.08)], [Vector3(0.6, 0.0, 0.3), Vector3(0.08, 0.7, 0.08)]],
-		W(15.6, 0, 10.75), Basis(Vector3.UP, 0.25) * Basis(Vector3.RIGHT, 1.5), [OAK, WOOD])
+		Vector3(15.6, 0, 10.75), Basis(Vector3.UP, 0.25) * Basis(Vector3.RIGHT, 1.5), [OAK, WOOD])
 	_collide(14.7, 10.3, 16.5, 11.2, 0.9)
 	_chair(17.6, 10.9, Basis(Vector3.UP, 2.2) * Basis(Vector3.FORWARD, 1.5))
 	_chair(19.4, 11.05, Basis(Vector3.UP, -0.8) * Basis(Vector3.RIGHT, 1.4))
@@ -318,7 +318,7 @@ func _linen() -> void:
 
 
 func _shut_room() -> void:
-	_pose([[Vector3(0, 0.25, 0), Vector3(1.0, 0.5, 2.0)]], W(25.0, 0, 13.6), Basis(Vector3.UP, 0.3), [WOOD_DARK])
+	_pose([[Vector3(0, 0.25, 0), Vector3(1.0, 0.5, 2.0)]], Vector3(25.0, 0, 13.6), Basis(Vector3.UP, 0.3), [WOOD_DARK])
 	_collide(24.3, 12.5, 25.8, 14.7, 0.6)
 	_box(23.0, 17.6, 24.0, 19.6, 0.32, WOOD)
 	_box(22.95, 19.62, 24.05, 19.7, 0.9, WOOD_DARK)
