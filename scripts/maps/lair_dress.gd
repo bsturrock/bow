@@ -5,7 +5,13 @@ const BRAMBLE := ["#2a3620", "#33401f", "#24301c"]
 const THORN := "#4a3a2a"
 const MUD := ["#1c1a14", "#221e16", "#18160f"]
 const MIRE_GAP := 11.0
+const DRAG_FURROWS := 4
+const CHURNED := ["#3a2e20", "#33291d", "#42352a"]
+const BONE := "#d8cfb8"
+const RAG := ["#5a4a3a", "#6a5a4a", "#4a3a3a"]
 const STRAND_GAP := 13.0
+
+var drag_rng := RandomNumberGenerator.new()
 
 
 static func dress(mb_: MapBuilder) -> void:
@@ -14,6 +20,7 @@ static func dress(mb_: MapBuilder) -> void:
 	d.g = "forest"
 	d.o = Vector2.ZERO
 	d.rng.seed = 97
+	d.drag_rng.seed = 113
 	for t: Dictionary in mb_.trails:
 		d._trail(t)
 	d._mires()
@@ -92,6 +99,7 @@ func _mires() -> void:
 				placed.append(at)
 				mb.lairs.append({ "kind": "mire", "at": at, "area": nc })
 				_hollow(nc, at)
+				_drag(nc, at + land * 0.3, land)
 
 
 func _hollow(ga: String, at: Vector2) -> void:
@@ -136,6 +144,21 @@ func _strands() -> void:
 					var p := edge + land * rng.randf_range(0.2, 1.6) + Vector2(-land.y, land.x) * rng.randf_range(-0.4, 0.4)
 					mb.obox(ga, Vector3(p.x, 0.03, p.y), Vector3(rng.randf_range(0.4, 0.8), 0.012, 0.06), Vector3(0, yaw + rng.randf_range(-0.5, 0.5), 0),
 						["#2e4a24", "#3a5a2a", "#4a6a30"][k % 3])
+				_drag(ga, edge + land * 0.8, land)
+
+
+func _drag(ga: String, from: Vector2, dir: Vector2) -> void:
+	var side := Vector2(-dir.y, dir.x)
+	for k in DRAG_FURROWS:
+		var a := dir.rotated(drag_rng.randf_range(-0.3, 0.3))
+		var len_ := drag_rng.randf_range(1.8, 3.0)
+		var p := from + side * drag_rng.randf_range(-0.6, 0.6) + a * len_ / 2.0
+		mb.obox(ga, Vector3(p.x, 0.022 + 0.002 * k, p.y), Vector3(len_, 0.012, drag_rng.randf_range(0.18, 0.3)), Vector3(0, -atan2(a.y, a.x), 0), CHURNED[k % CHURNED.size()])
+		var tip := p + a * len_ / 2.0
+		mb.obox(ga, Vector3(tip.x, 0.03, tip.y), Vector3(0.3, 0.012, 0.05), Vector3(0, drag_rng.randf() * TAU, 0), ["#3a5a2a", "#6a7442"][k % 2])
+	var b := from + dir * drag_rng.randf_range(0.8, 1.6) + side * drag_rng.randf_range(-0.8, 0.8)
+	mb.obox(ga, Vector3(b.x, 0.03, b.y), Vector3(0.32, 0.04, 0.05), Vector3(0, drag_rng.randf() * TAU, 0.1), BONE)
+	mb.obox(ga, Vector3(b.x + 0.18, 0.025, b.y + 0.1), Vector3(0.2, 0.012, 0.16), Vector3(0, drag_rng.randf() * TAU, 0), RAG[drag_rng.randi() % RAG.size()])
 
 
 func _carcass_pit(e: Dictionary) -> void:
