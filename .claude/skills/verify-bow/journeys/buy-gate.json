@@ -15,6 +15,7 @@
     { "do": "walk_to", "x": 2, "z": 37.6, "within": 0.5, "label": "walk up to the Barricade" },
     { "do": "expect", "label": "the Barricade is in reach", "expr": "gates.near(player.pos).name == 'The Barricade'" },
     { "do": "wait", "secs": 0.5 },
+    { "do": "expect", "label": "the prompt names the gate and its price", "expr": "hud.prompt == 'E   THE BARRICADE   750' and hud.prompt_ok" },
     { "do": "shot", "name": "01_at_barricade" },
     { "do": "press", "key": "E", "label": "buy it with E" },
     { "do": "wait_until", "expr": "gates.list[0].open", "timeout": 3, "label": "the Barricade opens" },

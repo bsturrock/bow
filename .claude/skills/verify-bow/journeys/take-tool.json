@@ -1,0 +1,18 @@
+{
+  "feature": "quest offers: the E prompt names what E does",
+  "timeout": 60,
+  "steps": [
+    { "do": "stage", "label": "no wave while we look", "expr": "horde.set('timer', 9999.0)" },
+    { "do": "stage", "label": "god mode", "expr": "player.set('god', true)" },
+    { "do": "stage", "label": "beside the sledgehammer", "expr": "player.set('pos', quests.tool.at + Vector3(0, 0, 0.9))" },
+    { "do": "wait", "secs": 0.5 },
+    { "do": "expect", "label": "he has no hammer yet", "expr": "not quests.has_tool" },
+    { "do": "expect", "label": "the prompt offers the sledgehammer", "expr": "hud.prompt == 'E   TAKE THE SLEDGEHAMMER'" },
+    { "do": "shot", "name": "01_prompt" },
+    { "do": "press", "key": "E", "label": "take it with E" },
+    { "do": "wait_until", "expr": "quests.has_tool", "timeout": 3, "label": "he carries the hammer" },
+    { "do": "wait", "secs": 0.5 },
+    { "do": "expect", "label": "the prompt moved on", "expr": "hud.prompt != 'E   TAKE THE SLEDGEHAMMER'" },
+    { "do": "shot", "name": "02_taken" }
+  ]
+}
