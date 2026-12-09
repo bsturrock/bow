@@ -70,6 +70,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	b._dressing()
 	ShoreDress.dress(b)
 	CampDress.dress(b)
+	VillageDress.dress(b)
 	LairDress.dress(b)
 	b._crafting()
 	b._power()
@@ -2199,10 +2200,10 @@ func _house(g: String, d: Dictionary, n: int) -> void:
 	var mid := (a0 + a1) / 2.0
 	var door_u := mid + float(d.get("door_off", 0.0))
 	if bool(d.get("timber", false)):
-		put.call(mid, 0.12, 0.03, Vector3(0.24, 0.24, a1 - a0), dark)
-		put.call(mid, h - 0.1, 0.03, Vector3(0.24, 0.2, a1 - a0), dark)
+		put.call(mid, 0.12, 0.03, Vector3(0.24, 0.24, a1 - a0 - 0.02), dark)
+		put.call(mid, h - 0.11, 0.03, Vector3(0.24, 0.2, a1 - a0 - 0.02), dark)
 		if h > 3.0:
-			put.call(mid, h * 0.5, 0.03, Vector3(0.24, 0.18, a1 - a0), dark)
+			put.call(mid, h * 0.5, 0.03, Vector3(0.24, 0.18, a1 - a0 - 0.02), dark)
 		var u := a0 + 0.1
 		while u <= a1 - 0.05:
 			if absf(u - door_u) > 0.75:
@@ -2228,10 +2229,15 @@ func _house(g: String, d: Dictionary, n: int) -> void:
 			continue
 		put.call(wu, wy, 0.04, Vector3(0.1, 0.85, 0.75), dark)
 		put.call(wu, wy, 0.05, Vector3(0.04, 0.7, 0.6), "#20262a")
+		if bool(d.get("lit", false)):
+			var g0: Vector3 = at.call(wu - 0.29, 0.0, 0.072)
+			var g1: Vector3 = at.call(wu + 0.29, 0.0, 0.082)
+			piece("glass", id, [minf(g0.x, g1.x), minf(g0.z, g1.z), maxf(g0.x, g1.x), maxf(g0.z, g1.z)], 0.66, "#ffcc77", wy - 0.33,
+				{ "line": [HOUSE_DROPS_WHOLE] })
 		put.call(wu, wy, 0.08, Vector3(0.03, 0.7, 0.04), dark)
 		put.call(wu, wy - 0.48, 0.1, Vector3(0.2, 0.06, 0.85), dark)
 		var sh: String = d.get("shutter", "#4a5a4a")
-		match (i + n) % 3:
+		match 0 if bool(d.get("lit", false)) else (i + n) % 3:
 			0:
 				put.call(wu - 0.62, wy, 0.06, Vector3(0.04, 0.75, 0.38), sh)
 				put.call(wu + 0.62, wy, 0.06, Vector3(0.04, 0.75, 0.38), sh)
