@@ -799,6 +799,10 @@ func _process(delta: float) -> void:
 	_hammer_frame(dt)
 	if crafting:
 		_crafting_frame(dt)
+	if offerings:
+		for e: Dictionary in offerings.events:
+			_cue(e)
+		offerings.events.clear()
 	if monk_lock:
 		_monk_lock_frame(dt)
 	if lab:

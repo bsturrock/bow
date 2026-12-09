@@ -1,0 +1,19 @@
+{
+  "feature": "offerings: E takes an offering, its name pops up, and the event queue drains",
+  "timeout": 60,
+  "steps": [
+    { "do": "stage", "label": "no wave while we look", "expr": "horde.set('timer', 9999.0)" },
+    { "do": "stage", "label": "god mode", "expr": "player.set('god', true)" },
+    { "do": "note", "expr": "[offerings.data.keys(), offerings.state]" },
+    { "do": "stage", "label": "beside the first offering", "expr": "player.set('pos', Vector3(offerings.data[offerings.data.keys()[0]].at.x, player.pos.y, offerings.data[offerings.data.keys()[0]].at.z) + Vector3(-0.6, 0, 0))" },
+    { "do": "wait", "secs": 0.5 },
+    { "do": "note", "expr": "[player.pos, offerings.data.flesh.at, offerings.data.flesh.rect, _offer()]" },
+    { "do": "expect", "label": "the prompt offers it", "expr": "hud.prompt == 'E   TAKE THE %s' % offerings.data[offerings.data.keys()[0]].name" },
+    { "do": "press", "key": "E", "label": "take it with E" },
+    { "do": "wait_until", "expr": "offerings.state[offerings.data.keys()[0]] == 'carried'", "timeout": 3, "label": "he carries it" },
+    { "do": "wait", "secs": 0.2 },
+    { "do": "expect", "label": "its name popped up", "expr": "not hud.pops.is_empty() and hud.pops.back().text == offerings.data[offerings.data.keys()[0]].name" },
+    { "do": "expect", "label": "no events left waiting", "expr": "offerings.events.is_empty()" },
+    { "do": "shot", "name": "01_taken" }
+  ]
+}
