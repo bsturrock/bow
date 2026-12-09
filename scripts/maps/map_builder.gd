@@ -921,10 +921,8 @@ func _building(key: String) -> void:
 		piece("roof", key, [foot[0], foot[2], foot[1], foot[3]], float(rf.get("rise", 0.25)), String(rf.get("color", "#3a3c40")), wh,
 		{ "ridge": rf.get("ridge", "x"), "ov": float(rf.get("ov", 0.3)), "shingle": rf.get("shingle", "#2e2a28"),
 			"gable": look.get("wall", "#8a8478") })
-	var trim: String = look.get("trim", "#4a3a2a")
-	for corner: Vector2 in ([] if not b.get("posts", true) else [Vector2(foot[0], foot[2]), Vector2(foot[1], foot[2]), Vector2(foot[0], foot[3]), Vector2(foot[1], foot[3])]):
-		piece("post", key, [corner.x - 0.2, corner.y - 0.2, corner.x + 0.2, corner.y + 0.2], wh + 0.05, trim, 0.0,
-			{ "line": [3.0, corner.x, corner.y] })
+	if b.get("posts", true):
+		_corner_posts(key, [foot[0], foot[2], foot[1], foot[3]], 0.2, wh, String(look.get("trim", "#4a3a2a")))
 	if b.has("tower"):
 		_tower(key, o, b.tower, wh, look, rf)
 	for wall: Dictionary in b.walls:
@@ -985,6 +983,52 @@ func _building(key: String) -> void:
 	if b.has("wheel") and not layout.data.has("mill"):
 		var p := o + Vector2(float(b.wheel[0]), float(b.wheel[1]))
 		piece("wheel", key, [p.x - 0.6, p.y - 3.6, p.x + 0.6, p.y + 3.6], 7.2, "#4a3826", -3.0)
+
+
+func _corner_posts(key: String, r: Array, half: float, wh: float, color: String) -> void:
+	for corner: Vector2 in [Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[0], r[3]), Vector2(r[2], r[3])]:
+		piece("post", key, [corner.x - half, corner.y - half, corner.x + half, corner.y + half], wh + 0.05, color, 0.0,
+			{ "line": [3.0, corner.x, corner.y] })
+
+
+func _small_building(id: String, g: String, d: Dictionary, gate_id: int) -> Dictionary:
+	var r := _floats(d.rect)
+	var w: float = r[2] - r[0]
+	var dd: float = r[3] - r[1]
+	var wh := float(d.wall_h)
+	var look: Dictionary = d.look
+	var rf: Dictionary = d.roof
+	var door: Dictionary = d.door
+	var side: String = door.side
+	var across := side == "e" or side == "w"
+	var u := float(door.get("at", (dd if across else w) / 2.0))
+	var dw := float(door.w)
+	var windows: Dictionary = d.get("windows", {})
+	var foot := [r[0], r[2], r[1], r[3]]
+	occluders[id] = { "kind": "building", "name": String(d.name), "h": wh, "areas": [foot], "rooms": [foot] }
+	roofs[id] = { "kind": "building", "h": wh, "rects": [foot] }
+	piece("roof", id, r, float(rf.rise), String(rf.color), wh, { "ridge": String(rf.get("ridge", "x")), "ov": float(rf.ov),
+		"shingle": String(rf.shingle), "gable": look.wall })
+	_corner_posts(id, r, float(d.post), wh, String(look.get("post", look.trim)))
+	if d.has("clear"):
+		var pad: Array = d.clear
+		_clear_tufts([r[0] - float(pad[0]), r[1] - float(pad[1]), r[2] + float(pad[2]), r[3] + float(pad[3])])
+	_floor(id, r, look)
+	var ends := { "n": [[0, 0], [w, 0]], "e": [[w, 0], [w, dd]], "s": [[0, dd], [w, dd]], "w": [[0, 0], [0, dd]] }
+	for k: String in ends:
+		_wall(id, Vector2(r[0], r[1]), { "from": ends[k][0], "to": ends[k][1], "kind": "outer", "windows": windows.get(k, []),
+			"gaps": [[u - dw / 2.0, u + dw / 2.0]] if k == side else [] }, wh, look)
+	var at := { "e": Vector2(r[2], r[1] + u), "w": Vector2(r[0], r[1] + u), "n": Vector2(r[0] + u, r[1]),
+		"s": Vector2(r[0] + u, r[3]) }[side] as Vector2
+	var gr := [at.x - 0.2, at.y - dw / 2.0, at.x + 0.2, at.y + dw / 2.0] if across else [at.x - dw / 2.0, at.y - 0.2, at.x + dw / 2.0, at.y + 0.2]
+	var gate := { "id": gate_id, "between": [g, g], "name": String(door.name), "style": String(door.style), "cost": 0,
+		"lock": String(door.lock), "at": at, "axis": "z" if across else "x", "width": dw, "building": id, "rect": gr,
+		"collider": { "type": "box", "min": [gr[0], gr[1]], "max": [gr[2], gr[3]], "h": wh, "kind": "building",
+			"surface": String(door.get("surface", "wood")) } }
+	if door.get("double", false):
+		gate["double"] = true
+	_late_gates.append(gate)
+	return gate
 
 
 func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) -> void:
@@ -2337,37 +2381,9 @@ func _square_dress(g: String) -> void:
 
 func _toolshed(g: String, d: Dictionary) -> void:
 	var id := "toolshed"
+	_small_building(id, g, d, SHED_DOOR)
 	var r := _floats(d.rect)
-	var o := Vector2(r[0], r[1])
 	var w: float = r[2] - r[0]
-	var dd: float = r[3] - r[1]
-	var wh := 2.45
-	var look := { "wall": "#6e5a44", "seam": "#5a4836", "trim": "#3a2a1c", "floor": "#4a4034", "floor_seam": "#3a3228",
-		"floor_kind": "planks" }
-	var dw := 1.1
-	var dx: float = r[0] + w * 0.6
-	var walls := {
-		"n": { "from": [0, 0], "to": [w, 0], "gaps": [], "kind": "outer" },
-		"e": { "from": [w, 0], "to": [w, dd], "gaps": [], "kind": "outer", "windows": [[dd / 2.0, 1.0, 0.6, 1.6]] },
-		"s": { "from": [0, dd], "to": [w, dd], "gaps": [[dx - r[0] - dw / 2.0, dx - r[0] + dw / 2.0]], "kind": "outer" },
-		"w": { "from": [0, 0], "to": [0, dd], "gaps": [], "kind": "outer" },
-	}
-	var foot := [r[0], r[2], r[1], r[3]]
-	occluders[id] = { "kind": "building", "name": String(d.get("name", "Tool Shed")), "h": wh, "areas": [foot], "rooms": [foot] }
-	roofs[id] = { "kind": "building", "h": wh, "rects": [foot] }
-	piece("roof", id, r, 1.0, "#4e4842", wh, { "ridge": "x", "ov": 0.3, "shingle": "#3e3a36", "gable": look.wall })
-	for corner: Vector2 in [Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[0], r[3]), Vector2(r[2], r[3])]:
-		piece("post", id, [corner.x - 0.18, corner.y - 0.18, corner.x + 0.18, corner.y + 0.18], wh + 0.05, look.trim, 0.0,
-			{ "line": [3.0, corner.x, corner.y] })
-	_clear_tufts([r[0] - 0.3, r[1] - 0.3, r[2] + 0.3, r[3] + 0.5])
-	_floor(id, r, look)
-	for k: String in walls:
-		_wall(id, o, walls[k], wh, look)
-	var at := Vector2(dx, r[3])
-	var gr := [at.x - dw / 2.0, at.y - 0.2, at.x + dw / 2.0, at.y + 0.2]
-	_late_gates.append({ "id": SHED_DOOR, "between": [g, g], "name": "Tool shed door", "style": "door", "cost": 0,
-		"lock": "latch", "at": at, "axis": "x", "width": dw, "building": id, "rect": gr,
-		"collider": { "type": "box", "min": [gr[0], gr[1]], "max": [gr[2], gr[3]], "h": wh, "kind": "building", "surface": "wood" } })
 	var wood := "#7a5a3a"
 	var iron := "#4a4b50"
 	var occ := { "occ": id }
@@ -2410,48 +2426,12 @@ func _toolshed(g: String, d: Dictionary) -> void:
 
 func _smithy(g: String, d: Dictionary) -> void:
 	var id := "smithy"
+	var at: Vector2 = _small_building(id, g, d, SMITHY_DOOR).at
 	var r := _floats(d.rect)
-	var o := Vector2(r[0], r[1])
 	var w: float = r[2] - r[0]
 	var dd: float = r[3] - r[1]
-	var wh := 3.0
-	var look := { "wall": "#7a7266", "seam": "#625b51", "trim": "#3a2a1c", "floor": "#4c463e", "floor_seam": "#3c3731",
-		"floor_kind": "flags" }
-	var dw := float(d.get("door_w", 2.6))
-	var side: String = d.get("door", "e")
-	var along := dd if side == "e" or side == "w" else w
-	var gap := [along / 2.0 - dw / 2.0, along / 2.0 + dw / 2.0]
-	var win := func(at: float) -> Array: return [at, 1.0, 1.0, 2.1]
-	var walls := {
-		"n": { "from": [0, 0], "to": [w, 0], "gaps": [], "kind": "outer" },
-		"e": { "from": [w, 0], "to": [w, dd], "gaps": [], "kind": "outer", "windows": [win.call(1.5), win.call(dd - 1.5)] },
-		"s": { "from": [0, dd], "to": [w, dd], "gaps": [], "kind": "outer", "windows": [win.call(2.5), win.call(w - 2.5)] },
-		"w": { "from": [0, 0], "to": [0, dd], "gaps": [], "kind": "outer" },
-	}
-	walls[side].gaps = [gap]
-	if side == "s":
-		walls.s.windows = [win.call(1.6), win.call(w - 1.6)]
-	if side != "n":
-		walls.n.windows = [win.call(2.0), win.call(w / 2.0), win.call(w - 2.0)]
-	var foot := [r[0], r[2], r[1], r[3]]
-	occluders[id] = { "kind": "building", "name": String(d.get("name", "Smithy")), "h": wh, "areas": [foot], "rooms": [foot] }
-	roofs[id] = { "kind": "building", "h": wh, "rects": [foot] }
-	piece("roof", id, r, 2.0, "#5a5048", wh, { "ridge": "x" if w >= dd else "z", "ov": 0.4, "shingle": "#46403a",
-		"gable": look.wall })
-	for corner: Vector2 in [Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[0], r[3]), Vector2(r[2], r[3])]:
-		piece("post", id, [corner.x - 0.2, corner.y - 0.2, corner.x + 0.2, corner.y + 0.2], wh + 0.05, look.trim, 0.0,
-			{ "line": [3.0, corner.x, corner.y] })
-	_floor(id, r, look)
-	for k: String in walls:
-		_wall(id, o, walls[k], wh, look)
-	var mid := along / 2.0
-	var at := { "e": Vector2(r[2], r[1] + mid), "w": Vector2(r[0], r[1] + mid), "n": Vector2(r[0] + mid, r[1]),
-		"s": Vector2(r[0] + mid, r[3]) }[side] as Vector2
-	var axis := "z" if side == "e" or side == "w" else "x"
-	var gr := [at.x - 0.2, at.y - dw / 2.0, at.x + 0.2, at.y + dw / 2.0] if axis == "z" else [at.x - dw / 2.0, at.y - 0.2, at.x + dw / 2.0, at.y + 0.2]
-	_late_gates.append({ "id": SMITHY_DOOR, "between": [g, g], "name": String(d.get("name", "Smithy")), "style": "door", "cost": 0,
-		"lock": id, "double": true, "at": at, "axis": axis, "width": dw, "building": id, "rect": gr,
-		"collider": { "type": "box", "min": [gr[0], gr[1]], "max": [gr[2], gr[3]], "h": wh, "kind": "building", "surface": "wood" } })
+	var wh := float(d.wall_h)
+	var side: String = d.door.side
 	var back: float = r[0] if side == "e" else r[2] if side == "w" else 0.0
 	var fz: float = r[1] + dd / 2.0
 	var hx: float = back + 0.17 if side == "e" else back - 1.67
@@ -2678,36 +2658,12 @@ func _shrine(g: String, d: Dictionary) -> void:
 
 func _keeper_shed(g: String, d: Dictionary) -> void:
 	var id := "keeper"
+	var gate := _small_building(id, g, d, VINES_DOOR)
 	var r := _floats(d.rect)
-	var o := Vector2(r[0], r[1])
-	var w: float = r[2] - r[0]
-	var dd: float = r[3] - r[1]
-	var wh := 2.8
-	var look := { "wall": "#6a5842", "seam": "#54452f", "trim": "#3a2a1c", "floor": "#4a4034", "floor_seam": "#3a3228",
-		"floor_kind": "planks" }
-	var dw := 1.6
-	var walls := {
-		"n": { "from": [0, 0], "to": [w, 0], "gaps": [], "kind": "outer" },
-		"e": { "from": [w, 0], "to": [w, dd], "gaps": [], "kind": "outer", "windows": [[dd / 2.0, 0.8, 1.2, 1.9]] },
-		"s": { "from": [0, dd], "to": [w, dd], "gaps": [[w / 2.0 - dw / 2.0, w / 2.0 + dw / 2.0]], "kind": "outer" },
-		"w": { "from": [0, 0], "to": [0, dd], "gaps": [], "kind": "outer" },
-	}
-	var foot := [r[0], r[2], r[1], r[3]]
-	occluders[id] = { "kind": "building", "name": String(d.get("name", "Shed")), "h": wh, "areas": [foot], "rooms": [foot] }
-	roofs[id] = { "kind": "building", "h": wh, "rects": [foot] }
-	piece("roof", id, r, 1.3, "#45503a", wh, { "ridge": "x", "ov": 0.35, "shingle": "#36422c", "gable": look.wall })
-	for corner: Vector2 in [Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[0], r[3]), Vector2(r[2], r[3])]:
-		piece("post", id, [corner.x - 0.18, corner.y - 0.18, corner.x + 0.18, corner.y + 0.18], wh + 0.05, look.trim, 0.0,
-			{ "line": [3.0, corner.x, corner.y] })
-	_clear_tufts([r[0] - 0.4, r[1] - 0.4, r[2] + 0.4, r[3] + 0.6])
-	_floor(id, r, look)
-	for k: String in walls:
-		_wall(id, o, walls[k], wh, look)
-	var at := Vector2(r[0] + w / 2.0, r[3])
-	var gr := [at.x - dw / 2.0, at.y - 0.2, at.x + dw / 2.0, at.y + 0.2]
-	_late_gates.append({ "id": VINES_DOOR, "between": [g, g], "name": "Shed door", "style": "vines", "cost": 0, "lock": id,
-		"at": at, "axis": "x", "width": dw, "building": id, "rect": gr,
-		"collider": { "type": "box", "min": [gr[0], gr[1]], "max": [gr[2], gr[3]], "h": wh, "kind": "building", "surface": "wood" } })
+	var wh := float(d.wall_h)
+	var at: Vector2 = gate.at
+	var dw: float = gate.width
+	var gr: Array = gate.rect
 	var greens := ["#2f5a24", "#3d6a2a", "#264a1e", "#4a7a30"]
 	var faces := [[Vector3(0, 0, 1), Vector3(1, 0, 0), r[3] + WALL_T / 2.0 + 0.02, r[0], r[2], { "occ": id, "line": [2.0, r[3]] }],
 		[Vector3(1, 0, 0), Vector3(0, 0, 1), r[2] + WALL_T / 2.0 + 0.02, r[1], r[3], { "occ": id, "line": [1.0, r[2]] }]]
@@ -2756,36 +2712,12 @@ func _keeper_shed(g: String, d: Dictionary) -> void:
 
 func _tomb_building(g: String, d: Dictionary) -> void:
 	var id := "tomb"
+	var gate := _small_building(id, g, d, TOMB_DOOR)
 	var r := _floats(d.rect)
-	var o := Vector2(r[0], r[1])
 	var w: float = r[2] - r[0]
-	var dd: float = r[3] - r[1]
-	var wh := 3.2
-	var look := { "wall": "#7e7a70", "seam": "#66625a", "trim": "#5a564e", "floor": "#4e4b44", "floor_seam": "#3c3a34",
-		"floor_kind": "flags", "joints": 1.0 }
-	var dw := 1.8
-	var walls := {
-		"n": { "from": [0, 0], "to": [w, 0], "gaps": [], "kind": "outer", "windows": [[w / 2.0, 2.2, 0.5, 2.8]] },
-		"e": { "from": [w, 0], "to": [w, dd], "gaps": [], "kind": "outer" },
-		"s": { "from": [0, dd], "to": [w, dd], "gaps": [[w / 2.0 - dw / 2.0, w / 2.0 + dw / 2.0]], "kind": "outer" },
-		"w": { "from": [0, 0], "to": [0, dd], "gaps": [], "kind": "outer" },
-	}
-	var foot := [r[0], r[2], r[1], r[3]]
-	occluders[id] = { "kind": "building", "name": String(d.get("name", "The Old Tomb")), "h": wh, "areas": [foot], "rooms": [foot] }
-	roofs[id] = { "kind": "building", "h": wh, "rects": [foot] }
-	piece("roof", id, r, 1.0, "#6a665e", wh, { "ridge": "x", "ov": 0.3, "shingle": "#4e5444", "gable": look.wall })
-	for corner: Vector2 in [Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[0], r[3]), Vector2(r[2], r[3])]:
-		piece("post", id, [corner.x - 0.3, corner.y - 0.3, corner.x + 0.3, corner.y + 0.3], wh + 0.05, "#8a867c", 0.0,
-			{ "line": [3.0, corner.x, corner.y] })
-	_clear_tufts([r[0] - 0.4, r[1] - 0.4, r[2] + 0.4, r[3] + 1.2])
-	_floor(id, r, look)
-	for k: String in walls:
-		_wall(id, o, walls[k], wh, look)
-	var at := Vector2(r[0] + w / 2.0, r[3])
-	var gr := [at.x - dw / 2.0, at.y - 0.2, at.x + dw / 2.0, at.y + 0.2]
-	_late_gates.append({ "id": TOMB_DOOR, "between": [g, g], "name": "Tomb doors", "style": "door", "cost": 0,
-		"lock": "latch", "at": at, "axis": "x", "width": dw, "building": id, "rect": gr,
-		"collider": { "type": "box", "min": [gr[0], gr[1]], "max": [gr[2], gr[3]], "h": wh, "kind": "building", "surface": "metal" } })
+	var wh := float(d.wall_h)
+	var at: Vector2 = gate.at
+	var dw: float = gate.width
 	var ln := { "occ": id, "line": [2.0, r[3]] }
 	for side: Array in [[r[0], r[3], r[2], r[3], 0, 1], [r[0], r[1], r[2], r[1], 0, -1], [r[0], r[1], r[0], r[3], -1, 0], [r[2], r[1], r[2], r[3], 1, 0]]:
 		var a2 := Vector2(float(side[0]), float(side[1]))
