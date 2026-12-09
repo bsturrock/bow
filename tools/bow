@@ -31,6 +31,8 @@ Prove
   drive <journey> [--headless] [-- <game args>]
                                      play a journey with real input (skill: verify-bow)
   formal [--wirings N]               exhaustive lab quest check (skill: verify-lab-quest)
+  pin [rev a] [rev b]                every node and property of the started game at two commits, diffed
+                                     (default HEAD~1 HEAD; worktrees in ../bow-pin, dumps in .verify/pin)
   soak [secs] [area] [shoot]         waves back to back, god mode; counts script errors
   perf [zombies] [bodies] [--no-sight]
                                      frame-time breakdown (windowed)
@@ -206,6 +208,39 @@ case "$cmd" in
     fi
     echo "evidence: $out"
     [ -f "$out/result.json" ] && grep -q '"pass": true' "$out/result.json" ;;
+
+  pin)
+    a="$(git -C "$ROOT" rev-parse --short "${1:-HEAD~1}")" || exit 2
+    b="$(git -C "$ROOT" rev-parse --short "${2:-HEAD}")" || exit 2
+    trees="$(cd "$ROOT/.." && pwd)/bow-pin"
+    mkdir -p "$RUNS/pin" "$trees"
+    for sha in "$a" "$b"; do
+      dump="$RUNS/pin/$sha.txt"
+      [ -s "$dump" ] && continue
+      wt="$trees/$sha"
+      if [ ! -d "$wt" ]; then
+        git -C "$ROOT" worktree add --detach "$wt" "$sha" > /dev/null || exit 2
+        cp -r "$ROOT/.godot" "$wt/.godot"
+        run_godot "$RUNS/pin/$sha.import.log" --headless --path "$wt" --import
+      fi
+      mkdir -p "$wt/tools/pin"
+      cp "$ROOT/tools/pin/scene.gd" "$wt/tools/pin/scene.gd"
+      run_godot "$RUNS/pin/$sha.log" --headless --fixed-fps 60 --path "$wt" -s res://tools/pin/scene.gd -- --seed 7 --out "$(winpath "$dump")"
+      grep -E "SCRIPT ERROR|^pinned" "$RUNS/pin/$sha.log" | head -5
+      [ -s "$dump" ] || { echo "no dump for $sha (see $RUNS/pin/$sha.log)"; exit 2; }
+    done
+    for old in "$trees"/*; do
+      [ -d "$old" ] || continue
+      case "$(basename "$old")" in "$a"|"$b") ;; *) git -C "$ROOT" worktree remove --force "$old" ;; esac
+    done
+    if diff -q "$RUNS/pin/$a.txt" "$RUNS/pin/$b.txt" > /dev/null; then
+      echo "SAME $a $b ($(wc -l < "$RUNS/pin/$b.txt") lines)"
+    else
+      diff -u "$RUNS/pin/$a.txt" "$RUNS/pin/$b.txt" > "$RUNS/pin/$a-$b.diff"
+      grep -E '^[-+][^-+]' "$RUNS/pin/$a-$b.diff" | head -40
+      echo "DIFFERENT $a $b: $(grep -cE '^[-+][^-+]' "$RUNS/pin/$a-$b.diff") lines, $RUNS/pin/$a-$b.diff"
+      exit 1
+    fi ;;
 
   formal)
     out="$(out_dir formal)"
