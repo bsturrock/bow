@@ -923,6 +923,7 @@ func _process(delta: float) -> void:
 	daylight.events.clear()
 	weather.update(dt, player.pos, cam.target)
 	slice.set_view_globals(cam, player.pos + Vector3(0, 1.1, 0), aim_point, cam.target)
+	Grey.trail(player.pos, dt)
 	t1 = _lap("walls", t1)
 	hud.points = combat.points
 	hud.wave = horde.round
