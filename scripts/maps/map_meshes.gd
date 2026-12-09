@@ -4,6 +4,7 @@ extends RefCounted
 const FLAT := ["ground", "floor", "floorseam", "water", "deck", "reeds"]
 const CUT_KINDS := ["wall", "column", "block", "rail", "post", "trim"]
 const DARK := Color("#161b15")
+const GROUND_STEP := 1.0
 const ROLE_BUILT := 1.0
 const ROLE_FLOOR := 0.5
 const ROLE_CONTENTS := 0.25
@@ -23,6 +24,7 @@ var crash_yaw := 0.0
 var water_rects: Array = []
 var deck_rects: Array = []
 
+var ground: Ground
 var _buckets := {}
 static var _models := {}
 var _role := ROLE_CONTENTS
@@ -35,6 +37,7 @@ static func build(b: MapBuilder) -> MapMeshes:
 	if not cd.is_empty():
 		m.crash = Vector3(float(cd.at[0]), 0, float(cd.at[1]))
 		m.crash_yaw = float(cd.get("yaw", 0.0))
+	m.ground = Ground.of(b)
 	for p: Dictionary in b.pieces:
 		m._piece(b, p)
 	m._finish()
@@ -101,7 +104,7 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		var st := _bucket("flat|" + String(p.group), Grey.mat("#ffffff", "", true))
 		var lift: float = { "ground": 0.0, "floor": 0.02, "floorseam": 0.03 }.get(kind, 0.0)
 		if kind == "ground" and b.layout.is_area(String(p.group)) and (b.layout.areas[p.group].get("floor", []) as Array).size() > 1:
-			_ground_quad(st, p.rect, b.layout.areas[p.group].floor, b.layout.areas[p.group].get("grass", []))
+			_ground_quad(st, p.rect, b.layout.areas[p.group])
 		elif kind == "deck":
 			deck_rects.append(p.rect)
 			_box(st, p.rect, float(p.get("y0", 0.0)), float(p.get("y0", 0.0)) + h, c)
@@ -137,9 +140,7 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 			_box(st, p.rect, y0, y0 + h, Color.WHITE)
 		return
 	if kind == "tuft":
-		var at: Array = p.at
-		var st := _bucket("tuft|" + String(p.group), Grey.mat("#ffffff", "", true))
-		_cone(st, float(at[0]), float(at[1]), float(p.r), 0.0, h, col, 5)
+		_tuft(_bucket("grass|" + String(p.group), Grey.grass()), p, col)
 		return
 	if kind == "glass":
 		var go := _occ_at(b, float(p.rect[0] + p.rect[2]) / 2.0, float(p.rect[1] + p.rect[3]) / 2.0)
@@ -587,45 +588,53 @@ func _face(st: SurfaceTool, n: Vector3, c: Color, a: Vector3, b: Vector3, d: Vec
 	_tri(st, n, c, a, e, d)
 
 
-func _ground_quad(st: SurfaceTool, r: Array, palette: Array, grass: Array) -> void:
-	var x0 := float(r[0])
-	var z0 := float(r[1])
-	var x1 := float(r[2])
-	var z1 := float(r[3])
-	var a := Vector3(x0, 0, z1)
-	var b := Vector3(x1, 0, z1)
-	var d := Vector3(x1, 0, z0)
-	var e := Vector3(x0, 0, z0)
+func _ground_quad(st: SurfaceTool, r: Array, area: Dictionary) -> void:
+	var palette: Array = area.floor
+	var grass: Array = area.get("grass", [])
 	st.set_normal(Vector3.UP)
-	for v: Vector3 in [a, d, b, a, e, d]:
-		var c := ground_color(v.x, v.z, palette, grass)
-		c.a = _role
-		st.set_color(c)
-		st.add_vertex(v)
+	var x := float(r[0])
+	while x < float(r[2]) - 0.01:
+		var z := float(r[1])
+		while z < float(r[3]) - 0.01:
+			var a := Vector3(x, 0, z + GROUND_STEP)
+			var b := Vector3(x + GROUND_STEP, 0, z + GROUND_STEP)
+			var d := Vector3(x + GROUND_STEP, 0, z)
+			var e := Vector3(x, 0, z)
+			for v: Vector3 in [a, d, b, a, e, d]:
+				var c := ground.color(v.x, v.z, palette, grass)
+				c.a = _role
+				st.set_color(c)
+				st.add_vertex(v)
+			z += GROUND_STEP
+		x += GROUND_STEP
 
 
-static func ground_color(x: float, z: float, palette: Array, grass := []) -> Color:
-	var n := palette.size()
-	var u := _vnoise(x * 0.11, z * 0.11) * 0.75 + _vnoise(x * 0.37 + 11.0, z * 0.37 + 5.0) * 0.25
-	var f := clampf(u, 0.0, 0.999) * (n - 1)
-	var i := int(f)
-	var c := Color(palette[i]).lerp(Color(palette[mini(i + 1, n - 1)]), f - i)
-	if not grass.is_empty():
-		var lush := smoothstep(0.5, 0.78, _vnoise(x * 0.16 - 23.0, z * 0.16 + 41.0))
-		c = c.lerp(Color(grass[0]).darkened(0.3), lush * 0.55)
-	var m := (_vnoise(x * 0.9 + 3.0, z * 0.9 - 7.0) - 0.5) * 2.0
-	return c.darkened(m * 0.08) if m > 0.0 else c.lightened(-m * 0.05)
-
-
-static func _vnoise(x: float, z: float) -> float:
-	var ix := floorf(x)
-	var iz := floorf(z)
-	var fx := x - ix
-	var fz := z - iz
-	fx = fx * fx * (3.0 - 2.0 * fx)
-	fz = fz * fz * (3.0 - 2.0 * fz)
-	var h := func(i: float, j: float) -> float: return fposmod(sin(i * 127.1 + j * 311.7) * 43758.5453, 1.0)
-	return lerpf(lerpf(h.call(ix, iz), h.call(ix + 1.0, iz), fx), lerpf(h.call(ix, iz + 1.0), h.call(ix + 1.0, iz + 1.0), fx), fz)
+func _tuft(st: SurfaceTool, p: Dictionary, col: Color) -> void:
+	var at := Vector2(float(p.at[0]), float(p.at[1]))
+	var r := float(p.r)
+	var h := float(p.h)
+	var y0 := float(p.y0)
+	var g := RandomNumberGenerator.new()
+	g.seed = hash(Vector2i(roundi(at.x * 100.0), roundi(at.y * 100.0)))
+	var blades := clampi(roundi(r * (26.0 if p.get("tall", false) else 22.0)), 3, 8)
+	for k in blades:
+		var yaw := TAU * k / blades + g.randf_range(-0.4, 0.4)
+		var out := Vector2.from_angle(yaw)
+		var base := at + out * r * g.randf_range(0.1, 0.6)
+		var side := out.orthogonal() * g.randf_range(0.035, 0.06)
+		var bh := h * g.randf_range(0.8 if p.get("tall", false) else 0.6, 1.0)
+		var tip := base + out * bh * g.randf_range(0.15, 0.4)
+		var foot := col.darkened(0.15)
+		var top := col.lightened(g.randf_range(0.1, 0.25))
+		var a := Vector3(base.x - side.x, y0, base.y - side.y)
+		var b := Vector3(base.x + side.x, y0, base.y + side.y)
+		var t := Vector3(tip.x, y0 + bh, tip.y)
+		st.set_normal(Vector3.UP)
+		for v: Array in [[a, foot], [b, foot], [t, top]]:
+			var c: Color = v[1]
+			c.a = _role
+			st.set_color(c)
+			st.add_vertex(v[0])
 
 
 func _quad(st: SurfaceTool, r: Array, y: float, c: Color) -> void:

@@ -11,6 +11,12 @@ static func mat(color: String, occl := "", vc := false) -> ShaderMaterial:
 	return _mats[key]
 
 
+static func grass() -> ShaderMaterial:
+	if not _mats.has("grass"):
+		_mats["grass"] = BhMat.make(BhMat.info({ "side": "double" }), true, false, true, [])
+	return _mats["grass"]
+
+
 static func glow(color: String) -> ShaderMaterial:
 	var key := "glow|" + color
 	if not _mats.has(key):

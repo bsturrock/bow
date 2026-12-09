@@ -40,12 +40,14 @@ var quest := {}
 var _late_lights: Array = []
 var _late_gates: Array = []
 var rng := RandomNumberGenerator.new()
+var _grass_rng := RandomNumberGenerator.new()
 
 
 static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	var b := MapBuilder.new()
 	b.layout = l
 	b.rng.seed = seed_
+	b._grass_rng.seed = seed_ + 1
 	for d: Dictionary in l.data.get("dressing", []):
 		if d.kind == "jetty":
 			b.carve.append(_floats(d.rect))
@@ -252,14 +254,27 @@ func _ground(area: String, r: Array) -> void:
 				z += 2.0
 				continue
 			piece("ground", area, [x, z, x + 2.0, z + 2.0], 0.0, String(floor[k]))
-			if not grass.is_empty() and rng.randf() < 0.55:
-				var gx := x + rng.randf_range(0.2, 1.8)
-				var gz := z + rng.randf_range(0.2, 1.8)
-				if path_dist(gx, gz) > 1.6:
-					pieces.append({ "kind": "tuft", "group": area, "at": [gx, gz], "r": rng.randf_range(0.18, 0.3),
-						"h": rng.randf_range(0.25, 0.5), "color": grass[rng.randi() % grass.size()], "y0": 0.0 })
+			if not grass.is_empty():
+				_grass(area, grass, x, z)
 			z += 2.0
 		x += 2.0
+
+
+const FAR_FROM_PATH := 6.0
+
+
+func _grass(area: String, grass: Array, x: float, z: float) -> void:
+	var g := _grass_rng
+	var mid := Vector2(x + 1.0, z + 1.0)
+	var mid_d := path_dist(mid.x, mid.y)
+	for c in 4:
+		var cx := x + (c % 2) + g.randf_range(0.1, 0.9)
+		var cz := z + floorf(c / 2.0) + g.randf_range(0.1, 0.9)
+		var d := mid_d if mid_d > FAR_FROM_PATH else path_dist(cx, cz)
+		if d > 1.6 and g.randf() < Ground.grass_chance(cx, cz, d):
+			var clump := g.randf() < 0.12 * Ground.lush(cx, cz)
+			pieces.append({ "kind": "tuft", "group": area, "at": [cx, cz], "r": g.randf_range(0.14, 0.26) * (1.4 if clump else 1.0),
+				"h": g.randf_range(0.5, 0.75) if clump else g.randf_range(0.2, 0.45), "color": grass[g.randi() % grass.size()], "y0": 0.0 })
 
 
 var _pits: Array = []
