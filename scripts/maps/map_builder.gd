@@ -2211,8 +2211,8 @@ func _house(g: String, d: Dictionary, n: int) -> void:
 		var sh: String = d.get("shutter", "#4a5a4a")
 		match 0 if bool(d.get("lit", false)) else (i + n) % 3:
 			0:
-				put.call(wu - 0.62, wy, 0.06, Vector3(0.04, 0.75, 0.38), sh)
-				put.call(wu + 0.62, wy, 0.06, Vector3(0.04, 0.75, 0.38), sh)
+				put.call(wu - 0.62, wy, 0.015, Vector3(0.04, 0.75, 0.38), sh)
+				put.call(wu + 0.62, wy, 0.015, Vector3(0.04, 0.75, 0.38), sh)
 			1:
 				put.call(wu - 0.55, wy - 0.12, 0.12, Vector3(0.04, 0.75, 0.38), sh, 0.5)
 			2:

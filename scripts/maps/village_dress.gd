@@ -103,6 +103,8 @@ func _lantern(hook: Vector3, out: Vector3, power: float) -> void:
 	mb.pieces.append({ "kind": "glow", "group": g, "rect": [at.x - 0.065, at.z - 0.065, at.x + 0.065, at.z + 0.065], "h": 0.215,
 		"color": LAMP, "y0": at.y - 0.355 })
 	_ob(at + Vector3(0, -0.36, 0), Vector3(0.16, 0.03, 0.16), Vector3.ZERO, IRON)
+	for k in 4:
+		_ob(at + Vector3(0.06 if k & 1 else -0.06, -0.24, 0.06 if k & 2 else -0.06), Vector3(0.015, 0.24, 0.015), Vector3.ZERO, IRON)
 	mb._late_lights.append({ "type": "point", "pos": [at.x + out.x * 0.3, at.y - 0.3, at.z + out.z * 0.3], "color": "ffb45a",
 		"intensity": power, "distance": 7.0, "decay": 1.3, "area": g })
 
