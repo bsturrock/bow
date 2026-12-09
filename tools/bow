@@ -226,6 +226,10 @@ case "$cmd" in
       fi
       mkdir -p "$wt/tools/pin"
       cp "$ROOT/tools/pin/scene.gd" "$wt/tools/pin/scene.gd"
+      if [ ! -f "$wt/.verify-pin-warm" ]; then
+        run_godot "$RUNS/pin/$sha.warm.log" --headless --fixed-fps 60 --path "$wt" -s res://tools/pin/scene.gd -- --seed 7 --out "$(winpath "$RUNS/pin/$sha.warm.txt")"
+        touch "$wt/.verify-pin-warm"
+      fi
       run_godot "$RUNS/pin/$sha.log" --headless --fixed-fps 60 --path "$wt" -s res://tools/pin/scene.gd -- --seed 7 --out "$(winpath "$dump")"
       grep -E "SCRIPT ERROR|^pinned" "$RUNS/pin/$sha.log" | head -5
       [ -s "$dump" ] || { echo "no dump for $sha (see $RUNS/pin/$sha.log)"; exit 2; }
