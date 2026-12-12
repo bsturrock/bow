@@ -5,6 +5,7 @@ const DIR := "res://assets/audio/music/"
 const TRACKS := ["beneath_the_old_stones", "beneath_the_old_stones_2"]
 const BOSS := "ruin_of_the_sanctum"
 const BOSS_DB := -9.0
+const PIECE_DB := -15.0
 const BUS := "Music"
 const BUS_DB := -27.0
 const SHELF_HZ := 3000.0
@@ -21,6 +22,7 @@ var on := true
 var _fading := false
 var boss_stream: AudioStream
 var in_boss := false
+var piece_stream: AudioStream
 
 
 func _ready() -> void:
@@ -45,12 +47,7 @@ func _ready() -> void:
 					(s as AudioStreamOggVorbis).loop = false
 				streams.append(s)
 				break
-	for ext: String in [".mp3", ".ogg", ".wav"]:
-		if ResourceLoader.exists(DIR + BOSS + ext):
-			boss_stream = load(DIR + BOSS + ext)
-			if boss_stream is AudioStreamMP3:
-				(boss_stream as AudioStreamMP3).loop = false
-			break
+	boss_stream = Music.load_piece(BOSS)
 	for k in 2:
 		var p := AudioStreamPlayer.new()
 		p.bus = BUS
@@ -65,6 +62,8 @@ func _process(_dt: float) -> void:
 	if streams.is_empty() or not on:
 		return
 	var p := players[up]
+	if piece_stream:
+		return
 	if in_boss:
 		if not p.playing or p.stream.get_length() - p.get_playback_position() < FADE and not _fading:
 			_play(boss_stream)
@@ -91,6 +90,42 @@ func boss_end() -> void:
 	in_boss = false
 	_next((track + 1) % maxi(1, streams.size()))
 	_bus_to(BUS_DB)
+
+
+func piece(s: AudioStream) -> void:
+	if s == null or piece_stream:
+		return
+	piece_stream = s
+	_play(s)
+	_bus_to(PIECE_DB)
+
+
+func piece_falls_away(over: float) -> void:
+	if piece_stream == null:
+		return
+	var p := players[up]
+	create_tween().tween_property(p, "volume_db", SILENT, over).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+
+func piece_end() -> void:
+	if piece_stream == null:
+		return
+	piece_stream = null
+	_bus_to(BOSS_DB if in_boss else BUS_DB)
+	if in_boss:
+		_play(boss_stream)
+	else:
+		_next((track + 1) % maxi(1, streams.size()))
+
+
+static func load_piece(id: String) -> AudioStream:
+	for ext: String in [".mp3", ".ogg", ".wav"]:
+		if ResourceLoader.exists(DIR + id + ext):
+			var s: AudioStream = load(DIR + id + ext)
+			if s is AudioStreamMP3:
+				(s as AudioStreamMP3).loop = false
+			return s
+	return null
 
 
 func _bus_to(db: float) -> void:

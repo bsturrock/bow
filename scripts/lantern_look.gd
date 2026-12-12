@@ -86,6 +86,9 @@ const WISP_PUFFS := 16
 const OUT_HEARD_WITHIN := 6.0
 const HOOK_DROP := Vector3(-0.07, -0.44, 0)
 const HOOK_LIGHT := 2.6
+const HOOK_REACH := RING_FULL + 0.6
+const SWELL := 1.6
+const STEADY := 0.8
 const REFUSE_T := 1.2
 const FLINCH := 0.5
 
@@ -116,6 +119,8 @@ var on_hook: Node3D
 var lifted: Node3D
 var _refused := -1.0
 var on_stand: Node3D
+var feast_lamps := 0
+var swell := 0.0
 
 
 func setup(lantern_: Lantern, sfx_: Sfx, era_: EraWorld = null) -> LanternLook:
@@ -289,6 +294,9 @@ func flinch() -> float:
 
 
 func burning(i: int) -> bool:
+	if lantern.feast == "on":
+		var at := street[i].position
+		return i < feast_lamps or not (era and era.lit_at(Vector2(at.x, at.z)))
 	return lantern.done() or i < lantern.round
 
 
@@ -305,6 +313,8 @@ func _street_frame(dt: float, lamps_k: float) -> void:
 		var on := burning(i)
 		var was := _caught[i]
 		_caught[i] = move_toward(_caught[i], 1.0 if on else 0.0, dt / LAMP_CATCH_T if on else 1.0)
+		if was == 0.0 and on and lantern.feast == "on" and sfx:
+			sfx.play(String(SOUNDS.lamp_caught), street[i].position)
 		if was == 0.0 and on and fx:
 			fx.burst(street[i].position + Vector3(0, -0.2, 0), 6, { "colors": "spark", "speed": 0.6, "up": 0.5, "size": [0.015, 0.03], "life": [0.2, 0.45], "grav": -0.3 })
 		var k := _caught[i]
@@ -331,7 +341,8 @@ func _hook_frame(dt: float) -> void:
 		return
 	var hung := lantern.lamp == "hung"
 	on_hook.visible = hung
-	_light_up(on_hook, HOOK_LIGHT * Crafting.flicker(_t * 1.1 + 2.0) if hung else 0.0, 1.0 if hung else 0.0)
+	var steady := lerpf(Crafting.flicker(_t * 1.1 + 2.0), 1.0, swell * STEADY)
+	_light_up(on_hook, HOOK_LIGHT * steady * (1.0 + SWELL * swell) if hung else 0.0, 1.0 if hung else 0.0, HOOK_REACH * (1.0 + swell))
 	if _refused < 0.0:
 		return
 	_refused += dt

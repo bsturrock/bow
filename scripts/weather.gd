@@ -190,6 +190,9 @@ var _rolls: Array = []
 var _flickers: Array = []
 var ground: GPUParticlesCollisionBox3D
 var heights: GPUParticlesCollisionHeightField3D
+var _shelters := {}
+var _splash_at: Rect2
+var _splash_img: Image
 var splash_mat: ShaderMaterial
 var streak_mat: StandardMaterial3D
 var speck_mat: ShaderMaterial
@@ -218,22 +221,55 @@ func setup(slice_: Slice) -> void:
 	var g: Dictionary = slice.meta.globals
 	_base = { "fog": float(g.fog.density), "sky": Slice.lin(g.hemi.sky) * float(g.hemi.intensity),
 		"ground": Slice.lin(g.hemi.ground) * float(g.hemi.intensity), "moon": slice.moon.light_energy if slice.moon else 1.0 }
+	shelter(false)
+	var b: Dictionary = slice.world.box
+	_splash_at = Rect2(float(b.x0), float(b.z0), float(b.x1) - float(b.x0), float(b.z1) - float(b.z0))
+	_splash_img = bake_splash_map(slice.floor_surface, rooms_of(slice.world), waters_of(slice.world), _splash_at, SPLASH_CELL)
+	splash_mat.set_shader_parameter("splash_map", ImageTexture.create_from_image(_splash_img))
+	splash_mat.set_shader_parameter("map_rect", Vector4(_splash_at.position.x, _splash_at.position.y,
+		1.0 / (_splash_img.get_width() * SPLASH_CELL), 1.0 / (_splash_img.get_height() * SPLASH_CELL)))
+
+
+func shelter(done: bool) -> void:
+	var changed: Array = []
 	for id: String in slice.world.roofs:
 		var r: Dictionary = slice.world.roofs[id]
-		if not Era.in_present(r):
+		if Era.in_present(r, done) == _shelters.has(id):
 			continue
+		changed.append(r)
+		if _shelters.has(id):
+			for box: Node in _shelters[id]:
+				box.queue_free()
+			_shelters.erase(id)
+		else:
+			_shelters[id] = (r.rects as Array).map(_shelter_box.bind(float(r.get("h", 3.0)) + 2.5))
+	if _splash_img == null or changed.is_empty():
+		return
+	var rooms := rooms_of(slice.world, done)
+	var waters := waters_of(slice.world)
+	for r: Dictionary in changed:
 		for rc: Array in r.rects:
-			var box := GPUParticlesCollisionBox3D.new()
-			var top := float(r.get("h", 3.0)) + 2.5
-			box.size = Vector3(float(rc[1]) - float(rc[0]) + 0.6, top, float(rc[3]) - float(rc[2]) + 0.6)
-			box.position = Vector3((float(rc[0]) + float(rc[1])) / 2.0, top / 2.0, (float(rc[2]) + float(rc[3])) / 2.0)
-			add_child(box)
-	var b: Dictionary = slice.world.box
-	var rect := Rect2(float(b.x0), float(b.z0), float(b.x1) - float(b.x0), float(b.z1) - float(b.z0))
-	var img := bake_splash_map(slice.floor_surface, rooms_of(slice.world), waters_of(slice.world), rect, SPLASH_CELL)
-	splash_mat.set_shader_parameter("splash_map", ImageTexture.create_from_image(img))
-	splash_mat.set_shader_parameter("map_rect", Vector4(rect.position.x, rect.position.y,
-		1.0 / (img.get_width() * SPLASH_CELL), 1.0 / (img.get_height() * SPLASH_CELL)))
+			_rebake(Rect2(float(rc[0]), float(rc[2]), float(rc[1]) - float(rc[0]), float(rc[3]) - float(rc[2])).grow(ROOM_MARGIN + SPLASH_CELL), rooms, waters)
+	splash_mat.set_shader_parameter("splash_map", ImageTexture.create_from_image(_splash_img))
+
+
+func _shelter_box(rc: Array, top: float) -> GPUParticlesCollisionBox3D:
+	var box := GPUParticlesCollisionBox3D.new()
+	box.size = Vector3(float(rc[1]) - float(rc[0]) + 0.6, top, float(rc[3]) - float(rc[2]) + 0.6)
+	box.position = Vector3((float(rc[0]) + float(rc[1])) / 2.0, top / 2.0, (float(rc[2]) + float(rc[3])) / 2.0)
+	add_child(box)
+	return box
+
+
+func _rebake(area: Rect2, rooms: Array, waters: Array) -> void:
+	var size := Vector2i(_splash_img.get_width(), _splash_img.get_height())
+	var from := Vector2i(((area.position - _splash_at.position) / SPLASH_CELL).floor()).clamp(Vector2i.ZERO, size)
+	var to := Vector2i(((area.end - _splash_at.position) / SPLASH_CELL).ceil()).clamp(Vector2i.ZERO, size)
+	if to.x <= from.x or to.y <= from.y:
+		return
+	var cells := Rect2(_splash_at.position + Vector2(from) * SPLASH_CELL, Vector2(to - from) * SPLASH_CELL)
+	var part := bake_splash_map(slice.floor_surface, rooms, waters, cells, SPLASH_CELL)
+	_splash_img.blit_rect(part, Rect2i(Vector2i.ZERO, to - from), from)
 
 
 static func _shader_mat(code: String) -> ShaderMaterial:
@@ -244,10 +280,10 @@ static func _shader_mat(code: String) -> ShaderMaterial:
 	return m
 
 
-static func rooms_of(world: Dictionary) -> Array:
+static func rooms_of(world: Dictionary, done := false) -> Array:
 	var out: Array = []
 	for id: String in world.roofs:
-		if not Era.in_present(world.roofs[id]):
+		if not Era.in_present(world.roofs[id], done):
 			continue
 		for rc: Array in world.roofs[id].rects:
 			out.append(Rect2(float(rc[0]), float(rc[2]), float(rc[1]) - float(rc[0]), float(rc[3]) - float(rc[2])).grow(ROOM_MARGIN))

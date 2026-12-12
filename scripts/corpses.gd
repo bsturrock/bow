@@ -27,6 +27,22 @@ func _process(_dt: float) -> void:
 			list.remove_at(i)
 
 
+func clear(centre: Vector2, r: float) -> Array[Vector3]:
+	var gone: Array[Vector3] = []
+	for item: Variant in list:
+		if not is_instance_valid(item) or (item as Node).is_queued_for_deletion():
+			continue
+		var rd := item as Ragdoll
+		var m := rd.main()
+		if m.is_empty() or not is_instance_valid(m.body):
+			continue
+		var at := (m.body as Node3D).global_position
+		if Vector2(at.x - centre.x, at.z - centre.y).length() < r:
+			gone.append(at)
+			rd.queue_free()
+	return gone
+
+
 func ray(p0: Vector3, p1: Vector3, ignore: Array = []) -> Dictionary:
 	var best := {}
 	var mid := (p0 + p1) * 0.5

@@ -193,6 +193,30 @@ func start_wave(r: int) -> void:
 	events.append({ "kind": "wave_start", "round": r })
 
 
+func clear(centre: Vector2, r: float) -> Array[Vector3]:
+	var gone: Array[Vector3] = []
+	for i in range(zombies.size() - 1, -1, -1):
+		var z: Zombie = zombies[i]
+		if not z.alive or z.resident != "" or z.driver != null or Vector2(z.pos.x - centre.x, z.pos.z - centre.y).length() >= r:
+			continue
+		gone.append(z.pos)
+		if z == gaoler:
+			gaoler = null
+		zombies.remove_at(i)
+		z.queue_free()
+	return gone
+
+
+func rest() -> bool:
+	var ended := state == "active"
+	if ended and is_instance_valid(gaoler) and gaoler.alive:
+		gaoler.fade_out()
+	to_spawn = 0
+	state = "break"
+	timer = BREAK
+	return ended
+
+
 func _end_wave() -> void:
 	if is_instance_valid(gaoler) and gaoler.alive:
 		gaoler.fade_out()

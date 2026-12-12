@@ -470,6 +470,8 @@ func update(dt: float, ctx: Dictionary) -> void:
 				dz = leap_dir.y
 				sp = LEAP_SPEED
 				accel = 30.0
+	if ctx.has("cap"):
+		sp = minf(sp, float((ctx.cap as Callable).call(pos)))
 	_move_toward(dx, dz, sp, accel, dt, grid)
 	var f := steer_dir if dist > 4.0 else Vector2(tx, tz)
 	facing = lerp_angle(facing, atan2(f.x, f.y), 1.0 - exp(-dt * 6.0))

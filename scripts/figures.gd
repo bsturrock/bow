@@ -14,6 +14,11 @@ const FLAME_GLOW := 1.35
 const FLAME := ["#c8501c", "#f08a2c", "#ffc860", "#fff0c0"]
 const FIRE_LIGHT := Color("#ff9a48")
 const FIRE_RANGE := 7.0
+const RIBBON_OFF_THE_POLE := 0.16
+const RIBBON_MID := 0.55
+const RIBBON_SAG := 0.22
+const RIBBON_W := 0.05
+const RIBBON_T := 0.008
 
 const BUILDS := {
 	"man": { "w": 0.4, "d": 0.24, "sh": 0.27, "hips": 0.11, "scale": 1.0, "head": 1.0 },
@@ -337,6 +342,22 @@ static func placed(f: Dictionary, s: Dictionary) -> Array:
 	for bx: Array in kit(f) + hold_boxes(String(s.hold)):
 		var t: Transform3D = fr[String(bx[0])] * Transform3D(Basis.from_euler(bx[4]) * Basis.from_scale(bx[2]), bx[1])
 		out.append([t, Color(String(bx[3])), bool(bx[5])])
+	if f.has("ribbon") and String(s.hold) == "ribbon":
+		out.append_array(ribbon((fr.handL as Transform3D).origin, _v3(f.ribbon.pole), Color(String(f.ribbon.col))))
+	return out
+
+
+static func ribbon(hand: Vector3, pole: Vector3, col: Color) -> Array:
+	var flat := Vector3(hand.x - pole.x, 0, hand.z - pole.z).normalized()
+	var top := pole + flat * RIBBON_OFF_THE_POLE
+	var mid := top.lerp(hand, RIBBON_MID) + Vector3(0, -RIBBON_SAG, 0)
+	var out: Array = []
+	for seg: Array in [[top, mid], [mid, hand + Vector3(0, 0.02, 0)]]:
+		var a: Vector3 = seg[0]
+		var d: Vector3 = (seg[1] as Vector3) - a
+		var up := Vector3.UP if absf(d.normalized().y) < 0.95 else Vector3.RIGHT
+		var basis := Basis.looking_at(d.normalized(), up) * Basis.from_scale(Vector3(RIBBON_W, RIBBON_T, d.length()))
+		out.append([Transform3D(basis, a + d / 2.0), col, false])
 	return out
 
 

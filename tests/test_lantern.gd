@@ -71,8 +71,10 @@ func test_the_whole_quest_from_the_hook_to_the_morning_after() -> String:
 	l.events.clear()
 	if _press(l, _wpos(l, "hook")) != "HANG THE LANTERN" or _kinds(l) != ["hung"]:
 		return "the hook didn't take the lantern"
-	if l.feast != "on" or not l.near(_wpos(l, "hook")).is_empty() or not l.near(_wpos(l, "well")).is_empty():
-		return "Feast Night offers things to press"
+	if l.feast != "on" or not l.near(_wpos(l, "hook")).is_empty():
+		return "the hook offers something to press on Feast Night"
+	if String(l.near(_wpos(l, "well")).get("prompt", "")) != "CLIMB DOWN":
+		return "the well's rope isn't free to climb on Feast Night"
 	l.update(Lantern.BREATH + 0.1, _wpos(l, "hook"))
 	if _kinds(l) != ["feast_breath"]:
 		return "no single breath at %.0f s" % Lantern.BREATH

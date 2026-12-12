@@ -20,6 +20,7 @@ const SPOTS := {
 	"rope_below": "below", "lantern": "below", "chest": "below", "hatch_below": "below",
 	"attic_hatch": "attic", "rafter": "attic",
 }
+const FEAST_WAYS := ["well", "rope_below", "hatch_above", "hatch_below", "ladder", "attic_hatch"]
 const STAGES := ["rope in hand", "rope tied", "lantern in hand", "chest in hand", "chest returned", "round walked", "Feast Night",
 	"the morning after"]
 
@@ -69,12 +70,12 @@ func lamps() -> Array:
 
 
 func near(pos: Vector3, ctx := {}) -> Dictionary:
-	if data.is_empty() or feast == "on":
+	if data.is_empty():
 		return {}
 	var best := {}
 	var best_d := REACH
 	for id: String in SPOTS:
-		if SPOTS[id] != place or not data.has(id):
+		if SPOTS[id] != place or not data.has(id) or (feast == "on" and not id in FEAST_WAYS):
 			continue
 		var d := _reach(data[id], pos)
 		if d >= best_d:
@@ -143,7 +144,7 @@ func _offer(id: String) -> Dictionary:
 			if data.has("hatch_below"):
 				return { "prompt": "CLIMB DOWN", "use": _climb.bind(id, "hatch_below"), "ok": true }
 		"ladder":
-			if lit() and data.has("attic_hatch"):
+			if (lit() or feast == "on") and data.has("attic_hatch"):
 				return { "prompt": "CLIMB THE LADDER", "use": _climb.bind(id, "attic_hatch"), "ok": true }
 		"attic_hatch":
 			if data.has("ladder"):
@@ -162,6 +163,7 @@ func update(dt: float, pos: Vector3, ctx := {}) -> void:
 		if feast_t >= FEAST:
 			feast = "done"
 			lamp = "hung"
+			place = "above"
 			events.append({ "kind": "feast_end", "at": _at("hook") })
 		return
 	var rained_on := bool(ctx.get("rain", false)) and bool(ctx.get("outdoors", false))

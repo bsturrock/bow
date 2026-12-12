@@ -16,7 +16,12 @@ const LOOKS := {
 		"fog": "05080a", "density": 0.013, "lamps": 1.4 },
 }
 
+const MIDSUMMER := { "sky": ["8c7c9c", 0.2], "ground": ["3a2618", 0.025], "sun": ["ffcf9a", 0.42],
+	"fog": "1c1218", "density": 0.006, "lamps": 1.4 }
+
 var t := 1.0
+var warm := 0.0
+var held := false
 var target := 1.0
 var speed := 0.0
 var dawn := false
@@ -72,7 +77,7 @@ func set_time(v: float) -> void:
 
 
 func update(dt: float) -> void:
-	if t == target:
+	if t == target or held:
 		return
 	var was := t
 	t = move_toward(t, target, speed * dt)
@@ -103,7 +108,14 @@ static func wheel(r: int, active: bool, progress: float) -> float:
 
 
 func look() -> Dictionary:
-	return blend(t)
+	var now := blend(t)
+	if warm <= 0.0:
+		return now
+	var summer := Daylight.between(MIDSUMMER, MIDSUMMER, 0.0)
+	var out := {}
+	for key: String in now:
+		out[key] = lerp(now[key], summer[key], warm)
+	return out
 
 
 static func span(v: float) -> Array:
@@ -113,9 +125,10 @@ static func span(v: float) -> Array:
 
 static func blend(v: float) -> Dictionary:
 	var s := span(v)
-	var a: Dictionary = LOOKS[s[0]]
-	var b: Dictionary = LOOKS[s[1]]
-	var k: float = s[2]
+	return Daylight.between(LOOKS[s[0]], LOOKS[s[1]], s[2])
+
+
+static func between(a: Dictionary, b: Dictionary, k: float) -> Dictionary:
 	var sun_a := _light(a.sun)
 	var sun_b := _light(b.sun)
 	var sun := sun_a.lerp(sun_b, k)

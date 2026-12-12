@@ -13,7 +13,7 @@ const CLEAR := 0.02
 var grid: WorldGrid
 var done := false
 var lit := false
-var whole := false
+var drawn := false
 var reach := LIGHT_R
 var anchor := Vector3.INF
 var centre := Vector2.ZERO
@@ -23,7 +23,6 @@ var on_present_change := func(_r: Rect2) -> void: pass
 var _nodes := {}
 var _cols: Array = []
 var _lights: Array = []
-var _map_r := 0.0
 var _t := 0.0
 var _closing := 0.0
 
@@ -31,7 +30,6 @@ var _closing := 0.0
 func setup(grid_: WorldGrid, nodes: Dictionary, absent: Array) -> EraWorld:
 	grid = grid_
 	_nodes = nodes
-	_map_r = grid.bounds.size.length()
 	for c: Dictionary in grid.cols:
 		if c.has("source"):
 			_cols.append({ "source": c.source, "era": int(c.source.era), "live": c, "rect": rect_of(c.source) })
@@ -67,10 +65,10 @@ static func _reach(r: Rect2, p: Vector2) -> float:
 
 func update(dt: float, at: Vector3) -> void:
 	_t += dt
-	if lit or whole:
+	if lit:
 		_closing = 0.0
 		strength = move_toward(strength, 1.0, dt / FADE_T)
-		radius = move_toward(radius, _map_r if whole else reach, dt * GROW)
+		radius = reach if drawn else move_toward(radius, reach, dt * GROW)
 	else:
 		if _closing == 0.0:
 			_closing = maxf(radius, reach) / CLOSE_T
@@ -90,12 +88,24 @@ func ring(at: Vector2, r: float, k: float) -> void:
 	_settle()
 
 
+func farthest(from: Vector2) -> float:
+	var b := grid.bounds
+	var out := 0.0
+	for corner: Vector2 in [b.position, b.end, Vector2(b.position.x, b.end.y), Vector2(b.end.x, b.position.y)]:
+		out = maxf(out, from.distance_to(corner))
+	return out
+
+
 func solid_inside(c: Dictionary) -> bool:
 	return strength >= SOLID_AT and _reach(c.rect, centre) < radius
 
 
 func lit_at(p: Vector2) -> bool:
 	return strength >= SOLID_AT and p.distance_to(centre) < radius
+
+
+func pace_at(p: Vector3) -> float:
+	return Player.WALK if lit_at(Vector2(p.x, p.z)) else INF
 
 
 func present(work: Callable) -> void:

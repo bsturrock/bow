@@ -99,7 +99,7 @@ func _list_actions() -> void:
 			var from: String = dir[0]
 			var to: String = dir[1]
 			actions.append(["walk through %s to the %s" % [w.name, to],
-				func() -> bool: return zone == from and LanternZones.passable(w, lantern.lit(), lantern.done(), lantern.lamp == "drowned"),
+				func() -> bool: return zone == from and LanternZones.passable(w, lantern.lit() or lantern.feast == "on", lantern.done(), lantern.lamp == "drowned"),
 				func() -> void: zone = to])
 	actions.append(["%.0f s pass" % DT, func() -> bool: return true, func() -> void: lantern.update(DT, origins[zone], _ctx())])
 	actions.append(["night falls", func() -> bool: return not night, func() -> void: night = true])
@@ -113,6 +113,8 @@ func _heard() -> void:
 		match String(e.kind):
 			"climbed":
 				zone = LanternZones.zone_of(String(e.to))
+			"feast_end":
+				zone = LanternZones.zone_of("hook")
 			"lamp_caught":
 				caught.append(int(e.i))
 			"round_lost":

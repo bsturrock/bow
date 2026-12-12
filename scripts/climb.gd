@@ -23,6 +23,10 @@ func busy() -> bool:
 	return t >= 0.0
 
 
+func stop() -> void:
+	t = -1.0
+
+
 func link_of(a: String, b: String) -> Dictionary:
 	for l: Dictionary in spots.get("climbs", []):
 		var ends: Array = l.ends

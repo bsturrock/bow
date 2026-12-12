@@ -9,7 +9,6 @@ const BANDS := ["#a8282a", "#e0d8c4", "#2a6a3a"]
 const RIBBONS := ["#b8282a", "#2a4a9a", "#d8b028", "#2a7a3a", "#e8e0d0", "#c85a8a"]
 const LEAVES := ["#2e5a26", "#3a6a2c", "#264a20"]
 const FLOWERS := ["#e8e0d0", "#e0b830", "#c83a3a", "#d87aa0"]
-const RIBBON_REACH := 4.0
 const TRESTLE := "#6a5034"
 const TRESTLE_TOP := "#7a5c3c"
 const TABLES := [[Vector2(1.4, 20.6), 3.0], [Vector2(4.4, 24.2), 3.0]]
@@ -17,6 +16,7 @@ const TABLE_TOP := 0.74
 const BENCH_TOP := 0.45
 const BENCH_OUT := 0.62
 const BARREL := Vector3(12.3, 0.8, 18.2)
+const CROWD := Vector3(5.6, 1.3, 19.6)
 const WELL_RIDGE := [Vector3(-2.8, 2.62, 22.0), Vector3(-5.2, 2.62, 22.0)]
 const STALL_POLES := [Vector2(-2.5, 28.0), Vector2(-7.0, 28.0), Vector2(6.0, 28.0)]
 const STALL_POLE_TOP := 3.05
@@ -58,10 +58,11 @@ static func dress(mb_: MapBuilder) -> void:
 		match String(e.kind):
 			"gibbet":
 				var post := Vector2(float(e.at[0]) + MapBuilder.GIBBET_POST, float(e.at[1]))
-				mb_.in_era(Era.PAST, d._maypole.bind(post, past.get("figures", [])))
+				mb_.in_era(Era.PAST, d._maypole.bind(post))
 				sights.append({ "cue": "lantern_maypole", "at": Vector3(post.x, 0, post.y), "reach": SIGHT_REACH, "place": "above" })
 			"square":
 				mb_.in_era(Era.PAST, d._feast)
+				spots.crowd = CROWD
 			"ruin":
 				if not e.has("whole"):
 					continue
@@ -83,7 +84,7 @@ func _ribbon_line(a: Vector3, b: Vector3, w: float, col: String) -> void:
 	_ob((a + b) / 2.0, Vector3(w, 0.008, dir.length()), basis.get_euler(), col)
 
 
-func _maypole(post: Vector2, figures: Array) -> void:
+func _maypole(post: Vector2) -> void:
 	_ob(Vector3(post.x, (5.5 + POLE_TOP) / 2.0, post.y), Vector3(0.22, POLE_TOP - 5.5, 0.22), Vector3.ZERO, POLE)
 	var y := 1.0
 	var k := 0
@@ -102,20 +103,6 @@ func _maypole(post: Vector2, figures: Array) -> void:
 	for i in 4:
 		var a := TAU * i / 4.0 + 0.4
 		_ob(Vector3(post.x + cos(a) * 0.24, crown - 0.02, post.y + sin(a) * 0.24), Vector3(0.42, 0.03, 0.03), Vector3(0, -a, 0), POLE)
-	var n := 0
-	for f: Dictionary in figures:
-		if String(f.get("hold", "")) != "ribbon":
-			continue
-		var hand := Figures.hand(f, "L")
-		var flat := Vector2(hand.x - post.x, hand.z - post.y)
-		if flat.length() > RIBBON_REACH:
-			continue
-		var top := Vector3(post.x, CROWN, post.y) + Vector3(flat.x, 0, flat.y).normalized() * 0.16
-		var mid := top.lerp(hand, 0.55) + Vector3(0, -0.22, 0)
-		var col: String = RIBBONS[n % RIBBONS.size()]
-		_ribbon_line(top, mid, 0.05, col)
-		_ribbon_line(mid, hand + Vector3(0, 0.02, 0), 0.05, col)
-		n += 1
 
 
 func _feast() -> void:
