@@ -51,11 +51,13 @@ const STONE_LIGHT_R := 3.6
 const LIGHT_DECAY := 0.9
 const HIP_AT := Vector3(-0.23, -0.42, 0.04)
 const HIP_ROT := Vector3(0.1, 0.4, -0.12)
-const BACK_AT := Vector3(0.0, 0.0, -0.27)
+const BACK_AT := Vector3(0.0, 0.12, -0.27)
 const BACK_ROT := Vector3(0.08, 0.0, 0.0)
-const OAK := "#5e4029"
-const OAK_LID := "#523822"
-const SHELL := ["#dcd0b6", "#cbbb9c", "#e6dcc8"]
+const OAK := "#6e4b2f"
+const OAK_LID := "#5e4128"
+const SHELL := ["#efe4cc", "#e2d4b6", "#f6eee0"]
+const CHEST := Vector3(0.58, 0.32, 0.34)
+const LID_H := 0.1
 const SHAFT_COL := Color("#9fb6c8")
 const SHAFT_LIGHT := 1.7
 const SHAFT_NIGHT := 0.4
@@ -71,7 +73,10 @@ void fragment() {
 	ALPHA = k * smoothstep(1.0, 0.3, UV.y) * smoothstep(0.0, 0.25, UV.y) * abs(dot(NORMAL, VIEW));
 }
 """
-const STEAM := { "colors": "steam", "speed": 0.6, "up": 1.6, "size": [0.08, 0.18], "life": [0.6, 1.2], "grav": -0.6, "drag": 2.0, "grow": 0.5 }
+const STEAM := { "colors": "steam", "speed": 0.45, "up": 0.9, "size": [0.06, 0.11], "life": [0.7, 1.4], "grav": -0.9, "drag": 1.8, "spread": 0.6 }
+const STEAM_PUFFS := 24
+const STEAM_OFF_THE_HOT_GLASS := Vector3(0, 0.22, 0)
+const HIP_HEIGHT := Vector3(0, 0.7, 0)
 
 var lantern: Lantern
 var sfx: Sfx
@@ -265,7 +270,8 @@ func _hum_frame(hunter: Vector3) -> void:
 
 func steam(at: Vector3) -> void:
 	if fx:
-		fx.burst(at + Vector3(0, 0.5, 0), 14, STEAM)
+		var lamp := carried.global_position if carried and carried.is_inside_tree() else at + HIP_HEIGHT
+		fx.burst(lamp + STEAM_OFF_THE_HOT_GLASS, STEAM_PUFFS, STEAM)
 
 
 static func old_lantern() -> Node3D:
@@ -309,21 +315,23 @@ static func alms_chest() -> Node3D:
 	root.name = "AlmsChest"
 	var sh := Shapes.new()
 	var st := Shapes.begin()
-	sh.ob(st, Vector3(0, 0.13, 0), Vector3(0.54, 0.26, 0.32), Vector3.ZERO, OAK)
-	sh.ob(st, Vector3(0, 0.29, 0), Vector3(0.57, 0.06, 0.35), Vector3.ZERO, OAK_LID)
-	sh.ob(st, Vector3(0, 0.335, 0), Vector3(0.56, 0.035, 0.24), Vector3.ZERO, OAK_LID)
-	for x: float in [-0.19, 0.19]:
-		sh.ob(st, Vector3(x, 0.178, 0), Vector3(0.045, 0.372, 0.362), Vector3.ZERO, ChapelDress.IRON)
-		sh.ob(st, Vector3(x, 0.338, 0), Vector3(0.045, 0.044, 0.252), Vector3.ZERO, ChapelDress.IRON)
-	sh.ob(st, Vector3(0, 0.24, 0.182), Vector3(0.06, 0.09, 0.016), Vector3.ZERO, ChapelDress.IRON)
-	sh.ob(st, Vector3(0, 0.354, 0), Vector3(0.11, 0.006, 0.018), Vector3.ZERO, "#120f0c")
+	var c := CHEST
+	var top := c.y + LID_H
+	sh.ob(st, Vector3(0, c.y / 2.0, 0), c, Vector3.ZERO, OAK)
+	sh.ob(st, Vector3(0, c.y + 0.03, 0), Vector3(c.x + 0.03, 0.06, c.z + 0.03), Vector3.ZERO, OAK_LID)
+	sh.ob(st, Vector3(0, top - 0.02, 0), Vector3(c.x + 0.02, 0.04, c.z - 0.1), Vector3.ZERO, OAK_LID)
+	for x: float in [-c.x * 0.36, c.x * 0.36]:
+		sh.ob(st, Vector3(x, (c.y + 0.06) / 2.0, 0), Vector3(0.045, c.y + 0.072, c.z + 0.044), Vector3.ZERO, ChapelDress.IRON)
+		sh.ob(st, Vector3(x, top - 0.02, 0), Vector3(0.045, 0.044, c.z - 0.088), Vector3.ZERO, ChapelDress.IRON)
+	sh.ob(st, Vector3(0, c.y - 0.04, c.z / 2.0 + 0.01), Vector3(0.07, 0.1, 0.018), Vector3.ZERO, ChapelDress.IRON)
 	for k in 3:
-		var at := Vector3(-0.1 + k * 0.1, 0.359, 0.04 - 0.05 * (k % 2))
-		sh.ob(st, at, Vector3(0.066, 0.012, 0.058), Vector3(0.0, 0.5 * (k - 1), 0.0), SHELL[k])
-		sh.ob(st, at + Vector3(0, 0.003, -0.032).rotated(Vector3.UP, 0.5 * (k - 1)), Vector3(0.024, 0.012, 0.014), Vector3(0, 0.5 * (k - 1), 0), SHELL[(k + 1) % 3])
-		for r in 3:
-			sh.ob(st, at + Vector3(-0.018 + r * 0.018, 0.0065, 0.004).rotated(Vector3.UP, 0.5 * (k - 1)), Vector3(0.006, 0.002, 0.05),
-				Vector3(0, 0.5 * (k - 1) + (r - 1) * 0.3, 0), "#9e8f74")
+		var yaw := 0.45 * (k - 1)
+		var at := Vector3((k - 1) * c.x * 0.3, top + 0.006, 0.03 - 0.05 * (k % 2))
+		sh.ob(st, at, Vector3(0.11, 0.014, 0.095), Vector3(0, yaw, 0), SHELL[k])
+		sh.ob(st, at + Vector3(0, 0.002, -0.054).rotated(Vector3.UP, yaw), Vector3(0.04, 0.014, 0.022), Vector3(0, yaw, 0), SHELL[(k + 1) % 3])
+		for r in 5:
+			sh.ob(st, at + Vector3(-0.04 + r * 0.02, 0.008, 0.006).rotated(Vector3.UP, yaw), Vector3(0.007, 0.003, 0.085),
+				Vector3(0, yaw + (r - 2) * 0.22, 0), "#a8987a")
 	sh.mesh(st, Grey.mat("#ffffff", "", true), root)
 	sh.free_root()
 	return root
