@@ -23,6 +23,11 @@ const CELL_BACK := 6.0
 const ARC_R := 0.85
 const TOUCH_DMG := 25.0
 const CELL_SAG := 0.08
+const CELL_GAP := 0.9
+const CELL_Y := 2.86
+const BOLT_T := 0.14
+const BOLT_W := 0.06
+const BODY_Y := 1.2
 const RAMBLE := ["edmund_ramble_01", "edmund_ramble_02", "edmund_ramble_03", "edmund_ramble_04", "edmund_ramble_05",
 	"edmund_ramble_06", "edmund_ramble_07", "edmund_ramble_08", "edmund_ramble_09", "edmund_ramble_10", "edmund_ramble_11",
 	"edmund_ramble_12", "edmund_ramble_13"]
@@ -44,6 +49,8 @@ var _flashes: Array = []
 var cells: Array = []
 var _cell_meshes: Array = []
 var _cell_lit: StandardMaterial3D
+var _bolts: Array = []
+var _bolt_mat: StandardMaterial3D
 var alarm_t := -1.0
 var _alarm: Array = []
 var _bell_t := 0.0
@@ -204,7 +211,8 @@ func _build() -> void:
 	glass.height = 0.18
 	glass.radial_segments = 8
 	for i in CELLS:
-		_cell_meshes.append(_mesh(glass, _cell_lit, Vector3((i - (CELLS - 1) / 2.0) * 0.9, 2.86, h.y), _bars))
+		_cell_meshes.append(_mesh(glass, _cell_lit, _cell_at(i) - (data.cage as Vector3), _bars))
+	_bolt_mat = _glow(Color("#bfe8ff"), 2.6)
 	for t: Vector3 in data.tanks:
 		var g := Node3D.new()
 		g.position = t
@@ -414,14 +422,44 @@ func cut_power() -> void:
 func arc(at: Vector3) -> bool:
 	if not cage_live or cage_dist(at) > ARC_R:
 		return false
-	cells[cells.find(0.0)] = CELL_BACK
+	var spent := _lit_cell_nearest(at)
+	cells[spent] = CELL_BACK
 	_sound("zap", at)
+	_bolt(_cell_at(spent), _bar_point(at) + Vector3(0, BODY_Y, 0))
 	if fx:
-		fx.burst(_bar_point(at) + Vector3(0, 1.2, 0), 16, { "colors": "zap", "speed": 5.0, "up": 1.0, "size": [0.02, 0.06], "life": [0.15, 0.4] })
-	events.append({ "kind": "arc", "at": at })
+		fx.burst(_bar_point(at) + Vector3(0, BODY_Y, 0), 16, { "colors": "zap", "speed": 5.0, "up": 1.0, "size": [0.02, 0.06], "life": [0.15, 0.4] })
+		fx.flash(_cell_at(spent), CYAN, 4.0, 0.25, 5.0)
+	events.append({ "kind": "arc", "at": at, "cell": spent })
 	if not cells.has(0.0):
 		cut_power()
 	return true
+
+
+func _cell_at(i: int) -> Vector3:
+	var h: Vector2 = data.cage_half
+	return (data.cage as Vector3) + Vector3((i - (CELLS - 1) / 2.0) * CELL_GAP, CELL_Y, h.y)
+
+
+func _lit_cell_nearest(at: Vector3) -> int:
+	var nearest := -1
+	for i in CELLS:
+		if float(cells[i]) == 0.0 and (nearest < 0 or _cell_at(i).distance_to(at) < _cell_at(nearest).distance_to(at)):
+			nearest = i
+	return nearest
+
+
+func _bolt(from: Vector3, to: Vector3) -> void:
+	var bm := BoxMesh.new()
+	bm.size = Vector3(BOLT_W, BOLT_W, from.distance_to(to))
+	var mi := _mesh(bm, _bolt_mat, (from + to) / 2.0)
+	mi.look_at_from_position((from + to) / 2.0, to, Vector3.RIGHT if absf((to - from).normalized().y) > 0.99 else Vector3.UP)
+	_bolts.append([mi, BOLT_T])
+
+
+func _relit(i: int) -> void:
+	_sound("cell_pulse", _cell_at(i))
+	if fx:
+		fx.flash(_cell_at(i), CYAN, 2.0, 0.3, 4.0)
 
 
 func _bar_point(at: Vector3) -> Vector3:
@@ -693,7 +731,15 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 				Vector3(randf_range(-1.5, 1.5), 1.0, randf_range(-1.5, 1.5)), 0.04, 0.3, Color("#bfe8ff"), 4.0, 2.0)
 	if cage_live:
 		for i in CELLS:
+			var burnt := float(cells[i]) > 0.0
 			cells[i] = maxf(0.0, float(cells[i]) - dt)
+			if burnt and float(cells[i]) == 0.0:
+				_relit(i)
+	for k in range(_bolts.size() - 1, -1, -1):
+		_bolts[k][1] = float(_bolts[k][1]) - dt
+		if float(_bolts[k][1]) <= 0.0:
+			(_bolts[k][0] as MeshInstance3D).queue_free()
+			_bolts.remove_at(k)
 	for i in _cell_meshes.size():
 		(_cell_meshes[i] as MeshInstance3D).material_override = _cell_lit if float(cells[i]) == 0.0 else _bar_dead
 	_cage_light.light_energy = 2.6 * (1.0 - CELL_SAG * (CELLS - cells.count(0.0)))
