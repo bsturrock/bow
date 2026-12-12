@@ -112,10 +112,13 @@ func test_the_chart_gives_the_combination() -> String:
 			return "seed %d: %d marks" % [sd, marks.size()]
 		for i in 3:
 			var m: Dictionary = marks[i]
-			if int(m.d) != LakeChart.depth(p, m.p) or int(m.d) != int(p.combo[i]) or LakeChart.rho(p, m.p) >= 0.9:
+			if int(m.d) != LakeChart.depth(p, m.p) or LakeChart.rho(p, m.p) >= 0.9:
 				return "seed %d: mark %d says %d, the chart %d (rho %.2f)" % [sd, i, int(m.d), LakeChart.depth(p, m.p), LakeChart.rho(p, m.p)]
 			if i > 0 and (m.p as Vector2).x - (marks[i - 1].p as Vector2).x < 0.1:
 				return "seed %d: marks %d and %d not plainly west to east" % [sd, i - 1, i]
+		var as_the_sun_goes: Array = [int(marks[2].d), int(marks[1].d), int(marks[0].d)]
+		if p.combo != as_the_sun_goes:
+			return "seed %d: the note says to read as the sun goes, east to west %s, but the safe wants %s" % [sd, as_the_sun_goes, p.combo]
 		if int(p.combo[0]) == int(p.combo[1]) or int(p.combo[1]) == int(p.combo[2]) or int(p.combo[0]) == int(p.combo[2]):
 			return "seed %d: figures repeat %s" % [sd, p.combo]
 		combos[str(p.combo)] = true
