@@ -38,6 +38,7 @@ const CORD := "#8a7a5a"
 const LEATHER := "#3a2418"
 const BOARD := "#5a4030"
 const LYING_FLAT := Basis(Vector3(0, 1, 0), Vector3(0, 0, -1), Vector3(-1, 0, 0))
+const FACING_THE_CAMERA := Basis(Vector3.UP, -IsoCamera.YAW)
 
 var data := {}
 var parts := {}
@@ -268,12 +269,13 @@ func _build_pattern() -> void:
 	pattern_n = Node3D.new()
 	add_child(pattern_n)
 	var st := Shapes.begin()
-	shapes.ob(st, Vector3(0, -0.04, 0), Vector3(0.016, 0.08, 0.035), Vector3.ZERO, PATTERN_WOOD)
-	shapes.ob(st, Vector3(0, -0.095, 0), Vector3(0.016, 0.03, 0.075), Vector3.ZERO, PATTERN_WOOD)
-	shapes.ob(st, Vector3(0, -0.29, -0.006), Vector3(0.016, 0.36, 0.085), Vector3.ZERO, PATTERN_WOOD)
-	shapes.ob(st, Vector3(0, -0.47, 0.012), Vector3(0.016, 0.07, 0.07), Vector3(PI / 4.0, 0, 0), PATTERN_WOOD)
-	shapes.ob(st, Vector3(0.0, -0.3, 0.03), Vector3(0.02, 0.36, 0.006), Vector3.ZERO, PATTERN_LINE)
-	shapes.ring(st, Vector3(0, -0.025, 0), Vector3(1, 0, 0), 0.006, 0.011, 0.02, Color(PATTERN_LINE), 8)
+	var k := MacheteDress.PATTERN_SIZE
+	shapes.ob(st, Vector3(0, -0.04, 0) * k, Vector3(0.016, 0.08, 0.035) * k, Vector3.ZERO, PATTERN_WOOD)
+	shapes.ob(st, Vector3(0, -0.095, 0) * k, Vector3(0.016, 0.03, 0.075) * k, Vector3.ZERO, PATTERN_WOOD)
+	shapes.ob(st, Vector3(0, -0.29, -0.006) * k, Vector3(0.016, 0.36, 0.085) * k, Vector3.ZERO, PATTERN_WOOD)
+	shapes.ob(st, Vector3(0, -0.47, 0.012) * k, Vector3(0.016, 0.07, 0.07) * k, Vector3(PI / 4.0, 0, 0), PATTERN_WOOD)
+	shapes.ob(st, Vector3(0.0, -0.3, 0.03) * k, Vector3(0.02, 0.36, 0.006) * k, Vector3.ZERO, PATTERN_LINE)
+	shapes.ring(st, Vector3(0, -0.025, 0) * k, Vector3(1, 0, 0), 0.006 * k, 0.011 * k, 0.02 * k, Color(PATTERN_LINE), 8)
 	shapes.mesh(st, vc, pattern_n)
 	cord_n = Node3D.new()
 	add_child(cord_n)
@@ -353,10 +355,10 @@ func _show(dt: float) -> void:
 	pattern_n.visible = p in [HUNG, FALLING, Items.LYING] and knows.call(hang)
 	match p:
 		HUNG:
-			pattern_n.transform = Transform3D(Basis.IDENTITY, hang)
+			pattern_n.transform = Transform3D(FACING_THE_CAMERA, hang)
 		FALLING:
 			var k := clampf(_fall_t / FALL_T, 0.0, 1.0)
-			var q := Quaternion.IDENTITY.slerp(LYING_FLAT.get_rotation_quaternion(), k)
+			var q := FACING_THE_CAMERA.get_rotation_quaternion().slerp(LYING_FLAT.get_rotation_quaternion(), k)
 			pattern_n.transform = Transform3D(Basis(q), hang.lerp(lie, k * k))
 		_:
 			pattern_n.transform = Transform3D(LYING_FLAT, lie)
