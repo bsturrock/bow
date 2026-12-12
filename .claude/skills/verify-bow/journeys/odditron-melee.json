@@ -81,8 +81,7 @@
     { "do": "press", "key": "BACKTICK", "label": "close the debug panel" },
     { "do": "aim_at", "expr": "horde.zombies[0].pos + Vector3(0, 1.2, 0)", "label": "face it" },
     { "do": "wait_until", "expr": "hud.melee_hot", "timeout": 15, "label": "in the remade Penitent's reach" },
-    { "do": "click", "button": 1, "x": 640, "y": 400, "label": "one blow with the remade Penitent" },
-    { "do": "wait", "secs": 0.8 },
+    { "do": "fire_until", "until": "combat.stats.kills == 2", "aim": "horde.zombies[0].pos + Vector3(0, 1.2, 0)", "every": 1.5, "timeout": 1.4, "label": "one blow with the remade Penitent, clicked on the walker" },
     { "do": "expect", "label": "one blow, one kill, 150 points", "expr": "combat.stats.kills == 2 and horde.zombies.is_empty() and combat.points == 4130 + 150" },
     { "do": "shot", "name": "03_the_form_in_hand" }
   ]

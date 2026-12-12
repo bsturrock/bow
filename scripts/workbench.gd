@@ -23,6 +23,10 @@ func near(pos: Vector3) -> bool:
 	return Quests._to_rect(bench, pos) < REACH
 
 
+func at() -> Vector3:
+	return Vector3((float(bench[0]) + float(bench[2])) * 0.5, 1.0, (float(bench[1]) + float(bench[3])) * 0.5)
+
+
 static func ladder_of(weapon: String) -> Dictionary:
 	return Bow.LADDER if weapon == "bow" else Melee.LADDERS.get(weapon, {})
 

@@ -206,7 +206,9 @@ func refresh() -> void:
 		var b: Button = t.button
 		b.set_pressed_no_signal(bool((t.get as Callable).call()))
 	for l: Dictionary in labels:
-		(l.button as Button).text = String((l.text as Callable).call())
+		var b: Button = l.button
+		b.text = String((l.text as Callable).call())
+		b.visible = b.text != ""
 
 
 func has_point(p: Vector2) -> bool:

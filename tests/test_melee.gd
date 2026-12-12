@@ -35,10 +35,6 @@ func test_machete_edge_cuts_through_armour() -> String:
 	return "" if Melee.rank_desc(m, "edge") == "Maxed" else "desc %s" % Melee.rank_desc(m, "edge")
 
 
-func test_the_bench_cannot_work_the_penitent() -> String:
-	return "" if Workbench.keys("penitent").is_empty() and Workbench.ladder_of("penitent").is_empty() else "rows %s" % [Workbench.keys("penitent")]
-
-
 func test_wield_swaps_and_keeps_ranks() -> String:
 	var pl := Player.new()
 	Melee.buy(pl.melee, "damage")

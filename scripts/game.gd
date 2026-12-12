@@ -34,6 +34,7 @@ var hud: Hud
 var aim_point := Vector3.ZERO
 const POINT_BLANK := 2.0
 const LAID_BELOW_RELIC := 1.2
+const BENCH_REFUSED_CUE := "hit_metal"
 var combat := Combat.new()
 var gore: Gore
 var fx: Fx
@@ -591,8 +592,9 @@ func _bench_offer() -> Dictionary:
 	if not (workbench and workbench.near(player.pos)):
 		return {}
 	if workbench.open:
-		var n := Workbench.keys(player.weapon).size()
-		return { "prompt": "CLICK OR 1 - %d   UPGRADE      E   CLOSE" % n if n > 0 else "E   CLOSE", "hold": true }
+		return { "prompt": "CLICK OR 1 - %d   UPGRADE      E   CLOSE" % Workbench.keys(player.weapon).size(), "hold": true }
+	if Workbench.keys(player.weapon).is_empty():
+		return { "prompt": "USE THE WORKBENCH", "use": func() -> void: sfx.play(BENCH_REFUSED_CUE, workbench.at()) }
 	return { "prompt": "USE THE WORKBENCH", "use": func() -> void: workbench.open = true }
 
 
@@ -1070,7 +1072,7 @@ func _process(delta: float) -> void:
 	hud.melee_hot = player.alive and player.swings() and not Melee.targets(player.pos, player.facing, zombies, null, player.melee).is_empty()
 	if gates:
 		var at_bench := workbench != null and player.alive and workbench.near(player.pos)
-		if workbench and workbench.open and not at_bench:
+		if workbench and workbench.open and not (at_bench and Workbench.keys(player.weapon).size() > 0):
 			workbench.open = false
 		hud.bench = _bench_panel() if workbench and workbench.open else {}
 		var o := _offer()
@@ -1834,7 +1836,7 @@ func _build_debug() -> void:
 				func() -> bool: return (player.bow.get("perks", []) as Array).count(id) >= 2, _set_perk_plus.bind(id))
 	_debug_melee_gifts()
 	debug.heading("WORKBENCH", "free here, on the weapon in hand")
-	for i in Bow.STATS.size():
+	for i in Melee.LADDERS.keys().reduce(func(most: int, id: String) -> int: return maxi(most, Workbench.keys(id).size()), Workbench.keys("bow").size()):
 		debug.live_action(_bench_label.bind(i), _bench_buy.bind(i))
 	debug.live_action(func() -> String: return "Reset bow", _bench_reset)
 	debug.heading("BUFFS", "the shrine's gifts", 4)
