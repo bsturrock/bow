@@ -68,7 +68,7 @@
       "grass": ["#4a5a2c", "#56602f", "#3f5028"],
       "step": "stone"
     },
-    "I": {"name": "The Drowned Lantern", "short": "Inn", "color": "#d59a6a", "kind": "building", "label": [37, 13]},
+    "I": {"name": "The Drowned Lantern", "after": "The Lantern", "short": "Inn", "color": "#d59a6a", "kind": "building", "label": [37, 13]},
     "G": {
       "name": "Graveyard",
       "short": "Graveyard",

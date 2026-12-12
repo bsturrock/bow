@@ -30,11 +30,13 @@ var lamps: Array = []
 var hidden := {}
 var _area_nodes := {}
 var area_dim := {}
+var _wholes: Array = []
 var t := 0.0
 
 
 func use_map(b: MapBuilder) -> void:
 	built = b
+	_wholes = MapBuilder.wholes(b.layout)
 
 
 func _ready() -> void:
@@ -272,6 +274,9 @@ func floor_surface(p: Vector3) -> String:
 		if a.get("kind", "") == "building":
 			var look: Dictionary = built.layout.buildings[key].get("look", {})
 			return "tile" if look.get("floor_kind", "planks") == "flags" else "wood"
+		for w: Dictionary in _wholes:
+			if era != null and (w.rect as Rect2).has_point(Vector2(p.x, p.z)) and era.drawn_at(int(w.era), Vector2(p.x, p.z)):
+				return "wood"
 		for r: Array in built.carve:
 			if p.x >= float(r[0]) and p.x <= float(r[2]) and p.z >= float(r[1]) and p.z <= float(r[3]):
 				return "wood"

@@ -1747,6 +1747,15 @@ func _ruin(g: String, r: Array, door: String, col := "#6e6c66", h := 1.0) -> voi
 		_ragged(g, p, h, col)
 
 
+static func wholes(layout_: MapLayout) -> Array:
+	var out: Array = []
+	for d: Dictionary in layout_.data.get("dressing", []):
+		if String(d.kind) == "ruin" and d.has("whole"):
+			var r := _floats(d.rect)
+			out.append({ "name": String(d.whole.name), "rect": Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]), "era": whole_era(d) })
+	return out
+
+
 static func whole_era(d: Dictionary) -> int:
 	return Era.PAST | (Era.AFTER if bool(d.whole.get("after", true)) else 0)
 
@@ -2989,7 +2998,9 @@ func _fletcher(g: String, d: Dictionary) -> void:
 	for k in 5:
 		obox(g, Vector3(r[2] + 0.08 + k * 0.025, 0.55, z0 + 0.25 + k * 0.06), Vector3(0.018, 1.1, 0.018), Vector3(0.05 * (k - 2), 0, -0.25), "#9a7448")
 	round_piece("stool", g, (r[0] + r[2]) / 2.0, r[3] + 0.55, 0.2, 0.42, "#6b5236")
-	quest.fletcher = { "rect": r, "at": Vector2((r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0) }
+	if not quest.has("fletchers"):
+		quest.fletchers = []
+	(quest.fletchers as Array).append({ "rect": r, "at": Vector2((r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0), "era": int(d.get("era", 0)) })
 
 
 func _desk(g: String, d: Dictionary) -> void:
@@ -3373,7 +3384,7 @@ func _spawns(grid: WorldGrid) -> void:
 		var at: Vector2 = lr.at
 		if _near_gate(at.x, at.y) or not grid.is_clear(at.x, at.y, 0.5):
 			continue
-		spawns.append([at.x, at.y, String(lr.area), String(lr.kind)])
+		spawns.append([at.x, at.y, String(lr.area), String(lr.kind), int(lr.get("era", 0))])
 		per[lr.area] = int(per.get(lr.area, 0)) + 1
 	for j in l.h:
 		for i in l.w:

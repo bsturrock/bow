@@ -216,7 +216,7 @@ func _ready() -> void:
 		quests = Quests.new().setup(builder.quest, gates, dialogue, sfx)
 		add_child(quests)
 		workbench = Workbench.new().setup(builder.quest)
-		fletcher = Fletcher.new().setup(builder.quest)
+		fletcher = Fletcher.new().setup(builder.quest, slice.era)
 		shrine = Shrine.new().setup(builder.quest, gates, dialogue, sfx, fixed_seed)
 		add_child(shrine)
 		if builder.quest.has("odditron"):
@@ -499,6 +499,10 @@ func _wake_at_the_hearth() -> void:
 
 func _after_the_quest() -> void:
 	slice.era.finish()
+	horde.after = true
+	physics.show_era(slice.world.colliders + slice.world.era_colliders, slice.world.roofs, true)
+	weather.shelter(true)
+	slice.occlusion.rebuild_sight()
 
 
 func _climb_frame(dt: float) -> void:

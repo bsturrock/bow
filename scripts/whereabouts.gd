@@ -14,10 +14,7 @@ var _seen_t := 0.0
 
 func _init(layout_: MapLayout) -> void:
 	layout = layout_
-	for d: Dictionary in layout.data.get("dressing", []):
-		if String(d.kind) == "ruin" and d.has("whole"):
-			var r := MapBuilder._floats(d.rect)
-			wholes.append({ "name": String(d.whole.name), "rect": Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]), "era": MapBuilder.whole_era(d) })
+	wholes = MapBuilder.wholes(layout)
 
 
 func place_at(x: float, z: float) -> Dictionary:
@@ -30,11 +27,14 @@ func place_at(x: float, z: float) -> Dictionary:
 
 
 func _drawn(tag: int, at: Vector2) -> bool:
-	return era != null and Era.shown(tag, era.done)[0 if era.lit_at(at) else 1] > 0.5
+	return era != null and era.drawn_at(tag, at)
 
 
 func _name(a: String) -> String:
-	return String(layout.areas[a].name) if layout.areas.has(a) else a
+	if not layout.areas.has(a):
+		return a
+	var d: Dictionary = layout.areas[a]
+	return String(d.after) if d.has("after") and era != null and era.done else String(d.name)
 
 
 func room_at(a: String, x: float, z: float) -> String:

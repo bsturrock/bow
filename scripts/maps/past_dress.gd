@@ -40,6 +40,9 @@ const STAND_REACH_HALF := Vector2(0.36, 0.23)
 const BUNK_W := 0.85
 const BUNK_L := 1.9
 const BUNK_GAP := 0.3
+const FLETCHER_BENCH := Vector2(2.0, 0.8)
+const FLETCHER_FROM_THE_DOOR := 0.9
+const FLETCHER_OFF_THE_WALL := 0.95
 
 
 static func dress(mb_: MapBuilder) -> void:
@@ -184,6 +187,7 @@ func _hostel(r: Array) -> Dictionary:
 	var stand := Vector2(r[0] + 3.0, r[3] - 0.95)
 	mb.in_era(Era.PAST | Era.AFTER, _bunks.bind(r))
 	mb.in_era(Era.PAST | Era.AFTER, _alms_stand.bind(stand))
+	mb.in_era(Era.AFTER, mb._fletcher.bind(g, { "rect": _fletchers_bench(r, gap), "era": Era.AFTER }))
 	mb.in_era(Era.PAST, _pilgrims_gear.bind(r, gap))
 	mb.in_era(Era.PAST, _straw.bind(Vector2(r[2] + 0.7, r[1] + 0.7), 0.7))
 	mb.in_era(Era.PAST, _straw.bind(Vector2(r[2] - 0.75, r[1] + 0.6), 0.3))
@@ -216,6 +220,12 @@ func _bunks(r: Array) -> void:
 		_ob(Vector3(x - BUNK_L / 2.0 + 0.3, 0.52, z), Vector3(0.36, 0.06, BUNK_W - 0.2), Vector3.ZERO, "#b8ac88")
 		_ob(Vector3(x + BUNK_L / 2.0 - 0.28, 0.52, z), Vector3(0.3, 0.06, BUNK_W - 0.18), Vector3(0, 0.05, 0), ["#4a3a2a", "#5a4a3a", "#3e3a30", "#4e3e2a"][k])
 		mb.box([x - BUNK_L / 2.0, z - BUNK_W / 2.0, x + BUNK_L / 2.0, z + BUNK_W / 2.0], 0.6, "prop", { "surface": "wood" })
+
+
+static func _fletchers_bench(r: Array, gap: Vector2) -> Array:
+	var x0 := gap.y + FLETCHER_FROM_THE_DOOR
+	var z1: float = r[3] - MapBuilder.RUIN_T - FLETCHER_OFF_THE_WALL
+	return [x0, z1 - FLETCHER_BENCH.y, x0 + FLETCHER_BENCH.x, z1]
 
 
 static func _bunk(r: Array, k: int) -> Vector2:

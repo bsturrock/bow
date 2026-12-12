@@ -17,6 +17,8 @@ const EASY := 10
 var zombies: Array = []
 var spawns: Array[Vector2] = []
 var spawn_kinds: Array[String] = []
+var spawn_eras: Array[int] = []
+var after := false
 const WALK_OUT := ["trail"]
 var grid: WorldGrid
 var nav: Nav
@@ -152,6 +154,7 @@ func setup(grid_: WorldGrid, spawn_points: Array, looks_: Array, defs_: Array, c
 	for s in spawn_points:
 		spawns.append(s if s is Vector2 else Vector2(float(s[0]), float(s[1])))
 		spawn_kinds.append(String(s[3]) if s is Array and s.size() > 3 else "")
+		spawn_eras.append(int(s[4]) if s is Array and s.size() > 4 else 0)
 	templates = Node3D.new()
 	templates.name = "templates"
 	templates.visible = false
@@ -225,6 +228,10 @@ func _end_wave() -> void:
 	events.append({ "kind": "wave_end", "round": round })
 
 
+func open_lair(i: int) -> bool:
+	return i >= spawn_eras.size() or Era.shown(spawn_eras[i], after).y > 0.5
+
+
 func spawn_at(variant: String, at: Vector3, base_hp: float, rising := true, face := Vector3.ZERO) -> Zombie:
 	var z := Zombie.new()
 	z.corpses = corpses
@@ -245,7 +252,7 @@ func _spawn_on_land(variant: String, base_hp: float, hunter: Vector3) -> Zombie:
 	for i in spawns.size():
 		var s := spawns[i]
 		var d := Vector2(s.x - hunter.x, s.y - hunter.z).length()
-		if d < SPAWN_MIN or d > SPAWN_MAX or nav.dist_at(s.x, s.y) >= Nav.FAR:
+		if d < SPAWN_MIN or d > SPAWN_MAX or nav.dist_at(s.x, s.y) >= Nav.FAR or not open_lair(i):
 			continue
 		cands.append([d, i])
 	if cands.is_empty():

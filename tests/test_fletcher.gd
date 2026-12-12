@@ -3,13 +3,14 @@ extends RefCounted
 func test_the_camp_has_a_fletcher() -> String:
 	var b := MapBuilder.build(MapLayout.load_file("res://assets/maps/hallowmere.json"))
 	var f := Fletcher.new().setup(b.quest)
-	if f.table.is_empty():
+	if f.tables.is_empty():
 		return "no fletcher's table on the map"
 	var fire := Vector2(2, 48)
-	var at: Vector2 = b.quest.fletcher.at
+	var camp: Dictionary = f.tables[0]
+	var at: Vector2 = camp.at
 	if at.distance_to(fire) > 6.0:
 		return "the table is %.1f m from the campfire" % at.distance_to(fire)
-	if not f.near(Vector3(at.x, 0, float(f.table[3]) + 0.5)) or f.near(Vector3(at.x, 0, float(f.table[3]) + 2.0)):
+	if not f.near(Vector3(at.x, 0, float(camp.rect[3]) + 0.5)) or f.near(Vector3(at.x, 0, float(camp.rect[3]) + 2.0)):
 		return "its reach is off"
 	return ""
 

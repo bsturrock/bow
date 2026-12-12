@@ -104,6 +104,10 @@ func lit_at(p: Vector2) -> bool:
 	return strength >= SOLID_AT and p.distance_to(centre) < radius
 
 
+func drawn_at(tag: int, p: Vector2) -> bool:
+	return Era.shown(tag, done)[0 if lit_at(p) else 1] > 0.5
+
+
 func pace_at(p: Vector3) -> float:
 	return Player.WALK if lit_at(Vector2(p.x, p.z)) else INF
 

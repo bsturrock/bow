@@ -200,7 +200,7 @@ func _hatch(e: Dictionary) -> void:
 		mb.obox(ga, Vector3(p.x, 0.08, p.y + sz * 0.88), Vector3(1.6, 0.16, 0.16), Vector3.ZERO, "#6a665e")
 	mb.obox(ga, Vector3(p.x, 0.55, p.y - 1.0), Vector3(1.3, 1.0, 0.07), Vector3(-0.25, 0, 0), "#4a3a28")
 	mb.obox(ga, Vector3(p.x, 0.55, p.y - 0.96), Vector3(0.08, 0.9, 0.08), Vector3(-0.25, 0, 0), "#2a2b2f")
-	mb.lairs.append({ "kind": "hatch", "at": p, "area": ga })
+	mb.lairs.append({ "kind": "hatch", "at": p, "area": ga, "era": Era.BEFORE })
 
 
 func _model(name: String, at: Vector3, rot := Vector3.ZERO, scale := Vector3.ONE, ga := "forest") -> void:

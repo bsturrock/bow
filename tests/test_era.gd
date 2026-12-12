@@ -6,6 +6,7 @@ const WHOLE := Era.PAST | Era.AFTER
 const REEVES_HOUSE := Rect2(59, 21, 8, 6.5)
 const SQUARE := Rect2(-12, 12, 26, 19)
 const TAPROOM := Rect2(28, 0, 17, 20)
+const INN_SIGN := Rect2(36.5, 20, 1.4, 2)
 const LINEN_STORE := Rect2(-43, 151.5, 5, 8.5)
 const STEP := 0.05
 
@@ -188,6 +189,7 @@ func test_only_the_lanterns_places_have_an_era() -> String:
 		"the reeve's house": REEVES_HOUSE.grow(1.0),
 		"the square": SQUARE,
 		"the taproom": TAPROOM,
+		"the inn's sign": INN_SIGN,
 	}
 	for p: Dictionary in b.pieces:
 		if not p.has("era") or p.era == Era.ALWAYS:

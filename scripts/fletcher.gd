@@ -4,16 +4,21 @@ extends RefCounted
 const COST := 750
 const REACH := 1.0
 
-var table: Array = []
+var tables: Array = []
+var era: EraWorld
 
 
-func setup(quest: Dictionary) -> Fletcher:
-	table = quest.get("fletcher", {}).get("rect", [])
+func setup(quest: Dictionary, era_: EraWorld = null) -> Fletcher:
+	tables = quest.get("fletchers", [])
+	era = era_
 	return self
 
 
 func near(pos: Vector3) -> bool:
-	return not table.is_empty() and Quests._to_rect(table, pos) < REACH
+	for t: Dictionary in tables:
+		if Quests._to_rect(t.rect, pos) < REACH and (era == null or era.drawn_at(int(t.era), Vector2(pos.x, pos.z))):
+			return true
+	return false
 
 
 static func craft(pl: Player, points: int) -> Dictionary:

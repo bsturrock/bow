@@ -945,6 +945,17 @@ func _stair() -> void:
 	_collide(top, 9.15, foot, 10.35, 1.2)
 
 
+const SIGN_LIT_LANTERN := [
+	[0.39, 0.29, 0.018, 0.06, 0.0, "#b8943a", 0.09],
+	[0.39, 0.25, 0.1, 0.025, 0.0, "#b8943a", 0.09],
+	[0.39, 0.13, 0.17, 0.2, 0.0, "#ffe9a8", 0.08],
+	[0.39, 0.13, 0.04, 0.08, 0.0, "#fff7e0", 0.1],
+	[0.31, 0.13, 0.02, 0.22, 0.0, "#b8943a", 0.09],
+	[0.47, 0.13, 0.02, 0.22, 0.0, "#b8943a", 0.09],
+	[0.39, 0.02, 0.12, 0.025, 0.0, "#b8943a", 0.09],
+]
+
+
 func _sign() -> void:
 	var door := Vector2(o.x + 9.2, o.y + 20.0)
 	var wh := 2.9
@@ -980,6 +991,9 @@ func _sign() -> void:
 		mark.call(-0.42 + k * 0.28, -0.12, 0.3, 0.035, 0.35 if k % 2 == 0 else -0.35, "#6a9a98")
 	mark.call(0.0, -0.26, 1.0, 0.16, 0.0, "#2e5a5a")
 	mark.call(0.0, -0.24, 0.18, 0.08, 0.0, "#6fbfb0")
+	mb.in_era(Era.AFTER, func() -> void:
+		for m: Array in SIGN_LIT_LANTERN:
+			put.call(bu + float(m[0]), by + float(m[1]), Vector3(float(m[2]), float(m[3]), 0.0), float(m[4]), String(m[5]), float(m[6])))
 
 
 func _yard() -> void:
