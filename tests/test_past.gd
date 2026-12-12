@@ -7,6 +7,14 @@ const GIBBET_CAGE := Vector2(6.0, 16.0)
 const FIGURES_AT_MOST := 40
 const ARROW_Y := 2.0
 const PARTS := ["torso", "head", "armUL", "armLL", "armUR", "armLR", "legUL", "legLL", "legUR", "legLR"]
+const LANTERN_HALF_W := 0.09
+const LANTERN_H := 0.34
+const GLASS_MID := Vector3(0, 0.12, 0)
+const HEAD_MID := Vector3(0, 0.14, 0)
+const TO_THE_CAMERA := 30.0
+const NEAR_THE_WELL := 2.5
+const GLANCE_AT_MOST := deg_to_rad(20.0)
+const OVER_THE_SHOULDER := deg_to_rad(60.0)
 
 var b: MapBuilder
 var past: Dictionary
@@ -143,6 +151,47 @@ func test_one_breath_moves_each_figure_once_and_only_once() -> String:
 	var reeve: Figures.Figure = f.figures.filter(func(x: Figures.Figure) -> bool: return x.thing != null)[0]
 	if err == "" and reeve.thing.visible and reeve.thing.position.y > 0.0:
 		err = "after the breath the lantern is still above the well's mouth at %.2f m" % reeve.thing.position.y
+	f.free()
+	return err
+
+
+func test_the_reeve_lets_a_lit_lantern_fall_into_the_well_glancing_back_at_the_hostel_in_sight_of_the_camera() -> String:
+	var f := _figures()
+	var reeve: Figures.Figure = f.figures.filter(func(x: Figures.Figure) -> bool: return x.thing != null)[0]
+	var well: Dictionary = b.pieces.filter(func(p: Dictionary) -> bool: return p.kind == "well")[0]
+	var mouth := Vector2(float(well.at[0]), float(well.at[1]))
+	var foot := reeve.thing.position
+	var fr := Figures.frames(reeve.data, reeve.now)
+	var head: Vector3 = (fr.head as Transform3D) * HEAD_MID
+	var hands := minf(Figures.hand(reeve.data, "L").y, Figures.hand(reeve.data, "R").y)
+	var fire: Vector3 = Figures._v3(past.fires.filter(func(x: Dictionary) -> bool: return x.has("light"))[0].at)
+	var heading := func(v: Vector3) -> Vector2: return Vector2(v.x, v.z).normalized()
+	var gaze: Vector2 = heading.call((fr.head as Transform3D).basis * Vector3.BACK)
+	var body: Vector2 = heading.call(Basis(Vector3.UP, float(reeve.now.yaw)) * Vector3.BACK)
+	var err := ""
+	if not (reeve.thing.get_node("Glass") as Node3D).visible or (reeve.thing.get_node("GlassDark") as Node3D).visible:
+		err = "the reeve's lantern is not lit"
+	elif Vector2(foot.x, foot.z).distance_to(mouth) > LanternDress.SHAFT_R - LANTERN_HALF_W:
+		err = "the lantern hangs %.2f m from the well's middle, past its mouth" % Vector2(foot.x, foot.z).distance_to(mouth)
+	elif foot.y < float(well.h):
+		err = "the lantern's foot is %.2f m up, below the rim at %.2f m" % [foot.y, float(well.h)]
+	elif hands <= foot.y + LANTERN_H:
+		err = "the lantern's top is at his hands, not fallen from them"
+	elif absf(gaze.angle_to(heading.call(fire - head))) > GLANCE_AT_MOST:
+		err = "he looks %.0f degrees off the burning hostel" % rad_to_deg(absf(gaze.angle_to(heading.call(fire - head))))
+	elif absf(gaze.angle_to(body)) < OVER_THE_SHOULDER:
+		err = "he looks back only %.0f degrees from where he faces" % rad_to_deg(absf(gaze.angle_to(body)))
+	for seen: Array in [["the lantern", foot + GLASS_MID], ["his head", head]]:
+		var p: Vector3 = seen[1]
+		for piece: Dictionary in b.pieces:
+			if err != "" or piece.kind != "obox" or not int(piece.get("era", Era.ALWAYS)) & Era.PAST:
+				continue
+			var at := Figures._v3(piece.at)
+			if Vector2(at.x, at.z).distance_to(mouth) > NEAR_THE_WELL:
+				continue
+			var xf := Transform3D(Basis.from_euler(Figures._v3(piece.rot)), at)
+			if not Hitbox.ray_box(xf, Figures._v3(piece.size) / 2.0, p, p + IsoCamera.view_dir() * TO_THE_CAMERA).is_empty():
+				err = "%s is hidden from the camera by a %s box at (%.2f, %.2f, %.2f)" % [seen[0], piece.color, at.x, at.y, at.z]
 	f.free()
 	return err
 

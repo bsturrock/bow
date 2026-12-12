@@ -19,7 +19,7 @@ static func dress(mb_: MapBuilder) -> void:
 	d._apron([[Vector2(-4.0, 22.0), 3.5], [Vector2(0.0, 16.5), 3.1], [Vector2(-2.0, 19.3), 2.6], [Vector2(-1.0, 24.2), 2.3]],
 		[[Vector2(-4.0, 22.0), 1.35], [Vector2(0.0, 16.5), 1.55], [Vector2(0.5, 13.2), 1.0]], [[-2.15, 24.45, 0.35, 25.45]])
 	d._vigil(Vector2(0.0, 16.5))
-	Lamp.bracket_lantern(mb_, d.g, Vector3(-5.0, 1.95, 22.08), Vector3(0, 0, 1), 2.5)
+	mb_.in_era(Era.BEFORE | Era.AFTER, Lamp.bracket_lantern.bind(mb_, d.g, Vector3(-5.0, 1.95, 22.08), Vector3(0, 0, 1), 2.5))
 	d._lamp_post(Vector2(-13.7, 23.3), 2.1, Vector3(0, 0, 1))
 	d.g = "O"
 	d._scarecrow(Vector2(-38.5, 29.9))

@@ -7,8 +7,10 @@ const SIT := 0.52
 const KNEEL := 0.49
 const LIE := 0.14
 const HAND := Vector3(0, -0.34, 0)
-const LANTERN_DROP := Vector3(0, -0.34, 0.04)
+const LANTERN_DROP := Vector3(0, -0.44, 0)
 const LANTERN_SINK := 1.6
+const LANTERN_LIGHT := 3.6
+const LANTERN_REACH := 2.6
 const RAW := 1.0
 const FLAME_GLOW := 1.35
 const FLAME := ["#c8501c", "#f08a2c", "#ffc860", "#fff0c0"]
@@ -28,7 +30,7 @@ const BUILDS := {
 }
 
 const LOOKS := {
-	"reeve": { "build": "heavy", "shirt": "#7a2a24", "coat": "#5a1e1a", "hose": "#2a2420", "hair": "#4a3a2a" },
+	"reeve": { "build": "heavy", "shirt": "#7a2a24", "coat": "#742a22", "gown": "#742a22", "hose": "#2a2420", "hair": "#1e1612" },
 	"yeoman": { "build": "man", "shirt": "#6a5a3a", "hose": "#3a3a2a", "hair": "#3a2a1a" },
 	"smith": { "build": "man", "shirt": "#3a3a3a", "hose": "#2a2a26", "hair": "#1a1612", "apron": "#5a3a22" },
 	"carter": { "build": "man", "shirt": "#4a5a6a", "hose": "#4a3a2a", "hat": "#3a3226" },
@@ -88,9 +90,6 @@ const POSES := {
 	"kneeling": { "hip": KNEEL, "torso": Vector3(0.12, 0, 0), "legUL": Vector3(0.05, 0, 0), "legLL": Vector3(1.55, 0, 0),
 		"legUR": Vector3(0.05, 0, 0), "legLR": Vector3(1.55, 0, 0), "armUL": Vector3(-0.55, 0, -0.32), "armLL": Vector3(-1.55, 0, 0),
 		"armUR": Vector3(-0.55, 0, 0.32), "armLR": Vector3(-1.55, 0, 0), "head": Vector3(0.4, 0, 0) },
-	"bent over a rim": { "hip": 0.88, "torso": Vector3(0.8, -0.3, 0), "legUL": Vector3(-0.08, 0, 0.04), "legUR": Vector3(0.12, 0, -0.04),
-		"armUL": Vector3(-2.05, 0, -0.2), "armLL": Vector3(-0.15, 0, 0), "armUR": Vector3(-2.05, 0, 0.2), "armLR": Vector3(-0.15, 0, 0),
-		"head": Vector3(-0.55, -1.25, 0) },
 	"arms thrown up": { "torso": Vector3(-0.1, 0, 0), "armUL": Vector3(-2.8, 0, 0.5), "armLL": Vector3(-0.25, 0, 0),
 		"armUR": Vector3(-2.8, 0, -0.5), "armLR": Vector3(-0.25, 0, 0), "head": Vector3(-0.35, 0, 0) },
 	"carrying": { "torso": Vector3(-0.07, 0, 0), "armUL": Vector3(-0.35, 0, 0.14), "armLL": Vector3(-1.2, 0, 0),
@@ -100,6 +99,9 @@ const POSES := {
 		"armUR": Vector3(-0.7, 0, -1.05), "armLR": Vector3(-1.25, 0, 0), "head": Vector3(0.2, 0.3, 0.35) },
 	"toasting": { "base": "standing", "torso": Vector3(-0.05, 0.1, 0), "armUR": Vector3(-2.5, 0, -0.3), "armLR": Vector3(-0.4, 0, 0),
 		"head": Vector3(-0.2, 0, 0) },
+	"letting go, looking back": { "torso": Vector3(0.4, 0.55, 0), "armUL": Vector3(-1.95, -0.55, -0.12), "armLL": Vector3(-0.05, 0, 0),
+		"armUR": Vector3(-1.95, -0.55, 0.12), "armLR": Vector3(-0.05, 0, 0), "head": Vector3(-0.35, 1.2, 0), "legUL": Vector3(-0.2, 0, 0.03),
+		"legLL": Vector3(0.15, 0, 0), "legUR": Vector3(0.3, 0, -0.03), "legLR": Vector3(0.1, 0, 0) },
 	"pointing": { "torso": Vector3(0, -0.2, 0), "armUR": Vector3(-1.8, 0, -0.12), "armLR": Vector3(-0.05, 0, 0),
 		"armUL": Vector3(0.1, 0, 0.1), "armLL": Vector3(-0.2, 0, 0), "head": Vector3(-0.12, -0.15, 0) },
 }
@@ -322,6 +324,8 @@ static func kit(f: Dictionary) -> Array:
 			add.call("legU" + side, Vector3(0, -0.21, 0), Vector3(0.15, 0.44, 0.15), hose)
 			add.call("legL" + side, Vector3(0, -0.22, 0), Vector3(0.13, 0.44, 0.13), hose)
 		add.call("legL" + side, Vector3(0, -0.44, 0.05), Vector3(0.11, 0.07, 0.22), SHOE)
+	if l.has("gown"):
+		add.call("skirt", Vector3(0, -0.22, 0), Vector3(w + 0.06, 0.46, d + 0.08), String(l.gown))
 	if l.has("skirt"):
 		add.call("skirt", Vector3(0, -0.2, 0), Vector3(w + 0.08, 0.46, d + 0.1), String(l.skirt))
 		add.call("hem", Vector3(0, -0.2, 0), Vector3(w + 0.14, 0.4, d + 0.16), String(l.skirt))
@@ -502,9 +506,10 @@ func _lantern(fig: Figure, era: int) -> void:
 	for n: Node in fig.thing.find_children("*", "GeometryInstance3D", true, false):
 		if era_world:
 			era_world.add_node(n as GeometryInstance3D, era)
+	fig.thing.get_node("GlassDark").visible = false
 	var l := fig.thing.get_node("Light") as OmniLight3D
-	l.light_energy = LanternLook.STONE_LIGHT
-	l.omni_range = LanternLook.STONE_LIGHT_R
+	l.light_energy = LANTERN_LIGHT
+	l.omni_range = LANTERN_REACH
 	if era_world:
 		era_world.add_light(l, era, Vector2(fig.thing_at.origin.x, fig.thing_at.origin.z))
 
@@ -548,7 +553,7 @@ func advance(dt: float) -> void:
 		if fig.thing and fig.now.hold != fig.then.hold:
 			fig.thing.position = fig.thing_at.origin + Vector3(0, -LANTERN_SINK * k * k, 0)
 			fig.thing.visible = k < 1.0
-			(fig.thing.get_node("Light") as OmniLight3D).light_energy = LanternLook.STONE_LIGHT * (1.0 - k)
+			(fig.thing.get_node("Light") as OmniLight3D).light_energy = LANTERN_LIGHT * (1.0 - k)
 	for fire: Fire in fires:
 		if String(fire.data.get("then", "")) != "out":
 			continue

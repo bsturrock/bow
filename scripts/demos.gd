@@ -37,6 +37,7 @@ const RUNS := [
 
 const PAST_SPOTS := [
 	["reeve", Vector3(-0.4, 0, 24.2), Vector3(-1.5, 0, -1.5)],
+	["reeve_front", Vector3(-3.0, 0, 25.6), Vector3(-1.0, 0, -1.0)],
 	["maypole", Vector3(9.8, 0, 19.6), Vector3(-1.0, 0, -2.0)],
 	["feast", Vector3(2.8, 0, 22.6), Vector3(-1.0, 0, -1.0)],
 	["watchers", Vector3(-6.6, 0, 18.6), Vector3(-2.0, 0, -2.0)],
@@ -841,6 +842,9 @@ func _past_demo(dir: String) -> void:
 	game.player.god = true
 	game.sight.on = false
 	game._dbg_lantern("lantern in hand")
+	var reeve: Vector3 = game.figures.figures.filter(func(f: Figures.Figure) -> bool:
+		return String(f.data.get("sight", "")) == "lantern_reeve")[0].now.at + Vector3(0, 1.0, 0)
+	var spot_named := func(name: String) -> Array: return PAST_SPOTS.filter(func(s: Array) -> bool: return s[0] == name)[0]
 	for night: bool in [false, true]:
 		game.daylight.set_time(0.0 if night else 1.0)
 		for spot: Array in PAST_SPOTS:
@@ -850,22 +854,28 @@ func _past_demo(dir: String) -> void:
 			game.script_target = (spot[1] as Vector3) + (spot[2] as Vector3)
 			await _frames(10)
 			await _secs(0.8)
-			await _shot(out, "%s%s" % [spot[0], "_night" if night else ""])
+			var shot := "%s%s" % [spot[0], "_night" if night else ""]
+			if spot[0] in ["reeve", "reeve_front"]:
+				await _shot_at(out, shot, reeve)
+			else:
+				await _shot(out, shot)
 	game.daylight.set_time(0.0)
-	for at: Array in [PAST_SPOTS[0], PAST_SPOTS[6]]:
+	for at: Array in [spot_named.call("reeve"), spot_named.call("hostel_fire")]:
 		game.lantern.fuel = Lantern.BURN
 		game.player.pos = at[1]
 		game.cam.snap(game.player.pos)
 		game.script_target = (at[1] as Vector3) + (at[2] as Vector3)
 		await _secs(0.8)
-	game.figures.breathe()
-	game.player.pos = PAST_SPOTS[0][1]
+	game.player.pos = spot_named.call("reeve")[1]
 	game.cam.snap(game.player.pos)
+	await _secs(0.8)
+	await _shot_at(out, "breath_before", reeve)
+	game.figures.breathe()
 	await _secs(Figures.BREATH_T * 0.5)
-	await _shot(out, "breath_half")
+	await _shot_at(out, "breath_half", reeve)
 	await _secs(Figures.BREATH_T * 0.6)
-	await _shot(out, "breath_after")
-	game.player.pos = PAST_SPOTS[6][1]
+	await _shot_at(out, "breath_after", reeve)
+	game.player.pos = spot_named.call("hostel_fire")[1]
 	game.cam.snap(game.player.pos)
 	await _secs(0.8)
 	await _shot(out, "breath_fire_out")

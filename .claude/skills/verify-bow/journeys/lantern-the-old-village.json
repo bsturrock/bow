@@ -1,5 +1,5 @@
 {
-  "feature": "the lantern's light shows the old village of one Midsummer night: the reeve bent over the well, the maypole and its dancers where the gibbet stands, the reeve's house whole with his chain by the door, the hostel furnished; each sight's line is said once, the whole ruins are named while drawn, and one breath moves the figures once",
+  "feature": "the lantern's light shows the old village of one Midsummer night: the reeve letting the lantern fall into the well, the maypole and its dancers where the gibbet stands, the reeve's house whole with his chain by the door, the hostel furnished; each sight's line is said once, the whole ruins are named while drawn, and one breath moves the figures once",
   "timeout": 150,
   "steps": [
     { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
@@ -15,7 +15,8 @@
     { "do": "wait_until", "label": "the light comes up round him", "expr": "lantern.lit() and slice.era.strength == 1.0 and slice.era.radius > 5.45", "timeout": 3 },
     { "do": "expect", "label": "nothing of the past seen yet", "expr": "not lantern.seen.has('lantern_reeve') and not lantern.seen.has('lantern_maypole')" },
     { "do": "expect", "label": "the figures stand in the light, none breathing yet", "expr": "figures.figures.size() >= 30 and not figures.breathed" },
-    { "do": "walk_to", "x": -0.8, "z": 23.0, "within": 0.4, "timeout": 8, "label": "up to the well, where the reeve bends over the rim" },
+    { "do": "walk_to", "x": 0.8, "z": 23.4, "within": 0.4, "timeout": 8, "label": "into the square, north of the trough" },
+    { "do": "walk_to", "x": -2.2, "z": 23.9, "within": 0.4, "timeout": 8, "label": "up to the well, where the reeve lets the lantern fall" },
     { "do": "wait_until", "label": "the reeve is seen and the ranger says so", "expr": "lantern.seen.has('lantern_reeve') and dialogue.line == 'lantern_reeve'", "timeout": 3 },
     { "do": "shot", "name": "01_the_reeve_at_the_well" },
     { "do": "walk_to", "x": 6.5, "z": 18.6, "within": 0.4, "timeout": 8, "label": "over to the maypole's dancers" },

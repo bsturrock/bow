@@ -798,7 +798,7 @@
   ],
   "past": {
     "figures": [
-      {"at": [-2.94, 20.94], "face": [-4, 22], "pose": "bent over a rim", "look": "reeve", "hold": "lantern", "sight": "lantern_reeve",
+      {"at": [-4.95, 22.92], "face": [-4.2, 22.5], "pose": "letting go, looking back", "look": "reeve", "hold": "lantern", "sight": "lantern_reeve",
         "then": {"pose": "standing", "face": [34.5, 20], "hold": ""}},
       {"at": [11.21, 16.65], "face": [11.47, 15.68], "pose": "dancing arm up", "look": "dancer", "hold": "ribbon", "ribbon": {"pole": [8.8, 7.0, 16], "col": "#b8282a"},
         "then": {"at": [11.05, 17.07], "face": [11.48, 16.17], "pose": "dancing arm out"}},
