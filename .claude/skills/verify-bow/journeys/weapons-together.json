@@ -859,11 +859,11 @@
     },
     {
       "do": "walk_to",
-      "x": -29.9,
-      "z": -11.0,
-      "within": 0.25,
+      "x": -29.5,
+      "z": -11.1,
+      "within": 0.2,
       "timeout": 25,
-      "label": "along the bench to the knife"
+      "label": "along the bench, right up to the knife"
     },
     {
       "do": "wait",

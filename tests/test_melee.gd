@@ -94,6 +94,44 @@ func test_a_blade_away_with_the_relic_is_never_laid_down() -> String:
 	return err
 
 
+func test_two_blades_the_relic_hands_back_lie_apart_and_each_is_offered() -> String:
+	var pl := Player.new()
+	var laid := LaidWeapons.new().setup(pl, null, null)
+	var relic := Vector3(17, 0, 4)
+	pl.wield(Melee.create("machete"))
+	var machete := pl.melee
+	pl.slots[Player.MELEE_SLOT] = ""
+	pl.wield(Melee.create("knife"))
+	laid.lay(pl.wield(machete), relic, 0.0)
+	pl.slots[Player.MELEE_SLOT] = ""
+	pl.wield(Melee.create("penitent"))
+	laid.lay(pl.wield(machete), relic, 0.0)
+	var err := ""
+	if laid.laid.size() != 2 or LaidWeapons._rect2(laid.laid[0].rect).intersects(LaidWeapons._rect2(laid.laid[1].rect)):
+		err = "the knife and the Penitent lie on each other: %s" % [laid.laid.map(func(s: Dictionary) -> Array: return s.rect)]
+	var offered := {}
+	for spot: Dictionary in laid.laid:
+		var at: Vector3 = spot.at
+		offered[String(laid.near(at).get("prompt", ""))] = true
+	if err == "" and offered.keys() != ["TAKE THE KNIFE", "TAKE THE PENITENT"] and offered.keys() != ["TAKE THE PENITENT", "TAKE THE KNIFE"]:
+		err = "standing on each, the prompts were %s" % [offered.keys()]
+	laid.free()
+	return err
+
+
+func test_a_laid_knife_is_offered_only_right_up_against_it() -> String:
+	var pl := Player.new()
+	var laid := LaidWeapons.new().setup(pl, null, null)
+	var at := Vector3(4, 0, 4)
+	laid.lay(pl.wield(Melee.create("machete")), at, 0.7)
+	var err := ""
+	for d: Vector3 in [Vector3(1.4, 0, 0), Vector3(0, 0, 1.4), Vector3(-1.4, 0, 0), Vector3(0, 0, -1.4), Vector3(1.1, 0, 1.1)]:
+		if not laid.near(at + d).is_empty():
+			err = "the knife offered from %.1f m away" % d.length()
+	if err == "" and String(laid.near(at + Vector3(0.9, 0, 0)).get("prompt", "")) != "TAKE THE KNIFE":
+		err = "not offered at 0.9 m"
+	laid.free()
+	return err
 
 
 func test_a_quick_swing_is_not_carried_to_the_next_blade() -> String:
