@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Off Hand, the Knife and the Machete</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0c1311;--bg2:#121c19;--line:#26332e;--ink:#ebe6d8;--dim:#a39f92;--lake:#5ff2e0;
+--knife:#d8e6ff;--machete:#ff8a3d;--pen:#7fe8ff;--hand:#f2c46a;--mine:#a98bff;
+--display:"IM Fell English",Georgia,serif;--body:Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.6 var(--body);overflow-x:clip}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,4.6vw,50px)}
+h2{font-size:clamp(27px,3vw,35px)}
+h3{font-size:21px}
+p{margin:0}
+.band{padding:clamp(22px,3.2vw,46px) max(4vw,16px)}
+.band+.band{border-top:1px solid var(--line)}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:18px}
+.lede{color:var(--dim);max-width:70ch}
+.kick{font:500 13px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--c,var(--hand));border-radius:8px;padding:14px 16px;display:grid;gap:6px;align-content:start}
+.card p{font-size:15px;color:#cfcabd}
+.card b{font:400 19px/1.15 var(--display)}
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font:500 13px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);background:var(--bg2)}
+td b{font:400 18px var(--display)}
+td i.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:8px}
+td small{display:block;color:var(--dim);font-size:13px}
+ol.steps{margin:0;padding-left:22px;display:grid;gap:10px;max-width:80ch}
+ol.steps li{color:#cfcabd}
+ol.steps b{color:var(--ink)}
+ul.plain{margin:0;padding-left:20px;display:grid;gap:6px;color:#cfcabd;max-width:84ch}
+code{font-size:14px;color:var(--lake)}
+@media (max-width:860px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<section class="band"><div class="wrap">
+<p class="kick">Bowhunter · as built 2026-12-12</p>
+<h1>The off hand, the knife and the machete</h1>
+<p class="lede">The Drowned Lantern is held in the hunter's left hand, so while he carries it he fights with a blade. He starts with a knife. The machete is made at the mill's bench from parts found around Hallowmere. The bench ranks any weapon in hand, the Odditron gifts blades, and it remakes the Penitent.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>What the player meets</h2>
+<div class="cards">
+<div class="card" style="--c:var(--hand)"><b>The off hand</b><p>The carried Drowned Lantern hangs from his left hand. The bow needs both hands, so it stays slung: 1, Q and the wheel won't draw it, the bow slot dims, and he lifts the lantern a little at the try. Hanging the lantern on its hook frees the hand.</p></div>
+<div class="card" style="--c:var(--knife)"><b>The knife</b><p>His starting blade. A quick, low stab that cuts only the nearest zombie in front of him, 1.3 m out. A flat 60 damage: one stab kills a round-1 walker, two kill one up to round 9, then it takes three and more.</p></div>
+<div class="card" style="--c:var(--machete)"><b>The machete</b><p>Made at the mill's bench. 120 damage, 2.3 m, a wide cut that takes up to three zombies. One cut kills a walker to round 9, two to round 13.</p></div>
+<div class="card" style="--c:var(--hand)"><b>Nothing lost</b><p>A new blade never destroys the old one. The one it replaces is laid where the new one was taken, with its ranks and gifts, and E on it swaps them back. Taking the Penitent leaves the blade in the lab; making the machete lays the knife on the mill's bench.</p></div>
+<div class="card" style="--c:var(--mine)"><b>The workbench</b><p>The smithy's bench ranks the weapon in hand. The bow keeps its five ladders. The knife ranks damage and swing speed, the machete damage, swing speed and edge. The bench can't work the Penitent: E rings the anvil and opens nothing.</p></div>
+<div class="card" style="--c:var(--pen)"><b>The Odditron</b><p>It takes the weapon in hand. While a blade is away the bow is drawn. Blades get up to two gifts of their own; the Penitent is remade into a new form instead. With the lantern in his hand and the blade away, his weapon hand is empty until one comes back.</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>The blades</h2>
+<div class="tablebox"><table>
+<tr><th></th><th>Knife</th><th>Machete</th><th>The Penitent</th></tr>
+<tr><td>Damage</td><td>60</td><td>120</td><td>170</td></tr>
+<tr><td>Reach</td><td>1.3 m, narrow</td><td>2.3 m, wide</td><td>2.6 m, wide</td></tr>
+<tr><td>Zombies a cut</td><td>1, the nearest</td><td>up to 3</td><td>up to 3</td></tr>
+<tr><td>Swing</td><td>0.42 s</td><td>0.62 s</td><td>0.9 s</td></tr>
+<tr><td>Bench ranks</td><td>damage 70, 80, 95, 110<br>speed 0.38, 0.34, 0.30, 0.27 s<small>300 points, +150 a level</small></td><td>damage 150, 185, 225, 270<br>speed 0.56, 0.51, 0.46, 0.42 s<br>edge: through armour 45, 60, 75, 90 %; ranks 3 and 4 take more limbs<small>500 points, +250 a level</small></td><td>none</td></tr>
+<tr><td>Odditron</td><td>2 gifts, 3000 points +2000 an offering</td><td>2 gifts, same price</td><td>remade into a form, same price</td></tr>
+</table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Gifts and forms</h2>
+<div class="tablebox"><table>
+<tr><th>Blade</th><th>Gift</th><th>What it does</th></tr>
+<tr><td>Knife</td><td><i class="dot" style="--c:#b0182a"></i><b>LEECH</b></td><td>Every kill with it gives back 10 health.</td></tr>
+<tr><td>Knife</td><td><i class="dot" style="--c:#d8e6ff"></i><b>QUICKSILVER</b></td><td>After a kill, the next cut comes twice as fast.</td></tr>
+<tr><td>Knife</td><td><i class="dot" style="--c:#8a0f1a"></i><b>BLOODLETTER</b></td><td>A cut zombie bleeds as much again over three seconds.</td></tr>
+<tr><td>Knife</td><td><i class="dot" style="--c:#9ff0ff"></i><b>COLD STEEL</b></td><td>Cuts chill and slow, and now and then freeze solid. Frozen ones shatter.</td></tr>
+<tr><td>Machete</td><td><i class="dot" style="--c:#e0c090"></i><b>CARVER</b></td><td>About one cut in three that doesn't kill takes a limb. Armless, they can't strike; legless, they crawl.</td></tr>
+<tr><td>Machete</td><td><i class="dot" style="--c:#ff8a1a"></i><b>FIREBRAND</b></td><td>Cuts set zombies alight.</td></tr>
+<tr><td>Machete</td><td><i class="dot" style="--c:#ffd36b"></i><b>HEADSMAN</b></td><td>Every kill takes the head, and every zombie within 3 m staggers.</td></tr>
+<tr><td>Machete</td><td><i class="dot" style="--c:#9dff3a"></i><b>VERDIGRIS</b></td><td>Cuts corrode: armour melts away, and now and then a zombie melts.</td></tr>
+<tr><td>The Penitent</td><td><i class="dot" style="--c:#ff8a1a"></i><b>THE ZEALOT</b></td><td>Its lightning sets what it touches burning.</td></tr>
+<tr><td>The Penitent</td><td><i class="dot" style="--c:#9ff0ff"></i><b>THE ANCHORITE</b></td><td>Its lightning freezes; the struck lock in ice and shatter.</td></tr>
+<tr><td>The Penitent</td><td><i class="dot" style="--c:#a46aff"></i><b>THE HERETIC</b></td><td>Its lightning marks the dead with the void; they burst when they fall.</td></tr>
+</table></div>
+<p class="lede">Each form keeps the Penitent's lightning. Offered again, a form becomes one of the other two. The form's name shows in the weapon slot, and the censer glows its colour.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Making the machete</h2>
+<ol class="steps">
+<li><b>The smith's pattern.</b> A wooden blade pattern hangs by a cord over the smithy's hearth. Shoot it down; it lands on the hearth's lip: TAKE THE SMITH'S PATTERN.</li>
+<li><b>Bog iron.</b> A rust-red seep on the bog's south bank, near the gibbet. Without the shovel, TRY THE RED MUD gets a squelch and the Ranger's shovel line. With it, DIG IN THE RED MUD; he keeps the shovel.</li>
+<li><b>The smelt.</b> Carrying the iron, PUT THE BOG IRON IN THE FORGE. Then HOLD E at the new bellows beside the hearth: the coals go from dull red to white, and ebb if he lets go. At white heat the ore melts into a bloom.</li>
+<li><b>The blade.</b> At the anvil, HAMMER THE BLOOM. The blade glows, cools, and then TAKE THE BLADE.</li>
+<li><b>The antler.</b> A stag's skull nailed to the poacher's lean-to in the camp: TAKE THE STAG ANTLER.</li>
+<li><b>The mill's bench.</b> With all three, MAKE THE MACHETE. It goes into his hand, and the knife is laid on the bench.</li>
+</ol>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Whose choices</h2>
+<p class="lede">The user asked for: the lantern in the off hand; the knife as the starting blade, one zombie at a time, short, high flat damage that falls off; the machete made through a quest (pattern, smelted material, handle, the mill's bench), longer, up to three zombies, Bowie-knife damage; damage and speed ranks for both; Odditron gifts for both; the Penitent remade, keeping its lightning, under a new name.</p>
+<p class="lede">These are mine and open to change: every number above, the third machete rank (edge), the bench refusing the Penitent, laying replaced blades down, every gift and form name, the empty weapon hand, and each machete part's place and puzzle.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Open</h2>
+<ul class="plain">
+<li>No new sounds. The knife plays the machete's files pitched up; the forge, bellows, digging and anvil reuse existing cues. Names offered for real takes: <code>knife_swing</code>, <code>knife_hit</code>, <code>bellows_pump</code>, <code>forge_roar</code>, <code>anvil_strike</code>, <code>shovel_dig</code>.</li>
+<li>Small things read small at the game's zoom: the knife in his hand, the knife laid in the dark lab, the knife's copy over the Odditron's altar, and the pattern, which reads as a pale board on a cord rather than a blade.</li>
+<li>THE ANCHORITE's ice blue is close to the plain Penitent's cyan.</li>
+<li>The Penitent has no bench ranks, so it stops scaling late in the game.</li>
+</ul>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>How to check it</h2>
+<ul class="plain">
+<li><code>tools/bow test</code>, <code>tools/bow formal</code>.</li>
+<li>Journeys, headless: <code>lantern-in-the-off-hand</code>, <code>lantern-with-the-blade-away</code>, <code>knife-bench-and-penitent</code>, <code>bench-refuses-the-relic</code>, <code>odditron-melee</code>, <code>machete-the-whole-quest</code>, <code>weapons-together</code>, and <code>lantern-the-whole-quest</code>.</li>
+<li><code>tools/bow soak 120 L lit --do "Lantern: lantern in hand"</code> fights the waves with the blade while the lantern burns.</li>
+<li>Code: <code>scripts/player.gd</code> (off hand, wield), <code>scripts/melee.gd</code> (blades, ladders, gifts, forms), <code>scripts/ranks.gd</code> (ranks for every weapon), <code>scripts/laid_weapons.gd</code>, <code>scripts/machete.gd</code> and <code>scripts/maps/machete_dress.gd</code>.</li>
+</ul>
+</div></section>
+
+</body>
+</html>
