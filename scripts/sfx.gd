@@ -107,6 +107,20 @@ const CUES := {
 	"acid_melt": { "files": ["perks/acid_melt_01"], "db": 0.0, "synth": "melt" },
 	"odd_ready": { "files": ["odditron/ready_01"], "db": -2.0, "synth": "settle", "jitter": 0.0 },
 	"second_rising": { "files": ["buffs/second_rising_01"], "db": 0.0, "synth": "shockwave", "falloff": 0.5 },
+	"lantern_lift": { "files": ["lantern/lift_01", "lantern/lift_02", "lantern/lift_03"], "db": -2.0, "synth": "clatter" },
+	"lantern_dip": { "files": ["lantern/dip_01", "lantern/dip_02", "lantern/dip_03"], "db": 0.0, "synth": "hiss" },
+	"lantern_die": { "files": ["lantern/die_01", "lantern/die_02", "lantern/die_03"], "db": -6.0, "synth": "candle" },
+	"lantern_hum": { "files": ["lantern/hum_loop_01"], "db": -8.0, "synth": "hum", "jitter": 0.0 },
+	"lantern_rope_creak": { "files": ["lantern/rope_creak_01", "lantern/rope_creak_02", "lantern/rope_creak_03"], "db": -3.0, "synth": "ratchet" },
+	"lantern_lamp_catch": { "files": ["lantern/lamp_catch_01", "lantern/lamp_catch_02", "lantern/lamp_catch_03"], "db": -2.0, "synth": "candle" },
+	"lantern_lamps_out": { "files": ["lantern/lamps_out_01", "lantern/lamps_out_02", "lantern/lamps_out_03"], "db": -9.0, "synth": "hiss" },
+	"lantern_chest_lift": { "files": ["lantern/chest_lift_01", "lantern/chest_lift_02"], "db": -2.0, "synth": "clatter" },
+	"lantern_chest_set": { "files": ["lantern/chest_set_01", "lantern/chest_set_02", "lantern/chest_set_03"], "db": -2.0, "synth": "clatter" },
+	"lantern_rope_drop": { "files": ["lantern/rope_drop_01", "lantern/rope_drop_02", "lantern/rope_drop_03"], "db": 3.0, "synth": "vines_fall" },
+	"lantern_hang": { "files": ["lantern/hang_01", "lantern/hang_02", "lantern/hang_03"], "db": 1.0, "synth": "keys" },
+	"lantern_feast_crowd": { "files": ["lantern/feast_crowd_loop_01"], "db": -10.0, "synth": "drone", "jitter": 0.0 },
+	"lantern_ladder": { "files": ["lantern/ladder_01", "lantern/ladder_02", "lantern/ladder_03"], "db": -4.0, "synth": "ratchet" },
+	"lantern_fire_out": { "files": ["lantern/fire_out_01", "lantern/fire_out_02"], "db": -8.0, "synth": "wheeze" },
 }
 const MERGE_T := 0.06
 const MERGE_R := 3.0

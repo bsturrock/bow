@@ -364,6 +364,74 @@ const LINES := {
 		[0.0, "A gift or a curse?"],
 		[3.48, "What price shall I pay for this?"],
 	] },
+	"lantern_hook": { "file": "ranger/lantern_hook", "who": "Ranger", "end": 4.84, "subs": [
+		[0.0, "An inn called the Drowned Lantern, and all it can show for it is a hook."],
+	] },
+	"lantern_well_glow": { "file": "ranger/lantern_well_glow", "who": "Ranger", "end": 4.4, "subs": [
+		[0.0, "Wells don't glow."],
+		[2.13, "I have looked down a great many wells."],
+	] },
+	"lantern_well_dry": { "file": "ranger/lantern_well_dry", "who": "Ranger", "end": 4.38, "subs": [
+		[0.0, "No rope."],
+		[1.24, "And I am not going down a well on a feeling."],
+	] },
+	"lantern_board": { "file": "ranger/lantern_board", "who": "Ranger", "end": 10.2, "subs": [
+		[0.0, "Thomas Wick, lamplighter."],
+		[2.54, "For the burning of the pilgrims' house, and the theft of the alms."],
+		[6.7, "Hanged at midsummer."],
+		[8.62, "They do love a holiday."],
+	] },
+	"lantern_rope": { "file": "ranger/lantern_rope", "who": "Ranger", "end": 2.82, "subs": [
+		[0.0, "First rope I ever took down from one of these."],
+	] },
+	"lantern_found": { "file": "ranger/lantern_found", "who": "Ranger", "end": 4.9, "subs": [
+		[0.0, "Under water, and still lit."],
+		[2.8, "I can't keep one alight in a breeze."],
+	] },
+	"lantern_dry": { "file": "ranger/lantern_dry", "who": "Ranger", "end": 4.29, "subs": [
+		[0.0, "Out."],
+		[0.95, "The only lamp I ever met that drowns in air."],
+	] },
+	"lantern_reeve": { "file": "ranger/lantern_reeve", "who": "Ranger", "end": 6.92, "subs": [
+		[0.0, "Caught in the act, and by a lamp."],
+		[3.17, "I know that look."],
+		[4.84, "Usually I'm the one holding the lamp."],
+	] },
+	"lantern_chest": { "file": "ranger/lantern_chest", "who": "Ranger", "end": 5.65, "subs": [
+		[0.0, "Scallop shells."],
+		[1.65, "Pilgrims' silver."],
+		[3.41, "I knew it was too heavy to be honest."],
+	] },
+	"lantern_chain": { "file": "ranger/lantern_chain", "who": "Ranger", "end": 4.73, "subs": [
+		[0.0, "A chain of office."],
+		[1.93, "Of course."],
+		[3.13, "It is always one of ours."],
+	] },
+	"lantern_attic": { "file": "ranger/lantern_attic", "who": "Ranger", "end": 9.34, "subs": [
+		[0.0, "Dead drunk and locked in, the very hour they swore he was at the fire."],
+		[5.65, "I have hanged men on less."],
+		[7.81, "I hope they were guiltier."],
+	] },
+	"lantern_maypole": { "file": "ranger/lantern_maypole", "who": "Ranger", "end": 4.09, "subs": [
+		[0.0, "It was a maypole."],
+		[1.65, "They kept the post and changed the use."],
+	] },
+	"lantern_day": { "file": "ranger/lantern_day", "who": "Ranger", "end": 4.85, "subs": [
+		[0.0, "A lamplighter works at night."],
+		[2.53, "So, it seems, does his lamp."],
+	] },
+	"lantern_gutter": { "file": "ranger/lantern_gutter", "who": "Ranger", "end": 4.35, "subs": [
+		[0.0, "It gutters."],
+		[1.6, "Something in this village is still owed."],
+	] },
+	"lantern_hung": { "file": "ranger/lantern_hung", "who": "Ranger", "end": 4.9, "subs": [
+		[0.0, "The court of Hallowmere finds for the lamplighter."],
+		[3.35, "It regrets the delay."],
+	] },
+	"lantern_morning": { "file": "ranger/lantern_morning", "who": "Ranger", "end": 4.97, "subs": [
+		[0.0, "Twenty years in the king's service."],
+		[2.74, "First verdict I ever enjoyed."],
+	] },
 }
 
 var player: AudioStreamPlayer

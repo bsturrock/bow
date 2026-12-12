@@ -86,6 +86,13 @@ user's tracks (2026-12-01). Played by `scripts/music.gd` one after the other, cr
   bell, and a wrong hymn (lines as in `scripts/dialogue.gd`). Generated 2026-12-11 with the user's ElevenLabs voice
   "Ranger" on Eleven v4, one take each, levelled to -22.3 dB RMS with `tools/bow takes`. Subtitle times from the
   generations' own word timings.
+- `assets/audio/voice/ranger/lantern_hook.wav`, `lantern_well_glow.wav`, `lantern_well_dry.wav`, `lantern_board.wav`,
+  `lantern_rope.wav`, `lantern_found.wav`, `lantern_dry.wav`, `lantern_reeve.wav`, `lantern_chest.wav`,
+  `lantern_chain.wav`, `lantern_attic.wav`, `lantern_maypole.wav`, `lantern_day.wav`, `lantern_gutter.wav`,
+  `lantern_hung.wav`, `lantern_morning.wav`: the Ranger through the Drowned Lantern side quest, from the inn's bare
+  hook and the glowing well to the lamplighter's verdict (lines as in `scripts/dialogue.gd`). Generated 2026-12-11
+  with the user's ElevenLabs voice "Ranger" on Eleven v4, the better of two takes each, levelled to -22.3 dB RMS with
+  `tools/bow takes`. Subtitle times from the generations' own word timings.
 
 ## Smithy quest
 
@@ -135,3 +142,31 @@ The user's ElevenLabs takes (2026-12-07), trimmed and peak-normalised by tools/s
   the mill's log off the wheel, a lab tank bursting (`splash_large`).
 - `sfx/water/splash_small_01.wav`, `splash_small_02.wav`: "group of small objects" into water: a severed limb, gibs,
   an arrow (`splash_small`).
+
+## The Drowned Lantern
+
+ElevenLabs sound effects (`eleven_text_to_sound_v3`, generated 2026-12-11 through the ElevenLabs plugin, four takes
+each). Picked by measurement only (nobody listened): no clipping, a single event inside the cap, a clean onset and
+decay. Lead-in trimmed, peak-normalised and capped with a fade by tools/sfx/tidy_takes.gd; the takes of a cue then
+matched to within 2 dB of the quietest. Mono 16-bit 44.1 kHz WAV:
+- `sfx/lantern/lift_01`-`03`: a heavy glass lantern lifted out of shallow water, streaming, drips (takes 2, 4, 1; 3.0 s).
+- `sfx/lantern/dip_01`-`03`: a hot iron lantern plunged into water, hiss, a flame catching (takes 2, 1, 3; 2.2 s).
+- `sfx/lantern/die_01`-`03`: a lantern flame snuffed out, wet hiss and a puff (a second generation, because the
+  first four came out 30 dB too quiet; takes 2, 3, 1; 1.4 s).
+- `sfx/lantern/rope_creak_01`-`03`: thick hemp rope creaking under a man's weight in a well (takes 2, 4, 3; 2.5 s).
+- `sfx/lantern/lamp_catch_01`-`03`: an oil street lamp lighting, whump and glass ting (takes 1, 2, 3; 1.4 s).
+- `sfx/lantern/lamps_out_01`-`03`: several lamp flames snuffed at once (takes 2, 3, 1; 1.6 s).
+- `sfx/lantern/chest_lift_01`-`02`: a heavy iron-bound chest lifted off stone, creak, coins shifting (takes 2, 4; 2.0 s).
+- `sfx/lantern/chest_set_01`-`03`: the chest set down on wood, thud, coins settling (takes 1, 2, 3; up to 2.0 s).
+- `sfx/lantern/rope_drop_01`-`03`: a coil of rope dropped down a stone well, slap, small splash (takes 1, 2, 3; 3.0 s).
+- `sfx/lantern/hang_01`-`03`: an iron lantern hung on a wall hook, clink, chain rattle, ting (takes 2, 4, 1; 2.0 s).
+- `sfx/lantern/ladder_01`-`03`: an old wooden ladder creaking under slow steps (takes 4, 2, 1; 2.5 s).
+- `sfx/lantern/fire_out_01`-`02`: a large fire dying in one long exhale (takes 4, 1; 3.5 s, faded at the cap).
+- `sfx/lantern/hum_loop_01`: a soft glass-rim drone (take 1): 5.0 s from 7.0 s in, its last 0.5 s crossfaded
+  (equal power) into its start to loop, at -30 dB RMS like the shrine's hum.
+- `sfx/lantern/feast_crowd_loop_01`: a village feast crowd, murmur and laughter (take 1): 10.0 s from 6.0 s in, the
+  steadiest stretch of the four takes, its last 1.5 s crossfaded into its start, at -30 dB RMS.
+
+`assets/audio/music/midsummer_feast.mp3`: "Midsummer Feast", an instrumental medieval fiddle dance for the feast
+(`eleven_music_v2_5`, generated 2026-12-11 through the ElevenLabs plugin; take 3 of 4, the steadiest in level, 150 s,
+kept as generated).
