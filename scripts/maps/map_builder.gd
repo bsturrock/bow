@@ -35,6 +35,7 @@ var pieces: Array = []
 var homes := {}
 var carve: Array = []
 var lairs: Array = []
+var shallows: Array = []
 var trails: Array = []
 var trail_cuts: Array = []
 const TRAIL_GAP := 15.0
@@ -969,6 +970,8 @@ func _building(key: String) -> void:
 		_tower(key, o, b.tower, wh, look, rf)
 	for wall: Dictionary in b.walls:
 		_wall(key, o, wall, wh)
+	for sh: Array in b.get("shallows", []):
+		shallows.append(Rect2(o.x + float(sh[0]), o.y + float(sh[1]), float(sh[2]) - float(sh[0]), float(sh[3]) - float(sh[1])))
 	for c: Array in b.get("columns", []):
 		circle(o.x + float(c[0]), o.y + float(c[1]), 0.45, wh, "stone")
 		round_piece("column", key, o.x + float(c[0]), o.y + float(c[1]), 0.45, wh, "#8a867c")
@@ -1018,6 +1021,8 @@ func _building(key: String) -> void:
 			InnDress.cellar(self, key, o)
 		"passage":
 			InnDress.passage(self, key, o)
+		"reeve":
+			ReeveDress.dress(self, key, o)
 		"upstairs":
 			InnDress.upstairs(self, key, o)
 		"study":
@@ -1098,8 +1103,9 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) ->
 	var trim: String = look.get("trim", "#4a3a2a")
 	var opens: Array = []
 	for g: Array in wall.gaps:
-		opens.append({ "a": base + float(g[0]), "b": base + float(g[1]), "door": true, "bricked": g.size() > 2 and String(g[2]) == "bricked",
-			"sealed": g.size() > 2 and String(g[2]) == "sealed" })
+		var gap_kind := String(g[2]) if g.size() > 2 else ""
+		opens.append({ "a": base + float(g[0]), "b": base + float(g[1]), "door": true, "bricked": gap_kind == "bricked",
+			"sealed": gap_kind == "sealed", "bare": gap_kind == "bare" })
 	for w: Array in wall.get("windows", []):
 		var at := base + float(w[0])
 		opens.append({ "a": at - float(w[1]) / 2.0, "b": at + float(w[1]) / 2.0, "door": false, "sill": float(w[2]), "head": float(w[3]),
@@ -1148,7 +1154,7 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) ->
 				_bricked(key, vertical, e, op.a, op.b, t)
 			if op.sealed:
 				solid.call(op.a, op.b, 3.85, h, 0.0)
-			elif walled and not op.bricked:
+			elif walled and not op.bricked and not op.bare:
 				_door_frame(key, vertical, e, op.a, op.b, minf(2.4, wh), kind == "outer")
 			if walled and not op.sealed:
 				if h > 2.6 and not _is_water_gap(key, vertical, e, op.a, op.b):

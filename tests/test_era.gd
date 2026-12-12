@@ -123,8 +123,13 @@ func test_the_deads_nav_keeps_to_the_present_when_the_light_changes() -> String:
 	return ""
 
 
+func _a_ruin_wall(c: Dictionary) -> bool:
+	var m := EraWorld.rect_of(c).get_center()
+	return int(c.get("era", 0)) == Era.BEFORE and c.kind == "stone" and float(c.h) < 3.0 and _in_hostel(m.x, m.y)
+
+
 func test_the_whole_hostel_stands_on_the_ruins_walls() -> String:
-	var ruin := b.colliders.filter(func(c: Dictionary) -> bool: return int(c.get("era", 0)) == Era.BEFORE and c.kind == "stone" and float(c.h) < 3.0)
+	var ruin := b.colliders.filter(_a_ruin_wall)
 	var whole := b.era_colliders.filter(func(c: Dictionary) -> bool: return int(c.get("era", 0)) == WHOLE and c.kind == "building")
 	var key := func(c: Dictionary) -> String: return "%.2f %.2f %.2f %.2f" % [c.min[0], c.min[1], c.max[0], c.max[1]]
 	var a: Array = ruin.map(key)
@@ -170,11 +175,12 @@ func test_inside_the_whole_hostel_its_roof_goes_and_front_walls_drop() -> String
 	return ""
 
 
-func test_only_the_hostel_has_an_era() -> String:
+func test_only_the_hostel_and_the_reeves_way_have_an_era() -> String:
 	var near := Rect2(HOSTEL[0], HOSTEL[1], HOSTEL[2] - HOSTEL[0], HOSTEL[3] - HOSTEL[1]).grow(1.0)
+	var way: Rect2 = b.layout.buildings.R.rect
 	for p: Dictionary in b.pieces:
-		if p.has("era") and not near.has_point(MapBuilder._centre(p)):
-			return "%s %s in %s has era %d, away from the hostel" % [p.kind, p.get("rect", p.get("at")), p.group, p.era]
+		if p.has("era") and not near.has_point(MapBuilder._centre(p)) and not way.has_point(MapBuilder._centre(p)):
+			return "%s %s in %s has era %d, away from the hostel and the Reeve's Way" % [p.kind, p.get("rect", p.get("at")), p.group, p.era]
 	return ""
 
 

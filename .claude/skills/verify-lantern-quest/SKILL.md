@@ -37,7 +37,7 @@ Output: `.verify/formal/<time>/lantern.log` and `lantern_quest.json`. A failure 
 
 Each of these fails with a readable path. Restore with `git checkout --`.
 - `LanternZones.passable`: keep the bricked arch shut when lit. Result: `NO_SOFTLOCK: the morning after can't be reached at all ... (in the village)`.
-- `Lantern.dip`: drop `fuel = BURN`. Result: `ALWAYS_A_WAY_UP: ... (in the pocket_west, lantern carried, fuel 0 s)`.
+- `Lantern.dip`: drop `fuel = BURN`. Result: `ALWAYS_A_WAY_UP: ... (in the pocket_arch, lantern carried, fuel 0 s)`.
 - `Lantern._offer` and `set_chest_down`: let the strongroom's table take the chest back once it is home (`chest != "strongroom"`). Result: `NEVER_LOST: the alms went back from the hostel to the strongroom`.
 
 `ERROR: Lantern has variables the check doesn't know` means Lantern gained state: add it to `TRACKED` (and `_key`) or `LINES_ONLY` in `tools/formal/lantern_quest.gd`.

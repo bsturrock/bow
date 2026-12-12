@@ -28,14 +28,14 @@ func test_grid_is_36_by_40_of_known_tiles() -> String:
 func test_eight_areas_eight_gates() -> String:
 	var m := MapLayout.load_file(PATH)
 	var paid := m.gates.filter(func(g: Dictionary) -> bool: return String(g.get("lock", "")) == "")
-	if m.areas.size() != 16 or paid.size() != 8 or m.gates.size() != 9:
+	if m.areas.size() != 17 or paid.size() != 8 or m.gates.size() != 9:
 		return "%d areas, %d gates" % [m.areas.size(), m.gates.size()]
 	var count := {}
 	for g: Dictionary in paid:
 		for k: String in g.between:
 			count[k] = int(count.get(k, 0)) + 1
 	for k: String in m.areas:
-		if k in ["K", "U", "W", "D", "P", "H", "X", "A"]:
+		if k in ["K", "U", "W", "D", "P", "H", "X", "A", "R"]:
 			continue
 		if int(count.get(k, 0)) != 2:
 			return "%s has %d gates" % [k, int(count.get(k, 0))]

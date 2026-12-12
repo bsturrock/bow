@@ -4,17 +4,17 @@ extends RefCounted
 const ZONES := {
 	"village": { "place": "above", "spots": ["hook", "board", "cleat", "well", "hatch_above", "ladder", "stand"], "lamps": true, "water": true },
 	"cistern": { "place": "below", "spots": ["rope_below", "lantern"], "water": true },
-	"pocket_west": { "place": "below", "spots": [], "water": true },
+	"pocket_arch": { "place": "below", "spots": [], "water": true },
 	"pocket_mid": { "place": "below", "spots": [], "water": true },
 	"strongroom": { "place": "below", "spots": ["chest"], "water": true },
-	"pocket_east": { "place": "below", "spots": ["hatch_below"], "water": true },
+	"pocket_stair": { "place": "below", "spots": ["hatch_below"], "water": true },
 	"attic": { "place": "attic", "spots": ["attic_hatch"], "water": false },
 }
 const WAYS := [
-	{ "a": "cistern", "b": "pocket_west", "name": "the bricked arch", "present_blocks": true, "by_the_stone": true },
-	{ "a": "pocket_west", "b": "pocket_mid", "name": "the west fall", "present_blocks": true },
+	{ "a": "cistern", "b": "pocket_arch", "name": "the bricked arch", "present_blocks": true, "by_the_stone": true },
+	{ "a": "pocket_arch", "b": "pocket_mid", "name": "the first fall", "present_blocks": true },
 	{ "a": "pocket_mid", "b": "strongroom", "name": "the strongroom's bricked door", "present_blocks": true },
-	{ "a": "pocket_mid", "b": "pocket_east", "name": "the east fall", "present_blocks": true },
+	{ "a": "pocket_mid", "b": "pocket_stair", "name": "the second fall", "present_blocks": true },
 ]
 
 

@@ -31,6 +31,7 @@ const SOUNDS := {
 	"chest_returned": "lantern_chest_set", "chest_set": "lantern_chest_set", "hung": "lantern_hang", "hooked": "lantern_hang",
 }
 const LADDER := ["ladder", "attic_hatch"]
+const STONE_REACH := 2.8
 
 var lantern: Lantern
 var sfx: Sfx

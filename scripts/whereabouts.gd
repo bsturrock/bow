@@ -50,6 +50,8 @@ func update(dt: float, x: float, z: float) -> String:
 	area = p.area
 	room = p.room
 	if area != was_area:
+		if bool(layout.areas[area].get("by_room", false)) and room != "":
+			return room.to_upper()
 		return String(layout.areas[area].name).to_upper()
 	if was_room == "":
 		return ""

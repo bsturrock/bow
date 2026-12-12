@@ -9,6 +9,10 @@ const SCORED := "#16100a"
 const SHAFT := "#0a0b0c"
 const SHAFT_R := 0.78
 const SPOT_HALF := 0.15
+const BUCKET := Vector2(0.75, 0.85)
+const HATCH_LAND := 1.5
+const ROPE_T := 2.6
+const STAIR_T := 2.2
 
 
 static func dress(mb_: MapBuilder) -> void:
@@ -21,17 +25,34 @@ static func dress(mb_: MapBuilder) -> void:
 			d.o = MapLayout._v2(mb_.layout.buildings[key].at)
 			spots.hook = d._hook()
 	d.o = Vector2.ZERO
+	spots.water = [_rect_spot(Vector3(MapBuilder.TROUGH.position.x + MapBuilder.TROUGH.size.x / 2.0, 0.5,
+		MapBuilder.TROUGH.position.y + MapBuilder.TROUGH.size.y / 2.0), MapBuilder.TROUGH.size / 2.0)]
 	for p: Dictionary in mb_.layout.data.get("dressing", []):
-		if not String(p.kind) in ["gibbet", "well"]:
+		if not String(p.kind) in ["gibbet", "well", "hatch", "butt"]:
 			continue
 		var at := Vector2(float(p.at[0]), float(p.at[1]))
 		d.g = String(p.area)
-		if p.kind == "gibbet":
-			spots.merge(d._gibbet_board_and_cleat(at + Vector2(MapBuilder.GIBBET_POST, 0)))
+		match String(p.kind):
+			"gibbet":
+				spots.merge(d._gibbet_board_and_cleat(at + Vector2(MapBuilder.GIBBET_POST, 0)))
+			"well":
+				spots.well = d._well_shaft(at, float(p.r))
+				spots.water.append({ "at": Vector3(at.x + BUCKET.x, 1.15, at.y + BUCKET.y), "r": 0.17 })
+			"hatch":
+				spots.hatch_above = _hatch_mouth(at)
+			"butt":
+				spots.water.append({ "at": Vector3(at.x, 0.95, at.y), "r": 0.38 })
+	var below: Dictionary = mb_.quest.get("reeve_way", {})
+	for id: String in below:
+		if id == "water":
+			spots.water.append_array(below.water)
 		else:
-			spots.well = d._well_shaft(at, float(p.r))
-	spots.water = [_rect_spot(Vector3(MapBuilder.TROUGH.position.x + MapBuilder.TROUGH.size.x / 2.0, 0.5,
-		MapBuilder.TROUGH.position.y + MapBuilder.TROUGH.size.y / 2.0), MapBuilder.TROUGH.size / 2.0)]
+			spots[id] = below[id]
+	spots.climbs = []
+	if spots.has("well") and spots.has("rope_below"):
+		spots.climbs.append({ "ends": ["well", "rope_below"], "t": ROPE_T, "sound": "lantern_rope_creak" })
+	if spots.has("hatch_above") and spots.has("hatch_below"):
+		spots.climbs.append({ "ends": ["hatch_below", "hatch_above"], "t": STAIR_T, "sound": "lantern_ladder" })
 	spots.lamps = []
 	spots.sights = []
 	mb_.quest.lantern = spots
@@ -83,4 +104,12 @@ func _gibbet_board_and_cleat(post: Vector2) -> Dictionary:
 func _well_shaft(at: Vector2, r: float) -> Dictionary:
 	mb.round_piece("shaft", g, at.x, at.y, SHAFT_R, 0.012, SHAFT)
 	mb.pieces[-1].y0 = 1.0
-	return { "at": Vector3(at.x, 1.0, at.y), "r": r, "land": Vector3(at.x, 0, at.y + r + 0.45) }
+	var land := Vector3(at.x, 0, at.y + r + 0.45)
+	return { "at": Vector3(at.x, 1.0, at.y), "r": r, "land": land,
+		"way": [Vector3(at.x - 0.3, -1.8, at.y + 0.2), Vector3(at.x, 1.0, at.y + SHAFT_R - 0.1), land] }
+
+
+static func _hatch_mouth(at: Vector2) -> Dictionary:
+	var land := Vector3(at.x - HATCH_LAND, 0, at.y)
+	return { "at": Vector3(at.x, 0, at.y), "rect": [at.x - 0.65, at.y - 0.8, at.x + 0.65, at.y + 0.8], "land": land,
+		"way": [Vector3(at.x, -1.7, at.y), Vector3(at.x, 0.0, at.y), land] }

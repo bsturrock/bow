@@ -58,3 +58,19 @@ func test_nowhere_is_never_named_and_coming_back_is_not_news() -> String:
 	if not said.is_empty():
 		return "said %s" % [said]
 	return ""
+
+
+func test_the_reeves_way_is_named_by_its_rooms() -> String:
+	var w := _fresh()
+	var o: Array = w.layout.buildings.R.at
+	var at := func(x: float, z: float) -> Vector2: return Vector2(float(o[0]) + x, float(o[1]) + z)
+	_walk(w, SQUARE, 1.0)
+	var said := _walk(w, at.call(76.5, 7.0), 1.0) + _walk(w, at.call(62.0, 7.2), 1.0) + _walk(w, at.call(40.0, 3.0), 1.0) \
+		+ _walk(w, at.call(30.0, 7.2), 1.0) + _walk(w, at.call(3.0, 7.2), 1.0)
+	var want := ["THE CISTERN", "THE REEVE'S WAY", "THE STRONGROOM", "THE REEVE'S WAY"]
+	if said != want:
+		return "down the well and along: said %s, want %s" % [said, want]
+	said = _walk(w, Vector2(62.6, 24.6), 1.0) + _walk(w, at.call(12.0, 7.2), 1.0)
+	if said.size() != 2 or said[1] != "THE REEVE'S WAY":
+		return "up through the hatch and back down: said %s" % [said]
+	return ""
