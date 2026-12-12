@@ -91,8 +91,21 @@ footer{color:var(--dim);font-size:13px}
 <div class="short">
 <div><b>What it is</b><span>A poacher spent eleven winters after a white hart and never took it. His camp is where you start the game. The hart still waters at Hallowmere.</span></div>
 <div><b>Where it hides</b><span>In the bog at the dead centre of the map, the one piece of ground nobody can walk. You have run round it all game.</span></div>
-<div><b>Why it is hard</b><span>It comes only at dusk or dawn, in the lull, to one of three waters. A lamp, a run or a raised bow sends it off. A bad shot ends the hunt for good.</span></div>
-<div><b>What it pays</b><span>Kill it and you get a bowstring. Spare it three times and it shows you the way into the bog, and comes when you call.</span></div>
+<div><b>Why it is hard</b><span>It comes after the dusk wave and the dawn wave, two in every eight, to one of three waters. A lamp, a run or a raised bow sends it off. A bad shot ends the hunt for good.</span></div>
+<div><b>What it pays</b><span>Spare it three times and it opens the one zone no gate sells. Kill it and you get a bowstring no bench sells.</span></div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Retuned against the code</h2>
+<p class="lede">The first draft promised a string whose arrows never break. Arrows do not break in this game. I had not read the arrow code. This draft is checked against it.</p>
+<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(420px,1fr))">
+<div class="card" style="--c:#ff5a6e"><span class="pill">Fixed</span><h3>The kill reward was empty</h3><p>Every arrow that sticks can be walked over and taken back. The shrine already sells arrows that fly home. The string now does something nothing else in the game does.</p><p class="was">Checked in arrows.gd, bow.gd and buffs.gd.</p></div>
+<div class="card" style="--c:#ffffff"><span class="pill">New</span><h3>The prize is a zone</h3><p>Mercy opens Hartsholm, an island in the bog. No gate sells it and no points buy it. It stays open for the rest of the game.</p><p class="was">Your idea. It is the best reward on the page.</p></div>
+<div class="card" style="--c:#7fd6ff"><span class="pill">Cut</span><h3>The wave no longer waits</h3><p>The break between waves is already thirty seconds. The hart drinks for that long and the next wave ends the visit. Your wave timer is untouched.</p><p class="was">BREAK is 30 s in horde.gd.</p></div>
+<div class="card" style="--c:#c9a25a"><span class="pill">Sharper</span><h3>Salt has a job</h3><p>Without salt it comes twice in eight waves. Salt set down at a water brings it there, and in the night's middle lull as well. One good night can hold all three waters.</p><p class="was">Dusk is wave 6 and dawn is wave 8 of each eight, from daylight.gd. The windfall is cut.</p></div>
 </div>
 </div>
 </section>
@@ -108,18 +121,18 @@ footer{color:var(--dim);font-size:13px}
 <div class="stage"><h3><span>1</span>Three leaves, three laws</h3>
 <p>The almanac is in three leaves, left where the poacher lived: the camp, the corner table of the Drowned Lantern, the hostel ruin on the far shore. Each gives one law and one joke. None gives a step.</p></div>
 <div class="stage"><h3><span>2</span>Reading tonight's water</h3>
-<p>The hart keeps three waters on the bog's banks and never uses the same one twice running. At each turn of the light its slots show in the mud from the reeds to tonight's water. Rain washes them out fast. You have the length of a wave to find them, and then you must be in the hide before the last of the dead falls.</p></div>
+<p>The hart keeps three waters on the bog's banks: one in the Orchard, one in the Village Square, one on the Lake Shore. It never uses the same one twice running. During the dusk wave and the dawn wave its slots show in the mud from the reeds to tonight's water. Rain washes them out fast. You fight that wave toward the water and finish it there.</p><p>The more of the map you have opened, the more of its waters you can reach.</p></div>
 <div class="stage"><h3><span>3</span>The wood holds its breath</h3>
-<p>If the laws are kept, it steps out of the reeds as the wave ends. While it drinks, the next wave does not come. Break a law and it is gone, and the dead come at once. Salt from the inn's kitchen holds it longer. A windfall from the orchard's old tree holds it longer still.</p></div>
+<p>If the laws are kept, it steps out of the reeds when the last of the dead falls. It drinks for the lull, thirty seconds, and the next wave sends it home. Break a law and it is gone sooner.</p><p>Salt from the inn's kitchen, set down at a water, brings it to that water. It also brings it out in the middle of the night, between dusk and dawn. It will not take salt at the water it used last.</p></div>
 <div class="stage"><h3><span>4</span>The shot, or not</h3>
 <p><b>Take it.</b> One arrow, in the heart, while its head is down. Anything else wounds it, and a wounded hart never comes back in that game.</p>
-<p><b>Leave it.</b> Watch it drink its fill at all three waters, on three evenings. On the third it does not bolt when you stand. It walks, and you follow at a walk with the lamp out, along a causeway only it knows, into the middle of the bog.</p></div>
-<div class="stage"><h3>The lie-up</h3>
-<p>An island of dry bracken in the mire. The poacher sits against an oak with his bow across his knees and a horn in his lap. On the oak hang eleven white antlers, one shed each year, picked up and never sold. The last leaf is in his hand. He stopped hunting it in the fourth winter. He just kept coming.</p></div>
+<p><b>Leave it.</b> Let it drink out the lull at all three waters. At the third it lifts its head, looks at you and walks into the reeds. You follow at a walk with the lamp out, along a causeway only it knows, into the middle of the bog.</p></div>
+<div class="stage"><h3>Hartsholm</h3>
+<p>An island of dry bracken in the mire. The HUD names it as you step ashore. That is the only notice the quest ever gives. The poacher sits against an oak with his bow across his knees and a horn in his lap. On the oak hang eleven white antlers, one shed each year, picked up and never sold. The last leaf is in his hand. He stopped hunting it in the fourth winter. He just kept coming.</p></div>
 </div>
 <div class="mapbox">
-<svg id="map" viewBox="-64 -80 144 136" role="img" aria-label="Map of Hallowmere showing the poacher's camp, the three leaves, the hart's three waters on the banks of the central bog, and the causeway to the lie-up"></svg>
-<div class="legend"><span><i style="--c:#e8e2c8"></i>a leaf of the almanac</span><span><i style="--c:#7fd6ff"></i>a water and its hide</span><span><i style="--c:#c9a25a"></i>bait</span><span><i style="--c:#ffffff"></i>the hart's causeway</span></div>
+<svg id="map" viewBox="-64 -80 144 136" role="img" aria-label="Map of Hallowmere showing the poacher's camp, the three leaves, the hart's three waters on the banks of the central bog, and the causeway to Hartsholm"></svg>
+<div class="legend"><span><i style="--c:#e8e2c8"></i>a leaf of the almanac</span><span><i style="--c:#7fd6ff"></i>a water and its hide</span><span><i style="--c:#c9a25a"></i>salt</span><span><i style="--c:#ffffff"></i>the causeway to Hartsholm</span></div>
 </div>
 </div>
 </div>
@@ -130,7 +143,7 @@ footer{color:var(--dim);font-size:13px}
 <h2>The laws</h2>
 <p class="lede">Each law is a thing the game already tracks. Each is learned from a leaf or from being made a fool of. The hart shows its mind in ways that read from above: head down to drink, head up to listen, a white tail flagged before it goes.</p>
 <div class="laws">
-<div class="law" style="--c:#ffd36b"><b>The hour.</b> Dusk or dawn, and only in the lull between waves. Finish the wave at the wrong hour and nothing comes.</div>
+<div class="law" style="--c:#ffd36b"><b>The hour.</b> The lull after the dusk wave and after the dawn wave. With salt down, the lull between them too. Any other hour, nothing comes.</div>
 <div class="law" style="--c:#ff9a4a"><b>The lamp.</b> The belt lantern must be out. At dusk that means waiting in the dark.</div>
 <div class="law" style="--c:#9fe870"><b>The feet.</b> Walk. A sprint anywhere in its sight ends the evening.</div>
 <div class="law" style="--c:#c9d6ff"><b>The eye.</b> Do not raise the bow while its head is up. It lifts its head on no rhythm you can count.</div>
@@ -150,13 +163,13 @@ footer{color:var(--dim);font-size:13px}
 <tbody>
 <tr><td><b>Leaf, the camp</b></td><td>Almanac</td><td>"Winter the eleventh. It waters at the turn of the light, and only while the wood holds its breath. I have watched it leave over a cough."</td></tr>
 <tr><td><b>Leaf, the taproom</b></td><td>Almanac</td><td>"Three things it will not abide: a lamp, a running man, and being looked at. I have been all three in one evening and gone to bed hungry."</td></tr>
-<tr><td><b>Leaf, the hostel ruin</b></td><td>Almanac</td><td>"It keeps three waters round the mire and never the same one twice running. Salt will hold it longer than its sense. A windfall, longer. Never from the hand."</td></tr>
+<tr><td><b>Leaf, the hostel ruin</b></td><td>Almanac</td><td>"It keeps three waters round the mire and never the same one twice running. Salt will fetch it where you want it, and at hours it knows better than to keep. Set it down and go. Never from the hand."</td></tr>
 <tr><td><b>The antler tree</b></td><td>Ranger</td><td>"Ten racks and one bare nail. Somebody was saving the best place on the wall."</td></tr>
 <tr><td><b>The tally stick</b></td><td>Ranger</td><td>"Eleven winters after one deer. And they called me stubborn."</td></tr>
 <tr><td><b>First time it bolts</b></td><td>Ranger</td><td>"Gone. Twenty years a king's man, and outwitted by venison."</td></tr>
 <tr><td><b>If he shoots it</b></td><td>Ranger</td><td>"One arrow. He'd have hated me for that. I'm not far behind him."</td></tr>
 <tr><td><b>At the bones</b></td><td>Ranger</td><td>"So this is where you got to. I'd have hanged you, you know. Glad I never had the chance."</td></tr>
-<tr><td><b>Last leaf, the lie-up</b></td><td>Almanac</td><td>"I have not strung the bow since the fourth winter. Do not tell the inn."</td></tr>
+<tr><td><b>Last leaf, Hartsholm</b></td><td>Almanac</td><td>"I have not strung the bow since the fourth winter. Do not tell the inn."</td></tr>
 </tbody>
 </table>
 </div>
@@ -167,8 +180,8 @@ footer{color:var(--dim);font-size:13px}
 <div class="wrap">
 <h2>The two endings</h2>
 <div class="cards">
-<div class="card" style="--c:#ffffff"><span class="pill">Spare it</span><h3>The Hartshorn</h3><p>The horn from the poacher's lap, cut from a shed white antler. Once a wave, sound it. The hart comes out of the trees, runs straight through the dead along your line and is gone. Everything in its lane goes down.</p><p class="was">The hard path and the better prize. It exists only because you did not shoot.</p></div>
-<div class="card" style="--c:#c9a25a"><span class="pill">Kill it</span><h3>The twelfth rack</h3><p>Hang the antlers on the bare nail at the camp and string the bow with its sinew. Arrows loosed from it never break, so every one can be picked up again.</p><p class="was">A real prize, and a quieter map. The lull never holds its breath again.</p></div>
+<div class="card" style="--c:#ffffff"><span class="pill">Spare it</span><h3>Hartsholm</h3><p>A zone of your own. The causeway stays, one body wide, and the dead can only follow in single file. Under the oak is the poacher's sheaf, a full quiver once a wave for nothing. In his lap is the Hartshorn. Once a wave, sound it, and the hart runs through the dead along your line.</p><p class="was">The fletcher charges 750 for arrows. The island is the best bow lane on the map, and it exists only because you did not shoot.</p></div>
+<div class="card" style="--c:#c9a25a"><span class="pill">Kill it</span><h3>The twelfth rack</h3><p>Hang the antlers on the bare nail at the camp and string the bow with its sinew. A sinew string holds its draw. You walk at full pace while you aim.</p><p class="was">Aiming slows you to seven tenths today, and no bench, power or blessing changes that. The island stays shut for that game.</p></div>
 <div class="card" style="--c:#ff5a6e"><span class="pill">Wound it</span><h3>Nothing</h3><p>It runs into the bog and does not come back in that game. The slots stop. The Ranger says one thing about it and never mentions it again.</p><p class="was">A miss or a spook costs only that evening. A bad shot costs the hunt.</p></div>
 </div>
 </div>
@@ -181,9 +194,9 @@ footer{color:var(--dim);font-size:13px}
 <ol class="rank">
 <li><div><b>The plant</b><p>The antler tree, the tally, the salt block, the three leaves, the Ranger's first two lines. The quest can be found before any of it works.</p></div><span class="size">small</span></li>
 <li><div><b>The hart</b><p>The game's first animal. One model, four poses: walk, drink, head up, bolt. It never fights and nothing targets it.</p></div><span class="size">large</span></li>
-<li><div><b>The waters and the laws</b><p>Three banks with a hide each, the slots, the rotation, the six laws, and the held breath on the wave timer.</p></div><span class="size">medium</span></li>
-<li><div><b>Bait and the three evenings</b><p>Salt from the kitchen, a windfall from the old tree, and the count of evenings it was left alone.</p></div><span class="size">small</span></li>
-<li><div><b>The causeway and the lie-up</b><p>New ground in the middle of the map that is walkable only behind the hart.</p></div><span class="size">medium</span></li>
+<li><div><b>The waters and the laws</b><p>Three banks with a hide each, the slots, the rotation and the six laws. The visit fits inside the break the waves already have.</p></div><span class="size">medium</span></li>
+<li><div><b>Salt and the three evenings</b><p>Salt from the kitchen, set down at a water, and the count of waters where it drank in peace.</p></div><span class="size">small</span></li>
+<li><div><b>Hartsholm</b><p>A new zone in the map file with its own place name. The causeway opens behind the hart and stays open. The dead path along it. The sheaf under the oak.</p></div><span class="size">medium</span></li>
 <li><div><b>The endings</b><p>The horn and the hart's charge, the sinew string, the nail at the camp.</p></div><span class="size">medium</span></li>
 </ol>
 </div>
@@ -193,9 +206,10 @@ footer{color:var(--dim);font-size:13px}
 <div class="wrap">
 <h2>Yours to decide</h2>
 <div class="cards">
-<div class="card"><span class="pill">Reward</span><h3>Does mercy pay more?</h3><p>I say yes. The obscure path should be the one worth finding. The other way round makes the bow the answer to everything.</p></div>
-<div class="card"><span class="pill">Stakes</span><h3>One chance a game?</h3><p>I say yes for a wounding shot only. It is the rule that makes a player hold their breath too.</p></div>
-<div class="card"><span class="pill">Wave loop</span><h3>The held breath</h3><p>The next wave waits while it drinks. Nothing spawns and nothing pays, so it cannot be farmed. It is still a change to your wave timer.</p></div>
+<div class="card"><span class="pill">Reward</span><h3>Does mercy pay more?</h3><p>I say yes. Mercy gets a zone, a free quiver and the horn. The kill gets a string. The obscure path should be the one worth finding.</p></div>
+<div class="card"><span class="pill">The island</span><h3>Can the dead cross?</h3><p>I say yes, by the causeway only. A lane to hold, not a bunker to hide in. Nothing spawns on the island itself.</p></div>
+<div class="card"><span class="pill">The string</span><h3>Full pace while aiming</h3><p>It touches a speed you tuned, so it is your call. The other honest option is reach, twenty metres to thirty.</p></div>
+<div class="card"><span class="pill">Stakes</span><h3>One chance a game?</h3><p>I say yes for a wounding shot only. A spook or a miss costs that visit and no more.</p></div>
 <div class="card"><span class="pill">Voice</span><h3>Who reads the almanac?</h3><p>Text only, like Anselm's notes, unless you want to cast a poacher. The Ranger's lines I can generate in his voice.</p></div>
 </div>
 
@@ -210,7 +224,7 @@ footer{color:var(--dim);font-size:13px}
 </tbody>
 </table>
 </div>
-<footer>Positions on the map are world metres from the map file. The bog is drawn where it lies today. The causeway and the lie-up are proposed ground.</footer>
+<footer>Positions on the map are world metres from the map file. The bog is drawn where it lies today. The causeway and Hartsholm are proposed ground.</footer>
 </div>
 </section>
 <script>
@@ -228,11 +242,10 @@ o+=pin(2,50,"#e8e2c8","the camp · antlers, tally, first leaf",3.2,1.2);
 o+=pin(40,12,"#e8e2c8","the taproom · second leaf",3.2,5.2,"middle");
 o+=pin(44,5,"#c9a25a","kitchen · salt",3.2,-1.4);
 o+=pin(-49,-43,"#e8e2c8","the hostel ruin · third leaf",3.4,-2.6);
-o+=pin(-40,22,"#c9a25a","the old tree · windfalls",3.2,1.2);
-o+=pin(-20,-4,"#7fd6ff","west water",-3.2,5,"end");
-o+=pin(-4,8,"#7fd6ff","south water",3.2,5);
-o+=pin(-6,-24,"#7fd6ff","north water",3.2,-2.4);
-o+=pin(-4,-8,"#ffffff","the lie-up",3.4,1.2);
+o+=pin(-20,-4,"#7fd6ff","Orchard water",-3.2,5,"end");
+o+=pin(-4,8,"#7fd6ff","Village water",3.2,5);
+o+=pin(-6,-24,"#7fd6ff","Lake Shore water",3.2,-2.4);
+o+=pin(-4,-8,"#ffffff","Hartsholm",3.4,1.2);
 [["Lake shore",-26,-36],["Chapel",28,-40],["Graveyard",44,-16],["Mill",-40,-13],["Orchard",-38,36],["Village",14,24],["the bog",-4,-15]].forEach(([t,x,y])=>{o+=`<text x="${x}" y="${y}" font-size="3.3" fill="#a39f92" text-anchor="middle">${t}</text>`});
 svg.innerHTML=o;
 </script>
