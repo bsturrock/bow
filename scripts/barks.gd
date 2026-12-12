@@ -38,17 +38,17 @@ func _init(dialogue_: Dialogue) -> void:
 	dialogue = dialogue_
 
 
-func once(id: String, delay := 0.0) -> void:
+func once(id: String, delay := 0.0, wait := WAIT) -> void:
 	if said.has(id) or not Dialogue.LINES.has(id):
 		return
 	said[id] = true
-	_q.append([id, delay, WAIT])
+	_q.append([id, delay, wait])
 
 
 func heard(system: String, e: Dictionary) -> void:
 	var line: Array = (ON.get(system, {}) as Dictionary).get(String(e.kind), [])
 	if not line.is_empty():
-		once(String(e.get("line", line[0])), float(line[1]))
+		once(String(e.get("line", line[0])), float(line[1]), INF)
 
 
 func update(dt: float) -> void:

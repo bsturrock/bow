@@ -87,3 +87,19 @@ func test_the_dark_below_by_how_far_in() -> String:
 		out = "no second line further in"
 	b.dialogue.free()
 	return out
+
+
+func test_a_quest_answer_waits_out_a_long_line_and_is_still_said() -> String:
+	var b := _barks()
+	var out := ""
+	b.dialogue.play("lantern_board")
+	b.heard("lantern", { "kind": "rope_taken" })
+	for i in roundi((Barks.WAIT + 4.0) / 0.1):
+		b.update(0.1)
+		b.dialogue.t = 0.0
+	b.dialogue.stop()
+	b.update(1.0)
+	if b.dialogue.line != "lantern_rope":
+		out = "the rope's line was lost behind the board's: '%s'" % b.dialogue.line
+	b.dialogue.free()
+	return out
