@@ -127,6 +127,7 @@ const MERGE_R := 3.0
 const STEP_ALIAS := { "earth": "dry_grass", "grass": "lush_grass" }
 const HIT_ALIAS := { "tile": "stone", "dry_grass": "earth", "lush_grass": "earth", "dirt": "earth", "mud": "earth" }
 const HIT_CUE := { "water": "splash_small" }
+const WADE := { "water": ["splash_small", -13.0] }
 const SPACES := {
 	"hall": { "room_size": 0.75, "damping": 0.35, "wet": 0.28, "predelay": 40.0, "feedback": 0.2, "hipass": 0.1 },
 	"room": { "room_size": 0.4, "damping": 0.7, "wet": 0.18, "predelay": 15.0, "feedback": 0.1, "hipass": 0.15 },
@@ -320,5 +321,9 @@ func listen(pos: Vector3) -> void:
 func step(pos: Vector3, sprinting: bool, floor_surface: Callable) -> void:
 	var surf: String = floor_surface.call(pos) if floor_surface.is_valid() else "earth"
 	surf = String(STEP_ALIAS.get(surf, surf))
+	var loud := 2.0 if sprinting else 0.0
+	if WADE.has(surf):
+		play(String(WADE[surf][0]), pos, loud + float(WADE[surf][1]))
+		return
 	var cue := "step_" + surf if streams.has("step_" + surf) else "step_dry_grass"
-	play(cue, pos, 2.0 if sprinting else 0.0)
+	play(cue, pos, loud)

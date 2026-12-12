@@ -56,7 +56,7 @@
     { "do": "wait", "secs": 0.3 },
     { "do": "expect", "label": "the rope drops down the shaft", "expr": "sfx.played.has('lantern_rope_drop')" },
     { "do": "expect", "label": "tied to the windlass, hanging down the shaft, gone from him", "expr": "lantern.rope == 'tied' and lantern_look.well_rope.visible and rig.rope == null" },
-    { "do": "expect", "label": "nowhere to climb down to yet: no prompt", "expr": "hud.prompt == ''" },
+    { "do": "expect", "label": "the rope leads down: the prompt climbs down", "expr": "hud.prompt == 'E   CLIMB DOWN'" },
     { "do": "shot", "name": "03_the_rope_down_the_well" },
     { "do": "walk_to", "x": -1.5, "z": 21.5, "within": 0.6, "label": "step away" },
     { "do": "walk_to", "x": -4.0, "z": 23.6, "within": 0.25, "label": "and back" },

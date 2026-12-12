@@ -11,6 +11,7 @@ const MAX_SHAKE := 0.8
 const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--perks", "--acid", "--armor", "--powers", "--newpowers", "--walls", "--debug", "--horde-perf"]
 const AIM_HEIGHT := 1.15
 const LINE_TOL := 0.6
+const SHORE := 0.8
 
 var slice: Slice
 var player: Player
@@ -83,6 +84,7 @@ var lab: Lab
 var edmund: Edmund
 var lantern: Lantern
 var lantern_look: LanternLook
+var climb: Climb
 var _lab_lines: Array = []
 var _edmund_over := false
 var _shed_t := 0.0
@@ -250,7 +252,10 @@ func _ready() -> void:
 		if builder.quest.has("lantern"):
 			lantern = Lantern.new().setup(builder.quest)
 			lantern_look = LanternLook.new().setup(lantern, sfx)
+			lantern_look.fx = fx
 			add_child(lantern_look)
+			climb = Climb.new().setup(lantern.data)
+			add_child(climb)
 		if builder.quest.has("mill"):
 			mill = Mill.new().setup(builder.quest, sfx)
 			mill.has_shovel = func() -> bool: return crafting != null and crafting.parts.get("shovel", "") == Items.CARRIED
@@ -421,12 +426,12 @@ func _near(thing: Variant) -> Dictionary:
 
 
 func _lantern_offer() -> Dictionary:
-	return lantern.near(player.pos, _lantern_ctx()) if lantern else {}
+	return lantern.near(player.pos, _lantern_ctx()) if lantern and not climb.busy() else {}
 
 
 func _lantern_ctx() -> Dictionary:
 	return { "night": daylight.night(), "rain": weather.raining(), "outdoors": String(slice.space_at.call(player.pos)) == "",
-		"wet": LakeGlow.wet(player.pos) }
+		"wet": LakeGlow.wet(player.pos, -SHORE) or slice.shallow(player.pos) }
 
 
 func _lantern_frame(dt: float) -> void:
@@ -435,17 +440,58 @@ func _lantern_frame(dt: float) -> void:
 	for e: Dictionary in lantern.events:
 		barks.heard("lantern", e)
 		lantern_look.heard(e, player.pos)
-		if String(e.kind) == "climbed":
+		if String(e.kind) == "dipped":
+			lantern_look.steam(player.pos)
+		if String(e.kind) == "climbed" and not climb.go(String(e.from), String(e.to), player.pos):
 			player.pos = e.at
 			player.vel = Vector3.ZERO
 			cam.snap(player.pos)
 	lantern.events.clear()
-	lantern_look.update(dt, bool(ctx.night))
+	_climb_frame(dt)
+	lantern_look.update(dt, bool(ctx.night), player.pos)
 	rig.set_rope(lantern.rope == "carried" and player.alive)
-	slice.era.lit = lantern.lit()
+	lantern_look.dress(rig, player.alive)
+	var on_its_stone := lantern.lamp == "drowned" and lantern.data.has("lantern")
+	slice.era.anchor = lantern.data.lantern.at if on_its_stone else Vector3.INF
+	slice.era.reach = LanternLook.STONE_REACH if on_its_stone else lantern_look.reach()
+	slice.era.lit = lantern.lit() or on_its_stone
 	slice.era.whole = lantern.feast == "on"
 	if lantern.done() and not slice.era.done:
 		slice.era.finish()
+
+
+func _climb_frame(dt: float) -> void:
+	var was := player.pos
+	climb.update(dt)
+	for e: Dictionary in climb.events:
+		match String(e.kind):
+			"start":
+				player.locked = true
+				player.walked = true
+				player.riding = true
+				player.vel = Vector3.ZERO
+				sfx.play(String(e.sound), e.at)
+			"swap":
+				var to: Vector3 = e.at
+				aim_point += Vector3(to.x - player.pos.x, 0, to.z - player.pos.z)
+				player.pos = to
+				was = to
+				cam.snap(player.pos)
+			"landed":
+				player.locked = false
+				player.walked = false
+				player.riding = false
+				player.pos = Vector3(player.pos.x, 0.0, player.pos.z)
+	climb.events.clear()
+	if climb.busy():
+		var p := climb.pose()
+		player.pos = p
+		player.vel = Vector3.ZERO
+		player.step = Vector2(p.x - was.x, p.z - was.z)
+		var hd := climb.heading()
+		if hd != Vector2.ZERO:
+			player.facing = lerp_angle(player.facing, atan2(hd.x, hd.y), 1.0 - exp(-dt * 14.0))
+	hud.dark = maxf(hud.dark, climb.dark())
 
 
 func _mode_offer() -> Dictionary:
@@ -903,6 +949,8 @@ func _process(delta: float) -> void:
 		slice.lake.sfx = sfx
 		slice.lake.night = daylight.t < 0.5
 	slice.update(dt, player.pos)
+	if not climb or not climb.busy():
+		player.pos = slice.era.unstuck(player.pos, Player.RADIUS)
 	daylight.update(dt)
 	for e: Dictionary in daylight.events:
 		if e.kind == "nightfall":
@@ -1747,6 +1795,10 @@ func _build_debug() -> void:
 	if lantern:
 		for stage: String in Lantern.STAGES:
 			debug.action("Lantern: " + stage, _dbg_lantern.bind(stage))
+		if lantern.data.has("rope_below"):
+			debug.action("Lantern: at the cistern", _dbg_lantern_at.bind("rope tied", "rope_below"))
+			debug.action("Lantern: in the tunnel", _dbg_lantern_at.bind("lantern in hand", "pocket_arch"))
+			debug.action("Lantern: at the strongroom", _dbg_lantern_at.bind("lantern in hand", "strongroom"))
 	debug.action("Ragdolls", _dbg_ragdolls)
 	debug.action("Sink bodies", func() -> void:
 		for item: Variant in corpses.list:
@@ -1756,6 +1808,15 @@ func _build_debug() -> void:
 	debug.heading("PERF", "ms per frame")
 	debug.readout()
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+
+
+func _dbg_lantern_at(stage: String, by: String) -> void:
+	lantern.skip_to(stage)
+	lantern.events.clear()
+	lantern.place = "below"
+	player.pos = lantern.data[by].land if lantern.data[by].has("land") else lantern.data.zones[by]
+	player.vel = Vector3.ZERO
+	cam.snap(player.pos)
 
 
 func _dbg_lantern(stage: String) -> void:

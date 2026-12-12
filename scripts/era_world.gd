@@ -3,6 +3,7 @@ extends RefCounted
 
 const LIGHT_R := 5.5
 const FADE_T := 0.4
+const CLOSE_T := 0.5
 const GROW := 60.0
 const SOLID_AT := 0.5
 const BREATH := 0.15
@@ -58,8 +59,13 @@ static func _reach(r: Rect2, p: Vector2) -> float:
 
 func update(dt: float, at: Vector3) -> void:
 	_t += dt
-	strength = move_toward(strength, 1.0 if lit or whole else 0.0, dt / FADE_T)
-	radius = move_toward(radius, _map_r if whole else reach, dt * GROW) if strength > 0.0 else reach
+	if lit or whole:
+		strength = move_toward(strength, 1.0, dt / FADE_T)
+		radius = move_toward(radius, _map_r if whole else reach, dt * GROW)
+	else:
+		radius = move_toward(radius, 0.0, dt * maxf(minf(radius, _map_r), reach) / CLOSE_T)
+		if radius <= 0.0:
+			strength = 0.0
 	var c := at if anchor == Vector3.INF else anchor
 	ring(Vector2(c.x, c.z), radius, strength)
 

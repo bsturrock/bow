@@ -255,7 +255,17 @@ func dress(model: Node) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
+func shallow(p: Vector3) -> bool:
+	if built:
+		for r: Rect2 in built.shallows:
+			if r.has_point(Vector2(p.x, p.z)):
+				return true
+	return false
+
+
 func floor_surface(p: Vector3) -> String:
+	if shallow(p):
+		return "water"
 	if built:
 		var key := built.layout.area_at(p.x, p.z)
 		var a: Dictionary = built.layout.areas.get(key, {})

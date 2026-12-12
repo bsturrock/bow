@@ -30,8 +30,41 @@ const SOUNDS := {
 	"lamp_caught": "lantern_lamp_catch", "round_lost": "lantern_lamps_out", "chest_taken": "lantern_chest_lift",
 	"chest_returned": "lantern_chest_set", "chest_set": "lantern_chest_set", "hung": "lantern_hang", "hooked": "lantern_hang",
 }
-const LADDER := ["ladder", "attic_hatch"]
 const STONE_REACH := 2.8
+const RING_FULL := EraWorld.LIGHT_R
+const RING_LOW := 3.0
+const GUTTER := 0.9
+const BRONZE := "#66704c"
+const BRONZE_DARK := "#4a4a34"
+const VERDIGRIS := "#6f9078"
+const FLAME := "#fff1c4"
+const GLASS_LIT := "#ffd98a"
+const GLASS_DARK := "#2c2e26"
+const LIGHT_COL := Color("#ffcf8a")
+const CARRIED_LIGHT := 2.6
+const STONE_LIGHT := 1.5
+const STONE_LIGHT_R := 3.2
+const LIGHT_DECAY := 1.4
+const HIP_AT := Vector3(-0.23, -0.42, 0.04)
+const HIP_ROT := Vector3(0.1, 0.4, -0.12)
+const BACK_AT := Vector3(0.0, 0.0, -0.27)
+const BACK_ROT := Vector3(0.08, 0.0, 0.0)
+const OAK := "#5e4029"
+const OAK_LID := "#523822"
+const SHELL := ["#dcd0b6", "#cbbb9c", "#e6dcc8"]
+const SHAFT_COL := Color("#9fb6c8")
+const SHAFT_LIGHT := 0.7
+const SHAFT_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+uniform vec4 tint : source_color = vec4(0.62, 0.71, 0.78, 1.0);
+uniform float k = 0.1;
+void fragment() {
+	ALBEDO = tint.rgb;
+	ALPHA = k * smoothstep(1.0, 0.15, UV.y) * (0.55 + 0.45 * abs(dot(NORMAL, VIEW)));
+}
+"""
+const STEAM := { "colors": "steam", "speed": 0.6, "up": 1.6, "size": [0.08, 0.18], "life": [0.6, 1.2], "grav": -0.6, "drag": 2.0, "grow": 0.5 }
 
 var lantern: Lantern
 var sfx: Sfx
@@ -42,6 +75,14 @@ var glow_disc: MeshInstance3D
 var _glow_mat: ShaderMaterial
 var _glow := 0.0
 var _t := 0.0
+var fx: Fx
+var on_stone: Node3D
+var on_table: Node3D
+var carried: Node3D
+var worn: Node3D
+var hum: AudioStreamPlayer3D
+var cistern_rope: Node3D
+var _flame := 0.0
 
 
 func setup(lantern_: Lantern, sfx_: Sfx) -> LanternLook:
@@ -54,6 +95,19 @@ func setup(lantern_: Lantern, sfx_: Sfx) -> LanternLook:
 		add_child(cleat_coil)
 	if d.has("well"):
 		_build_well(d.well.at)
+	if d.has("lantern"):
+		_build_stone(d.lantern.at)
+	if d.has("rope_below"):
+		_build_shaft(d.rope_below.way[0])
+	if d.has("chest"):
+		on_table = LanternLook.alms_chest()
+		on_table.position = d.chest.at
+		on_table.rotation.y = 0.08
+		add_child(on_table)
+	hum = AudioStreamPlayer3D.new()
+	hum.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+	hum.panning_strength = 0.3
+	add_child(hum)
 	return self
 
 
@@ -106,12 +160,25 @@ func _build_well(at: Vector3) -> void:
 	add_child(glow_light)
 
 
-func update(dt: float, night: bool) -> void:
+func update(dt: float, night: bool, hunter := Vector3.ZERO) -> void:
 	_t += dt
 	if cleat_coil:
 		cleat_coil.visible = lantern.rope == "gibbet"
 	if well_rope:
 		well_rope.visible = lantern.rope == "tied"
+	if cistern_rope:
+		cistern_rope.visible = lantern.rope == "tied"
+	if on_stone:
+		on_stone.visible = lantern.lamp == "drowned"
+		_light_up(on_stone, STONE_LIGHT * Crafting.flicker(_t * 1.3 + 4.0), 1.0)
+	if on_table:
+		on_table.visible = lantern.chest == "strongroom"
+	_flame = move_toward(_flame, 1.0 if lantern.lit() else 0.0, dt / EraWorld.CLOSE_T)
+	if carried:
+		var e := lantern.ebb()
+		var dim := (1.0 - 0.55 * e) * (1.0 - _gutter() * e * 0.6)
+		_light_up(carried, CARRIED_LIGHT * dim * Crafting.flicker(_t) * _flame, _flame, reach())
+	_hum_frame(hunter)
 	if glow_light == null:
 		return
 	_glow = move_toward(_glow, 1.0 if lantern.well_glows(night) else 0.0, dt / GLOW_FADE)
@@ -128,7 +195,166 @@ func glowing() -> bool:
 
 func heard(e: Dictionary, hunter: Vector3) -> void:
 	var cue := String(SOUNDS.get(String(e.kind), ""))
-	if String(e.kind) == "climbed":
-		cue = "lantern_ladder" if LADDER.has(String(e.to)) else ("lantern_rope_creak" if String(e.to) in ["well", "rope_below"] else "")
 	if cue != "" and sfx:
 		sfx.play(cue, e.get("at", hunter))
+
+
+func reach() -> float:
+	var e := lantern.ebb()
+	return maxf(RING_LOW - GUTTER * 0.5, lerpf(RING_FULL, RING_LOW, e) - GUTTER * e * _gutter())
+
+
+func _gutter() -> float:
+	var g := sin(_t * 1.9) * sin(_t * 3.7 + 1.1) + 0.5 * sin(_t * 7.3 + 0.4)
+	return clampf(g - 0.2, 0.0, 1.0)
+
+
+func dress(rig: HunterRig, alive: bool) -> void:
+	carried = rig.carry("old_lantern", lantern.lamp == "carried" and alive, LanternLook.old_lantern, HIP_AT, HIP_ROT)
+	worn = rig.carry("alms_chest", lantern.chest == "carried" and alive, LanternLook.alms_chest, BACK_AT, BACK_ROT)
+
+
+func _light_up(lamp: Node3D, energy: float, lit: float, reach_ := -1.0) -> void:
+	var l := lamp.get_node("Light") as OmniLight3D
+	l.light_energy = energy
+	l.visible = lit > 0.01
+	if reach_ > 0.0:
+		l.omni_range = reach_ + 0.6
+	(lamp.get_node("Flame") as Node3D).visible = lit > 0.5
+	(lamp.get_node("Glass") as Node3D).visible = lit > 0.2
+	(lamp.get_node("GlassDark") as Node3D).visible = lit <= 0.2
+
+
+func _hum_frame(hunter: Vector3) -> void:
+	if hum.stream == null and sfx and not (sfx.streams.get("lantern_hum", []) as Array).is_empty():
+		hum.stream = sfx.streams.lantern_hum[0]
+		var w := hum.stream as AudioStreamWAV
+		if w and w.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			w.loop_begin = 0
+			w.loop_end = int(w.get_length() * w.mix_rate)
+	if hum.stream == null:
+		return
+	var on := lantern.lit()
+	if on and not hum.playing:
+		hum.play()
+	elif not on and hum.playing:
+		hum.stop()
+	hum.global_position = hunter
+	var e := lantern.ebb()
+	hum.pitch_scale = 1.0 - 0.22 * e - 0.06 * e * _gutter()
+	hum.volume_db = float(Sfx.CUES.lantern_hum.db) - 4.0 * e
+
+
+func steam(at: Vector3) -> void:
+	if fx:
+		fx.burst(at + Vector3(0, 0.5, 0), 14, STEAM)
+
+
+static func old_lantern() -> Node3D:
+	var root := Node3D.new()
+	root.name = "OldLantern"
+	var sh := Shapes.new()
+	var st := Shapes.begin()
+	sh.lathe(st, Vector3.ZERO, [[0.0, 0.0], [0.072, 0.0], [0.08, 0.018], [0.068, 0.036], [0.0, 0.036]], Color(BRONZE_DARK), 8)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			sh.tube(st, Vector3(sx * 0.052, 0.034, sz * 0.052), Vector3(sx * 0.05, 0.206, sz * 0.05), 0.009, Color(BRONZE), 5)
+	sh.ring(st, Vector3(0, 0.12, 0), Vector3.UP, 0.066, 0.074, 0.014, Color(BRONZE_DARK), 8)
+	sh.lathe(st, Vector3.ZERO, [[0.084, 0.2], [0.08, 0.218], [0.05, 0.262], [0.022, 0.284], [0.0, 0.29]], Color(VERDIGRIS), 8)
+	sh.ob(st, Vector3(0.03, 0.245, 0.05), Vector3(0.03, 0.012, 0.02), Vector3(0.6, 0.3, 0), BRONZE)
+	sh.ring(st, Vector3(0, 0.335, 0), Vector3.RIGHT, 0.036, 0.048, 0.012, Color(BRONZE_DARK), 10)
+	sh.mesh(st, Grey.mat("#ffffff", "", true), root)
+	var gl := Shapes.begin()
+	sh.ob(gl, Vector3(0, 0.12, 0), Vector3(0.088, 0.15, 0.088), Vector3.ZERO, "#ffffff")
+	sh.mesh(gl, Grey.glow(GLASS_LIT), root).name = "Glass"
+	var gd := Shapes.begin()
+	sh.ob(gd, Vector3(0, 0.12, 0), Vector3(0.088, 0.15, 0.088), Vector3.ZERO, GLASS_DARK)
+	sh.mesh(gd, Grey.mat("#ffffff", "", true), root).name = "GlassDark"
+	var fl := Shapes.begin()
+	sh.ob(fl, Vector3(0, 0.115, 0), Vector3(0.022, 0.06, 0.022), Vector3(0, 0.785, 0), "#ffffff")
+	sh.mesh(fl, Grey.glow(FLAME), root).name = "Flame"
+	sh.free_root()
+	var l := Lamp.omni(Vector3(0, 0.16, 0), LIGHT_COL, CARRIED_LIGHT, RING_FULL + 0.6, LIGHT_DECAY)
+	l.name = "Light"
+	root.add_child(l)
+	return root
+
+
+static func alms_chest() -> Node3D:
+	var root := Node3D.new()
+	root.name = "AlmsChest"
+	var sh := Shapes.new()
+	var st := Shapes.begin()
+	sh.ob(st, Vector3(0, 0.13, 0), Vector3(0.54, 0.26, 0.32), Vector3.ZERO, OAK)
+	sh.ob(st, Vector3(0, 0.29, 0), Vector3(0.57, 0.06, 0.35), Vector3.ZERO, OAK_LID)
+	sh.ob(st, Vector3(0, 0.335, 0), Vector3(0.56, 0.035, 0.24), Vector3.ZERO, OAK_LID)
+	for x: float in [-0.19, 0.19]:
+		sh.ob(st, Vector3(x, 0.178, 0), Vector3(0.045, 0.372, 0.362), Vector3.ZERO, ChapelDress.IRON)
+		sh.ob(st, Vector3(x, 0.338, 0), Vector3(0.045, 0.044, 0.252), Vector3.ZERO, ChapelDress.IRON)
+	sh.ob(st, Vector3(0, 0.24, 0.182), Vector3(0.06, 0.09, 0.016), Vector3.ZERO, ChapelDress.IRON)
+	sh.ob(st, Vector3(0, 0.354, 0), Vector3(0.11, 0.006, 0.018), Vector3.ZERO, "#120f0c")
+	for k in 3:
+		var at := Vector3(-0.1 + k * 0.1, 0.359, 0.04 - 0.05 * (k % 2))
+		sh.ob(st, at, Vector3(0.066, 0.012, 0.058), Vector3(0.0, 0.5 * (k - 1), 0.0), SHELL[k])
+		sh.ob(st, at + Vector3(0, 0.003, -0.032).rotated(Vector3.UP, 0.5 * (k - 1)), Vector3(0.024, 0.012, 0.014), Vector3(0, 0.5 * (k - 1), 0), SHELL[(k + 1) % 3])
+		for r in 3:
+			sh.ob(st, at + Vector3(-0.018 + r * 0.018, 0.0065, 0.004).rotated(Vector3.UP, 0.5 * (k - 1)), Vector3(0.006, 0.002, 0.05),
+				Vector3(0, 0.5 * (k - 1) + (r - 1) * 0.3, 0), "#9e8f74")
+	sh.mesh(st, Grey.mat("#ffffff", "", true), root)
+	sh.free_root()
+	return root
+
+
+func _build_stone(at: Vector3) -> void:
+	on_stone = LanternLook.old_lantern()
+	on_stone.name = "LanternOnItsStone"
+	on_stone.position = at
+	on_stone.rotation.y = 0.5
+	var l := on_stone.get_node("Light") as OmniLight3D
+	l.omni_range = STONE_LIGHT_R
+	l.light_energy = STONE_LIGHT
+	add_child(on_stone)
+	var sh := Shapes.new()
+	var st := Shapes.begin()
+	for k in 5:
+		var a := TAU * k / 5.0 + 0.3
+		sh.ob(st, Vector3(cos(a) * 0.072, 0.11 - 0.02 * (k % 2), sin(a) * 0.072), Vector3(0.008, 0.16, 0.008), Vector3(0, -a, 0), "#a9c2c4")
+	sh.mesh(st, Grey.mat("#ffffff", "", true), on_stone).name = "Sheen"
+	sh.free_root()
+
+
+func _build_shaft(top: Vector3) -> void:
+	var sh_code := Shader.new()
+	sh_code.code = SHAFT_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = sh_code
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = LanternDress.SHAFT_R - 0.05
+	cyl.bottom_radius = LanternDress.SHAFT_R + 0.25
+	cyl.height = top.y
+	cyl.radial_segments = 12
+	cyl.cap_top = false
+	cyl.cap_bottom = false
+	var beam := MeshInstance3D.new()
+	beam.name = "ShaftBeam"
+	beam.mesh = cyl
+	beam.material_override = m
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beam.position = Vector3(top.x - 0.25, top.y / 2.0, top.z - 0.2)
+	add_child(beam)
+	var l := Lamp.omni(Vector3(top.x - 0.25, top.y - 0.3, top.z - 0.2), SHAFT_COL, SHAFT_LIGHT, 3.6, 1.2)
+	l.name = "ShaftLight"
+	add_child(l)
+	cistern_rope = Node3D.new()
+	cistern_rope.name = "CisternRope"
+	var sh := Shapes.new()
+	var st := Shapes.begin()
+	sh.tube(st, top, Vector3(top.x + 0.05, 0.12, top.z + 0.04), 0.02, ROPE.darkened(0.1), 6)
+	for k in 3:
+		sh.ring(st, Vector3(top.x + 0.18, 0.09 + 0.025 * k, top.z + 0.16), Vector3(0.05 * k, 1, 0.03).normalized(), 0.1 + 0.02 * k, 0.13 + 0.02 * k, 0.026,
+			ROPE.darkened(0.06 * k), 12)
+	sh.mesh(st, Grey.mat("#ffffff", "", true), cistern_rope)
+	sh.free_root()
+	cistern_rope.visible = false
+	add_child(cistern_rope)

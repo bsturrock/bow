@@ -33,6 +33,7 @@ var slung: Node3D
 var bow_away := false
 var lantern: Node3D
 var rope: Node3D
+var held := {}
 var dead_t := -1.0
 var down_k := 0.0
 var fall_axis := Vector3.RIGHT
@@ -113,17 +114,23 @@ func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = 
 		_draw_string(float(bow_meta.restY))
 
 
-func set_lantern(on: bool) -> void:
-	if on == (lantern != null):
-		return
+func carry(id: String, on: bool, make: Callable, at: Vector3, rot := Vector3.ZERO) -> Node3D:
+	if on == held.has(id):
+		return held.get(id)
 	if not on:
-		lantern.queue_free()
-		lantern = null
-		return
-	lantern = Crafting.belt_lantern()
-	lantern.position = LANTERN_AT
-	lantern.rotation = Vector3(0.12, 0, 0.1)
-	(P["torso"] as Node3D).add_child(lantern)
+		(held[id] as Node3D).queue_free()
+		held.erase(id)
+		return null
+	var n: Node3D = make.call()
+	n.position = at
+	n.rotation = rot
+	(P["torso"] as Node3D).add_child(n)
+	held[id] = n
+	return n
+
+
+func set_lantern(on: bool) -> void:
+	lantern = carry("belt_lantern", on, Crafting.belt_lantern, LANTERN_AT, Vector3(0.12, 0, 0.1))
 
 
 const LANTERN_AT := Vector3(0.21, -0.34, 0.02)
@@ -132,15 +139,7 @@ const ROPE_R := 0.21
 
 
 func set_rope(on: bool) -> void:
-	if on == (rope != null):
-		return
-	if not on:
-		rope.queue_free()
-		rope = null
-		return
-	rope = _build_slung_rope()
-	rope.position = ROPE_AT
-	(P["torso"] as Node3D).add_child(rope)
+	rope = carry("rope", on, _build_slung_rope, ROPE_AT)
 
 
 func _build_slung_rope() -> Node3D:
