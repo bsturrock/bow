@@ -83,6 +83,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	WaterDress.dress(b)
 	BogDress.dress(b)
 	b._crafting()
+	MacheteDress.dress(b)
 	b._power()
 	b._mill()
 	WeirDress.dress(b)
@@ -2600,8 +2601,10 @@ func _smithy(g: String, d: Dictionary) -> void:
 	var hearth := [hx, fz - 1.4, hx + 1.5, fz + 1.4]
 	box(hearth, 0.9, "stone")
 	piece("forge", id, hearth, 0.9, "#6a5a50")
-	piece("coals", id, [hx + 0.25, fz - 1.0, hx + 1.25, fz + 1.0], 0.04, "#2a2420", 0.9)
-	piece("block", id, [hx + 0.05, fz - 1.15, hx + 1.3, fz + 1.15], 0.9, "#3e3832", 2.0)
+	var coals := [hx + 0.25, fz - 1.0, hx + 1.25, fz + 1.0]
+	piece("coals", id, coals, 0.04, "#2a2420", 0.9)
+	var hood := [hx + 0.05, fz - 1.15, hx + 1.3, fz + 1.15]
+	piece("block", id, hood, 0.9, "#3e3832", 2.0)
 	var ax: float = r[0] + w * 0.55
 	circle(ax, fz, 0.55, 0.9, "prop", { "surface": "metal" })
 	round_piece("stump", id, ax, fz, 0.34, 0.5, "#5a4030")
@@ -2624,7 +2627,7 @@ func _smithy(g: String, d: Dictionary) -> void:
 	var out := Vector2(1, 0) if side == "e" else Vector2(-1, 0)
 	var front: Vector2 = Vector2((hearth[0] + hearth[2]) / 2.0, fz) + out * ((hearth[2] - hearth[0]) / 2.0 + 0.6)
 	quest.smithy = { "door": SMITHY_DOOR, "rect": r, "anvil": Vector2(ax, fz), "bench": hearth, "bench_out": out,
-		"bench_front": front }
+		"bench_front": front, "hood": hood, "coals": coals }
 
 
 func _smithy_sign(id: String, side: String, door: Vector2, wh: float) -> void:

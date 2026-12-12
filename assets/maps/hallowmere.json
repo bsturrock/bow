@@ -639,6 +639,14 @@
       "bell": {"name": "GAOLER'S HAND BELL", "world": [8.8, 16.3], "y": 1.45}
     }
   },
+  "machete": {
+    "pattern": {"name": "SMITH'S PATTERN", "world": [11.68, 31.35]},
+    "iron": {"name": "BOG IRON", "seep": [7.6, 6.95, 9.0, 7.95]},
+    "blade": {"name": "BLADE"},
+    "antler": {"name": "STAG ANTLER", "world": [8.25, 47.0]},
+    "bellows": {"world": [10.85, 28.2]},
+    "lay": {"in": "M", "at": [23.3, 12.9], "yaw": 90}
+  },
   "borders": {
     "G|L": "fence",
     "G|,": "fence",

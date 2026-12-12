@@ -4,8 +4,10 @@ extends Node3D
 const REACH := 1.0
 const RECIPES := {
 	"lantern": { "name": "BELT LANTERN", "parts": ["lamp", "glass", "oil"] },
+	"machete": { "name": "MACHETE", "parts": ["pattern", "blade", "antler"] },
 }
 const KEPT := ["shovel", "bell"]
+const READY := 100
 const LIGHT := 2.4
 const TIN := "#6a6a64"
 const TIN_DARK := "#3a3a36"
@@ -30,11 +32,18 @@ func setup(quest: Dictionary, sfx_: Sfx) -> Crafting:
 	return self
 
 
-func next_recipe() -> String:
+func pick() -> String:
+	var best := ""
+	var most := -1
 	for id: String in RECIPES:
-		if not built.has(id):
-			return id
-	return ""
+		if built.has(id):
+			continue
+		var lack := missing(id).size()
+		var have: int = (RECIPES[id].parts as Array).size() - lack + (READY if lack == 0 else 0)
+		if have > most:
+			best = id
+			most = have
+	return best
 
 
 func missing(recipe: String) -> Array:
@@ -48,10 +57,10 @@ func near(pos: Vector3) -> Dictionary:
 	if not pick.is_empty():
 		return pick
 	if Quests._to_rect(data.bench, pos) < REACH + 0.2:
-		var r := next_recipe()
+		var r := pick()
 		if r != "" and missing(r).is_empty():
 			return { "prompt": "MAKE THE %s" % RECIPES[r].name, "use": make.bind(r), "ok": true }
-		return { "prompt": "WORK AT THE BENCH", "use": make.bind(r), "ok": true }
+		return { "prompt": "WORK AT THE BENCH", "use": make.bind(r), "ok": true, "idle": true }
 	return {}
 
 
@@ -74,13 +83,12 @@ func make(recipe: String) -> void:
 	events.append({ "kind": "built", "id": recipe, "name": RECIPES[recipe].name })
 
 
-func give_all() -> void:
-	for r: String in RECIPES:
-		for id: String in RECIPES[r].parts:
-			parts[id] = "used"
-		if not built.has(r):
-			built[r] = true
-			events.append({ "kind": "built", "id": r, "name": RECIPES[r].name })
+func give(recipe: String) -> void:
+	for id: String in RECIPES[recipe].parts:
+		parts[id] = "used"
+	if not built.has(recipe):
+		built[recipe] = true
+		events.append({ "kind": "built", "id": recipe, "name": RECIPES[recipe].name })
 	_show()
 
 
@@ -90,6 +98,8 @@ func _vc() -> ShaderMaterial:
 
 func _build_items() -> void:
 	for id: String in data.parts:
+		if data.parts[id].has("drawn_by"):
+			continue
 		var n := Node3D.new()
 		n.position = data.parts[id].at
 		add_child(n)
