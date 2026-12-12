@@ -29,6 +29,9 @@ var _pen_chain: MeshInstance3D
 var _pen_head: Node3D
 var _pen_p := Vector3.INF
 var _pen_prev := Vector3.INF
+var _pen_glow: StandardMaterial3D
+var _pen_light: OmniLight3D
+var _pen_color := WeaponLooks.PENITENT_GLOW
 const PEN_CHAIN := 0.55
 var slung: Node3D
 var bow_away := false
@@ -286,6 +289,7 @@ func pose(dt: float, pl: Player) -> void:
 	if mid != melee_id:
 		melee_id = mid
 		_show(pl.weapon != "bow")
+	_pen_tint(pl.melee)
 	_topple(dt, pl)
 	var clipped := clips != null and use_clips
 	if clipped and anim == null:
@@ -388,14 +392,24 @@ func _build_penitent() -> Node3D:
 	for k in 4:
 		var a := TAU * k / 4.0
 		sh.ob(gs, Vector3(cos(a) * 0.082, 0.02, sin(a) * 0.082), Vector3(0.015, 0.06, 0.015), Vector3(0, -a, 0.35), "#ffffff")
-	sh.mesh(gs, Lab._glow(Color("#7fe8ff"), 2.4), _pen_head)
-	var l := OmniLight3D.new()
-	l.light_color = Color("#7fd0ff")
-	l.light_energy = 0.9
-	l.omni_range = 3.2
-	_pen_head.add_child(l)
+	_pen_glow = Lab._glow(WeaponLooks.PENITENT_GLOW, 2.4)
+	sh.mesh(gs, _pen_glow, _pen_head)
+	_pen_light = OmniLight3D.new()
+	_pen_light.light_color = WeaponLooks.PENITENT_LIGHT
+	_pen_light.light_energy = 0.9
+	_pen_light.omni_range = 3.2
+	_pen_head.add_child(_pen_light)
 	sh.free_root()
 	return n
+
+
+func _pen_tint(w: Dictionary) -> void:
+	var c := Melee.glow(w) if String(w.id) == "penitent" else WeaponLooks.PENITENT_GLOW
+	if _pen_glow == null or c == _pen_color:
+		return
+	_pen_color = c
+	_pen_glow.albedo_color = Color(c.r * 2.4, c.g * 2.4, c.b * 2.4)
+	_pen_light.light_color = WeaponLooks.PENITENT_LIGHT if c == WeaponLooks.PENITENT_GLOW else c
 
 
 func _pen_show(on: bool) -> void:

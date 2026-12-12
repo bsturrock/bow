@@ -42,7 +42,7 @@ func take(spot: Dictionary) -> void:
 func _dress(spot: Dictionary) -> void:
 	if spot.node:
 		(spot.node as Node3D).queue_free()
-	var n := WeaponLooks.lying(String(spot.weapon.id), rig)
+	var n := WeaponLooks.lying(String(spot.weapon.id), rig, Melee.glow(spot.weapon))
 	n.position = spot.at
 	n.rotation.y = float(spot.yaw)
 	add_child(n)

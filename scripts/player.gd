@@ -64,6 +64,8 @@ var switch_t := 0.0
 var swing_t := -1.0
 var swing_side := -1
 var hit_done := false
+var hasted := false
+var swing_rate := 1.0
 var buffs: Array = []
 var walk_k := 1.0
 var sprint_k := 1.0
@@ -240,10 +242,12 @@ func _update_melee(dt: float) -> Dictionary:
 		swing_t = 0.0
 		swing_side = -swing_side
 		hit_done = false
+		swing_rate = Melee.QUICK if hasted else 1.0
+		hasted = false
 		events.append("swing")
 	if swing_t < 0.0:
 		return {}
-	swing_t += dt / float(melee.swing)
+	swing_t += dt * swing_rate / float(melee.swing)
 	var out := {}
 	if not hit_done and swing_t >= float(melee.hitAt):
 		hit_done = true

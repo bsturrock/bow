@@ -7,6 +7,7 @@ const KNIFE_WRAP := "#6b5236"
 const KNIFE_GUARD := "#5a5850"
 const PENITENT_GLOW := Color("#7fe8ff")
 const PENITENT_LIGHT := Color("#7fd0ff")
+const PENITENT_SPARK := Color("#9fe8ff")
 const FLAT := Vector3(-PI / 2.0, 0.0, 0.0)
 
 
@@ -27,7 +28,7 @@ static func knife() -> Node3D:
 	return n
 
 
-static func penitent_lying() -> Node3D:
+static func penitent_lying(glow := PENITENT_GLOW) -> Node3D:
 	var n := Node3D.new()
 	var sh := Shapes.new()
 	var st := Shapes.begin()
@@ -39,10 +40,10 @@ static func penitent_lying() -> Node3D:
 	sh.mesh(st, Grey.mat("#ffffff", "", true), n)
 	var gs := Shapes.begin()
 	sh.ring(gs, Vector3(0.52, 0.11, 0.18), Vector3.UP, 0.0, 0.112, 0.012, Color.WHITE, 12)
-	sh.mesh(gs, Lab._glow(PENITENT_GLOW, 2.4), n)
+	sh.mesh(gs, Lab._glow(glow, 2.4), n)
 	sh.free_root()
 	var l := OmniLight3D.new()
-	l.light_color = PENITENT_LIGHT
+	l.light_color = PENITENT_LIGHT if glow == PENITENT_GLOW else glow
 	l.light_energy = 1.6
 	l.omni_range = 4.0
 	l.position = Vector3(0.5, 0.5, 0.2)
@@ -50,10 +51,14 @@ static func penitent_lying() -> Node3D:
 	return n
 
 
-static func lying(id: String, rig: HunterRig) -> Node3D:
+static func spark(w: Dictionary) -> Color:
+	return PENITENT_SPARK if String(w.get("form", "")) == "" else Melee.glow(w)
+
+
+static func lying(id: String, rig: HunterRig, glow := PENITENT_GLOW) -> Node3D:
 	match id:
 		"penitent":
-			return penitent_lying()
+			return penitent_lying(glow)
 		"knife":
 			return _flat(knife(), 0.016)
 		"machete":

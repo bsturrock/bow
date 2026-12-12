@@ -59,10 +59,13 @@ func test_element_upgrade() -> String:
 
 func test_element_plus_odds() -> String:
 	var ef := Effects.new()
-	var plain := [ef._major(), ef._any()]
+	var plain := [Effects._major(ef.plus_of({})), Effects._any(ef.plus_of({}))]
 	ef.bow = { "element_plus": true }
-	var plus := [ef._major(), ef._any()]
+	var plus := [Effects._major(ef.plus_of({})), Effects._any(ef.plus_of({}))]
+	var own := ef.plus_of({ "element_plus": false })
 	ef.free()
+	if own:
+		return "a hit that says it's plain borrowed the bow's +"
 	return "" if plain == [0.15, 0.4] and plus == [0.25, 0.6] else "odds %s plain, %s plus" % [plain, plus]
 
 

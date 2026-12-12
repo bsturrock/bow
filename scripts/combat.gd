@@ -78,7 +78,7 @@ func arrow_hit(a: Dictionary, hit: Dictionary, dir: Vector3) -> String:
 			_armor_spark(point, normal, ar == "deflect")
 		if ar == "deflect":
 			if effects and a.get("acid", false):
-				effects.acid(az, float(a.dmg), false)
+				effects.acid(az, float(a.dmg), false, effects.plus_of(a))
 			return "deflect"
 		if ar == "through":
 			through = float(Armor.KINDS[Armor.piece_kind(az, part, "scrap")].through)
@@ -209,22 +209,59 @@ func melee_strike(pl: Player, zombies: Array, grid_: WorldGrid) -> int:
 			_sound(String(w.hit), point)
 			if gore:
 				gore.burst(point, dir, 38, 7.0, "zombie")
+		var hit := Melee.hit_of(w, hit_dmg)
+		if effects:
+			effects.pre_hit(hit, z)
+		if not z.alive:
+			_melee_kill(pl, w, zombies, z, dir, false)
+			continue
 		z.hp -= hit_dmg
-		if w.get("shock", false) and effects:
-			effects.post_hit({ "shock": true, "dmg": hit_dmg, "element_plus": w.get("element_plus", false) }, z, point)
+		if effects:
+			effects.post_hit(hit, z, point)
 		if z.hp > 0.0:
 			add_points(POINTS.hit)
 			z.hurt(dir, float(w.power))
 			_wound(torso, point, -dir, "zombie")
+			_melee_wound(w, z, dir, hit_dmg)
 			continue
 		var r: float = roll.call()
 		var sever := float(w.sever)
-		var take := "head" if r < sever * HEAD_OF_SEVERED else (("armUL" if roll.call() < 0.5 else "armUR") if r < sever else "")
+		var take := "head" if r < sever * HEAD_OF_SEVERED or w.get("headsman", false) else (("armUL" if roll.call() < 0.5 else "armUR") if r < sever else "")
 		kill(z, "torso", point, dir, float(w.power), { "points": int(w.points) })
 		var rd: Ragdoll = z.corpse
+		var beheaded := false
 		if take != "" and rd and not rd.part(take).is_empty() and rd.part(take).joint != null:
 			sever_part(rd, take, dir, 0.9, "DECAPITATED" if take == "head" else "DISMEMBERED")
+			beheaded = take == "head"
+		_melee_kill(pl, w, zombies, z, dir, beheaded)
 	return hits.size()
+
+
+func _melee_wound(w: Dictionary, z: Zombie, dir: Vector3, dmg: float) -> void:
+	if w.get("bleed", false) and effects:
+		effects.bleed(z, dmg, int(w.points))
+	if w.get("carve", false) and float(roll.call()) < Melee.CARVE:
+		var limbs: Array = Melee.LIMBS.filter(func(l: String) -> bool: return not z.off.has(l) and z.defs_by.has(l))
+		if not limbs.is_empty():
+			sever_live(z, limbs[mini(int(float(roll.call()) * limbs.size()), limbs.size() - 1)], dir, float(w.power))
+
+
+func _melee_kill(pl: Player, w: Dictionary, zombies: Array, z: Zombie, dir: Vector3, beheaded: bool) -> void:
+	if pl.alive and float(w.get("leech", 0.0)) > 0.0:
+		pl.hp = minf(pl.max_hp, pl.hp + float(w.leech))
+	if w.get("quicksilver", false):
+		pl.hasted = true
+	if not beheaded:
+		return
+	for item: Variant in zombies:
+		if not is_instance_valid(item):
+			continue
+		var o := item as Zombie
+		if o == z or not o.alive or o.rise > 0.0 or o.heavy:
+			continue
+		if Vector2(o.pos.x - z.pos.x, o.pos.z - z.pos.z).length() <= Melee.HEADSMAN_R:
+			o.hurt(Combat._away(z.pos, o.pos), 0.3)
+			o.stagger = maxf(o.stagger, Melee.HEADSMAN_STAGGER)
 
 
 func gamble(head: bool) -> int:
