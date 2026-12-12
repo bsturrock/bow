@@ -246,6 +246,31 @@ func test_a_body_at_the_bars_burns_a_cell_and_one_away_does_not() -> String:
 	return err
 
 
+func test_the_cell_nearest_the_body_is_the_one_it_burns() -> String:
+	var w := _world()
+	var lab := _told(w[1])
+	var c: Vector3 = lab.data.cage
+	var h: Vector2 = lab.data.cage_half
+	var east_end := c + Vector3(h.x - 0.2, 0, h.y + 0.5)
+	var west_end := c + Vector3(-h.x + 0.2, 0, h.y + 0.5)
+	var last := Lab.CELLS - 1
+	var err := ""
+	lab.arc(east_end)
+	if float(lab.cells[last]) == 0.0 or _lit(lab) != Lab.CELLS - 1:
+		err = "a body at the east end left the east cell lit: %s" % [lab.cells]
+	elif int(lab.events[-1].get("cell", -1)) != last:
+		err = "the arc didn't say which cell it spent: %s" % [lab.events[-1]]
+	lab.arc(east_end)
+	if err == "" and float(lab.cells[last - 1]) == 0.0:
+		err = "a second body there didn't take the next cell along: %s" % [lab.cells]
+	lab.arc(west_end)
+	if err == "" and float(lab.cells[0]) == 0.0:
+		err = "a body at the west end left the west cell lit: %s" % [lab.cells]
+	lab.free()
+	w[1].free()
+	return err
+
+
 func test_a_burnt_cell_relights() -> String:
 	var w := _world()
 	var lab := _told(w[1])
