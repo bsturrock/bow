@@ -9,6 +9,7 @@ The lantern's ring shows Hallowmere as it stood sixty years ago. Inside the ring
 - `eras-inside`: inside the whole hostel its roof goes and its camera-side walls drop, as in the sheds.
 - `eras-whole-map`: the ring grows to cover the map.
 - `eras-done`: the hostel stands outside the ring for good; the ruin is gone.
+- `eras-old-village`: the light shows one Midsummer night: frozen people of the light (`Figures`), the feast and maypole in the square, the reeve at the well, the furnished hostel and its fire, the reeve's house whole (in the light only), a full taproom.
 
 ## How to get to it (user POV)
 
@@ -22,10 +23,11 @@ Preconditions:
 
 - **Unlit.** An arrow at head height flies over the ruin's low wall: `slice.grid.ray_segment(Vector3(-52, 2, -37), Vector3(-52, 2, -43)).is_empty()`. The burnt bunks block the floor: `not slice.grid.is_clear(-48, -45.1, 0.4)`.
 - **Light.** Click `Lantern: lantern in hand`. `slice.era.strength == 1.0`; the arrow now stops at the whole wall. The light dies with its fuel (`Lantern.BURN`); the journey stages the last half second of it.
-- **Inside.** Walk in through the south door. `slice.roofs['hostel'].opacity == 0.0`, `slice.occ_cut['hostel'] < 1.0`. Walk over where the bunks lie.
+- **Inside.** Walk in through the south door. `slice.roofs['hostel'].opacity == 0.0`, `slice.occ_cut['hostel'] < 1.0`. Walk up to where the burnt bunks lie: in the light and after, whole bunks stand there instead (`not slice.grid.is_clear(-48.2, -45.1, 0.1)`, the gap at x -49.3 open).
 - **Whole map.** Click `Lantern: Feast Night`. `slice.era.radius > 200`.
 - **Done.** Click `Lantern: the morning after`; the lantern hangs on its hook, so no light. The arrow stops at the hostel's wall, the bunks are gone.
 - **Whole journey:** `tools/bow drive ring-at-the-hostel [--headless]`.
+- **The old village:** `tools/bow drive lantern-the-old-village [--headless]`: the reeve at the well, the maypole, the reeve's house and its chain, the hostel, one breath. `tools/bow demo past` shoots every picture by day and night, and the breath.
 
 ## Gotchas
 
@@ -34,4 +36,8 @@ Preconditions:
 - Lights have an era. A light built inside `MapBuilder.in_era` burns only where its era is shown: the squatters' fire is the present's, so the light puts it out; the Reeve's Way's niche candles are the past's, so only the light lights them.
 - The ring can stand somewhere other than the hunter: `EraWorld.anchor` and `reach`. The drowned lantern on its stone holds a 2.8 m ring of its own.
 - When the light goes out the ring closes over `EraWorld.CLOSE_T` (half a second) and what it made solid comes back. `EraWorld.unstuck` moves the hunter out of anything that came back on top of him, to the nearer clear side.
-- The logic is `scripts/era.gd` and `scripts/era_world.gd`, the shader in `scripts/bh_mat.gd`, its unit tests `tests/test_era.gd`.
+- People in the light are `Figures` (`scripts/figures.gd`, data under `past` in the map): one MultiMesh per era and roof, unshaded candle-gold tints, edges dissolved with the ring's dither, no shadow, no collider. Their things (tables, maypole, bunks, the reeve's furniture) are ordinary map pieces in `Era.PAST`, built by `scripts/maps/past_dress.gd`. A whole ruin with `"after": false` (the reeve's house) stands in the light only.
+- `Figures.breathe()` moves each figure once to its `then` pose over `Figures.BREATH_T`; the debug action `Lantern: one breath` calls it. Feast Night is meant to.
+- A sight with a `rect` (the reeve's chain) is seen only from inside it, so not through a wall.
+- The gibbet's arm, cage, board and crows are `BEFORE|AFTER`, its bones `BEFORE`; its post is shared and is the maypole's foot. The inn's skeleton regular is `BEFORE|AFTER`: the taproom in the light is full of the living.
+- The logic is `scripts/era.gd` and `scripts/era_world.gd`, the shader in `scripts/bh_mat.gd`, its unit tests `tests/test_era.gd` and `tests/test_past.gd`.

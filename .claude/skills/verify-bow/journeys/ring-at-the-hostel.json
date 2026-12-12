@@ -27,7 +27,8 @@
     { "do": "expect", "label": "inside, the whole hostel's roof is gone", "expr": "slice.roofs['hostel'].opacity == 0.0 and not slice.roofs['hostel'].nodes[0].visible" },
     { "do": "expect", "label": "inside, its camera-side walls are down at the ankle", "expr": "slice.occ_cut.get('hostel', 1000.0) < 1.0" },
     { "do": "shot", "name": "04_inside_the_whole_hostel" },
-    { "do": "walk_to", "x": -48, "z": -45.0, "within": 0.3, "timeout": 6, "label": "over where the burnt bunks lie: in the light they were never burnt" },
+    { "do": "walk_to", "x": -49.3, "z": -44.2, "within": 0.3, "timeout": 6, "label": "up to where the burnt bunks lie: in the light they were never burnt, and whole bunks stand along the wall" },
+    { "do": "expect", "label": "in the light the burnt bunks' heap is gone: the gap between two whole bunks is open", "expr": "slice.grid.is_clear(-49.3, -45.1, 0.1) and not slice.grid.is_clear(-48.2, -45.1, 0.1)" },
     { "do": "shot", "name": "05_where_the_bunks_were" },
     { "do": "walk_to", "x": -49, "z": -43, "within": 0.4, "label": "back to the middle" },
     { "do": "walk_to", "x": -49, "z": -37, "within": 0.4, "label": "out of the door" },
@@ -53,7 +54,7 @@
     { "do": "stage", "label": "back south of the hostel to see it", "expr": "player.set('pos', Vector3(-49, 0, -36.5))" },
     { "do": "stage", "label": "the camera on him", "expr": "cam.snap(player.pos)" },
     { "do": "expect", "label": "after, unlit, the hostel stands: the arrow stops at its wall", "expr": "not slice.grid.ray_segment(Vector3(-52, 2, -37), Vector3(-52, 2, -43)).is_empty()" },
-    { "do": "expect", "label": "after, the burnt bunks are gone for good", "expr": "slice.grid.is_clear(-48, -45.1, 0.4)" },
+    { "do": "expect", "label": "after, the burnt bunks are gone for good: whole bunks stand there, with the gap between them open", "expr": "slice.grid.is_clear(-49.3, -45.1, 0.1) and not slice.grid.is_clear(-48.2, -45.1, 0.1)" },
     { "do": "wait", "secs": 0.5 },
     { "do": "shot", "name": "07_after_the_hostel_stands" }
   ]
