@@ -288,3 +288,13 @@ func test_every_fact_stays_in_its_set() -> String:
 			if not (Lantern.FACTS[fact] as Array).has(l.get(fact)):
 				return "at '%s' %s is '%s'" % [stage, fact, l.get(fact)]
 	return "" if l.done() else "skipping to the morning after didn't finish the quest"
+
+
+func test_a_round_well_answers_only_about_a_metre_from_its_stone() -> String:
+	var v := village()
+	v.lantern.well = { "at": Vector3(20, 1, 0), "r": 1.15 }
+	var l := Lantern.new().setup(v)
+	var diagonal := Vector3(1, 0, 1).normalized()
+	if _prompt(l, Vector3(20, 0, 0) + diagonal * (1.15 + 0.8)) != "TRY THE WELL":
+		return "no prompt 0.8 m from the stone"
+	return "" if _prompt(l, Vector3(20, 0, 0) + diagonal * (1.15 + 1.3)) == "" else "a prompt 1.3 m from the stone, on the diagonal"

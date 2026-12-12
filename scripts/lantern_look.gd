@@ -3,12 +3,27 @@ extends Node3D
 
 const ROPE := Color("#8a7450")
 const GLOW := Color("#ffb867")
-const GLOW_LIGHT := 0.9
-const GLOW_ALPHA := 0.32
+const GLOW_LIGHT := 0.55
+const GLOW_ALPHA := 0.5
+const GLOW_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+uniform vec4 glow : source_color = vec4(1.0, 0.72, 0.4, 1.0);
+uniform float k = 0.0;
+uniform float radius = 1.0;
+varying vec2 lp;
+void vertex() { lp = VERTEX.xz / radius; }
+void fragment() {
+	float r = clamp(length(lp), 0.0, 1.0);
+	ALBEDO = glow.rgb;
+	ALPHA = k * pow(1.0 - r, 1.6);
+}
+"""
 const GLOW_RANGE := 3.4
 const GLOW_FADE := 0.6
 const BREATHE_T := 3.6
-const WRAP_X := -0.35
+const POST_X := -1.0
+const TIE_Y := 1.35
 const SOUNDS := {
 	"rope_taken": "lantern_rope_creak", "rope_lowered": "lantern_rope_drop", "hatch_barred": "door_try_locked",
 	"lantern_taken": "lantern_lift", "unhooked": "lantern_lift", "dipped": "lantern_dip", "died": "lantern_die",
@@ -23,7 +38,7 @@ var cleat_coil: Node3D
 var well_rope: Node3D
 var glow_light: OmniLight3D
 var glow_disc: MeshInstance3D
-var _glow_mat: StandardMaterial3D
+var _glow_mat: ShaderMaterial
 var _glow := 0.0
 var _t := 0.0
 
@@ -62,25 +77,24 @@ func _build_well(at: Vector3) -> void:
 	add_child(well_rope)
 	var sh := Shapes.new()
 	var st := Shapes.begin()
-	var y := MapBuilder.WELL_WINDLASS_Y
-	for k in 3:
-		sh.ring(st, Vector3(WRAP_X + 0.03 * (k - 1), y, 0), Vector3(1, 0, 0.08 * (k - 1)).normalized(), 0.086, 0.106, 0.022, ROPE.darkened(0.05 * k), 14)
-	sh.tube(st, Vector3(WRAP_X, y - 0.09, 0.0), Vector3(WRAP_X + 0.02, at.y - 0.2, 0.03), 0.013, ROPE, 6)
-	sh.ob(st, Vector3(WRAP_X + 0.05, y - 0.08, 0.06), Vector3(0.05, 0.05, 0.04), Vector3(0.4, 0.3, 0.2), "#7a6646")
+	for k in 2:
+		sh.ring(st, Vector3(POST_X, TIE_Y + 0.05 * k, 0), Vector3(0.06 * k, 1, 0.04).normalized(), 0.115, 0.14, 0.03, ROPE.darkened(0.06 * k), 14)
+	var knot := Vector3(POST_X + 0.08, TIE_Y, 0.1)
+	var lip := Vector3(-0.55, at.y + 0.025, 0.55)
+	sh.ob(st, knot, Vector3(0.07, 0.07, 0.06), Vector3(0.4, 0.3, 0.2), "#7a6646")
+	sh.tube(st, knot, lip, 0.02, ROPE, 6)
+	sh.tube(st, lip, Vector3(-0.5, at.y - 0.6, 0.5), 0.02, ROPE.darkened(0.1), 6)
 	sh.mesh(st, Grey.mat("#ffffff", "", true), well_rope)
 	sh.free_root()
 	well_rope.visible = false
-	_glow_mat = StandardMaterial3D.new()
-	_glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_glow_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_glow_mat.disable_fog = true
-	_glow_mat.albedo_color = Color(GLOW, 0.0)
-	var disc := CylinderMesh.new()
-	disc.top_radius = LanternDress.SHAFT_R - 0.04
-	disc.bottom_radius = LanternDress.SHAFT_R - 0.04
-	disc.height = 0.004
-	disc.radial_segments = 24
+	var sh_glow := Shader.new()
+	sh_glow.code = GLOW_SHADER
+	_glow_mat = ShaderMaterial.new()
+	_glow_mat.shader = sh_glow
+	_glow_mat.set_shader_parameter("glow", GLOW)
+	var disc := PlaneMesh.new()
+	disc.size = Vector2.ONE * (LanternDress.SHAFT_R - 0.04) * 2.0
+	_glow_mat.set_shader_parameter("radius", LanternDress.SHAFT_R - 0.04)
 	glow_disc = MeshInstance3D.new()
 	glow_disc.mesh = disc
 	glow_disc.material_override = _glow_mat
@@ -104,7 +118,7 @@ func update(dt: float, night: bool) -> void:
 	glow_light.light_energy = GLOW_LIGHT * _glow * breath
 	glow_light.visible = _glow > 0.0
 	glow_disc.visible = _glow > 0.0
-	_glow_mat.albedo_color = Color(GLOW, GLOW_ALPHA * _glow * breath)
+	_glow_mat.set_shader_parameter("k", GLOW_ALPHA * _glow * breath)
 
 
 func glowing() -> bool:

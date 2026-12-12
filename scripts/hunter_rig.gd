@@ -127,7 +127,8 @@ func set_lantern(on: bool) -> void:
 
 
 const LANTERN_AT := Vector3(0.21, -0.34, 0.02)
-const ROPE_AT := Vector3(-0.2, -0.12, -0.04)
+const ROPE_AT := Vector3(0, 0.3, 0)
+const ROPE_R := 0.21
 
 
 func set_rope(on: bool) -> void:
@@ -137,10 +138,22 @@ func set_rope(on: bool) -> void:
 		rope.queue_free()
 		rope = null
 		return
-	rope = LanternLook.coil()
+	rope = _build_slung_rope()
 	rope.position = ROPE_AT
-	rope.rotation = Vector3(0, 0, -0.2)
 	(P["torso"] as Node3D).add_child(rope)
+
+
+func _build_slung_rope() -> Node3D:
+	var n := Node3D.new()
+	n.name = "rope"
+	var sh := Shapes.new()
+	var st := Shapes.begin()
+	for k in 3:
+		var ax := Vector3(1, 1, 0.08 * (k - 1)).normalized()
+		sh.ring(st, Vector3(0, 0.02 * (k - 1), 0), ax, ROPE_R + 0.014 * k, ROPE_R + 0.014 * k + 0.032, 0.034, LanternLook.ROPE.darkened(0.06 * k), 18)
+	sh.mesh(st, Grey.mat("#ffffff", "", true), n)
+	sh.free_root()
+	return n
 
 
 func set_rot(name: String, x: float, y: float, z: float) -> void:

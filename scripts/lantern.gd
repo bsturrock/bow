@@ -76,7 +76,7 @@ func near(pos: Vector3, ctx := {}) -> Dictionary:
 	for id: String in SPOTS:
 		if SPOTS[id] != place or not data.has(id):
 			continue
-		var d := Quests._to_rect(data[id].rect, pos)
+		var d := _reach(data[id], pos)
 		if d >= best_d:
 			continue
 		var o := _offer(id)
@@ -315,9 +315,15 @@ func _at(id: String) -> Vector3:
 
 func _at_water(pos: Vector3) -> bool:
 	for w: Dictionary in data.get("water", []):
-		if String(w.get("place", "above")) == place and Quests._to_rect(w.rect, pos) < REACH:
+		if String(w.get("place", "above")) == place and _reach(w, pos) < REACH:
 			return true
 	return false
+
+
+static func _reach(spot: Dictionary, pos: Vector3) -> float:
+	if spot.has("r"):
+		return maxf(0.0, _flat(spot.at, pos) - float(spot.r))
+	return Quests._to_rect(spot.rect, pos)
 
 
 static func _flat(a: Vector3, b: Vector3) -> float:
