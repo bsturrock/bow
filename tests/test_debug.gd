@@ -38,3 +38,19 @@ func test_action_and_hit_area() -> String:
 	root.remove_child(p)
 	p.free()
 	return err
+
+
+func test_press_runs_the_action_of_that_name() -> String:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var p := DebugPanel.new()
+	root.add_child(p)
+	var hits := [0]
+	p.action("Kill all", func() -> void: hits[0] += 1)
+	var err := ""
+	if not p.press("Kill all") or hits[0] != 1:
+		err = "pressing Kill all by name ran it %d times" % hits[0]
+	elif p.press("No such action") or hits[0] != 1:
+		err = "a name the panel doesn't have was taken (ran %d times)" % hits[0]
+	root.remove_child(p)
+	p.free()
+	return err
