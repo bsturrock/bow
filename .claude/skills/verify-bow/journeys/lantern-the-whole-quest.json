@@ -1,0 +1,2274 @@
+{
+  "feature": "the Drowned Lantern played whole from a fresh game, with real walking and E presses and no stage skips: from the camp through the Barricade, TRY THE WELL, TRY THE HOOK at the inn's hearth, READ THE BOARD and TAKE THE ROPE at the gibbet, LOWER THE ROPE and CLIMB DOWN the well, TAKE THE LANTERN in the cistern, the Reeve's Way east through the arch and both falls in its light, TAKE THE CHEST in the strongroom, a dip at the last puddle, up the stair through the reeve's hatch, next door into the inn and up its stair, the ladder in the linen store (lit) to the attic, Thomas Wick seen, LOOK AT THE RAFTER, back down and out, a dip at the trough by the well, the round's way backwards to the hostel, PUT THE CHEST BACK on the stand, a dip at the lake, the seven lamps touched in order, HANG THE LANTERN on the hook, Feast Night waited out to the morning after (feast done, lantern hung). The light never dies on the way. Shortcuts, and only these: the debug panel's God mode, Hold waves and Open gates (a player buys the Barricade, the Inn Doors, Bramble Gap, the Mill Door and the Loading Doors on this way), and the hour set to night (daylight.set_time(0.0)) before the round, because held waves never bring the night. The attic comes before the hostel, not after: the reeve's hatch lets him up next door to the inn, the way the story runs (the alibi proved, then the alms carried home).",
+  "timeout": 1500,
+  "steps": [
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "open the debug panel"
+    },
+    {
+      "do": "click_button",
+      "text": "God mode",
+      "label": "shortcut: God mode"
+    },
+    {
+      "do": "click_button",
+      "text": "Hold waves",
+      "label": "shortcut: Hold waves"
+    },
+    {
+      "do": "click_button",
+      "text": "Open gates",
+      "label": "shortcut: Open gates, for the five gates a player buys on the way (the Barricade, the Inn Doors, Bramble Gap, the Mill Door, the Loading Doors)"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "close the debug panel"
+    },
+    {
+      "do": "wait_until",
+      "label": "the intro has been said",
+      "expr": "dialogue.line == '' and dialogue.heard.has('hallowmere_intro')",
+      "timeout": 30
+    },
+    {
+      "do": "expect",
+      "label": "a fresh game: the rope on the gibbet, the lantern drowned, the chest in the strongroom, no lamp lit",
+      "expr": "lantern.rope == 'gibbet' and lantern.lamp == 'drowned' and lantern.chest == 'strongroom' and lantern.round == 0 and lantern.feast == 'none'"
+    },
+    {
+      "do": "expect",
+      "label": "he starts at the camp",
+      "expr": "player.pos.distance_to(Vector3(2, 0, 53)) < 1.0"
+    },
+    {
+      "do": "walk_to",
+      "x": 3.8,
+      "z": 46.0,
+      "within": 0.6,
+      "timeout": 25,
+      "label": "round the campfire"
+    },
+    {
+      "do": "walk_to",
+      "x": 2.0,
+      "z": 37.6,
+      "within": 0.5,
+      "timeout": 25,
+      "label": "up to the Barricade"
+    },
+    {
+      "do": "walk_to",
+      "x": 2.0,
+      "z": 34.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "through where it stood"
+    },
+    {
+      "do": "walk_to",
+      "x": 2.0,
+      "z": 30.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "into the square"
+    },
+    {
+      "do": "walk_to",
+      "x": 1.0,
+      "z": 24.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "east of the trough"
+    },
+    {
+      "do": "walk_to",
+      "x": -4.0,
+      "z": 23.6,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "to the well's south side"
+    },
+    {
+      "do": "wait_until",
+      "label": "he has finished speaking, so the line it answers with is heard",
+      "expr": "dialogue.line == ''",
+      "timeout": 15
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: TRY THE WELL",
+      "expr": "hud.prompt == 'E   TRY THE WELL'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "try the well"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "wait_until",
+      "label": "the Ranger on the dry well",
+      "expr": "dialogue.heard.has('lantern_well_dry')",
+      "timeout": 6
+    },
+    {
+      "do": "walk_to",
+      "x": 1.0,
+      "z": 23.8,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "away from the well"
+    },
+    {
+      "do": "walk_to",
+      "x": 20.0,
+      "z": 22.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "east along the inn's front"
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": 22.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "to the inn's door"
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": 18.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "in at the door"
+    },
+    {
+      "do": "walk_to",
+      "x": 32.6,
+      "z": 16.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "past the stools"
+    },
+    {
+      "do": "walk_to",
+      "x": 32.6,
+      "z": 12.3,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "along the benches"
+    },
+    {
+      "do": "walk_to",
+      "x": 29.95,
+      "z": 12.3,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "onto the hearthstone, under the hook"
+    },
+    {
+      "do": "wait_until",
+      "label": "he has finished speaking, so the line it answers with is heard",
+      "expr": "dialogue.line == ''",
+      "timeout": 15
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: TRY THE HOOK",
+      "expr": "hud.prompt == 'E   TRY THE HOOK'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "try the hook"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "wait_until",
+      "label": "the Ranger on the inn's name",
+      "expr": "dialogue.heard.has('lantern_hook')",
+      "timeout": 6
+    },
+    {
+      "do": "expect",
+      "label": "the hook stays empty",
+      "expr": "lantern.lamp == 'drowned' and hud.prompt == 'E   TRY THE HOOK'"
+    },
+    {
+      "do": "walk_to",
+      "x": 32.6,
+      "z": 12.3,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "off the hearthstone"
+    },
+    {
+      "do": "walk_to",
+      "x": 32.6,
+      "z": 16.0,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": 18.5,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": 22.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "out of the door"
+    },
+    {
+      "do": "walk_to",
+      "x": 20.0,
+      "z": 22.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "west along the inn's front"
+    },
+    {
+      "do": "walk_to",
+      "x": 10.0,
+      "z": 18.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "toward the gibbet"
+    },
+    {
+      "do": "walk_to",
+      "x": 8.6,
+      "z": 16.65,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "before the board on the gibbet's post"
+    },
+    {
+      "do": "wait_until",
+      "label": "he has finished speaking, so the line it answers with is heard",
+      "expr": "dialogue.line == ''",
+      "timeout": 15
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: READ THE BOARD",
+      "expr": "hud.prompt == 'E   READ THE BOARD'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "read the board"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "wait_until",
+      "label": "the Ranger reads the sentence",
+      "expr": "dialogue.heard.has('lantern_board')",
+      "timeout": 8
+    },
+    {
+      "do": "walk_to",
+      "x": 9.45,
+      "z": 15.75,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "round to the cleat on the post's east face"
+    },
+    {
+      "do": "wait_until",
+      "label": "he has finished speaking, so the line it answers with is heard",
+      "expr": "dialogue.line == ''",
+      "timeout": 15
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: TAKE THE ROPE",
+      "expr": "hud.prompt == 'E   TAKE THE ROPE'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take the rope"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "expect",
+      "label": "the rope off the cleat and carried, with its creak",
+      "expr": "lantern.rope == 'carried' and sfx.played.slice(-16).has('lantern_rope_creak')"
+    },
+    {
+      "do": "wait_until",
+      "label": "the Ranger on the rope",
+      "expr": "dialogue.heard.has('lantern_rope')",
+      "timeout": 12
+    },
+    {
+      "do": "walk_to",
+      "x": 9.5,
+      "z": 19.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "south of the gibbet"
+    },
+    {
+      "do": "walk_to",
+      "x": -1.5,
+      "z": 19.8,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "west across the square"
+    },
+    {
+      "do": "walk_to",
+      "x": -4.0,
+      "z": 23.6,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "to the well's south side"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: LOWER THE ROPE",
+      "expr": "hud.prompt == 'E   LOWER THE ROPE'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "lower the rope"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "expect",
+      "label": "the rope tied and down the shaft, with its drop",
+      "expr": "lantern.rope == 'tied' and sfx.played.slice(-16).has('lantern_rope_drop')"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: CLIMB DOWN",
+      "expr": "hud.prompt == 'E   CLIMB DOWN'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "climb down"
+    },
+    {
+      "do": "wait_until",
+      "label": "he lands at the rope's foot in the cistern",
+      "expr": "lantern.place == 'below' and not player.locked",
+      "timeout": 8
+    },
+    {
+      "do": "expect",
+      "label": "at the rope's foot in the cistern, the lantern still on its stone",
+      "expr": "player.pos.distance_to(lantern.data.rope_below.land) < 0.2 and lantern.lamp == 'drowned' and sfx.played.slice(-24).has('lantern_rope_creak')"
+    },
+    {
+      "do": "walk_to",
+      "x": -47.2,
+      "z": 179.4,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "round the stone's south side"
+    },
+    {
+      "do": "walk_to",
+      "x": -47.4,
+      "z": 178.4,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "to the stone's east side"
+    },
+    {
+      "do": "wait_until",
+      "label": "he has finished speaking, so the line it answers with is heard",
+      "expr": "dialogue.line == ''",
+      "timeout": 15
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: TAKE THE LANTERN",
+      "expr": "hud.prompt == 'E   TAKE THE LANTERN'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take the lantern"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "expect",
+      "label": "the lantern off its stone and carried, lit and full, with its lift",
+      "expr": "lantern.lamp == 'carried' and lantern.lit() and lantern.fuel > 89.0 and sfx.played.slice(-16).has('lantern_lift')"
+    },
+    {
+      "do": "wait_until",
+      "label": "the Ranger on finding it",
+      "expr": "dialogue.heard.has('lantern_found')",
+      "timeout": 6
+    },
+    {
+      "do": "wait_until",
+      "label": "the ring comes to him at full size",
+      "expr": "slice.era.radius > 5.3",
+      "timeout": 3
+    },
+    {
+      "do": "note",
+      "text": "oil as he takes it",
+      "expr": "[lantern.fuel, lantern.lit()]"
+    },
+    {
+      "do": "walk_to",
+      "x": -47.3,
+      "z": 177.3,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "up to the arch in the cistern's north wall"
+    },
+    {
+      "do": "walk_to",
+      "x": -48.4,
+      "z": 174.8,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "north through the open arch"
+    },
+    {
+      "do": "walk_to",
+      "x": -39.0,
+      "z": 174.8,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "east into the first pocket"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.2,
+      "z": 175.0,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "where the tunnel turns north at the first fall"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.2,
+      "z": 170.4,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "north past the first fall: in the light it was never there"
+    },
+    {
+      "do": "walk_to",
+      "x": -15.0,
+      "z": 170.4,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "east to the strongroom's doorway"
+    },
+    {
+      "do": "walk_to",
+      "x": -15.0,
+      "z": 168.0,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "north through the open door"
+    },
+    {
+      "do": "walk_to",
+      "x": -15.0,
+      "z": 165.6,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "to the table"
+    },
+    {
+      "do": "wait_until",
+      "label": "he has finished speaking, so the line it answers with is heard",
+      "expr": "dialogue.line == ''",
+      "timeout": 15
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: TAKE THE CHEST",
+      "expr": "hud.prompt == 'E   TAKE THE CHEST'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take the chest"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "expect",
+      "label": "the chest off its table and on his back, with its lift",
+      "expr": "lantern.chest == 'carried' and lantern.no_sprint() and sfx.played.slice(-16).has('lantern_chest_lift')"
+    },
+    {
+      "do": "wait_until",
+      "label": "the Ranger on the chest",
+      "expr": "dialogue.heard.has('lantern_chest')",
+      "timeout": 6
+    },
+    {
+      "do": "walk_to",
+      "x": -15.0,
+      "z": 168.0,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "out of the strongroom"
+    },
+    {
+      "do": "walk_to",
+      "x": -15.0,
+      "z": 170.4,
+      "within": 0.4,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -5.2,
+      "z": 170.4,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "where the tunnel turns north at the second fall"
+    },
+    {
+      "do": "walk_to",
+      "x": -5.2,
+      "z": 166.0,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "north past the second fall"
+    },
+    {
+      "do": "walk_to",
+      "x": 9.0,
+      "z": 166.0,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "to the last pocket's puddle"
+    },
+    {
+      "do": "note",
+      "text": "oil at the last puddle",
+      "expr": "[lantern.fuel, lantern.lit()]"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: DIP THE LANTERN",
+      "expr": "hud.prompt == 'E   DIP THE LANTERN'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "dip the lantern before the climb"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "expect",
+      "label": "the dip's hiss and the oil full again",
+      "expr": "sfx.played.slice(-16).has('lantern_dip') and lantern.lit() and lantern.fuel > 89.0"
+    },
+    {
+      "do": "walk_to",
+      "x": 15.0,
+      "z": 166.0,
+      "within": 0.5,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 19.0,
+      "z": 166.0,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "to the stair's foot"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: CLIMB UP",
+      "expr": "hud.prompt == 'E   CLIMB UP'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "climb up through the reeve's hatch"
+    },
+    {
+      "do": "wait_until",
+      "label": "up into the reeve's ruin, the hatch unbolted",
+      "expr": "lantern.place == 'above' and lantern.hatch == 'open' and not player.locked and player.pos.distance_to(lantern.data.hatch_above.land) < 0.2",
+      "timeout": 8
+    },
+    {
+      "do": "note",
+      "text": "oil at the hatch",
+      "expr": "[lantern.fuel, lantern.lit()]"
+    },
+    {
+      "do": "walk_to",
+      "x": 61.2,
+      "z": 24.3,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "west through his house"
+    },
+    {
+      "do": "walk_to",
+      "x": 57.5,
+      "z": 24.3,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "out of its west door"
+    },
+    {
+      "do": "walk_to",
+      "x": 57.5,
+      "z": 22.5,
+      "within": 0.4,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": 22.5,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "west to the inn's door"
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": 18.5,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "in at the door"
+    },
+    {
+      "do": "walk_to",
+      "x": 38.5,
+      "z": 16.5,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "past the tables"
+    },
+    {
+      "do": "walk_to",
+      "x": 38.5,
+      "z": 12.0,
+      "within": 0.4,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 55.2,
+      "z": 12.0,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "east along the taproom's back"
+    },
+    {
+      "do": "walk_to",
+      "x": 55.25,
+      "z": 10.0,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "into the stair's foot"
+    },
+    {
+      "do": "hold",
+      "keys": [
+        "W",
+        "A"
+      ],
+      "secs": 0.5,
+      "label": "walk west up the stair"
+    },
+    {
+      "do": "wait_until",
+      "label": "up the stair to the upper floor",
+      "expr": "player.pos.z > 140.0 and player.pos.x < -30.0 and not player.locked",
+      "timeout": 8
+    },
+    {
+      "do": "walk_to",
+      "x": -40.4,
+      "z": 151.0,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "across the landing"
+    },
+    {
+      "do": "walk_to",
+      "x": -40.45,
+      "z": 153.0,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "in at the linen store's door"
+    },
+    {
+      "do": "walk_to",
+      "x": -41.15,
+      "z": 155.5,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "beside the ladder"
+    },
+    {
+      "do": "walk_to",
+      "x": -41.15,
+      "z": 156.6,
+      "within": 0.25,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -40.5,
+      "z": 156.6,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "to the ladder's foot, in the light"
+    },
+    {
+      "do": "note",
+      "text": "oil at the ladder",
+      "expr": "[lantern.fuel, lantern.lit()]"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: CLIMB THE LADDER",
+      "expr": "hud.prompt == 'E   CLIMB THE LADDER'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "climb the ladder"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "wait_until",
+      "label": "he comes up into the attic",
+      "expr": "lantern.place == 'attic' and not player.locked",
+      "timeout": 6
+    },
+    {
+      "do": "walk_to",
+      "x": 63.6,
+      "z": 167.2,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "towards the pallet"
+    },
+    {
+      "do": "wait_until",
+      "label": "the sleeper is seen and the Ranger says so",
+      "expr": "lantern.seen.has('lantern_attic') and dialogue.heard.has('lantern_attic')",
+      "timeout": 8
+    },
+    {
+      "do": "walk_to",
+      "x": 64.4,
+      "z": 166.0,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "past the foot of the pallet"
+    },
+    {
+      "do": "walk_to",
+      "x": 62.75,
+      "z": 166.65,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "under the rafter over the pallet"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: LOOK AT THE RAFTER",
+      "expr": "hud.prompt == 'E   LOOK AT THE RAFTER'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "look at the rafter"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "expect",
+      "label": "the rafter's scratched map is open before him: E only steps back",
+      "expr": "hud.prompt == 'E   STEP BACK'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "step back"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "stepped back: the rafter is offered again",
+      "expr": "hud.prompt == 'E   LOOK AT THE RAFTER'"
+    },
+    {
+      "do": "walk_to",
+      "x": 65.3,
+      "z": 168.5,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "back to the hatch"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: CLIMB DOWN",
+      "expr": "hud.prompt == 'E   CLIMB DOWN'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "climb down"
+    },
+    {
+      "do": "wait_until",
+      "label": "down into the linen store",
+      "expr": "lantern.place == 'above' and not player.locked and player.pos.distance_to(lantern.data.ladder.land) < 0.2",
+      "timeout": 6
+    },
+    {
+      "do": "walk_to",
+      "x": -41.15,
+      "z": 156.6,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "round the ladder"
+    },
+    {
+      "do": "walk_to",
+      "x": -41.15,
+      "z": 155.5,
+      "within": 0.25,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -40.45,
+      "z": 153.0,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "out of the linen store"
+    },
+    {
+      "do": "walk_to",
+      "x": -40.4,
+      "z": 151.0,
+      "within": 0.3,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -40.0,
+      "z": 149.7,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "to the stairhead"
+    },
+    {
+      "do": "hold",
+      "keys": [
+        "S",
+        "D"
+      ],
+      "secs": 0.5,
+      "label": "walk east down the stair"
+    },
+    {
+      "do": "wait_until",
+      "label": "down the stair to the taproom",
+      "expr": "player.pos.distance_to(Vector3(55.35, 0, 9.725)) < 0.3 and not player.locked",
+      "timeout": 8
+    },
+    {
+      "do": "note",
+      "text": "oil at the stair's foot",
+      "expr": "[lantern.fuel, lantern.lit()]"
+    },
+    {
+      "do": "walk_to",
+      "x": 55.2,
+      "z": 12.0,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "out of the stair's foot"
+    },
+    {
+      "do": "walk_to",
+      "x": 38.5,
+      "z": 12.0,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "west along the taproom's back"
+    },
+    {
+      "do": "walk_to",
+      "x": 38.5,
+      "z": 16.5,
+      "within": 0.4,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": 18.5,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "to the door"
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": 22.5,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "out into the square"
+    },
+    {
+      "do": "walk_to",
+      "x": 30.51,
+      "z": 21.5,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -1.27,
+      "z": 21.28,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "west across the square"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.48,
+      "z": 24.38,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "past the well to the trough"
+    },
+    {
+      "do": "note",
+      "text": "oil at the trough",
+      "expr": "[lantern.fuel, lantern.lit()]"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: DIP THE LANTERN",
+      "expr": "hud.prompt == 'E   DIP THE LANTERN'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "dip the lantern in the trough"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "expect",
+      "label": "the dip's hiss and the oil full again",
+      "expr": "sfx.played.slice(-16).has('lantern_dip') and lantern.lit() and lantern.fuel > 89.0"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.48,
+      "z": 24.38,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -2.42,
+      "z": 25.58,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -1.51,
+      "z": 27.95,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -2.41,
+      "z": 31.94,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -2.38,
+      "z": 32.14,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "past lamp 5"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.35,
+      "z": 32.96,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -2.29,
+      "z": 33.15,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 0.48,
+      "z": 35.15,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 0.45,
+      "z": 35.95,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 0.33,
+      "z": 36.94,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 0.26,
+      "z": 37.13,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -11.08,
+      "z": 37.5,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -19.14,
+      "z": 40.48,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -19.94,
+      "z": 40.46,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -20.93,
+      "z": 40.36,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -21.12,
+      "z": 40.29,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -21.5,
+      "z": 31.77,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -27.35,
+      "z": 15.4,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -27.48,
+      "z": 15.24,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -27.6,
+      "z": 15.09,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "past lamp 4"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.5,
+      "z": 14.64,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -38.74,
+      "z": -2.86,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -39.22,
+      "z": -4.44,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -34.15,
+      "z": -8.64,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -33.4,
+      "z": -8.92,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -33.31,
+      "z": -9.31,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -31.5,
+      "z": -11.85,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -31.47,
+      "z": -15.65,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -22.55,
+      "z": -26.99,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "past lamp 3"
+    },
+    {
+      "do": "walk_to",
+      "x": -33.95,
+      "z": -29.05,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -36.85,
+      "z": -32.45,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -37.84,
+      "z": -32.31,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -38.02,
+      "z": -32.22,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -38.19,
+      "z": -32.12,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "past lamp 2"
+    },
+    {
+      "do": "walk_to",
+      "x": -49.71,
+      "z": -39.43,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -49.87,
+      "z": -39.55,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "past lamp 1"
+    },
+    {
+      "do": "note",
+      "text": "oil at the hostel's porch",
+      "expr": "[lantern.fuel, lantern.lit()]"
+    },
+    {
+      "do": "walk_to",
+      "x": -49.54,
+      "z": -39.97,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "to the hostel's door"
+    },
+    {
+      "do": "walk_to",
+      "x": -49.64,
+      "z": -40.96,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "in at the door"
+    },
+    {
+      "do": "walk_to",
+      "x": -50.2,
+      "z": -41.59,
+      "within": 0.3,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -50.6,
+      "z": -41.64,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "up to the alms stand"
+    },
+    {
+      "do": "note",
+      "text": "oil at the stand",
+      "expr": "[lantern.fuel, lantern.lit()]"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: PUT THE CHEST BACK",
+      "expr": "hud.prompt == 'E   PUT THE CHEST BACK'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "put the chest back"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "expect",
+      "label": "the chest on its stand with its sound, off his back; nothing more is offered there",
+      "expr": "lantern.chest == 'returned' and not lantern.no_sprint() and sfx.played.slice(-16).has('lantern_chest_set') and hud.prompt == ''"
+    },
+    {
+      "do": "stage",
+      "label": "shortcut: the hour set to night, as the waves held would never bring it",
+      "expr": "daylight.set_time(0.0)"
+    },
+    {
+      "do": "wait",
+      "secs": 0.5
+    },
+    {
+      "do": "expect",
+      "label": "night, and the seven lamps dark",
+      "expr": "daylight.night() and lantern.round == 0"
+    },
+    {
+      "do": "walk_to",
+      "x": -50.2,
+      "z": -41.59,
+      "within": 0.3,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -49.64,
+      "z": -40.96,
+      "within": 0.3,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -49.54,
+      "z": -39.97,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "out of the door"
+    },
+    {
+      "do": "walk_to",
+      "x": -52.5,
+      "z": -38.4,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "west along the porch"
+    },
+    {
+      "do": "walk_to",
+      "x": -55.6,
+      "z": -37.6,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "down to the lake's edge"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: DIP THE LANTERN",
+      "expr": "hud.prompt == 'E   DIP THE LANTERN'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "dip the lantern in the lake: full oil for the round"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "expect",
+      "label": "the dip's hiss and the oil full again",
+      "expr": "sfx.played.slice(-16).has('lantern_dip') and lantern.lit() and lantern.fuel > 89.0"
+    },
+    {
+      "do": "walk_to",
+      "x": -52.5,
+      "z": -38.4,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the porch"
+    },
+    {
+      "do": "walk_to",
+      "x": -49.87,
+      "z": -39.55,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "up to lamp 1"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: TOUCH THE LAMP",
+      "expr": "hud.prompt == 'E   TOUCH THE LAMP'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "touch lamp 1"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "expect",
+      "label": "lamp 1 catches, the round at 1",
+      "expr": "lantern.round == 1 and lantern.lit() and sfx.played.slice(-16).has('lantern_lamp_catch')"
+    },
+    {
+      "do": "walk_to",
+      "x": -49.71,
+      "z": -39.43,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -38.19,
+      "z": -32.12,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "up to lamp 2"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: TOUCH THE LAMP",
+      "expr": "hud.prompt == 'E   TOUCH THE LAMP'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "touch lamp 2"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "expect",
+      "label": "lamp 2 catches, the round at 2",
+      "expr": "lantern.round == 2 and lantern.lit() and sfx.played.slice(-16).has('lantern_lamp_catch')"
+    },
+    {
+      "do": "walk_to",
+      "x": -38.02,
+      "z": -32.22,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -37.84,
+      "z": -32.31,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -36.85,
+      "z": -32.45,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -33.95,
+      "z": -29.05,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -22.55,
+      "z": -26.99,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "up to lamp 3"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: TOUCH THE LAMP",
+      "expr": "hud.prompt == 'E   TOUCH THE LAMP'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "touch lamp 3"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "expect",
+      "label": "lamp 3 catches, the round at 3",
+      "expr": "lantern.round == 3 and lantern.lit() and sfx.played.slice(-16).has('lantern_lamp_catch')"
+    },
+    {
+      "do": "walk_to",
+      "x": -31.47,
+      "z": -15.65,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -31.5,
+      "z": -11.85,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -33.31,
+      "z": -9.31,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -33.4,
+      "z": -8.92,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -34.15,
+      "z": -8.64,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -39.22,
+      "z": -4.44,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -38.74,
+      "z": -2.86,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.5,
+      "z": 14.64,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.6,
+      "z": 15.09,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "up to lamp 4"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: TOUCH THE LAMP",
+      "expr": "hud.prompt == 'E   TOUCH THE LAMP'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "touch lamp 4"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "expect",
+      "label": "lamp 4 catches, the round at 4",
+      "expr": "lantern.round == 4 and lantern.lit() and sfx.played.slice(-16).has('lantern_lamp_catch')"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.48,
+      "z": 15.24,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.35,
+      "z": 15.4,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -21.5,
+      "z": 31.77,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -21.12,
+      "z": 40.29,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -20.93,
+      "z": 40.36,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -19.94,
+      "z": 40.46,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -19.14,
+      "z": 40.48,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -11.08,
+      "z": 37.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": 0.26,
+      "z": 37.13,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": 0.33,
+      "z": 36.94,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": 0.45,
+      "z": 35.95,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": 0.48,
+      "z": 35.15,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.29,
+      "z": 33.15,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.35,
+      "z": 32.96,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.38,
+      "z": 32.14,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "up to lamp 5"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: TOUCH THE LAMP",
+      "expr": "hud.prompt == 'E   TOUCH THE LAMP'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "touch lamp 5"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "expect",
+      "label": "lamp 5 catches, the round at 5",
+      "expr": "lantern.round == 5 and lantern.lit() and sfx.played.slice(-16).has('lantern_lamp_catch')"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.41,
+      "z": 31.94,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -1.51,
+      "z": 27.95,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.42,
+      "z": 25.58,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.48,
+      "z": 24.38,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -1.27,
+      "z": 21.28,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "up to lamp 6"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: TOUCH THE LAMP",
+      "expr": "hud.prompt == 'E   TOUCH THE LAMP'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "touch lamp 6"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "expect",
+      "label": "lamp 6 catches, the round at 6",
+      "expr": "lantern.round == 6 and lantern.lit() and sfx.played.slice(-16).has('lantern_lamp_catch')"
+    },
+    {
+      "do": "walk_to",
+      "x": 30.51,
+      "z": 21.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": 33.11,
+      "z": 21.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": 35.27,
+      "z": 20.42,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "up to lamp 7"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: TOUCH THE LAMP",
+      "expr": "hud.prompt == 'E   TOUCH THE LAMP'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "touch lamp 7"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "expect",
+      "label": "lamp 7 catches, the round at 7",
+      "expr": "lantern.round == 7 and lantern.lit() and sfx.played.slice(-16).has('lantern_lamp_catch')"
+    },
+    {
+      "do": "note",
+      "text": "oil at the seventh lamp",
+      "expr": "[lantern.fuel, lantern.lit()]"
+    },
+    {
+      "do": "walk_to",
+      "x": 34.6,
+      "z": 23.2,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "a few steps back from the door, to see the seventh lamp burn"
+    },
+    {
+      "do": "walk_to",
+      "x": 32.32,
+      "z": 12.91,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": 29.99,
+      "z": 12.3,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "in through the inn's door to the hook over the hearth"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt: HANG THE LANTERN",
+      "expr": "hud.prompt == 'E   HANG THE LANTERN'"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing on the HUD before the press",
+      "expr": "hud.pops.is_empty()",
+      "timeout": 3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "hang the lantern"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "no text pops for it",
+      "expr": "hud.pops.is_empty()"
+    },
+    {
+      "do": "expect",
+      "label": "the hook takes it: Feast Night",
+      "expr": "lantern.lamp == 'hung' and lantern.feast == 'on' and sfx.played.slice(-16).has('lantern_hang')"
+    },
+    {
+      "do": "wait_until",
+      "label": "the Ranger as it hangs",
+      "expr": "dialogue.heard.has('lantern_hung')",
+      "timeout": 6
+    },
+    {
+      "do": "wait_until",
+      "label": "Feast Night runs its minute and ends",
+      "expr": "lantern.feast == 'done'",
+      "timeout": 75
+    },
+    {
+      "do": "expect",
+      "label": "the morning after: the quest done, the lantern on its hook",
+      "expr": "lantern.feast == 'done' and lantern.lamp == 'hung' and lantern.done()"
+    },
+    {
+      "do": "expect",
+      "label": "the light never died on the way: every place that needed it was reached lit",
+      "expr": "not dialogue.heard.has('lantern_dry')"
+    },
+    {
+      "do": "expect",
+      "label": "every line the quest's steps answer with was heard",
+      "expr": "dialogue.heard.has('lantern_well_dry') and dialogue.heard.has('lantern_hook') and dialogue.heard.has('lantern_board') and dialogue.heard.has('lantern_rope') and dialogue.heard.has('lantern_found') and dialogue.heard.has('lantern_chest') and dialogue.heard.has('lantern_attic') and dialogue.heard.has('lantern_hung')"
+    }
+  ]
+}
