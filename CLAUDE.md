@@ -11,6 +11,7 @@ Run everything through `tools/bow` in Git Bash: play, demos, tests, journeys, th
 | The user plays the game while you work. Never open a Godot window over theirs, and never close it. | `tools/bow` refuses windowed runs while their game is open, and `tools/bow cleanup` kills only what the CLI started. |
 | Prove a gameplay change in the real game, not only in unit tests. | The `verify-bow` skill (`tools/bow drive`). |
 | A change to the lab quest keeps it finishable, and its door, alarm and cage in step. | The `verify-lab-quest` skill (`tools/bow formal`). |
+| A change to the Drowned Lantern quest keeps it finishable: nobody stranded below ground, nothing lost, the round and the hook honest. | The `verify-lantern-quest` skill (`tools/bow formal`), and the journey `lantern-the-whole-quest`. |
 | No faces flush with each other in different colours: they flicker. | `test_no_flush_faces_in_different_colours`. |
 | Never commit or redistribute the raw Mixamo FBX. | `.gitignore` (`assets/src/`). |
 | Stage files by explicit path, never `git add -A`. Untracked audio got swept into a commit once. | `.claude/hooks/stage_by_path.py` blocks `git add -A` / `--all` / `-u` / `.`. |

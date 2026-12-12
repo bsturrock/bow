@@ -14,7 +14,7 @@ tools/bow doctor                         # is this machine ready to drive the ga
 tools/bow journeys                       # list the journeys
 tools/bow drive <journey> [--headless] [-- <game args>]
 tools/bow test [name_filter]             # the unit tests (tests/run.gd)
-tools/bow soak [secs] [area] [shoot]     # waves back to back, counts script errors
+tools/bow soak [secs] [area] [shoot] [lit] [--do "<debug action>"]   # waves back to back, counts script errors; lit keeps a carried lantern burning
 tools/bow cleanup                        # kill Godot instances the CLI started
 ```
 

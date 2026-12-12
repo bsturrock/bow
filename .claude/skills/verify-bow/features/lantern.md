@@ -60,3 +60,8 @@ Preconditions:
 - Feast Night is `FeastNight` (`scripts/feast_night.gd`): it reacts to the machine's `hung`, `feast_breath` and `feast_end` and drives the ring (`era.drawn`, `era.reach`), `weather.calm`, `daylight.warm` and `daylight.held`, `music.piece()`, the crowd loop and `lantern_look.feast_lamps`. Everything it changes is an override it lets go of, so the hour and the weather come back exactly; the unit tests are `tests/test_feast_night.gd`.
 - After the quest a lair with an era (the reeve's hatch is `BEFORE`) stops spawning once `horde.after`; the hostel's fletcher bench is `AFTER`, so inside his carried light it is the past's room and sells nothing.
 - Present-day blockers are BEFORE-era colliders. `test_reeves_way` walks the real grid between the zones dark, lit and with the lantern on its stone and checks it against `LanternZones`.
+
+- The whole quest in one run: `tools/bow drive lantern-the-whole-quest --headless` (73 expectations, about 55 s of wall time). It is the proof the quest can be finished. Run it after any change to the quest.
+- Under load: `tools/bow soak 300 L shoot lit` carries the lantern lit through waves on the lake shore; add `--do "Lantern: the morning after"` for the after world. In area V the soak stalls on a walker stuck in the Poacher's Camp pit lair near (31, 44). That is older than the quest (the commit before it shows the same).
+- The well's bracket lamp is `BEFORE | AFTER`: in the ring, and through Feast Night, it is gone, so the reeve's lantern is the brightest thing at the well.
+- A real player needs five gates bought to finish: Bramble Gap, Mill Door, Loading Doors, the Barricade, the Inn Doors. Journeys use the debug "Open gates".
