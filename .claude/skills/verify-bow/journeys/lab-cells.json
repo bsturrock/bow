@@ -105,9 +105,15 @@
     },
     {
       "do": "wait_until",
-      "label": "Edmund speaks of the five lamps, once his first words are done",
-      "expr": "dialogue.line == 'edmund_bars'",
+      "label": "the ale has loosened his tongue about the key",
+      "expr": "dialogue.line == 'edmund_free'",
       "timeout": 40
+    },
+    {
+      "do": "wait_until",
+      "label": "Edmund speaks of the five lamps, once he has finished about the key",
+      "expr": "dialogue.line == 'edmund_bars'",
+      "timeout": 80
     },
     {
       "do": "wait_until",

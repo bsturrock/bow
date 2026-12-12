@@ -74,6 +74,10 @@ user's tracks (2026-12-01). Played by `scripts/music.gd` one after the other, cr
 
 The user's ElevenLabs takes (2026-12-02, replacing the first generated ones), trimmed and peak-normalised by
 tools/sfx/tidy_takes.gd; kept apart so other doors can use them:
+- `assets/audio/voice/edmund/free.wav`: Brother Edmund after his ale ("Ahh. There he is. The man I was. Brief
+  fellow. ... believe nothing I say."), where the cage key went and whose keys lie on the desk. Generated 2026-12-11
+  with the user's ElevenLabs voice "Edmund" on Eleven v4, the first of two takes, levelled to -22.3 dB RMS with
+  `tools/bow takes`. Subtitle times from the generation's own word timings.
 - `assets/audio/voice/edmund/bars.wav`: Brother Edmund on the cage's five lamps ("Five little lamps upon the rail...
   I have never once seen all five asleep."), the clue to the live bars. Generated 2026-12-11 with the user's ElevenLabs
   voice "Edmund" on Eleven v4 (the voice and model of his ramble take), the second of two takes, levelled to -22.3 dB

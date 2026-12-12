@@ -15,6 +15,8 @@ const CHANNEL_BURN := 0.9
 const CHANNEL_DMG := 25.0
 const CHANNEL_W := 0.55
 const GIFTS := ["stout"]
+const WANTS_ALE := "edmund_ramble_13"
+const LOOSENED := "edmund_free"
 const TAKE_PROMPTS := { "stout": "DRAW A BOTTLE OF THE LANTERN STOUT", "key": "LOOK IN THE BIBLE", "penitent": "TAKE THE PENITENT" }
 const TAKE_CUES := { "penitent": { "big": true, "color": Color("#7fe8ff") } }
 const WAKE_AFTER := 3.6
@@ -51,6 +53,7 @@ var _cell_meshes: Array = []
 var _cell_lit: StandardMaterial3D
 var _bolts: Array = []
 var _lamps_said := false
+var _ale_asked := false
 var _hunter_here := false
 var _bolt_mat: StandardMaterial3D
 var alarm_t := -1.0
@@ -307,8 +310,8 @@ func near(pos: Vector3) -> Dictionary:
 		if cage_dist(pos) < TALK_R:
 			if items.get("stout", "") == Items.CARRIED:
 				return { "prompt": "GIVE HIM THE LANTERN STOUT", "use": give.bind("stout"), "ok": true }
-			if state == "told" and items.get("key", "") == Items.CARRIED:
-				return { "prompt": "UNLOCK THE CAGE", "use": touch_bars.bind(pos) if cage_live else unlock, "ok": true }
+			if items.get("key", "") == Items.CARRIED:
+				return { "prompt": "UNLOCK THE CAGE", "use": _try_the_key.bind(pos), "ok": true }
 	if state == "done" and not last_read:
 		var d: Vector3 = data.desk
 		if Vector2(pos.x - d.x, pos.z - d.z).length() < 1.6:
@@ -387,6 +390,7 @@ func give(id: String) -> void:
 	events.append({ "kind": "given", "id": id })
 	if given_count() >= GIFTS.size() and state == "asking":
 		state = "told"
+		events.append({ "kind": "say_after", "line": LOOSENED })
 
 
 func ramble(dt: float, hunter: Vector3, quiet: bool) -> String:
@@ -400,10 +404,20 @@ func ramble(dt: float, hunter: Vector3, quiet: bool) -> String:
 	return RAMBLE[(ramble_i - 1) % RAMBLE.size()]
 
 
-func talk() -> void:
-	if state == "asking":
-		_say(RAMBLE[ramble_i % RAMBLE.size()])
-		ramble_i += 1
+func _try_the_key(at: Vector3) -> void:
+	if cage_live:
+		touch_bars(at)
+	elif state == "told":
+		unlock()
+	else:
+		_wants_his_ale()
+
+
+func _wants_his_ale() -> void:
+	_sound("door_try_locked", data.cage)
+	if not _ale_asked:
+		_ale_asked = true
+		_say(WANTS_ALE)
 
 
 func cut_power() -> void:

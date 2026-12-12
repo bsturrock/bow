@@ -229,6 +229,14 @@ const LINES := {
 		[8.05, "It makes me small, makes me human."],
 		[10.71, "I should very much like to remain human."],
 	] },
+	"edmund_free": { "file": "edmund/free", "who": "Brother Edmund", "end": 29.12, "subs": [
+		[0.00, "Ahh. There he is."],
+		[3.75, "The man I was. Brief fellow."],
+		[7.35, "Anselm turned this lock himself, and took the key up his little stair,"],
+		[11.91, "where he keeps all he loves: his sums, his soundings, and nothing that breathes."],
+		[18.95, "His own keys lie on that desk. A man never robbed grows careless."],
+		[24.44, "And brother, when this door opens, believe nothing I say."],
+	] },
 	"edmund_bars": { "file": "edmund/bars", "who": "Brother Edmund", "end": 11.68, "subs": [
 		[0.00, "Five little lamps upon the rail."],
 		[2.87, "Each one eats a man, and then it sleeps."],
