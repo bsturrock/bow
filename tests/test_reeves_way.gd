@@ -2,10 +2,10 @@ extends RefCounted
 
 const PATH := "res://assets/maps/hallowmere.json"
 const NAV_CELL := 0.5
-const BLOCKERS := { "the bricked arch": [Vector2(71.0, 7.2), "cistern", "pocket_arch"],
-	"the first fall": [Vector2(51.0, 7.2), "pocket_arch", "pocket_mid"],
-	"the strongroom's bricked door": [Vector2(40.0, 6.0), "pocket_mid", "strongroom"],
-	"the second fall": [Vector2(29.0, 7.2), "pocket_mid", "pocket_stair"] }
+const BLOCKERS := { "the bricked arch": [Vector2(10.0, 7.2), "cistern", "pocket_arch"],
+	"the first fall": [Vector2(30.0, 7.2), "pocket_arch", "pocket_mid"],
+	"the strongroom's bricked door": [Vector2(41.0, 6.0), "pocket_mid", "strongroom"],
+	"the second fall": [Vector2(52.0, 7.2), "pocket_mid", "pocket_stair"] }
 
 var b: MapBuilder
 var spots: Dictionary

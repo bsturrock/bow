@@ -82,7 +82,7 @@ func test_the_light_closes_in_about_half_a_second() -> String:
 func test_every_water_the_lantern_needs_answers_dip() -> String:
 	var grid := b.full_grid()
 	var spots: Dictionary = b.quest.lantern
-	var named := { "the cistern": Vector2(75.5, 7.0), "the strongroom's trough": Vector2(43.4, 4.0) }
+	var named := { "the cistern": Vector2(5.5, 7.0), "the strongroom's trough": Vector2(44.4, 4.0) }
 	var o := MapLayout._v2(b.layout.buildings.R.at)
 	for p: Array in ReeveDress.PUDDLES:
 		named["the puddle by the " + String(p[2])] = p[0]
@@ -122,9 +122,9 @@ func test_the_cistern_is_shallow_water_and_the_tunnel_is_not() -> String:
 			if r.has_point(o + p):
 				return true
 		return false
-	if not inside.call(Vector2(76.5, 9.5)):
+	if not inside.call(ReeveDress.ZONES.cistern + Vector2(0, 2.5)):
 		return "the cistern's floor isn't shallow water"
-	for p: Vector2 in [Vector2(62, 7.2), Vector2(40, 3.4), Vector2(3, 7.2)]:
+	for p: Vector2 in [ReeveDress.ZONES.pocket_arch, ReeveDress.ZONES.strongroom, ReeveDress.ZONES.pocket_stair, ReeveDress.STAIR[0]]:
 		if inside.call(p):
 			return "%s is shallow water" % p
 	return ""
