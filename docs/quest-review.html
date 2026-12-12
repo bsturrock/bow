@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hallowmere quest review</title>
+<meta name="claude:search" content="A design review of the quest lines in an isometric zombie-wave game set in a village called Hallowmere, with a proposal for a new quest line about answering a vessel sunk in the lake. It lists what was changed, a verdict for each quest, a ranked list of upgrades, and a staged plan with a map of the new line. Dark, map-like page with serif headings.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Same sheet family as the Hallowmere narrative map: night moss ground, bone ink, the lake's cyan, one colour per quest line.
+   LAYOUT one reading column of sections; the new line gets a map beside its stages on a wide screen. */
+:root{color-scheme:dark;--bg:#0c1311;--bg2:#121c19;--line:#26332e;--ink:#ebe6d8;--dim:#a39f92;--lake:#5ff2e0;
+--shrine:#ff5a6e;--odd:#a98bff;--door:#8fd16a;--mill:#4aa8ff;--lift:#e0a85a;--smith:#ff8a3d;--offer:#ff8ad8;--done:#8fd16a;--next:#f2c46a;
+--display:"IM Fell English",Georgia,serif;--body:Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.6 var(--body);overflow-x:clip}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,4.6vw,50px)}
+h2{font-size:clamp(27px,3vw,35px)}
+h3{font-size:21px}
+p{margin:0}
+a{color:var(--lake)}
+.band{padding:clamp(22px,3.2vw,46px) max(4vw,16px)}
+.band+.band{border-top:1px solid var(--line)}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:18px}
+.lede{color:var(--dim);max-width:66ch}
+.kick{font:500 13px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.short{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.short div{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px 16px;font-size:15px}
+.short b{display:block;font:400 19px/1.15 var(--display);margin-bottom:6px;color:var(--ink)}
+.short span{color:var(--dim)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--c,var(--done));border-radius:8px;padding:14px 16px;display:grid;gap:6px;align-content:start}
+.card p{font-size:15px;color:#cfcabd}
+.card .was{color:var(--dim);font-size:14px}
+.pill{justify-self:start;font:500 12px var(--body);border:1px solid currentColor;border-radius:10px;padding:1px 8px;color:var(--c,var(--done))}
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font:500 13px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);background:var(--bg2)}
+td:first-child{white-space:nowrap}
+td b{font:400 18px var(--display)}
+td i.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:8px}
+td small{display:block;color:var(--dim);font-size:13px}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:r}
+.rank li{counter-increment:r;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:start;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.rank li::before{content:counter(r);width:28px;height:28px;border-radius:50%;background:var(--next);color:#0b100e;font:600 14px var(--body);display:grid;place-items:center}
+.rank b{font-weight:600}
+.rank p{font-size:15px;color:#cfcabd;max-width:74ch}
+.size{font:500 12px var(--body);color:var(--dim);border:1px solid var(--line);border-radius:10px;padding:1px 8px;white-space:nowrap}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;align-items:start}
+.mapbox{background:#0a100e;border:1px solid var(--line);border-radius:10px;overflow:hidden;position:sticky;top:14px}
+.mapbox svg{display:block;width:100%;height:auto}
+.mapbox text{paint-order:stroke;stroke:#0a100e;stroke-linejoin:round;stroke-width:3px;font-family:var(--body)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:6px}
+.glyphs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.glyphs div{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px 10px 12px;text-align:center;font-size:13px;color:var(--dim)}
+.glyphs b{display:block;font:400 19px var(--display);color:var(--ink)}
+.glyphs .new{border-color:color-mix(in srgb,var(--lake) 55%,var(--line))}
+.glyphs .new b{color:var(--lake)}
+.stage{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:16px 18px;display:grid;gap:8px}
+.stage h3 span{font:600 13px var(--body);color:#0b100e;background:var(--lake);border-radius:50%;width:26px;height:26px;display:inline-grid;place-items:center;margin-right:10px;vertical-align:3px}
+.stage p{font-size:15px;color:#cfcabd}
+.stage dl{margin:4px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:14px}
+.stage dt{color:var(--dim)}
+.stage dd{margin:0}
+.laws{display:grid;gap:8px;margin-top:4px}
+.law{border-left:3px solid var(--c);padding:2px 0 2px 12px;font-size:15px;color:#cfcabd}
+.law b{color:var(--ink)}
+.stack{display:grid;gap:12px}
+.q{font-family:var(--display);font-style:italic;font-size:19px;color:var(--ink);max-width:60ch}
+.ask{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ask li{background:var(--bg2);border:1px dashed color-mix(in srgb,var(--next) 60%,var(--line));border-radius:8px;padding:12px 14px;font-size:15px}
+.ask b{color:var(--next);font-weight:600}
+footer{color:var(--dim);font-size:13px}
+@media (max-width:980px){.short{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:1fr}.two{grid-template-columns:1fr}.mapbox{position:static}.glyphs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){.short{grid-template-columns:1fr}.rank li{grid-template-columns:34px minmax(0,1fr)}.rank .size{grid-column:2;justify-self:start}}
+</style>
+</head>
+<body>
+
+<section class="band">
+<div class="wrap">
+<p class="kick">Bowhunter · 11 December 2026</p>
+<h1>Hallowmere quest review</h1>
+<p class="lede">Every quest line, read against the code and judged the way a Zombies, Myst or Blue Prince player would meet it. What changed today, what I would build next, and a new line that starts from Edmund's last words.</p>
+<div class="short">
+<div><b>The two mandatory lines hold</b><span>Each has one real idea and a long, legible chain round it. I would not make either harder. They unlock the map's fixtures, so any attentive player has to get through.</span></div>
+<div><b>The weak step was the breakers</b><span>A one in four guess with a shock for guessing wrong. It is replaced by a step that uses the horde as the tool.</span></div>
+<div><b>One clue was wrong</b><span>Anselm's note gave the safe's order backwards. A player who trusted it failed. Fixed.</span></div>
+<div><b>Six glyphs, three in use</b><span>The organ has six keys. Only sun, water and earth have bells. Moon, flame and star are the new quest line.</span></div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Changed today</h2>
+<div class="cards">
+<div class="card"><span class="pill">Fixed</span><h3>The safe reads as the note says</h3><p>Anselm's note says to read the three soundings "as the sun goes". That is east to west. The safe wanted them west to east. The combination now follows the note, so the compass rose on the chart matters.</p><p class="was">Test first, then the fix. 394 tests pass.</p></div>
+<div class="card"><span class="pill">Trimmed</span><h3>Three prompts stop explaining</h3><p>The grille no longer says where Anselm kept his keys. The padlock no longer says it might break. The hatch lever no longer says what it does. The scene already shows each one.</p><p class="was">I left "IT NEEDS POWER" alone. Zombies says the same thing and it reads as the genre.</p></div>
+<div class="card" style="--c:var(--lake)"><span class="pill">Replaced</span><h3>The dead burn out the cage</h3><p>The breaker board is gone. The cage now wears five glass cells on its top rail. A body that touches the live bars is killed and burns one cell out, and a burnt cell relights after six seconds. Five inside one window kill the bars for good, so the hunter has to drag a pack across them. His own touch burns a cell too, at 25 health a time, which only a hunter carrying a gift from the shrine can afford.</p><p class="was">398 tests pass. The formal check passes over 1,100 states and still fails on three planted breaks. In a real-game drive, six walkers chasing the hunter round the cage burnt all five cells in just over three seconds, then E with the key unlocked it.</p></div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Quest by quest</h2>
+<div class="tablebox">
+<table>
+<thead><tr><th>Line</th><th>What holds up</th><th>What drags</th><th>My call</th></tr></thead>
+<tbody>
+<tr><td><i class="dot" style="--c:var(--shrine)"></i><b>The shrine</b><small>mandatory</small></td><td>A riddle in a journal, a heart in a shed, three bells in three paid zones. It is the quest that teaches the map. The answer chime carries across the whole map, so a right bell is felt where you stand.</td><td>"Stand in judgement" is a shop prompt. The riddle promises a trial and none comes. The price past the third gift is still an open thread.</td><td>Keep the waking as it is. Make judgement an ordeal from the fourth gift.</td></tr>
+<tr><td><i class="dot" style="--c:var(--odd)"></i><b>The Odditron</b><small>mandatory</small></td><td>The longest chain and the best. A hand bell that summons a walking lock. A pond that drains to show the handle. One machine from the mill wheel to the altar.</td><td>The last step is copying three windows. A wrong hymn costs seven seconds of cranking. That is right for a mandatory line.</td><td>Leave it. Give the organ a second hymn in the new line.</td></tr>
+<tr><td><i class="dot" style="--c:var(--smith)"></i><b>The smithy</b></td><td>A locked door, then a brute upstairs at the inn.</td><td>Nothing in the world says the smith went to the inn. Players find the key because they buy the inn anyway.</td><td>A small wooden lantern on the smithy's nail, the inn's sign in miniature.</td></tr>
+<tr><td><i class="dot" style="--c:var(--lift)"></i><b>Lantern, lift, mill</b></td><td>Supporting chains where every step has its own verb. Craft, summon and kill, smash, unchain, prise, shoot, loop, pull.</td><td>Little. The bench lists what a recipe wants, as a Zombies build table does.</td><td>Keep.</td></tr>
+<tr><td><i class="dot" style="--c:var(--door)"></i><b>The four brothers</b><small>optional</small></td><td>The best pure puzzle in the game. Two places, one rule, no text.</td><td>The rule is a leap, and nothing confirms a single statue until all four are right. Fair for an optional line.</td><td>Keep.</td></tr>
+<tr><td><i class="dot" style="--c:var(--door)"></i><b>Brother Edmund</b><small>optional</small></td><td>A drunk who wants his ale. A paranoid man's safe, read off his own chart. A trap that springs when the key turns.</td><td>The breakers. The grille that named where the keys were. The note that gave the wrong order. All three are dealt with above.</td><td>Next, make finding the right cask a small deduction.</td></tr>
+<tr><td><i class="dot" style="--c:var(--offer)"></i><b>Offerings</b></td><td>A secret system found by doing. Lay a thing, get its gift.</td><td>Which thing buys which gift is shown nowhere, so it is learned only by spending.</td><td>Later, eleven saints painted in the chapel, each holding their thing.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>What I would build next</h2>
+<p class="lede">In order. The first is tiny and plants the new line months before a player needs it.</p>
+<ol class="rank">
+<li><div><b>Carve moon, flame and star on the three machines</b><p>The shrine wears the moon, the relic the flame, the font the star. No prompt, no line. A player who has seen six glyphs on the organ and three on the bells now has three more to wonder about.</p></div><span class="size">small</span></li>
+<li><div><b>Judgement as an ordeal</b><p>The first three gifts stay as they are. From the fourth, when the light turns red, paying starts a trial. The glade's candles go out one at a time, the judged dead rise from the orchard, and the gift comes only if the hunter is still inside the ring when the last candle dies. Step out and the price is lost. Each later gift is a longer trial. This is the missing cost.</p></div><span class="size">medium</span></li>
+<li><div><b>The right cask</b><p>Five casks stand in the cellar. Only one is the Lantern Stout: the cask the lake's pipe feeds, weeping light at its joints once the mill runs. The others pour plain ale and Edmund keeps raving. No new lines needed.</p></div><span class="size">small</span></li>
+<li><div><b>A lantern on the smithy's nail</b><p>A pictorial sign, as a medieval shop would use. The locked-door prompt mentions it the way the floodgate lock mentions its crane.</p></div><span class="size">small</span></li>
+<li><div><b>The saints' wall</b><p>A painted wall in the south aisle with eleven saints, each holding an offering under their gift's sign. A reference a player can read once they know there is something to read.</p></div><span class="size">large</span></li>
+</ol>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<p class="kick">New quest line, after Edmund</p>
+<h2>What the Lake Keeps</h2>
+<p class="q">"The grey ones. They were kind to me. Find them."</p>
+<p class="lede">The vessel in the lake has been calling since it fell. Nobody in Hallowmere could answer, because the answer needs every voice the Visitors left behind, and Anselm silenced each one. By the time Edmund is dead the hunter has woken them all. This line ties the shrine, the relic, the laboratory, the organ and the mill's cable into one last machine, and ends with the hunter and the Visitors on the same side.</p>
+
+<div class="glyphs">
+<div><b>Sun</b>the tower bell</div>
+<div><b>Water</b>the jetty bell</div>
+<div><b>Earth</b>the graveyard bell</div>
+<div class="new"><b>Moon</b>the shrine</div>
+<div class="new"><b>Flame</b>the relic</div>
+<div class="new"><b>Star</b>the font</div>
+</div>
+<p class="lede">The monks hung bells for the three signs they understood. The other three were never bells. They are the Visitors' own machines.</p>
+
+<div class="two">
+<div class="stack">
+
+<div class="stage"><h3><span>1</span>The lake counts</h3>
+<p>Once Edmund is dead the vessel's pulses change. They come every half minute, in a phrase of three, and each pulse throws a different number of rings: say two, then five, then three. The dead font in the laboratory flickers the same count, and so do the weeping joints of the brewhouse pipe.</p>
+<dl><dt>Verb</dt><dd>Watch and count.</dd><dt>Clue</dt><dd>Nothing says to count. The rings are large, slow and plainly grouped, and three places repeat them.</dd><dt>Isometric</dt><dd>Rings on water read perfectly from above.</dd></dl></div>
+
+<div class="stage"><h3><span>2</span>Answer it</h3>
+<p>The organ has six keys. Crank it and play the lake's phrase. It neither sours nor feeds the altar. The pipes hold the chord and light runs out of the chapel along the mill's cable, pipe top by pipe top, across the graveyard and down to the shore. Where it meets the water, a tall dark post rises dripping beside the jetty's end, with a caged head and three empty sockets marked moon, flame and star. The inn has been named for it all along.</p>
+<dl><dt>Verb</dt><dd>Play. The organ learns a second hymn.</dd><dt>Clue</dt><dd>The organ and the lake already share one cable. The sockets carry the three glyphs with no bell.</dd><dt>Needs</dt><dd>The organ playable after the relic wakes. Today it locks once the relic is awake.</dd></dl></div>
+
+<div class="stage"><h3><span>3</span>Three lights</h3>
+<p>Each machine will fill the belt lantern with its light while the Drowned Lantern stands. Each light obeys one law, and the hunter learns the law by watching the light die once.</p>
+<div class="laws">
+<div class="law" style="--c:#c9d6ff"><b>Moon, from the shrine.</b> Given only at night. Lamplight eats it: three seconds inside any lit lamp's pool and it is gone. An arrow puts a lamp out. The way from the glade runs through the lamplit mill, so the carry is route planning and marksmanship.</div>
+<div class="law" style="--c:#ff9a4a"><b>Flame, from the relic.</b> It calls every dead thing on the map, and each blow the hunter takes knocks a third of it out. A short run from the chapel to the jetty that has to be clean.</div>
+<div class="law" style="--c:#e8fcff"><b>Star, from the font.</b> It fades in a minute, and the way up from the laboratory takes longer than that. It feeds on the lake's own dead: each cyan-eyed kill near the hunter fills it again. It can only be carried in the lake round.</div>
+</div>
+<dl><dt>Verb</dt><dd>Carry, three ways.</dd><dt>Isometric</dt><dd>Lamp pools, a train of the dead and a dimming halo all read from above.</dd></dl></div>
+
+<div class="stage"><h3><span>4</span>The raising</h3>
+<p>With three lights set, the next lake round brings the vessel up under the jetty. What the lake has kept comes up with it. The dead go for the Drowned Lantern and the hunter holds the shore until the vessel breaks the surface. Each light they put out is one the hunter carries again. Then a door opens in its side and a grey one stands in the light.</p>
+<dl><dt>Verb</dt><dd>Hold.</dd><dt>Reward</dt><dd>The Grey Road, below. And the means to open the crypt, which sets up Anselm.</dd></dl></div>
+
+<div class="stage"><h3>The reward: the Grey Road</h3>
+<p>The three machines and the Drowned Lantern become doors to each other. Stand in a machine's ring, hold E, pick a glyph, and arrive at that machine in a burst that throws the dead back. It costs points and each door cools for a minute. On a ring map with floors below ground this is the fixture the late rounds lack: an escape, a shortcut and a reason to keep all three machines in play.</p></div>
+
+</div>
+<div class="mapbox">
+<svg id="map" viewBox="-64 -80 144 136" role="img" aria-label="Map of Hallowmere showing the organ's cable to the lake, the three machines and the three carries to the jetty"></svg>
+<div class="legend"><span><i style="--c:#4aa8ff"></i>the answer runs the cable</span><span><i style="--c:#c9d6ff"></i>moon</span><span><i style="--c:#ff9a4a"></i>flame</span><span><i style="--c:#e8fcff"></i>star</span></div>
+</div>
+</div>
+
+<h3>Built in six steps</h3>
+<p class="lede">Each lands on its own and is playable before the next exists.</p>
+<ol class="rank">
+<li><div><b>The glyphs on the machines, and the organ free to play after the relic wakes</b><p>The plant and the one refactor. The organ's state separates from the relic's.</p></div><span class="size">small</span></li>
+<li><div><b>The lake counts, the organ answers, the Drowned Lantern rises</b><p>The puzzle half of the line. Ends on the image of the light crossing the map.</p></div><span class="size">medium</span></li>
+<li><div><b>The flame</b><p>The simplest carry, and it settles how a light sits in the belt lantern and in a socket.</p></div><span class="size">small</span></li>
+<li><div><b>The star</b><p>Kills near the hunter feed the light. The first use of the horde as fuel.</p></div><span class="size">medium</span></li>
+<li><div><b>The moon</b><p>Needs lamps that arrows can put out, which the one Lamp component makes possible.</p></div><span class="size">medium</span></li>
+<li><div><b>The raising and the Grey Road</b><p>The hold-out, the vessel at the surface, the grey one, and the doors.</p></div><span class="size">large</span></li>
+</ol>
+
+<h3>Yours to decide</h3>
+<ul class="ask">
+<li><b>The reward.</b> The Grey Road is my pick. The other candidate is a pulse on demand at the Drowned Lantern, a paid trap that clears the shore.</li>
+<li><b>The grey one.</b> Seen as a figure in the hatch, or kept as light and a shape. It would not speak either way. It would show glyphs.</li>
+<li><b>Your voice.</b> The line works with no new takes. Four moments would carry one well: the first count noticed, the post rising, a light dying, the door opening.</li>
+<li><b>The cage's cells.</b> If kiting the dead into the bars is not the vibe either, the runner-up is quieter: each time the vessel pulses, the bars stutter dead for a few seconds, and the key must turn inside that window.</li>
+</ul>
+
+<h3>If you would rather start small and unrelated</h3>
+<p class="lede">The Gravedigger's Sky. The stars past the map's east edge become one fixed constellation. The graveyard's rows are a grid seen from above. Light the grave candles that match the stars and the weeping angel's plinth opens. It is a one-evening build, it gives the eastern sky its purpose, and it is the most isometric puzzle on this page.</p>
+<footer>Positions on the map are world metres from the map file. The laboratory lies under the chapel and is shown at the lift that reaches it.</footer>
+</div>
+</section>
+
+<script>
+const ROWS=["~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","==~~~~~~~~~~~~~~~~~CCCCCCCC~~~~~~~~~","==LLLLLLLLLLLLLLLLLCCCCCCCC#########","==LLLLLLLLLLLLLLLLLCCCCCCCCKK#######","==LLLLLLLLLLLLLLLLLCCCCCCCCKK#######","==LLLLLLLLLLLLLLLLLCCCCCCCCKK#######","==LLLLLLLLLLLLLLLLLCCCCCCCC#########","==LLLLLLLLLLLLLLLLLGGGGGGGGGGGGGGG##","==LMMMMMMLL,,,,,,,,GGGGGGGGGGGGGGG##","==LMMMMMMLWW,,,,,,,GGGGGGGGGGGGGGG##","===MMMMMM=WW,,,,,,,GGGGGGGGGGGGGGG##","==OMMMMMMOWW,,,,,,,GGGGGGGGGGGGGGG##","==OMMMMMMOO,,,,,,,,GGGGGGGGGGGGGGG##","==OOOOOOOOO,,,,,,,,GGGGGGGGGGGGGGG##","==OOOOOOOOO,,,,,,,,GGGGIIIIIII######","==OOOOOOOOO,,,,,,,,GGGGIIIIIII######","==OOOOOOOOOVVVVVVVVVVVVIIIIIII######","==OOOOOOOOOVVVVVVVVVVVVIIIIIII######","==OOOOOOOOOVVVVVVVVVVVVIIIIIII######","==OOOOOOOOOVVVVVVVVVVVVVVVVVVVVVVV##","==OOOOOOOOOVVVVVVVVVVVVVVVVVVVVVVV##","==OOOOOOOOOVVVVVVVVVVVVVVVVVVVVVVV##","==OOOOOOOOOVVVVVVVVVVVVV############","==OOOOOOOOOSSSSSSSSSSSSSSS##########","==OOOOOOOOOSSSSSSSSSSSSSSS##########","==#OOO#####SSSSSSSSSSSSSSS##########","==#OOO#####SSSSSSSSSSSSSSS##########","==#########SSSSSSSSSSSSSSS##########","==#########SSSSSSSSSSSSSSS##########","==#########SSSSSSSSSSSSSSS##########","==#########SSSSSSSSSSSSSSS##########","==##################################","==##################################","==##################################"];
+const GROUND={"~":"#0d3436","=":"#10303a",",":"#1d2a23","#":"#111b16",S:"#28361f",V:"#38332b",O:"#24361f",G:"#2a332d",L:"#3a3829",I:"#2c2620",C:"#2c2620",M:"#2c2620",K:"#2c2620",W:"#2c2620"};
+const svg=document.getElementById("map");
+let o="";
+ROWS.forEach((r,j)=>{if(j>=34)return;let i=0;while(i<r.length){const ch=r[i];let n=1;while(i+n<r.length&&r[i+n]===ch)n++;o+=`<rect x="${-64+i*4}" y="${-80+j*4}" width="${n*4+.05}" height="4.05" fill="${GROUND[ch]}"/>`;i+=n}});
+o+=`<defs><radialGradient id="glow"><stop offset="0" stop-color="#5ff2e0" stop-opacity=".6"/><stop offset=".5" stop-color="#2ab8b0" stop-opacity=".18"/><stop offset="1" stop-color="#0d3436" stop-opacity="0"/></radialGradient></defs>`;
+o+=`<circle cx="-15" cy="-66" r="20" fill="url(#glow)"/>`;
+[[1,6],[1.8,10],[2.6,14]].forEach(([w,r])=>{o+=`<circle cx="-15" cy="-66" r="${r}" fill="none" stroke="#8ffff0" stroke-opacity="${.5-r*.025}" stroke-width=".5"/>`});
+const line=(pts,c,w,dash)=>`<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${dash?` stroke-dasharray="${dash}"`:""}/>`;
+o+=line([[37.3,-50.05],[37.3,-26],[16,-26],[11.5,-22.6],[-19.5,-22.6],[-26.5,-22.6],[-26.4,-26],[-21,-38],[-20.6,-41.5],[-21.2,-47.8],[-16.2,-55.8]],"#4aa8ff",1.1);
+o+=line([[-26.5,-22.6],[-29,-22.6],[-29,-19.6],[-47.75,-19.6]],"#4aa8ff",.6,"1.5 1.5");
+o+=line([[-49,48],[-40,20],[-39.75,-4],[-36,-14],[-28,-20],[-22,-40],[-10,-54],[-6,-58]],"#c9d6ff",.8,"2.4 2");
+o+=line([[29,-47.5],[18,-42],[12,-39.5],[2,-46],[-6,-58]],"#ff9a4a",.8,"2.4 2");
+o+=line([[48.5,-37.5],[42,-30],[28.5,-28],[22,-38],[12,-39.5],[0,-50],[-6,-58]],"#e8fcff",.8,"2.4 2");
+const pin=(x,y,c,t,dx,dy,anchor)=>`<circle cx="${x}" cy="${y}" r="2.1" fill="${c}" stroke="#0a100e" stroke-width=".6"/><text x="${x+(dx??3.2)}" y="${y+(dy??1.2)}" font-size="3.5" fill="#ebe6d8" text-anchor="${anchor||"start"}">${t}</text>`;
+o+=pin(-49,48,"#c9d6ff","Moon · the shrine",3.2,1.2);
+o+=pin(29,-50.3,"#ff9a4a","Flame · the relic",3.2,-2.2);
+o+=pin(48.5,-37.5,"#e8fcff","Star · the font, below",3.2,5);
+o+=pin(36.5,-45,"#a98bff","the organ",3.2,1.2);
+o+=pin(-48.5,-19.6,"#4aa8ff","the mill",-3.2,5.4,"end");
+o+=pin(-8.5,-61.5,"#5ff2e0","the Drowned Lantern",3.4,0.4);
+o+=`<text x="-15" y="-70.5" font-size="3.5" fill="#8ffff0" text-anchor="middle">the vessel</text>`;
+o+=`<text x="-36" y="26" font-size="3.3" fill="#a39f92" text-anchor="middle">Orchard</text><text x="6" y="30" font-size="3.3" fill="#a39f92" text-anchor="middle">Village</text><text x="36" y="-12" font-size="3.3" fill="#a39f92" text-anchor="middle">Graveyard</text><text x="-24" y="-34" font-size="3.3" fill="#a39f92" text-anchor="middle">Lake shore</text>`;
+svg.innerHTML=o;
+</script>
+</body>
+</html>
