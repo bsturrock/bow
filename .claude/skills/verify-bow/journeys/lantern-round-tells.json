@@ -1,0 +1,312 @@
+{
+  "feature": "the round's tells and refusals: the hook lifts the lantern and the ring flinches while the chest is on his back; a dark lamp by day draws only the Ranger's line, once; a lamp caught at night goes out in a wisp of smoke when the round is lost to a dip",
+  "timeout": 150,
+  "steps": [
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "open the debug panel"
+    },
+    {
+      "do": "click_button",
+      "text": "God mode"
+    },
+    {
+      "do": "click_button",
+      "text": "Hold waves"
+    },
+    {
+      "do": "click_button",
+      "text": "Open gates"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "close the debug panel"
+    },
+    {
+      "do": "wait_until",
+      "label": "the intro has been said",
+      "expr": "dialogue.line == '' and dialogue.heard.has('hallowmere_intro')",
+      "timeout": 30
+    },
+    {
+      "do": "stage",
+      "label": "day",
+      "expr": "daylight.set_time(1.0)"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "open the debug panel"
+    },
+    {
+      "do": "click_button",
+      "text": "Lantern: chest in hand"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "close the debug panel"
+    },
+    {
+      "do": "stage",
+      "label": "by the hook over the inn's hearth, the chest on his back",
+      "expr": "player.set('pos', Vector3(29.99, 0, 12.3))"
+    },
+    {
+      "do": "stage",
+      "label": "the camera on him",
+      "expr": "cam.snap(player.pos)"
+    },
+    {
+      "do": "wait_until",
+      "label": "the light comes up round him",
+      "expr": "lantern.lit() and slice.era.strength == 1.0 and slice.era.radius > 5.45",
+      "timeout": 3
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt hangs the lantern",
+      "expr": "hud.prompt == 'E   HANG THE LANTERN'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "try to hang it with the chest still on his back"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "note",
+      "text": "the refusal",
+      "expr": "[lantern_look.lifted.visible, lantern_look.flinch(), slice.era.radius, hud.pops]"
+    },
+    {
+      "do": "expect",
+      "label": "the hook refuses: the lantern is lifted to it and the ring flinches",
+      "expr": "lantern_look.lifted.visible and lantern_look.flinch() > 0.3 and slice.era.radius < 4.5"
+    },
+    {
+      "do": "shot",
+      "name": "00_the_hook_refuses"
+    },
+    {
+      "do": "wait_until",
+      "label": "the Ranger says why, once",
+      "expr": "dialogue.line == 'lantern_gutter'",
+      "timeout": 3
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "expect",
+      "label": "it stays in his hand and the ring comes back whole",
+      "expr": "lantern.lamp == 'carried' and not lantern_look.lifted.visible and lantern_look.flinch() == 0.0 and slice.era.radius > 5.45"
+    },
+    {
+      "do": "stage",
+      "label": "out on the hostel's porch by the first lamp",
+      "expr": "player.set('pos', Vector3(-49.87, 0, -39.55))"
+    },
+    {
+      "do": "stage",
+      "label": "the camera on him",
+      "expr": "cam.snap(player.pos)"
+    },
+    {
+      "do": "wait",
+      "secs": 0.6
+    },
+    {
+      "do": "expect",
+      "label": "by day the lamp is dark",
+      "expr": "lantern_look.lamps_alight().is_empty()"
+    },
+    {
+      "do": "shot",
+      "name": "01_a_dark_lamp_by_day"
+    },
+    {
+      "do": "wait_until",
+      "expr": "dialogue.line == ''",
+      "timeout": 12
+    },
+    {
+      "do": "expect",
+      "label": "the prompt touches the lamp",
+      "expr": "hud.prompt == 'E   TOUCH THE LAMP'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "touch it by day"
+    },
+    {
+      "do": "wait_until",
+      "label": "nothing catches; the Ranger has a word for it",
+      "expr": "dialogue.line == 'lantern_day'",
+      "timeout": 3
+    },
+    {
+      "do": "expect",
+      "label": "the round not begun, the lamp still dark",
+      "expr": "lantern.round == 0 and lantern_look.lamps_alight().is_empty()"
+    },
+    {
+      "do": "wait_until",
+      "expr": "dialogue.line == ''",
+      "timeout": 12
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "touch it by day again"
+    },
+    {
+      "do": "wait",
+      "secs": 1.0
+    },
+    {
+      "do": "expect",
+      "label": "the line is not said twice",
+      "expr": "dialogue.line == ''"
+    },
+    {
+      "do": "stage",
+      "label": "night",
+      "expr": "daylight.set_time(0.0)"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "touch it at night"
+    },
+    {
+      "do": "wait",
+      "secs": 0.5
+    },
+    {
+      "do": "expect",
+      "label": "it catches",
+      "expr": "lantern.round == 1 and lantern_look.lamps_alight() == [0]"
+    },
+    {
+      "do": "walk_to",
+      "x": -52.5,
+      "z": -38.4,
+      "within": 0.35,
+      "label": "west along the porch"
+    },
+    {
+      "do": "walk_to",
+      "x": -55.6,
+      "z": -37.6,
+      "within": 0.35,
+      "label": "down to the water"
+    },
+    {
+      "do": "wait_until",
+      "label": "at the water's edge the lantern can be dipped",
+      "expr": "hud.prompt == 'E   DIP THE LANTERN'",
+      "timeout": 2
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "dip it"
+    },
+    {
+      "do": "wait",
+      "secs": 0.25
+    },
+    {
+      "do": "expect",
+      "label": "the dip drowns the round: the lamp goes out with its sound",
+      "expr": "lantern.round == 0 and lantern_look.lamps_alight().is_empty() and sfx.played.slice(-16).has('lantern_lamps_out')"
+    },
+    {
+      "do": "shot",
+      "name": "02_dipped"
+    },
+    {
+      "do": "walk_to",
+      "x": -52.5,
+      "z": -38.4,
+      "within": 0.35,
+      "label": "back along the porch"
+    },
+    {
+      "do": "walk_to",
+      "x": -49.87,
+      "z": -39.55,
+      "within": 0.2,
+      "label": "to the first lamp"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "light it again"
+    },
+    {
+      "do": "wait",
+      "secs": 0.6
+    },
+    {
+      "do": "expect",
+      "label": "it catches again",
+      "expr": "lantern.round == 1 and lantern_look.lamps_alight() == [0]"
+    },
+    {
+      "do": "walk_to",
+      "x": -48.6,
+      "z": -37.4,
+      "within": 0.3,
+      "label": "a step out from the porch, to see the lamp"
+    },
+    {
+      "do": "shot",
+      "name": "03_the_first_lamp_burning"
+    },
+    {
+      "do": "stage",
+      "label": "the last moment of oil, rather than wait out the burn",
+      "expr": "lantern.set('fuel', 0.2)"
+    },
+    {
+      "do": "wait_until",
+      "label": "the light dies, and the round with it",
+      "expr": "not lantern.lit() and lantern.round == 0",
+      "timeout": 2
+    },
+    {
+      "do": "wait",
+      "secs": 0.15
+    },
+    {
+      "do": "expect",
+      "label": "the lamp goes out with the round's sound",
+      "expr": "lantern_look.lamps_alight().is_empty() and sfx.played.slice(-16).has('lantern_lamps_out')"
+    },
+    {
+      "do": "shot",
+      "name": "04_the_round_lost_in_a_wisp"
+    }
+  ]
+}

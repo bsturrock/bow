@@ -1,0 +1,779 @@
+{
+  "feature": "the lamplighter's round at night: the alms chest set back on its stand in the hostel, the seven dark lamps lit in order from the hostel's porch by the lake, through the mill, the orchard and the camp to the square, the well and the inn's door, walked in one burn with real E presses, then the lantern hung on its hook in the inn",
+  "timeout": 300,
+  "steps": [
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "open the debug panel"
+    },
+    {
+      "do": "click_button",
+      "text": "God mode"
+    },
+    {
+      "do": "click_button",
+      "text": "Hold waves"
+    },
+    {
+      "do": "click_button",
+      "text": "Open gates",
+      "label": "the late game: every gate on the way bought"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "close the debug panel"
+    },
+    {
+      "do": "wait_until",
+      "label": "the intro has been said",
+      "expr": "dialogue.line == '' and dialogue.heard.has('hallowmere_intro')",
+      "timeout": 30
+    },
+    {
+      "do": "stage",
+      "label": "night",
+      "expr": "daylight.set_time(0.0)"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "open the debug panel"
+    },
+    {
+      "do": "click_button",
+      "text": "Lantern: chest in hand"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "close the debug panel"
+    },
+    {
+      "do": "stage",
+      "label": "inside the hostel's door, the chest on his back",
+      "expr": "player.set('pos', Vector3(-49.0, 0, -41.8))"
+    },
+    {
+      "do": "stage",
+      "label": "the camera on him",
+      "expr": "cam.snap(player.pos)"
+    },
+    {
+      "do": "wait_until",
+      "label": "the light comes up round him",
+      "expr": "lantern.lit() and slice.era.strength == 1.0 and slice.era.radius > 5.45",
+      "timeout": 3
+    },
+    {
+      "do": "expect",
+      "label": "night, the chest carried, the round not begun, the seven lamps dark",
+      "expr": "daylight.night() and lantern.chest == 'carried' and lantern.round == 0 and lantern_look.lamps_alight().is_empty()"
+    },
+    {
+      "do": "expect",
+      "label": "the stand bare",
+      "expr": "not lantern_look.on_stand.visible"
+    },
+    {
+      "do": "walk_to",
+      "x": -50.16,
+      "z": -41.55,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -50.6,
+      "z": -41.64,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "up to the alms stand"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt puts the chest back",
+      "expr": "hud.prompt == 'E   PUT THE CHEST BACK'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "put the chest back"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the chest is set on its stand with its sound, off his back, and no text pops",
+      "expr": "lantern.chest == 'returned' and sfx.played.has('lantern_chest_set') and lantern_look.on_stand.visible and not rig.held.has('alms_chest')"
+    },
+    {
+      "do": "shot",
+      "name": "00_the_chest_on_its_stand"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "open the debug panel"
+    },
+    {
+      "do": "click_button",
+      "text": "Lantern: one breath",
+      "label": "the breath the ending will bring, to see the pilgrim by the stand sit up"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "close the debug panel"
+    },
+    {
+      "do": "wait_until",
+      "label": "the breath is taken",
+      "expr": "figures.breathed and not figures.breathing()",
+      "timeout": 4
+    },
+    {
+      "do": "shot",
+      "name": "00b_the_pilgrim_sits_up"
+    },
+    {
+      "do": "walk_to",
+      "x": -50.4,
+      "z": -41.62,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -50.2,
+      "z": -41.59,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -49.64,
+      "z": -40.96,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -49.54,
+      "z": -39.97,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -49.87,
+      "z": -39.55,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "up to lamp 1"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt touches the lamp",
+      "expr": "hud.prompt == 'E   TOUCH THE LAMP'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "touch lamp 1"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "note",
+      "text": "lamp 1",
+      "expr": "[lantern.round, lantern_look.street[0].get_node('Light').visible, lantern_look.street[0].get_node('Light').light_energy, sfx.played.slice(-16)]"
+    },
+    {
+      "do": "expect",
+      "label": "lamp 1 catches: it burns with a flame and a warm light, and the round stands at 1",
+      "expr": "lantern.round == 1 and lantern_look.street[0].get_node('Light').visible and lantern_look.street[0].get_node('Light').light_energy > 0.5 and sfx.played.slice(-16).has('lantern_lamp_catch')"
+    },
+    {
+      "do": "walk_to",
+      "x": -49.71,
+      "z": -39.43,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -38.19,
+      "z": -32.12,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "up to lamp 2"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt touches the lamp",
+      "expr": "hud.prompt == 'E   TOUCH THE LAMP'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "touch lamp 2"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "note",
+      "text": "lamp 2",
+      "expr": "[lantern.round, lantern_look.street[1].get_node('Light').visible, lantern_look.street[1].get_node('Light').light_energy, sfx.played.slice(-16)]"
+    },
+    {
+      "do": "expect",
+      "label": "lamp 2 catches: it burns with a flame and a warm light, and the round stands at 2",
+      "expr": "lantern.round == 2 and lantern_look.street[1].get_node('Light').visible and lantern_look.street[1].get_node('Light').light_energy > 0.5 and sfx.played.slice(-16).has('lantern_lamp_catch')"
+    },
+    {
+      "do": "walk_to",
+      "x": -38.02,
+      "z": -32.22,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -37.84,
+      "z": -32.31,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -36.85,
+      "z": -32.45,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -33.95,
+      "z": -29.05,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -22.55,
+      "z": -26.99,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "up to lamp 3"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt touches the lamp",
+      "expr": "hud.prompt == 'E   TOUCH THE LAMP'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "touch lamp 3"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "note",
+      "text": "lamp 3",
+      "expr": "[lantern.round, lantern_look.street[2].get_node('Light').visible, lantern_look.street[2].get_node('Light').light_energy, sfx.played.slice(-16)]"
+    },
+    {
+      "do": "expect",
+      "label": "lamp 3 catches: it burns with a flame and a warm light, and the round stands at 3",
+      "expr": "lantern.round == 3 and lantern_look.street[2].get_node('Light').visible and lantern_look.street[2].get_node('Light').light_energy > 0.5 and sfx.played.slice(-16).has('lantern_lamp_catch')"
+    },
+    {
+      "do": "walk_to",
+      "x": -31.47,
+      "z": -15.65,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -31.5,
+      "z": -11.85,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -33.31,
+      "z": -9.31,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -33.4,
+      "z": -8.92,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -34.15,
+      "z": -8.64,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -39.22,
+      "z": -4.44,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -38.74,
+      "z": -2.86,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.5,
+      "z": 14.64,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.6,
+      "z": 15.09,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "up to lamp 4"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt touches the lamp",
+      "expr": "hud.prompt == 'E   TOUCH THE LAMP'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "touch lamp 4"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "note",
+      "text": "lamp 4",
+      "expr": "[lantern.round, lantern_look.street[3].get_node('Light').visible, lantern_look.street[3].get_node('Light').light_energy, sfx.played.slice(-16)]"
+    },
+    {
+      "do": "expect",
+      "label": "lamp 4 catches: it burns with a flame and a warm light, and the round stands at 4",
+      "expr": "lantern.round == 4 and lantern_look.street[3].get_node('Light').visible and lantern_look.street[3].get_node('Light').light_energy > 0.5 and sfx.played.slice(-16).has('lantern_lamp_catch')"
+    },
+    {
+      "do": "shot",
+      "name": "01_four_lamps_lit"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.48,
+      "z": 15.24,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.35,
+      "z": 15.4,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -21.5,
+      "z": 31.77,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -21.12,
+      "z": 40.29,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -20.93,
+      "z": 40.36,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -19.94,
+      "z": 40.46,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -19.14,
+      "z": 40.48,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -11.08,
+      "z": 37.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": 0.26,
+      "z": 37.13,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": 0.33,
+      "z": 36.94,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": 0.45,
+      "z": 35.95,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": 0.48,
+      "z": 35.15,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.29,
+      "z": 33.15,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.35,
+      "z": 32.96,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.38,
+      "z": 32.14,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "up to lamp 5"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt touches the lamp",
+      "expr": "hud.prompt == 'E   TOUCH THE LAMP'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "touch lamp 5"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "note",
+      "text": "lamp 5",
+      "expr": "[lantern.round, lantern_look.street[4].get_node('Light').visible, lantern_look.street[4].get_node('Light').light_energy, sfx.played.slice(-16)]"
+    },
+    {
+      "do": "expect",
+      "label": "lamp 5 catches: it burns with a flame and a warm light, and the round stands at 5",
+      "expr": "lantern.round == 5 and lantern_look.street[4].get_node('Light').visible and lantern_look.street[4].get_node('Light').light_energy > 0.5 and sfx.played.slice(-16).has('lantern_lamp_catch')"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.41,
+      "z": 31.94,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -1.51,
+      "z": 27.95,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.42,
+      "z": 25.58,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.48,
+      "z": 24.38,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": -1.27,
+      "z": 21.28,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "up to lamp 6"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt touches the lamp",
+      "expr": "hud.prompt == 'E   TOUCH THE LAMP'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "touch lamp 6"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "note",
+      "text": "lamp 6",
+      "expr": "[lantern.round, lantern_look.street[5].get_node('Light').visible, lantern_look.street[5].get_node('Light').light_energy, sfx.played.slice(-16)]"
+    },
+    {
+      "do": "expect",
+      "label": "lamp 6 catches: it burns with a flame and a warm light, and the round stands at 6",
+      "expr": "lantern.round == 6 and lantern_look.street[5].get_node('Light').visible and lantern_look.street[5].get_node('Light').light_energy > 0.5 and sfx.played.slice(-16).has('lantern_lamp_catch')"
+    },
+    {
+      "do": "shot",
+      "name": "02_the_round_down_the_path"
+    },
+    {
+      "do": "walk_to",
+      "x": 30.51,
+      "z": 21.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": 33.11,
+      "z": 21.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": 35.27,
+      "z": 20.42,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "up to lamp 7"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt touches the lamp",
+      "expr": "hud.prompt == 'E   TOUCH THE LAMP'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "touch lamp 7"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "note",
+      "text": "lamp 7",
+      "expr": "[lantern.round, lantern_look.street[6].get_node('Light').visible, lantern_look.street[6].get_node('Light').light_energy, sfx.played.slice(-16)]"
+    },
+    {
+      "do": "expect",
+      "label": "lamp 7 catches: it burns with a flame and a warm light, and the round stands at 7",
+      "expr": "lantern.round == 7 and lantern_look.street[6].get_node('Light').visible and lantern_look.street[6].get_node('Light').light_energy > 0.5 and sfx.played.slice(-16).has('lantern_lamp_catch')"
+    },
+    {
+      "do": "expect",
+      "label": "all seven burn, and the lantern still burns",
+      "expr": "lantern.round == 7 and lantern.lit() and lantern_look.lamps_alight().size() == 7"
+    },
+    {
+      "do": "note",
+      "text": "fuel left at the seventh lamp",
+      "expr": "lantern.fuel"
+    },
+    {
+      "do": "walk_to",
+      "x": 34.6,
+      "z": 23.2,
+      "within": 0.35,
+      "timeout": 10,
+      "label": "a few steps back from the door, to see the seventh lamp burn"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "shot",
+      "name": "03_all_seven_burning"
+    },
+    {
+      "do": "walk_to",
+      "x": 32.32,
+      "z": 12.91,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "on the way"
+    },
+    {
+      "do": "walk_to",
+      "x": 29.99,
+      "z": 12.3,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "in through the inn's door to the hook over the hearth"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the prompt hangs the lantern",
+      "expr": "hud.prompt == 'E   HANG THE LANTERN'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "hang the lantern"
+    },
+    {
+      "do": "wait",
+      "secs": 0.4
+    },
+    {
+      "do": "expect",
+      "label": "the hook takes it: the lantern hangs there with its sound, Feast Night on",
+      "expr": "lantern.lamp == 'hung' and lantern.feast == 'on' and sfx.played.has('lantern_hang') and lantern_look.on_hook.visible"
+    },
+    {
+      "do": "wait_until",
+      "label": "the ring grows over the map",
+      "expr": "slice.era.radius > 200.0",
+      "timeout": 8
+    },
+    {
+      "do": "shot",
+      "name": "04_hung"
+    }
+  ]
+}

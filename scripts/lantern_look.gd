@@ -81,8 +81,8 @@ const LAMP_LIGHT := 3.0
 const LAMP_REACH := 7.0
 const LAMP_CATCH_T := 0.3
 const GLASS_CLOUDED := "#4a5246"
-const WISP := { "colors": "smoke", "speed": 0.25, "up": 0.7, "size": [0.05, 0.1], "life": [0.9, 1.7], "grav": -0.5, "drag": 1.4, "spread": 0.3 }
-const WISP_PUFFS := 9
+const WISP := { "colors": "steam", "speed": 0.2, "up": 0.6, "size": [0.04, 0.09], "life": [1.4, 2.4], "grav": -0.45, "drag": 1.6, "spread": 0.25 }
+const WISP_PUFFS := 16
 const OUT_HEARD_WITHIN := 6.0
 const HOOK_DROP := Vector3(-0.07, -0.44, 0)
 const HOOK_LIGHT := 2.6
@@ -290,6 +290,14 @@ func flinch() -> float:
 
 func burning(i: int) -> bool:
 	return lantern.done() or i < lantern.round
+
+
+func lamps_alight() -> Array[int]:
+	var out: Array[int] = []
+	for i in street.size():
+		if (street[i].get_node("Light") as Light3D).visible:
+			out.append(i)
+	return out
 
 
 func _street_frame(dt: float, lamps_k: float) -> void:

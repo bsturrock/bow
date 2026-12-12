@@ -11,12 +11,19 @@ const SPARE_FOR_A_FIGHT := 25.0
 
 var b: MapBuilder
 var open_grid: WorldGrid
+var lit_grid: WorldGrid
 
 
 func setup() -> void:
 	b = MapBuilder.build(MapLayout.load_file(PATH))
 	open_grid = WorldGrid.new(b.colliders.duplicate())
 	open_grid.bounds = b.layout.bounds()
+	var lit: Array = b.colliders.duplicate() + b.era_colliders.filter(func(c: Dictionary) -> bool: return int(c.era) & Era.PAST)
+	for g: Dictionary in b.gates:
+		if String(g.get("lock", "")) == "bar":
+			lit.append(g.collider)
+	lit_grid = WorldGrid.new(lit)
+	lit_grid.bounds = b.layout.bounds()
 
 
 func _lantern_lit() -> Lantern:
@@ -72,6 +79,8 @@ func test_each_lamp_stands_in_the_open_within_arms_reach() -> String:
 		var at: Vector3 = b.quest.lantern.lamps[i]
 		if _stand_by(at) == Vector3.INF:
 			return "nowhere to stand within reach of lamp %d" % (i + 1)
+		if not lit_grid.is_clear(at.x, at.z, 0.05):
+			return "lamp %d hangs over something solid" % (i + 1)
 		var open := 0
 		for k in 16:
 			var p := Vector2(at.x, at.z) + Vector2.from_angle(TAU * k / 16.0) * 1.4
@@ -100,7 +109,7 @@ func _walk(nav: Nav, from: Vector2, to: Vector2) -> float:
 
 
 func test_the_round_and_the_hook_fit_one_burn_with_room_for_a_fight() -> String:
-	var nav := Nav.new(open_grid, open_grid.bounds)
+	var nav := Nav.new(lit_grid, lit_grid.bounds)
 	var ls: Array = b.quest.lantern.lamps
 	var stops: Array = ls.map(func(p: Vector3) -> Vector2: return Vector2(p.x, p.z))
 	var hook: Vector3 = b.quest.lantern.hook.land
@@ -234,11 +243,7 @@ func _look_at_night(l: Lantern) -> LanternLook:
 
 
 func _burning(look: LanternLook) -> Array:
-	var out: Array = []
-	for i in look.street.size():
-		if (look.street[i].get_node("Light") as Light3D).visible:
-			out.append(i)
-	return out
+	return Array(look.lamps_alight())
 
 
 func test_lamps_burn_as_they_catch_and_go_out_together() -> String:

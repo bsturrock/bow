@@ -24,7 +24,7 @@ const ROUND := [
 	[Vector2(-28.0, 15.5), Vector3(0, 0, 1)],
 	[Vector2(-2.0, 32.6), Vector3(1, 0, 0)],
 	[Vector2(-1.2, 20.2), Vector3(0, 0, 1)],
-	[Vector2(31.55, 20.42), Vector3(0, 0, 1)],
+	[Vector2(36.35, 20.42), Vector3(-1, 0, 0)],
 ]
 
 
