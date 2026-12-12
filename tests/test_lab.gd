@@ -258,8 +258,8 @@ func test_the_cell_nearest_the_body_is_the_one_it_burns() -> String:
 	lab.arc(east_end)
 	if float(lab.cells[last]) == 0.0 or _lit(lab) != Lab.CELLS - 1:
 		err = "a body at the east end left the east cell lit: %s" % [lab.cells]
-	elif int(lab.events[-1].get("cell", -1)) != last:
-		err = "the arc didn't say which cell it spent: %s" % [lab.events[-1]]
+	elif not lab.events.any(func(e: Dictionary) -> bool: return e.kind == "arc" and int(e.get("cell", -1)) == last):
+		err = "the arc didn't say which cell it spent: %s" % [lab.events]
 	lab.arc(east_end)
 	if err == "" and float(lab.cells[last - 1]) == 0.0:
 		err = "a second body there didn't take the next cell along: %s" % [lab.cells]

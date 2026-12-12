@@ -229,6 +229,12 @@ const LINES := {
 		[8.05, "It makes me small, makes me human."],
 		[10.71, "I should very much like to remain human."],
 	] },
+	"edmund_bars": { "file": "edmund/bars", "who": "Brother Edmund", "end": 11.68, "subs": [
+		[0.00, "Five little lamps upon the rail."],
+		[2.87, "Each one eats a man, and then it sleeps."],
+		[6.79, "I have counted, brother."],
+		[8.63, "I have never once seen all five asleep."],
+	] },
 	"edmund_turn": { "file": "edmund/turn", "who": "Edmund, the Unfeeling", "end": 4.48, "subs": [
 		[0.06, "I CANNOT DIE."],
 		[1.9, "HE PROMISED ME."],

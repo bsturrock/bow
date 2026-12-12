@@ -50,6 +50,8 @@ var cells: Array = []
 var _cell_meshes: Array = []
 var _cell_lit: StandardMaterial3D
 var _bolts: Array = []
+var _lamps_said := false
+var _hunter_here := false
 var _bolt_mat: StandardMaterial3D
 var alarm_t := -1.0
 var _alarm: Array = []
@@ -430,6 +432,9 @@ func arc(at: Vector3) -> bool:
 		fx.burst(_bar_point(at) + Vector3(0, BODY_Y, 0), 16, { "colors": "zap", "speed": 5.0, "up": 1.0, "size": [0.02, 0.06], "life": [0.15, 0.4] })
 		fx.flash(_cell_at(spent), CYAN, 4.0, 0.25, 5.0)
 	events.append({ "kind": "arc", "at": at, "cell": spent })
+	if not _lamps_said and _hunter_here and state in ["asking", "told"] and items.get("key", "") == Items.CARRIED:
+		_lamps_said = true
+		events.append({ "kind": "say_after", "line": "edmund_bars" })
 	if not cells.has(0.0):
 		cut_power()
 	return true
@@ -698,6 +703,7 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 	if data.is_empty():
 		return
 	_t += dt
+	_hunter_here = _in_room(hunter)
 	if feed_to != Vector3.INF:
 		target = feed_to
 	if _freed_t >= 0.0:

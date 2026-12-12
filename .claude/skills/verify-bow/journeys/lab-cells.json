@@ -199,6 +199,12 @@
       "expr": "not lab.cage_live and lab.cells.count(0.0) == 0"
     },
     {
+      "do": "wait_until",
+      "label": "Edmund speaks of the five lamps, once his first words are done",
+      "expr": "dialogue.line == 'edmund_bars'",
+      "timeout": 40
+    },
+    {
       "do": "walk_to",
       "x": -2.4,
       "z": 137.0,

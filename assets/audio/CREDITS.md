@@ -74,6 +74,10 @@ user's tracks (2026-12-01). Played by `scripts/music.gd` one after the other, cr
 
 The user's ElevenLabs takes (2026-12-02, replacing the first generated ones), trimmed and peak-normalised by
 tools/sfx/tidy_takes.gd; kept apart so other doors can use them:
+- `assets/audio/voice/edmund/bars.wav`: Brother Edmund on the cage's five lamps ("Five little lamps upon the rail...
+  I have never once seen all five asleep."), the clue to the live bars. Generated 2026-12-11 with the user's ElevenLabs
+  voice "Edmund" on Eleven v4 (the voice and model of his ramble take), the second of two takes, levelled to -22.3 dB
+  RMS with `tools/bow takes`. Subtitle times from the generation's own word timings.
 - `sfx/doors/try_locked_01.wav`: someone trying a locked door ("Someone attempting t…" take 3).
 - `sfx/pickups/key_01.wav`: a key picked up ("A short, satisfying…" take 4).
 - `sfx/doors/key_unlock_01.wav`: an antique iron key turned in its lock ("An antique iron key…" take 4).

@@ -5,7 +5,7 @@ const MAX_STATES_DEFAULT := 400000
 
 const TRACKED := ["data", "state", "cage_live", "cells", "_freed_t", "alarm_t", "solved", "powered", "met", "items",
 	"pylons", "pain_t", "flooded", "channel_t", "channel_phase", "last_read", "_tanks", "events"]
-const VISUAL_ONLY := ["gates", "sfx", "fx", "_bar_meshes", "_bar_live", "_bar_dead", "_flashes", "_cell_meshes", "_cell_lit", "_bolts", "_bolt_mat",
+const VISUAL_ONLY := ["gates", "sfx", "fx", "_bar_meshes", "_bar_live", "_bar_dead", "_flashes", "_cell_meshes", "_cell_lit", "_bolts", "_bolt_mat", "_lamps_said", "_hunter_here",
 	"_alarm", "_bell_t", "ramble_i", "_ramble_t", "shapes", "_t", "_bars", "_cage_light", "_orb",
 	"_well_mat", "_font_light", "_channels", "_item_nodes", "target"]
 const DOOR_OPEN_IN := ["open", "asking", "told", "done"]
