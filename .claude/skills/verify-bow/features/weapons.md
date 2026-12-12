@@ -1,6 +1,6 @@
 # Weapons
 
-The hunter carries the bow (slot 1) and one melee weapon (slot 2): the knife at the start, the Penitent once he takes it from Edmund's body. The HUD's bottom-left names both, with the one in hand lit, and his hands change what they hold. The smithy's workbench ranks up whichever weapon is in his hand.
+The hunter carries the bow (slot 1) and one melee weapon (slot 2): the knife at the start, the Penitent once he takes it from Edmund's body, the machete once he makes it at the mill's bench ([machete.md](./machete.md)). The HUD's bottom-left names both, with the one in hand lit, and his hands change what they hold. The smithy's workbench ranks up whichever weapon is in his hand.
 
 ## Sub-features
 
