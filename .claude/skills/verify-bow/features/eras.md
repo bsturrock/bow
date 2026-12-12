@@ -29,7 +29,9 @@ Preconditions:
 
 ## Gotchas
 
-- The dead's nav keeps to the present: the light never rebuilds it. Inside the ring the dead still collide with what the ring makes solid.
+- The dead's nav keeps to the present: every rebuild of their map (nav, patrol nav, sight) runs inside `EraWorld.present`, so the light never changes it. Inside the ring the dead still collide with what the ring makes solid.
 - A collider swaps when its nearest point is inside the ring's radius, so the swap happens 5.5 m ahead of the hunter.
-- Lights have no era. The squatters' fire inside the ruin still lights the whole hostel.
+- Lights have an era. A light built inside `MapBuilder.in_era` burns only where its era is shown: the squatters' fire is the present's, so the light puts it out; the Reeve's Way's niche candles are the past's, so only the light lights them.
+- The ring can stand somewhere other than the hunter: `EraWorld.anchor` and `reach`. The drowned lantern on its stone holds a 2.8 m ring of its own.
+- When the light goes out the ring closes over `EraWorld.CLOSE_T` (half a second) and what it made solid comes back. `EraWorld.unstuck` moves the hunter out of anything that came back on top of him, to the nearer clear side.
 - The logic is `scripts/era.gd` and `scripts/era_world.gd`, the shader in `scripts/bh_mat.gd`, its unit tests `tests/test_era.gd`.

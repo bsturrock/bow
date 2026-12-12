@@ -1,19 +1,27 @@
 # The Drowned Lantern
 
-The inn is named for a lantern it hasn't got. Over its hearth hangs an empty iron hook with a lantern's soot shadow behind it. At the gibbet a scored board gives the lamplighter's sentence and a cleat holds the hanging rope. The well has no rope until the hunter brings that one; on nights while the lantern still lies below, a faint warm light breathes up its shaft. The rules are one machine, `scripts/lantern.gd`; its looks and sounds are `scripts/lantern_look.gd`.
+The inn is named for a lantern it hasn't got. Over its hearth hangs an empty iron hook with a lantern's soot shadow behind it. At the gibbet a scored board gives the lamplighter's sentence and a cleat holds the hanging rope. The well has no rope until the hunter brings that one; on nights while the lantern still lies below, a faint warm light breathes up its shaft. Down the well's rope is the Reeve's Way (area R, off the map at (-56, 174)): the cistern with the lantern burning on its stone, a bricked arch, a tunnel cut by two rubble falls, the strongroom behind a plastered doorway, and a stair up to the reeve's hatch in his ruin at (64.2, 24.6). In the lantern's light the past stands there instead: the arch open, the tunnel shored, the strongroom's iron-bound door open. The rules are one machine, `scripts/lantern.gd`, with the level's zones in `scripts/lantern_zones.gd`; its looks and sounds are `scripts/lantern_look.gd`; the climbs are `scripts/climb.gd`; the level is `scripts/maps/reeve_dress.gd`.
 
 ## Sub-features
 
 - `lantern-hook`: E at the hook with no lantern: TRY THE HOOK, the Ranger's `lantern_hook` once; the prompt stays.
 - `lantern-board`: E at the board on the post's south face: READ THE BOARD, `lantern_board` once.
 - `lantern-rope`: E at the cleat on the post's east face: TAKE THE ROPE. The coil leaves the cleat, `lantern_rope_creak` plays, `lantern_rope` is said, the rope is slung across the hunter and listed as ROPE.
-- `lantern-well`: E at the well: TRY THE WELL with no rope (`lantern_well_dry`), LOWER THE ROPE with it (`lantern_rope_drop`; the rope is tied to the west post and runs over the rim into the shaft, for good). CLIMB DOWN only once the Reeve's Way exists.
+- `lantern-well`: E at the well: TRY THE WELL with no rope (`lantern_well_dry`), LOWER THE ROPE with it (`lantern_rope_drop`; the rope is tied to the west post and runs over the rim into the shaft, for good). Then CLIMB DOWN.
+- `lantern-climb`: CLIMB DOWN / CLIMB UP at the well and the rope's foot (2.6 s, `lantern_rope_creak`), at the stair's foot and the hatch (2.2 s, `lantern_ladder`). He is held and can't be hurt while he climbs; the screen dips dark as he goes through.
+- `lantern-stone`: in the cistern the lantern burns on its stone with a 2.8 m ring of its own; inside it the west wall shows the open arch, and the arch is open to walk through.
+- `lantern-carried`: TAKE THE LANTERN (`lantern_lift`, `lantern_found`): an old green-bronze lantern at his left hip, a warm light reaching the 5.5 m ring, `lantern_hum` quietly looping. Over the last 15 s of fuel the ring sinks toward 3 m in gutters, the light dims and the hum drops. At zero the ring closes over half a second, `lantern_die`, `lantern_dry` the first time; a red ember stays in the wick. Listed as OLD LANTERN.
+- `lantern-dip`: DIP THE LANTERN at any water: the cistern (and standing in it), each puddle under its crack of daylight, the strongroom's trough, the village trough, the rain butt, the lake's edge. `lantern_dip`, steam, the ring back to full.
+- `lantern-chest`: TAKE THE CHEST on the strongroom's table, in the light only (`lantern_chest_lift`, `lantern_chest`): it rides on his back, no sprint, he still shoots. PUT THE CHEST BACK at the table. Listed as ALMS CHEST.
+- `lantern-hatch`: from below CLIMB UP always works and unbolts the hatch; from above, bolted, TRY THE HATCH answers with `door_try_locked`; open, CLIMB DOWN. It stays a lair.
+- Place names below: THE CISTERN, THE REEVE'S WAY, THE STRONGROOM (the area is named by its rooms).
 - `lantern-glow`: at night with the lantern still drowned, the well's mouth glows; the first time the hunter comes within 4 m, `lantern_well_glow`.
 
 ## How to get to it (user POV)
 
 - Walk into the Drowned Lantern (the inn's doors are a bought gate) to the hearth; walk to the gibbet in the village square; walk to the well.
 - `tools/bow play --do "Lantern: rope in hand"` (or any stage in `Lantern.STAGES`) starts at that stage.
+- `Lantern: at the cistern` (rope tied, the hunter at the rope's foot, the lantern on its stone), `Lantern: in the tunnel` (lantern in hand, first pocket), `Lantern: at the strongroom` (lantern in hand, inside it).
 
 ## Driving it with tools/bow
 
@@ -27,6 +35,7 @@ Preconditions:
 - **Well.** At (-4.0, 23.6): `hud.prompt == 'E   LOWER THE ROPE'`; E; `lantern.rope == 'tied'`, `lantern_look.well_rope.visible`, `sfx.played.has('lantern_rope_drop')`, then no prompt.
 - **Glow.** Night (`daylight.set_time(0.0)`, staged) with the lantern drowned: `lantern_look.glowing()`; by day it is not.
 - **Whole journey:** `tools/bow drive lantern-the-name [--headless]`.
+- **Down the well:** `tools/bow drive lantern-down-the-well [--headless]`: from `Lantern: rope tied`, E at (-4.0, 23.6) climbs down (`climb.busy()`, then `lantern.place == 'below'`); E at (16.5, 181.6) takes the lantern (`rig.held.has('old_lantern')`, `slice.era.radius > 5.3`); west through the arch to (6.0, 181.2); the fuel staged to 15 s, the ring sinks (`slice.era.radius < 4.8`), dies (`lantern_die`, `lantern_dry`), the fall at x -6..-4 stops him; E at the puddle (4.5, 181.45) dips; past the fall to the strongroom, E at (-16.0, 176.4) takes the chest; west with SHIFT (`not player.sprinting`); E at (-50.0, 181.2) climbs up to (62.6, 24.6), `lantern.hatch == 'open'`; E at (63.3, 24.6) climbs back down.
 
 ## Gotchas
 
@@ -34,3 +43,6 @@ Preconditions:
 - The well's reach is measured from its round stone (`r`), not a box, so the prompt shows about a metre out all round.
 - The HUD never narrates: the lines are the Ranger's, said once each by `Barks` (`ON.lantern`).
 - The formal check for the quest's rules is `tools/bow formal lantern` (skill `verify-lantern-quest`).
+- The level runs east to west so the camera (south-east) looks at the arch, the falls and the strongroom's door as he walks to them. Its south and east walls drop.
+- The bucket at the well is a water spot, but the well's own prompt is nearer, so a dip there is never offered. The trough two metres south serves.
+- Present-day blockers are BEFORE-era colliders. `test_reeves_way` walks the real grid between the zones dark, lit and with the lantern on its stone and checks it against `LanternZones`.
