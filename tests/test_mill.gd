@@ -47,7 +47,7 @@ func test_runs_only_with_all_four() -> String:
 	var at_sluice := Vector3((float(q.sluice.rect[0]) + float(q.sluice.rect[2])) / 2.0, 0, (float(q.sluice.rect[1]) + float(q.sluice.rect[3])) / 2.0)
 	var n0 := m.near(at_sluice)
 	(n0.use as Callable).call()
-	if m.sluice_open or bool(n0.ok):
+	if m.sluice_open or String(n0.get("prompt", "")) != "TRY THE FLOODGATE":
 		m.free()
 		return "opened without the key: %s" % n0
 	var kat: Vector3 = q.key.at
@@ -60,7 +60,7 @@ func test_runs_only_with_all_four() -> String:
 	var at_hatch := Vector3((float(q.hatch.rect[0]) + float(q.hatch.rect[2])) / 2.0, 0, (float(q.hatch.rect[1]) + float(q.hatch.rect[3])) / 2.0)
 	var at_stone := Vector3(float(q.stone.rect[2]) + 0.2, 0, q.stone.at.z)
 	var n := m.near(at_stone)
-	if bool(n.get("ok", true)):
+	if String(n.get("prompt", "")) != "TRY THE PULLEY":
 		m.free()
 		return "the stone by hand: %s" % n
 	(n.use as Callable).call()
@@ -116,7 +116,7 @@ func test_door_barred_when_powered() -> String:
 	lf.powered = true
 	var n := lf.near(at)
 	(n.use as Callable).call()
-	var ok := String(n.prompt).contains("BARRED") and lf.events.any(func(ev: Dictionary) -> bool: return ev.kind == "barred")
+	var ok := String(n.prompt) == "TRY THE DOOR" and lf.events.any(func(ev: Dictionary) -> bool: return ev.kind == "barred")
 	lf.free()
 	return "" if ok else "door: %s" % n
 
@@ -202,10 +202,10 @@ func test_the_floodgate_never_powers_it() -> String:
 	var at := Vector3((float(h.rect[0]) + float(h.rect[2])) / 2.0, 0, (float(h.rect[1]) + float(h.rect[3])) / 2.0)
 	var out := ""
 	var n := m.near(at)
-	if bool(n.get("ok", true)):
+	(n.use as Callable).call()
+	if m.hatch_open:
 		out = "the lever works on a dry race: %s" % n
 	else:
-		(n.use as Callable).call()
 		m.stone_out = true
 		m.log_out = true
 		m.belted = true
@@ -243,7 +243,7 @@ func test_the_back_door_is_only_a_short_cut() -> String:
 		var mx := (float(c.min[0]) + float(c.max[0])) / 2.0
 		var inside := Vector3(mx, 0, float(c.max[1]) + 0.5)
 		var outside := Vector3(mx, 0, float(c.min[1]) - 0.5)
-		if String(qs.near(outside).get("prompt", "")) != "BARRED FROM INSIDE":
+		if String(qs.near(outside).get("prompt", "")) != "TRY THE BACK DOOR":
 			out = "from outside: %s" % qs.near(outside)
 		elif String(qs.near(inside).get("prompt", "")) == "LIFT THE BAR":
 			out = "lifts before the shore's reached"

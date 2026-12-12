@@ -132,16 +132,14 @@ func near(pos: Vector3) -> Dictionary:
 	if not sluice_open and Quests._to_rect(data.sluice.rect, pos) < REACH:
 		if has_key or k.is_empty():
 			return { "prompt": "UNLOCK THE FLOODGATE", "use": open_sluice, "ok": true }
-		return { "prompt": "CHAINED SHUT  ·  A CRANE IS STAMPED ON THE LOCK", "use": chained, "ok": false }
+		return { "prompt": "TRY THE FLOODGATE", "use": chained, "ok": true }
 	if not stone_out and Quests._to_rect(data.stone.rect, pos) < REACH:
 		if has_shovel.call():
 			return { "prompt": "PRISE OUT THE STONE", "use": prise, "ok": true }
-		return { "prompt": "A STONE IS WEDGED IN THE PULLEY", "use": wedged, "ok": false }
+		return { "prompt": "TRY THE PULLEY", "use": wedged, "ok": true }
 	var ht: Dictionary = data.get("hatch", {})
 	if not hatch_open and not ht.is_empty() and Quests._to_rect(ht.rect, pos) < REACH:
-		if sluice_open:
-			return { "prompt": "PULL THE LEVER", "use": open_hatch, "ok": true }
-		return { "prompt": "THE RACE IS DRY", "use": dry, "ok": false }
+		return { "prompt": "PULL THE LEVER", "use": open_hatch if sluice_open else dry, "ok": true }
 	if not belted and Quests._to_rect(data.engine_rect, pos) < REACH:
 		return { "prompt": "LOOP ON THE BELT", "use": fit_belt, "ok": true }
 	return {}
@@ -153,12 +151,12 @@ func take_key() -> void:
 	key_taken = true
 	has_key = true
 	_sound("key_pickup", data.key.at)
-	events.append({ "kind": "key", "popup": "AN IRON KEY" })
+	events.append({ "kind": "key" })
 
 
 func chained() -> void:
 	_sound("lift_clunk", data.sluice.at)
-	events.append({ "kind": "chained", "popup": "CHAINED AND LOCKED", "color": Hud.REFUSED })
+	events.append({ "kind": "chained" })
 
 
 func open_sluice() -> void:
@@ -169,13 +167,13 @@ func open_sluice() -> void:
 	if chain_n:
 		chain_n.visible = false
 	_sound("sluice_open", data.sluice.at)
-	events.append({ "kind": "sluice", "popup": "THE FLOODGATE OPENS" })
+	events.append({ "kind": "sluice" })
 	_check()
 
 
 func dry() -> void:
 	_sound("lift_clunk", data.hatch.at)
-	events.append({ "kind": "dry", "popup": "NOTHING COMES  ·  THE RACE IS DRY", "color": Hud.REFUSED })
+	events.append({ "kind": "dry" })
 
 
 func open_hatch() -> void:
@@ -183,13 +181,13 @@ func open_hatch() -> void:
 		return
 	hatch_open = true
 	_sound("sluice_open", data.hatch.at)
-	events.append({ "kind": "hatch", "popup": "THE RACE TURNS ONTO THE WHEEL" })
+	events.append({ "kind": "hatch" })
 	_check()
 
 
 func wedged() -> void:
 	_sound("shrine_click", data.stone.at)
-	events.append({ "kind": "wedged", "popup": "IT WON'T BUDGE BY HAND", "color": Hud.REFUSED })
+	events.append({ "kind": "wedged" })
 
 
 func prise() -> void:
@@ -201,7 +199,7 @@ func prise() -> void:
 		fx.burst(data.stone.at, 18, { "colors": "smoke", "speed": 2.0, "up": 1.0, "size": [0.03, 0.08], "life": [0.4, 0.9], "grav": 6.0 })
 	if stone_n:
 		stone_n.visible = false
-	events.append({ "kind": "stone", "popup": "THE STONE COMES FREE", "shake": 0.1 })
+	events.append({ "kind": "stone", "shake": 0.1 })
 	_check()
 
 
@@ -246,7 +244,7 @@ func shot(p0: Vector3, p1: Vector3) -> bool:
 		fx.burst((a + b) / 2.0, 30, { "colors": "leaf", "speed": 3.0, "up": 1.5, "size": [0.04, 0.1], "life": [0.6, 1.4], "grav": 5.0, "drag": 2.0 })
 	_log_v = Vector3(-1.2, 1.5, 0.6)
 	_log_t = 0.0
-	events.append({ "kind": "log", "popup": "THE LOG BREAKS FREE" })
+	events.append({ "kind": "log" })
 	_check()
 	return true
 
@@ -259,7 +257,7 @@ func fit_belt() -> void:
 	if belt_off_n:
 		belt_off_n.visible = false
 		belt_on_n.visible = true
-	events.append({ "kind": "belt", "popup": "THE BELT IS ON" })
+	events.append({ "kind": "belt" })
 	_check()
 
 
@@ -284,12 +282,12 @@ func run() -> void:
 func _check() -> void:
 	if turning() and not _was_turning:
 		_was_turning = true
-		events.append({ "kind": "turning", "popup": "THE WHEEL TURNS" })
+		events.append({ "kind": "turning" })
 	if powered() and not _was_powered:
 		_was_powered = true
 		_spark = 0.0
 		_sound("power_on", data.engine)
-		events.append({ "kind": "powered", "popup": "THE ENGINE WAKES", "color": Hud.POWER, "shake": 0.2 })
+		events.append({ "kind": "powered", "shake": 0.2 })
 
 
 func update(dt: float) -> void:
@@ -322,7 +320,7 @@ func update(dt: float) -> void:
 	if sluice_open and _drain < 1.0:
 		_drain = move_toward(_drain, 1.0, dt / DRAIN_T)
 		if _drain >= 1.0:
-			events.append({ "kind": "drained", "popup": "THE POND RUNS DRY" })
+			events.append({ "kind": "drained" })
 	if pond_n:
 		var pd: Dictionary = data.pond
 		pond_n.position.y = lerpf(POND_FULL, -float(pd.deep) + 0.02, 1.0 - (1.0 - _drain) * (1.0 - _drain))

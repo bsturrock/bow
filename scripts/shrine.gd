@@ -105,14 +105,10 @@ func near(pos: Vector3, held: Array = []) -> Dictionary:
 				return { "prompt": "PLACE THE OBJECT IN THE SHRINE", "use": place_cell }
 			return { "prompt": "TOUCH THE SHRINE", "use": click }
 		"awake":
-			if Buffs.offer(held, 1, roll).is_empty():
-				return { "prompt": "IT HAS NOTHING MORE TO GIVE", "use": click }
-			if bought_round == round:
-				return { "prompt": "IT IS SILENT  ·  RETURN NEXT ROUND", "use": click }
+			if Buffs.offer(held, 1, roll).is_empty() or bought_round == round:
+				return { "prompt": "TOUCH THE SHRINE", "use": click }
 			var out := { "prompt": "STAND IN JUDGEMENT", "cost": Buffs.price(bought), "use": begin.bind(held) }
-			if placed != "":
-				out.prompt = "STAND IN JUDGEMENT  ·  THE %s LAID" % offerings.data[placed].name
-			elif offerings:
+			if placed == "" and offerings:
 				for id: String in offerings.carried():
 					if not held.has(id):
 						out.alt = { "prompt": "LAY THE %s" % offerings.data[id].name, "use": lay.bind(id) }
@@ -175,7 +171,7 @@ func take_cell() -> void:
 	_sound("cell_take", data.shed.cell)
 	if look:
 		look.cell_taken()
-	events.append({ "kind": "cell", "popup": "A STRANGE OBJECT", "color": Hud.HOLY })
+	events.append({ "kind": "cell" })
 
 
 func place_cell() -> void:
@@ -235,7 +231,7 @@ func wake() -> void:
 	_say(LINES.awake, _sound("shrine_wake", _dial()))
 	if look:
 		look.wake(order)
-	events.append({ "kind": "awake", "popup": "THE SHRINE AWAKENS", "color": Hud.HOLY, "shake": 0.3 })
+	events.append({ "kind": "awake", "shake": 0.3 })
 
 
 func lay(id: String) -> void:
@@ -284,7 +280,7 @@ func choose(i: int) -> void:
 	if look:
 		look.engulf()
 	var buff: Dictionary = Buffs.LIST[picked]
-	events.append({ "kind": "chosen", "id": picked, "popup": String(buff.name).to_upper(), "big": true, "color": Color(String(buff.color)), "shake": 0.35 })
+	events.append({ "kind": "chosen", "id": picked, "title": String(buff.name).to_upper(), "big": true, "color": Color(String(buff.color)), "shake": 0.35 })
 	_after(ENGULF_T, func() -> void:
 		use_t = -1.0
 		offer = []

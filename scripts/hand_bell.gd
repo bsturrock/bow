@@ -26,8 +26,6 @@ func near(pos: Vector3, carrying: bool, round_: int) -> Dictionary:
 		return {}
 	if not hung:
 		return { "prompt": "HANG THE GAOLER'S HAND BELL", "use": hang, "ok": true } if carrying else {}
-	if rung_round == round_:
-		return { "prompt": "THE BELL HAS BEEN RUNG", "use": func() -> void: pass, "ok": false }
 	return { "prompt": "RING THE GAOLER'S HAND BELL", "use": ring.bind(round_), "ok": true }
 
 
@@ -38,16 +36,18 @@ func hang() -> void:
 	bell_n.visible = true
 	if sfx:
 		sfx.play("lift_fit", hook)
-	events.append({ "kind": "hung", "popup": "THE BELL HANGS BY HIS DESK" })
+	events.append({ "kind": "hung" })
 
 
 func ring(round_: int) -> void:
-	if not hung or rung_round == round_:
+	if not hung:
 		return
-	rung_round = round_
 	_swing = 1.6
 	if sfx:
 		sfx.play("hand_bell", hook)
+	if rung_round == round_:
+		return
+	rung_round = round_
 	events.append({ "kind": "rung" })
 
 

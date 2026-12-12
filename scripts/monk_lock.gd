@@ -77,13 +77,16 @@ func near(pos: Vector3) -> Dictionary:
 		var p: Vector3 = statues[i]
 		if absf(p.x - pos.x) < 0.45 + REACH and absf(p.z - pos.z) < 0.45 + REACH and Vector2(p.x - pos.x, p.z - pos.z).length() < 0.45 + REACH:
 			if solved:
-				return { "prompt": "THE %s" % MONKS[stand[i]].name, "use": func() -> void: pass, "ok": false }
+				return {}
 			return { "prompt": "TURN THE %s" % MONKS[stand[i]].name, "use": turn.bind(i), "ok": true }
 	if not door.is_empty() and not opened and Quests._to_rect(door.rect, pos) < REACH:
-		if solved:
-			return { "prompt": "THE LOCK HAS GIVEN  ·  THE DOOR NEEDS POWER", "use": func() -> void: pass, "ok": false }
-		return { "prompt": "SEALED  ·  FOUR BROTHERS KEEP IT", "use": func() -> void: pass, "ok": false }
+		return { "prompt": "TRY THE DOOR", "use": try_door, "ok": true }
 	return {}
+
+
+func try_door() -> void:
+	if sfx:
+		sfx.play("door_dead" if solved else "door_try_locked", door.at)
 
 
 func turn(i: int) -> void:
@@ -98,7 +101,7 @@ func turn(i: int) -> void:
 		solved = true
 		if sfx:
 			sfx.play("lock_break", door.get("at", statues[i]))
-		events.append({ "kind": "solved", "popup": "THE LOCK GIVES", "shake": 0.25 })
+		events.append({ "kind": "solved", "shake": 0.25 })
 
 
 func update(dt: float) -> void:

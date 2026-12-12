@@ -49,10 +49,9 @@ func near(pos: Vector3) -> Dictionary:
 		return pick
 	if Quests._to_rect(data.bench, pos) < REACH + 0.2:
 		var r := next_recipe()
-		if r == "":
-			return { "prompt": "MILLWRIGHT'S BENCH", "use": func() -> void: pass, "ok": false }
-		var ok := missing(r).is_empty()
-		return { "prompt": "MAKE THE %s" % RECIPES[r].name if ok else "MILLWRIGHT'S BENCH", "use": make.bind(r), "ok": ok }
+		if r != "" and missing(r).is_empty():
+			return { "prompt": "MAKE THE %s" % RECIPES[r].name, "use": make.bind(r), "ok": true }
+		return { "prompt": "WORK AT THE BENCH", "use": make.bind(r), "ok": true }
 	return {}
 
 
@@ -61,20 +60,17 @@ func take(id: String) -> void:
 
 
 func make(recipe: String) -> void:
-	var m := missing(recipe)
-	if not m.is_empty():
+	if recipe == "" or not missing(recipe).is_empty():
 		if sfx:
 			sfx.play("shrine_click", data.at)
-		var missing := m.map(func(id: String) -> String: return String(data.parts[id].name))
-		events.append({ "kind": "wanting", "id": recipe, "name": RECIPES[recipe].name, "missing": missing,
-			"popup": "WANTS  " + "  ·  ".join(missing), "color": Hud.REFUSED })
+		events.append({ "kind": "wanting", "id": recipe, "missing": missing(recipe) if recipe != "" else [] })
 		return
 	for id: String in RECIPES[recipe].parts:
 		parts[id] = "used"
 	built[recipe] = true
 	if sfx:
 		sfx.play("lift_fit", data.at)
-	events.append({ "kind": "built", "id": recipe, "name": RECIPES[recipe].name, "popup": String(RECIPES[recipe].name) })
+	events.append({ "kind": "built", "id": recipe, "name": RECIPES[recipe].name })
 
 
 func give_all() -> void:
@@ -83,7 +79,7 @@ func give_all() -> void:
 			parts[id] = "used"
 		if not built.has(r):
 			built[r] = true
-			events.append({ "kind": "built", "id": r, "name": RECIPES[r].name, "popup": String(RECIPES[r].name) })
+			events.append({ "kind": "built", "id": r, "name": RECIPES[r].name })
 	_show()
 
 

@@ -448,15 +448,17 @@ func _bench_offer() -> Dictionary:
 		return {}
 	if workbench.open:
 		return { "prompt": "CLICK OR 1 - 5   UPGRADE      E   CLOSE", "hold": true }
-	return { "prompt": "WORKBENCH", "use": func() -> void: workbench.open = true }
+	return { "prompt": "USE THE WORKBENCH", "use": func() -> void: workbench.open = true }
 
 
 func _fletcher_offer() -> Dictionary:
 	if not (fletcher and fletcher.near(player.pos)):
 		return {}
-	var full := player.ammo >= int(player.bow.quiver)
-	return { "prompt": "QUIVER FULL" if full else "CRAFT ARROWS   %d" % Fletcher.COST, "hold": full,
-		"ok": not full and combat.points >= Fletcher.COST, "use": _craft_arrows }
+	var o := { "prompt": "CRAFT ARROWS   %d" % Fletcher.COST, "ok": false }
+	if player.ammo < int(player.bow.quiver):
+		o.ok = combat.points >= Fletcher.COST
+		o.use = _craft_arrows
+	return o
 
 
 func _craft_arrows() -> void:
@@ -1208,11 +1210,7 @@ func _gaoler_frame(dt: float) -> void:
 						horde.gaoler_called = true
 						get_tree().create_timer(1.4).timeout.connect(func() -> void:
 							sfx.play("keys_jangle", player.pos + Vector3(14, 1, -10), -6.0)
-							hud.popup("SOMETHING ANSWERS", false, Color("#c9b07a"))
 							barks.once("gaoler_bell", 1.1))
-					else:
-						get_tree().create_timer(1.4).timeout.connect(func() -> void:
-							hud.popup("NOBODY ANSWERS", false, Color(0.8, 0.8, 0.8)))
 		hand_bell.events.clear()
 	var g := horde.gaoler
 	if g == null or not is_instance_valid(g):
@@ -1393,7 +1391,6 @@ func _lab_frame(dt: float) -> void:
 			"goo":
 				if zv and edmund.z.alive:
 					_hurt_through(edmund.z, edmund.z.max_hp * float(e.k), Vector3.FORWARD, 0.6, { "quiet": true })
-					hud.popup("THE GOO BURNS HIM", false, Color("#7fd06a"))
 					_kick(0.4)
 			"boss":
 				lab.start_fight()
@@ -1417,7 +1414,6 @@ func _lab_frame(dt: float) -> void:
 		lab.finish(edmund.last_pos)
 		horde.hold = false
 		music.boss_end()
-		hud.popup("BROTHER EDMUND IS AT PEACE", true, Hud.GOLD)
 		dialogue.play("edmund_death")
 	hud.boss = { "name": "EDMUND, THE UNFEELING", "k": edmund.z.hp / edmund.z.max_hp, "fed": lab.fed() > 0 } \
 		if edmund.mode == "boss" and zv and edmund.z.alive else {}
@@ -1477,11 +1473,6 @@ func _mill_frame(dt: float) -> void:
 				var read := dialogue.heard.has("register_cells")
 				barks.said["key_unread" if read else "key_read"] = true
 				barks.once("key_read" if read else "key_unread", 0.8)
-			"sluice":
-				if not mill.hatch_open:
-					get_tree().create_timer(2.5).timeout.connect(func() -> void:
-						if not mill.hatch_open:
-							hud.popup("THE WATER RUNS PAST THE WHEEL  ·  ITS HATCH IS SHUT", false, Color("#c9b07a")))
 			"strain":
 				if player.pos.distance_to(mill.data.wheel) < 20.0:
 					_kick(0.05)
@@ -2190,8 +2181,8 @@ func _kick(k: float) -> void:
 
 
 func _cue(e: Dictionary) -> void:
-	if e.has("popup"):
-		hud.popup(String(e.popup), bool(e.get("big", false)), e.get("color", Hud.GOLD))
+	if e.has("title"):
+		hud.popup(String(e.title), bool(e.get("big", false)), e.get("color", Hud.GOLD))
 	if e.has("shake"):
 		_kick(float(e.shake))
 

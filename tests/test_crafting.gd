@@ -32,7 +32,7 @@ func test_bench_makes_the_lantern_from_both_parts() -> String:
 	var bench: Array = cr.data.bench
 	var at_bench := Vector3(float(bench[0]) - 0.5, 0, (float(bench[1]) + float(bench[3])) / 2.0)
 	var n := cr.near(at_bench)
-	if n.is_empty() or bool(n.ok):
+	if String(n.get("prompt", "")) != "WORK AT THE BENCH":
 		cr.free()
 		return "bench ready with nothing: %s" % [n]
 	(n.use as Callable).call()
@@ -47,7 +47,7 @@ func test_bench_makes_the_lantern_from_both_parts() -> String:
 			return "at the %s: %s" % [id, t]
 		(t.use as Callable).call()
 	n = cr.near(at_bench)
-	if not bool(n.ok):
+	if String(n.get("prompt", "")) != "MAKE THE BELT LANTERN":
 		cr.free()
 		return "can't make it with both"
 	(n.use as Callable).call()

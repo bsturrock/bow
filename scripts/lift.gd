@@ -41,7 +41,7 @@ func drop(id: String, at: Vector3) -> void:
 	p.rect = [at.x - 0.45, at.z - 0.45, at.x + 0.45, at.z + 0.45]
 	parts[id] = Items.LYING
 	_sound("armor_fall", p.at)
-	events.append({ "kind": "dropped", "id": id, "name": p.name, "popup": "SOMETHING FELL FROM HIM" })
+	events.append({ "kind": "dropped", "id": id, "name": p.name })
 
 
 func held() -> bool:
@@ -84,11 +84,9 @@ func near(pos: Vector3) -> Dictionary:
 		var c := carrying()
 		if not c.is_empty():
 			return { "prompt": "FIT THE %s" % " AND THE ".join(c.map(func(id: String) -> String: return String(data.parts[id].name))), "use": fit, "ok": true }
-		return { "prompt": "THE WINCH IS MISSING A PART", "use": broken, "ok": false }
+		return { "prompt": "TRY THE WINCH", "use": broken, "ok": true }
 	if on_platform(pos):
-		if not fixed():
-			return { "prompt": "THE LIFT IS BROKEN", "use": broken, "ok": false }
-		return { "prompt": "LOWER THE LIFT" if level == "up" else "RAISE THE LIFT", "use": ride, "ok": true }
+		return { "prompt": "LOWER THE LIFT" if level == "up" else "RAISE THE LIFT", "use": ride if fixed() else broken, "ok": true }
 	if fixed():
 		var other := "down" if level == "up" else "up"
 		var s := spot(other)
@@ -97,7 +95,7 @@ func near(pos: Vector3) -> Dictionary:
 			return { "prompt": "CALL THE LIFT", "use": call_lift.bind(other), "ok": true }
 	var door: Dictionary = data.get("door", {})
 	if not door.is_empty() and not coded and Quests._to_rect(door.rect, pos) < REACH + 0.6:
-		return { "prompt": "BARRED FROM WITHIN" if powered else "SEALED  ·  NO POWER", "use": try_door, "ok": false }
+		return { "prompt": "TRY THE DOOR", "use": try_door, "ok": true }
 	return {}
 
 
@@ -113,30 +111,30 @@ func fit() -> void:
 		parts[id] = "fitted"
 	_sound("lift_fit", data.drum)
 	var names := c.map(func(id: String) -> String: return String(data.parts[id].name))
-	events.append({ "kind": "fitted", "names": names, "popup": "FITTED: %s" % ", ".join(names), "shake": 0.15 })
+	events.append({ "kind": "fitted", "names": names, "shake": 0.15 })
 	if fixed():
-		events.append({ "kind": "fixed", "popup": "THE LIFT IS MENDED" })
+		events.append({ "kind": "fixed" })
 
 
 func broken() -> void:
 	_sound("shrine_click", data.drum if level == "up" else spot(level))
 	var missing := parts.keys().filter(func(id: String) -> bool: return parts[id] != "fitted").map(
 		func(id: String) -> String: return String(data.parts[id].name))
-	events.append({ "kind": "broken", "missing": missing, "popup": "MISSING: %s" % ", ".join(missing), "color": Hud.REFUSED })
+	events.append({ "kind": "broken", "missing": missing })
 
 
 func try_door() -> void:
 	_sound("door_strain" if powered else "door_dead", data.door.at)
 	if powered:
-		events.append({ "kind": "barred", "popup": "SOMETHING SHIFTS BEHIND IT", "color": Hud.REFUSED })
+		events.append({ "kind": "barred" })
 	else:
-		events.append({ "kind": "door", "popup": "IT NEEDS POWER", "color": Hud.POWER })
+		events.append({ "kind": "door" })
 
 
 func mend() -> void:
 	for id: String in parts:
 		parts[id] = "fitted"
-	events.append({ "kind": "fixed", "popup": "THE LIFT IS MENDED" })
+	events.append({ "kind": "fixed" })
 
 
 func call_lift(to: String) -> void:
@@ -146,7 +144,7 @@ func call_lift(to: String) -> void:
 	call_t = RIDE_T * 0.6
 	_sound("lift_clunk", spot(to))
 	_sound("lift_chain", spot(to))
-	events.append({ "kind": "calling", "popup": "THE CHAIN RUNS" })
+	events.append({ "kind": "calling" })
 
 
 func ride() -> void:

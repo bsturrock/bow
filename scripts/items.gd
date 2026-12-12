@@ -22,7 +22,7 @@ static func take(state: Dictionary, defs: Dictionary, id: String, sfx: Sfx, even
 		(nodes[id] as Node3D).visible = false
 	if sfx:
 		sfx.play(PICKUP, defs[id].at)
-	events.append({ "kind": "took", "id": id, "name": String(defs[id].name), "popup": String(defs[id].name) }.merged(cue, true))
+	events.append({ "kind": "took", "id": id, "name": String(defs[id].name) }.merged(cue, true))
 	return true
 
 

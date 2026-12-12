@@ -1,5 +1,5 @@
 {
-  "feature": "the lab cage: the dead chasing the hunter round the cage touch the bars and burn out its five cells, the bars go dead, and E with the key unlocks it",
+  "feature": "the lab cage: E with the key on the live bars bites the hunter and burns a cell; the dead chasing him round the cage burn out its five cells, the bars go dead, and E with the key unlocks it",
   "timeout": 150,
   "steps": [
     {
@@ -86,8 +86,34 @@
     },
     {
       "do": "expect",
-      "label": "the bars refuse the key",
-      "expr": "hud.prompt == 'E   THE BARS ARE LIVE'"
+      "label": "the prompt names only the action",
+      "expr": "hud.prompt == 'E   UNLOCK THE CAGE'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "try the key on the live bars"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the bars bite: a cell burns, the key stays in his hand, the cage stays shut",
+      "expr": "lab.cells.count(0.0) == 4 and lab.items.key == 'carried' and lab.state == 'told' and lab.cage_live and not lab._gate(int(lab.data.cage_gate)).open"
+    },
+    {
+      "do": "wait_until",
+      "label": "Edmund speaks of the five lamps, once his first words are done",
+      "expr": "dialogue.line == 'edmund_bars'",
+      "timeout": 40
+    },
+    {
+      "do": "wait_until",
+      "label": "the burnt cell relights",
+      "expr": "lab.cells.count(0.0) == 5",
+      "timeout": 10
     },
     {
       "do": "expect",
@@ -197,12 +223,6 @@
       "do": "expect",
       "label": "the bars stay dead past the relight time",
       "expr": "not lab.cage_live and lab.cells.count(0.0) == 0"
-    },
-    {
-      "do": "wait_until",
-      "label": "Edmund speaks of the five lamps, once his first words are done",
-      "expr": "dialogue.line == 'edmund_bars'",
-      "timeout": 40
     },
     {
       "do": "walk_to",

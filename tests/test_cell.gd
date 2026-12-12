@@ -108,7 +108,7 @@ func test_without_the_hammer_it_only_rattles() -> String:
 	var front := Vector3(float(q.cell.at.x), 0, float(q.cell.at.y) + 0.9)
 	var p: Dictionary = q.near(front)
 	var err := ""
-	if not String(p.get("prompt", "")).begins_with("PADLOCKED"):
+	if not String(p.get("prompt", "")).begins_with("TRY THE PADLOCK"):
 		err = "prompt %s" % [p]
 	else:
 		(p.use as Callable).call()

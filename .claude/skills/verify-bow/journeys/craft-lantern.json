@@ -21,7 +21,7 @@
     { "do": "stage", "label": "at the bench before the oil", "expr": "player.set('pos', Vector3((crafting.data.bench[0] + crafting.data.bench[2]) / 2.0, player.pos.y, (crafting.data.bench[1] + crafting.data.bench[3]) / 2.0) + Vector3(-0.9, 0, 0))" },
     { "do": "wait", "secs": 0.5 },
     { "do": "note", "expr": "[player.pos, crafting.data.bench, hud.prompt]" },
-    { "do": "expect", "label": "the bench wants the oil still", "expr": "hud.prompt == \"E   MILLWRIGHT'S BENCH\"" },
+    { "do": "expect", "label": "the bench wants the oil still", "expr": "hud.prompt == 'E   WORK AT THE BENCH'" },
     { "do": "stage", "label": "beside the lamp oil", "expr": "player.set('pos', Vector3(crafting.data.parts.oil.at.x, player.pos.y, crafting.data.parts.oil.at.z) + Vector3(0, 0, 0.6))" },
     { "do": "wait", "secs": 0.5 },
     { "do": "note", "expr": "[player.pos, crafting.data.parts.oil.at, hud.prompt]" },

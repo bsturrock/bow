@@ -15,7 +15,11 @@ func _lift() -> Lift:
 
 func test_broken_at_the_start() -> String:
 	var lf := Lift.new().setup(b.quest, null)
-	var ok := not lf.fixed() and String(lf.near(lf.data.top).get("prompt", "")) == "THE LIFT IS BROKEN"
+	var n := lf.near(lf.data.top)
+	var ok := not lf.fixed() and String(n.get("prompt", "")) == "LOWER THE LIFT"
+	if ok:
+		(n.use as Callable).call()
+		ok = not lf.riding() and String(lf.events.back().kind) == "broken"
 	lf.free()
 	return "" if ok else "works at the start"
 
@@ -54,7 +58,9 @@ func test_broken_till_both_parts_fitted() -> String:
 	var lf := _lift()
 	lf.drop("cog", Vector3(40, 0, -30))
 	var top: Vector3 = lf.data.top
-	if lf.near(top).get("ok", true) or lf.fixed():
+	(lf.near(top).use as Callable).call()
+	if lf.riding() or lf.fixed():
+		lf.free()
 		return "rides unmended: %s" % lf.near(top)
 	var w: Array = lf.data.winch
 	var at_winch := Vector3(float(w[0]) - 0.4, 0, (float(w[1]) + float(w[3])) / 2.0)
@@ -155,10 +161,13 @@ func test_sealed_door() -> String:
 	var at: Vector3 = d.at + Vector3(1.0, 0, 0)
 	var n := lf.near(at)
 	var l := b.layout
+	if String(n.get("prompt", "")) == "TRY THE DOOR":
+		(n.use as Callable).call()
+	var answer := String(lf.events.back().kind) if not lf.events.is_empty() else ""
 	lf.free()
 	if l.area_at(at.x, at.z) != "U":
 		return "the door's not in the Undercroft"
-	return "" if not n.is_empty() and not bool(n.ok) and String(n.prompt).contains("POWER") else "door: %s" % n
+	return "" if answer == "door" else "door: %s, it answered %s" % [n, answer]
 
 
 func test_the_gaolers_hand_bell() -> String:
@@ -181,8 +190,10 @@ func test_the_gaolers_hand_bell() -> String:
 			(n.use as Callable).call()
 	if out == "":
 		(hb.near(at, false, 3).use as Callable).call()
-		if hb.rung_round != 3 or bool(hb.near(at, false, 3).get("ok", true)):
-			out = "rang %d, again: %s" % [hb.rung_round, hb.near(at, false, 3)]
+		(hb.near(at, false, 3).use as Callable).call()
+		var rung := hb.events.filter(func(e: Dictionary) -> bool: return e.kind == "rung").size()
+		if hb.rung_round != 3 or rung != 1:
+			out = "rang %d, called %d times in one round" % [hb.rung_round, rung]
 	if out == "":
 		var h := Horde.new()
 		h.roll = func() -> float: return 0.99

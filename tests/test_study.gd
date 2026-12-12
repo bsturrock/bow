@@ -89,11 +89,13 @@ func test_the_grille() -> String:
 	var err := ""
 	var g: Vector3 = st.data.grille
 	var q := st.near(g + Vector3(0.6, 0, 0))
-	if st.stair_open() or not String(q.get("prompt", "")).contains("LOCKED GRILLE") or bool(q.get("ok", true)):
+	if not q.is_empty():
+		(q.use as Callable).call()
+	if st.stair_open() or String(q.get("prompt", "")) != "TRY THE GRILLE":
 		err = "without the keys: open %s, %s" % [st.stair_open(), q]
 	st.has_keys = true
 	q = st.near(g + Vector3(0.6, 0, 0))
-	if err == "" and not bool(q.get("ok", false)):
+	if err == "" and String(q.get("prompt", "")) != "UNLOCK THE GRILLE":
 		err = "with the keys: %s" % [q]
 	elif err == "":
 		(q.use as Callable).call()

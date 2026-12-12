@@ -1,5 +1,5 @@
 {
-  "feature": "offerings: E takes an offering, its name pops up, and the event queue drains",
+  "feature": "offerings: E takes an offering, it joins the CARRYING list with no popup, and the event queue drains",
   "timeout": 60,
   "steps": [
     { "do": "stage", "label": "no wave while we look", "expr": "horde.set('timer', 9999.0)" },
@@ -12,7 +12,7 @@
     { "do": "press", "key": "E", "label": "take it with E" },
     { "do": "wait_until", "expr": "offerings.state[offerings.data.keys()[0]] == 'carried'", "timeout": 3, "label": "he carries it" },
     { "do": "wait", "secs": 0.2 },
-    { "do": "expect", "label": "its name popped up", "expr": "not hud.pops.is_empty() and hud.pops.back().text == offerings.data[offerings.data.keys()[0]].name" },
+    { "do": "expect", "label": "it joins the CARRYING list and nothing pops up", "expr": "str(hud.inventory).contains(String(offerings.data[offerings.data.keys()[0]].name).c_escape()) and not str(hud.pops).contains(String(offerings.data[offerings.data.keys()[0]].name).c_escape())" },
     { "do": "expect", "label": "no events left waiting", "expr": "offerings.events.is_empty()" },
     { "do": "shot", "name": "01_taken" }
   ]

@@ -168,7 +168,7 @@ func test_the_ale_the_dead_on_the_bars_the_key() -> String:
 	lab.reveal("key")
 	lab.take("key")
 	q = lab.near(inside)
-	if err == "" and String(q.get("prompt", "")) != "THE BARS ARE LIVE":
+	if err == "" and String(q.get("prompt", "")) != "UNLOCK THE CAGE":
 		err = "the key, the bars live: %s" % [q]
 	for k in Lab.CELLS:
 		lab.arc(_at_bars(lab))
@@ -388,13 +388,15 @@ func test_the_hunters_touch_burns_a_cell_and_costs_him() -> String:
 	var lab := _told(w[1])
 	var err := ""
 	var q := lab.near(_inside(lab))
-	if String(q.get("prompt", "")) != "THE BARS ARE LIVE":
+	if String(q.get("prompt", "")) != "UNLOCK THE CAGE":
 		err = "the key, the bars live: %s" % [q]
 	else:
 		(q.use as Callable).call()
 		var shocked := lab.events.filter(func(e: Dictionary) -> bool: return e.kind == "shocked")
 		if _lit(lab) != Lab.CELLS - 1 or shocked.size() != 1 or float(shocked[0].dmg) != Lab.TOUCH_DMG:
 			err = "touched: %d lit, %s" % [_lit(lab), lab.events]
+		elif lab.state != "told" or lab.items.get("key", "") != Items.CARRIED:
+			err = "the live bars let him unlock: %s, the key %s" % [lab.state, lab.items.get("key", "")]
 	lab.free()
 	w[1].free()
 	return err

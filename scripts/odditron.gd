@@ -87,7 +87,7 @@ func play(i: int) -> void:
 			look.charge = 0.0
 			look.waiting = false
 			look.sour()
-		events.append({ "kind": "sour", "popup": "THE ORGAN SOURS", "color": Hud.REFUSED, "shake": 0.2 })
+		events.append({ "kind": "sour", "shake": 0.2 })
 		return
 	played.clear()
 	state = "flowing"
@@ -181,12 +181,8 @@ func near(pos: Vector3, weapon: String, bow: Dictionary) -> Dictionary:
 			return {}
 		"ready":
 			return { "prompt": "TAKE THE BOW", "use": take_back }
-	if state != "awake":
+	if state != "awake" or weapon != "bow" or open_perks(bow).is_empty():
 		return { "prompt": "TOUCH THE RELIC", "use": click }
-	if weapon != "bow":
-		return { "prompt": "IT WANTS THE BOW", "use": click }
-	if open_perks(bow).is_empty():
-		return { "prompt": "IT HAS NOTHING MORE TO GIVE", "use": click }
 	return { "prompt": "OFFER THE BOW", "cost": price(bought), "use": begin.bind(bow) }
 
 
@@ -208,7 +204,7 @@ func take_handle() -> void:
 	_sound("key_pickup", data.handle.at)
 	if look:
 		look.handle_taken()
-	events.append({ "kind": "handle", "popup": "AN IRON HANDLE" })
+	events.append({ "kind": "handle" })
 
 
 func fit() -> void:
@@ -220,7 +216,7 @@ func fit() -> void:
 	_sound("key_unlock", data.organ.spindle)
 	if look:
 		look.fitted()
-	events.append({ "kind": "fitted", "popup": "IT FITS THE ORGAN" })
+	events.append({ "kind": "fitted" })
 
 
 func crank(dt: float, held: bool) -> void:
@@ -237,7 +233,7 @@ func crank(dt: float, held: bool) -> void:
 			state = "charging"
 			played.clear()
 			_sound("organ_dead", data.organ.light)
-			events.append({ "kind": "ebbed", "popup": "THE ORGAN FALLS SILENT", "color": Hud.REFUSED })
+			events.append({ "kind": "ebbed" })
 		if look:
 			look.charge = charge
 			look.cranking = cranking
@@ -252,7 +248,7 @@ func crank(dt: float, held: bool) -> void:
 		if charge >= top and not powered and _starve_t <= 0.0:
 			_starve_t = STARVE_EVERY
 			_sound("organ_dead", data.organ.light)
-			events.append({ "kind": "starved", "popup": "IT NEEDS POWER", "color": Hud.POWER })
+			events.append({ "kind": "starved" })
 		_ratchet -= dt
 		if _ratchet <= 0.0:
 			_ratchet = 0.32
@@ -269,7 +265,7 @@ func crank(dt: float, held: bool) -> void:
 		_note(0)
 		if look:
 			look.waiting = true
-		events.append({ "kind": "organ_ready", "popup": "THE ORGAN IS READY", "color": Hud.POWER })
+		events.append({ "kind": "organ_ready" })
 
 
 func wake() -> void:
@@ -281,7 +277,7 @@ func wake() -> void:
 	_sound("odd_wake", data.cradle)
 	if look:
 		look.wake()
-	events.append({ "kind": "awake", "popup": "THE RELIC AWAKENS", "color": Hud.HOLY, "shake": 0.3 })
+	events.append({ "kind": "awake", "shake": 0.3 })
 
 
 func begin(bow: Dictionary) -> void:

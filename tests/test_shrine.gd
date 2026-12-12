@@ -221,7 +221,7 @@ func test_its_gifts() -> String:
 	if err == "" and (pl.buffs != [want] or s.use_t >= 0.0):
 		err = "picked %s, holds %s" % [want, pl.buffs]
 	n = s.near(_front(), pl.buffs)
-	if err == "" and (n.has("cost") or not String(n.get("prompt", "")).contains("NEXT ROUND")):
+	if err == "" and (n.has("cost") or String(n.get("prompt", "")) != "TOUCH THE SHRINE"):
 		err = "a second gift the same round: %s" % [n.get("prompt")]
 	s.round += 1
 	n = s.near(_front(), pl.buffs)
@@ -234,7 +234,7 @@ func test_its_gifts() -> String:
 			err = "one left, offered %s" % [s.offer]
 	s.cancel()
 	pl.buffs = Buffs.LIST.keys()
-	if err == "" and s.near(_front(), pl.buffs).get("prompt", "") != "IT HAS NOTHING MORE TO GIVE":
+	if err == "" and s.near(_front(), pl.buffs).get("prompt", "") != "TOUCH THE SHRINE":
 		err = "holding all: %s" % [s.near(_front(), pl.buffs)]
 	s.free()
 	gates.free()

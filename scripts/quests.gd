@@ -112,7 +112,7 @@ func near(pos: Vector3) -> Dictionary:
 	if not cell.is_empty() and not cell.open and is_same(gates.near(pos), cell):
 		if has_tool:
 			return { "prompt": "SMASH THE PADLOCK", "use": smash_cell, "hammer": Gates.mid(cell) }
-		return { "prompt": "PADLOCKED  ·  THE LOCK IS RUSTED", "use": rattle_cell }
+		return { "prompt": "TRY THE PADLOCK", "use": rattle_cell }
 	if not key_spot.is_empty() and not has_key and _to_rect(key_spot.rect, pos) < CART_REACH:
 		return { "prompt": "TAKE THE KEY", "use": take_key }
 	if not door.is_empty() and not opened and is_same(gates.near(pos), door):
@@ -142,10 +142,10 @@ func hit_wall(g: Dictionary, from: Vector3) -> void:
 func _bar(g: Dictionary, pos: Vector3) -> Dictionary:
 	var r: Array = g.get("inside", [])
 	var rattle := func() -> void: _sound("lift_clunk", Gates.mid(g, 1.2))
-	if r.is_empty() or not (pos.x > float(r[0]) and pos.x < float(r[2]) and pos.z > float(r[1]) and pos.z < float(r[3])):
-		return { "prompt": "BARRED FROM INSIDE", "use": rattle }
-	if not (g.get("needs", []) as Array).any(func(id: Variant) -> bool: return bool(gates.by_id(int(id)).get("open", false))):
-		return { "prompt": "BARRED  ·  OPENS ONTO THE LAKE SHORE, NOT YET REACHED", "use": rattle }
+	var inside := not r.is_empty() and pos.x > float(r[0]) and pos.x < float(r[2]) and pos.z > float(r[1]) and pos.z < float(r[3])
+	var onto_reached := (g.get("needs", []) as Array).any(func(id: Variant) -> bool: return bool(gates.by_id(int(id)).get("open", false)))
+	if not (inside and onto_reached):
+		return { "prompt": "TRY THE %s" % String(g.name).to_upper(), "use": rattle }
 	return { "prompt": "LIFT THE BAR", "use": open_latched.bind(g) }
 
 
@@ -163,7 +163,7 @@ func take_tool() -> void:
 	if tool_n:
 		tool_n.visible = false
 	_sound("key_pickup", tool.at)
-	events.append({ "kind": "tool", "name": tool.name, "popup": "A " + String(tool.name) })
+	events.append({ "kind": "tool", "name": tool.name })
 
 
 func rattle_cell() -> void:
@@ -171,7 +171,7 @@ func rattle_cell() -> void:
 		return
 	_rattle_t = RATTLE_EVERY
 	_sound("door_try_locked", Gates.mid(cell))
-	events.append({ "kind": "padlocked", "popup": "PADLOCKED", "color": Hud.REFUSED })
+	events.append({ "kind": "padlocked" })
 
 
 func smash_cell() -> void:
@@ -183,7 +183,7 @@ func smash_cell() -> void:
 	if lk:
 		lk.visible = false
 	gates.open(cell)
-	events.append({ "kind": "smashed", "at": at, "popup": "THE PADLOCK GIVES" })
+	events.append({ "kind": "smashed", "at": at })
 
 
 func take_key() -> void:

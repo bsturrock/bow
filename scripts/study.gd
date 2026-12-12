@@ -52,8 +52,8 @@ func near(pos: Vector3) -> Dictionary:
 		var g: Vector3 = data.grille
 		if Vector2(pos.x - g.x, pos.z - g.z).length() < GRILLE_REACH:
 			if has_keys:
-				return { "prompt": "UNLOCK THE GRILLE WITH ANSELM'S KEYS", "use": unlock_grille, "ok": true }
-			return { "prompt": "A LOCKED GRILLE", "use": func() -> void: _sound("door_try_locked", g), "ok": false }
+				return { "prompt": "UNLOCK THE GRILLE", "use": unlock_grille, "ok": true }
+			return { "prompt": "TRY THE GRILLE", "use": func() -> void: _sound("door_try_locked", g), "ok": true }
 	if Quests._to_rect(data.chart.rect, pos) < REACH:
 		return { "prompt": "STUDY THE CHART", "use": func() -> void: events.append({ "kind": "chart" }), "ok": true }
 	if not opened and Quests._to_rect(data.rect, pos) < REACH:
@@ -72,7 +72,7 @@ func unlock_grille() -> void:
 	_grille_t = 0.0
 	_sound("key_unlock", data.grille)
 	_sound("door_open", data.grille)
-	events.append({ "kind": "grille", "popup": "THE GRILLE SWINGS BACK" })
+	events.append({ "kind": "grille" })
 
 
 func dial(i: int, by: int) -> void:
@@ -89,13 +89,13 @@ func try_open() -> bool:
 	for i in 3:
 		if int(dials[i]) != int(combo[i]):
 			_sound("door_try_locked", data.at)
-			events.append({ "kind": "wrong", "popup": "THE HANDLE WON'T TURN", "color": Hud.REFUSED })
+			events.append({ "kind": "wrong" })
 			return false
 	opened = true
 	_door_t = 0.0
 	_sound("lock_break", data.at)
 	_sound("key_unlock", data.at)
-	events.append({ "kind": "opened", "popup": "THE SAFE SWINGS OPEN", "shake": 0.15 })
+	events.append({ "kind": "opened", "shake": 0.15 })
 	return true
 
 

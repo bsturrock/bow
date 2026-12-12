@@ -2020,7 +2020,7 @@ func _gatehouse_dress(g: String, o: Vector2, wh: float, size: Array) -> void:
 	obox(g, Vector3(o.x + 0.52, 0.22, o.y + 2.6), Vector3(0.82, 0.05, 1.1), Vector3(0, 0.04, 0), "#5a3a2a")
 	obox(g, Vector3(o.x + 0.78, 0.205, o.y + 1.38), Vector3(0.2, 0.012, 0.15), Vector3(0, 0.5, 0.06), "#d8ceb0")
 	obox(g, Vector3(o.x + 0.74, 0.214, o.y + 1.34), Vector3(0.12, 0.006, 0.006), Vector3(0, 0.5, 0.06), "#3a3428")
-	_journal("note_ferryman", Vector2(o.x + 0.78, o.y + 1.38), [o.x + 0.55, o.y + 1.15, o.x + 1.0, o.y + 1.6], "SOMETHING UNDER THE STRAW")
+	_journal("note_ferryman", Vector2(o.x + 0.78, o.y + 1.38), [o.x + 0.55, o.y + 1.15, o.x + 1.0, o.y + 1.6], "LOOK UNDER THE STRAW")
 	for k in 6:
 		obox(g, Vector3(o.x + 0.12, 1.1 + 0.18 * (k % 3), o.y + 9.2 + 0.4 * k), Vector3(0.03, 1.4 - 0.15 * (k % 2), 0.02), Vector3(0.3 * (k % 2 - 0.5), 0, 0), "#6a6450")
 	obox(g, Vector3(o.x + 0.12, 1.4, o.y + 10.3), Vector3(0.02, 0.02, 2.3), Vector3.ZERO, "#6a6450")
