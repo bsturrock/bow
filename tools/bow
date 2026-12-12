@@ -32,7 +32,9 @@ Prove
   journeys                           list the verify-bow journeys
   drive <journey> [--headless] [-- <game args>]
                                      play a journey with real input (skill: verify-bow)
-  formal                             exhaustive lab quest check (skill: verify-lab-quest)
+  formal [lab|lantern] [--max-states n]
+                                     exhaustive quest checks, both by default: the lab (skill: verify-lab-quest)
+                                     and the Drowned Lantern (skill: verify-lantern-quest)
   pin [rev a] [rev b]                every node and property of the started game at two commits, diffed
                                      (default HEAD~1 HEAD; worktrees in ../bow-pin, dumps in .verify/pin)
   soak [secs] [area] [shoot]         waves back to back, god mode; counts script errors
@@ -250,12 +252,19 @@ case "$cmd" in
     fi ;;
 
   formal)
+    quests="lab lantern"
+    case "${1:-}" in lab|lantern) quests="$1"; shift ;; esac
     out="$(out_dir formal)"
-    run_godot "$out/stdout.log" --headless --path "$ROOT" -s res://tools/formal/lab_quest.gd -- "$@"
-    grep -E "^(PASS|FAIL|ERROR: Lab|  states by stage| +[0-9]+\.)" "$out/stdout.log"
-    cp "$RUNS/formal/lab_quest.json" "$out/" 2>/dev/null
+    failed=0
+    for q in $quests; do
+      echo "$q quest:"
+      run_godot "$out/$q.log" --headless --path "$ROOT" -s "res://tools/formal/${q}_quest.gd" -- "$@"
+      grep -E "^(PASS|FAIL|ERROR: (Lab|Lantern)|  states by| +[0-9]+\.)" "$out/$q.log"
+      cp "$RUNS/formal/${q}_quest.json" "$out/" 2>/dev/null
+      grep -q "^PASS" "$out/$q.log" || failed=1
+    done
     echo "evidence: $out"
-    grep -q "^PASS" "$out/stdout.log" ;;
+    [ $failed = 0 ] ;;
 
   soak)
     out="$(out_dir soak)"

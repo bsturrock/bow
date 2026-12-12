@@ -22,10 +22,10 @@ Each is one sentence on what it promises and the harm if broken.
 ## Run it
 
 ```bash
-tools/bow formal                 # about 1 s, ~1,100 states
+tools/bow formal lab             # about 1 s, ~1,100 states (plain `formal` checks the lantern quest too)
 ```
 
-It exits 0 on `PASS`. Output goes to `.verify/formal/<time>/stdout.log` plus `lab_quest.json`. The checker is `tools/formal/lab_quest.gd`, with no tools to install beyond Godot 4.7.2, the same binary `verify-bow` uses. Ignore the engine's `leaked at exit` lines.
+It exits 0 on `PASS`. Output goes to `.verify/formal/<time>/lab.log` plus `lab_quest.json`. The checker is `tools/formal/lab_quest.gd`, with no tools to install beyond Godot 4.7.2, the same binary `verify-bow` uses. Ignore the engine's `leaked at exit` lines.
 
 A failure prints the property, the state it broke in, and the **shortest** action path from a fresh game, in the quest's own words:
 
