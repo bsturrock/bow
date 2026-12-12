@@ -5,14 +5,14 @@ The lantern's ring shows Hallowmere as it stood sixty years ago. Inside the ring
 ## Sub-features
 
 - `eras-light`: the ring of 5.5 m round the hunter; inside it the hostel stands whole, and walls and floors are solid as drawn.
-- `eras-edge`: three looks for the edge, cycled by the debug panel's `Lantern edge` button: A plain dither, B dither and warm rim (the default), C rim and a slow breath.
+- `eras-edge`: the edge is a dithered band with a rim of embers that breathes in and out by 0.15 m every four seconds.
 - `eras-inside`: inside the whole hostel its roof goes and its camera-side walls drop, as in the sheds.
 - `eras-whole-map`: the ring grows to cover the map.
 - `eras-done`: the hostel stands outside the ring for good; the ruin is gone.
 
 ## How to get to it (user POV)
 
-- No player path yet: the lantern quest that lights the ring is a later unit. The debug panel's `Lantern: light`, `Lantern: whole map`, `Lantern: done` and `Lantern edge` buttons drive it, and `tools/bow play --do "Lantern: light"` starts lit.
+- No player path yet: the lantern quest that lights the ring is a later unit. The debug panel's `Lantern: light`, `Lantern: whole map` and `Lantern: done` buttons drive it, and `tools/bow play --do "Lantern: light"` starts lit.
 
 ## Driving it with tools/bow
 
@@ -22,7 +22,6 @@ Preconditions:
 
 - **Unlit.** An arrow at head height flies over the ruin's low wall: `slice.grid.ray_segment(Vector3(-52, 2, -37), Vector3(-52, 2, -43)).is_empty()`. The burnt bunks block the floor: `not slice.grid.is_clear(-48, -45.1, 0.4)`.
 - **Light.** Click `Lantern: light`. `slice.era.strength == 1.0`; the arrow now stops at the whole wall.
-- **Edge looks.** Click `Lantern edge`: `slice.era.look` goes 1, 2, 0, 1.
 - **Inside.** Walk in through the south door. `slice.roofs['hostel'].opacity == 0.0`, `slice.occ_cut['hostel'] < 1.0`. Walk over where the bunks lie.
 - **Whole map.** Click `Lantern: whole map`. `slice.era.radius > 200`.
 - **Done.** Click `Lantern: done`, light off. The arrow stops at the hostel's wall, the bunks are gone.

@@ -1,8 +1,6 @@
 class_name EraWorld
 extends RefCounted
 
-enum Look { EDGE, RIM, BREATH }
-const LOOK_NAMES := ["A: dithered edge", "B: edge and warm rim", "C: rim and breath"]
 const LIGHT_R := 5.5
 const FADE_T := 0.4
 const GROW := 60.0
@@ -14,7 +12,6 @@ var grid: WorldGrid
 var done := false
 var lit := false
 var whole := false
-var look := Look.RIM
 var centre := Vector2.ZERO
 var radius := LIGHT_R
 var strength := 0.0
@@ -34,7 +31,6 @@ func setup(grid_: WorldGrid, nodes: Dictionary, absent: Array) -> EraWorld:
 			_cols.append({ "source": c.source, "era": int(c.source.era), "live": c, "rect": rect_of(c.source) })
 	for s: Dictionary in absent:
 		_cols.append({ "source": s, "era": int(s.era), "live": {}, "rect": rect_of(s) })
-	set_look(look)
 	ring(centre, radius, 0.0)
 	_paint()
 	return self
@@ -62,7 +58,7 @@ func ring(at: Vector2, r: float, k: float) -> void:
 	centre = at
 	radius = r
 	strength = k
-	var drawn := r + (BREATH * sin(TAU * _t / BREATH_T) if look == Look.BREATH else 0.0)
+	var drawn := r + BREATH * sin(TAU * _t / BREATH_T)
 	RenderingServer.global_shader_parameter_set("bh_ring", Vector4(at.x, at.y, drawn, k))
 	_settle()
 
@@ -106,16 +102,3 @@ func _paint() -> void:
 		var v := Era.shown(era, done)
 		for n: GeometryInstance3D in _nodes[era]:
 			n.set_instance_shader_parameter("bh_era", v)
-
-
-func set_look(l: Look) -> void:
-	look = l
-	RenderingServer.global_shader_parameter_set("bh_ring_rim", 0.0 if l == Look.EDGE else 1.0)
-
-
-func next_look() -> void:
-	set_look(((look + 1) % Look.size()) as Look)
-
-
-func look_name() -> String:
-	return LOOK_NAMES[look]

@@ -1706,7 +1706,6 @@ func _build_debug() -> void:
 	debug.toggle("Lantern: light", func() -> bool: return slice.era.lit, func(on: bool) -> void: slice.era.lit = on)
 	debug.toggle("Lantern: whole map", func() -> bool: return slice.era.whole, func(on: bool) -> void: slice.era.whole = on)
 	debug.action("Lantern: done", slice.era.finish)
-	debug.live_action(func() -> String: return "Lantern edge: " + slice.era.look_name(), slice.era.next_look, "Lantern: edge")
 	debug.action("Ragdolls", _dbg_ragdolls)
 	debug.action("Sink bodies", func() -> void:
 		for item: Variant in corpses.list:

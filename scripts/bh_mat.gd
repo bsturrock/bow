@@ -26,7 +26,6 @@ global uniform float bh_room_dim; // how bright a room he can't see into is draw
 global uniform float bh_cut_y;   // the lift's ride (Lift): nothing above this is drawn...
 global uniform float bh_floor_y; // ...nor below this
 global uniform vec4 bh_ring;
-global uniform float bh_ring_rim;
 global uniform vec4 bh_quake;    // a gravity wave through the ground (Heaven's Wrath): x, z of its centre, its
                                  // radius now, how high it heaves (0: none)
 
@@ -57,7 +56,8 @@ float bh_dark(vec4 dk, float y) {
 }
 
 const float BH_RING_EDGE = 0.3;
-const float BH_RIM_W = 0.06;
+const float BH_RIM_W = 0.2;
+const float BH_RIM_FILL = 0.85;
 const vec3 BH_RIM = vec3(1.0, 0.52, 0.16);
 
 float bh_in_ring(vec2 p) {
@@ -253,9 +253,11 @@ void fragment() {
 		EMISSION *= k;
 #endif
 	}
-	if (!shadow_pass && bh_ring.w > 0.0 && bh_ring_rim > 0.0) {
+	if (!shadow_pass && bh_ring.w > 0.0) {
 		float off = abs(distance(world_p.xz, bh_ring.xy) - bh_ring.z);
-		vec3 rim = BH_RIM * bh_ring.w * bh_ring_rim * (1.0 - smoothstep(BH_RIM_W * 0.4, BH_RIM_W, off));
+		float ember = fract(sin(dot(floor(FRAGCOORD.xy), vec2(41.3317, 17.719))) * 24634.6345);
+		float glow = BH_RIM_FILL * (1.0 - smoothstep(0.0, BH_RIM_W, off));
+		vec3 rim = ember < glow * glow ? BH_RIM * bh_ring.w : vec3(0.0);
 #ifdef LIT
 		EMISSION += rim;
 #else

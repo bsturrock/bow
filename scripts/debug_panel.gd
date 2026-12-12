@@ -178,13 +178,10 @@ func press(text: String) -> bool:
 	return true
 
 
-func live_action(text_fn: Callable, fn: Callable, key := "") -> Button:
+func live_action(text_fn: Callable, fn: Callable) -> Button:
 	var b := _button(String(text_fn.call()))
 	b.pressed.connect(fn)
-	b.pressed.connect(refresh)
 	labels.append({ "button": b, "text": text_fn })
-	if key != "":
-		actions[key] = b
 	return b
 
 
