@@ -41,10 +41,14 @@ const FLAME := "#fff1c4"
 const GLASS_LIT := "#ffd98a"
 const GLASS_DARK := "#2c2e26"
 const LIGHT_COL := Color("#ffcf8a")
-const CARRIED_LIGHT := 2.6
-const STONE_LIGHT := 1.5
-const STONE_LIGHT_R := 3.2
-const LIGHT_DECAY := 1.4
+const EMBER_COL := Color("#d0582a")
+const EMBER := Vector2(1.2, 2.8)
+const CARRIED_LIGHT := 4.6
+const CARRIED_LIGHT_UP := 1.15
+const STONE_LIGHT_UP := 0.55
+const STONE_LIGHT := 2.2
+const STONE_LIGHT_R := 3.6
+const LIGHT_DECAY := 0.9
 const HIP_AT := Vector3(-0.23, -0.42, 0.04)
 const HIP_ROT := Vector3(0.1, 0.4, -0.12)
 const BACK_AT := Vector3(0.0, 0.0, -0.27)
@@ -53,15 +57,17 @@ const OAK := "#5e4029"
 const OAK_LID := "#523822"
 const SHELL := ["#dcd0b6", "#cbbb9c", "#e6dcc8"]
 const SHAFT_COL := Color("#9fb6c8")
-const SHAFT_LIGHT := 0.7
+const SHAFT_LIGHT := 1.2
+const SHAFT_NIGHT := 0.3
+const SHAFT_K := 0.05
 const SHAFT_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 uniform vec4 tint : source_color = vec4(0.62, 0.71, 0.78, 1.0);
-uniform float k = 0.1;
+uniform float k = 0.05;
 void fragment() {
 	ALBEDO = tint.rgb;
-	ALPHA = k * smoothstep(1.0, 0.15, UV.y) * (0.55 + 0.45 * abs(dot(NORMAL, VIEW)));
+	ALPHA = k * smoothstep(1.0, 0.3, UV.y) * smoothstep(0.0, 0.25, UV.y) * abs(dot(NORMAL, VIEW));
 }
 """
 const STEAM := { "colors": "steam", "speed": 0.6, "up": 1.6, "size": [0.08, 0.18], "life": [0.6, 1.2], "grav": -0.6, "drag": 2.0, "grow": 0.5 }
@@ -82,6 +88,9 @@ var carried: Node3D
 var worn: Node3D
 var hum: AudioStreamPlayer3D
 var cistern_rope: Node3D
+var shaft_light: OmniLight3D
+var shaft_beam: MeshInstance3D
+var below := true
 var _flame := 0.0
 
 
@@ -167,17 +176,24 @@ func update(dt: float, night: bool, hunter := Vector3.ZERO) -> void:
 	if well_rope:
 		well_rope.visible = lantern.rope == "tied"
 	if cistern_rope:
-		cistern_rope.visible = lantern.rope == "tied"
+		cistern_rope.visible = below and lantern.rope == "tied"
+	if shaft_light:
+		shaft_light.light_energy = SHAFT_NIGHT if night else SHAFT_LIGHT
+		shaft_light.visible = below
+		shaft_beam.visible = below
 	if on_stone:
-		on_stone.visible = lantern.lamp == "drowned"
-		_light_up(on_stone, STONE_LIGHT * Crafting.flicker(_t * 1.3 + 4.0), 1.0)
+		on_stone.visible = below and lantern.lamp == "drowned"
+		var shown := 1.0 if on_stone.visible else 0.0
+		_light_up(on_stone, STONE_LIGHT * Crafting.flicker(_t * 1.3 + 4.0) * shown, shown)
 	if on_table:
-		on_table.visible = lantern.chest == "strongroom"
+		on_table.visible = below and lantern.chest == "strongroom"
 	_flame = move_toward(_flame, 1.0 if lantern.lit() else 0.0, dt / EraWorld.CLOSE_T)
 	if carried:
 		var e := lantern.ebb()
 		var dim := (1.0 - 0.55 * e) * (1.0 - _gutter() * e * 0.6)
-		_light_up(carried, CARRIED_LIGHT * dim * Crafting.flicker(_t) * _flame, _flame, reach())
+		var ember := EMBER.x * (0.75 + 0.25 * sin(_t * 1.7))
+		_light_up(carried, lerpf(ember, CARRIED_LIGHT * dim * Crafting.flicker(_t), _flame), _flame, lerpf(EMBER.y, reach() + 0.4, _flame))
+		(carried.get_node("Light") as OmniLight3D).light_color = EMBER_COL.lerp(LIGHT_COL, _flame)
 	_hum_frame(hunter)
 	if glow_light == null:
 		return
@@ -210,16 +226,16 @@ func _gutter() -> float:
 
 
 func dress(rig: HunterRig, alive: bool) -> void:
-	carried = rig.carry("old_lantern", lantern.lamp == "carried" and alive, LanternLook.old_lantern, HIP_AT, HIP_ROT)
+	carried = rig.carry("old_lantern", lantern.lamp == "carried" and alive, LanternLook.carried_lantern, HIP_AT, HIP_ROT)
 	worn = rig.carry("alms_chest", lantern.chest == "carried" and alive, LanternLook.alms_chest, BACK_AT, BACK_ROT)
 
 
 func _light_up(lamp: Node3D, energy: float, lit: float, reach_ := -1.0) -> void:
 	var l := lamp.get_node("Light") as OmniLight3D
 	l.light_energy = energy
-	l.visible = lit > 0.01
+	l.visible = energy > 0.01
 	if reach_ > 0.0:
-		l.omni_range = reach_ + 0.6
+		l.omni_range = reach_
 	(lamp.get_node("Flame") as Node3D).visible = lit > 0.5
 	(lamp.get_node("Glass") as Node3D).visible = lit > 0.2
 	(lamp.get_node("GlassDark") as Node3D).visible = lit <= 0.2
@@ -281,6 +297,12 @@ static func old_lantern() -> Node3D:
 	return root
 
 
+static func carried_lantern() -> Node3D:
+	var root := LanternLook.old_lantern()
+	(root.get_node("Light") as Node3D).position.y += CARRIED_LIGHT_UP
+	return root
+
+
 static func alms_chest() -> Node3D:
 	var root := Node3D.new()
 	root.name = "AlmsChest"
@@ -314,6 +336,7 @@ func _build_stone(at: Vector3) -> void:
 	var l := on_stone.get_node("Light") as OmniLight3D
 	l.omni_range = STONE_LIGHT_R
 	l.light_energy = STONE_LIGHT
+	l.position.y += STONE_LIGHT_UP
 	add_child(on_stone)
 	var sh := Shapes.new()
 	var st := Shapes.begin()
@@ -336,16 +359,16 @@ func _build_shaft(top: Vector3) -> void:
 	cyl.radial_segments = 12
 	cyl.cap_top = false
 	cyl.cap_bottom = false
-	var beam := MeshInstance3D.new()
-	beam.name = "ShaftBeam"
-	beam.mesh = cyl
-	beam.material_override = m
-	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	beam.position = Vector3(top.x - 0.25, top.y / 2.0, top.z - 0.2)
-	add_child(beam)
-	var l := Lamp.omni(Vector3(top.x - 0.25, top.y - 0.3, top.z - 0.2), SHAFT_COL, SHAFT_LIGHT, 3.6, 1.2)
-	l.name = "ShaftLight"
-	add_child(l)
+	shaft_beam = MeshInstance3D.new()
+	shaft_beam.name = "ShaftBeam"
+	shaft_beam.mesh = cyl
+	shaft_beam.material_override = m
+	shaft_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shaft_beam.position = Vector3(top.x - 0.25, top.y / 2.0, top.z - 0.2)
+	add_child(shaft_beam)
+	shaft_light = Lamp.omni(Vector3(top.x - 0.25, top.y - 0.3, top.z - 0.2), SHAFT_COL, SHAFT_LIGHT, 4.6, LIGHT_DECAY)
+	shaft_light.name = "ShaftLight"
+	add_child(shaft_light)
 	cistern_rope = Node3D.new()
 	cistern_rope.name = "CisternRope"
 	var sh := Shapes.new()

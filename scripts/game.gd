@@ -1188,14 +1188,19 @@ func _off_map_shown() -> void:
 		up = builder.layout.area_at(player.pos.x, player.pos.z) == "A" or (loft != null and loft.busy())
 		slice.show_area("A", up)
 		study.rooms_visible(up)
+	var way := builder.layout.area_at(player.pos.x, player.pos.z) == "R"
+	if builder.layout.buildings.has("R"):
+		slice.show_area("R", way)
+		if lantern_look:
+			lantern_look.below = way
 	for k: String in ["U", "D"]:
 		if builder.layout.buildings.has(k):
-			slice.show_area(k, not up)
+			slice.show_area(k, not up and not way)
 	if builder.layout.buildings.has("P"):
 		var broken := quests != null and quests.bricks.any(func(g: Dictionary) -> bool: return bool(g.open))
-		slice.show_area("P", broken and not up)
+		slice.show_area("P", broken and not up and not way)
 	if lab and builder.layout.buildings.has("X"):
-		slice.show_area("X", lab.state != "sealed" and not up)
+		slice.show_area("X", lab.state != "sealed" and not up and not way)
 
 
 func _study_frame(dt: float) -> void:
@@ -1377,6 +1382,10 @@ func _inventory() -> Array:
 		out.append({ "name": "FLOODGATE KEY", "color": key })
 	if lantern and lantern.rope == "carried":
 		out.append({ "name": "ROPE", "color": Color("#c9a86a") })
+	if lantern and lantern.lamp == "carried":
+		out.append({ "name": "OLD LANTERN", "color": Color(LanternLook.VERDIGRIS) })
+	if lantern and lantern.chest == "carried":
+		out.append({ "name": "ALMS CHEST", "color": Color("#c9a86a") })
 	if crafting:
 		for id: String in Items.carried(crafting.parts):
 			out.append({ "name": String(crafting.data.parts[id].name), "color": Color("#c9a86a") })
@@ -1814,7 +1823,7 @@ func _dbg_lantern_at(stage: String, by: String) -> void:
 	lantern.skip_to(stage)
 	lantern.events.clear()
 	lantern.place = "below"
-	player.pos = lantern.data[by].land if lantern.data[by].has("land") else lantern.data.zones[by]
+	player.pos = lantern.data[by].land if lantern.data.has(by) else lantern.data.zones[by]
 	player.vel = Vector3.ZERO
 	cam.snap(player.pos)
 

@@ -38,6 +38,12 @@ const STAIR_TOP := 1.3
 const STEPS := 8
 const STEP_RISE := 0.25
 const SHORE_EVERY := 3.5
+const NICHE_LIGHT := Vector2(1.6, 4.0)
+const CRACK := "9fb2c0"
+const CRACK_LIGHT := Vector2(1.4, 3.4)
+const CRACK_Y := 1.9
+const FALL_LIGHT := Vector2(2.4, 5.5)
+const TABLE_LIGHT := Vector2(2.0, 4.5)
 const PUDDLES := [[Vector2(60.5, 7.35), 0.75, "pocket_arch"], [Vector2(46.0, 6.95), 0.7, "pocket_mid"], [Vector2(16.0, 7.4), 0.8, "pocket_stair"]]
 const ZONES := { "cistern": Vector2(76.5, 7.0), "pocket_arch": Vector2(62.0, 7.2), "pocket_mid": Vector2(40.0, 7.2),
 	"strongroom": Vector2(40.0, 3.4), "pocket_stair": Vector2(14.0, 7.2) }
@@ -141,7 +147,7 @@ func _bricks(x: float) -> void:
 	var z1 := TUNNEL_Z.y - 0.06
 	var t := MapBuilder.WALL_T
 	var drops := { "occ": g, "line": [1.0, o.x + x] }
-	_ob(Vector3(x, WALL_H / 2.0, (z0 + z1) / 2.0), Vector3(t - 0.04, WALL_H, z1 - z0), Vector3.ZERO, MORTAR, drops)
+	_ob(Vector3(x, (WALL_H - 0.03) / 2.0, (z0 + z1) / 2.0), Vector3(t - 0.04, WALL_H - 0.03, z1 - z0), Vector3.ZERO, MORTAR, drops)
 	var course := 0
 	var y := 0.02
 	while y < WALL_H - 0.1:
@@ -177,7 +183,8 @@ func _tunnel() -> void:
 		FloorWear.stain(self, Vector2(x2, TUNNEL_Z.x + 0.55), Vector2(0.8, 0.5), "#1f2422")
 	for x2: float in [19.0, 45.5, 63.0]:
 		_ob(Vector3(x2, 1.45, TUNNEL_Z.x + 0.165), Vector3(0.34, 0.4, 0.02), Vector3.ZERO, "#16130f", wall)
-		_round(x2 + 0.05, TUNNEL_Z.x + 0.28, 0.025, 0.06, WAX[1], 1.27)
+		mb.in_era(Era.BEFORE, _round.bind(x2 + 0.05, TUNNEL_Z.x + 0.28, 0.025, 0.06, WAX[1], 1.27))
+		mb.in_era(Era.PAST, _burning.bind(Vector3(x2 + 0.05, 1.27, TUNNEL_Z.x + 0.28), 0.17, NICHE_LIGHT))
 		_ob(Vector3(x2, 1.255, TUNNEL_Z.x + 0.25), Vector3(0.3, 0.02, 0.18), Vector3.ZERO, "#3e3a34")
 	for k in 2:
 		var z := TUNNEL_Z.x + 1.05 + k * 0.32
@@ -188,6 +195,11 @@ func _tunnel() -> void:
 				_ob(Vector3(a - l / 2.0, FloorWear.LAID_Y + 0.004, z + rng.randf_range(-0.03, 0.03)), Vector3(l, FloorWear.LAID_H, 0.035),
 					Vector3(0, rng.randf_range(-0.03, 0.03), 0), "#29241e")
 			a -= l + rng.randf_range(0.3, 1.1)
+
+
+func _burning(at: Vector3, h: float, power: Vector2) -> void:
+	_candle(at.x, at.z, at.y, 0.026, h, true)
+	_light(at.x, at.y + h + 0.15, at.z, "ffb46a", power.x, power.y)
 
 
 func _near_fall(x: float, pad: float) -> bool:
@@ -209,6 +221,7 @@ func _shore(x: float, lagged: bool) -> void:
 
 func _fall(x0: float) -> void:
 	mb.in_era(Era.BEFORE, _fall_heap.bind(x0))
+	mb.in_era(Era.BEFORE, _daylight_through_the_fall.bind(x0))
 	mb.in_era(Era.PAST | Era.AFTER, _sound_shoring.bind(x0))
 
 
@@ -236,6 +249,13 @@ func _fall_heap(x0: float) -> void:
 	_ob(Vector3(x1 - 0.2, 1.9, zc), Vector3(0.16, 0.14, 2.3), Vector3(0.5, 0.3, 0.0), ROTTEN, drops)
 	_ob(Vector3(x1 + 0.35, 0.5, TUNNEL_Z.x + 0.35), Vector3(0.14, 1.1, 0.14), Vector3(0.2, 0.0, -0.9), SHORING, drops)
 	mb.box(R(x0, TUNNEL_Z.x + 0.15, x1, TUNNEL_Z.y - 0.15), WALL_H, "stone")
+
+
+func _daylight_through_the_fall(x0: float) -> void:
+	_light(x0 + FALL_W / 2.0 + 0.3, WALL_H - 0.1, (TUNNEL_Z.x + TUNNEL_Z.y) / 2.0, CRACK, FALL_LIGHT.x, FALL_LIGHT.y)
+	for k in 4:
+		_ob(Vector3(x0 + 0.4 + k * 0.4, WALL_H - 0.25 - 0.1 * (k % 2), TUNNEL_Z.x + 0.6 + k * 0.35), Vector3(0.02, 0.5 + 0.15 * k, 0.02),
+			Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3)), "#3a3020")
 
 
 func _sound_shoring(x0: float) -> void:
@@ -296,6 +316,8 @@ func _strongroom() -> void:
 	_ob(Vector3(tb.end.x - 0.22, top + 0.012, tb.end.y - 0.2), Vector3(0.28, 0.024, 0.2), Vector3(0, 0.25, 0), LEDGER[0])
 	_ob(Vector3(tb.end.x - 0.22, top + 0.026, tb.end.y - 0.2), Vector3(0.26, 0.004, 0.18), Vector3(0, 0.25, 0), "#cfc4a6")
 	_round(tb.position.x + 0.12, tb.position.y + 0.14, 0.035, 0.05, "#1a1a1c", top)
+	mb.in_era(Era.BEFORE, _round.bind(tb.end.x - 0.1, tb.position.y + 0.14, 0.03, 0.04, WAX[0], top))
+	mb.in_era(Era.PAST, _burning.bind(Vector3(tb.end.x - 0.1, top, tb.position.y + 0.14), 0.16, TABLE_LIGHT))
 	_ob(Vector3(tb.position.x + 0.16, top + 0.08, tb.position.y + 0.16), Vector3(0.008, 0.16, 0.008), Vector3(0.3, 0, 0.4), "#d8d0bc")
 	_box(38.3, 1.1, 38.75, 1.55, 0.42, OAK_OLD)
 	_collide(38.3, 1.1, 38.75, 1.55, 0.45)
@@ -363,6 +385,7 @@ func _puddles() -> void:
 			var off := Vector2(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.15, 0.15)) * r
 			_round(c.x + off.x, c.y + off.y, r * rng.randf_range(0.55, 0.8), WATER_H, WATER, PUDDLE_Y)
 		(spots.water as Array).append({ "at": W(c.x, PUDDLE_Y, c.y), "r": r * 0.6, "place": "below" })
+		_light(c.x, CRACK_Y, c.y - 0.2, CRACK, CRACK_LIGHT.x, CRACK_LIGHT.y)
 		_ob(Vector3(c.x, 1.6, TUNNEL_Z.x + 0.16), Vector3(0.22, 1.8, 0.01), Vector3.ZERO, SEEP, _on_tunnel_wall())
 
 
