@@ -81,6 +81,7 @@ var crafting: Crafting
 var offerings: Offerings
 var monk_lock: MonkLock
 var lab: Lab
+var laid: LaidWeapons
 var edmund: Edmund
 var lantern: Lantern
 var lantern_look: LanternLook
@@ -338,6 +339,8 @@ func _ready() -> void:
 		if odditron and bool(odditron.data.get("handle", {}).get("pond", false)):
 			odditron.handle_reachable = mill.drained
 	player = Player.new()
+	laid = LaidWeapons.new().setup(player, rig, sfx)
+	add_child(laid)
 	effects.bow = player.bow
 	combat.bow = player.bow
 	effects.bow_tip = func() -> Vector3:
@@ -416,7 +419,7 @@ func _offer() -> Dictionary:
 	if not gates or not player.alive:
 		return {}
 	for source: Callable in [_mode_offer, _near.bind(quests), _lantern_offer, _wall_offer, _shrine_offer, _odditron_offer, _bell_near,
-			_near.bind(lab), _near.bind(study), _near.bind(lift), _near.bind(mill), _near.bind(cellar),
+			_near.bind(lab), _near.bind(laid), _near.bind(study), _near.bind(lift), _near.bind(mill), _near.bind(cellar),
 			_near.bind(crafting), _near.bind(offerings), _near.bind(monk_lock), _bench_offer, _fletcher_offer, _gate_offer]:
 		var o: Dictionary = source.call()
 		if not o.is_empty():
@@ -1506,7 +1509,7 @@ func _lab_frame(dt: float) -> void:
 			"took":
 				if String(e.id) == "penitent":
 					lab.items.penitent = "given"
-					player.wield(Melee.create("penitent"))
+					laid.lay(player.wield(Melee.create("penitent")), lab.data.items.penitent.at, Lab.PENITENT_YAW)
 					sfx.play("upgrade", player.pos)
 			"given":
 				if edmund:

@@ -49,3 +49,25 @@ func test_wield_swaps_and_keeps_ranks() -> String:
 	if old.id != "knife" or Ranks.rank_of(old, "damage") != 1 or not is_equal_approx(float(old.dmg), 70.0):
 		return "the knife came back as %s" % [old]
 	return ""
+
+
+func test_a_replaced_weapon_is_laid_down_and_taken_back() -> String:
+	var pl := Player.new()
+	Melee.buy(pl.melee, "speed")
+	var laid := LaidWeapons.new().setup(pl, null, null)
+	var at := Vector3(4, 0, 4)
+	laid.lay(pl.wield(Melee.create("penitent")), at, 0.6)
+	var err := ""
+	if not laid.near(at + Vector3(3, 0, 0)).is_empty():
+		err = "offered from 3 m"
+	var o := laid.near(at + Vector3(0.9, 0, 0))
+	if err == "" and String(o.get("prompt", "")) != "TAKE THE KNIFE":
+		err = "by it: %s" % [o]
+	if err == "":
+		(o.use as Callable).call()
+		if pl.melee.id != "knife" or Ranks.rank_of(pl.melee, "speed") != 1:
+			err = "took back %s" % [pl.melee]
+		elif String(laid.near(at).get("prompt", "")) != "TAKE THE PENITENT":
+			err = "the Penitent wasn't left in its place: %s" % [laid.near(at)]
+	laid.free()
+	return err

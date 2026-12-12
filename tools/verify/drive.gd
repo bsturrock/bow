@@ -112,7 +112,8 @@ func _run(step: Dictionary) -> void:
 			for k: String in step.keys:
 				_key(k, false)
 		"walk_to":
-			await _walk_to(Vector2(float(step.x), float(step.z)), float(step.get("within", 0.6)),
+			var to: Vector3 = _eval(String(step.expr)) if step.has("expr") else Vector3(float(step.x), 0, float(step.z))
+			await _walk_to(Vector2(to.x, to.z), float(step.get("within", 0.6)),
 				float(step.get("timeout", 20.0)), bool(step.get("sprint", false)))
 		"aim_at":
 			await _aim_at(_world_point(step))

@@ -44,7 +44,7 @@ A journey is `.claude/skills/verify-bow/journeys/<name>.json`: `{ "feature": "..
 |---|---|---|
 | `press` | `key` | taps a key: W A S D E F Q N R X I 1-6 SHIFT ESCAPE ENTER BACKTICK UP DOWN LEFT RIGHT |
 | `hold` | `keys`, `secs` | holds keys down for a while |
-| `walk_to` | `x`, `z`, `within`, `timeout`, `sprint` | steers with WASD (the nearest of 8 screen directions) until within reach; fails if stuck 1.5 s |
+| `walk_to` | `x`, `z` or `expr` (a Vector3), `within`, `timeout`, `sprint` | steers with WASD (the nearest of 8 screen directions) until within reach; fails if stuck 1.5 s |
 | `aim_at` | `x`,`y`,`z` or `expr` (a Vector3) | moves the mouse onto a world point |
 | `click` | `button` (1 left, 2 right, 4/5 wheel), `x`,`y` screen or `world: [x,y,z]` | a mouse click |
 | `click_button` | `text` | clicks the visible GUI Button whose text starts with `text` (debug panel, pause menu), scrolling it into view |

@@ -1,31 +1,42 @@
 # Weapons
 
-The hunter carries the bow (slot 1) and the machete (slot 2). The HUD's bottom-left shows both, with the one in hand lit, and his hands change what they hold.
+The hunter carries the bow (slot 1) and one melee weapon (slot 2): the knife at the start, the Penitent once he takes it from Edmund's body. The HUD's bottom-left names both, with the one in hand lit, and his hands change what they hold. The smithy's workbench ranks up whichever weapon is in his hand.
 
 ## Sub-features
 
-- `weapon-keys`: 1 takes the bow, 2 the machete.
+- `weapon-keys`: 1 takes the bow, 2 the melee weapon.
 - `weapon-last`: Q goes back to the last weapon.
 - `weapon-wheel`: the mouse wheel cycles to the next.
-- `weapon-off-hand`: something in the off hand (`player.off_hand`, today only the Drowned Lantern) leaves one hand free, and the bow needs two (`Player.TWO_HANDED`). Taking it with the bow drawn draws the machete; 1, Q and the wheel onto the bow are refused (`player.can_wield`), its HUD slot dimmed, the hunter lifting the lantern a touch. Journey `lantern-in-the-off-hand`.
+- `weapon-off-hand`: something in the off hand (`player.off_hand`, today only the Drowned Lantern) leaves one hand free, and the bow needs two (`Player.TWO_HANDED`). Taking it with the bow drawn draws the knife; 1, Q and the wheel onto the bow are refused (`player.can_wield`), its HUD slot dimmed, the hunter lifting the lantern a touch. Journey `lantern-in-the-off-hand`.
+- `knife`: short (1.3 m), one zombie a stab, the nearest in front even with more in reach (`cleave` 1). 60 flat damage: one stab drops a round-1 walker, two from round 2 to 9, three or more from round 10 (`Horde.wave_hp`). A quick low stab (`HunterRig.SWING_POSES.knife`), the machete's sounds higher and quieter (`knife_swing`, `knife_hit`). Journey `knife-bench-and-penitent`.
+- `melee-ranks`: at the workbench, the panel and keys 1 to n follow the weapon in hand (`Workbench.keys(player.weapon)`): the bow's five rows, the knife's Damage and Swing speed (4 ranks each, 300 + 150 a level), the machete's Damage, Swing speed and Edge (500 + 250 a level). The Penitent has no rows: the bench can't work a relic. Ranks live on the weapon (`w.ranks`, `Melee.LADDERS`, `Ranks`). Journey `knife-bench-and-penitent`.
+- `laid-weapon`: gaining a melee weapon never loses the old one. Taking the Penitent lays the knife (ranks and all) where the Penitent lay; E there offers TAKE THE KNIFE, which swaps them back and leaves the Penitent in its place (`LaidWeapons`, `player.wield`). Journey `knife-bench-and-penitent`.
 
 ## How to get to it (user POV)
 
 - Press 1, 2 or Q, or roll the mouse wheel, at any time outside a menu.
+- The workbench is the smithy's hearth (behind the smithy's locked east door): E opens it, 1 to n or a click buys a rank for the weapon in hand, E closes it.
+- The Penitent drops where Edmund falls in Anselm's lab.
 
 ## Driving it with tools/bow
 
 Preconditions:
 
-- A fresh launch: the bow in hand.
+- A fresh launch: the bow in hand, the knife in slot 2.
 
-- **Machete.** Press 2. Step `press 2`. `player.weapon == 'machete'`, and the screenshot shows the blade.
+- **Knife.** Press 2. Step `press 2`. `player.weapon == 'knife'`, `rig.knife.visible`, and the screenshot shows the blade.
 - **Back.** Press Q. Step `press Q`. `player.weapon == 'bow'`.
-- **Wheel.** Roll the wheel down. Step `click button 5 at (640, 400)`. `player.weapon == 'machete'`.
+- **Wheel.** Roll the wheel down. Step `click button 5 at (640, 400)`. `player.weapon == 'knife'`.
 - **Bow.** Press 1. Step `press 1`. `player.weapon == 'bow'`.
 - **Whole journey:** `tools/bow drive switch-weapons [--headless]`.
+- **One stab, the nearest only.** `Walker` from the debug panel, wait for `hud.melee_hot`, one left click: `combat.stats.kills == 1`. Two walkers, one stab: one falls, the other keeps `horde.wave_hp(1)`.
+- **A knife rank.** With the knife in hand at the bench (`bench_front` (12.27, 30.75), the smithy's door opened with `Open gates`), E, then 1: `player.melee.dmg == 70.0`, 300 points spent, `player.bow.ranks` untouched.
+- **Laid down and taken back.** `Lab: boss now`, wait for `edmund.mode == 'boss'`, `Lab: pylons down` and `Lab: wound Edmund` until `lab.state == 'done'`; walk to `lab.data.items.penitent.at`; E takes the Penitent (`laid.laid[0].weapon.id == 'knife'`), E again takes the knife back (`laid.laid[0].weapon.id == 'penitent'`).
+- **Whole journey:** `tools/bow drive knife-bench-and-penitent [--headless]`.
 
 ## Gotchas
 
 - The wheel switches at most once every 0.18 s (`wheel_t`). Wait between wheel clicks.
-- Inside the workbench, organ or shrine panels the number keys belong to those panels, not the weapons.
+- Inside the workbench, organ or shrine panels the number keys belong to those panels, not the weapons: close the bench (E) before switching.
+- A dead zombie leaves `horde.zombies` at once: assert on `horde.zombies.size()`, not on a dead one's index.
+- Journey expressions can't reach global classes (`Melee`, `Ranks`, `Horde`): call statics through an instance (`horde.wave_hp(1)`) or read the dictionaries (`player.melee.ranks`).
