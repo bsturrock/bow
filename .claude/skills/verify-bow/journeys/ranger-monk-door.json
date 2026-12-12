@@ -1,0 +1,22 @@
+{
+  "feature": "the Ranger at the monks' door under the church: E on it while the four statues are wrong gets his line on them; once they're right and the mill gives no power, E gets his line on the dead door; each once",
+  "timeout": 90,
+  "steps": [
+    { "do": "stage", "label": "no wave while we look", "expr": "horde.set('timer', 9999.0)" },
+    { "do": "stage", "label": "god mode", "expr": "player.set('god', true)" },
+    { "do": "wait_until", "label": "the intro has been said", "expr": "dialogue.line == '' and dialogue.heard.has('hallowmere_intro')", "timeout": 30 },
+    { "do": "stage", "label": "before the monks' door", "expr": "player.set('pos', Vector3((monk_lock.door.rect[0] + monk_lock.door.rect[2]) / 2.0, 0, monk_lock.door.rect[3] + 0.5))" },
+    { "do": "wait", "secs": 0.3 },
+    { "do": "note", "expr": "[player.pos, monk_lock.door.rect, _offer_text(_offer()), lift.coded, monk_lock.solved]" },
+    { "do": "expect", "label": "the prompt is the try", "expr": "hud.prompt == 'E   TRY THE DOOR'" },
+    { "do": "press", "key": "E", "label": "try the sealed door" },
+    { "do": "wait_until", "label": "the Ranger on the four brothers", "expr": "dialogue.line == 'monk_door'", "timeout": 3 },
+    { "do": "expect", "label": "the monks' lock answered it, not the lift's door", "expr": "lift.coded and not barks.said.has('door_dead')" },
+    { "do": "wait_until", "expr": "dialogue.line == ''", "timeout": 10 },
+    { "do": "stage", "label": "the statues set right", "expr": "monk_lock.set('solved', true)" },
+    { "do": "wait", "secs": 0.3 },
+    { "do": "expect", "label": "still the try: the mill is dead", "expr": "hud.prompt == 'E   TRY THE DOOR' and not mill.powered()" },
+    { "do": "press", "key": "E", "label": "try the dead door" },
+    { "do": "wait_until", "label": "the Ranger on the dead door", "expr": "dialogue.line == 'door_dead'", "timeout": 3 }
+  ]
+}
