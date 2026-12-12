@@ -129,6 +129,8 @@ func _offer(id: String) -> Dictionary:
 		"chest":
 			if chest == "strongroom" and lit():
 				return { "prompt": "TAKE THE CHEST", "use": take_chest, "ok": true }
+			if chest == "carried":
+				return { "prompt": "PUT THE CHEST BACK", "use": set_chest_down, "ok": true }
 		"stand":
 			if chest == "carried" and lit():
 				return { "prompt": "PUT THE CHEST BACK", "use": return_chest, "ok": true }
@@ -245,6 +247,13 @@ func take_chest() -> void:
 		return
 	chest = "carried"
 	events.append({ "kind": "chest_taken", "at": _at("chest") })
+
+
+func set_chest_down() -> void:
+	if chest != "carried":
+		return
+	chest = "strongroom"
+	events.append({ "kind": "chest_set", "at": _at("chest") })
 
 
 func return_chest() -> void:

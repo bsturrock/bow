@@ -5,7 +5,7 @@ const LAMPS := 3
 const MAX_STATES_DEFAULT := 400000
 const TRACKED := ["data", "rope", "lamp", "fuel", "chest", "hatch", "round", "feast", "place", "feast_t", "events"]
 const LINES_ONLY := ["seen"]
-const ONE_WAY := ["rope", "chest", "hatch", "feast"]
+const ONE_WAY := ["rope", "hatch", "feast"]
 const ZONE_GAP := 100.0
 const SPOT_GAP := 5.0
 
@@ -99,7 +99,7 @@ func _list_actions() -> void:
 			var from: String = dir[0]
 			var to: String = dir[1]
 			actions.append(["walk through %s to the %s" % [w.name, to],
-				func() -> bool: return zone == from and LanternZones.passable(w, lantern.lit(), lantern.done()),
+				func() -> bool: return zone == from and LanternZones.passable(w, lantern.lit(), lantern.done(), lantern.lamp == "drowned"),
 				func() -> void: zone = to])
 	actions.append(["%.0f s pass" % DT, func() -> bool: return true, func() -> void: lantern.update(DT, origins[zone], _ctx())])
 	actions.append(["night falls", func() -> bool: return not night, func() -> void: night = true])
@@ -176,6 +176,8 @@ func _check(before: Dictionary) -> String:
 		var order: Array = Lantern.FACTS[fact]
 		if order.find(l.get(fact)) < order.find(before[fact]):
 			return "NEVER_LOST: %s went back from '%s' to '%s'" % [fact, before[fact], l.get(fact)]
+	if before.chest == "returned" and l.chest != "returned":
+		return "NEVER_LOST: the alms went back from the hostel to the %s" % l.chest
 	if before.lamp != "drowned" and l.lamp == "drowned":
 		return "NEVER_LOST: the lantern went back into the water"
 	if l.lamp == "hung" and l.feast == "none":

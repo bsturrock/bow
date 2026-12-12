@@ -298,3 +298,24 @@ func test_a_round_well_answers_only_about_a_metre_from_its_stone() -> String:
 	if _prompt(l, Vector3(20, 0, 0) + diagonal * (1.15 + 0.8)) != "TRY THE WELL":
 		return "no prompt 0.8 m from the stone"
 	return "" if _prompt(l, Vector3(20, 0, 0) + diagonal * (1.15 + 1.3)) == "" else "a prompt 1.3 m from the stone, on the diagonal"
+
+
+func test_the_chest_can_go_back_on_its_table_but_not_once_it_is_home() -> String:
+	var l := _fresh()
+	l.skip_to("chest in hand")
+	l.place = "below"
+	l.update(Lantern.BURN, _wpos(l, "chest"))
+	l.events.clear()
+	if _press(l, _wpos(l, "chest")) != "PUT THE CHEST BACK" or l.chest != "strongroom" or l.no_sprint() or _kinds(l) != ["chest_set"]:
+		return "the chest doesn't go back on its table in the dark: chest %s" % l.chest
+	if _prompt(l, _wpos(l, "chest")) != "":
+		return "the chest offered for taking in the dark"
+	_press(l, _wpos(l, "rope_below") + Vector3(10, 0, 0))
+	if _press(l, _wpos(l, "chest")) != "TAKE THE CHEST" or l.chest != "carried":
+		return "relit, the chest won't come off the table again"
+	l.place = "above"
+	_press(l, _wpos(l, "stand"))
+	l.place = "below"
+	if l.chest != "returned" or _prompt(l, _wpos(l, "chest")) != "":
+		return "once home in the hostel the strongroom's table offers something: chest %s" % l.chest
+	return ""
