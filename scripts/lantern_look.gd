@@ -57,8 +57,9 @@ const OAK := "#5e4029"
 const OAK_LID := "#523822"
 const SHELL := ["#dcd0b6", "#cbbb9c", "#e6dcc8"]
 const SHAFT_COL := Color("#9fb6c8")
-const SHAFT_LIGHT := 1.2
-const SHAFT_NIGHT := 0.3
+const SHAFT_LIGHT := 1.7
+const SHAFT_NIGHT := 0.4
+const SHAFT_R := 6.5
 const SHAFT_K := 0.05
 const SHAFT_SHADER := """
 shader_type spatial;
@@ -352,6 +353,7 @@ func _build_shaft(top: Vector3) -> void:
 	sh_code.code = SHAFT_SHADER
 	var m := ShaderMaterial.new()
 	m.shader = sh_code
+	m.set_shader_parameter("k", SHAFT_K)
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = LanternDress.SHAFT_R - 0.05
 	cyl.bottom_radius = LanternDress.SHAFT_R + 0.25
@@ -366,7 +368,7 @@ func _build_shaft(top: Vector3) -> void:
 	shaft_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shaft_beam.position = Vector3(top.x - 0.25, top.y / 2.0, top.z - 0.2)
 	add_child(shaft_beam)
-	shaft_light = Lamp.omni(Vector3(top.x - 0.25, top.y - 0.3, top.z - 0.2), SHAFT_COL, SHAFT_LIGHT, 4.6, LIGHT_DECAY)
+	shaft_light = Lamp.omni(Vector3(top.x - 0.25, top.y - 0.3, top.z - 0.2), SHAFT_COL, SHAFT_LIGHT, SHAFT_R, LIGHT_DECAY)
 	shaft_light.name = "ShaftLight"
 	add_child(shaft_light)
 	cistern_rope = Node3D.new()

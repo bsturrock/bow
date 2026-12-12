@@ -25,6 +25,7 @@ var _cols: Array = []
 var _lights: Array = []
 var _map_r := 0.0
 var _t := 0.0
+var _closing := 0.0
 
 
 func setup(grid_: WorldGrid, nodes: Dictionary, absent: Array) -> EraWorld:
@@ -60,10 +61,13 @@ static func _reach(r: Rect2, p: Vector2) -> float:
 func update(dt: float, at: Vector3) -> void:
 	_t += dt
 	if lit or whole:
+		_closing = 0.0
 		strength = move_toward(strength, 1.0, dt / FADE_T)
 		radius = move_toward(radius, _map_r if whole else reach, dt * GROW)
 	else:
-		radius = move_toward(radius, 0.0, dt * maxf(minf(radius, _map_r), reach) / CLOSE_T)
+		if _closing == 0.0:
+			_closing = maxf(radius, reach) / CLOSE_T
+		radius = move_toward(radius, 0.0, dt * _closing)
 		if radius <= 0.0:
 			strength = 0.0
 	var c := at if anchor == Vector3.INF else anchor
