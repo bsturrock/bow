@@ -468,7 +468,11 @@ func _lantern_frame(dt: float) -> void:
 	slice.era.lit = lantern.lit() or on_its_stone
 	slice.era.whole = lantern.feast == "on"
 	if lantern.done() and not slice.era.done:
-		slice.era.finish()
+		_after_the_quest()
+
+
+func _after_the_quest() -> void:
+	slice.era.finish()
 
 
 func _climb_frame(dt: float) -> void:
