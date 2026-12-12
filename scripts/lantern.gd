@@ -18,7 +18,7 @@ const FACTS := {
 const SPOTS := {
 	"hook": "above", "board": "above", "cleat": "above", "well": "above", "hatch_above": "above", "ladder": "above", "stand": "above",
 	"rope_below": "below", "lantern": "below", "chest": "below", "hatch_below": "below",
-	"attic_hatch": "attic",
+	"attic_hatch": "attic", "rafter": "attic",
 }
 const STAGES := ["rope in hand", "rope tied", "lantern in hand", "chest in hand", "chest returned", "round walked", "Feast Night",
 	"the morning after"]
@@ -148,6 +148,8 @@ func _offer(id: String) -> Dictionary:
 		"attic_hatch":
 			if data.has("ladder"):
 				return { "prompt": "CLIMB DOWN", "use": _climb.bind(id, "ladder"), "ok": true }
+		"rafter":
+			return { "prompt": "LOOK AT THE RAFTER", "use": _say.bind("rafter_read", id), "ok": true }
 	return {}
 
 

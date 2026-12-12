@@ -74,7 +74,7 @@ var phase := ""
 var bench := {}
 var keys := {}
 var boss := {}
-var chart := {}
+var view: CloseView
 var safe := {}
 var clue := {}
 var _weapon_vp: SubViewport
@@ -309,9 +309,9 @@ func _draw_hud() -> void:
 		_draw_clue(vs0)
 	if not safe.is_empty():
 		_draw_safe(vs0)
-	if not chart.is_empty():
+	if view and view.is_open():
 		c.draw_rect(Rect2(Vector2.ZERO, vs0), Color(0, 0, 0, 0.6))
-		LakeChart.draw(c, _chart_rect(vs0), chart)
+		view.draw.call(c, _chart_rect(vs0), view.plan)
 	if not cards.is_empty():
 		_draw_cards(vs0)
 	if bow_title != "":
@@ -357,7 +357,7 @@ func _draw_hud() -> void:
 	if dead_t >= 1.6:
 		_draw_dead(vs)
 		return
-	if pl.alive and bench.is_empty() and cards.is_empty() and chart.is_empty() and safe.is_empty():
+	if pl.alive and bench.is_empty() and cards.is_empty() and not (view and view.is_open()) and safe.is_empty():
 		_draw_cross()
 
 

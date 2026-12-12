@@ -41,7 +41,7 @@ func _run(c: Climb, from: String, to: String, hunter: Vector3) -> Dictionary:
 
 
 func test_every_climb_runs_both_ways_from_its_data() -> String:
-	if (spots.climbs as Array).size() != 2:
+	if (spots.climbs as Array).size() != 3:
 		return "climbs in the data: %s" % [spots.climbs]
 	for l: Dictionary in spots.climbs:
 		for dir: Array in [[l.ends[0], l.ends[1]], [l.ends[1], l.ends[0]]]:
@@ -63,7 +63,7 @@ func test_every_climb_runs_both_ways_from_its_data() -> String:
 				return "%s to %s: the swap to %s is not in the dark (%.2f)" % [from, to, r.swap_at, r.dark_at_swap]
 			if ((r.path as Array)[0] as Vector3).distance_to(Vector3(hunter.x, 0, hunter.z)) > 0.2:
 				return "%s to %s jumped from where he stood" % [from, to]
-			if from in ["well", "hatch_above"] and float(r.lowest) > -0.5:
+			if from in ["well", "hatch_above", "attic_hatch"] and float(r.lowest) > -0.5:
 				return "%s to %s never goes down into the hole" % [from, to]
 	return ""
 

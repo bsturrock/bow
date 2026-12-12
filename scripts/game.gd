@@ -104,7 +104,7 @@ var cellar: Cellar
 var upstairs: Upstairs
 var loft: Upstairs
 var study: Study
-var chart_open := false
+var view := CloseView.new()
 var dials_open := false
 var _study_hp := 0.0
 var _flame_t := 0.0
@@ -451,6 +451,8 @@ func _lantern_frame(dt: float) -> void:
 		lantern_look.heard(e, player.pos)
 		if String(e.kind) == "dipped":
 			lantern_look.steam(player.pos)
+		if String(e.kind) == "rafter_read" and lantern.data.has("rafter_map"):
+			view.open({ "draw": RafterMap.draw, "plan": lantern.data.rafter_map, "prompt": "E   STEP BACK" }, player.hp)
 		if String(e.kind) == "climbed" and not climb.go(String(e.from), String(e.to), player.pos):
 			player.pos = e.at
 			player.vel = Vector3.ZERO
@@ -504,8 +506,8 @@ func _climb_frame(dt: float) -> void:
 
 
 func _mode_offer() -> Dictionary:
-	if chart_open:
-		return { "prompt": "E   PUT THE CHART DOWN", "hold": true }
+	if view.is_open():
+		return { "prompt": view.prompt, "hold": true }
 	if dials_open:
 		return { "prompt": "A D   CHOOSE A DIAL      W S   TURN IT      E   TRY THE HANDLE      ESC   STEP BACK", "hold": true }
 	if keys_open:
@@ -608,7 +610,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 				study.dial(study.sel, -1)
 			return
-		if chart_open:
+		if view.is_open():
 			return
 		if keys_open and e.button_index == MOUSE_BUTTON_LEFT:
 			var k := hud.key_at(e.position)
@@ -643,9 +645,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_ESCAPE:
 				dials_open = false
 		get_viewport().set_input_as_handled()
-	elif e is InputEventKey and e.pressed and not e.echo and chart_open:
-		if e.keycode in [KEY_E, KEY_ESCAPE]:
-			chart_open = false
+	elif e is InputEventKey and e.pressed and not e.echo and view.is_open():
+		view.key(e.keycode)
 		get_viewport().set_input_as_handled()
 	elif e is InputEventKey and e.pressed and not e.echo:
 		if shrine and shrine.use_t >= 0.0:
@@ -796,12 +797,12 @@ func _input_state() -> Dictionary:
 		script_input.erase("fire_pressed")
 		return d
 	var on_panel := debug.has_point(get_viewport().get_mouse_position()) or (workbench != null and workbench.open) or (shrine != null and shrine.use_t >= 0.0) \
-		or chart_open or dials_open
+		or view.is_open() or dials_open
 	var k := Vector2(
 		float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
 		float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
 	var move := Vector2.ZERO
-	if chart_open or dials_open:
+	if view.is_open() or dials_open:
 		k = Vector2.ZERO
 	if k.length() > 0.0:
 		k = k.normalized()
@@ -834,7 +835,7 @@ func _process(delta: float) -> void:
 	if scripted:
 		mouse = cam.unproject_position(script_target) if script_target.y > 0.01 else _over(script_target)
 	var at_shrine := shrine != null and shrine.use_t >= 0.0
-	if not (workbench and workbench.open) and not at_shrine and not chart_open and not dials_open:
+	if not (workbench and workbench.open) and not at_shrine and not view.is_open() and not dials_open:
 		aim_point = _aim(mouse)
 	var want_cursor := debug.visible or (workbench != null and workbench.open) or at_shrine or dials_open
 	var mode := Input.MOUSE_MODE_VISIBLE if want_cursor else Input.MOUSE_MODE_HIDDEN
@@ -897,6 +898,10 @@ func _process(delta: float) -> void:
 		_upstairs_frame(dt, loft)
 	if study:
 		_study_frame(dt)
+	view.watch(player.alive, player.hp)
+	if view.is_open():
+		player.vel = Vector3.ZERO
+	hud.view = view
 	_off_map_shown()
 	_hammer_frame(dt)
 	if crafting:
@@ -1202,14 +1207,18 @@ func _off_map_shown() -> void:
 		slice.show_area("R", way)
 		if lantern_look:
 			lantern_look.below = way
+	var attic := builder.layout.area_at(player.pos.x, player.pos.z) == "T"
+	if builder.layout.buildings.has("T"):
+		slice.show_area("T", attic)
+	var away := up or way or attic
 	for k: String in ["U", "D"]:
 		if builder.layout.buildings.has(k):
-			slice.show_area(k, not up and not way)
+			slice.show_area(k, not away)
 	if builder.layout.buildings.has("P"):
 		var broken := quests != null and quests.bricks.any(func(g: Dictionary) -> bool: return bool(g.open))
-		slice.show_area("P", broken and not up and not way)
+		slice.show_area("P", broken and not away)
 	if lab and builder.layout.buildings.has("X"):
-		slice.show_area("X", lab.state != "sealed" and not up and not way)
+		slice.show_area("X", lab.state != "sealed" and not away)
 
 
 func _study_frame(dt: float) -> void:
@@ -1222,8 +1231,7 @@ func _study_frame(dt: float) -> void:
 				if lab:
 					lab.items.ring = "given"
 			"chart":
-				chart_open = true
-				_study_hp = player.hp
+				view.open({ "draw": LakeChart.draw, "plan": study.plan, "prompt": "E   PUT THE CHART DOWN" }, player.hp)
 			"dials":
 				dials_open = true
 				_study_hp = player.hp
@@ -1232,13 +1240,11 @@ func _study_frame(dt: float) -> void:
 				if lab:
 					lab.reveal("key")
 	study.events.clear()
-	if (chart_open or dials_open) and (not player.alive or player.hp < _study_hp - 0.01):
-		chart_open = false
+	if dials_open and (not player.alive or player.hp < _study_hp - 0.01):
 		dials_open = false
-	if chart_open or dials_open:
+	if dials_open:
 		_study_hp = maxf(_study_hp, player.hp)
 		player.vel = Vector3.ZERO
-	hud.chart = study.plan if chart_open else {}
 	hud.safe = { "dials": study.dials.duplicate(), "sel": study.sel } if dials_open else {}
 
 
@@ -1818,6 +1824,8 @@ func _build_debug() -> void:
 			debug.action("Lantern: at the cistern", _dbg_lantern_at.bind("rope tied", "rope_below"))
 			debug.action("Lantern: in the tunnel", _dbg_lantern_at.bind("lantern in hand", "pocket_arch"))
 			debug.action("Lantern: at the strongroom", _dbg_lantern_at.bind("lantern in hand", "strongroom"))
+		if lantern.data.has("ladder"):
+			debug.action("Lantern: in the linen store", _dbg_lantern_at.bind("lantern in hand", "ladder"))
 	debug.action("Ragdolls", _dbg_ragdolls)
 	debug.action("Sink bodies", func() -> void:
 		for item: Variant in corpses.list:
@@ -1832,7 +1840,7 @@ func _build_debug() -> void:
 func _dbg_lantern_at(stage: String, by: String) -> void:
 	lantern.skip_to(stage)
 	lantern.events.clear()
-	lantern.place = "below"
+	lantern.place = String(Lantern.SPOTS.get(by, "below"))
 	player.pos = lantern.data[by].land if lantern.data.has(by) else lantern.data.zones[by]
 	player.vel = Vector3.ZERO
 	cam.snap(player.pos)

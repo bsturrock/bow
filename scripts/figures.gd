@@ -38,6 +38,7 @@ const LOOKS := {
 	"girl": { "build": "child", "shirt": "#c8b8a0", "skirt": "#6a4a6a", "hair": "#5a3a1a" },
 	"pilgrim": { "build": "man", "shirt": "#5a4a36", "coat": "#4a3c2c", "hose": "#3a3024", "hood": "#4e4030" },
 	"pilgrim_wife": { "build": "woman", "shirt": "#5e5040", "skirt": "#4a3c2c", "hood": "#56483a" },
+	"lamplighter": { "build": "man", "shirt": "#7a6a4a", "coat": "#3e4636", "hose": "#3a3024", "hair": "#6a4a2a" },
 	"innkeeper": { "build": "heavy", "shirt": "#c8b8a0", "hose": "#3a3026", "hair": "#2a2018", "apron": "#d8d0b8" },
 }
 

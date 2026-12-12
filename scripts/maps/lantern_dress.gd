@@ -61,12 +61,18 @@ static func dress(mb_: MapBuilder) -> void:
 			spots.water.append_array(below.water)
 		else:
 			spots[id] = below[id]
+	var attic: Dictionary = mb_.quest.get("attic", {})
+	for id: String in attic:
+		spots[id] = attic[id]
 	spots.climbs = []
 	if spots.has("well") and spots.has("rope_below"):
 		spots.climbs.append({ "ends": ["well", "rope_below"], "t": ROPE_T, "sound": "lantern_rope_creak" })
 	if spots.has("hatch_above") and spots.has("hatch_below"):
 		spots.climbs.append({ "ends": ["hatch_below", "hatch_above"], "t": STAIR_T, "sound": "lantern_ladder" })
+	if spots.has("ladder") and spots.has("attic_hatch"):
+		spots.climbs.append({ "ends": ["ladder", "attic_hatch"], "t": STAIR_T, "sound": "lantern_ladder" })
 	spots.lamps = ROUND.map(func(r: Array) -> Vector3: return d._round_lamp(r[0], r[1]))
+	spots.rafter_map = RafterMap.plan(mb_, spots.lamps, (spots.hook.at as Vector3) if spots.has("hook") else Vector3.INF)
 	spots.sights = []
 	mb_.quest.lantern = spots
 

@@ -1044,6 +1044,8 @@ func _building(key: String) -> void:
 			InnDress.upstairs(self, key, o)
 		"study":
 			StudyDress.dress(self, key, o)
+		"attic":
+			AtticDress.dress(self, key, o)
 	if b.has("wheel") and not layout.data.has("mill"):
 		var p := o + Vector2(float(b.wheel[0]), float(b.wheel[1]))
 		piece("wheel", key, [p.x - 0.6, p.y - 3.6, p.x + 0.6, p.y + 3.6], 7.2, "#4a3826", -3.0)

@@ -8,7 +8,7 @@ const ZONES := {
 	"pocket_mid": { "place": "below", "spots": [], "water": true },
 	"strongroom": { "place": "below", "spots": ["chest"], "water": true },
 	"pocket_stair": { "place": "below", "spots": ["hatch_below"], "water": true },
-	"attic": { "place": "attic", "spots": ["attic_hatch"], "water": false },
+	"attic": { "place": "attic", "spots": ["attic_hatch", "rafter"], "water": false },
 }
 const WAYS := [
 	{ "a": "cistern", "b": "pocket_arch", "name": "the bricked arch", "present_blocks": true, "by_the_stone": true },

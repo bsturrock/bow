@@ -51,7 +51,7 @@ static func dress(mb_: MapBuilder) -> void:
 	var sights: Array = []
 	for f: Dictionary in past.get("figures", []):
 		if f.has("sight"):
-			sights.append({ "cue": String(f.sight), "at": Figures._v3(f.at), "reach": SIGHT_REACH, "place": "above" })
+			sights.append({ "cue": String(f.sight), "at": Figures._v3(f.at), "reach": SIGHT_REACH, "place": String(f.get("place", "above")) })
 	var spots := {}
 	for e: Dictionary in mb_.layout.data.get("dressing", []):
 		d.g = String(e.get("area", "V"))

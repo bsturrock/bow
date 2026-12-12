@@ -6,6 +6,7 @@ const WHOLE := Era.PAST | Era.AFTER
 const REEVES_HOUSE := Rect2(59, 21, 8, 6.5)
 const SQUARE := Rect2(-12, 12, 26, 19)
 const TAPROOM := Rect2(28, 0, 17, 20)
+const LINEN_STORE := Rect2(-43, 151.5, 5, 8.5)
 const STEP := 0.05
 
 var b: MapBuilder
@@ -182,6 +183,8 @@ func test_only_the_lanterns_places_have_an_era() -> String:
 	var places := {
 		"the hostel": Rect2(HOSTEL[0], HOSTEL[1], HOSTEL[2] - HOSTEL[0], HOSTEL[3] - HOSTEL[1]).grow(1.5),
 		"the Reeve's Way": b.layout.buildings.R.rect,
+		"the attic": b.layout.buildings.T.rect,
+		"the linen store": LINEN_STORE,
 		"the reeve's house": REEVES_HOUSE.grow(1.0),
 		"the square": SQUARE,
 		"the taproom": TAPROOM,

@@ -543,10 +543,10 @@ func _lab_demo(dir: String) -> void:
 	if game.study:
 		go.call((game.study.data.chart.at as Vector3) + Vector3(0, 0, 1.4), Vector3(0, 0, -2))
 		await _secs(0.6)
-		game.chart_open = true
+		game.view.open({ "draw": LakeChart.draw, "plan": game.study.plan, "prompt": "E   PUT THE CHART DOWN" }, game.player.hp)
 		await _secs(0.3)
 		await _shot(out, "lab_chart")
-		game.chart_open = false
+		game.view.close()
 		go.call((game.study.data.at as Vector3) + Vector3(0, 0, -1.2), Vector3(0, 0, 2))
 		await _secs(0.4)
 		game.dials_open = true
