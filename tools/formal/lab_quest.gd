@@ -3,10 +3,9 @@ extends SceneTree
 const DT := 1.0
 const MAX_STATES_DEFAULT := 400000
 
-const TRACKED := ["data", "state", "cage_live", "_freed_t", "wiring", "_lever_t", "_sparks", "_flare_t", "alarm_t",
-	"_surge", "solved", "powered", "met", "items", "pylons", "pain_t", "flooded", "channel_t", "channel_phase",
-	"last_read", "_tanks", "events"]
-const VISUAL_ONLY := ["gates", "sfx", "fx", "_bar_meshes", "_bar_live", "_bar_dead", "_flashes", "cables", "_levers",
+const TRACKED := ["data", "state", "cage_live", "cells", "_freed_t", "alarm_t", "solved", "powered", "met", "items",
+	"pylons", "pain_t", "flooded", "channel_t", "channel_phase", "last_read", "_tanks", "events"]
+const VISUAL_ONLY := ["gates", "sfx", "fx", "_bar_meshes", "_bar_live", "_bar_dead", "_flashes", "_cell_meshes", "_cell_lit",
 	"_alarm", "_bell_t", "ramble_i", "_ramble_t", "shapes", "_t", "_bars", "_cage_light", "_orb",
 	"_well_mat", "_font_light", "_channels", "_item_nodes", "target"]
 const DOOR_OPEN_IN := ["open", "asking", "told", "done"]
@@ -31,42 +30,19 @@ func _initialize() -> void:
 
 func _main() -> void:
 	var args := OS.get_cmdline_user_args()
-	var want_wirings := 1
-	var i := args.find("--wirings")
-	if i >= 0:
-		want_wirings = int(args[i + 1])
-	i = args.find("--max-states")
+	var i := args.find("--max-states")
 	if i >= 0:
 		max_states = int(args[i + 1])
 	b = MapBuilder.build(MapLayout.load_file("res://assets/maps/hallowmere.json"))
-	var t0 := Time.get_ticks_msec()
-	_t0 = t0
+	_t0 = Time.get_ticks_msec()
 	var unknown := _untracked_vars()
 	if not unknown.is_empty():
 		_report({ "pass": false, "error": "Lab has variables the check doesn't know: %s. Add each to TRACKED (logic) or VISUAL_ONLY in tools/formal/lab_quest.gd." % [unknown] })
 		return
-	var seen_wirings := {}
-	var results: Array = []
-	var total := 0
-	var seed_ := 0
-	while seen_wirings.size() < want_wirings and seed_ < 2000:
-		_fresh(seed_)
-		var w := ",".join(PackedStringArray(lab.wiring))
-		if not seen_wirings.has(w):
-			seen_wirings[w] = true
-			var r := _explore()
-			r.wiring = w
-			r.seed = seed_
-			results.append(r)
-			total += int(r.states)
-			print("wiring %-22s seed %4d: %6d states, %s" % [w, seed_, r.states, "PASS" if r.pass else "FAIL"])
-			if not r.pass:
-				_report({ "pass": false, "violation": r, "wirings_checked": results.size(), "states": total,
-					"ms": Time.get_ticks_msec() - t0 })
-				return
-		seed_ += 1
-	_report({ "pass": true, "wirings_checked": results.size(), "states": total, "ms": Time.get_ticks_msec() - t0,
-		"bounded": results.any(func(r: Dictionary) -> bool: return r.bounded) })
+	_fresh()
+	var r := _explore()
+	r.ms = Time.get_ticks_msec() - _t0
+	_report(r)
 
 
 func _untracked_vars() -> Array:
@@ -79,14 +55,14 @@ func _untracked_vars() -> Array:
 	return out
 
 
-func _fresh(seed_: int) -> void:
+func _fresh() -> void:
 	var grid := WorldGrid.new(b.colliders.duplicate())
 	grid.bounds = b.layout.bounds()
 	gates = Gates.new()
 	gates.setup(b.gates, grid, false)
 	if lab:
 		lab.free()
-	lab = Lab.new().setup(b.quest, gates, null, null, seed_)
+	lab = Lab.new().setup(b.quest, gates, null, null)
 	root.add_child(lab)
 	door = lab._gate(int(lab.data.door))
 	cage_gate = lab._gate(int(lab.data.cage_gate))
@@ -100,8 +76,6 @@ func _place_spots() -> void:
 	for id: String in d.items:
 		var r: Array = d.items[id].rect
 		spots["item_" + id] = Vector3((float(r[0]) + float(r[2])) / 2.0, 0, (float(r[1]) + float(r[3])) / 2.0)
-	for k in (d.get("breakers", []) as Array).size():
-		spots["breaker_%d" % k] = d.breakers[k]
 	var c: Vector3 = d.cage
 	var h: Vector2 = d.cage_half
 	spots["cage"] = Vector3(c.x + h.x + 1.0, 0, c.z)
@@ -122,6 +96,9 @@ func _list_actions() -> void:
 		var at: Vector3 = spots[s]
 		actions.append(["E at " + s, func() -> bool: return not lab.near(at).is_empty(),
 			func() -> void: (lab.near(at).use as Callable).call()])
+	var bars: Vector3 = lab.data.cage + Vector3(0, 0, (lab.data.cage_half as Vector2).y + Lab.ARC_R / 2.0)
+	actions.append(["a dead man walks into the bars", func() -> bool: return lab.cage_live and lab.state != "sealed",
+		func() -> void: lab.arc(bars)])
 	actions.append(["%.0f s pass, he's by the cage" % DT, func() -> bool: return true,
 		func() -> void: lab.update(DT, spots.cage)])
 	actions.append(["%.0f s pass, he's away" % DT, func() -> bool: return true,
@@ -186,21 +163,17 @@ func _key() -> String:
 	for p: Dictionary in lab.pylons:
 		var t := float(p.t)
 		py.append([p.up, int(p.hits), 0.0 if p.up else (("back soon" if t <= Lab.WARN_T else "down") if fight else _r(t))])
-	var sp: Array = []
-	for x: Dictionary in lab._sparks:
-		sp.append([int(x.i), _r(float(x.t))])
-	var lv: Array = []
-	for t in lab._lever_t:
-		lv.append(_r(float(t)))
+	var burnt := lab.cells.filter(func(t: float) -> bool: return t > 0.0)
+	var cells := [lab.cells.count(0.0), ceili(burnt.min()) if lab.cage_live and not burnt.is_empty() else 0]
 	var it: Array = []
 	for id: String in lab.items:
 		it.append(id + "=" + String(lab.items[id]))
 	it.sort()
-	var channels_live := lab.flooded or lab._surge
+	var channels_live := lab.flooded
 	var sealed := lab.state == "sealed"
 	return var_to_str([lab.state, lab.cage_live, lab.met if lab.state == "open" else false,
 		lab.solved if sealed else true, lab.powered if sealed else true, lab.last_read, it,
-		_r(lab._freed_t), lv, sp, _r(lab._flare_t), lab.alarm_t >= 0.0, lab._surge, py, lab.pain_t >= 0.0 if fight else _r(lab.pain_t),
+		_r(lab._freed_t), cells, lab.alarm_t >= 0.0, py, lab.pain_t >= 0.0 if fight else _r(lab.pain_t),
 		lab.flooded, lab.channel_phase, _r(lab.channel_t) if channels_live and not fight else 0.0, door.open, cage_gate.open])
 
 
@@ -339,16 +312,15 @@ func _restore_path(start: Dictionary, path: Array) -> void:
 func _report(r: Dictionary) -> void:
 	print("")
 	if r.pass:
-		print("PASS: %d wirings, %d states%s, %d ms" % [r.wirings_checked, r.states,
+		print("PASS: %d states%s, %d ms" % [r.states,
 			" (BOUNDED: hit --max-states, not every state was explored)" if r.bounded else "", r.ms])
 	elif r.has("error"):
 		print("ERROR: ", r.error)
 	else:
-		var v: Dictionary = r.violation
-		print("FAIL (wiring %s, seed %d): %s" % [v.wiring, v.seed, v.why])
-		print("shortest path from the start (%d steps):" % (v.path as Array).size())
+		print("FAIL: %s" % r.why)
+		print("shortest path from the start (%d steps):" % (r.path as Array).size())
 		var n := 1
-		for step: String in v.path:
+		for step: String in r.path:
 			print("  %2d. %s" % [n, step])
 			n += 1
 	var dir := ProjectSettings.globalize_path("res://.verify/formal")

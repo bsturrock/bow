@@ -556,13 +556,14 @@ func _lab_demo(dir: String) -> void:
 	go.call(c + Vector3(2.2, 0, 1.8), Vector3(-2, 0, -2))
 	await _secs(0.4)
 	print("    at the cage, the key, the bars live: %s" % game.lab.near(game.player.pos).get("prompt", "(nothing)"))
-	var sw: Vector3 = game.lab.data.breakers[game.lab.wiring.find("cage")]
-	go.call(sw + Vector3(-1.0, 0, 0), Vector3(1, 0, 0))
-	await _secs(0.4)
-	var swq := game.lab.near(game.player.pos)
-	print("    at the cage's breaker: %s" % swq.get("prompt", "(nothing)"))
-	if swq.has("use"):
-		(swq.use as Callable).call()
+	var front: Vector3 = c + Vector3(0, 0, (game.lab.data.cage_half as Vector2).y + 0.5)
+	for k in Lab.CELLS:
+		var at := front + Vector3((k - 2) * 1.2, 0, 0)
+		game.horde.spawn_at("walker", at, 100.0, false, c)
+		await _secs(0.5)
+		if k == 2:
+			await _shot(out, "lab_arcs")
+	print("    the dead on the bars: %d cells lit, bars live %s" % [game.lab.cells.count(0.0), game.lab.cage_live])
 	go.call(c + Vector3(2.2, 0, 1.8), Vector3(-2, 0, -2))
 	await _secs(0.6)
 	var uq := game.lab.near(game.player.pos)

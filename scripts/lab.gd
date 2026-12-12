@@ -18,12 +18,11 @@ const GIFTS := ["stout"]
 const TAKE_PROMPTS := { "stout": "DRAW A BOTTLE OF THE LANTERN STOUT", "key": "LOOK IN THE BIBLE", "penitent": "TAKE THE PENITENT" }
 const TAKE_CUES := { "penitent": { "big": true, "color": Color("#7fe8ff") } }
 const WAKE_AFTER := 3.6
-const SHOCK_DMG := 12.0
-const LOADS := ["cage", "tanks", "font", "hub"]
-const SPARK_T := 0.9
-const FLARE_T := 2.6
-const CABLE_Y := [4.35, 4.5, 4.65, 4.8]
-const CABLE_X := [26.2, 24.0, 22.8, 21.3]
+const CELLS := 5
+const CELL_BACK := 6.0
+const ARC_R := 0.7
+const TOUCH_DMG := 25.0
+const CELL_SAG := 0.08
 const RAMBLE := ["edmund_ramble_01", "edmund_ramble_02", "edmund_ramble_03", "edmund_ramble_04", "edmund_ramble_05",
 	"edmund_ramble_06", "edmund_ramble_07", "edmund_ramble_08", "edmund_ramble_09", "edmund_ramble_10", "edmund_ramble_11",
 	"edmund_ramble_12", "edmund_ramble_13"]
@@ -42,16 +41,12 @@ var _bar_meshes: Array = []
 var _bar_live: StandardMaterial3D
 var _bar_dead: Material
 var _flashes: Array = []
-var wiring: Array = []
-var cables: Array = []
-var _levers: Array = []
-var _lever_t: Array = []
-var _sparks: Array = []
-var _flare_t := -1.0
+var cells: Array = []
+var _cell_meshes: Array = []
+var _cell_lit: StandardMaterial3D
 var alarm_t := -1.0
 var _alarm: Array = []
 var _bell_t := 0.0
-var _surge := false
 var solved := false
 var powered := false
 var met := false
@@ -78,7 +73,7 @@ var _tanks: Array = []
 var _item_nodes := {}
 
 
-func setup(quest: Dictionary, gates_: Gates, sfx_: Sfx, fx_: Fx, seed_ := -1) -> Lab:
+func setup(quest: Dictionary, gates_: Gates, sfx_: Sfx, fx_: Fx) -> Lab:
 	data = quest.get("lab", {})
 	gates = gates_
 	sfx = sfx_
@@ -87,17 +82,8 @@ func setup(quest: Dictionary, gates_: Gates, sfx_: Sfx, fx_: Fx, seed_ := -1) ->
 		return self
 	for id: String in data.get("items", {}):
 		items[id] = "hidden" if bool(data.items[id].get("hidden", false)) else Items.LYING
-	var rng := RandomNumberGenerator.new()
-	if seed_ >= 0:
-		rng.seed = seed_
-	else:
-		rng.randomize()
-	wiring = LOADS.duplicate()
-	for i in range(wiring.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var t: Variant = wiring[i]
-		wiring[i] = wiring[j]
-		wiring[j] = t
+	cells.resize(CELLS)
+	cells.fill(0.0)
 	_build()
 	target = data.cage + Vector3(0, 1.3, 0)
 	return self
@@ -211,6 +197,14 @@ func _build() -> void:
 			var bm := BoxMesh.new()
 			bm.size = e[1]
 			_bar_meshes.append(_mesh(bm, bar_mat, e[0], _bars))
+	_cell_lit = _glow(CYAN, 2.0)
+	var glass := CylinderMesh.new()
+	glass.top_radius = 0.06
+	glass.bottom_radius = 0.06
+	glass.height = 0.18
+	glass.radial_segments = 8
+	for i in CELLS:
+		_cell_meshes.append(_mesh(glass, _cell_lit, Vector3((i - (CELLS - 1) / 2.0) * 0.9, 2.86, h.y), _bars))
 	for t: Vector3 in data.tanks:
 		var g := Node3D.new()
 		g.position = t
@@ -264,39 +258,6 @@ func _build() -> void:
 		gl.position = Vector3(0, 0.25, 0)
 		n.add_child(gl)
 		_item_nodes.ring = n
-	if data.has("breakers"):
-		var o: Vector3 = (data.board as Vector3) - Vector3(27.6, 0, 17.0)
-		for i in data.breakers.size():
-			var b: Vector3 = data.breakers[i]
-			var lv := Node3D.new()
-			lv.position = b + Vector3(-0.05, 1.3, 0)
-			add_child(lv)
-			var st := Shapes.begin()
-			shapes.ob(st, Vector3(0, 0.0, 0), Vector3(0.08, 0.05, 0.05), Vector3.ZERO, "#2e2f33")
-			shapes.ob(st, Vector3(-0.12, 0.0, 0), Vector3(0.24, 0.025, 0.035), Vector3.ZERO, "#b87a4e")
-			shapes.ob(st, Vector3(-0.27, 0.0, 0), Vector3(0.08, 0.06, 0.12), Vector3.ZERO, "#5a2a1e")
-			shapes.mesh(st, Grey.mat("#ffffff", "", true), lv)
-			lv.rotation.z = -0.5
-			_levers.append(lv)
-			_lever_t.append(-1.0)
-			var load: Array = data.loads[wiring[i]]
-			var end: Vector3 = load[0]
-			var y: float = CABLE_Y[i]
-			var x := o.x + float(CABLE_X[i])
-			var pts := [b + Vector3(0.12, 1.75, 0), b + Vector3(0.12, y, 0), Vector3(x, y, b.z), Vector3(x, y, end.z), Vector3(end.x, y, end.z),
-				Vector3(end.x, float(load[1]), end.z)]
-			cables.append(pts)
-			var cs := Shapes.begin()
-			for k in pts.size() - 1:
-				var a: Vector3 = pts[k]
-				var c: Vector3 = pts[k + 1]
-				if a.distance_to(c) < 0.01:
-					continue
-				shapes.tube(cs, a, c, 0.035, Color("#7a4a2e"), 6)
-				var n := int(a.distance_to(c) / 1.6)
-				for m in range(1, n + 1):
-					shapes.ob(cs, a.lerp(c, float(m) / (n + 1)) + Vector3(0, 0.08, 0), Vector3(0.08, 0.1, 0.08), Vector3.ZERO, "#d8d4c8")
-			shapes.mesh(cs, Grey.mat("#ffffff", "", true), self)
 	var r: Array = data.rect
 	for p: Vector2 in [Vector2(float(r[0]) + 3.0, float(r[1]) + 3.0), Vector2(float(r[2]) - 3.0, float(r[1]) + 3.0),
 			Vector2(float(r[0]) + 3.0, float(r[3]) - 3.0), Vector2(float(r[2]) - 3.0, float(r[3]) - 3.0), (data.door_at as Vector3).x * Vector2(1, 0) + Vector2(-2.0, (data.door_at as Vector3).z)]:
@@ -332,18 +293,13 @@ func near(pos: Vector3) -> Dictionary:
 	var pick := Items.offer(items, data.get("items", {}), pos, REACH, take, TAKE_PROMPTS, "TAKE %s")
 	if not pick.is_empty():
 		return pick
-	var bi := breaker_at(pos)
-	if state != "sealed" and bi >= 0:
-		if wiring[bi] == "cage" and not cage_live:
-			return { "prompt": "BREAKER %d  ·  THROWN" % (bi + 1), "use": func() -> void: pass, "ok": false }
-		return { "prompt": "THROW BREAKER %d" % (bi + 1), "use": throw.bind(bi), "ok": true }
 	if state in ["asking", "told"] and _in_room(pos):
 		if cage_dist(pos) < TALK_R:
 			if items.get("stout", "") == Items.CARRIED:
 				return { "prompt": "GIVE HIM THE LANTERN STOUT", "use": give.bind("stout"), "ok": true }
 			if state == "told" and items.get("key", "") == Items.CARRIED:
 				if cage_live:
-					return { "prompt": "THE BARS ARE LIVE", "use": touch_bars, "ok": false }
+					return { "prompt": "THE BARS ARE LIVE", "use": touch_bars.bind(pos), "ok": false }
 				return { "prompt": "UNLOCK THE CAGE", "use": unlock, "ok": true }
 	if state == "done" and not last_read:
 		var d: Vector3 = data.desk
@@ -442,71 +398,11 @@ func talk() -> void:
 		ramble_i += 1
 
 
-func breaker_at(pos: Vector3) -> int:
-	if not data.has("breakers"):
-		return -1
-	var b: Vector3 = data.board
-	if absf(pos.x - b.x) > REACH + 0.4:
-		return -1
-	var best := -1
-	var bd := 0.6
-	for i in data.breakers.size():
-		var d := absf(pos.z - (data.breakers[i] as Vector3).z)
-		if d < bd:
-			bd = d
-			best = i
-	return best
-
-
-func throw(i: int) -> void:
-	if i < 0 or i >= wiring.size() or float(_lever_t[i]) >= 0.0 or (wiring[i] == "cage" and not cage_live):
-		return
-	_lever_t[i] = 0.0
-	(_levers[i] as Node3D).rotation.z = 0.9
-	var b: Vector3 = data.breakers[i]
-	_sound("lift_clunk", b)
-	_sound("zap", b)
-	var sm := SphereMesh.new()
-	sm.radius = 0.08
-	sm.height = 0.16
-	_sparks.append({ "i": i, "t": 0.0, "mesh": _mesh(sm, _glow(Color("#bfe8ff"), 2.6), b) })
-	if fx:
-		fx.burst(b + Vector3(0, 1.3, 0), 14, { "colors": "zap", "speed": 3.0, "up": 1.0, "size": [0.02, 0.05], "life": [0.15, 0.4] })
-	events.append({ "kind": "breaker", "load": String(wiring[i]) })
-	if wiring[i] == "cage":
-		cut_power()
-	else:
-		events.append({ "kind": "shocked", "dmg": SHOCK_DMG })
-		if state in ["open", "asking", "told"]:
-			events.append({ "kind": "wrong" })
-
-
-func _harm(load: String) -> void:
-	match load:
-		"tanks":
-			for t: Dictionary in _tanks:
-				if not t.burst:
-					_burst(t)
-					events.append({ "kind": "tank", "at": (t.at as Vector3) + Vector3(1.4, 0, 0) })
-					break
-		"font":
-			if channel_phase == "":
-				_surge = true
-				channel_phase = "warn"
-				channel_t = CHANNEL_WARN
-				_sound("lake_hum", data.font)
-		"hub":
-			if not state in ["freed", "fight", "done"]:
-				_flare_t = 0.0
-				for p: Dictionary in pylons:
-					p.up = true
-				_sound("power_on", data.font)
-
-
 func cut_power() -> void:
 	if not cage_live:
 		return
 	cage_live = false
+	cells.fill(CELL_BACK)
 	_sound("zap", data.cage)
 	for m: MeshInstance3D in _bar_meshes:
 		m.material_override = _bar_dead
@@ -515,11 +411,28 @@ func cut_power() -> void:
 	events.append({ "kind": "power_cut", "popup": "THE BARS GO DEAD", "color": CYAN, "shake": 0.15 })
 
 
-func touch_bars() -> void:
-	_sound("zap", data.cage)
+func arc(at: Vector3) -> bool:
+	if not cage_live or cage_dist(at) > ARC_R:
+		return false
+	cells[cells.find(0.0)] = CELL_BACK
+	_sound("zap", at)
 	if fx:
-		fx.burst((data.cage as Vector3) + Vector3(1.3, 1.2, 1.3), 16, { "colors": "zap", "speed": 5.0, "up": 1.0, "size": [0.02, 0.06], "life": [0.15, 0.4] })
-	events.append({ "kind": "shocked", "dmg": SHOCK_DMG })
+		fx.burst(_bar_point(at) + Vector3(0, 1.2, 0), 16, { "colors": "zap", "speed": 5.0, "up": 1.0, "size": [0.02, 0.06], "life": [0.15, 0.4] })
+	events.append({ "kind": "arc", "at": at })
+	if not cells.has(0.0):
+		cut_power()
+	return true
+
+
+func _bar_point(at: Vector3) -> Vector3:
+	var h: Vector2 = data.cage_half
+	var c: Vector3 = data.cage
+	return Vector3(clampf(at.x, c.x - h.x, c.x + h.x), 0, clampf(at.z, c.z - h.y, c.z + h.y))
+
+
+func touch_bars(at: Vector3) -> void:
+	if arc(_bar_point(at)):
+		events.append({ "kind": "shocked", "dmg": TOUCH_DMG })
 
 
 func unlock() -> void:
@@ -736,21 +649,6 @@ func _drop_penitent(at: Vector3) -> void:
 	_item_nodes.penitent = n
 
 
-static func _along(pts: Array, k: float) -> Vector3:
-	var total := 0.0
-	for i in range(1, pts.size()):
-		total += (pts[i] as Vector3).distance_to(pts[i - 1])
-	var want := k * total
-	for i in range(1, pts.size()):
-		var a: Vector3 = pts[i - 1]
-		var b: Vector3 = pts[i]
-		var l := a.distance_to(b)
-		if want <= l or i == pts.size() - 1:
-			return a.lerp(b, clampf(want / maxf(l, 1e-4), 0.0, 1.0))
-		want -= l
-	return pts[-1]
-
-
 func channel_dist(p: Vector3) -> float:
 	var best := INF
 	for s: Array in data.channels:
@@ -769,28 +667,6 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 		if _freed_t >= WAKE_AFTER:
 			_freed_t = -1.0
 			wake()
-	for i in _lever_t.size():
-		if float(_lever_t[i]) >= 0.0:
-			_lever_t[i] = float(_lever_t[i]) + dt
-			if wiring[i] == "cage":
-				_lever_t[i] = -1.0
-			elif float(_lever_t[i]) > SPARK_T + 0.6:
-				_lever_t[i] = -1.0
-				(_levers[i] as Node3D).rotation.z = -0.5
-				_sound("lift_clunk", data.breakers[i])
-	for k in range(_sparks.size() - 1, -1, -1):
-		var sp: Dictionary = _sparks[k]
-		sp.t = float(sp.t) + dt
-		var pts: Array = cables[int(sp.i)]
-		var at := _along(pts, clampf(float(sp.t) / SPARK_T, 0.0, 1.0))
-		(sp.mesh as MeshInstance3D).position = at
-		if fx and randf() < dt * 40.0:
-			fx.spawn(at, Vector3(randf_range(-1.0, 1.0), randf_range(-0.5, 1.0), randf_range(-1.0, 1.0)), 0.03, 0.25, Color("#bfe8ff"), 6.0, 2.0)
-		if float(sp.t) >= SPARK_T:
-			(sp.mesh as MeshInstance3D).queue_free()
-			_sparks.remove_at(k)
-			if wiring[int(sp.i)] != "cage":
-				_harm(String(wiring[int(sp.i)]))
 	if alarm_t >= 0.0:
 		alarm_t += dt
 		var fast := alarm_t < 6.0
@@ -801,13 +677,6 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 		if alarm_t < 5.0 and _bell_t <= 0.0:
 			_bell_t = 0.42
 			_sound("hand_bell", data.door_at + Vector3(-3.0, 3.0, 0))
-	if _flare_t >= 0.0:
-		_flare_t += dt
-		if _flare_t >= FLARE_T:
-			_flare_t = -1.0
-			if not state in ["freed", "fight", "done"]:
-				for p: Dictionary in pylons:
-					p.up = false
 	for k in range(_flashes.size() - 1, -1, -1):
 		var f: Array = _flashes[k]
 		f[1] = float(f[1]) - dt
@@ -822,7 +691,12 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 		if fx and randf() < dt * 3.0:
 			fx.spawn(_on_bars(randf()) + Vector3(0, randf_range(0.4, 2.6), 0),
 				Vector3(randf_range(-1.5, 1.5), 1.0, randf_range(-1.5, 1.5)), 0.04, 0.3, Color("#bfe8ff"), 4.0, 2.0)
-	_cage_light.light_energy = 2.6
+	if cage_live:
+		for i in CELLS:
+			cells[i] = maxf(0.0, float(cells[i]) - dt)
+	for i in _cell_meshes.size():
+		(_cell_meshes[i] as MeshInstance3D).material_override = _cell_lit if float(cells[i]) == 0.0 else _bar_dead
+	_cage_light.light_energy = 2.6 * (1.0 - CELL_SAG * (CELLS - cells.count(0.0)))
 	if state == "open" and _in_room(hunter) and not met:
 		met = true
 		state = "asking"
@@ -862,7 +736,7 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 	_font_light.light_energy = (6.0 + 1.0 * sin(_t * 2.0)) if alive else 0.4
 	_well_mat.albedo_color = CYAN * (1.0 + 0.3 * sin(_t * 2.0)) if alive else DEAD
 	var glow := 0.6
-	if (flooded and state == "fight") or _surge:
+	if flooded and state == "fight":
 		channel_t -= dt
 		match channel_phase:
 			"":
@@ -883,7 +757,6 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 				if channel_t <= 0.0:
 					channel_phase = ""
 					channel_t = CHANNEL_EVERY - CHANNEL_WARN - CHANNEL_BURN
-					_surge = false
 	elif state == "done":
 		glow = 0.0
 	for ch: Array in _channels:

@@ -88,6 +88,10 @@ const SHED_KEEP := 20
 
 const EDMUND_HP_MIN := 8000.0
 const EDMUND_HP_MAX := 50000.0
+const BARS_KNOCK := 6.0
+const BARS_FLING := 0.8
+
+
 func _edmund_hp() -> float:
 	return clampf(55.0 * Horde.base_hp(maxi(horde.round, 10)), EDMUND_HP_MIN, EDMUND_HP_MAX)
 var cellar: Cellar
@@ -223,7 +227,7 @@ func _ready() -> void:
 			monk_lock = MonkLock.new().setup(builder.quest, sfx, fixed_seed)
 			add_child(monk_lock)
 		if builder.quest.has("lab"):
-			lab = Lab.new().setup(builder.quest, gates, sfx, fx, fixed_seed)
+			lab = Lab.new().setup(builder.quest, gates, sfx, fx)
 			add_child(lab)
 		if builder.quest.has("cellar"):
 			cellar = Cellar.new().setup(builder.quest, sfx)
@@ -1328,6 +1332,10 @@ func _lab_frame(dt: float) -> void:
 	if zv and edmund.mode in ["caged", "out", "turning"]:
 		edmund.z.update(dt, { "player": player, "grid": slice.grid, "hurt_player": hurt_player, "others": [] })
 	var feed := edmund.chest() if zv and edmund.mode in ["out", "turning", "boss"] else Vector3.INF
+	if lab.cage_live and lab.state != "sealed":
+		for z: Zombie in horde.zombies.duplicate():
+			if z.alive and lab.arc(z.pos):
+				_hurt_through(z, z.hp, _off_the_cage(z.pos), BARS_FLING)
 	lab.update(dt, player.pos, feed)
 	for e: Dictionary in lab.events:
 		_cue(e)
@@ -1350,9 +1358,6 @@ func _lab_frame(dt: float) -> void:
 			"given":
 				if edmund:
 					edmund.drink()
-			"tank":
-				var lz := horde.spawn_at("lurker", e.at, Horde.wave_hp(maxi(horde.round, 1)), false, lab.data.font)
-				lz.resident = "X"
 			"trapped":
 				if not slice.grid.is_clear(player.pos.x, player.pos.z, 0.3):
 					var d: Vector3 = lab.data.door_at
@@ -1361,6 +1366,7 @@ func _lab_frame(dt: float) -> void:
 			"shocked":
 				if zv:
 					hurt_player(float(e.dmg), edmund.z)
+				player.vel += _off_the_cage(player.pos) * BARS_KNOCK
 			"freed":
 				var c: Vector3 = lab.data.cage
 				var f: Vector3 = lab.data.font
@@ -1384,11 +1390,7 @@ func _lab_frame(dt: float) -> void:
 					music.boss()
 			"goo":
 				if zv and edmund.z.alive:
-					var keep := edmund.z.dmg_in
-					edmund.z.dmg_in = 1.0
-					combat.hurt(edmund.z, edmund.z.max_hp * float(e.k), Vector3.FORWARD, 0.6, { "quiet": true })
-					if is_instance_valid(edmund.z):
-						edmund.z.dmg_in = keep
+					_hurt_through(edmund.z, edmund.z.max_hp * float(e.k), Vector3.FORWARD, 0.6, { "quiet": true })
 					hud.popup("THE GOO BURNS HIM", false, Color("#7fd06a"))
 					_kick(0.4)
 			"boss":
@@ -1417,6 +1419,19 @@ func _lab_frame(dt: float) -> void:
 		dialogue.play("edmund_death")
 	hud.boss = { "name": "EDMUND, THE UNFEELING", "k": edmund.z.hp / edmund.z.max_hp, "fed": lab.fed() > 0 } \
 		if edmund.mode == "boss" and zv and edmund.z.alive else {}
+
+
+func _hurt_through(z: Zombie, dmg: float, dir: Vector3, power: float, o := {}) -> void:
+	var keep := z.dmg_in
+	z.dmg_in = 1.0
+	combat.hurt(z, dmg, dir, power, o)
+	if is_instance_valid(z):
+		z.dmg_in = keep
+
+
+func _off_the_cage(at: Vector3) -> Vector3:
+	var c: Vector3 = lab.data.cage
+	return Vector3(at.x - c.x, 0, at.z - c.z).normalized()
 
 
 func _monk_lock_frame(dt: float) -> void:
@@ -1687,11 +1702,7 @@ func _build_debug() -> void:
 				lab.overload(i))
 		debug.action("Lab: wound Edmund", func() -> void:
 			if edmund and edmund.mode == "boss" and is_instance_valid(edmund.z) and edmund.z.alive:
-				var keep := edmund.z.dmg_in
-				edmund.z.dmg_in = 1.0
-				combat.hurt(edmund.z, edmund.z.max_hp * 0.2, Vector3.FORWARD, 0.5, { "quiet": true })
-				if is_instance_valid(edmund.z):
-					edmund.z.dmg_in = keep)
+				_hurt_through(edmund.z, edmund.z.max_hp * 0.2, Vector3.FORWARD, 0.5, { "quiet": true }))
 	debug.action("Ragdolls", _dbg_ragdolls)
 	debug.action("Sink bodies", func() -> void:
 		for item: Variant in corpses.list:

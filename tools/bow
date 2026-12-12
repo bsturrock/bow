@@ -30,7 +30,7 @@ Prove
   journeys                           list the verify-bow journeys
   drive <journey> [--headless] [-- <game args>]
                                      play a journey with real input (skill: verify-bow)
-  formal [--wirings N]               exhaustive lab quest check (skill: verify-lab-quest)
+  formal                             exhaustive lab quest check (skill: verify-lab-quest)
   pin [rev a] [rev b]                every node and property of the started game at two commits, diffed
                                      (default HEAD~1 HEAD; worktrees in ../bow-pin, dumps in .verify/pin)
   soak [secs] [area] [shoot]         waves back to back, god mode; counts script errors
@@ -250,7 +250,7 @@ case "$cmd" in
   formal)
     out="$(out_dir formal)"
     run_godot "$out/stdout.log" --headless --path "$ROOT" -s res://tools/formal/lab_quest.gd -- "$@"
-    grep -E "^(wiring|PASS|FAIL|ERROR: Lab|  states by stage| +[0-9]+\.)" "$out/stdout.log"
+    grep -E "^(PASS|FAIL|ERROR: Lab|  states by stage| +[0-9]+\.)" "$out/stdout.log"
     cp "$RUNS/formal/lab_quest.json" "$out/" 2>/dev/null
     echo "evidence: $out"
     grep -q "^PASS" "$out/stdout.log" ;;

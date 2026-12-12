@@ -11,15 +11,12 @@ const CAGE_HALF := Vector2(3.6, 1.9)
 const TANKS := [Vector2(1.0, 8.5), Vector2(1.0, 12.0), Vector2(1.0, 15.5), Vector2(1.0, 19.0)]
 const PIERS := [Vector2(6.0, 6.0), Vector2(22.0, 6.0), Vector2(6.0, 22.0), Vector2(22.0, 22.0)]
 const DESK := Vector2(24.6, 1.0)
-const BOARD := Vector2(27.6, 17.0)
-const BREAKERS := [15.95, 16.65, 17.35, 18.05]
 const HUB := Vector2(25.0, 10.6)
 const TABLE := Vector2(23.4, 17.6)
 const DOOR_Z := 13.0
 const METAL := "#22242a"
 const METAL_LIGHT := "#34373e"
 const COPPER := "#7a4a2e"
-const PORCELAIN := "#d8d4c8"
 const PIER := "#4a4743"
 const PAINT := "#5a1a16"
 const ROBE := "#1c1a1e"
@@ -47,7 +44,6 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d._cables()
 	d._odds()
 	d._fills()
-	d._board()
 	FloorWear.rooms(d, mb_.layout.buildings[key], {}, 0.35, [Rect2(FONT - Vector2.ONE * (FONT_R + 0.4), Vector2.ONE * (FONT_R + 0.4) * 2.0)])
 	var w := func(p: Vector2) -> Vector3: return Vector3(o_.x + p.x, 0, o_.y + p.y)
 	mb_.quest.lab = {
@@ -61,11 +57,6 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 		"piers": PIERS.map(func(p: Vector2) -> Vector3: return w.call(p)),
 		"channels": d._channel_lines().map(func(s: Array) -> Array: return [o_ + s[0], o_ + s[1]]),
 		"desk": w.call(DESK),
-		"board": w.call(BOARD),
-		"breakers": BREAKERS.map(func(z: float) -> Vector3: return w.call(Vector2(BOARD.x, z))),
-		"loads": {
-			"cage": [w.call(Vector2(17.2, 1.2)), 3.7], "tanks": [w.call(Vector2(1.2, 8.0)), 3.0],
-			"font": [w.call(FONT), 3.4], "hub": [w.call(HUB), 4.95] },
 	}
 
 
@@ -355,22 +346,6 @@ func _cables() -> void:
 			var b := to + off
 			var d := b - a
 			_ob(Vector3((a.x + b.x) / 2.0, 0.045, (a.y + b.y) / 2.0), Vector3(d.length(), 0.09, 0.09), Vector3(0, -atan2(d.y, d.x), 0), ["#1a1b1f", COPPER, "#2a2c32"][k])
-
-
-func _board() -> void:
-	var c := BOARD
-	var z0: float = BREAKERS[0] - 0.4
-	var z1: float = BREAKERS[-1] + 0.4
-	_box(c.x + 0.1, z0, c.x + 0.25, z1, 2.05, "#26282e")
-	for z: float in BREAKERS:
-		_box(c.x + 0.04, z - 0.12, c.x + 0.1, z + 0.12, 0.7, "#1a1b1f", 0.95)
-		for y: float in [1.05, 1.5]:
-			_box(c.x + 0.0, z - 0.04, c.x + 0.1, z + 0.04, 0.1, PORCELAIN, y)
-	_ob(Vector3(c.x + 0.2, 1.1, z0 - 0.25), Vector3(0.1, 0.5, 0.25), Vector3.ZERO, "#3a2a1e", _east_wall())
-	_ob(Vector3(c.x + 0.215, 3.0, z0 - 0.25), Vector3(0.07, 3.6, 0.07), Vector3.ZERO, COPPER, _east_wall())
-	_box(c.x - 0.3, z0 - 0.2, c.x + 0.25, z1 + 0.2, 0.004, "#3a1a10", 0.0, "inlay")
-	_collide(c.x - 0.05, z0, c.x + 0.25, z1, 2.0)
-	_light(c.x - 0.6, 2.2, c.y, "ffd08a", 1.4, 4.5)
 
 
 func _fills() -> void:
