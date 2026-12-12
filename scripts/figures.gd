@@ -251,17 +251,18 @@ static func frames(f: Dictionary, s: Dictionary) -> Dictionary:
 	var root := Transform3D(Basis(Vector3.UP, float(s.yaw)).scaled(Vector3.ONE * float(b.scale)), s.at as Vector3)
 	var hip := float(p.get("hip", HIP)) + float(p.get("lift", 0.0))
 	var fr := {}
-	fr.torso = root * Transform3D(Basis.from_euler(p.get("root", Vector3.ZERO)) * rot.call("torso"), Vector3(0, hip, 0))
+	var pelvis := root * Transform3D(Basis.from_euler(p.get("root", Vector3.ZERO)), Vector3(0, hip, 0))
+	fr.torso = pelvis * Transform3D(rot.call("torso"), Vector3.ZERO)
 	fr.head = fr.torso * Transform3D(rot.call("head"), Vector3(0, 0.6, 0))
 	for side: String in ["L", "R"]:
 		var sx := 1.0 if side == "L" else -1.0
 		fr["armU" + side] = fr.torso * Transform3D(rot.call("armU" + side), Vector3(sx * float(b.sh), 0.55, 0))
 		fr["armL" + side] = fr["armU" + side] * Transform3D(rot.call("armL" + side), Vector3(0, -0.31, 0))
 		fr["hand" + side] = fr["armL" + side] * Transform3D(Basis(), HAND)
-		fr["legU" + side] = fr.torso * Transform3D(rot.call("legU" + side), Vector3(sx * float(b.hips), 0, 0))
+		fr["legU" + side] = pelvis * Transform3D(rot.call("legU" + side), Vector3(sx * float(b.hips), 0, 0))
 		fr["legL" + side] = fr["legU" + side] * Transform3D(rot.call("legL" + side), Vector3(0, -0.43, 0))
 	var thigh := (rot.call("legUL") as Basis).get_rotation_quaternion().slerp((rot.call("legUR") as Basis).get_rotation_quaternion(), 0.5)
-	fr.skirt = fr.torso * Transform3D(Basis(thigh), Vector3.ZERO)
+	fr.skirt = pelvis * Transform3D(Basis(thigh), Vector3.ZERO)
 	var shin := (fr.legLL as Transform3D).basis.get_rotation_quaternion().slerp((fr.legLR as Transform3D).basis.get_rotation_quaternion(), 0.5)
 	var knees := ((fr.legLL as Transform3D).origin + (fr.legLR as Transform3D).origin) / 2.0
 	fr.hem = Transform3D(Basis(shin).scaled(Vector3.ONE * float(b.scale)), knees)
