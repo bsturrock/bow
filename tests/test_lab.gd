@@ -316,6 +316,59 @@ func test_edmund_keeps_the_lamps_to_himself_without_the_key_or_with_the_hunter_a
 	return err
 
 
+func _said(lab: Lab, kind: String, line: String) -> int:
+	return lab.events.filter(func(e: Dictionary) -> bool: return e.kind == kind and e.get("line", "") == line).size()
+
+
+func test_the_ale_loosens_his_tongue_about_the_key_once() -> String:
+	var w := _world()
+	var lab := _lab(w[1])
+	lab.solved = true
+	lab.powered = true
+	lab.open_door()
+	lab.update(DT, _inside(lab))
+	lab.take("stout")
+	lab.events.clear()
+	lab.give("stout")
+	var err := ""
+	if _said(lab, "say_after", "edmund_free") != 1:
+		err = "he drank and said where the key went %d times" % _said(lab, "say_after", "edmund_free")
+	lab.free()
+	w[1].free()
+	return err
+
+
+func test_the_key_before_the_ale_gets_a_refusal_not_a_dead_cage() -> String:
+	var w := _world()
+	var lab := _lab(w[1])
+	lab.solved = true
+	lab.powered = true
+	lab.open_door()
+	lab.update(DT, _inside(lab))
+	lab.reveal("key")
+	lab.take("key")
+	lab.cut_power()
+	lab.events.clear()
+	var at := _at_bars(lab)
+	var offer := lab.near(at)
+	var err := ""
+	if offer.is_empty():
+		err = "with the key in his hand and no ale given, the cage offers nothing"
+	else:
+		(offer.use as Callable).call()
+		if lab.state != "asking" or lab.items.key != Items.CARRIED:
+			err = "the key worked before the ale: state %s, key %s" % [lab.state, lab.items.key]
+		elif _said(lab, "say", Lab.WANTS_ALE) != 1:
+			err = "he didn't ask for his ale: %s" % [_kinds(lab)]
+		else:
+			(lab.near(at).use as Callable).call()
+			if _said(lab, "say", Lab.WANTS_ALE) != 1:
+				err = "a second try and he said the same line again"
+	lab.free()
+	w[1].free()
+	return err
+
+
 func test_a_burnt_cell_relights() -> String:
 	var w := _world()
 	var lab := _told(w[1])
