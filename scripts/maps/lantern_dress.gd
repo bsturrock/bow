@@ -1,0 +1,86 @@
+class_name LanternDress
+extends ChapelDress
+
+const HOOK := Vector3(1.39, 2.46, 12.3)
+const HEARTH_FACE := 1.25
+const SOOT := ["#2c2824", "#3a3530", "#4a443c"]
+const BOARD := "#6a5a44"
+const SCORED := "#211810"
+const SHAFT := "#0a0b0c"
+const SHAFT_R := 0.78
+const SPOT_HALF := 0.15
+
+
+static func dress(mb_: MapBuilder) -> void:
+	var d := LanternDress.new()
+	d.mb = mb_
+	var spots := {}
+	for key: String in mb_.layout.buildings:
+		if String(mb_.layout.buildings[key].get("dress", "")) == "inn":
+			d.g = key
+			d.o = MapLayout._v2(mb_.layout.buildings[key].at)
+			spots.hook = d._hook()
+	d.o = Vector2.ZERO
+	for p: Dictionary in mb_.layout.data.get("dressing", []):
+		if not String(p.kind) in ["gibbet", "well"]:
+			continue
+		var at := Vector2(float(p.at[0]), float(p.at[1]))
+		d.g = String(p.area)
+		if p.kind == "gibbet":
+			spots.merge(d._gibbet_board_and_cleat(at + Vector2(MapBuilder.GIBBET_POST, 0)))
+		else:
+			spots.well = d._well_shaft(at, float(p.r))
+	spots.water = [_rect_spot(Vector3(MapBuilder.TROUGH.position.x + MapBuilder.TROUGH.size.x / 2.0, 0.5,
+		MapBuilder.TROUGH.position.y + MapBuilder.TROUGH.size.y / 2.0), MapBuilder.TROUGH.size / 2.0)]
+	spots.lamps = []
+	spots.sights = []
+	mb_.quest.lantern = spots
+
+
+static func _rect_spot(at: Vector3, half: Vector2, land := Vector3.INF) -> Dictionary:
+	var s := { "at": at, "rect": [at.x - half.x, at.z - half.y, at.x + half.x, at.z + half.y] }
+	if land != Vector3.INF:
+		s.land = land
+	return s
+
+
+func _hook() -> Dictionary:
+	var face := HEARTH_FACE
+	var h := HOOK
+	var soot := [[0.12, 0.26, 0.0, 0.27, 2], [0.2, 0.3, 0.0, 0.06, 1], [0.24, 0.36, 0.0, -0.41, 0], [0.16, 0.16, 0.785, -0.21, 0]]
+	for k in soot.size():
+		var s: Array = soot[k]
+		_ob(Vector3(face + 0.004 + k * 0.004, h.y + float(s[3]), h.z), Vector3(0.004, float(s[1]), float(s[0])), Vector3(float(s[2]), 0, 0),
+			SOOT[int(s[4])])
+	_ob(Vector3(face + 0.025, h.y + 0.04, h.z), Vector3(0.03, 0.12, 0.07), Vector3.ZERO, IRON)
+	_ob(Vector3((face + h.x) / 2.0 + 0.01, h.y + 0.02, h.z), Vector3(h.x - face, 0.035, 0.035), Vector3(0, 0, -0.12), IRON)
+	_ob(Vector3(h.x, h.y - 0.03, h.z), Vector3(0.03, 0.09, 0.03), Vector3.ZERO, IRON)
+	_ob(Vector3(h.x - 0.03, h.y - 0.08, h.z), Vector3(0.07, 0.025, 0.03), Vector3.ZERO, IRON)
+	_ob(Vector3(h.x - 0.06, h.y - 0.055, h.z), Vector3(0.025, 0.05, 0.03), Vector3.ZERO, IRON)
+	return _rect_spot(W(h.x, h.y, h.z), Vector2(h.x - face + SPOT_HALF, 0.25), W(h.x + 0.6, 0, h.z))
+
+
+func _gibbet_board_and_cleat(post: Vector2) -> Dictionary:
+	var half := 0.13
+	var south := post.y + half
+	var b := Vector3(post.x - 0.06, 1.58, south + 0.018)
+	_ob(b, Vector3(0.5, 0.34, 0.03), Vector3(0, 0, 0.04), BOARD)
+	for n: Array in [[-0.2, 0.12], [0.2, 0.11], [-0.19, -0.13], [0.21, -0.12]]:
+		_ob(b + Vector3(float(n[0]), float(n[1]), 0.017), Vector3(0.022, 0.022, 0.006), Vector3.ZERO, IRON)
+	for s: Array in [[0.0, 0.09, 0.3, 0.03], [-0.02, 0.03, 0.36, -0.02], [0.01, -0.03, 0.22, 0.05], [-0.03, -0.09, 0.3, 0.0]]:
+		_ob(b + Vector3(float(s[0]), float(s[1]), 0.018), Vector3(float(s[2]), 0.016, 0.004), Vector3(0, 0, 0.04 + float(s[3])), SCORED)
+	var east := post.x + half
+	var c := Vector3(east + 0.045, 1.15, post.y - 0.06)
+	_ob(c, Vector3(0.035, 0.04, 0.26), Vector3.ZERO, WOOD_DARK)
+	for e: float in [-0.07, 0.07]:
+		_ob(Vector3(east + 0.016, 1.15, c.z + e), Vector3(0.03, 0.035, 0.035), Vector3.ZERO, WOOD_DARK)
+	return {
+		"board": _rect_spot(b, Vector2(0.25, 0.04)),
+		"cleat": _rect_spot(c, Vector2(0.04, 0.14)),
+	}
+
+
+func _well_shaft(at: Vector2, r: float) -> Dictionary:
+	mb.round_piece("shaft", g, at.x, at.y, SHAFT_R, 0.012, SHAFT)
+	mb.pieces[-1].y0 = 1.0
+	return _rect_spot(Vector3(at.x, 1.0, at.y), Vector2(r, r), Vector3(at.x, 0, at.y + r + 0.45))

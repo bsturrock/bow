@@ -18,6 +18,9 @@ const LAB_DOOR := 121
 const LAB_CAGE := 122
 const TOMB_DOOR := 120
 const CELL_DOOR := 104
+const GIBBET_POST := 2.8
+const WELL_WINDLASS_Y := 1.75
+const TROUGH := Rect2(-2.0, 24.6, 2.2, 0.7)
 
 var layout: MapLayout
 var colliders: Array = []
@@ -73,6 +76,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	CampDress.dress(b)
 	GraveDress.dress(b)
 	VillageDress.dress(b)
+	LanternDress.dress(b)
 	LairDress.dress(b)
 	WaterDress.dress(b)
 	BogDress.dress(b)
@@ -473,7 +477,7 @@ func _open_grave(g: String, p: Vector2, w: float, len_: float, r2: RandomNumberG
 
 
 func _gibbet(g: String, p: Vector2) -> void:
-	var px := p.x + 2.8
+	var px := p.x + GIBBET_POST
 	var wood := "#3a2a1c"
 	var iron := "#26272b"
 	circle(px, p.y, 0.24, 5.6, "tree")
@@ -2427,14 +2431,15 @@ func _square_dress(g: String) -> void:
 	var wl := Vector2(-4.0, 22.0)
 	for s: float in [-1.0, 1.0]:
 		obox(g, Vector3(wl.x + s * 1.0, 1.15, wl.y), Vector3(0.16, 2.3, 0.16), Vector3.ZERO, dark)
-	obox(g, Vector3(wl.x, 1.75, wl.y), Vector3(2.1, 0.12, 0.12), Vector3.ZERO, wood)
+	obox(g, Vector3(wl.x, WELL_WINDLASS_Y, wl.y), Vector3(2.1, 0.12, 0.12), Vector3.ZERO, wood)
 	obox(g, Vector3(wl.x + 1.2, 1.6, wl.y), Vector3(0.06, 0.4, 0.06), Vector3(0, 0, 0.4), "#2e2f33")
 	for s: float in [-1.0, 1.0]:
 		obox(g, Vector3(wl.x, 2.45, wl.y + s * 0.45), Vector3(2.4, 0.05, 1.0), Vector3(s * 0.5, 0, 0), "#4e4842")
-	obox(g, Vector3(wl.x + 0.2, 1.3, wl.y), Vector3(0.025, 0.9, 0.025), Vector3.ZERO, "#8a7450")
+	obox(g, Vector3(wl.x + 0.2, WELL_WINDLASS_Y - 0.14, wl.y), Vector3(0.025, 0.22, 0.025), Vector3.ZERO, "#8a7450")
+	obox(g, Vector3(wl.x + 0.2, WELL_WINDLASS_Y - 0.26, wl.y), Vector3(0.04, 0.03, 0.04), Vector3(0.3, 0.5, 0.2), "#a8926a")
 	round_piece("bucket", g, wl.x + 0.75, wl.y + 0.85, 0.17, 0.3, "#5a4430")
 	pieces[-1].y0 = 1.0
-	var tr := [-2.0, 24.6, 0.2, 25.3]
+	var tr := [TROUGH.position.x, TROUGH.position.y, TROUGH.end.x, TROUGH.end.y]
 	box(tr, 0.55, "stone")
 	piece("trough", g, tr, 0.55, "#6a675e")
 	obox(g, Vector3((tr[0] + tr[2]) / 2.0, 0.5, (tr[1] + tr[3]) / 2.0), Vector3(tr[2] - tr[0] - 0.2, 0.02, tr[3] - tr[1] - 0.2), Vector3.ZERO, "#1e2a2a")
