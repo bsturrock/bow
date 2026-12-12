@@ -136,7 +136,6 @@ var current := "off"
 var env: Environment
 var cam: Camera3D
 var daylight: Daylight
-var weather: Weather
 var mat := ShaderMaterial.new()
 var _rect := ColorRect.new()
 var _applied_t := -1.0
@@ -196,7 +195,7 @@ func _process(_dt: float) -> void:
 
 
 func _apply() -> void:
-	var t := lerpf(daylight.t if daylight else 1.0, 1.0, weather.under if weather else 0.0)
+	var t := daylight.t if daylight else 1.0
 	if current == "off" or t == _applied_t:
 		return
 	_applied_t = t
