@@ -23,22 +23,23 @@ const SACK := ["#6a5e48", "#5e5440", "#72664e"]
 const EAST := 0.0
 const NORTH := PI / 2.0
 const TW := 2.4
-const CISTERN := Rect2(1, 2, 9, 10)
-const POOL := Rect2(1.15, 2.15, 8.7, 9.7)
-const STONE_AT := Vector2(7.6, 7.2)
+const CISTERN := Rect2(1, 13, 9, 10)
+const POOL := Rect2(1.15, 13.15, 8.7, 9.7)
+const STONE_AT := Vector2(7.6, 15.4)
 const STONE_R := 0.5
 const STONE_H := 0.32
-const ROPE_AT := Vector2(7.05, 7.65)
-const RUNS := [Rect2(10, 6, 65, TW)]
-const ARCH := [Vector2(10.0, 7.2), EAST]
-const FALLS := [[Vector2(29.0, 7.2), EAST], [Vector2(51.0, 7.2), EAST]]
+const ROPE_AT := Vector2(7.05, 15.85)
+const RUNS := [Rect2(6.4, 10.6, 23.6, TW), Rect2(27.6, 6.2, 24.4, TW), Rect2(49.6, 1.8, 25.4, TW)]
+const ARCH := [Vector2(7.6, 13.0), NORTH]
+const FALLS := [[Vector2(28.8, 10.6), NORTH], [Vector2(50.8, 6.2), NORTH]]
 const FALL_W := 2.0
+const BEHIND_THE_FACE := 0.1
 const DOOR := Vector2(40.0, 42.0)
-const STRONG := Vector2(37.0, 0.0)
+const STRONG := Vector2(37.0, 0.2)
 const TABLE := Rect2(3.35, 1.0, 1.3, 0.75)
 const TABLE_H := 0.5
 const TROUGH := Rect2(7.0, 3.2, 0.75, 1.6)
-const STAIR := [Vector2(76.0, 7.2), EAST]
+const STAIR := [Vector2(76.0, 3.0), EAST]
 const STAIR_LEN := 3.7
 const STEPS := 8
 const STEP_RISE := 0.25
@@ -51,9 +52,9 @@ const FALL_LIGHT := Vector2(2.4, 5.5)
 const TABLE_LIGHT := Vector2(2.0, 4.5)
 const SEEPS := [14.5, 24.0, 47.0, 58.5, 69.0]
 const NICHES := [18.0, 35.5, 62.0]
-const PUDDLES := [[Vector2(20.5, 7.35), 0.75, "pocket_arch"], [Vector2(35.0, 6.95), 0.7, "pocket_mid"], [Vector2(65.0, 7.4), 0.8, "pocket_stair"]]
-const ZONES := { "cistern": Vector2(4.5, 7.0), "pocket_arch": Vector2(19.0, 7.2), "pocket_mid": Vector2(41.0, 7.2),
-	"strongroom": Vector2(41.0, 3.4), "pocket_stair": Vector2(67.0, 7.2) }
+const PUDDLES := [[Vector2(20.5, 11.95), 0.75, "pocket_arch"], [Vector2(35.0, 7.15), 0.7, "pocket_mid"], [Vector2(65.0, 3.2), 0.8, "pocket_stair"]]
+const ZONES := { "cistern": Vector2(5.0, 18.0), "pocket_arch": Vector2(19.0, 11.8), "pocket_mid": Vector2(41.0, 7.4),
+	"strongroom": Vector2(41.0, 3.6), "pocket_stair": Vector2(67.0, 3.0) }
 
 var spots := {}
 
@@ -113,7 +114,8 @@ func _fcollide(f: Transform3D, a0: float, c0: float, a1: float, c1: float, h: fl
 
 
 func _across(f: Transform3D) -> Dictionary:
-	var line := [1.0, o.x + f.origin.x] if absf(f.basis.x.x) > 0.5 else [2.0, o.y + f.origin.z]
+	var at := f * Vector3(BEHIND_THE_FACE, 0, 0)
+	var line := [1.0, o.x + at.x] if absf(f.basis.x.x) > 0.5 else [2.0, o.y + at.z]
 	return { "occ": g, "line": line }
 
 
@@ -151,22 +153,22 @@ func _cistern() -> void:
 			_round(c.x, c.y, 0.032, 0.006, COIN[k % COIN.size()], y)
 	spots.lantern = { "at": W(s.x, STONE_H, s.y), "r": STONE_R }
 	spots.rope_below = rope_below()
-	var bucket := Vector2(3.4, 4.1)
+	var bucket := Vector2(3.4, 15.1)
 	_ob(Vector3(bucket.x, 0.16, bucket.y), Vector3(0.32, 0.26, 0.3), Vector3(PI / 2.0 - 0.2, -0.7, 0), "#3e3226")
 	for k in 2:
 		_ob(Vector3(bucket.x - 0.02, 0.16 + 0.07 * (k * 2 - 1), bucket.y), Vector3(0.34, 0.03, 0.32), Vector3(PI / 2.0 - 0.2, -0.7, 0), IRON)
-	_ob(Vector3(2.4, WATER_Y + 0.02, 10.3), Vector3(0.9, 0.03, 0.05), Vector3(0, -0.4, -0.05), ROTTEN)
-	_ob(Vector3(8.4, WATER_Y + 0.03, 10.6), Vector3(0.12, 0.06, 0.1), Vector3(0, -0.6, -PI / 2.0), "#7a7c76")
+	_ob(Vector3(2.4, WATER_Y + 0.02, 21.3), Vector3(0.9, 0.03, 0.05), Vector3(0, -0.4, -0.05), ROTTEN)
+	_ob(Vector3(8.4, WATER_Y + 0.03, 21.6), Vector3(0.12, 0.06, 0.1), Vector3(0, -0.6, -PI / 2.0), "#7a7c76")
 	var north := { "occ": g, "line": [2.0, o.y + CISTERN.position.y] }
 	var west := { "occ": g, "line": [1.0, o.x + CISTERN.position.x] }
 	var nz := CISTERN.position.y
 	var wx := CISTERN.position.x
-	for x: float in [2.6, 5.1, 7.4]:
+	for x: float in [2.0, 3.6, 5.2]:
 		_ob(Vector3(x, 1.2, nz + 0.16), Vector3(0.36, 2.1, 0.01), Vector3.ZERO, SEEP, north)
 		_ob(Vector3(x - 0.1, 1.6, nz + 0.17), Vector3(0.12, 1.4, 0.01), Vector3.ZERO, "#2a3a30", north)
-	for z: float in [3.6, 10.4]:
+	for z: float in [nz + 1.6, nz + 8.4]:
 		_ob(Vector3(wx + 0.16, 1.2, z), Vector3(0.01, 2.1, 0.36), Vector3.ZERO, SEEP, west)
-	for k in 6:
+	for k in 3:
 		_ob(Vector3(2.5 + k * 1.3, 2.35, nz + 0.2), Vector3(0.5, 0.18, 0.08), Vector3(0, 0, rng.randf_range(-0.05, 0.05)), "#3e3a34", north)
 
 
@@ -209,12 +211,12 @@ func _tunnel() -> void:
 	for run: Rect2 in RUNS:
 		var x := run.position.x + 1.6
 		while x < run.end.x - 0.8:
-			if not _near_fall(x, 1.2) and absf(x - (DOOR.x + DOOR.y) / 2.0) > 1.6:
+			if not _near_blocker(x, 1.2) and absf(x - (DOOR.x + DOOR.y) / 2.0) > 1.6:
 				_shore(ReeveDress.frame([Vector2(x, run.get_center().y), EAST]), 0.0, false)
 			x += SHORE_EVERY
 		for k in 18:
 			var p := Vector2(rng.randf_range(run.position.x + 0.5, run.end.x - 0.5), rng.randf_range(run.position.y + 0.3, run.end.y - 0.3))
-			if _near_fall(p.x, 1.6):
+			if _near_blocker(p.x, 1.6):
 				continue
 			_ob(Vector3(p.x, 0.04, p.y), Vector3(rng.randf_range(0.08, 0.2), 0.06, rng.randf_range(0.06, 0.16)),
 				Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, rng.randf_range(-0.3, 0.3)), RUBBLE[k % RUBBLE.size()])
@@ -237,7 +239,7 @@ func _ruts() -> void:
 		while a < RUNS[-1].end.x - 2.0:
 			var l := rng.randf_range(0.6, 1.4)
 			var run := ReeveDress.run_at(a)
-			if not _near_fall(a + l / 2.0, 1.4) and ReeveDress.run_at(a + l) == run:
+			if not _near_blocker(a + l / 2.0, 1.4) and ReeveDress.run_at(a + l) == run:
 				var z := run.position.y + 1.05 + k * 0.32
 				_ob(Vector3(a + l / 2.0, FloorWear.LAID_Y + 0.004, z + rng.randf_range(-0.03, 0.03)), Vector3(l, FloorWear.LAID_H, 0.035),
 					Vector3(0, rng.randf_range(-0.03, 0.03), 0), "#29241e")
@@ -249,8 +251,8 @@ func _burning(at: Vector3, h: float, power: Vector2) -> void:
 	_light(at.x, at.y + h + 0.15, at.z, "ffb46a", power.x, power.y)
 
 
-func _near_fall(x: float, pad: float) -> bool:
-	for fa: Array in FALLS:
+func _near_blocker(x: float, pad: float) -> bool:
+	for fa: Array in FALLS + [ARCH]:
 		var r := ReeveDress.footprint(ReeveDress.frame(fa), 0.0, -TW / 2.0, FALL_W, TW / 2.0)
 		if x > r.position.x - pad and x < r.end.x + pad:
 			return true

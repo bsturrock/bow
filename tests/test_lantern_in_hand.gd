@@ -82,7 +82,7 @@ func test_the_light_closes_in_about_half_a_second() -> String:
 func test_every_water_the_lantern_needs_answers_dip() -> String:
 	var grid := b.full_grid()
 	var spots: Dictionary = b.quest.lantern
-	var named := { "the cistern": Vector2(5.5, 7.0), "the strongroom's trough": Vector2(44.4, 4.0) }
+	var named := { "the cistern": Vector2(5.5, 18.0), "the strongroom's trough": Vector2(44.4, 4.2) }
 	var o := MapLayout._v2(b.layout.buildings.R.at)
 	for p: Array in ReeveDress.PUDDLES:
 		named["the puddle by the " + String(p[2])] = p[0]
