@@ -2341,6 +2341,9 @@ func _horde_perf(n_zombies := 30, n_bodies := 20, feast := false) -> void:
 	print("  sections: %s" % ", ".join(game.perf.keys().map(func(k: String) -> String: return "%s %.2f" % [k, game.perf[k]])))
 	print("  draw calls %d objects %d" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)])
+	if feast:
+		print("  Feast Night at %.1f s, the ring %.0f m round the hook, %d lamps alight" % [game.lantern.feast_t, game.slice.era.radius,
+			game.lantern_look.lamps_alight().size()])
 	for sp: String in spikes.slice(0, 6):
 		print("  spike " + sp)
 	game.get_tree().quit()
