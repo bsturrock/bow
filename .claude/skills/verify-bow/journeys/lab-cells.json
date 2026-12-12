@@ -1,0 +1,230 @@
+{
+  "feature": "the lab cage: the dead chasing the hunter round the cage touch the bars and burn out its five cells, the bars go dead, and E with the key unlocks it",
+  "timeout": 150,
+  "steps": [
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "open the debug panel"
+    },
+    {
+      "do": "click_button",
+      "text": "God mode"
+    },
+    {
+      "do": "click_button",
+      "text": "Hold waves"
+    },
+    {
+      "do": "click_button",
+      "text": "Lab: go in",
+      "label": "the lab opened, the hunter by the cage"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "close the debug panel"
+    },
+    {
+      "do": "wait",
+      "secs": 0.5
+    },
+    {
+      "do": "expect",
+      "label": "he met Edmund",
+      "expr": "lab.state == 'asking'"
+    },
+    {
+      "do": "stage",
+      "label": "the stout drawn",
+      "expr": "lab.take('stout')"
+    },
+    {
+      "do": "stage",
+      "label": "the stout given",
+      "expr": "lab.give('stout')"
+    },
+    {
+      "do": "stage",
+      "label": "the safe open",
+      "expr": "lab.reveal('key')"
+    },
+    {
+      "do": "stage",
+      "label": "the key carried",
+      "expr": "lab.take('key')"
+    },
+    {
+      "do": "walk_to",
+      "x": 2.5,
+      "z": 140.2,
+      "within": 0.4,
+      "label": "in front of the cage"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.4,
+      "z": 140.2,
+      "within": 0.4,
+      "label": "round its front corner"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.4,
+      "z": 137.0,
+      "within": 0.4,
+      "label": "beside its west bars"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "told, the key carried, the bars live, five cells lit",
+      "expr": "lab.state == 'told' and lab.items.key == 'carried' and lab.cage_live and lab.cells.count(0.0) == 5"
+    },
+    {
+      "do": "expect",
+      "label": "the bars refuse the key",
+      "expr": "hud.prompt == 'E   THE BARS ARE LIVE'"
+    },
+    {
+      "do": "expect",
+      "label": "no kills yet",
+      "expr": "combat.stats.kills == 0"
+    },
+    {
+      "do": "stage",
+      "label": "a pack in the room, east of the cage",
+      "expr": "horde.spawn_at('walker', Vector3(10.0, 0, 136.0), 100.0, false, player.pos)"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.spawn_at('walker', Vector3(11.0, 0, 137.5), 100.0, false, player.pos)"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.spawn_at('walker', Vector3(10.5, 0, 139.5), 100.0, false, player.pos)"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.spawn_at('walker', Vector3(12.0, 0, 141.0), 100.0, false, player.pos)"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.spawn_at('walker', Vector3(12.5, 0, 136.5), 100.0, false, player.pos)"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.spawn_at('walker', Vector3(13.0, 0, 139.0), 100.0, false, player.pos)"
+    },
+    {
+      "do": "note",
+      "expr": "horde.zombies.size()"
+    },
+    {
+      "do": "wait_until",
+      "label": "arc 1: one of them touches the bars",
+      "expr": "combat.stats.kills >= 1",
+      "timeout": 40
+    },
+    {
+      "do": "note",
+      "expr": "[combat.stats.kills, lab.cells.count(0.0), lab.cage_live]"
+    },
+    {
+      "do": "wait_until",
+      "label": "arc 2: one of them touches the bars",
+      "expr": "combat.stats.kills >= 2",
+      "timeout": 40
+    },
+    {
+      "do": "note",
+      "expr": "[combat.stats.kills, lab.cells.count(0.0), lab.cage_live]"
+    },
+    {
+      "do": "wait_until",
+      "label": "arc 3: one of them touches the bars",
+      "expr": "combat.stats.kills >= 3",
+      "timeout": 40
+    },
+    {
+      "do": "note",
+      "expr": "[combat.stats.kills, lab.cells.count(0.0), lab.cage_live]"
+    },
+    {
+      "do": "wait_until",
+      "label": "arc 4: one of them touches the bars",
+      "expr": "combat.stats.kills >= 4",
+      "timeout": 40
+    },
+    {
+      "do": "note",
+      "expr": "[combat.stats.kills, lab.cells.count(0.0), lab.cage_live]"
+    },
+    {
+      "do": "wait_until",
+      "label": "arc 5: one of them touches the bars",
+      "expr": "combat.stats.kills >= 5",
+      "timeout": 40
+    },
+    {
+      "do": "note",
+      "expr": "[combat.stats.kills, lab.cells.count(0.0), lab.cage_live]"
+    },
+    {
+      "do": "wait_until",
+      "label": "the bars go dead",
+      "expr": "not lab.cage_live",
+      "timeout": 40
+    },
+    {
+      "do": "note",
+      "label": "arcs (each kills the one who touched)",
+      "expr": "combat.stats.kills"
+    },
+    {
+      "do": "expect",
+      "label": "five or more of them burnt on the bars, all five cells dark",
+      "expr": "combat.stats.kills >= 5 and lab.cells.count(0.0) == 0"
+    },
+    {
+      "do": "wait",
+      "secs": 7.0
+    },
+    {
+      "do": "expect",
+      "label": "the bars stay dead past the relight time",
+      "expr": "not lab.cage_live and lab.cells.count(0.0) == 0"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.4,
+      "z": 137.0,
+      "within": 0.5,
+      "label": "back beside the west bars"
+    },
+    {
+      "do": "expect",
+      "label": "the key is offered",
+      "expr": "hud.prompt == 'E   UNLOCK THE CAGE'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "unlock it with E"
+    },
+    {
+      "do": "wait_until",
+      "label": "the cage opens",
+      "expr": "lab.state == 'freed' and lab._gate(int(lab.data.cage_gate)).open",
+      "timeout": 3
+    },
+    {
+      "do": "expect",
+      "label": "the key is spent and the trap shut",
+      "expr": "lab.items.key == 'given' and lab.alarm_t >= 0.0"
+    }
+  ]
+}
