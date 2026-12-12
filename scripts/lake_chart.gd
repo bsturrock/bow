@@ -63,13 +63,19 @@ static func plan(seed_: int) -> Dictionary:
 				ok = false
 		if ok:
 			p.marks = marks
-			p.combo = marks.map(func(m: Dictionary) -> int: return int(m.d))
+			p.combo = _as_the_sun_goes(marks)
 			return p
 	p.marks = [{ "p": p.wreck + Vector2(-0.2, 0.05), "d": 0 }, { "p": p.wreck + Vector2(0.0, -0.12), "d": 0 }, { "p": p.wreck + Vector2(0.2, 0.06), "d": 0 }]
 	for m: Dictionary in p.marks:
 		m.d = depth(p, m.p)
-	p.combo = p.marks.map(func(m: Dictionary) -> int: return int(m.d))
+	p.combo = _as_the_sun_goes(p.marks)
 	return p
+
+
+static func _as_the_sun_goes(west_to_east: Array) -> Array:
+	var east_to_west := west_to_east.duplicate()
+	east_to_west.reverse()
+	return east_to_west.map(func(m: Dictionary) -> int: return int(m.d))
 
 
 static func _clear_of_words(p: Dictionary, q: Vector2) -> bool:
