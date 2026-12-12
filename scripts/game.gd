@@ -608,7 +608,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_I:
 				_set_unlimited(not player.infinite_ammo)
 			KEY_E:
-				_press_e()
+				if not e.echo:
+					_press_e()
 			KEY_F:
 				if shrine and player.alive:
 					shrine.round = horde.round

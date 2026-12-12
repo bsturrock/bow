@@ -153,11 +153,12 @@ func _holds(expr: String) -> bool:
 	return v is bool and v
 
 
-func _key(name: String, down: bool) -> void:
+func _key(name: String, down: bool, repeat := false) -> void:
 	var ev := InputEventKey.new()
 	ev.keycode = KEYS[name.to_upper()]
 	ev.physical_keycode = ev.keycode
 	ev.pressed = down
+	ev.echo = repeat
 	Input.parse_input_event(ev)
 	if down:
 		held[name.to_upper()] = true
@@ -175,7 +176,7 @@ func _tap(name: String) -> void:
 ## A window that loses focus has its keys released by the engine, so held keys are pressed again each frame.
 func _reassert_held() -> void:
 	for k: String in held.keys():
-		_key(k, true)
+		_key(k, true, true)
 
 
 func _release_all() -> void:
