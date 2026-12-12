@@ -1,0 +1,11 @@
+{
+  "feature": "the --do start argument: run as `tools/bow drive start-at-the-bars --headless -- --do \"Lab: the live bars\"`; the game opens with the hunter at Edmund's cage, the stout given, the key carried and the bars live",
+  "timeout": 30,
+  "steps": [
+    { "do": "wait", "secs": 0.5 },
+    { "do": "expect", "label": "he stands in the laboratory", "expr": "lab._in_room(player.pos)" },
+    { "do": "expect", "label": "the stout is given, the key carried, the bars live with five cells lit",
+      "expr": "lab.state == 'told' and lab.items.key == 'carried' and lab.cage_live and lab.cells.count(0.0) == 5" },
+    { "do": "expect", "label": "the cage refuses the key", "expr": "hud.prompt == 'E   THE BARS ARE LIVE'" }
+  ]
+}

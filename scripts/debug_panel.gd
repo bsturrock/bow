@@ -13,6 +13,7 @@ var scroll: ScrollContainer
 var perf_label: Label
 var toggles: Array = []
 var labels: Array = []
+var actions := {}
 var _grid: GridContainer
 var _cols := 2
 var _font: FontVariation
@@ -161,7 +162,15 @@ func toggle(text: String, get_fn: Callable, set_fn: Callable) -> Button:
 func action(text: String, fn: Callable) -> Button:
 	var b := _button(text)
 	b.pressed.connect(fn)
+	actions[text] = b
 	return b
+
+
+func press(text: String) -> bool:
+	if not actions.has(text):
+		return false
+	(actions[text] as Button).pressed.emit()
+	return true
 
 
 func live_action(text_fn: Callable, fn: Callable) -> Button:

@@ -335,6 +335,15 @@ func _ready() -> void:
 	Demos.run(self, args)
 	if not scripted:
 		_intro()
+	var di := args.find("--do")
+	if di >= 0 and di + 1 < args.size():
+		_start_with(String(args[di + 1]))
+
+
+func _start_with(debug_action: String) -> void:
+	await get_tree().process_frame
+	if not debug.press(debug_action):
+		push_error("--do: the debug panel has no action '%s'. It has: %s" % [debug_action, ", ".join(debug.actions.keys())])
 
 
 func _intro() -> void:
@@ -1666,13 +1675,15 @@ func _build_debug() -> void:
 				cam.snap(player.pos)
 			lift.ride())
 	if lab:
-		debug.action("Lab: go in", func() -> void:
-			_dbg_lab_in(false))
+		debug.action("Lab: go in", _dbg_lab_in)
+		debug.action("Lab: the live bars", func() -> void:
+			_dbg_lab_in()
+			_dbg_lab_ale_and_key())
 		debug.action("Lab: free Edmund", func() -> void:
-			_dbg_lab_in(true)
+			_dbg_lab_bars_dead()
 			lab.unlock())
 		debug.action("Lab: boss now", func() -> void:
-			_dbg_lab_in(true)
+			_dbg_lab_bars_dead()
 			lab.unlock()
 			lab.wake()
 			if edmund and edmund.mode in ["caged", "out"]:
@@ -1714,7 +1725,7 @@ func _build_debug() -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 
 
-func _dbg_lab_in(gifts: bool) -> void:
+func _dbg_lab_in() -> void:
 	if monk_lock:
 		monk_lock.solved = true
 	if mill and not mill.powered():
@@ -1727,15 +1738,25 @@ func _dbg_lab_in(gifts: bool) -> void:
 	player.vel = Vector3.ZERO
 	player.facing = atan2(-2.4, -2.6)
 	cam.snap(player.pos)
-	if gifts and lab.state in ["open", "asking"]:
-		lab.met = true
-		lab.state = "asking"
-		lab.take("stout")
-		lab.give("stout")
-		lab.cut_power()
-		lab.reveal("key")
-		lab.take("key")
-		lab.events.clear()
+
+
+func _dbg_lab_ale_and_key() -> void:
+	if not lab.state in ["open", "asking"]:
+		return
+	lab.met = true
+	lab.state = "asking"
+	lab.take("stout")
+	lab.give("stout")
+	lab.reveal("key")
+	lab.take("key")
+	lab.events.clear()
+
+
+func _dbg_lab_bars_dead() -> void:
+	_dbg_lab_in()
+	_dbg_lab_ale_and_key()
+	lab.cut_power()
+	lab.events.clear()
 
 
 func _set_buff(on: bool, id: String) -> void:

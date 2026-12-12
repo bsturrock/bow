@@ -7,7 +7,7 @@ WANT_VERSION="4.7.2.stable"
 JOURNEYS="$ROOT/.claude/skills/verify-bow/journeys"
 RUNS="$ROOT/.verify"
 PIDS="$RUNS/.pids"
-NOT_DEMOS="horde-perf soak look map no-sight lens"
+NOT_DEMOS="horde-perf soak look map no-sight lens do"
 mkdir -p "$RUNS"
 
 usage() {
@@ -15,7 +15,9 @@ usage() {
 tools/bow <command> [args]          (run from anywhere; Git Bash)
 
 Play and look
-  play [--map slice]                 open the game for the user to play (not tracked by cleanup)
+  play [--map slice] [--do "<debug action>"]
+                                     open the game for the user to play (not tracked by cleanup);
+                                     --do presses a debug-panel action at the start, e.g. "Lab: the live bars"
   demos                              list the scripted demos game.gd knows
   demo <name> [--headless] [args]    play a demo (args go to the game, e.g. --lens off); shots go to .verify/demo/<name>/<time>/
   look <name:x:z>... [night] [surge] [pack] [--lens <name>]
