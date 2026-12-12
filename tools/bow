@@ -38,8 +38,8 @@ Prove
   pin [rev a] [rev b]                every node and property of the started game at two commits, diffed
                                      (default HEAD~1 HEAD; worktrees in ../bow-pin, dumps in .verify/pin)
   soak [secs] [area] [shoot]         waves back to back, god mode; counts script errors
-  perf [zombies] [bodies] [--no-sight]
-                                     frame-time breakdown (windowed)
+  perf [zombies] [bodies] [feast] [--no-sight] [--map m]
+                                     frame-time breakdown (windowed); feast measures 20 s into Feast Night
 
 Map and assets
   import                             reimport the project (after new or changed assets)

@@ -1,0 +1,276 @@
+{
+  "feature": "the morning after, looked at: the lantern on its hook, the inn's sign with its lit lantern, the gibbet's empty cage, and the dead in his carried light walking beside one running outside it. Staged: Open gates, Hold waves, God mode, 'Lantern: the morning after', night, two runners placed.",
+  "timeout": 300,
+  "steps": [
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "open the debug panel"
+    },
+    {
+      "do": "click_button",
+      "text": "Open gates",
+      "label": "shortcut: every gate open"
+    },
+    {
+      "do": "click_button",
+      "text": "Hold waves",
+      "label": "shortcut: no waves while looking"
+    },
+    {
+      "do": "click_button",
+      "text": "God mode",
+      "label": "shortcut: no hurt while looking"
+    },
+    {
+      "do": "click_button",
+      "text": "Lantern: the morning after",
+      "label": "shortcut: the quest done"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "close the debug panel"
+    },
+    {
+      "do": "wait_until",
+      "expr": "dialogue.line == '' and dialogue.heard.has('hallowmere_intro')",
+      "timeout": 30,
+      "label": "the intro has been said"
+    },
+    {
+      "do": "stage",
+      "expr": "daylight.set_time(0.0)",
+      "label": "night, to see the lamps and the light"
+    },
+    {
+      "do": "wait",
+      "secs": 1.0
+    },
+    {
+      "do": "expect",
+      "expr": "lantern.done() and lantern.lamp == 'hung' and slice.era.done",
+      "label": "the morning after"
+    },
+    {
+      "do": "wait",
+      "secs": 1.0
+    },
+    {
+      "do": "shot",
+      "name": "00_the_lantern_on_its_hook"
+    },
+    {
+      "do": "walk_to",
+      "x": 32.6,
+      "z": 12.3,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "off the hearthstone"
+    },
+    {
+      "do": "walk_to",
+      "x": 32.6,
+      "z": 16.0,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": 18.5,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": 22.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "out of the door"
+    },
+    {
+      "do": "walk_to",
+      "x": 35.6,
+      "z": 23.6,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "below the sign"
+    },
+    {
+      "do": "wait",
+      "secs": 0.6
+    },
+    {
+      "do": "shot",
+      "name": "01_the_sign"
+    },
+    {
+      "do": "walk_to",
+      "x": 20.0,
+      "z": 22.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "west along the inn's front"
+    },
+    {
+      "do": "walk_to",
+      "x": 9.0,
+      "z": 19.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "to the gibbet"
+    },
+    {
+      "do": "wait",
+      "secs": 0.6
+    },
+    {
+      "do": "expect",
+      "expr": "slice.era.done",
+      "label": "the cage hangs empty"
+    },
+    {
+      "do": "shot",
+      "name": "02_the_gibbets_empty_cage"
+    },
+    {
+      "do": "walk_to",
+      "x": 20.0,
+      "z": 22.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back east"
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": 22.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "to the inn's door"
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": 18.5,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 32.6,
+      "z": 16.0,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 32.6,
+      "z": 12.3,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 29.95,
+      "z": 12.3,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "under the hook"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "expr": "hud.prompt == 'E   TAKE THE LANTERN'",
+      "label": "the hook gives it"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take the lantern"
+    },
+    {
+      "do": "wait",
+      "secs": 0.5
+    },
+    {
+      "do": "walk_to",
+      "x": 32.6,
+      "z": 12.3,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 32.6,
+      "z": 16.0,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": 18.5,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": 22.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "out of the door"
+    },
+    {
+      "do": "walk_to",
+      "x": 24.0,
+      "z": 24.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "into the open in front of the inn"
+    },
+    {
+      "do": "stage",
+      "expr": "cam.snap(player.pos)",
+      "label": "his light, steady"
+    },
+    {
+      "do": "wait",
+      "secs": 1.0
+    },
+    {
+      "do": "stage",
+      "expr": "horde.spawn_at('runner', player.pos + Vector3(-14.0, 0, 0.6), 90.0, false)",
+      "label": "a runner coming at him from the west, well outside his light"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.spawn_at('runner', player.pos + Vector3(4.6, 0, -0.4), 90.0, false)",
+      "label": "another coming from the east, already inside it"
+    },
+    {
+      "do": "wait",
+      "secs": 0.45
+    },
+    {
+      "do": "note",
+      "expr": "[horde.zombies[-1].vel.length(), horde.zombies[-2].vel.length(), slice.era.radius]",
+      "label": "their speeds: inside his light, outside it"
+    },
+    {
+      "do": "shot",
+      "name": "03_the_dead_walk_in_his_light_beside_one_running_outside_it"
+    },
+    {
+      "do": "expect",
+      "expr": "horde.zombies[-1].vel.length() <= 3.25 and horde.zombies[-2].vel.length() > 3.5",
+      "label": "the one in his light walks, the one outside runs"
+    }
+  ]
+}

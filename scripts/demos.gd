@@ -76,7 +76,16 @@ func _lake_probe_from(_rest: PackedStringArray) -> void:
 func _horde_perf_from(rest: PackedStringArray) -> void:
 	var nz := int(rest[0]) if rest.size() > 0 and rest[0].is_valid_int() else 30
 	var nb := int(rest[1]) if rest.size() > 1 and rest[1].is_valid_int() else 20
-	_horde_perf(nz, nb)
+	_horde_perf(nz, nb, rest.has("feast"))
+
+
+const FEAST_SWING := 20.0
+
+
+func _feast_in_full_swing() -> void:
+	game._dbg_lantern("Feast Night")
+	while game.lantern.feast_t < FEAST_SWING:
+		await game.get_tree().process_frame
 
 
 func _no_sight(_rest: PackedStringArray) -> void:
@@ -2273,9 +2282,11 @@ func _gore_demo(dir: String) -> void:
 	game.get_tree().quit()
 
 
-func _horde_perf(n_zombies := 30, n_bodies := 20) -> void:
+func _horde_perf(n_zombies := 30, n_bodies := 20, feast := false) -> void:
 	game.scripted = true
 	game.horde.timer = INF
+	if feast:
+		await _feast_in_full_swing()
 	game.player.pos = Vector3(4, 0, 20)
 	game.player.max_hp = 1e9
 	game.player.hp = 1e9
