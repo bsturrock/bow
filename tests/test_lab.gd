@@ -142,7 +142,7 @@ func test_his_things_can_be_reached() -> String:
 	return ""
 
 
-func test_the_ale_the_switch_the_key() -> String:
+func test_the_ale_the_dead_on_the_bars_the_key() -> String:
 	var w := _world()
 	var gates: Gates = w[1]
 	var lab := _lab(gates)
@@ -170,12 +170,8 @@ func test_the_ale_the_switch_the_key() -> String:
 	q = lab.near(inside)
 	if err == "" and String(q.get("prompt", "")) != "THE BARS ARE LIVE":
 		err = "the key, the bars live: %s" % [q]
-	var bi := lab.wiring.find("cage")
-	q = lab.near((lab.data.breakers[bi] as Vector3) + Vector3(-1.0, 0, 0))
-	if err == "" and String(q.get("prompt", "")) != "THROW BREAKER %d" % (bi + 1):
-		err = "by the cage's breaker: %s" % [q]
-	elif err == "":
-		(q.use as Callable).call()
+	for k in Lab.CELLS:
+		lab.arc(_at_bars(lab))
 	q = lab.near(inside)
 	if err == "" and String(q.get("prompt", "")) != "UNLOCK THE CAGE":
 		err = "the bars dead, the key: %s" % [q]
@@ -199,72 +195,138 @@ func test_the_ale_the_switch_the_key() -> String:
 	return err
 
 
-func test_the_breakers() -> String:
-	var w := _world()
-	var gates: Gates = w[1]
-	var orders := {}
-	for sd in 12:
-		var l := Lab.new().setup(b.quest, gates, null, null, sd)
-		orders[str(l.wiring)] = true
-		var sorted := l.wiring.duplicate()
-		sorted.sort()
-		var want := Lab.LOADS.duplicate()
-		want.sort()
-		l.free()
-		if sorted != want:
-			gates.free()
-			return "wired %s" % [l.wiring]
-	if orders.size() < 4:
-		gates.free()
-		return "the wiring hardly changes: %s" % [orders.keys()]
+func _told(gates: Gates) -> Lab:
 	var lab := _lab(gates)
 	lab.solved = true
 	lab.powered = true
 	lab.open_door()
-	lab.update(DT, lab.data.cage + Vector3(0, 0, 3))
+	lab.update(DT, _inside(lab))
+	lab.take("stout")
+	lab.give("stout")
+	lab.reveal("key")
+	lab.take("key")
+	lab.events.clear()
+	return lab
+
+
+static func _inside(lab: Lab) -> Vector3:
+	return lab.data.cage + Vector3(2.4, 0, 2.6)
+
+
+static func _at_bars(lab: Lab) -> Vector3:
+	return lab.data.cage + Vector3(0, 0, (lab.data.cage_half as Vector2).y + 0.4)
+
+
+static func _lit(lab: Lab) -> int:
+	return lab.cells.count(0.0)
+
+
+static func _kinds(lab: Lab) -> Array:
+	return lab.events.map(func(e: Dictionary) -> String: return String(e.kind))
+
+
+static func _pass(lab: Lab, secs: float) -> void:
+	for k in roundi(secs / DT):
+		lab.update(DT, _inside(lab))
+
+
+func test_a_body_at_the_bars_burns_a_cell_and_one_away_does_not() -> String:
+	var w := _world()
+	var lab := _told(w[1])
+	var err := ""
+	var far := _at_bars(lab) + Vector3(0, 0, 1.0)
+	if lab.arc(far) or _lit(lab) != Lab.CELLS or not lab.events.is_empty():
+		err = "a body a metre off the bars burnt a cell: %d lit, %s" % [_lit(lab), _kinds(lab)]
+	elif not lab.arc(_at_bars(lab)) or _lit(lab) != Lab.CELLS - 1 or not "arc" in _kinds(lab):
+		err = "a body at the bars: %d lit, %s" % [_lit(lab), _kinds(lab)]
+	elif not lab.cage_live:
+		err = "one body killed the bars"
+	lab.free()
+	w[1].free()
+	return err
+
+
+func test_a_burnt_cell_relights() -> String:
+	var w := _world()
+	var lab := _told(w[1])
+	var err := ""
+	lab.arc(_at_bars(lab))
+	_pass(lab, Lab.CELL_BACK - 0.5)
+	if _lit(lab) != Lab.CELLS - 1:
+		err = "relit early: %d lit" % _lit(lab)
+	_pass(lab, 1.0)
+	if err == "" and _lit(lab) != Lab.CELLS:
+		err = "never relit: %d lit" % _lit(lab)
+	lab.free()
+	w[1].free()
+	return err
+
+
+func test_five_bodies_inside_the_window_kill_the_bars_for_good() -> String:
+	var w := _world()
+	var lab := _told(w[1])
+	var err := ""
+	var gap := Lab.CELL_BACK / Lab.CELLS * 1.3
+	for k in Lab.CELLS:
+		lab.arc(_at_bars(lab))
+		_pass(lab, gap)
+	if not lab.cage_live or _lit(lab) == 0:
+		err = "five bodies spread past the window killed the bars: %d lit" % _lit(lab)
+	lab.free()
+	if err != "":
+		w[1].free()
+		return err
+	lab = _told(w[1])
+	for k in Lab.CELLS:
+		lab.arc(_at_bars(lab))
+		_pass(lab, 1.0)
+	if lab.cage_live or not "power_cut" in _kinds(lab):
+		err = "five bodies a second apart: bars live %s, %d lit, %s" % [lab.cage_live, _lit(lab), _kinds(lab)]
+	_pass(lab, Lab.CELL_BACK * 2.0)
+	if err == "" and (lab.cage_live or _lit(lab) != 0):
+		err = "the bars came back: %d lit" % _lit(lab)
+	var q := lab.near(_inside(lab))
+	if err == "" and String(q.get("prompt", "")) != "UNLOCK THE CAGE":
+		err = "the bars dead, the key: %s" % [q]
+	elif err == "":
+		(q.use as Callable).call()
+		if lab.state != "freed":
+			err = "unlocked: %s" % lab.state
+	lab.free()
+	w[1].free()
+	return err
+
+
+func test_dead_bars_arc_nothing() -> String:
+	var w := _world()
+	var lab := _told(w[1])
+	for k in Lab.CELLS:
+		lab.arc(_at_bars(lab))
 	lab.events.clear()
 	var err := ""
-	for load: String in ["tanks", "font", "hub"]:
-		var i := lab.wiring.find(load)
-		var at: Vector3 = (lab.data.breakers[i] as Vector3) + Vector3(-0.9, 0, 0)
-		if lab.breaker_at(at) != i:
-			err = "standing at breaker %d: %d" % [i, lab.breaker_at(at)]
-			break
-		lab.throw(i)
-		var kinds := lab.events.map(func(e: Dictionary) -> String: return String(e.kind))
-		if not ("shocked" in kinds and "wrong" in kinds) or not lab.cage_live:
-			err = "the %s breaker: %s, bars live %s" % [load, kinds, lab.cage_live]
-			break
-		lab.events.clear()
-		var flared := 0
-		for k in int((Lab.SPARK_T + 0.3) / DT):
-			lab.update(DT, at)
-			flared = maxi(flared, lab.fed())
-		kinds = lab.events.map(func(e: Dictionary) -> String: return String(e.kind))
-		if load == "tanks" and not "tank" in kinds:
-			err = "no tank cracked"
-		elif load == "font" and lab.channel_phase == "" and not lab._surge:
-			err = "the font didn't surge"
-		elif load == "hub" and flared != 3:
-			err = "the pylons didn't flare (%d)" % flared
-		for k in int(4.0 / DT):
-			lab.update(DT, at)
-		if err == "" and float(lab._lever_t[i]) >= 0.0:
-			err = "the %s breaker didn't spring back" % load
-		if err == "" and lab.fed() != 0:
-			err = "the pylons still up after their flare"
-		lab.events.clear()
-		if err != "":
-			break
-	if err == "":
-		var i := lab.wiring.find("cage")
-		lab.throw(i)
-		if lab.cage_live:
-			err = "the cage's breaker left the bars live"
-		elif not String(lab.near((lab.data.breakers[i] as Vector3) + Vector3(-0.9, 0, 0)).get("prompt", "")).ends_with("THROWN"):
-			err = "the cage's breaker offered again"
+	if lab.cage_live:
+		err = "five arcs at once left the bars live"
+	elif lab.arc(_at_bars(lab)) or not lab.events.is_empty():
+		err = "dead bars arced: %s" % [_kinds(lab)]
 	lab.free()
-	gates.free()
+	w[1].free()
+	return err
+
+
+func test_the_hunters_touch_burns_a_cell_and_costs_him() -> String:
+	var w := _world()
+	var lab := _told(w[1])
+	var err := ""
+	var q := lab.near(_inside(lab))
+	if String(q.get("prompt", "")) != "THE BARS ARE LIVE":
+		err = "the key, the bars live: %s" % [q]
+	else:
+		(q.use as Callable).call()
+		var shocked := lab.events.filter(func(e: Dictionary) -> bool: return e.kind == "shocked")
+		if _lit(lab) != Lab.CELLS - 1 or shocked.size() != 1 or float(shocked[0].dmg) != Lab.TOUCH_DMG:
+			err = "touched: %d lit, %s" % [_lit(lab), lab.events]
+	lab.free()
+	w[1].free()
 	return err
 
 
