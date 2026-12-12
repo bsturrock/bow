@@ -81,6 +81,8 @@ var offerings: Offerings
 var monk_lock: MonkLock
 var lab: Lab
 var edmund: Edmund
+var lantern: Lantern
+var lantern_look: LanternLook
 var _lab_lines: Array = []
 var _edmund_over := false
 var _shed_t := 0.0
@@ -245,6 +247,10 @@ func _ready() -> void:
 		if builder.quest.get("lift", {}).has("bell_hook"):
 			hand_bell = HandBell.new().setup(builder.quest, sfx)
 			add_child(hand_bell)
+		if builder.quest.has("lantern"):
+			lantern = Lantern.new().setup(builder.quest)
+			lantern_look = LanternLook.new().setup(lantern, sfx)
+			add_child(lantern_look)
 		if builder.quest.has("mill"):
 			mill = Mill.new().setup(builder.quest, sfx)
 			mill.has_shovel = func() -> bool: return crafting != null and crafting.parts.get("shovel", "") == Items.CARRIED
@@ -388,7 +394,7 @@ func _press_e() -> void:
 func _offer() -> Dictionary:
 	if not gates or not player.alive:
 		return {}
-	for source: Callable in [_mode_offer, _near.bind(quests), _wall_offer, _shrine_offer, _odditron_offer, _bell_near,
+	for source: Callable in [_mode_offer, _near.bind(quests), _lantern_offer, _wall_offer, _shrine_offer, _odditron_offer, _bell_near,
 			_near.bind(lab), _near.bind(study), _near.bind(lift), _near.bind(mill), _near.bind(cellar),
 			_near.bind(crafting), _near.bind(offerings), _near.bind(monk_lock), _bench_offer, _fletcher_offer, _gate_offer]:
 		var o: Dictionary = source.call()
@@ -411,6 +417,34 @@ func _offer_ok(o: Dictionary) -> bool:
 
 func _near(thing: Variant) -> Dictionary:
 	return thing.near(player.pos) if thing else {}
+
+
+func _lantern_offer() -> Dictionary:
+	return lantern.near(player.pos, _lantern_ctx()) if lantern else {}
+
+
+func _lantern_ctx() -> Dictionary:
+	return { "night": daylight.night(), "rain": weather.raining(), "outdoors": String(slice.space_at.call(player.pos)) == "",
+		"wet": LakeGlow.wet(player.pos) }
+
+
+func _lantern_frame(dt: float) -> void:
+	var ctx := _lantern_ctx()
+	lantern.update(dt, player.pos, ctx)
+	for e: Dictionary in lantern.events:
+		barks.heard("lantern", e)
+		lantern_look.heard(e, player.pos)
+		if String(e.kind) == "climbed":
+			player.pos = e.at
+			player.vel = Vector3.ZERO
+			cam.snap(player.pos)
+	lantern.events.clear()
+	lantern_look.update(dt, bool(ctx.night))
+	rig.set_rope(lantern.rope == "carried" and player.alive)
+	slice.era.lit = lantern.lit()
+	slice.era.whole = lantern.feast == "on"
+	if lantern.done() and not slice.era.done:
+		slice.era.finish()
 
 
 func _mode_offer() -> Dictionary:
@@ -752,6 +786,8 @@ func _process(delta: float) -> void:
 		Input.mouse_mode = mode
 	var t0 := Time.get_ticks_usec()
 	var input := _input_state()
+	if lantern and lantern.no_sprint():
+		input.sprint = false
 	fire_pressed = false
 	var shot := player.update(dt, input, slice.grid)
 	if player.events.has("risen"):
@@ -821,6 +857,8 @@ func _process(delta: float) -> void:
 		_mill_frame(dt)
 	if quests:
 		_quests_frame()
+	if lantern:
+		_lantern_frame(dt)
 	weather.night_vision = move_toward(weather.night_vision, 1.0 if player.buffs.has("lucy") else 0.0, dt * 0.8)
 	rig.pose(dt, player)
 	rig.penitent_frame(dt)
@@ -1288,6 +1326,8 @@ func _inventory() -> Array:
 			out.append({ "name": String(quests.tool.name), "color": Color("#8a8c92") })
 	if mill and mill.has_key:
 		out.append({ "name": "FLOODGATE KEY", "color": key })
+	if lantern and lantern.rope == "carried":
+		out.append({ "name": "ROPE", "color": Color("#c9a86a") })
 	if crafting:
 		for id: String in Items.carried(crafting.parts):
 			out.append({ "name": String(crafting.data.parts[id].name), "color": Color("#c9a86a") })
@@ -1703,9 +1743,9 @@ func _build_debug() -> void:
 		debug.action("Lab: wound Edmund", func() -> void:
 			if edmund and edmund.mode == "boss" and is_instance_valid(edmund.z) and edmund.z.alive:
 				_hurt_through(edmund.z, edmund.z.max_hp * 0.2, Vector3.FORWARD, 0.5, { "quiet": true }))
-	debug.toggle("Lantern: light", func() -> bool: return slice.era.lit, func(on: bool) -> void: slice.era.lit = on)
-	debug.toggle("Lantern: whole map", func() -> bool: return slice.era.whole, func(on: bool) -> void: slice.era.whole = on)
-	debug.action("Lantern: done", slice.era.finish)
+	if lantern:
+		for stage: String in Lantern.STAGES:
+			debug.action("Lantern: " + stage, _dbg_lantern.bind(stage))
 	debug.action("Ragdolls", _dbg_ragdolls)
 	debug.action("Sink bodies", func() -> void:
 		for item: Variant in corpses.list:
@@ -1715,6 +1755,20 @@ func _build_debug() -> void:
 	debug.heading("PERF", "ms per frame")
 	debug.readout()
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+
+
+func _dbg_lantern(stage: String) -> void:
+	lantern.skip_to(stage)
+	lantern.events.clear()
+	var by := ""
+	if stage in ["rope in hand", "rope tied"]:
+		by = "well"
+	elif stage in ["Feast Night", "the morning after"]:
+		by = "hook"
+	if by != "" and lantern.data.has(by):
+		player.pos = lantern.data[by].land
+		player.vel = Vector3.ZERO
+		cam.snap(player.pos)
 
 
 func _dbg_lab_in() -> void:

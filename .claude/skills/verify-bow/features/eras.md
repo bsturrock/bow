@@ -12,7 +12,7 @@ The lantern's ring shows Hallowmere as it stood sixty years ago. Inside the ring
 
 ## How to get to it (user POV)
 
-- No player path yet: the lantern quest that lights the ring is a later unit. The debug panel's `Lantern: light`, `Lantern: whole map` and `Lantern: done` buttons drive it, and `tools/bow play --do "Lantern: light"` starts lit.
+- The ring follows the Drowned Lantern (`scripts/lantern.gd`): lit while the lantern is carried and burning, the whole map through Feast Night, the after world from the morning after on. Until the Reeve's Way is built, the debug panel's stage actions get there: `Lantern: lantern in hand`, `Lantern: Feast Night`, `Lantern: the morning after`, and `tools/bow play --do "Lantern: lantern in hand"` starts lit.
 
 ## Driving it with tools/bow
 
@@ -21,10 +21,10 @@ Preconditions:
 - A fresh launch. `God mode` and `Hold waves` from the debug panel. The hunter staged south of the hostel ruin at (-49, -36.5).
 
 - **Unlit.** An arrow at head height flies over the ruin's low wall: `slice.grid.ray_segment(Vector3(-52, 2, -37), Vector3(-52, 2, -43)).is_empty()`. The burnt bunks block the floor: `not slice.grid.is_clear(-48, -45.1, 0.4)`.
-- **Light.** Click `Lantern: light`. `slice.era.strength == 1.0`; the arrow now stops at the whole wall.
+- **Light.** Click `Lantern: lantern in hand`. `slice.era.strength == 1.0`; the arrow now stops at the whole wall. The light dies with its fuel (`Lantern.BURN`); the journey stages the last half second of it.
 - **Inside.** Walk in through the south door. `slice.roofs['hostel'].opacity == 0.0`, `slice.occ_cut['hostel'] < 1.0`. Walk over where the bunks lie.
-- **Whole map.** Click `Lantern: whole map`. `slice.era.radius > 200`.
-- **Done.** Click `Lantern: done`, light off. The arrow stops at the hostel's wall, the bunks are gone.
+- **Whole map.** Click `Lantern: Feast Night`. `slice.era.radius > 200`.
+- **Done.** Click `Lantern: the morning after`; the lantern hangs on its hook, so no light. The arrow stops at the hostel's wall, the bunks are gone.
 - **Whole journey:** `tools/bow drive ring-at-the-hostel [--headless]`.
 
 ## Gotchas

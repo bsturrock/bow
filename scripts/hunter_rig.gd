@@ -32,6 +32,7 @@ const PEN_CHAIN := 0.55
 var slung: Node3D
 var bow_away := false
 var lantern: Node3D
+var rope: Node3D
 var dead_t := -1.0
 var down_k := 0.0
 var fall_axis := Vector3.RIGHT
@@ -126,6 +127,20 @@ func set_lantern(on: bool) -> void:
 
 
 const LANTERN_AT := Vector3(0.21, -0.34, 0.02)
+const ROPE_AT := Vector3(-0.2, -0.12, -0.04)
+
+
+func set_rope(on: bool) -> void:
+	if on == (rope != null):
+		return
+	if not on:
+		rope.queue_free()
+		rope = null
+		return
+	rope = LanternLook.coil()
+	rope.position = ROPE_AT
+	rope.rotation = Vector3(0, 0, -0.2)
+	(P["torso"] as Node3D).add_child(rope)
 
 
 func set_rot(name: String, x: float, y: float, z: float) -> void:
