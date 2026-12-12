@@ -1,0 +1,910 @@
+{
+  "feature": "The units play together. The machete made at the mill's bench is offered at the woken Odditron for 3000 and comes back with a machete's gift and its bench rank. While it is with the relic, a Penitent coming to his hand lays nothing (the machete is not in his hand), and taking the machete back lays the Penitent down the aisle. Offered, the Penitent is remade into a form, and the form survives being laid down and taken again. Back at the mill, the machete laid on the bench for the knife keeps its gift and rank when taken back. Shortcuts: Hold waves, God mode, +5000 pts, Open gates, Wake relic, Machete: all parts and Penitent in hand from the debug panel, and the debug panel's free workbench rank (staged); the walking is by input.",
+  "timeout": 600,
+  "steps": [
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "open the debug panel"
+    },
+    {
+      "do": "click_button",
+      "text": "Hold waves",
+      "label": "hold the waves"
+    },
+    {
+      "do": "click_button",
+      "text": "God mode",
+      "label": "god mode"
+    },
+    {
+      "do": "click_button",
+      "text": "+5000 pts",
+      "label": "points to offer"
+    },
+    {
+      "do": "click_button",
+      "text": "+5000 pts",
+      "label": "and more"
+    },
+    {
+      "do": "click_button",
+      "text": "Open gates",
+      "label": "open the gates (the Barricade, Bramble Gap, the Mill Door, the chapel's way)"
+    },
+    {
+      "do": "click_button",
+      "text": "Wake relic",
+      "label": "wake the Odditron"
+    },
+    {
+      "do": "click_button",
+      "text": "Machete: all parts",
+      "label": "the smith's pattern, the blade and the antler carried (the machete quest is played whole in machete-the-whole-quest)"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "close the debug panel"
+    },
+    {
+      "do": "wait_until",
+      "label": "the intro has been said",
+      "expr": "dialogue.line == '' and dialogue.heard.has('hallowmere_intro')",
+      "timeout": 30
+    },
+    {
+      "do": "expect",
+      "label": "the knife in slot 2, the three parts carried, 10000 points",
+      "expr": "player.slots == ['bow', 'knife'] and machete.parts.pattern == 'carried' and machete.parts.blade == 'carried' and machete.parts.antler == 'carried' and combat.points == 10000"
+    },
+    {
+      "do": "walk_to",
+      "x": 3.8,
+      "z": 46.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "round the campfire"
+    },
+    {
+      "do": "walk_to",
+      "x": 2.0,
+      "z": 37.6,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "up to the Barricade"
+    },
+    {
+      "do": "walk_to",
+      "x": 0.26,
+      "z": 37.13,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "west below the Barricade"
+    },
+    {
+      "do": "walk_to",
+      "x": -11.08,
+      "z": 37.5,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -19.14,
+      "z": 40.48,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "to Bramble Gap"
+    },
+    {
+      "do": "walk_to",
+      "x": -21.12,
+      "z": 40.29,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "through it"
+    },
+    {
+      "do": "walk_to",
+      "x": -21.5,
+      "z": 31.77,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -27.35,
+      "z": 15.4,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -27.5,
+      "z": 14.64,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -38.74,
+      "z": -2.86,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "up to the Mill Door"
+    },
+    {
+      "do": "walk_to",
+      "x": -39.22,
+      "z": -4.44,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "in at the door"
+    },
+    {
+      "do": "walk_to",
+      "x": -34.15,
+      "z": -8.64,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "to the office door"
+    },
+    {
+      "do": "walk_to",
+      "x": -33.4,
+      "z": -8.92,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -31.0,
+      "z": -9.2,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "into the office"
+    },
+    {
+      "do": "walk_to",
+      "x": -29.8,
+      "z": -9.2,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "at the bench"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the bench offers the machete",
+      "expr": "hud.prompt == \"E   MAKE THE MACHETE\""
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "make the machete"
+    },
+    {
+      "do": "wait_until",
+      "expr": "crafting.built.has('machete')",
+      "timeout": 3,
+      "label": "the machete is made"
+    },
+    {
+      "do": "wait",
+      "secs": 0.6
+    },
+    {
+      "do": "expect",
+      "label": "the machete in hand, the knife laid on the bench",
+      "expr": "player.weapon == 'machete' and laid.laid.size() == 1 and laid.laid[0].weapon.id == 'knife'"
+    },
+    {
+      "do": "stage",
+      "expr": "_bench_buy(0)",
+      "label": "a damage rank on the machete (the bench is proven in knife-bench-and-penitent)"
+    },
+    {
+      "do": "expect",
+      "label": "the machete at damage rank 1",
+      "expr": "player.melee.ranks.get('damage', 0) == 1"
+    },
+    {
+      "do": "walk_to",
+      "x": -31.0,
+      "z": -9.2,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "out of the office"
+    },
+    {
+      "do": "walk_to",
+      "x": -33.4,
+      "z": -8.92,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -34.15,
+      "z": -8.64,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -39.22,
+      "z": -4.44,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "to the Mill Door"
+    },
+    {
+      "do": "walk_to",
+      "x": -38.74,
+      "z": -2.86,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "out"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.5,
+      "z": 14.64,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -27.35,
+      "z": 15.4,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -21.5,
+      "z": 31.77,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -21.12,
+      "z": 40.29,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "to Bramble Gap"
+    },
+    {
+      "do": "walk_to",
+      "x": -19.14,
+      "z": 40.48,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "through it"
+    },
+    {
+      "do": "walk_to",
+      "x": -11.08,
+      "z": 37.5,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 0.26,
+      "z": 37.13,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "below the Barricade"
+    },
+    {
+      "do": "walk_to",
+      "x": 2.0,
+      "z": 37.6,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 2.0,
+      "z": 34.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "through where it stood"
+    },
+    {
+      "do": "walk_to",
+      "x": 3.5,
+      "z": 30.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "into the square"
+    },
+    {
+      "do": "walk_to",
+      "x": 6.5,
+      "z": 27.0,
+      "within": 0.6,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 18.5,
+      "z": 22.0,
+      "within": 0.6,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 33.0,
+      "z": 22.0,
+      "within": 0.6,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 45.0,
+      "z": 6.0,
+      "within": 0.6,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 49.75,
+      "z": 1.2,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "square on to the inn's back door"
+    },
+    {
+      "do": "walk_to",
+      "x": 49.75,
+      "z": -1.0,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "through it"
+    },
+    {
+      "do": "walk_to",
+      "x": 42.5,
+      "z": -7.5,
+      "within": 0.6,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": -22.5,
+      "within": 0.6,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 31.0,
+      "z": -26.0,
+      "within": 0.6,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 29.5,
+      "z": -28.0,
+      "within": 0.6,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 29.5,
+      "z": -29.0,
+      "within": 0.5,
+      "timeout": 25,
+      "label": "into the chapel's nave"
+    },
+    {
+      "do": "walk_to",
+      "expr": "Vector3(odditron.data.front.x, 0, odditron.data.front.y + 0.3)",
+      "within": 0.3,
+      "timeout": 30,
+      "label": "up the aisle to the altar"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the relic offers to take the machete, for 3000",
+      "expr": "hud.prompt == 'E   OFFER THE MACHETE   3000' and player.weapon == 'machete'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "offer the machete"
+    },
+    {
+      "do": "wait",
+      "secs": 0.2
+    },
+    {
+      "do": "expect",
+      "label": "taken: 3000 spent, the bow drawn, slot 2 empty",
+      "expr": "odditron.use == 'take' and odditron.weapon == 'machete' and combat.points == 7000 and player.weapon == 'bow' and player.slots[1] == ''"
+    },
+    {
+      "do": "wait_until",
+      "expr": "odditron.use == 'ready'",
+      "timeout": 10,
+      "label": "the reel lands"
+    },
+    {
+      "do": "wait",
+      "secs": 0.1
+    },
+    {
+      "do": "expect",
+      "label": "it landed on a machete's gift, now on the machete",
+      "expr": "odditron.held.id == 'machete' and odditron.held.perks == [odditron.perk] and ['carver', 'firebrand', 'headsman', 'verdigris'].has(odditron.perk) and hud.prompt == 'E   TAKE THE MACHETE'"
+    },
+    {
+      "do": "note",
+      "expr": "[odditron.perk, hud.roll.text, hud.roll.desc]"
+    },
+    {
+      "do": "shot",
+      "name": "01_the_machete_over_the_altar"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "open the debug panel"
+    },
+    {
+      "do": "click_button",
+      "text": "Penitent in hand",
+      "label": "while the machete is with the relic, the Penitent comes to his hand"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "close the debug panel"
+    },
+    {
+      "do": "wait",
+      "secs": 0.5
+    },
+    {
+      "do": "expect",
+      "label": "the Penitent in hand, and nothing laid for it: the machete is with the relic, not in his hand",
+      "expr": "player.weapon == 'penitent' and player.slots[1] == 'penitent' and laid.laid.size() == 1 and laid.laid[0].weapon.id == 'knife'"
+    },
+    {
+      "do": "expect",
+      "label": "the relic still hands back the machete",
+      "expr": "hud.prompt == 'E   TAKE THE MACHETE'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take the machete back"
+    },
+    {
+      "do": "wait_until",
+      "expr": "odditron.use == ''",
+      "timeout": 3,
+      "label": "it flies back"
+    },
+    {
+      "do": "wait",
+      "secs": 0.5
+    },
+    {
+      "do": "expect",
+      "label": "the machete in hand with its gift and its rank",
+      "expr": "player.weapon == 'machete' and player.slots[1] == 'machete' and player.melee.perks == [odditron.perk] and player.melee.ranks.get('damage', 0) == 1 and rig.machete.visible"
+    },
+    {
+      "do": "expect",
+      "label": "the Penitent laid down the aisle, out of the relic's reach",
+      "expr": "laid.laid.size() == 2 and laid.laid[1].weapon.id == 'penitent' and laid.laid[1].node.visible"
+    },
+    {
+      "do": "walk_to",
+      "expr": "laid.laid[1].at",
+      "within": 0.3,
+      "timeout": 15,
+      "label": "to the laid Penitent"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the laid Penitent is offered",
+      "expr": "hud.prompt == 'E   TAKE THE PENITENT'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take the Penitent"
+    },
+    {
+      "do": "wait",
+      "secs": 0.6
+    },
+    {
+      "do": "expect",
+      "label": "the Penitent in hand, the machete laid with its gift and rank",
+      "expr": "player.weapon == 'penitent' and laid.laid[1].weapon.id == 'machete' and laid.laid[1].weapon.perks.size() == 1 and laid.laid[1].weapon.ranks.get('damage', 0) == 1"
+    },
+    {
+      "do": "walk_to",
+      "expr": "Vector3(odditron.data.front.x, 0, odditron.data.front.y + 0.3)",
+      "within": 0.3,
+      "timeout": 15,
+      "label": "back to the altar"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the relic offers to take the Penitent, for 3000",
+      "expr": "hud.prompt == 'E   OFFER THE PENITENT   3000'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "offer the Penitent"
+    },
+    {
+      "do": "wait_until",
+      "expr": "odditron.use == 'ready'",
+      "timeout": 10,
+      "label": "the reel lands on a form"
+    },
+    {
+      "do": "wait",
+      "secs": 0.1
+    },
+    {
+      "do": "expect",
+      "label": "remade into a form",
+      "expr": "['zealot', 'anchorite', 'heretic'].has(player.melee.form) and hud.prompt == 'E   TAKE ' + player.melee.name"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take it back"
+    },
+    {
+      "do": "wait_until",
+      "expr": "odditron.use == ''",
+      "timeout": 3
+    },
+    {
+      "do": "wait",
+      "secs": 0.5
+    },
+    {
+      "do": "expect",
+      "label": "the remade Penitent in hand, named for its form, the censer in its colour",
+      "expr": "player.weapon == 'penitent' and player.melee.name != 'THE PENITENT' and hud.slots[1].name == player.melee.name and rig._pen_color.r > 0.55"
+    },
+    {
+      "do": "note",
+      "expr": "[player.melee.form, player.melee.name]"
+    },
+    {
+      "do": "walk_to",
+      "expr": "laid.laid[1].at",
+      "within": 0.3,
+      "timeout": 15,
+      "label": "to the laid machete"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the laid machete is offered",
+      "expr": "hud.prompt == 'E   TAKE THE MACHETE'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take the machete, laying the remade Penitent"
+    },
+    {
+      "do": "wait",
+      "secs": 0.6
+    },
+    {
+      "do": "expect",
+      "label": "the machete in hand with its gift and rank; the Penitent laid under its form's name and colour",
+      "expr": "player.weapon == 'machete' and player.melee.perks.size() == 1 and player.melee.ranks.get('damage', 0) == 1 and laid.laid[1].weapon.id == 'penitent' and laid.laid[1].weapon.form != '' and hud.prompt == 'E   TAKE ' + laid.laid[1].weapon.name"
+    },
+    {
+      "do": "shot",
+      "name": "02_the_form_laid"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take the remade Penitent again"
+    },
+    {
+      "do": "wait",
+      "secs": 0.6
+    },
+    {
+      "do": "expect",
+      "label": "its form survived being laid down: name, slot 2, the censer's colour, the lightning",
+      "expr": "player.weapon == 'penitent' and player.melee.form != '' and player.melee.name != 'THE PENITENT' and hud.slots[1].name == player.melee.name and rig._pen_color.r > 0.55 and player.melee.shock and laid.laid[1].weapon.id == 'machete'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "and the machete once more"
+    },
+    {
+      "do": "wait",
+      "secs": 0.6
+    },
+    {
+      "do": "expect",
+      "label": "the machete in hand with its gift and rank",
+      "expr": "player.weapon == 'machete' and player.melee.perks.size() == 1 and player.melee.ranks.get('damage', 0) == 1"
+    },
+    {
+      "do": "walk_to",
+      "x": 29.5,
+      "z": -28.0,
+      "within": 0.6,
+      "timeout": 25,
+      "label": "out of the nave"
+    },
+    {
+      "do": "walk_to",
+      "x": 31.0,
+      "z": -26.0,
+      "within": 0.6,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": -22.5,
+      "within": 0.6,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 42.5,
+      "z": -7.5,
+      "within": 0.6,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 49.75,
+      "z": -1.0,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "through it"
+    },
+    {
+      "do": "walk_to",
+      "x": 49.75,
+      "z": 1.2,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "square on to the inn's back door"
+    },
+    {
+      "do": "walk_to",
+      "x": 45.0,
+      "z": 6.0,
+      "within": 0.6,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 33.0,
+      "z": 22.0,
+      "within": 0.6,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 18.5,
+      "z": 22.0,
+      "within": 0.6,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 6.5,
+      "z": 27.0,
+      "within": 0.6,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 3.5,
+      "z": 30.0,
+      "within": 0.6,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 2.0,
+      "z": 34.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back through the Barricade"
+    },
+    {
+      "do": "walk_to",
+      "x": 2.0,
+      "z": 37.6,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 0.26,
+      "z": 37.13,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "west below the Barricade"
+    },
+    {
+      "do": "walk_to",
+      "x": -11.08,
+      "z": 37.5,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -19.14,
+      "z": 40.48,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "to Bramble Gap"
+    },
+    {
+      "do": "walk_to",
+      "x": -21.12,
+      "z": 40.29,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "through it"
+    },
+    {
+      "do": "walk_to",
+      "x": -21.5,
+      "z": 31.77,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -27.35,
+      "z": 15.4,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -27.5,
+      "z": 14.64,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -38.74,
+      "z": -2.86,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "up to the Mill Door"
+    },
+    {
+      "do": "walk_to",
+      "x": -39.22,
+      "z": -4.44,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "in at the door"
+    },
+    {
+      "do": "walk_to",
+      "x": -34.15,
+      "z": -8.64,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "to the office door"
+    },
+    {
+      "do": "walk_to",
+      "x": -33.4,
+      "z": -8.92,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -31.0,
+      "z": -9.2,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "into the office"
+    },
+    {
+      "do": "walk_to",
+      "x": -29.8,
+      "z": -9.2,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "at the bench"
+    },
+    {
+      "do": "walk_to",
+      "x": -29.9,
+      "z": -11.0,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "along the bench to the knife"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the laid knife is offered at the mill's bench",
+      "expr": "hud.prompt == 'E   TAKE THE KNIFE'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take the knife, laying the machete on the bench"
+    },
+    {
+      "do": "wait",
+      "secs": 0.6
+    },
+    {
+      "do": "expect",
+      "label": "the knife in hand, the machete on the bench with its gift and rank",
+      "expr": "player.weapon == 'knife' and laid.laid[0].weapon.id == 'machete' and laid.laid[0].weapon.perks.size() == 1 and ['carver', 'firebrand', 'headsman', 'verdigris'].has(laid.laid[0].weapon.perks[0]) and laid.laid[0].weapon.ranks.get('damage', 0) == 1 and hud.prompt == 'E   TAKE THE MACHETE'"
+    },
+    {
+      "do": "shot",
+      "name": "03_the_machete_on_the_bench"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take the machete back"
+    },
+    {
+      "do": "wait",
+      "secs": 0.6
+    },
+    {
+      "do": "expect",
+      "label": "the machete in hand again, its gift and rank kept",
+      "expr": "player.weapon == 'machete' and rig.machete.visible and player.melee.perks.size() == 1 and player.melee.ranks.get('damage', 0) == 1 and laid.laid[0].weapon.id == 'knife'"
+    }
+  ]
+}

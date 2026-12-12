@@ -71,3 +71,24 @@ func test_a_replaced_weapon_is_laid_down_and_taken_back() -> String:
 			err = "the Penitent wasn't left in its place: %s" % [laid.near(at)]
 	laid.free()
 	return err
+
+
+func test_a_blade_away_with_the_relic_is_never_laid_down() -> String:
+	var pl := Player.new()
+	var knife := pl.melee
+	var laid := LaidWeapons.new().setup(pl, null, null)
+	laid.lay(pl.wield(Melee.create("machete")), Vector3(4, 0, 4), 0.0)
+	pl.slots[Player.MELEE_SLOT] = ""
+	var at := Vector3(8, 0, 8)
+	laid.lay(pl.wield(Melee.create("penitent")), at, 0.0)
+	var err := ""
+	if laid.laid.size() != 1 or pl.slots[1] != "penitent":
+		err = "with the machete away, taking the Penitent laid %s" % [laid.laid.map(func(s: Dictionary) -> String: return s.weapon.id)]
+	pl.slots[Player.MELEE_SLOT] = ""
+	var o := laid.near(Vector3(4, 0, 4))
+	if err == "":
+		(o.use as Callable).call()
+		if pl.melee.id != "knife" or laid.laid.size() != 0 or knife != pl.melee:
+			err = "with the Penitent away, taking the knife left %s laid" % [laid.laid.map(func(s: Dictionary) -> String: return s.weapon.id)]
+	laid.free()
+	return err

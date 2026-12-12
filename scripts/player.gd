@@ -107,7 +107,7 @@ func hold_off(id: String) -> void:
 
 
 func wield(w: Dictionary) -> Dictionary:
-	var old := melee
+	var old := melee if slots[MELEE_SLOT] != "" else {}
 	melee = w
 	slots[MELEE_SLOT] = String(w.id)
 	if slot == MELEE_SLOT:

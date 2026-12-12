@@ -33,6 +33,7 @@ var cam: IsoCamera
 var hud: Hud
 var aim_point := Vector3.ZERO
 const POINT_BLANK := 2.0
+const LAID_BELOW_RELIC := 1.2
 var combat := Combat.new()
 var gore: Gore
 var fx: Fx
@@ -1747,7 +1748,7 @@ func _odditron_frame(dt: float) -> void:
 				debug.refresh()
 			"returned":
 				if String(e.weapon) != "bow":
-					player.slots[Player.MELEE_SLOT] = String(player.melee.id)
+					laid.lay(player.wield(odditron.held), _below_the_relic(), player.facing)
 					if player.alive:
 						player.select(Player.MELEE_SLOT)
 					continue
@@ -1765,6 +1766,12 @@ func _offered_from() -> Vector3:
 		return rig.bow_tip() if not rig.bow_away else player.pos + Vector3(0, 1.3, 0)
 	var hand := rig.machete.get_parent() as Node3D if rig.machete else null
 	return hand.global_position if hand else player.pos + Vector3(0, 1.3, 0)
+
+
+func _below_the_relic() -> Vector3:
+	var front: Vector2 = odditron.data.front
+	var out := (front - (odditron.data.at as Vector2)).normalized() * LAID_BELOW_RELIC
+	return Vector3(front.x + out.x, 0, front.y + out.y)
 
 
 func _offer_melee(lk: OdditronLook) -> void:

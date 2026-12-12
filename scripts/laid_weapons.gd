@@ -19,6 +19,8 @@ func setup(player_: Player, rig_: HunterRig, sfx_: Sfx) -> LaidWeapons:
 
 
 func lay(w: Dictionary, at: Vector3, yaw: float) -> void:
+	if w.is_empty():
+		return
 	var spot := { "weapon": w, "at": at, "yaw": yaw, "node": null }
 	laid.append(spot)
 	_dress(spot)
@@ -34,7 +36,11 @@ func near(pos: Vector3) -> Dictionary:
 
 func take(spot: Dictionary) -> void:
 	spot.weapon = player.wield(spot.weapon)
-	_dress(spot)
+	if spot.weapon.is_empty():
+		laid.erase(spot)
+		(spot.node as Node3D).queue_free()
+	else:
+		_dress(spot)
 	if sfx:
 		sfx.play(TAKE_CUE, spot.at)
 
