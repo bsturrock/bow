@@ -140,7 +140,7 @@ func near(pos: Vector3) -> Dictionary:
 	var ht: Dictionary = data.get("hatch", {})
 	if not hatch_open and not ht.is_empty() and Quests._to_rect(ht.rect, pos) < REACH:
 		if sluice_open:
-			return { "prompt": "PULL THE LEVER  ·  WATER ONTO THE WHEEL", "use": open_hatch, "ok": true }
+			return { "prompt": "PULL THE LEVER", "use": open_hatch, "ok": true }
 		return { "prompt": "THE RACE IS DRY", "use": dry, "ok": false }
 	if not belted and Quests._to_rect(data.engine_rect, pos) < REACH:
 		return { "prompt": "LOOP ON THE BELT", "use": fit_belt, "ok": true }

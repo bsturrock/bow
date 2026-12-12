@@ -171,7 +171,7 @@ func rattle_cell() -> void:
 		return
 	_rattle_t = RATTLE_EVERY
 	_sound("door_try_locked", Gates.mid(cell))
-	events.append({ "kind": "padlocked", "popup": "PADLOCKED  ·  IT MIGHT BREAK", "color": Hud.REFUSED })
+	events.append({ "kind": "padlocked", "popup": "PADLOCKED", "color": Hud.REFUSED })
 
 
 func smash_cell() -> void:
