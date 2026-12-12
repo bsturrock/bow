@@ -920,6 +920,7 @@ func _process(delta: float) -> void:
 
 func _shrine_events() -> void:
 	shrine.look.hunter = player.pos
+	shrine.look.resting = shrine.state == "awake" and shrine.bought_round == horde.round
 	if shrine.look.shed_cell and slice.occlusion:
 		shrine.look.shed_known = slice.occlusion.knows_at(shrine.look.shed_cell.global_position)
 	if player.alive:

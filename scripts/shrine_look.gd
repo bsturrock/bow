@@ -21,6 +21,7 @@ var sfx: Sfx
 var hunter := Vector3.ZERO
 var state := "dormant"
 var using := false
+var resting := false
 var dial: Node3D
 var outer: Node3D
 var inner: Node3D
@@ -452,7 +453,7 @@ func _process(dt: float) -> void:
 
 
 func _machine(dt: float) -> void:
-	var want: float = SPIN.use if using else float(SPIN.get(state, 0.0))
+	var want: float = SPIN.use if using else float(SPIN.get("powered" if resting else state, 0.0))
 	if power_t >= 0.0 and power_t < 0.6:
 		want = 0.0
 	spin = move_toward(spin, want, dt * (2.5 if using else 0.25))
@@ -481,7 +482,7 @@ func _machine(dt: float) -> void:
 			node.scale = Vector3(s, s * (0.85 + 0.3 * absf(sin(_t * 11.0 + i * 1.7) * sin(_t * 7.3 + i))), s)
 	var lit := clampf((power_t - 0.4) / 2.2, 0.0, 1.0)
 	candle_light.light_energy = lit * (1.4 + 0.25 * sin(_t * 13.0) * sin(_t * 7.0))
-	var mk := (2.5 + 1.5 * randf()) if using else (0.6 + 0.6 * float(state == "awake")) * (0.8 + 0.2 * pulse)
+	var mk := (2.5 + 1.5 * randf()) if using else (0.6 + 0.6 * float(state == "awake" and not resting)) * (0.8 + 0.2 * pulse)
 	machine_light.light_energy = move_toward(machine_light.light_energy, on * mk, dt * 6.0)
 	for i in symbols.size():
 		var s: Array = symbols[i]
