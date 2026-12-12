@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The White Hart</title>
+<meta name="claude:search" content="A design review of the quest lines in an isometric zombie-wave game set in a village called Hallowmere, with a proposal for a new quest line about answering a vessel sunk in the lake. It lists what was changed, a verdict for each quest, a ranked list of upgrades, and a staged plan with a map of the new line. Dark, map-like page with serif headings.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Same sheet family as the Hallowmere narrative map: night moss ground, bone ink, the lake's cyan, one colour per quest line.
+   LAYOUT one reading column of sections; the new line gets a map beside its stages on a wide screen. */
+:root{color-scheme:dark;--bg:#0c1311;--bg2:#121c19;--line:#26332e;--ink:#ebe6d8;--dim:#a39f92;--lake:#5ff2e0;
+--shrine:#ff5a6e;--odd:#a98bff;--door:#8fd16a;--mill:#4aa8ff;--lift:#e0a85a;--smith:#ff8a3d;--offer:#ff8ad8;--done:#8fd16a;--next:#f2c46a;
+--display:"IM Fell English",Georgia,serif;--body:Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.6 var(--body);overflow-x:clip}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,4.6vw,50px)}
+h2{font-size:clamp(27px,3vw,35px)}
+h3{font-size:21px}
+p{margin:0}
+a{color:var(--lake)}
+.band{padding:clamp(22px,3.2vw,46px) max(4vw,16px)}
+.band+.band{border-top:1px solid var(--line)}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:18px}
+.lede{color:var(--dim);max-width:66ch}
+.kick{font:500 13px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.short{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.short div{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px 16px;font-size:15px}
+.short b{display:block;font:400 19px/1.15 var(--display);margin-bottom:6px;color:var(--ink)}
+.short span{color:var(--dim)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--c,var(--done));border-radius:8px;padding:14px 16px;display:grid;gap:6px;align-content:start}
+.card p{font-size:15px;color:#cfcabd}
+.card .was{color:var(--dim);font-size:14px}
+.pill{justify-self:start;font:500 12px var(--body);border:1px solid currentColor;border-radius:10px;padding:1px 8px;color:var(--c,var(--done))}
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font:500 13px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);background:var(--bg2)}
+td:first-child{white-space:nowrap}
+td b{font:400 18px var(--display)}
+td i.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:8px}
+td small{display:block;color:var(--dim);font-size:13px}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:r}
+.rank li{counter-increment:r;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:start;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.rank li::before{content:counter(r);width:28px;height:28px;border-radius:50%;background:var(--next);color:#0b100e;font:600 14px var(--body);display:grid;place-items:center}
+.rank b{font-weight:600}
+.rank p{font-size:15px;color:#cfcabd;max-width:74ch}
+.size{font:500 12px var(--body);color:var(--dim);border:1px solid var(--line);border-radius:10px;padding:1px 8px;white-space:nowrap}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;align-items:start}
+.mapbox{background:#0a100e;border:1px solid var(--line);border-radius:10px;overflow:hidden;position:sticky;top:14px}
+.mapbox svg{display:block;width:100%;height:auto}
+.mapbox text{paint-order:stroke;stroke:#0a100e;stroke-linejoin:round;stroke-width:3px;font-family:var(--body)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:6px}
+.glyphs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.glyphs div{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px 10px 12px;text-align:center;font-size:13px;color:var(--dim)}
+.glyphs b{display:block;font:400 19px var(--display);color:var(--ink)}
+.glyphs .new{border-color:color-mix(in srgb,var(--lake) 55%,var(--line))}
+.glyphs .new b{color:var(--lake)}
+.stage{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:16px 18px;display:grid;gap:8px}
+.stage h3 span{font:600 13px var(--body);color:#0b100e;background:var(--lake);border-radius:50%;width:26px;height:26px;display:inline-grid;place-items:center;margin-right:10px;vertical-align:3px}
+.stage p{font-size:15px;color:#cfcabd}
+.stage dl{margin:4px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:14px}
+.stage dt{color:var(--dim)}
+.stage dd{margin:0}
+.laws{display:grid;gap:8px;margin-top:4px}
+.law{border-left:3px solid var(--c);padding:2px 0 2px 12px;font-size:15px;color:#cfcabd}
+.law b{color:var(--ink)}
+.stack{display:grid;gap:12px}
+.q{font-family:var(--display);font-style:italic;font-size:19px;color:var(--ink);max-width:60ch}
+.ask{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ask li{background:var(--bg2);border:1px dashed color-mix(in srgb,var(--next) 60%,var(--line));border-radius:8px;padding:12px 14px;font-size:15px}
+.ask b{color:var(--next);font-weight:600}
+footer{color:var(--dim);font-size:13px}
+@media (max-width:980px){.short{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:1fr}.two{grid-template-columns:1fr}.mapbox{position:static}.glyphs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){.short{grid-template-columns:1fr}.rank li{grid-template-columns:34px minmax(0,1fr)}.rank .size{grid-column:2;justify-self:start}}
+</style>
+</head>
+<body>
+
+<section class="band">
+<div class="wrap">
+<p class="kick">Bowhunter · side quest · a plan, nothing built</p>
+<h1>The White Hart</h1>
+<p class="lede">A hunt with nothing to do with Anselm, the relic or the lake. It can start in the first minute or the last. Nothing in the game says it exists. It is the one honest hunt in a game called Bowhunter.</p>
+<div class="short">
+<div><b>What it is</b><span>A poacher spent eleven winters after a white hart and never took it. His camp is where you start the game. The hart still waters at Hallowmere.</span></div>
+<div><b>Where it hides</b><span>In the bog at the dead centre of the map, the one piece of ground nobody can walk. You have run round it all game.</span></div>
+<div><b>Why it is hard</b><span>It comes only at dusk or dawn, in the lull, to one of three waters. A lamp, a run or a raised bow sends it off. A bad shot ends the hunt for good.</span></div>
+<div><b>What it pays</b><span>Kill it and you get a bowstring. Spare it three times and it shows you the way into the bog, and comes when you call.</span></div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>The hunt</h2>
+<p class="q">"Three things it will not abide: a lamp, a running man, and being looked at. I have been all three in one evening and gone to bed hungry."</p>
+<div class="two">
+<div class="stack">
+<div class="stage"><h3><span>0</span>The camp says it without a word</h3>
+<p>A tree nailed with ten racks of antlers and one bare nail above them. A tally stick with eleven notches. A salt block licked hollow. A first leaf of an almanac under the bedroll. No prompt beyond "read" and "take". Most players run past it at wave one.</p></div>
+<div class="stage"><h3><span>1</span>Three leaves, three laws</h3>
+<p>The almanac is in three leaves, left where the poacher lived: the camp, the corner table of the Drowned Lantern, the hostel ruin on the far shore. Each gives one law and one joke. None gives a step.</p></div>
+<div class="stage"><h3><span>2</span>Reading tonight's water</h3>
+<p>The hart keeps three waters on the bog's banks and never uses the same one twice running. At each turn of the light its slots show in the mud from the reeds to tonight's water. Rain washes them out fast. You have the length of a wave to find them, and then you must be in the hide before the last of the dead falls.</p></div>
+<div class="stage"><h3><span>3</span>The wood holds its breath</h3>
+<p>If the laws are kept, it steps out of the reeds as the wave ends. While it drinks, the next wave does not come. Break a law and it is gone, and the dead come at once. Salt from the inn's kitchen holds it longer. A windfall from the orchard's old tree holds it longer still.</p></div>
+<div class="stage"><h3><span>4</span>The shot, or not</h3>
+<p><b>Take it.</b> One arrow, in the heart, while its head is down. Anything else wounds it, and a wounded hart never comes back in that game.</p>
+<p><b>Leave it.</b> Watch it drink its fill at all three waters, on three evenings. On the third it does not bolt when you stand. It walks, and you follow at a walk with the lamp out, along a causeway only it knows, into the middle of the bog.</p></div>
+<div class="stage"><h3>The lie-up</h3>
+<p>An island of dry bracken in the mire. The poacher sits against an oak with his bow across his knees and a horn in his lap. On the oak hang eleven white antlers, one shed each year, picked up and never sold. The last leaf is in his hand. He stopped hunting it in the fourth winter. He just kept coming.</p></div>
+</div>
+<div class="mapbox">
+<svg id="map" viewBox="-64 -80 144 136" role="img" aria-label="Map of Hallowmere showing the poacher's camp, the three leaves, the hart's three waters on the banks of the central bog, and the causeway to the lie-up"></svg>
+<div class="legend"><span><i style="--c:#e8e2c8"></i>a leaf of the almanac</span><span><i style="--c:#7fd6ff"></i>a water and its hide</span><span><i style="--c:#c9a25a"></i>bait</span><span><i style="--c:#ffffff"></i>the hart's causeway</span></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>The laws</h2>
+<p class="lede">Each law is a thing the game already tracks. Each is learned from a leaf or from being made a fool of. The hart shows its mind in ways that read from above: head down to drink, head up to listen, a white tail flagged before it goes.</p>
+<div class="laws">
+<div class="law" style="--c:#ffd36b"><b>The hour.</b> Dusk or dawn, and only in the lull between waves. Finish the wave at the wrong hour and nothing comes.</div>
+<div class="law" style="--c:#ff9a4a"><b>The lamp.</b> The belt lantern must be out. At dusk that means waiting in the dark.</div>
+<div class="law" style="--c:#9fe870"><b>The feet.</b> Walk. A sprint anywhere in its sight ends the evening.</div>
+<div class="law" style="--c:#c9d6ff"><b>The eye.</b> Do not raise the bow while its head is up. It lifts its head on no rhythm you can count.</div>
+<div class="law" style="--c:#7fd6ff"><b>The weather.</b> Rain eats the slots. In a storm it does not come at all.</div>
+<div class="law" style="--c:#ff5a6e"><b>The dead.</b> One of them within a stone's throw and it is gone. Clear the wave clean.</div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>What the voices say</h2>
+<p class="lede">The clues ride in character. The almanac is a tired, funny man writing for nobody. The Ranger spent twenty years hanging men like him.</p>
+<div class="tablebox">
+<table>
+<thead><tr><th>Where</th><th>Who</th><th>Line</th></tr></thead>
+<tbody>
+<tr><td><b>Leaf, the camp</b></td><td>Almanac</td><td>"Winter the eleventh. It waters at the turn of the light, and only while the wood holds its breath. I have watched it leave over a cough."</td></tr>
+<tr><td><b>Leaf, the taproom</b></td><td>Almanac</td><td>"Three things it will not abide: a lamp, a running man, and being looked at. I have been all three in one evening and gone to bed hungry."</td></tr>
+<tr><td><b>Leaf, the hostel ruin</b></td><td>Almanac</td><td>"It keeps three waters round the mire and never the same one twice running. Salt will hold it longer than its sense. A windfall, longer. Never from the hand."</td></tr>
+<tr><td><b>The antler tree</b></td><td>Ranger</td><td>"Ten racks and one bare nail. Somebody was saving the best place on the wall."</td></tr>
+<tr><td><b>The tally stick</b></td><td>Ranger</td><td>"Eleven winters after one deer. And they called me stubborn."</td></tr>
+<tr><td><b>First time it bolts</b></td><td>Ranger</td><td>"Gone. Twenty years a king's man, and outwitted by venison."</td></tr>
+<tr><td><b>If he shoots it</b></td><td>Ranger</td><td>"One arrow. He'd have hated me for that. I'm not far behind him."</td></tr>
+<tr><td><b>At the bones</b></td><td>Ranger</td><td>"So this is where you got to. I'd have hanged you, you know. Glad I never had the chance."</td></tr>
+<tr><td><b>Last leaf, the lie-up</b></td><td>Almanac</td><td>"I have not strung the bow since the fourth winter. Do not tell the inn."</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>The two endings</h2>
+<div class="cards">
+<div class="card" style="--c:#ffffff"><span class="pill">Spare it</span><h3>The Hartshorn</h3><p>The horn from the poacher's lap, cut from a shed white antler. Once a wave, sound it. The hart comes out of the trees, runs straight through the dead along your line and is gone. Everything in its lane goes down.</p><p class="was">The hard path and the better prize. It exists only because you did not shoot.</p></div>
+<div class="card" style="--c:#c9a25a"><span class="pill">Kill it</span><h3>The twelfth rack</h3><p>Hang the antlers on the bare nail at the camp and string the bow with its sinew. Arrows loosed from it never break, so every one can be picked up again.</p><p class="was">A real prize, and a quieter map. The lull never holds its breath again.</p></div>
+<div class="card" style="--c:#ff5a6e"><span class="pill">Wound it</span><h3>Nothing</h3><p>It runs into the bog and does not come back in that game. The slots stop. The Ranger says one thing about it and never mentions it again.</p><p class="was">A miss or a spook costs only that evening. A bad shot costs the hunt.</p></div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Built in six steps</h2>
+<p class="lede">Each step ends in something that can be played and checked. The hunt gets a state model like the laboratory's, so that "one chance" holds and the wave always comes back.</p>
+<ol class="rank">
+<li><div><b>The plant</b><p>The antler tree, the tally, the salt block, the three leaves, the Ranger's first two lines. The quest can be found before any of it works.</p></div><span class="size">small</span></li>
+<li><div><b>The hart</b><p>The game's first animal. One model, four poses: walk, drink, head up, bolt. It never fights and nothing targets it.</p></div><span class="size">large</span></li>
+<li><div><b>The waters and the laws</b><p>Three banks with a hide each, the slots, the rotation, the six laws, and the held breath on the wave timer.</p></div><span class="size">medium</span></li>
+<li><div><b>Bait and the three evenings</b><p>Salt from the kitchen, a windfall from the old tree, and the count of evenings it was left alone.</p></div><span class="size">small</span></li>
+<li><div><b>The causeway and the lie-up</b><p>New ground in the middle of the map that is walkable only behind the hart.</p></div><span class="size">medium</span></li>
+<li><div><b>The endings</b><p>The horn and the hart's charge, the sinew string, the nail at the camp.</p></div><span class="size">medium</span></li>
+</ol>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Yours to decide</h2>
+<div class="cards">
+<div class="card"><span class="pill">Reward</span><h3>Does mercy pay more?</h3><p>I say yes. The obscure path should be the one worth finding. The other way round makes the bow the answer to everything.</p></div>
+<div class="card"><span class="pill">Stakes</span><h3>One chance a game?</h3><p>I say yes for a wounding shot only. It is the rule that makes a player hold their breath too.</p></div>
+<div class="card"><span class="pill">Wave loop</span><h3>The held breath</h3><p>The next wave waits while it drinks. Nothing spawns and nothing pays, so it cannot be farmed. It is still a change to your wave timer.</p></div>
+<div class="card"><span class="pill">Voice</span><h3>Who reads the almanac?</h3><p>Text only, like Anselm's notes, unless you want to cast a poacher. The Ranger's lines I can generate in his voice.</p></div>
+</div>
+
+<h3>What I weighed it against</h3>
+<div class="tablebox">
+<table>
+<thead><tr><th>Idea</th><th>For</th><th>Against</th></tr></thead>
+<tbody>
+<tr><td><b>The White Hart</b></td><td>Uses the bow, dusk and dawn, the weather and the dead middle of the map. A kind of play the game has none of.</td><td>Needs the game's first animal.</td></tr>
+<tr><td><b>The Gravedigger's Sky</b></td><td>Small. Grave candles matched to a constellation.</td><td>A lock and a key. Clever once, with nothing to feel in the hands.</td></tr>
+<tr><td><b>The Regulars</b></td><td>Ghost drinkers at the inn, each owed the right cask.</td><td>Sits on top of the ale you already fetch for Edmund.</td></tr>
+</tbody>
+</table>
+</div>
+<footer>Positions on the map are world metres from the map file. The bog is drawn where it lies today. The causeway and the lie-up are proposed ground.</footer>
+</div>
+</section>
+<script>
+const ROWS=["~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","==~~~~~~~~~~~~~~~~~CCCCCCCC~~~~~~~~~","==LLLLLLLLLLLLLLLLLCCCCCCCC#########","==LLLLLLLLLLLLLLLLLCCCCCCCCKK#######","==LLLLLLLLLLLLLLLLLCCCCCCCCKK#######","==LLLLLLLLLLLLLLLLLCCCCCCCCKK#######","==LLLLLLLLLLLLLLLLLCCCCCCCC#########","==LLLLLLLLLLLLLLLLLGGGGGGGGGGGGGGG##","==LMMMMMMLL,,,,,,,,GGGGGGGGGGGGGGG##","==LMMMMMMLWW,,,,,,,GGGGGGGGGGGGGGG##","===MMMMMM=WW,,,,,,,GGGGGGGGGGGGGGG##","==OMMMMMMOWW,,,,,,,GGGGGGGGGGGGGGG##","==OMMMMMMOO,,,,,,,,GGGGGGGGGGGGGGG##","==OOOOOOOOO,,,,,,,,GGGGGGGGGGGGGGG##","==OOOOOOOOO,,,,,,,,GGGGIIIIIII######","==OOOOOOOOO,,,,,,,,GGGGIIIIIII######","==OOOOOOOOOVVVVVVVVVVVVIIIIIII######","==OOOOOOOOOVVVVVVVVVVVVIIIIIII######","==OOOOOOOOOVVVVVVVVVVVVIIIIIII######","==OOOOOOOOOVVVVVVVVVVVVVVVVVVVVVVV##","==OOOOOOOOOVVVVVVVVVVVVVVVVVVVVVVV##","==OOOOOOOOOVVVVVVVVVVVVVVVVVVVVVVV##","==OOOOOOOOOVVVVVVVVVVVVV############","==OOOOOOOOOSSSSSSSSSSSSSSS##########","==OOOOOOOOOSSSSSSSSSSSSSSS##########","==#OOO#####SSSSSSSSSSSSSSS##########","==#OOO#####SSSSSSSSSSSSSSS##########","==#########SSSSSSSSSSSSSSS##########","==#########SSSSSSSSSSSSSSS##########","==#########SSSSSSSSSSSSSSS##########","==#########SSSSSSSSSSSSSSS##########","==##################################","==##################################","==##################################"];
+const GROUND={"~":"#0d3436","=":"#10303a",",":"#1d2a23","#":"#111b16",S:"#28361f",V:"#38332b",O:"#24361f",G:"#2a332d",L:"#3a3829",I:"#2c2620",C:"#2c2620",M:"#2c2620",K:"#2c2620",W:"#2c2620"};
+const svg=document.getElementById("map");
+let o="";
+ROWS.forEach((r,j)=>{if(j>=34)return;let i=0;while(i<r.length){const ch=r[i];let n=1;while(i+n<r.length&&r[i+n]===ch)n++;o+=`<rect x="${-64+i*4}" y="${-80+j*4}" width="${n*4+.05}" height="4.05" fill="${GROUND[ch]}"/>`;i+=n}});
+o+=`<defs><radialGradient id="mist"><stop offset="0" stop-color="#ffffff" stop-opacity=".5"/><stop offset=".6" stop-color="#cfe8e0" stop-opacity=".14"/><stop offset="1" stop-color="#cfe8e0" stop-opacity="0"/></radialGradient></defs>`;
+o+=`<circle cx="-4" cy="-8" r="15" fill="url(#mist)"/>`;
+const line=(pts,c,w,dash)=>`<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${dash?` stroke-dasharray="${dash}"`:""}/>`;
+o+=line([[-20,-4],[-12,-6],[-8,-10],[-4,-8]],"#ffffff",.9,"1.6 1.6");
+const pin=(x,y,c,t,dx,dy,anchor)=>`<circle cx="${x}" cy="${y}" r="2.1" fill="${c}" stroke="#0a100e" stroke-width=".6"/><text x="${x+(dx??3.2)}" y="${y+(dy??1.2)}" font-size="3.4" fill="#ebe6d8" text-anchor="${anchor||"start"}" paint-order="stroke" stroke="#0a100e" stroke-width=".9">${t}</text>`;
+o+=pin(2,50,"#e8e2c8","the camp · antlers, tally, first leaf",3.2,1.2);
+o+=pin(40,12,"#e8e2c8","the taproom · second leaf",3.2,5.2,"middle");
+o+=pin(44,5,"#c9a25a","kitchen · salt",3.2,-1.4);
+o+=pin(-49,-43,"#e8e2c8","the hostel ruin · third leaf",3.4,-2.6);
+o+=pin(-40,22,"#c9a25a","the old tree · windfalls",3.2,1.2);
+o+=pin(-20,-4,"#7fd6ff","west water",-3.2,5,"end");
+o+=pin(-4,8,"#7fd6ff","south water",3.2,5);
+o+=pin(-6,-24,"#7fd6ff","north water",3.2,-2.4);
+o+=pin(-4,-8,"#ffffff","the lie-up",3.4,1.2);
+[["Lake shore",-26,-36],["Chapel",28,-40],["Graveyard",44,-16],["Mill",-40,-13],["Orchard",-38,36],["Village",14,24],["the bog",-4,-15]].forEach(([t,x,y])=>{o+=`<text x="${x}" y="${y}" font-size="3.3" fill="#a39f92" text-anchor="middle">${t}</text>`});
+svg.innerHTML=o;
+</script>
+</body>
+</html>
