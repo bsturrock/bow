@@ -256,6 +256,7 @@ func _ready() -> void:
 		_splash(at, power, false, small)
 	gore.on_water = func(at: Vector3) -> void:
 		_splash(Vector3(at.x, LakeGlow.SURFACE, at.z), 0.3, false, true)
+	slice.era.on_present_change = horde.nav.rebuild_rect
 	if gates:
 		gates.nav = horde.nav
 		slice.occlusion.rebuild_sight()
@@ -1702,6 +1703,10 @@ func _build_debug() -> void:
 		debug.action("Lab: wound Edmund", func() -> void:
 			if edmund and edmund.mode == "boss" and is_instance_valid(edmund.z) and edmund.z.alive:
 				_hurt_through(edmund.z, edmund.z.max_hp * 0.2, Vector3.FORWARD, 0.5, { "quiet": true }))
+	debug.toggle("Lantern: light", func() -> bool: return slice.era.lit, func(on: bool) -> void: slice.era.lit = on)
+	debug.toggle("Lantern: whole map", func() -> bool: return slice.era.whole, func(on: bool) -> void: slice.era.whole = on)
+	debug.action("Lantern: done", slice.era.finish)
+	debug.live_action(func() -> String: return "Lantern edge: " + slice.era.look_name(), slice.era.next_look, "Lantern: edge")
 	debug.action("Ragdolls", _dbg_ragdolls)
 	debug.action("Sink bodies", func() -> void:
 		for item: Variant in corpses.list:

@@ -156,6 +156,7 @@ func toggle(text: String, get_fn: Callable, set_fn: Callable) -> Button:
 		if on != bool(get_fn.call()):
 			set_fn.call(on))
 	toggles.append({ "button": b, "get": get_fn })
+	actions[text] = b
 	return b
 
 
@@ -169,14 +170,21 @@ func action(text: String, fn: Callable) -> Button:
 func press(text: String) -> bool:
 	if not actions.has(text):
 		return false
-	(actions[text] as Button).pressed.emit()
+	var b: Button = actions[text]
+	if b.toggle_mode:
+		b.button_pressed = not b.button_pressed
+	else:
+		b.pressed.emit()
 	return true
 
 
-func live_action(text_fn: Callable, fn: Callable) -> Button:
+func live_action(text_fn: Callable, fn: Callable, key := "") -> Button:
 	var b := _button(String(text_fn.call()))
 	b.pressed.connect(fn)
+	b.pressed.connect(refresh)
 	labels.append({ "button": b, "text": text_fn })
+	if key != "":
+		actions[key] = b
 	return b
 
 

@@ -34,3 +34,4 @@ Each feature file starts with an H1 and one paragraph on what the player sees, t
 - [Weapons](./weapons.md): switching between the bow and the machete with 1, 2, Q and the wheel. Journey `switch-weapons`.
 - [Pause](./pause.md): Esc pauses the game, and the menu's RESUME carries on. Journey `pause-menu`.
 - [Places](./places.md): the HUD names the area, building or room the hunter has settled in. Journey `place-names`.
+- [Eras](./eras.md): the lantern's ring shows the past; the hostel whole inside it, solid as drawn. Journey `ring-at-the-hostel`.

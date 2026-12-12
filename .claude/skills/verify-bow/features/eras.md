@@ -1,0 +1,36 @@
+# Eras
+
+The lantern's ring shows Hallowmere as it stood sixty years ago. Inside the ring the past is drawn and solid; outside it the present. The edge is a dithered band, so a building it crosses is half ruin, half whole. When the quest is done, the outside world becomes the after-quest one for good. The first case is the lake-shore hostel: a ruin today, whole in the light and after the quest.
+
+## Sub-features
+
+- `eras-light`: the ring of 5.5 m round the hunter; inside it the hostel stands whole, and walls and floors are solid as drawn.
+- `eras-edge`: three looks for the edge, cycled by the debug panel's `Lantern edge` button: A plain dither, B dither and warm rim (the default), C rim and a slow breath.
+- `eras-inside`: inside the whole hostel its roof goes and its camera-side walls drop, as in the sheds.
+- `eras-whole-map`: the ring grows to cover the map.
+- `eras-done`: the hostel stands outside the ring for good; the ruin is gone.
+
+## How to get to it (user POV)
+
+- No player path yet: the lantern quest that lights the ring is a later unit. The debug panel's `Lantern: light`, `Lantern: whole map`, `Lantern: done` and `Lantern edge` buttons drive it, and `tools/bow play --do "Lantern: light"` starts lit.
+
+## Driving it with tools/bow
+
+Preconditions:
+
+- A fresh launch. `God mode` and `Hold waves` from the debug panel. The hunter staged south of the hostel ruin at (-49, -36.5).
+
+- **Unlit.** An arrow at head height flies over the ruin's low wall: `slice.grid.ray_segment(Vector3(-52, 2, -37), Vector3(-52, 2, -43)).is_empty()`. The burnt bunks block the floor: `not slice.grid.is_clear(-48, -45.1, 0.4)`.
+- **Light.** Click `Lantern: light`. `slice.era.strength == 1.0`; the arrow now stops at the whole wall.
+- **Edge looks.** Click `Lantern edge`: `slice.era.look` goes 1, 2, 0, 1.
+- **Inside.** Walk in through the south door. `slice.roofs['hostel'].opacity == 0.0`, `slice.occ_cut['hostel'] < 1.0`. Walk over where the bunks lie.
+- **Whole map.** Click `Lantern: whole map`. `slice.era.radius > 200`.
+- **Done.** Click `Lantern: done`, light off. The arrow stops at the hostel's wall, the bunks are gone.
+- **Whole journey:** `tools/bow drive ring-at-the-hostel [--headless]`.
+
+## Gotchas
+
+- The dead's nav keeps to the present: the light never rebuilds it. Inside the ring the dead still collide with what the ring makes solid.
+- A collider swaps when its nearest point is inside the ring's radius, so the swap happens 5.5 m ahead of the hunter.
+- Lights have no era. The squatters' fire inside the ruin still lights the whole hostel.
+- The logic is `scripts/era.gd` and `scripts/era_world.gd`, the shader in `scripts/bh_mat.gd`, its unit tests `tests/test_era.gd`.
