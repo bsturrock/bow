@@ -33,6 +33,7 @@ Each feature file starts with an H1 and one paragraph on what the player sees, t
 - [Combat](./combat.md): aiming and shooting a zombie until it drops, points and kills. Journey `shoot-zombie`.
 - [Weapons](./weapons.md): switching between the bow and the melee weapon (the knife, the Penitent) with 1, 2, Q and the wheel; the off hand, which keeps the bow away while it holds something; the knife's one stab; ranks at the workbench for the weapon in hand; a replaced weapon laid down and taken back. Journeys `switch-weapons`, `lantern-in-the-off-hand`, `knife-bench-and-penitent`.
 - [The Odditron](./odditron.md): the relic on the chapel's altar takes the weapon in hand: a power for the bow, one of its own gifts for the knife or the machete, a new form for the Penitent. Journey `odditron-melee`.
+- [The machete quest](./machete.md): the smith's pattern shot down from over the hearth, bog iron dug from the red mud with the shovel, smelted under the bellows and hammered on the anvil, the antler off the lean-to's skull, the machete made at the mill's bench with the knife laid there. Journey `machete-the-whole-quest`.
 - [Pause](./pause.md): Esc pauses the game, and the menu's RESUME carries on. Journey `pause-menu`.
 - [Places](./places.md): the HUD names the area, building or room the hunter has settled in. Journey `place-names`.
 - [Eras](./eras.md): the lantern's ring shows the past; the hostel whole inside it, solid as drawn. Journey `ring-at-the-hostel`.

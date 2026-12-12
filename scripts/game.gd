@@ -88,6 +88,7 @@ var lantern_look: LanternLook
 var figures: Figures
 var climb: Climb
 var feast: FeastNight
+var machete: Machete
 var _lab_lines: Array = []
 var _edmund_over := false
 var _shed_t := 0.0
@@ -276,6 +277,9 @@ func _ready() -> void:
 			mill = Mill.new().setup(builder.quest, sfx)
 			mill.has_shovel = func() -> bool: return crafting != null and crafting.parts.get("shovel", "") == Items.CARRIED
 			add_child(mill)
+		if builder.quest.has("machete") and crafting:
+			machete = Machete.new().setup(builder.quest, crafting, sfx)
+			add_child(machete)
 	horde.setup(slice.grid, slice.world.spawns, Zombie.load_looks(slice), slice.meta.zombie.parts, ZombieClips.load_file())
 	if slice.map_meshes and not slice.map_meshes.water_rects.is_empty():
 		horde.set_lake(slice.map_meshes.water_rects)
@@ -334,6 +338,10 @@ func _ready() -> void:
 		lift_look = LiftLook.new().setup(lift)
 		add_child(lift_look)
 		horde.gaoler_beat = lift.data.get("gaoler", {})
+	if machete:
+		machete.fx = fx
+		if slice.occlusion:
+			machete.knows = slice.occlusion.knows_at
 	if mill:
 		mill.fx = fx
 		if odditron and bool(odditron.data.get("handle", {}).get("pond", false)):
@@ -418,13 +426,18 @@ func _press_e() -> void:
 func _offer() -> Dictionary:
 	if not gates or not player.alive:
 		return {}
+	var idle := {}
 	for source: Callable in [_mode_offer, _near.bind(quests), _lantern_offer, _wall_offer, _shrine_offer, _odditron_offer, _bell_near,
-			_near.bind(lab), _near.bind(laid), _near.bind(study), _near.bind(lift), _near.bind(mill), _near.bind(cellar),
-			_near.bind(crafting), _near.bind(offerings), _near.bind(monk_lock), _bench_offer, _fletcher_offer, _gate_offer]:
+			_near.bind(lab), _near.bind(machete), _near.bind(crafting), _near.bind(laid), _near.bind(study), _near.bind(lift), _near.bind(mill),
+			_near.bind(cellar), _near.bind(offerings), _near.bind(monk_lock), _bench_offer, _fletcher_offer, _gate_offer]:
 		var o: Dictionary = source.call()
-		if not o.is_empty():
+		if o.is_empty():
+			continue
+		if not o.get("idle", false):
 			return o
-	return {}
+		if idle.is_empty():
+			idle = o
+	return idle
 
 
 static func _offer_text(o: Dictionary) -> String:
@@ -946,6 +959,8 @@ func _process(delta: float) -> void:
 	_hammer_frame(dt)
 	if crafting:
 		_crafting_frame(dt)
+	if machete:
+		_machete_frame(dt)
 	if offerings:
 		for e: Dictionary in offerings.events:
 			_cue(e)
@@ -977,6 +992,12 @@ func _process(delta: float) -> void:
 			var p0: Vector3 = a.pos
 			if mill.shot(p0, p0 + (a.vel as Vector3) * dt * 1.5):
 				a.vel = (a.vel as Vector3) * 0.15
+				break
+	if machete and machete.hanging():
+		for a: Dictionary in arrows.flying:
+			var p0: Vector3 = a.pos
+			if machete.shot(p0, p0 + (a.vel as Vector3) * dt * 1.5):
+				a.vel = (a.vel as Vector3) * 0.5
 				break
 	sfx.arrow_events(arrows.update(dt, slice.grid))
 	waves.update(dt)
@@ -1415,6 +1436,8 @@ func _crafting_frame(dt: float) -> void:
 			"built":
 				if String(e.id) == "lantern":
 					player.lantern = true
+				elif String(e.id) == "machete":
+					_machete_made()
 	crafting.events.clear()
 	if slice.occlusion:
 		for id: String in crafting.data.parts:
@@ -1426,6 +1449,31 @@ func _crafting_frame(dt: float) -> void:
 		var l := rig.lantern.get_node_or_null("Light") as OmniLight3D
 		if l:
 			l.light_energy = Crafting.LIGHT * Crafting.flicker(_flame_t)
+
+
+func _machete_frame(dt: float) -> void:
+	var held := player.alive and machete.near(player.pos).has("hold") and not scripted and Input.is_key_pressed(KEY_E)
+	machete.update(dt, held)
+	if held:
+		var h: Vector3 = machete.data.hinge
+		player.facing = atan2(h.x - player.pos.x, h.z - player.pos.z)
+	for e: Dictionary in machete.events:
+		_cue(e)
+		barks.heard("machete", e)
+	machete.events.clear()
+
+
+func _machete_made() -> void:
+	laid.lay(player.wield(Melee.create("machete")), machete.data.lay, float(machete.data.lay_yaw))
+	player.select(Player.MELEE_SLOT)
+
+
+func _debug_machete() -> void:
+	if machete == null or machete.data.is_empty():
+		return
+	for id: String in Machete.PARTS:
+		debug.action("Machete: the " + id, machete.give.bind([id]))
+	debug.action("Machete: all parts", machete.give.bind(["pattern", "blade", "antler"]))
 
 
 func _inventory() -> Array:
@@ -1829,7 +1877,7 @@ func _build_debug() -> void:
 		debug.toggle("Lantern", func() -> bool: return player.lantern, func(on: bool) -> void:
 			player.lantern = on
 			if on and crafting:
-				crafting.give_all())
+				crafting.give("lantern"))
 		if mill:
 			debug.action("Run mill", func() -> void:
 				if not mill.powered():
@@ -1896,6 +1944,7 @@ func _build_debug() -> void:
 			debug.action("Lantern: at the strongroom", _dbg_lantern_at.bind("lantern in hand", "strongroom"))
 		if lantern.data.has("ladder"):
 			debug.action("Lantern: in the linen store", _dbg_lantern_at.bind("lantern in hand", "ladder"))
+	_debug_machete()
 	debug.action("Ragdolls", _dbg_ragdolls)
 	debug.action("Sink bodies", func() -> void:
 		for item: Variant in corpses.list:
@@ -2292,6 +2341,11 @@ func _aim(mouse: Vector2) -> Vector3:
 	if mill and not mill.log_out:
 		var o := cam.project_ray_origin(mouse)
 		var on := mill.log_under(o, o + cam.project_ray_normal(mouse) * 200.0)
+		if on != Vector3.INF:
+			return on
+	if machete and machete.hanging():
+		var o := cam.project_ray_origin(mouse)
+		var on := machete.strike_under(o, o + cam.project_ray_normal(mouse) * 200.0)
 		if on != Vector3.INF:
 			return on
 	return cam.cursor_on_plane(mouse, AIM_HEIGHT)

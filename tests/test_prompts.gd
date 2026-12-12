@@ -1,6 +1,6 @@
 extends RefCounted
 
-const VERBS := ["CALL", "CLIMB", "CRAFT", "DIP", "DRAW", "FIT", "GIVE", "HANG", "HOLD", "LAY", "LIFT", "LOOK", "LOOP", "LOWER", "MAKE",
+const VERBS := ["CALL", "CLIMB", "CRAFT", "DIG", "DIP", "DRAW", "FIT", "GIVE", "HAMMER", "HANG", "HOLD", "LAY", "LIFT", "LOOK", "LOOP", "LOWER", "MAKE",
 	"OFFER", "OPEN", "PLACE", "PLAY", "PRISE", "PULL", "PUT", "RAISE", "READ", "RING", "SMASH", "STAND", "STUDY", "TAKE",
 	"TOUCH", "TRY", "TURN", "UNLOCK", "USE", "WORK"]
 const KEY_HINTS := ["E   PUT THE CHART DOWN", "E   STEP BACK", "1 - 6   PLAY      E   STEP BACK", "CLICK OR 1 - %d   UPGRADE      E   CLOSE",

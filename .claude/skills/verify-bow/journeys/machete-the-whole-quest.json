@@ -1,0 +1,962 @@
+{
+  "feature": "The machete quest played whole from a fresh game with real walking, E presses, the bow and a held E: shoot down the smith's pattern hung by a cord over the smithy's hearth and TAKE THE SMITH'S PATTERN where it falls; TAKE THE SHOVEL in the tool shed and DIG IN THE RED MUD at the bog's edge for the bog iron; PUT THE BOG IRON IN THE FORGE, HOLD E to WORK THE BELLOWS until the coals bring up the bloom (they ebb when let go), HAMMER THE BLOOM on the anvil and TAKE THE BLADE once it cools; TAKE THE STAG ANTLER off the skull on the poacher's lean-to; MAKE THE MACHETE at the mill's bench, which lays the knife on the bench, and swap them back and forth. Shortcuts, and only these: the debug panel's God mode, Hold waves and Open gates (a player opens or buys the Barricade, the smithy's door, the shed's latch, Bramble Gap and the Mill Door on this way).",
+  "timeout": 900,
+  "steps": [
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "open the debug panel"
+    },
+    {
+      "do": "click_button",
+      "text": "God mode",
+      "label": "shortcut: God mode"
+    },
+    {
+      "do": "click_button",
+      "text": "Hold waves",
+      "label": "shortcut: Hold waves"
+    },
+    {
+      "do": "click_button",
+      "text": "Open gates",
+      "label": "shortcut: Open gates, for what a player opens or buys on this way (the Barricade, the smithy's door with its key, the tool shed's latch, Bramble Gap, the Mill Door)"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "close the debug panel"
+    },
+    {
+      "do": "wait_until",
+      "label": "the intro has been said",
+      "expr": "dialogue.line == '' and dialogue.heard.has('hallowmere_intro')",
+      "timeout": 30
+    },
+    {
+      "do": "expect",
+      "label": "a fresh game: the pattern hung, the iron in the bog, no blade, the antler on the skull, the knife in slot 2, no machete made",
+      "expr": "machete.parts.pattern == 'hung' and machete.parts.iron == 'seep' and machete.parts.blade == 'unmade' and machete.parts.antler == 'lying' and machete.forge == 'cold' and player.slots == ['bow', 'knife'] and not crafting.built.has('machete') and hud.inventory.is_empty()"
+    },
+    {
+      "do": "walk_to",
+      "x": 3.8,
+      "z": 46.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "round the campfire"
+    },
+    {
+      "do": "walk_to",
+      "x": 2.0,
+      "z": 37.6,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "up to the Barricade"
+    },
+    {
+      "do": "walk_to",
+      "x": 2.0,
+      "z": 34.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "through where it stood"
+    },
+    {
+      "do": "walk_to",
+      "x": 2.0,
+      "z": 30.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "into the square"
+    },
+    {
+      "do": "walk_to",
+      "x": 2.0,
+      "z": 24.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "north past the smithy's corner"
+    },
+    {
+      "do": "walk_to",
+      "x": 24.5,
+      "z": 24.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "east along its north side"
+    },
+    {
+      "do": "walk_to",
+      "x": 24.5,
+      "z": 30.75,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "to its door"
+    },
+    {
+      "do": "walk_to",
+      "x": 20.5,
+      "z": 30.75,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "in at the door"
+    },
+    {
+      "do": "walk_to",
+      "x": 19.5,
+      "z": 31.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back from the anvil, the hearth in sight"
+    },
+    {
+      "do": "expect",
+      "label": "the bow in hand, no prompt this far from anything",
+      "expr": "player.weapon == 'bow' and hud.prompt == ''"
+    },
+    {
+      "do": "aim_at",
+      "expr": "machete.data.strike[0].lerp(machete.data.strike[1], 0.4)",
+      "label": "aim at the pattern hung over the hearth"
+    },
+    {
+      "do": "wait",
+      "secs": 0.8
+    },
+    {
+      "do": "aim_at",
+      "expr": "machete.data.strike[0].lerp(machete.data.strike[1], 0.4)",
+      "label": "and again, the camera having leant toward the aim"
+    },
+    {
+      "do": "wait",
+      "secs": 0.8
+    },
+    {
+      "do": "aim_at",
+      "expr": "machete.data.strike[0].lerp(machete.data.strike[1], 0.4)",
+      "label": "and once more as it settles"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "note",
+      "expr": "[aim_point, machete.data.strike[0].lerp(machete.data.strike[1], 0.4)]"
+    },
+    {
+      "do": "expect",
+      "label": "the aim settles on the hanging pattern",
+      "expr": "aim_point.distance_to(machete.data.strike[0].lerp(machete.data.strike[1], 0.4)) < 0.3"
+    },
+    {
+      "do": "shot",
+      "name": "01_the_pattern_hung"
+    },
+    {
+      "do": "fire_until",
+      "until": "machete.parts.pattern != 'hung'",
+      "aim": "machete.data.strike[0].lerp(machete.data.strike[1], 0.4)",
+      "every": 0.9,
+      "timeout": 20,
+      "label": "shoot it down"
+    },
+    {
+      "do": "note",
+      "expr": "[player.ammo, machete.parts.pattern]"
+    },
+    {
+      "do": "wait_until",
+      "expr": "machete.parts.pattern == 'lying'",
+      "timeout": 3,
+      "label": "the pattern falls onto the hearth"
+    },
+    {
+      "do": "walk_to",
+      "x": 19.0,
+      "z": 33.4,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "round the anvil's south side"
+    },
+    {
+      "do": "walk_to",
+      "x": 13.6,
+      "z": 33.4,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 12.27,
+      "z": 30.75,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "before the hearth"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the hearth offers the fallen pattern, before the workbench",
+      "expr": "hud.prompt == \"E   TAKE THE SMITH'S PATTERN\""
+    },
+    {
+      "do": "shot",
+      "name": "02_the_pattern_on_the_hearth"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take the pattern"
+    },
+    {
+      "do": "wait_until",
+      "expr": "machete.parts.pattern == 'carried'",
+      "timeout": 3,
+      "label": "he carries the pattern"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the workbench is offered again",
+      "expr": "hud.prompt == \"E   USE THE WORKBENCH\""
+    },
+    {
+      "do": "expect",
+      "label": "the pattern in the carried list",
+      "expr": "hud.inventory.size() == 1 and hud.inventory[0].name == \"SMITH'S PATTERN\""
+    },
+    {
+      "do": "walk_to",
+      "x": 13.6,
+      "z": 33.4,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "out round the anvil"
+    },
+    {
+      "do": "walk_to",
+      "x": 19.0,
+      "z": 33.4,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 20.5,
+      "z": 30.75,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 24.5,
+      "z": 30.75,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "out of the door"
+    },
+    {
+      "do": "walk_to",
+      "x": 24.5,
+      "z": 24.0,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 23.52,
+      "z": 17.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "to the tool shed's door"
+    },
+    {
+      "do": "walk_to",
+      "x": 23.52,
+      "z": 14.6,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "in at the door"
+    },
+    {
+      "do": "walk_to",
+      "x": 22.9,
+      "z": 13.9,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "beside the shovel"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the shovel is offered",
+      "expr": "hud.prompt == \"E   TAKE THE SHOVEL\""
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take the shovel"
+    },
+    {
+      "do": "wait_until",
+      "expr": "crafting.parts.shovel == 'carried'",
+      "timeout": 3,
+      "label": "he carries the shovel"
+    },
+    {
+      "do": "walk_to",
+      "x": 23.52,
+      "z": 14.6,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back to the door"
+    },
+    {
+      "do": "walk_to",
+      "x": 23.52,
+      "z": 17.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "out of the shed"
+    },
+    {
+      "do": "walk_to",
+      "x": 9.5,
+      "z": 10.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "across the square to the bog's edge"
+    },
+    {
+      "do": "walk_to",
+      "x": 8.3,
+      "z": 8.75,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "before the red mud"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "with the shovel the red mud is dug",
+      "expr": "hud.prompt == \"E   DIG IN THE RED MUD\""
+    },
+    {
+      "do": "shot",
+      "name": "03_the_seep"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "dig"
+    },
+    {
+      "do": "wait_until",
+      "expr": "machete.parts.iron == 'carried'",
+      "timeout": 3,
+      "label": "he carries the bog iron"
+    },
+    {
+      "do": "expect",
+      "label": "the iron in the carried list, the shovel kept",
+      "expr": "hud.inventory.size() == 3 and crafting.parts.shovel == 'carried'"
+    },
+    {
+      "do": "expect",
+      "label": "nothing more to dig",
+      "expr": "hud.prompt == ''"
+    },
+    {
+      "do": "walk_to",
+      "x": 9.5,
+      "z": 10.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back off the bank"
+    },
+    {
+      "do": "walk_to",
+      "x": 24.5,
+      "z": 24.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "across the square"
+    },
+    {
+      "do": "walk_to",
+      "x": 24.5,
+      "z": 30.75,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "to the smithy's door"
+    },
+    {
+      "do": "walk_to",
+      "x": 20.5,
+      "z": 30.75,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "in"
+    },
+    {
+      "do": "walk_to",
+      "x": 19.0,
+      "z": 33.4,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "round the anvil"
+    },
+    {
+      "do": "walk_to",
+      "x": 13.6,
+      "z": 33.4,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 12.27,
+      "z": 30.75,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "before the hearth"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "carrying ore, the hearth takes it before the workbench",
+      "expr": "hud.prompt == \"E   PUT THE BOG IRON IN THE FORGE\""
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "put the iron in"
+    },
+    {
+      "do": "wait_until",
+      "expr": "machete.forge == 'smelting' and machete.parts.iron == 'used'",
+      "timeout": 3,
+      "label": "the iron on the coals"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the workbench is offered again with the ore in",
+      "expr": "hud.prompt == \"E   USE THE WORKBENCH\""
+    },
+    {
+      "do": "walk_to",
+      "x": 11.95,
+      "z": 28.3,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "to the bellows"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the bellows want holding",
+      "expr": "hud.prompt == \"HOLD E   WORK THE BELLOWS\""
+    },
+    {
+      "do": "expect",
+      "label": "the coals cold",
+      "expr": "machete.heat == 0.0"
+    },
+    {
+      "do": "hold",
+      "keys": [
+        "E"
+      ],
+      "secs": 2.0,
+      "label": "work the bellows a while"
+    },
+    {
+      "do": "note",
+      "expr": "[machete.heat, machete.melt]"
+    },
+    {
+      "do": "expect",
+      "label": "the coals came up",
+      "expr": "machete.heat > 0.6"
+    },
+    {
+      "do": "wait",
+      "secs": 1.0
+    },
+    {
+      "do": "note",
+      "expr": "[machete.heat, machete.melt]"
+    },
+    {
+      "do": "expect",
+      "label": "let go, the coals ebb",
+      "expr": "machete.heat < 0.7 and machete.forge == 'smelting'"
+    },
+    {
+      "do": "hold",
+      "keys": [
+        "E"
+      ],
+      "secs": 7.0,
+      "label": "work the bellows until the bloom"
+    },
+    {
+      "do": "note",
+      "expr": "[machete.heat, machete.melt, machete.forge]"
+    },
+    {
+      "do": "shot",
+      "name": "04_white_heat"
+    },
+    {
+      "do": "wait_until",
+      "expr": "machete.forge == 'bloom'",
+      "timeout": 2,
+      "label": "the bloom is ready"
+    },
+    {
+      "do": "expect",
+      "label": "the bellows offer nothing now",
+      "expr": "hud.prompt == ''"
+    },
+    {
+      "do": "walk_to",
+      "x": 15.6,
+      "z": 30.75,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "to the anvil"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the anvil wants the bloom hammered",
+      "expr": "hud.prompt == \"E   HAMMER THE BLOOM\""
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "hammer it"
+    },
+    {
+      "do": "wait_until",
+      "expr": "machete.parts.blade == 'hot'",
+      "timeout": 3,
+      "label": "the blow lands: a blade blank on the anvil"
+    },
+    {
+      "do": "expect",
+      "label": "his hammer swung",
+      "expr": "player.hammer_t >= 0.0 and machete.forge == 'spent'"
+    },
+    {
+      "do": "shot",
+      "name": "05_the_blade_hot"
+    },
+    {
+      "do": "expect",
+      "label": "not to be taken while it glows",
+      "expr": "hud.prompt != 'E   TAKE THE BLADE'"
+    },
+    {
+      "do": "wait_until",
+      "expr": "machete.parts.blade == 'lying' and player.hammer_t < 0.0",
+      "timeout": 6,
+      "label": "the blade cools"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the cooled blade is offered",
+      "expr": "hud.prompt == \"E   TAKE THE BLADE\""
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take the blade"
+    },
+    {
+      "do": "wait_until",
+      "expr": "machete.parts.blade == 'carried'",
+      "timeout": 3,
+      "label": "he carries the blade"
+    },
+    {
+      "do": "walk_to",
+      "x": 15.6,
+      "z": 33.4,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "round the anvil"
+    },
+    {
+      "do": "walk_to",
+      "x": 19.0,
+      "z": 33.4,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 20.5,
+      "z": 30.75,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 24.5,
+      "z": 30.75,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "out of the smithy"
+    },
+    {
+      "do": "walk_to",
+      "x": 24.5,
+      "z": 24.0,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 2.0,
+      "z": 24.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "west along its north side"
+    },
+    {
+      "do": "walk_to",
+      "x": 2.0,
+      "z": 30.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "south through the square"
+    },
+    {
+      "do": "walk_to",
+      "x": 2.0,
+      "z": 34.0,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 2.0,
+      "z": 37.6,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back through the Barricade"
+    },
+    {
+      "do": "walk_to",
+      "x": 7.2,
+      "z": 42.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "into the camp"
+    },
+    {
+      "do": "walk_to",
+      "x": 7.2,
+      "z": 47.9,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "past the lean-to's west end"
+    },
+    {
+      "do": "walk_to",
+      "x": 8.3,
+      "z": 47.9,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "under the skull on the lean-to's beam"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the antler is offered",
+      "expr": "hud.prompt == \"E   TAKE THE STAG ANTLER\""
+    },
+    {
+      "do": "shot",
+      "name": "06_the_skull"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take the antler"
+    },
+    {
+      "do": "wait_until",
+      "expr": "machete.parts.antler == 'carried'",
+      "timeout": 3,
+      "label": "he carries the antler"
+    },
+    {
+      "do": "expect",
+      "label": "the pattern, the blade and the antler carried, the shovel too",
+      "expr": "machete.parts.pattern == 'carried' and machete.parts.blade == 'carried' and hud.inventory.size() == 4"
+    },
+    {
+      "do": "walk_to",
+      "x": 7.2,
+      "z": 47.9,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 7.2,
+      "z": 42.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "out of the camp"
+    },
+    {
+      "do": "walk_to",
+      "x": 0.26,
+      "z": 37.13,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "west below the Barricade"
+    },
+    {
+      "do": "walk_to",
+      "x": -11.08,
+      "z": 37.5,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -19.14,
+      "z": 40.48,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "to Bramble Gap"
+    },
+    {
+      "do": "walk_to",
+      "x": -21.12,
+      "z": 40.29,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "through it"
+    },
+    {
+      "do": "walk_to",
+      "x": -21.5,
+      "z": 31.77,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -27.35,
+      "z": 15.4,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -27.5,
+      "z": 14.64,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -38.74,
+      "z": -2.86,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "up to the Mill Door"
+    },
+    {
+      "do": "walk_to",
+      "x": -39.22,
+      "z": -4.44,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "in at the door"
+    },
+    {
+      "do": "walk_to",
+      "x": -34.15,
+      "z": -8.64,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "to the office door"
+    },
+    {
+      "do": "walk_to",
+      "x": -33.4,
+      "z": -8.92,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -31.0,
+      "z": -9.2,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "into the office"
+    },
+    {
+      "do": "walk_to",
+      "x": -29.8,
+      "z": -9.2,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "at the bench"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the bench offers the machete",
+      "expr": "hud.prompt == \"E   MAKE THE MACHETE\""
+    },
+    {
+      "do": "expect",
+      "label": "the knife in slot 2 before",
+      "expr": "player.slots[1] == 'knife' and laid.laid.is_empty()"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "make the machete"
+    },
+    {
+      "do": "wait_until",
+      "expr": "crafting.built.has('machete')",
+      "timeout": 3,
+      "label": "the machete is made"
+    },
+    {
+      "do": "wait",
+      "secs": 0.6
+    },
+    {
+      "do": "expect",
+      "label": "the machete in his hand, the three parts spent, the shovel still carried",
+      "expr": "player.weapon == 'machete' and player.slots[1] == 'machete' and player.melee.id == 'machete' and rig.machete.visible and hud.slots[1].name == 'MACHETE' and machete.parts.pattern == 'used' and machete.parts.blade == 'used' and machete.parts.antler == 'used' and hud.inventory.size() == 1"
+    },
+    {
+      "do": "expect",
+      "label": "the knife laid on the bench",
+      "expr": "laid.laid.size() == 1 and laid.laid[0].weapon.id == 'knife' and laid.laid[0].at == machete.data.lay and laid.laid[0].node.visible"
+    },
+    {
+      "do": "expect",
+      "label": "the bench still answers where he stands",
+      "expr": "hud.prompt == 'E   WORK AT THE BENCH'"
+    },
+    {
+      "do": "shot",
+      "name": "07_the_machete_made"
+    },
+    {
+      "do": "walk_to",
+      "x": -29.9,
+      "z": -11.0,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "along the bench to the knife"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the laid knife is offered, before the bench",
+      "expr": "hud.prompt == \"E   TAKE THE KNIFE\""
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take the knife"
+    },
+    {
+      "do": "wait",
+      "secs": 0.6
+    },
+    {
+      "do": "expect",
+      "label": "the knife back in hand, the machete laid in its place",
+      "expr": "player.weapon == 'knife' and rig.knife.visible and laid.laid[0].weapon.id == 'machete' and hud.prompt == 'E   TAKE THE MACHETE'"
+    },
+    {
+      "do": "shot",
+      "name": "08_the_machete_laid"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take the machete"
+    },
+    {
+      "do": "wait",
+      "secs": 0.6
+    },
+    {
+      "do": "expect",
+      "label": "the machete in hand again, the knife laid",
+      "expr": "player.weapon == 'machete' and rig.machete.visible and laid.laid[0].weapon.id == 'knife' and hud.prompt == 'E   TAKE THE KNIFE'"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "and the knife once more"
+    },
+    {
+      "do": "wait",
+      "secs": 0.6
+    },
+    {
+      "do": "expect",
+      "label": "the knife in hand",
+      "expr": "player.weapon == 'knife' and laid.laid[0].weapon.id == 'machete'"
+    }
+  ]
+}
