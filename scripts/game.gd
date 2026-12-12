@@ -574,7 +574,8 @@ func _bench_offer() -> Dictionary:
 	if not (workbench and workbench.near(player.pos)):
 		return {}
 	if workbench.open:
-		return { "prompt": "CLICK OR 1 - 5   UPGRADE      E   CLOSE", "hold": true }
+		var n := Workbench.keys(player.weapon).size()
+		return { "prompt": "CLICK OR 1 - %d   UPGRADE      E   CLOSE" % n if n > 0 else "E   CLOSE", "hold": true }
 	return { "prompt": "USE THE WORKBENCH", "use": func() -> void: workbench.open = true }
 
 
@@ -654,7 +655,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if workbench and workbench.open:
 			var i := hud.bench_row_at(e.position) if e.button_index == MOUSE_BUTTON_LEFT else -1
 			if i >= 0:
-				_bench_upgrade(Workbench.ORDER[i])
+				_bench_upgrade(Workbench.keys(player.weapon)[i])
 			return
 		if e.button_index == MOUSE_BUTTON_LEFT:
 			fire_pressed = true
@@ -701,7 +702,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		if workbench and workbench.open:
 			var k: int = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5].find(e.keycode)
 			if k >= 0:
-				_bench_upgrade(Workbench.ORDER[k])
+				if k < Workbench.keys(player.weapon).size():
+					_bench_upgrade(Workbench.keys(player.weapon)[k])
 				return
 			if e.keycode == KEY_ESCAPE or e.keycode == KEY_E:
 				workbench.open = false
@@ -887,7 +889,7 @@ func _process(delta: float) -> void:
 	_wrath_t = maxf(0.0, _wrath_t - dt)
 	_tithe()
 	if player.swing_t >= 0.0 and not _swinging:
-		sfx.play("machete_swing", player.pos)
+		sfx.play(String(player.melee.swing_cue), player.pos)
 	_swinging = player.swing_t >= 0.0
 	if shot.has("strike"):
 		if combat.melee_strike(player, zombies, slice.grid) > 0:
@@ -1504,10 +1506,7 @@ func _lab_frame(dt: float) -> void:
 			"took":
 				if String(e.id) == "penitent":
 					lab.items.penitent = "given"
-					player.slots[1] = "penitent"
-					player.melee = Melee.create("penitent")
-					if player.slot == 1:
-						player.weapon = "penitent"
+					player.wield(Melee.create("penitent"))
 					sfx.play("upgrade", player.pos)
 			"given":
 				if edmund:
@@ -1746,9 +1745,9 @@ func _build_debug() -> void:
 		if Bow.PERKS[id].get("excl", "") == "element" or Bow.PERKS[id].has("plus"):
 			debug.toggle(String(Bow.PERKS[id].name).capitalize() + " +",
 				func() -> bool: return (player.bow.get("perks", []) as Array).count(id) >= 2, _set_perk_plus.bind(id))
-	debug.heading("WORKBENCH", "free here")
-	for key: String in Workbench.ORDER:
-		debug.live_action(_bench_label.bind(key), _bench_buy.bind(key))
+	debug.heading("WORKBENCH", "free here, on the weapon in hand")
+	for i in Bow.STATS.size():
+		debug.live_action(_bench_label.bind(i), _bench_buy.bind(i))
 	debug.live_action(func() -> String: return "Reset bow", _bench_reset)
 	debug.heading("BUFFS", "the shrine's gifts", 4)
 	for id: String in Buffs.LIST:
@@ -1987,33 +1986,42 @@ func _set_perk_plus(on: bool, id: String) -> void:
 	debug.refresh()
 
 
-func _bench_label(key: String) -> String:
-	return "%s %d/%d" % [Bow.STATS[key].name, Bow.rank_of(player.bow, key), Bow.MAX_RANK]
+func _bench_label(i: int) -> String:
+	var keys := Workbench.keys(player.weapon)
+	if i >= keys.size():
+		return ""
+	var ladder := Workbench.ladder_of(player.weapon)
+	return "%s %d/%d" % [ladder.stats[keys[i]].name, Ranks.rank_of(player.held(), keys[i]), Ranks.top(ladder, keys[i])]
 
 
-func _bench_buy(key: String) -> void:
-	var desc := Bow.rank_desc(player.bow, key)
-	var before := int(player.bow.quiver)
-	if Bow.buy(player.bow, key).is_empty():
-		hud.popup(String(Bow.STATS[key].name).to_upper() + " MAXED", false, Hud.GOLD)
+func _bench_buy(i: int) -> void:
+	var keys := Workbench.keys(player.weapon)
+	if i >= keys.size():
 		return
+	var w := player.held()
+	var before := int(player.bow.quiver)
+	var desc := Workbench.desc(w, player.weapon, keys[i])
+	var r := Workbench.upgrade(w, player.weapon, keys[i], Ranks.cost(w, Workbench.ladder_of(player.weapon)))
+	r.spent = 0
+	_bench_work(keys[i], desc, r)
 	player.ammo += maxi(0, int(player.bow.quiver) - before)
-	hud.popup("%s %d · %s" % [String(Bow.STATS[key].name).to_upper(), Bow.rank_of(player.bow, key), desc.to_upper()], false, Hud.GOLD)
-	_upgrade_strikes()
 	debug.refresh()
 
 
 func _bench_upgrade(key: String) -> void:
-	if player.weapon != "bow":
-		return
-	var desc := Bow.rank_desc(player.bow, key)
-	var r := Workbench.upgrade(player.bow, key, combat.points)
+	var desc := Workbench.desc(player.held(), player.weapon, key)
+	_bench_work(key, desc, Workbench.upgrade(player.held(), player.weapon, key, combat.points))
+
+
+func _bench_work(key: String, desc: String, r: Dictionary) -> void:
 	if r.error != "":
 		hud.popup(String(r.error), false, Hud.REFUSED)
 		return
 	combat.points -= int(r.spent)
-	player.refill()
-	hud.popup("%s %d · %s" % [String(Bow.STATS[key].name).to_upper(), Bow.rank_of(player.bow, key), desc.to_upper()], false, Hud.GOLD)
+	if player.weapon == "bow" and int(r.spent) > 0:
+		player.refill()
+	var ladder := Workbench.ladder_of(player.weapon)
+	hud.popup("%s %d · %s" % [String(ladder.stats[key].name).to_upper(), Ranks.rank_of(player.held(), key), desc.to_upper()], false, Hud.GOLD)
 	_upgrade_strikes()
 
 
@@ -2025,13 +2033,16 @@ func _upgrade_strikes() -> void:
 
 
 func _bench_panel() -> Dictionary:
+	var w := player.held()
+	var ladder := Workbench.ladder_of(player.weapon)
 	var rows: Array = []
-	for key: String in Workbench.ORDER:
-		rows.append({ "name": Bow.STATS[key].name, "rank": Bow.rank_of(player.bow, key), "desc": Bow.rank_desc(player.bow, key) })
+	for key: String in Workbench.keys(player.weapon):
+		rows.append({ "name": ladder.stats[key].name, "rank": Ranks.rank_of(w, key), "top": Ranks.top(ladder, key),
+			"desc": Workbench.desc(w, player.weapon, key) })
 	var titled := String(player.bow.get("title", ""))
-	var name_ := (titled if titled != "" else Bow.NAME) if player.weapon == "bow" else String(Melee.WEAPONS.get(player.weapon, {}).get("name", player.weapon))
-	return { "weapon": player.weapon, "name": name_, "level": Bow.level(player.bow), "max": Bow.MAX_LEVEL, "cost": Bow.cost(player.bow),
-		"points": combat.points, "rows": rows }
+	var name_ := (titled if titled != "" else Bow.NAME) if player.weapon == "bow" else String(w.name)
+	return { "weapon": player.weapon, "name": name_, "level": Ranks.level(w), "max": Ranks.max_level(ladder) if not ladder.is_empty() else 0,
+		"cost": Ranks.cost(w, ladder) if not ladder.is_empty() else 0, "points": combat.points, "rows": rows }
 
 
 const SLUNG_FRAME := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -0.93), Vector3(0, 0.93, 0)), Vector3.ZERO)

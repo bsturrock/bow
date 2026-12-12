@@ -2,7 +2,6 @@ class_name Workbench
 extends RefCounted
 
 const REACH := 1.0
-const ORDER := ["damage", "velocity", "accuracy", "quiver", "speed"]
 
 var bench: Array = []
 var room: Array = []
@@ -24,11 +23,27 @@ func near(pos: Vector3) -> bool:
 	return Quests._to_rect(bench, pos) < REACH
 
 
-static func upgrade(bow: Dictionary, key: String, points: int) -> Dictionary:
-	if Bow.rank_of(bow, key) >= Bow.MAX_RANK:
-		return { "spent": 0, "error": "%s MAXED" % String(Bow.STATS[key].name).to_upper() }
-	var c := Bow.cost(bow)
+static func ladder_of(weapon: String) -> Dictionary:
+	return Bow.LADDER if weapon == "bow" else Melee.LADDERS.get(weapon, {})
+
+
+static func keys(weapon: String) -> Array:
+	return ladder_of(weapon).get("stats", {}).keys()
+
+
+static func desc(w: Dictionary, weapon: String, key: String) -> String:
+	return Bow.rank_desc(w, key) if weapon == "bow" else Melee.rank_desc(w, key)
+
+
+static func upgrade(w: Dictionary, weapon: String, key: String, points: int) -> Dictionary:
+	var ladder := ladder_of(weapon)
+	if Ranks.next_rank(ladder, w, key).is_empty():
+		return { "spent": 0, "error": "%s MAXED" % String(ladder.stats[key].name).to_upper() }
+	var c := Ranks.cost(w, ladder)
 	if points < c:
 		return { "spent": 0, "error": "NOT ENOUGH POINTS" }
-	Bow.buy(bow, key)
+	if weapon == "bow":
+		Bow.buy(w, key)
+	else:
+		Melee.buy(w, key)
 	return { "spent": c, "error": "" }

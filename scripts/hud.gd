@@ -403,6 +403,7 @@ func _draw_bench(vs: Vector2) -> void:
 	var w := box.size.x
 	var rows: Array = bench.get("rows", [])
 	var bow: bool = bench.weapon == "bow"
+	var workable := not rows.is_empty()
 	var hover := bench_row_at(mouse)
 	c.draw_rect(box, Color(0.06, 0.05, 0.04, 0.88))
 	c.draw_rect(box, Color(GOLD, 0.5), false, 1.0)
@@ -417,7 +418,7 @@ func _draw_bench(vs: Vector2) -> void:
 	c.draw_string(font_sub, Vector2(o.x + w - 16 - font_sub.get_string_size("WORKBENCH", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x, o.y + 26),
 		"WORKBENCH", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(GOLD, 0.8))
 	_text(Vector2(tx, o.y + 50), String(bench.get("name", "")).to_upper(), 24, col, true)
-	if not bow:
+	if not workable:
 		_text(Vector2(tx, o.y + 84), "Can't be upgraded yet.", 15, Color(INK, 0.8))
 		return
 	_text(Vector2(tx, o.y + 80), "LEVEL %d" % lv, 17, col, true)
@@ -431,14 +432,14 @@ func _draw_bench(vs: Vector2) -> void:
 	for i in rows.size():
 		var r: Dictionary = rows[i]
 		var y := o.y + BENCH_ROW0 + i * 34.0
-		var maxed := int(r.rank) >= Bow.MAX_RANK
+		var maxed := int(r.rank) >= int(r.top)
 		if i == hover and not maxed:
 			c.draw_rect(_bench_row(box, i), Color(GOLD, 0.12))
 			c.draw_rect(_bench_row(box, i), Color(GOLD, 0.5), false, 1.0)
 		c.draw_rect(Rect2(o.x + 14, y - 15, 22, 20), Color(INK, 0.12 if maxed else 0.22))
 		_text(Vector2(o.x + 25, y), str(i + 1), 13, Color(INK, 0.5 if maxed else 1.0), true, HORIZONTAL_ALIGNMENT_CENTER)
 		_text(Vector2(o.x + 46, y), String(r.name).to_upper(), 14, Color(INK, 0.6 if maxed else 1.0), true)
-		for k in Bow.MAX_RANK:
+		for k in int(r.top):
 			c.draw_rect(Rect2(o.x + 166 + k * 13, y - 11, 9, 9), GOLD if k < int(r.rank) else Color(INK, 0.18))
 		_text(Vector2(o.x + 258, y), String(r.desc), 11, Color(INK, 0.45 if maxed else 0.75))
 
@@ -676,8 +677,8 @@ func _draw_clue(vs: Vector2) -> void:
 
 
 func _bench_box(vs: Vector2) -> Rect2:
-	var bow: bool = bench.get("weapon", "") == "bow"
-	var h := BENCH_ROW0 + ((bench.get("rows", []) as Array).size() * 34.0 - 10.0 if bow else -40.0)
+	var n := (bench.get("rows", []) as Array).size()
+	var h := BENCH_ROW0 + (n * 34.0 - 10.0 if n > 0 else -40.0)
 	var w := 490.0
 	return Rect2(vs.x - w - 24.0, vs.y * 0.5 - h * 0.5, w, h)
 
@@ -687,7 +688,7 @@ static func _bench_row(box: Rect2, i: int) -> Rect2:
 
 
 func bench_row_at(p: Vector2) -> int:
-	if bench.is_empty() or bench.get("weapon", "") != "bow":
+	if bench.is_empty():
 		return -1
 	var box := _bench_box(canvas.size)
 	for i in (bench.get("rows", []) as Array).size():

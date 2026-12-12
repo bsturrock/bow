@@ -2,10 +2,6 @@ class_name Bow
 extends RefCounted
 
 const NAME := "Longbow"
-const MAX_RANK := 6
-const MAX_LEVEL := 30
-const COST_FIRST := 500
-const COST_STEP := 250
 const STATS := {
 	"damage": { "name": "Damage", "ranks": [
 		{ "set": { "dmg": 70.0 } }, { "set": { "dmg": 100.0 } }, { "set": { "dmg": 140.0 } },
@@ -37,6 +33,8 @@ const STATS := {
 		{ "set": { "cooldown": 0.45 } }, { "set": { "cooldown": 0.38 } }, { "set": { "cooldown": 0.32 } },
 	] },
 }
+
+const LADDER := { "stats": STATS, "first": 500, "step": 250 }
 
 const PERK_DMG := 1.3
 
@@ -155,14 +153,12 @@ static func rebuild(b: Dictionary) -> void:
 	var fresh := create()
 	fresh.ranks = b.get("ranks", {})
 	fresh.perks = b.get("perks", [])
-	for key: String in fresh.ranks:
-		for i in int(fresh.ranks[key]):
-			_apply(fresh, STATS[key].ranks[i])
+	Ranks.apply_owned(fresh, LADDER)
 	for id: String in fresh.perks:
-		_apply(fresh, PERKS[id])
+		Ranks.apply(fresh, PERKS[id])
 	for id: String in PERKS:
 		if PERKS[id].has("plus") and (fresh.perks as Array).count(id) >= 2:
-			_apply(fresh, PERKS[id].plus)
+			Ranks.apply(fresh, PERKS[id].plus)
 	if bool(fresh.barrage):
 		fresh.cooldown = BARRAGE_CD * (1.0 - BARRAGE_CD_RANK * int(fresh.ranks.get("speed", 0)))
 	fresh.dmg = float(fresh.dmg) * pow(PERK_DMG, fresh.perks.size())
@@ -171,52 +167,15 @@ static func rebuild(b: Dictionary) -> void:
 	b.merge(fresh, true)
 
 
-static func _apply(b: Dictionary, mod: Dictionary) -> void:
-	var s: Dictionary = mod.get("set", {})
-	for k: String in s:
-		b[k] = s[k]
-	var add: Dictionary = mod.get("add", {})
-	for k: String in add:
-		b[k] = b[k] + add[k]
-	var lo: Dictionary = mod.get("min", {})
-	for k: String in lo:
-		b[k] = maxi(int(b[k]), int(lo[k]))
-
-
-static func rank_of(b: Dictionary, key: String) -> int:
-	return int(b.get("ranks", {}).get(key, 0))
-
-
-static func level(b: Dictionary) -> int:
-	var n := 0
-	for key: String in b.get("ranks", {}):
-		n += int(b.ranks[key])
-	return n
-
-
-static func cost(b: Dictionary) -> int:
-	return 0 if level(b) >= MAX_LEVEL else COST_FIRST + COST_STEP * level(b)
-
-
-static func next_rank(b: Dictionary, key: String) -> Dictionary:
-	var ranks: Array = STATS[key].ranks
-	var n := rank_of(b, key)
-	return ranks[n] if n < ranks.size() else {}
-
-
 static func buy(b: Dictionary, key: String) -> Dictionary:
-	var r := next_rank(b, key)
-	if r.is_empty():
-		return {}
-	if not b.has("ranks"):
-		b.ranks = {}
-	b.ranks[key] = rank_of(b, key) + 1
-	rebuild(b)
+	var r := Ranks.bump(LADDER, b, key)
+	if not r.is_empty():
+		rebuild(b)
 	return r
 
 
 static func rank_desc(b: Dictionary, key: String) -> String:
-	var r := next_rank(b, key)
+	var r := Ranks.next_rank(LADDER, b, key)
 	if r.is_empty():
 		return "Maxed"
 	var s: Dictionary = r.set

@@ -309,7 +309,7 @@ func _smithy_demo(dir: String) -> void:
 		Bow.buy(game.player.bow, "velocity")
 	await _secs(0.5)
 	await _shot(out, "s_bench_panel")
-	print("bench: level %d, points %d, dmg %.0f quiver %d" % [Bow.level(game.player.bow), game.combat.points, float(game.player.bow.dmg), int(game.player.bow.quiver)])
+	print("bench: level %d, points %d, dmg %.0f quiver %d" % [Ranks.level(game.player.bow), game.combat.points, float(game.player.bow.dmg), int(game.player.bow.quiver)])
 	game.workbench.open = false
 	game.daylight.set_time(0.0)
 	await _secs(1.0)
@@ -1606,18 +1606,18 @@ func _combat_demo(dir: String) -> void:
 		if z == null:
 			break
 		game.script_target = game._part_pos(z, "torso")
-		var close := Vector2(z.pos.x - game.player.pos.x, z.pos.z - game.player.pos.z).length() < 1.9
+		var close := Vector2(z.pos.x - game.player.pos.x, z.pos.z - game.player.pos.z).length() < float(game.player.melee.range) + z.radius
 		game.script_input = { "fire_down": close }
 		if game.player.swing_t >= 0.0 and game.player.swing_t < 0.05 and close:
 			swings += 1
 		if not shot3 and game.player.swing_t > 0.38 and game.player.swing_t < 0.5:
 			shot3 = true
-			await _shot(out, "c3_machete")
+			await _shot(out, "c3_knife")
 		await game.get_tree().process_frame
 	game.script_input = {}
 	await _frames(20)
 	await _shot(out, "c4_cleared")
-	print("after machete: kills ", game.combat.stats.kills, " points ", game.combat.points, " hp ", game.player.hp, " zombies ", game.zombies.size())
+	print("after the knife: kills ", game.combat.stats.kills, " points ", game.combat.points, " hp ", game.player.hp, " zombies ", game.zombies.size())
 	for k in 5:
 		var ang := TAU * k / 5.0
 		game.spawn_zombie("walker", game.player.pos + Vector3(sin(ang), 0, cos(ang)) * 2.4, 90.0, false)

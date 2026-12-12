@@ -165,11 +165,11 @@ func test_pierce_goes_through() -> String:
 	return "" if hits[0] < 90.0 and hits[1] < 90.0 else "hp %s" % [hits]
 
 
-func test_machete_cleaves_two_closest_in_the_arc() -> String:
+func test_the_knife_cuts_only_the_nearest_in_front() -> String:
 	var c := Combat.new()
 	var pl := Player.new()
 	var zs: Array = []
-	for at in [Vector3(0, 0, 1.2), Vector3(0.6, 0, 1.5), Vector3(0, 0, 1.8), Vector3(0, 0, -1.2), Vector3(3.5, 0, 0.5)]:
+	for at in [Vector3(0.3, 0, 1.0), Vector3(0, 0, 0.9), Vector3(-0.3, 0, 1.1), Vector3(0, 0, -0.9), Vector3(0, 0, 2.2)]:
 		zs.append(_zombie(at, Vector3.ZERO))
 	var grid := WorldGrid.new([])
 	grid.bounds = Rect2(-30, -30, 60, 60)
@@ -179,27 +179,62 @@ func test_machete_cleaves_two_closest_in_the_arc() -> String:
 		hps.append(z.hp)
 	for z: Zombie in zs:
 		z.queue_free()
-	if n != 2:
-		return "hit %d" % n
-	return "" if hps == [30.0, 30.0, 90.0, 90.0, 90.0] else "hp %s" % [hps]
+	if n != 1:
+		return "the knife hit %d" % n
+	return "" if hps == [90.0, 30.0, 90.0, 90.0, 90.0] else "hp %s" % [hps]
 
 
-func test_machete_kill_pays_melee_points() -> String:
+func test_the_machete_cleaves_the_three_closest_in_the_arc() -> String:
 	var c := Combat.new()
 	var pl := Player.new()
-	var z := _zombie(Vector3(0, 0, 1.2), Vector3.ZERO)
+	pl.wield(Melee.create("machete"))
+	var zs: Array = []
+	for at in [Vector3(0, 0, 1.2), Vector3(0.6, 0, 1.5), Vector3(0, 0, 1.8), Vector3(-0.4, 0, 2.2), Vector3(0, 0, -1.2), Vector3(3.5, 0, 0.5)]:
+		var z := _zombie(at, Vector3.ZERO)
+		z.hp = 200.0
+		zs.append(z)
+	var grid := WorldGrid.new([])
+	grid.bounds = Rect2(-30, -30, 60, 60)
+	var n := c.melee_strike(pl, zs, grid)
+	var hps: Array = []
+	for z: Zombie in zs:
+		hps.append(z.hp)
+	for z: Zombie in zs:
+		z.queue_free()
+	if n != 3:
+		return "the machete hit %d" % n
+	return "" if hps == [80.0, 80.0, 80.0, 200.0, 200.0, 200.0] else "hp %s" % [hps]
+
+
+func test_the_knife_kills_round_1_in_one_and_rounds_2_to_9_in_two() -> String:
+	var dmg := float(Melee.WEAPONS.knife.dmg)
+	if dmg < Horde.wave_hp(1):
+		return "round 1 walker %.0f hp against %.0f" % [Horde.wave_hp(1), dmg]
+	for r in range(2, 10):
+		if dmg >= Horde.wave_hp(r) or dmg * 2.0 < Horde.wave_hp(r):
+			return "round %d walker %.0f hp against %.0f" % [r, Horde.wave_hp(r), dmg]
+	return "" if dmg * 2.0 < Horde.wave_hp(10) else "round 10 still falls in two"
+
+
+func test_melee_kill_pays_melee_points() -> String:
+	var c := Combat.new()
+	var pl := Player.new()
+	var z := _zombie(Vector3(0, 0, 1.0), Vector3.ZERO)
 	z.hp = 50.0
 	c.melee_strike(pl, [z], null)
 	var dead := not z.alive
 	z.queue_free()
-	return "" if dead and c.points == int(Melee.WEAPONS.machete.points) else "dead %s points %d" % [dead, c.points]
+	return "" if dead and c.points == int(Melee.WEAPONS.knife.points) else "dead %s points %d" % [dead, c.points]
 
 
-func test_machete_not_through_walls() -> String:
+func test_melee_not_through_walls() -> String:
 	var c := Combat.new()
 	var pl := Player.new()
-	var z := _zombie(Vector3(0, 0, 1.4), Vector3.ZERO)
-	var grid := WorldGrid.new([{ "type": "box", "min": [-2, 0.55], "max": [2, 0.75], "h": 2.5, "kind": "building" }])
+	var z := _zombie(Vector3(0, 0, 1.1), Vector3.ZERO)
+	if Melee.targets(pl.pos, pl.facing, [z], null, pl.melee).is_empty():
+		z.queue_free()
+		return "out of reach even without the wall"
+	var grid := WorldGrid.new([{ "type": "box", "min": [-2, 0.45], "max": [2, 0.6], "h": 2.5, "kind": "building" }])
 	grid.bounds = Rect2(-30, -30, 60, 60)
 	var n := c.melee_strike(pl, [z], grid)
 	z.queue_free()
@@ -209,7 +244,7 @@ func test_machete_not_through_walls() -> String:
 func test_switch_then_swing_timing() -> String:
 	var pl := Player.new()
 	pl.select(1)
-	if pl.weapon != "machete":
+	if pl.weapon != "knife":
 		return "weapon %s" % pl.weapon
 	var t := 0.0
 	var swing_at := -1.0
@@ -225,7 +260,7 @@ func test_switch_then_swing_timing() -> String:
 			strike_at = t
 	if absf(swing_at - Melee.SWITCH_T) > 2.0 * DT:
 		return "swing started at %.3f" % swing_at
-	var want := swing_at + 0.42 * 0.72
+	var want := swing_at + float(Melee.WEAPONS.knife.hitAt) * float(Melee.WEAPONS.knife.swing)
 	return "" if absf(strike_at - want) < 2.0 * DT else "strike at %.3f want %.3f" % [strike_at, want]
 
 

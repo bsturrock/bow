@@ -16,6 +16,8 @@ const CUES := {
 		"arrow/impact_earth/hit_earth_03", "arrow/impact_earth/hit_earth_04"], "db": -4.0 },
 	"machete_swing": { "files": ["melee/machete_swing_02"], "db": -6.0 },
 	"machete_hit": { "files": ["melee/machete_hit_01", "melee/machete_hit_02"], "db": -2.0 },
+	"knife_swing": { "files": ["melee/machete_swing_02"], "db": -9.0, "pitch": 1.45 },
+	"knife_hit": { "files": ["melee/machete_hit_01", "melee/machete_hit_02"], "db": -5.0, "pitch": 1.35 },
 	"splatter": { "files": ["gore/splatter_01", "gore/splatter_02"], "db": -2.0 },
 	"head_burst": { "files": ["gore/head_burst_01", "gore/head_burst_02"], "db": 0.0 },
 	"fuse": { "files": ["explosive/fuse_01", "explosive/fuse_02"], "db": 6.0 },

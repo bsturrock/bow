@@ -126,22 +126,22 @@ func test_the_draw_reaches_back_to_the_quiver() -> String:
 	return ""
 
 
-func test_the_machete_walks_on_the_clips() -> String:
+func test_the_knife_walks_on_the_clips() -> String:
 	var rig := _rig()
 	var pl := Player.new()
 	rig.pose(1.0 / 60.0, pl)
 	pl.select(1)
 	rig.pose(1.0 / 60.0, pl)
-	var out := "" if rig._fade > 0.0 and rig._was_anim else "switching to the machete: fade %.2f, clips %s" % [rig._fade, rig._was_anim]
+	var out := "" if rig._fade > 0.0 and rig._was_anim else "switching to the knife: fade %.2f, clips %s" % [rig._fade, rig._was_anim]
 	for i in 30:
 		rig.pose(1.0 / 60.0, pl)
 	var guard: Quaternion = (rig.P.armUR as Node3D).quaternion
-	pl.swing_t = 0.3
+	pl.swing_t = float(HunterRig.SWING_POSES.knife.wind)
 	rig.pose(1.0 / 60.0, pl)
 	if out == "" and guard.angle_to((rig.P.armUR as Node3D).quaternion) < 0.3:
 		out = "the right arm didn't wind up"
-	if out == "" and rig.machete and not rig.machete.visible:
-		out = "no machete in hand"
+	if out == "" and rig.machete and not (rig.knife.visible and not rig.machete.visible):
+		out = "no knife in hand, or the machete with it"
 	rig.queue_free()
 	return out
 

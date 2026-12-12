@@ -23,7 +23,8 @@ var machete: Node3D
 var orb: Node3D
 var hammer: Node3D
 var penitent: Node3D
-var melee_id := "machete"
+var knife: Node3D
+var melee_id := "knife"
 var _pen_chain: MeshInstance3D
 var _pen_head: Node3D
 var _pen_p := Vector3.INF
@@ -117,6 +118,10 @@ func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = 
 		machete.get_parent().add_child(penitent)
 		penitent.transform = machete.transform
 		penitent.visible = false
+		knife = WeaponLooks.knife()
+		machete.get_parent().add_child(knife)
+		knife.transform = machete.transform
+		knife.visible = false
 	_show(false)
 	if bow and not bow_meta.is_empty():
 		var mi := MeshInstance3D.new()
@@ -267,6 +272,8 @@ func _show(melee: bool) -> void:
 		bow.visible = not melee and not bow_away
 	if machete:
 		machete.visible = melee and melee_id == "machete"
+	if knife:
+		knife.visible = melee and melee_id == "knife"
 	if penitent:
 		_pen_show(melee and melee_id == "penitent")
 	if slung:
@@ -275,7 +282,7 @@ func _show(melee: bool) -> void:
 
 func pose(dt: float, pl: Player) -> void:
 	position = pl.pos
-	var mid := String(pl.melee.get("id", "machete"))
+	var mid := String(pl.melee.id)
 	if mid != melee_id:
 		melee_id = mid
 		_show(pl.weapon != "bow")
@@ -486,6 +493,8 @@ func _hammer_pose(pl: Player) -> void:
 			nocked.visible = false
 		if machete:
 			machete.visible = false
+		if knife:
+			knife.visible = false
 		if penitent:
 			_pen_show(false)
 		if slung:
@@ -614,19 +623,33 @@ func _pose_procedural(dt: float, pl: Player) -> void:
 	_set_draw(d, ready, dt)
 
 
+const SWING_POSES := {
+	"knife": { "wind": 0.1, "strike": 0.25, "guard": [-0.75, 0.25, -1.35, 0.0],
+		"fore": [[-0.35, 0.55, -2.0, -0.3], [-1.3, 0.1, -0.1, 0.3]],
+		"back": [[-0.85, -0.7, -1.5, -0.25], [-1.15, 0.75, -0.35, 0.35]] },
+	"blade": { "wind": 0.3, "strike": 0.5, "guard": [-0.5, 0.15, -1.0, 0.0],
+		"fore": [[-1.9, -1.25, -1.1, -0.65], [-1.45, 1.2, -0.2, 0.65]],
+		"back": [[-1.45, 1.35, -1.6, 0.6], [-1.4, -1.3, -0.15, -0.65]] },
+}
+
+
 func _melee_pose(pl: Player, arm_swing: float) -> PackedFloat32Array:
+	var sp: Dictionary = SWING_POSES.get(String(pl.melee.id), SWING_POSES.blade)
 	var s := pl.swing_t
-	var G := PackedFloat32Array([-0.5 + arm_swing * 0.3, 0.15, -1.0, 0.0])
-	var fore := pl.swing_side > 0
-	var W := PackedFloat32Array([-1.9, -1.25, -1.1, -0.65] if fore else [-1.45, 1.35, -1.6, 0.6])
-	var F := PackedFloat32Array([-1.45, 1.2, -0.2, 0.65] if fore else [-1.4, -1.3, -0.15, -0.65])
+	var G := PackedFloat32Array(sp.guard)
+	G[0] += arm_swing * 0.3
+	var keys: Array = sp.fore if pl.swing_side > 0 else sp.back
+	var W := PackedFloat32Array(keys[0])
+	var F := PackedFloat32Array(keys[1])
+	var wind := float(sp.wind)
+	var strike := float(sp.strike)
 	if s < 0.0:
 		return G
-	if s < 0.3:
-		return _mix(G, W, smoothstep(0.0, 1.0, s / 0.3))
-	if s < 0.5:
-		return _mix(W, F, 1.0 - pow(1.0 - (s - 0.3) / 0.2, 3.0))
-	return _mix(F, G, smoothstep(0.0, 1.0, (s - 0.5) / 0.5))
+	if s < wind:
+		return _mix(G, W, smoothstep(0.0, 1.0, s / wind))
+	if s < strike:
+		return _mix(W, F, 1.0 - pow(1.0 - (s - wind) / (strike - wind), 3.0))
+	return _mix(F, G, smoothstep(0.0, 1.0, (s - strike) / (1.0 - strike)))
 
 
 static func _mix(a: PackedFloat32Array, b: PackedFloat32Array, k: float) -> PackedFloat32Array:

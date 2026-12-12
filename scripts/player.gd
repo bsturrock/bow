@@ -17,6 +17,7 @@ const HEAL_DELAY := 8.0
 const HEAL_RATE := 50.0
 const DOWN_T := 2.0
 const TWO_HANDED := ["bow"]
+const MELEE_SLOT := 1
 
 var bow: Dictionary
 var pos := Vector3.ZERO
@@ -54,7 +55,7 @@ var god := false
 var aim_point := Vector3.ZERO
 var events: Array = []
 var deliberate := false
-var slots := ["bow", "machete"]
+var slots := ["bow", "knife"]
 var slot := 0
 var last_slot := 1
 var weapon := "bow"
@@ -86,7 +87,7 @@ var since_refused := 99.0
 func _init(b: Dictionary = {}) -> void:
 	bow = b if not b.is_empty() else Bow.create()
 	ammo = int(bow.quiver)
-	melee = Melee.create("machete")
+	melee = Melee.create("knife")
 
 
 func can_wield(id: String) -> bool:
@@ -101,6 +102,21 @@ func hold_off(id: String) -> void:
 		if can_wield(slots[i]):
 			select(i)
 			return
+
+
+func wield(w: Dictionary) -> Dictionary:
+	var old := melee
+	melee = w
+	slots[MELEE_SLOT] = String(w.id)
+	if slot == MELEE_SLOT:
+		weapon = slots[MELEE_SLOT]
+		switch_t = Melee.SWITCH_T
+		swing_t = -1.0
+	return old
+
+
+func held() -> Dictionary:
+	return bow if weapon == "bow" else melee
 
 
 func select(i: int) -> void:
@@ -286,7 +302,7 @@ func _fire() -> Dictionary:
 
 func _volley_gap() -> float:
 	var cd := float(Bow.create().cooldown)
-	for i in Bow.rank_of(bow, "speed"):
+	for i in Ranks.rank_of(bow, "speed"):
 		cd = float(Bow.STATS.speed.ranks[i].set.cooldown)
 	return cd * Bow.BARRAGE_GAP
 

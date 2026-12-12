@@ -117,24 +117,24 @@ func _loose(rd: Ragdoll) -> int:
 
 func test_workbench_ranks_level_and_price() -> String:
 	var b := Bow.create()
-	if Bow.level(b) != 0 or Bow.cost(b) != 500:
-		return "plain bow: level %d, first upgrade %d" % [Bow.level(b), Bow.cost(b)]
+	if Ranks.level(b) != 0 or Ranks.cost(b, Bow.LADDER) != 500:
+		return "plain bow: level %d, first upgrade %d" % [Ranks.level(b), Ranks.cost(b, Bow.LADDER)]
 	if Bow.rank_desc(b, "damage") != "45 -> 70":
 		return "desc '%s'" % Bow.rank_desc(b, "damage")
 	Bow.buy(b, "damage")
 	Bow.buy(b, "damage")
-	if not is_equal_approx(float(b.dmg), 100.0) or Bow.rank_of(b, "damage") != 2 or Bow.cost(b) != 1000:
-		return "dmg %.0f rank %d next %d" % [float(b.dmg), Bow.rank_of(b, "damage"), Bow.cost(b)]
+	if not is_equal_approx(float(b.dmg), 100.0) or Ranks.rank_of(b, "damage") != 2 or Ranks.cost(b, Bow.LADDER) != 1000:
+		return "dmg %.0f rank %d next %d" % [float(b.dmg), Ranks.rank_of(b, "damage"), Ranks.cost(b, Bow.LADDER)]
 	Bow.buy(b, "quiver")
 	if int(b.quiver) != 65 or not is_equal_approx(float(b.pickup), 1.9):
 		return "quiver %d pickup %.1f" % [int(b.quiver), float(b.pickup)]
-	for i in Bow.MAX_RANK:
+	for i in Ranks.top(Bow.LADDER, "speed"):
 		Bow.buy(b, "speed")
 	if not is_equal_approx(float(b.cooldown), 0.32) or not Bow.buy(b, "speed").is_empty():
 		return "shoot speed past its last rank (cooldown %.2f)" % float(b.cooldown)
 	if Bow.rank_desc(b, "speed") != "Maxed":
 		return "maxed desc '%s'" % Bow.rank_desc(b, "speed")
-	for i in Bow.MAX_RANK:
+	for i in Ranks.top(Bow.LADDER, "velocity"):
 		Bow.buy(b, "velocity")
 	if not (float(b.power) > 0.85 and float(Bow.STATS.velocity.ranks[3].set.power) < 0.8):
 		return "velocity's impact: %.2f, rank 4 %.2f" % [float(b.power), float(Bow.STATS.velocity.ranks[3].set.power)]
@@ -148,7 +148,7 @@ func test_workbench_ranks_level_and_price() -> String:
 
 func test_maxed_damage_one_shots_wave_3() -> String:
 	var b := Bow.create()
-	for i in Bow.MAX_RANK:
+	for i in Ranks.top(Bow.LADDER, "damage"):
 		Bow.buy(b, "damage")
 	var hp := Horde.wave_hp(3)
 	for part: String in ["torso", "armUL", "legUR"]:
@@ -161,13 +161,13 @@ func test_workbench_maxes_at_level_30() -> String:
 	var b := Bow.create()
 	var spent := 0
 	for key: String in Bow.STATS:
-		for i in Bow.MAX_RANK + 1:
-			var c := Bow.cost(b)
+		for i in Ranks.top(Bow.LADDER, key) + 1:
+			var c := Ranks.cost(b, Bow.LADDER)
 			if not Bow.buy(b, key).is_empty():
 				spent += c
-	if Bow.level(b) != Bow.MAX_LEVEL or Bow.cost(b) != 0:
-		return "level %d, next %d" % [Bow.level(b), Bow.cost(b)]
-	var want := 30 * Bow.COST_FIRST + Bow.COST_STEP * (29 * 30 / 2)
+	if Ranks.level(b) != Ranks.max_level(Bow.LADDER) or Ranks.cost(b, Bow.LADDER) != 0:
+		return "level %d, next %d" % [Ranks.level(b), Ranks.cost(b, Bow.LADDER)]
+	var want := 30 * 500 + 250 * (29 * 30 / 2)
 	return "" if spent == want else "spent %d, want %d" % [spent, want]
 
 

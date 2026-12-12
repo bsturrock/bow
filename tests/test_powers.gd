@@ -317,7 +317,7 @@ func test_plus_powers_need_the_power_first() -> String:
 	Bow.grant_perk(r, "barrage")
 	if int(r.barrage) != 5:
 		return "barrage +: %d" % int(r.barrage)
-	for k in Bow.MAX_RANK:
+	for k in Ranks.top(Bow.LADDER, "speed"):
 		Bow.buy(r, "speed")
 	return "" if absf(float(r.cooldown) - Bow.BARRAGE_CD * 0.7) < 0.01 else "barrage at full Shoot speed: %.2f s" % float(r.cooldown)
 

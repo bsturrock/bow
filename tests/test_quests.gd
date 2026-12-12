@@ -216,12 +216,12 @@ func test_the_workbench_is_the_forge() -> String:
 
 func test_the_workbench_charges() -> String:
 	var bow := Bow.create()
-	if Workbench.upgrade(bow, "damage", 499).error != "NOT ENOUGH POINTS" or Bow.level(bow) != 0:
+	if Workbench.upgrade(bow, "bow", "damage", 499).error != "NOT ENOUGH POINTS" or Ranks.level(bow) != 0:
 		return "bought without the points"
-	var r := Workbench.upgrade(bow, "damage", 600)
-	if r.error != "" or int(r.spent) != 500 or Bow.rank_of(bow, "damage") != 1:
+	var r := Workbench.upgrade(bow, "bow", "damage", 600)
+	if r.error != "" or int(r.spent) != 500 or Ranks.rank_of(bow, "damage") != 1:
 		return "first upgrade: %s" % [r]
 	for i in 5:
-		Workbench.upgrade(bow, "damage", 99999)
-	r = Workbench.upgrade(bow, "damage", 99999)
+		Workbench.upgrade(bow, "bow", "damage", 99999)
+	r = Workbench.upgrade(bow, "bow", "damage", 99999)
 	return "" if r.error == "DAMAGE MAXED" and int(r.spent) == 0 else "a seventh rank: %s" % [r]

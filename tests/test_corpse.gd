@@ -214,6 +214,7 @@ func test_machete_kill_can_take_the_head() -> String:
 	var pl := Player.new()
 	pl.pos = Vector3.ZERO
 	pl.facing = 0.0
+	pl.wield(Melee.create("machete"))
 	pl.select(1)
 	cb.melee_strike(pl, [z], sc.grid)
 	var rd := z.corpse

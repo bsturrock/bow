@@ -7,6 +7,7 @@ const HEAD_BURST := 0.4
 const PIN_REACH := 3.6
 const BLAST_R := 2.5
 const HOST_MULT := 1.5
+const HEAD_OF_SEVERED := 0.3 / 0.55
 
 var points := 0
 var stats := { "kills": 0, "heads": 0, "limbs": 0, "pinned": 0, "earned": 0 }
@@ -201,11 +202,11 @@ func melee_strike(pl: Player, zombies: Array, grid_: WorldGrid) -> int:
 		var point := torso.global_position - dir * 0.15
 		var hit_dmg := float(w.dmg)
 		if Armor.covers(z, "torso"):
-			Armor.wear_piece(z, "torso", hit_dmg * Armor.MELEE_WEAR, dir)
+			Armor.wear_piece(z, "torso", hit_dmg * float(w.wear), dir)
 			_armor_spark(point, -dir, true)
-			hit_dmg *= Armor.MELEE_THROUGH
+			hit_dmg *= float(w.through)
 		else:
-			_sound(String(w.get("hit", "machete_hit")), point)
+			_sound(String(w.hit), point)
 			if gore:
 				gore.burst(point, dir, 38, 7.0, "zombie")
 		z.hp -= hit_dmg
@@ -217,7 +218,8 @@ func melee_strike(pl: Player, zombies: Array, grid_: WorldGrid) -> int:
 			_wound(torso, point, -dir, "zombie")
 			continue
 		var r: float = roll.call()
-		var take := "head" if r < 0.3 else (("armUL" if roll.call() < 0.5 else "armUR") if r < 0.55 else "")
+		var sever := float(w.sever)
+		var take := "head" if r < sever * HEAD_OF_SEVERED else (("armUL" if roll.call() < 0.5 else "armUR") if r < sever else "")
 		kill(z, "torso", point, dir, float(w.power), { "points": int(w.points) })
 		var rd: Ragdoll = z.corpse
 		if take != "" and rd and not rd.part(take).is_empty() and rd.part(take).joint != null:

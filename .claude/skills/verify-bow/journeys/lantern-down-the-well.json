@@ -85,7 +85,7 @@
     { "do": "expect", "label": "no sprint under the chest", "expr": "not player.sprinting" },
     { "do": "click", "button": 1, "world": [-5.0, 1.0, 170.4], "label": "swing down the tunnel" },
     { "do": "wait", "secs": 0.2 },
-    { "do": "expect", "label": "the lantern in his off hand, he can still swing the machete with the chest on his back, and loose no arrow", "expr": "player.weapon == 'machete' and player.swing_t >= 0.0 and player.ammo == 50" },
+    { "do": "expect", "label": "the lantern in his off hand, he can still swing the knife with the chest on his back, and loose no arrow", "expr": "player.weapon == 'knife' and player.swing_t >= 0.0 and player.ammo == 50" },
     { "do": "walk_to", "x": -5.2, "z": 170.4, "within": 0.4, "label": "to where the tunnel turns north again" },
     { "do": "walk_to", "x": -5.2, "z": 166.0, "within": 0.4, "label": "north past the second fall" },
     { "do": "walk_to", "x": 15.0, "z": 166.0, "within": 0.5, "label": "east along the last stretch" },

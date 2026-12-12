@@ -18,6 +18,7 @@ const GIFTS := ["stout"]
 const WANTS_ALE := "edmund_ramble_13"
 const LOOSENED := "edmund_free"
 const TAKE_PROMPTS := { "stout": "DRAW A BOTTLE OF THE LANTERN STOUT", "key": "LOOK IN THE BIBLE", "penitent": "TAKE THE PENITENT" }
+const PENITENT_YAW := 0.6
 const TAKE_CUES := { "penitent": { "big": true, "color": Color("#7fe8ff") } }
 const WAKE_AFTER := 3.6
 const CELLS := 5
@@ -680,27 +681,10 @@ func _drop_penitent(at: Vector3) -> void:
 		data.items = {}
 	data.items.penitent = { "name": "THE PENITENT", "at": p, "rect": [p.x - 0.7, p.z - 0.5, p.x + 0.7, p.z + 0.5] }
 	items.penitent = Items.LYING
-	var n := Node3D.new()
+	var n := WeaponLooks.penitent_lying()
 	n.position = p
-	n.rotation.y = 0.6
+	n.rotation.y = PENITENT_YAW
 	add_child(n)
-	var st := Shapes.begin()
-	shapes.ob(st, Vector3(-0.35, 0.03, 0), Vector3(0.5, 0.05, 0.05), Vector3.ZERO, "#3e2c1e")
-	for x: float in [-0.55, -0.32, -0.12]:
-		shapes.ob(st, Vector3(x, 0.03, 0), Vector3(0.05, 0.06, 0.06), Vector3.ZERO, "#b8943a")
-	shapes.ob(st, Vector3(0.15, 0.015, 0.06), Vector3(0.5, 0.02, 0.02), Vector3(0, -0.3, 0), "#5a5850")
-	shapes.lathe(st, Vector3(0.52, 0.11, 0.18), [[0.0, -0.1], [0.1, -0.04], [0.11, 0.0], [0.09, 0.05], [0.04, 0.1], [0.0, 0.12]], Color("#b8943a"), 12)
-	shapes.mesh(st, Grey.mat("#ffffff", "", true), n)
-	var gs := Shapes.begin()
-	shapes.ring(gs, Vector3(0.52, 0.11, 0.18), Vector3.UP, 0.0, 0.112, 0.012, Color.WHITE, 12)
-	shapes.mesh(gs, _glow(Color("#7fe8ff"), 2.4), n)
-	shapes.free_root()
-	var l := OmniLight3D.new()
-	l.light_color = Color("#7fd0ff")
-	l.light_energy = 1.6
-	l.omni_range = 4.0
-	l.position = Vector3(0.5, 0.5, 0.2)
-	n.add_child(l)
 	_item_nodes.penitent = n
 
 

@@ -731,7 +731,7 @@ func test_the_penitent() -> String:
 		if lab.items.get("penitent", "") != "carried" or not lab.events.any(func(e: Dictionary) -> bool: return e.kind == "took" and e.id == "penitent"):
 			err = "not taken"
 	var pw: Dictionary = Melee.WEAPONS.get("penitent", {})
-	if err == "" and (pw.is_empty() or not pw.get("shock", false) or not pw.get("element_plus", false) or float(pw.dmg) <= float(Melee.WEAPONS.machete.dmg)):
+	if err == "" and (pw.is_empty() or not pw.get("shock", false) or not pw.get("element_plus", false) or float(pw.dmg) <= float(Melee.WEAPONS.machete.dmg) or Melee.LADDERS.has("penitent")):
 		err = "the weapon: %s" % [pw]
 	if err == "":
 		var all := _edmund(gates, w[0])

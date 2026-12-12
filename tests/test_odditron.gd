@@ -95,8 +95,8 @@ func test_it_gives_the_bow_a_power_it_lacks() -> String:
 	o.wake()
 	var altar := Vector3(o.data.front.x, 0, o.data.front.y)
 	var bow := Bow.create()
-	if o.near(altar, "machete", bow).has("cost"):
-		return "it took the machete"
+	if o.near(altar, "knife", bow).has("cost"):
+		return "it took the knife"
 	var n := o.near(altar, "bow", bow)
 	if int(n.get("cost", 0)) != Odditron.PRICE:
 		return "first price %s" % n
