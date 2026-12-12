@@ -10,6 +10,7 @@ const FRICTION := 0.6
 const BOUNCE := 0.06
 
 var body: StaticBody3D
+var era_body: StaticBody3D
 var ground: StaticBody3D
 var material := PhysicsMaterial.new()
 
@@ -26,6 +27,28 @@ func build(colliders: Array, roofs: Dictionary = {}) -> PhysicsWorld:
 	plane.shape = WorldBoundaryShape3D.new()
 	ground.add_child(plane)
 	body = _static("world")
+	_solids(body, colliders.filter(_untagged), _keep(roofs, _untagged), colliders)
+	show_era(colliders, roofs, false)
+	return self
+
+
+func show_era(colliders: Array, roofs: Dictionary, done: bool) -> void:
+	if era_body:
+		era_body.free()
+	era_body = _static("era")
+	var shown := func(d: Dictionary) -> bool: return not _untagged(d) and Era.in_present(d, done)
+	_solids(era_body, colliders.filter(shown), _keep(roofs, shown), colliders.filter(Era.in_present.bind(done)))
+
+
+static func _untagged(d: Dictionary) -> bool:
+	return Era.distinct(int(d.get("era", 0))) == 0
+
+
+static func _keep(roofs: Dictionary, which: Callable) -> Array:
+	return roofs.values().filter(which)
+
+
+func _solids(into: StaticBody3D, colliders: Array, roofs: Array, walls: Array) -> void:
 	for c: Dictionary in colliders:
 		if c.get("noPhysics", false):
 			continue
@@ -33,7 +56,7 @@ func build(colliders: Array, roofs: Dictionary = {}) -> PhysicsWorld:
 		if c.type == "box":
 			var mn: Array = c.min
 			var mx: Array = c.max
-			_box(Vector3(mn[0], 0, mn[1]), Vector3(mx[0], h, mx[1]))
+			_box(into, Vector3(mn[0], 0, mn[1]), Vector3(mx[0], h, mx[1]))
 		else:
 			var cs := CollisionShape3D.new()
 			var cyl := CylinderShape3D.new()
@@ -41,16 +64,12 @@ func build(colliders: Array, roofs: Dictionary = {}) -> PhysicsWorld:
 			cyl.height = h
 			cs.shape = cyl
 			cs.position = Vector3(float(c.pos[0]), h * 0.5, float(c.pos[1]))
-			body.add_child(cs)
-	for key in roofs:
-		var r: Dictionary = roofs[key]
-		if not Era.in_present(r):
-			continue
+			into.add_child(cs)
+	for r: Dictionary in roofs:
 		for rect: Array in r.rects:
-			var h := float(r.h) if r.has("h") else _wall_height(colliders, rect)
+			var h := float(r.h) if r.has("h") else _wall_height(walls, rect)
 			if h > 0.0:
-				_box(Vector3(rect[0] - EAVE, h, rect[2] - EAVE), Vector3(rect[1] + EAVE, h + ROOF_T, rect[3] + EAVE))
-	return self
+				_box(into, Vector3(rect[0] - EAVE, h, rect[2] - EAVE), Vector3(rect[1] + EAVE, h + ROOF_T, rect[3] + EAVE))
 
 
 func _static(nm: String) -> StaticBody3D:
@@ -63,13 +82,13 @@ func _static(nm: String) -> StaticBody3D:
 	return b
 
 
-func _box(lo: Vector3, hi: Vector3) -> void:
+func _box(into: StaticBody3D, lo: Vector3, hi: Vector3) -> void:
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
 	bs.size = hi - lo
 	cs.shape = bs
 	cs.position = (lo + hi) * 0.5
-	body.add_child(cs)
+	into.add_child(cs)
 
 
 static func _wall_height(colliders: Array, rect: Array) -> float:

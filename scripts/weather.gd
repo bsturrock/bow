@@ -199,6 +199,7 @@ var _indoors := 0.0
 var under := 0.0
 const UNDER_SKY := 0.025
 var night_vision := 0.0
+var calm := false
 const NV_FILL := Vector3(0.26, 0.36, 0.28)
 const NV_GROUND := Vector3(0.09, 0.12, 0.095)
 const NV_FOG := 0.3
@@ -316,7 +317,7 @@ static func next_state(s: String, held_: int, wet_: int, r: RandomNumberGenerato
 
 
 func raining() -> bool:
-	return float(STATES[state].rain) > 0.0
+	return not calm and float(STATES[state].rain) > 0.0
 
 
 func _build_drops() -> void:
@@ -433,7 +434,7 @@ static func _audio(base: String) -> String:
 
 
 func update(dt: float, focus: Vector3, view: Vector3) -> void:
-	var want: Dictionary = STATES[state]
+	var want: Dictionary = STATES["clear" if calm else state]
 	for k: String in level:
 		level[k] = move_toward(float(level[k]), float(want[k]), dt / EASE * maxf(1.0, absf(float(want[k]) - float(STATES.clear[k]))))
 	if slice:
@@ -454,7 +455,7 @@ func update(dt: float, focus: Vector3, view: Vector3) -> void:
 	gust = move_toward(gust, _gust_aim, dt * 0.4)
 	var blow := float(level.wind) * gust
 	pm.direction = Vector3(blow * SLANT, -1.0, blow * SLANT * 0.4).normalized()
-	if STRIKE_EVERY.has(state):
+	if STRIKE_EVERY.has(state) and not calm:
 		_next_strike -= dt
 		if _next_strike <= 0.0:
 			var every: Vector2 = STRIKE_EVERY[state]

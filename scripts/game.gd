@@ -86,6 +86,7 @@ var lantern: Lantern
 var lantern_look: LanternLook
 var figures: Figures
 var climb: Climb
+var feast: FeastNight
 var _lab_lines: Array = []
 var _edmund_over := false
 var _shed_t := 0.0
@@ -265,6 +266,11 @@ func _ready() -> void:
 					(slice.roofs[id].nodes as Array).append(on_roofs[id])
 			climb = Climb.new().setup(lantern.data)
 			add_child(climb)
+			feast = FeastNight.new().setup(lantern, slice.era, horde, weather, daylight, music, sfx)
+			feast.figures = figures
+			feast.look = lantern_look
+			feast.fx = fx
+			add_child(feast)
 		if builder.quest.has("mill"):
 			mill = Mill.new().setup(builder.quest, sfx)
 			mill.has_shovel = func() -> bool: return crafting != null and crafting.parts.get("shovel", "") == Items.CARRIED
@@ -449,6 +455,9 @@ func _lantern_frame(dt: float) -> void:
 	for e: Dictionary in lantern.events:
 		barks.heard("lantern", e)
 		lantern_look.heard(e, player.pos)
+		feast.heard(e)
+		if String(e.kind) == "feast_end":
+			_wake_at_the_hearth()
 		if String(e.kind) == "dipped":
 			lantern_look.steam(player.pos)
 		if String(e.kind) == "rafter_read" and lantern.data.has("rafter_map"):
@@ -462,13 +471,30 @@ func _lantern_frame(dt: float) -> void:
 	lantern_look.update(dt, bool(ctx.night), player.pos, float(daylight.look().lamps))
 	rig.set_rope(lantern.rope == "carried" and player.alive)
 	lantern_look.dress(rig, player.alive)
-	var on_its_stone := lantern.lamp == "drowned" and lantern.data.has("lantern")
-	slice.era.anchor = lantern.data.lantern.at if on_its_stone else Vector3.INF
-	slice.era.reach = LanternLook.STONE_REACH if on_its_stone else lantern_look.reach()
-	slice.era.lit = lantern.lit() or on_its_stone
-	slice.era.whole = lantern.feast == "on"
+	feast.update(dt, player.pos)
+	hud.dark = maxf(hud.dark, feast.dark())
+	if not feast.on():
+		var on_its_stone := lantern.lamp == "drowned" and lantern.data.has("lantern")
+		slice.era.anchor = lantern.data.lantern.at if on_its_stone else Vector3.INF
+		slice.era.reach = LanternLook.STONE_REACH if on_its_stone else lantern_look.reach()
+		slice.era.lit = lantern.lit() or on_its_stone
 	if lantern.done() and not slice.era.done:
 		_after_the_quest()
+
+
+func _wake_at_the_hearth() -> void:
+	if climb.busy():
+		climb.stop()
+		player.locked = false
+		player.walked = false
+		player.riding = false
+	if view.is_open():
+		view.close()
+	if lantern.data.hook.has("land"):
+		player.pos = lantern.data.hook.land
+	player.vel = Vector3.ZERO
+	player.facing = atan2(-1.0, 0.0)
+	cam.snap(player.pos)
 
 
 func _after_the_quest() -> void:
@@ -717,7 +743,7 @@ func spawn_zombie(variant: String, at: Vector3, base_hp: float, rising := true) 
 
 
 func hurt_player(dmg: float, src: Zombie) -> void:
-	if not player.alive or player.downed > 0.0 or player.riding:
+	if not player.alive or player.downed > 0.0 or player.riding or (feast and feast.on()):
 		return
 	var died := player.hurt(dmg, src.pos)
 	if player.downed > 0.0:
@@ -996,7 +1022,9 @@ func _process(delta: float) -> void:
 	hud.dial = Daylight.wheel(horde.round, horde.state == "active", through)
 	hud.sky_t = daylight.t
 	hud.phase = daylight.phase()
-	if horde.hold:
+	if feast and feast.on():
+		hud.wave_sub = ""
+	elif horde.hold:
 		hud.wave_sub = "WAVES HELD"
 	elif horde.state == "break" and horde.timer > 1e6:
 		hud.wave_sub = ""
@@ -1853,6 +1881,8 @@ func _dbg_lantern_at(stage: String, by: String) -> void:
 func _dbg_lantern(stage: String) -> void:
 	lantern.skip_to(stage)
 	lantern.events.clear()
+	if feast.on():
+		feast.heard({ "kind": "hung" })
 	var by := ""
 	if stage in ["rope in hand", "rope tied"]:
 		by = "well"
@@ -2282,7 +2312,10 @@ func _lair_cue(lair: String, at: Vector3) -> void:
 
 
 func _update_zombies(dt: float) -> void:
-	horde.update(dt, { "player": player, "grid": slice.grid, "hurt_player": hurt_player })
+	var ctx := { "player": player, "grid": slice.grid, "hurt_player": hurt_player }
+	if lantern and lantern.done() and lantern.lit():
+		ctx.cap = slice.era.pace_at
+	horde.update(dt, ctx)
 	if slice.lake:
 		slice.lake.frenzy_to = 1.0 if horde.state == "active" and Horde.lake_round(horde.round) else 0.0
 	for e: Dictionary in horde.events:

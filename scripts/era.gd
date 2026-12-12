@@ -15,8 +15,8 @@ static func distinct(tag: int) -> int:
 	return 0 if tag == ALWAYS else tag
 
 
-static func in_present(d: Dictionary) -> bool:
-	return shown(int(d.get("era", 0)), false).y > 0.5
+static func in_present(d: Dictionary, done := false) -> bool:
+	return shown(int(d.get("era", 0)), done).y > 0.5
 
 
 static func meet(a: int, b: int) -> bool:
