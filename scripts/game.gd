@@ -339,6 +339,7 @@ func _ready() -> void:
 	add_child(hud)
 	var li := args.find("--lens")
 	lens = Lens.new().setup(slice.env, cam, daylight, String(args[li + 1]) if li >= 0 and li + 1 < args.size() else Lens.ORDER[0])
+	lens.weather = weather
 	add_child(lens)
 	_bow_look()
 	hud.set_weapon_model(rig.bow)
