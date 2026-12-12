@@ -30,6 +30,9 @@ var shown := ""
 var upgrade := false
 var reel: Array = []
 var bought := 0
+var weapon := "bow"
+var held: Dictionary = {}
+var pool: Array = []
 var events: Array = []
 var roll: Callable = randf
 var _tick := 0.0
@@ -147,6 +150,8 @@ static func pick(open: Array, r: float, bow: Dictionary = {}) -> String:
 
 
 static func weight(id: String, bow: Dictionary) -> float:
+	if not Bow.PERKS.has(id):
+		return 1.0
 	if Bow.can_upgrade(bow, id) and Bow.PERKS[id].get("excl", "") == "element":
 		var all := 0.0
 		for el: String in Bow.elements():
@@ -155,7 +160,23 @@ static func weight(id: String, bow: Dictionary) -> float:
 	return float(Bow.PERKS[id].get("weight", 1.0))
 
 
-func near(pos: Vector3, weapon: String, bow: Dictionary) -> Dictionary:
+static func gift_info(id: String) -> Dictionary:
+	return Bow.PERKS[id] if Bow.PERKS.has(id) else Melee.gift(id)
+
+
+static func gifts(kind: String, w: Dictionary) -> Array:
+	return open_perks(w) if kind == "bow" else Melee.open_gifts(w)
+
+
+func cost(kind: String, w: Dictionary) -> int:
+	return price(bought) if kind == "bow" else Melee.offer_price(w)
+
+
+static func offered_name(kind: String, w: Dictionary) -> String:
+	return "THE BOW" if kind == "bow" else Melee.the(w)
+
+
+func near(pos: Vector3, kind: String, w: Dictionary, can_swap := true) -> Dictionary:
 	if data.is_empty():
 		return {}
 	if state == "ready" and at_keys(pos):
@@ -180,10 +201,10 @@ func near(pos: Vector3, weapon: String, bow: Dictionary) -> Dictionary:
 		"take", "work", "back":
 			return {}
 		"ready":
-			return { "prompt": "TAKE THE BOW", "use": take_back }
-	if state != "awake" or weapon != "bow" or open_perks(bow).is_empty():
+			return { "prompt": "TAKE " + offered_name(weapon, held), "use": take_back }
+	if state != "awake" or gifts(kind, w).is_empty() or (kind != "bow" and not can_swap):
 		return { "prompt": "TOUCH THE RELIC", "use": click }
-	return { "prompt": "OFFER THE BOW", "cost": price(bought), "use": begin.bind(bow) }
+	return { "prompt": "OFFER " + offered_name(kind, w), "cost": cost(kind, w), "use": begin.bind(kind, w) }
 
 
 func click() -> void:
@@ -280,17 +301,23 @@ func wake() -> void:
 	events.append({ "kind": "awake", "shake": 0.3 })
 
 
-func begin(bow: Dictionary) -> void:
+func begin(kind: String, w: Dictionary) -> void:
 	if use != "" or state != "awake":
 		return
-	var open := open_perks(bow)
+	var open := gifts(kind, w)
 	if open.is_empty():
 		return
-	perk = pick(open, float(roll.call()), bow)
+	weapon = kind
+	held = w
+	perk = pick(open, float(roll.call()), w)
 	reel = open
-	upgrade = Bow.has_perk(bow, perk)
+	pool = Bow.PERKS.keys() if kind == "bow" else Melee.pool(w)
+	upgrade = kind == "bow" and Bow.has_perk(w, perk)
 	shown = ""
-	bought += 1
+	if kind == "bow":
+		bought += 1
+	else:
+		w.offered = int(w.get("offered", 0)) + 1
 	use = "take"
 	use_t = 0.0
 	_sound("odd_take", data.float)
@@ -327,14 +354,14 @@ func _using(dt: float) -> void:
 				shown = perk
 				_sound("odd_ready", data.float)
 				if look:
-					look.landed(String(Bow.PERKS[perk].color))
-				events.append({ "kind": "granted", "id": perk, "upgrade": upgrade, "shake": 0.3 })
+					look.landed(String(gift_info(perk).color))
+				events.append({ "kind": "granted", "id": perk, "upgrade": upgrade, "weapon": weapon, "shake": 0.3 })
 				events.append({ "kind": "ready" })
 				return
 			_tick -= dt
 			if _tick <= 0.0:
 				_tick = lerpf(0.06, 0.34, k * k)
-				var ids: Array = reel if reel.size() > 1 else Bow.PERKS.keys()
+				var ids: Array = reel if reel.size() > 1 else pool
 				var next := shown
 				for _try in 8:
 					next = ids[mini(int(float(roll.call()) * ids.size()), ids.size() - 1)]
@@ -343,12 +370,12 @@ func _using(dt: float) -> void:
 				shown = next
 				_sound("glyph_tick", data.orb)
 				if look:
-					look.flicker(String(Bow.PERKS[shown].color))
+					look.flicker(String(gift_info(shown).color))
 		"back":
 			if use_t >= RETURN_T:
 				use = ""
 				shown = ""
-				events.append({ "kind": "returned" })
+				events.append({ "kind": "returned", "weapon": weapon })
 				if look:
 					look.returned()
 
@@ -356,7 +383,7 @@ func _using(dt: float) -> void:
 func showing() -> Dictionary:
 	if shown == "" or not (use in ["work", "ready"]):
 		return {}
-	var p: Dictionary = Bow.PERKS[shown]
+	var p: Dictionary = gift_info(shown)
 	if use == "ready" and upgrade:
 		return { "text": String(p.name) + " +", "color": Color(String(p.color)), "settled": true,
 			"desc": String(p.plus_desc) if p.has("plus_desc") else
@@ -368,10 +395,10 @@ func cancel() -> void:
 	if use == "":
 		return
 	if use in ["take", "work"]:
-		events.append({ "kind": "granted", "id": perk, "upgrade": upgrade, "shake": 0.3 })
+		events.append({ "kind": "granted", "id": perk, "upgrade": upgrade, "weapon": weapon, "shake": 0.3 })
 	use = ""
 	shown = ""
-	events.append({ "kind": "returned" })
+	events.append({ "kind": "returned", "weapon": weapon })
 	if look:
 		look.returned()
 

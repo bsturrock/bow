@@ -809,7 +809,7 @@ func _lift_demo(dir: String) -> void:
 		var hr: Array = game.odditron.data.handle.rect
 		go.call(Vector3((float(hr[0]) + float(hr[2])) / 2.0, 0, float(hr[3]) + 0.5), Vector3(0, 0, -3))
 		await _secs(0.4)
-		print("  priest: %s" % game.odditron.near(game.player.pos, game.player.weapon, game.player.bow).get("prompt", "(nothing)"))
+		print("  priest: %s" % game.odditron.near(game.player.pos, game.player.weapon, game.player.held()).get("prompt", "(nothing)"))
 	go.call(Vector3(o.x + 3.0, 0, o.y + 10.0), Vector3(-3, 0, 0))
 	await _secs(1.0)
 	await _shot(out, "l_door")
@@ -899,7 +899,7 @@ func _odditron_demo(dir: String) -> void:
 		game.cam.snap(game.player.pos)
 		game.script_target = p + look
 	var use := func() -> void:
-		var n := game.odditron.near(game.player.pos, game.player.weapon, game.player.bow)
+		var n := game.odditron.near(game.player.pos, game.player.weapon, game.player.held())
 		print("  E: %s" % n.get("prompt", "(nothing)"))
 		if n.has("cost"):
 			game.combat.points -= int(n.cost)

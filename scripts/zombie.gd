@@ -149,6 +149,10 @@ var shock := 0.0
 var acid := 0.0
 var acid_dps := 0.0
 var acid_tick := 0.0
+var bleed := 0.0
+var bleed_dps := 0.0
+var bleed_tick := 0.0
+var bleed_points := 0
 var void_mark := 0.0
 var void_dmg := 0.0
 var void_hole := false
@@ -476,7 +480,7 @@ func update(dt: float, ctx: Dictionary) -> void:
 	var f := steer_dir if dist > 4.0 else Vector2(tx, tz)
 	facing = lerp_angle(facing, atan2(f.x, f.y), 1.0 - exp(-dt * 6.0))
 
-	if pl.alive and dist < reach + 0.25 and stagger <= 0.0 and los and (not crawler or crawl_k >= 1.0):
+	if pl.alive and dist < reach + 0.25 and stagger <= 0.0 and los and (not crawler or crawl_k >= 1.0) and not armless():
 		attack_t -= dt
 		if attack_t <= 0.0 and atk < 0.0:
 			attack_t = ATTACK_EVERY
@@ -606,6 +610,10 @@ func sever(part: String) -> Ragdoll:
 		atk_rate = 1.0
 		attack_t = 0.6
 	return rd
+
+
+func armless() -> bool:
+	return not quad and off.has("armUL") and off.has("armUR")
 
 
 func joint_world(part: String) -> Vector3:

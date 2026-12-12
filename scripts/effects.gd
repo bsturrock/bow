@@ -25,6 +25,7 @@ const PYRE_T := 4.0
 const ACID_T := 3.0
 const ACID_DPS := 0.3
 const ACID_TICK := 0.3
+const BLEED_TICK := 0.25
 const MELT_CHANCE := FREEZE_CHANCE
 const CORRODE_CHANCE := SLOW_CHANCE
 const MELT_T := 1.5
@@ -124,20 +125,25 @@ func prewarm(at: Vector3) -> void:
 func pre_hit(a: Dictionary, z: Zombie) -> void:
 	if not z.alive:
 		return
+	var plus := plus_of(a)
 	if a.get("burn", false):
-		ember(z, float(a.dmg))
+		ember(z, float(a.dmg), false, true, plus)
 	if a.get("chill", false):
-		rime(z)
+		rime(z, false, plus)
 	if a.get("acid", false):
-		acid(z, float(a.dmg))
+		acid(z, float(a.dmg), true, plus)
 	if a.get("void", false):
-		void_hit(z, float(a.dmg))
+		void_hit(z, float(a.dmg), plus)
 
 
-func void_hit(z: Zombie, dmg: float) -> void:
+func plus_of(a: Dictionary) -> bool:
+	return bool(a.get("element_plus", bow.get("element_plus", false)))
+
+
+func void_hit(z: Zombie, dmg: float, plus := false) -> void:
 	var r: float = roll.call()
-	if r < _any():
-		mark(z, dmg, r < _major())
+	if r < _any(plus):
+		mark(z, dmg, r < _major(plus))
 
 
 func mark(z: Zombie, dmg: float, hole := false) -> void:
@@ -150,14 +156,14 @@ func mark(z: Zombie, dmg: float, hole := false) -> void:
 	z.void_hole = z.void_hole or hole
 
 
-func acid(z: Zombie, dmg: float, melts := true) -> void:
+func acid(z: Zombie, dmg: float, melts := true, plus := false) -> void:
 	var r: float = roll.call()
-	if r < _major():
+	if r < _major(plus):
 		if melts and not z.heavy:
 			melt(z)
 		else:
 			corrode(z, dmg)
-	elif r < _any():
+	elif r < _any(plus):
 		corrode(z, dmg)
 
 
@@ -166,6 +172,15 @@ func corrode(z: Zombie, dmg: float) -> void:
 		combat._sound("acid_hiss", z.pos + Vector3(0, 1.0, 0))
 	z.acid = ACID_T
 	z.acid_dps = maxf(z.acid_dps, dmg * ACID_DPS)
+
+
+func bleed(z: Zombie, dmg: float, points: int) -> void:
+	if not z.alive:
+		return
+	var left := z.bleed_dps * z.bleed if z.bleed > 0.0 else 0.0
+	z.bleed = Melee.BLEED_T
+	z.bleed_dps = (left + dmg) / Melee.BLEED_T
+	z.bleed_points = points
 
 
 func melt(z: Zombie) -> void:
@@ -185,11 +200,10 @@ func post_hit(a: Dictionary, z: Zombie, point: Vector3) -> void:
 	if not a.get("shock", false):
 		return
 	var r: float = roll.call()
-	var plus := bool(a.get("element_plus", bow.get("element_plus", false)))
-	var major := MAJOR_PLUS if plus else MAJOR
-	if r >= major + (MINOR_PLUS if plus else MINOR):
+	var plus := plus_of(a)
+	if r >= _any(plus):
 		return
-	var locked := r < major
+	var locked := r < _major(plus)
 	if locked and z.alive:
 		stun(z, STUN_T)
 	chain(point, z, a, float(a.dmg), 4, 6.0, false, locked)
@@ -197,20 +211,20 @@ func post_hit(a: Dictionary, z: Zombie, point: Vector3) -> void:
 		combat._sound("zap", point)
 
 
-func _major() -> float:
-	return MAJOR_PLUS if bool(bow.get("element_plus", false)) else MAJOR
+static func _major(plus: bool) -> float:
+	return MAJOR_PLUS if plus else MAJOR
 
 
-func _any() -> float:
-	return _major() + (MINOR_PLUS if bool(bow.get("element_plus", false)) else MINOR)
+static func _any(plus: bool) -> float:
+	return _major(plus) + (MINOR_PLUS if plus else MINOR)
 
 
-func ember(z: Zombie, dmg: float, quiet := false, flare := true) -> void:
+func ember(z: Zombie, dmg: float, quiet := false, flare := true, plus := false) -> void:
 	var r: float = roll.call()
-	if r >= _any():
+	if r >= _any(plus):
 		return
 	ignite(z, dmg, quiet)
-	if r < _major() and flare:
+	if r < _major(plus) and flare:
 		flare_from(z, dmg)
 
 
@@ -260,11 +274,11 @@ func _flames(dt: float) -> void:
 			flames.remove_at(i)
 
 
-func rime(z: Zombie, quiet := false) -> void:
+func rime(z: Zombie, quiet := false, plus := false) -> void:
 	var r: float = roll.call()
-	if r < _major():
+	if r < _major(plus):
 		freeze(z, quiet)
-	elif r < _any():
+	elif r < _any(plus):
 		chill(z, quiet)
 
 
@@ -287,15 +301,16 @@ func on_kill(z: Zombie, rd: Ragdoll, dir: Vector3) -> void:
 	z.frozen = 0.0
 	z.shock = 0.0
 	z.acid = 0.0
+	z.bleed = 0.0
 
 
 func blast_hit(z: Zombie, perks: Dictionary, dmg: float) -> void:
 	if perks.get("burn", false):
-		ember(z, dmg, true, false)
+		ember(z, dmg, true, false, plus_of(perks))
 		if z.burn > 0.0:
 			_blast_took.burn = true
 	if perks.get("chill", false):
-		rime(z, true)
+		rime(z, true, plus_of(perks))
 		if z.chill > 0.0:
 			_blast_took.chill = true
 
@@ -303,8 +318,8 @@ func blast_hit(z: Zombie, perks: Dictionary, dmg: float) -> void:
 func after_blast(at: Vector3, perks: Dictionary, dmg: float, reach: float) -> void:
 	if perks.get("shock", false):
 		var r: float = roll.call()
-		if r < _any():
-			chain(at, null, perks, dmg, 5, reach + 3.0, true, r < _major())
+		if r < _any(plus_of(perks)):
+			chain(at, null, perks, dmg, 5, reach + 3.0, true, r < _major(plus_of(perks)))
 	if _blast_took.get("burn", false) and combat:
 		combat._sound("ignite", at)
 	if perks.get("chill", false):
@@ -450,9 +465,11 @@ func chain(from: Vector3, first: Zombie, perks: Dictionary, dmg: float, hops: in
 		if fx:
 			fx.burst(to, 14, { "speed": 4.0, "up": 1.0, "colors": "zap", "size": [0.03, 0.07], "life": [0.15, 0.35], "drag": 4.0 })
 		if perks.get("burn", false):
-			ember(best, dmg, false, false)
+			ember(best, dmg, false, false, plus_of(perks))
 		if perks.get("chill", false):
-			rime(best)
+			rime(best, false, plus_of(perks))
+		if perks.get("void", false):
+			void_hit(best, dmg, plus_of(perks))
 		if lock:
 			stun(best, STUN_T)
 		var dir := Vector3(to.x - last.x, 0.0, to.z - last.z)
@@ -845,6 +862,8 @@ func _statuses(z: Zombie, dt: float) -> void:
 					Armor._show_wear(z.armor[ap], true)
 			if combat and combat.hurt(z, z.acid_dps * ACID_TICK, Vector3.UP, 0.1, { "points": POINTS_KILL, "quiet": true }):
 				return
+	if z.bleed > 0.0 and _bleeding(z, dt):
+		return
 	if z.burn > 0.0:
 		z.burn -= dt
 		if fx:
@@ -900,6 +919,24 @@ func _statuses(z: Zombie, dt: float) -> void:
 			var leg := z.mesh_of("legLL" if randf() < 0.5 else "legLR")
 			if head and leg and randf() < 0.25:
 				bolt(head.global_position, leg.global_position, 0.1, false)
+
+
+func _bleeding(z: Zombie, dt: float) -> bool:
+	var step := minf(dt, z.bleed)
+	z.bleed -= dt
+	z.bleed_tick += step
+	if z.bleed <= 0.0:
+		z.bleed = 0.0
+	if z.bleed_tick < BLEED_TICK and z.bleed > 0.0:
+		return false
+	var dmg := z.bleed_dps * z.bleed_tick
+	z.bleed_tick = 0.0
+	if gore:
+		var torso := z.mesh_of("torso")
+		gore.burst(torso.global_position if torso else z.pos + Vector3(0, 1.0, 0), Vector3.DOWN, 3, 1.5, "zombie")
+	if z.bleed <= 0.0:
+		z.bleed_dps = 0.0
+	return combat != null and combat.hurt(z, dmg, Vector3.UP, 0.05, { "points": z.bleed_points, "quiet": true })
 
 
 func _update_melts(dt: float) -> void:

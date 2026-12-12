@@ -570,7 +570,7 @@ func _shrine_offer() -> Dictionary:
 
 
 func _odditron_offer() -> Dictionary:
-	return odditron.near(player.pos, player.weapon, player.bow) if odditron else {}
+	return odditron.near(player.pos, player.weapon, player.held(), player.can_wield("bow")) if odditron else {}
 
 
 func _bench_offer() -> Dictionary:
@@ -966,7 +966,7 @@ func _process(delta: float) -> void:
 	var ph := rig.penitent_head()
 	if ph != Vector3.INF and randf() < dt * 7.0:
 		fx.spawn(ph + Vector3(0, 0.1, 0), Vector3(randf_range(-0.2, 0.2), 0.6, randf_range(-0.2, 0.2)), randf_range(0.05, 0.1), randf_range(0.8, 1.4),
-			Color("#5a6a78") if randf() < 0.7 else Color("#9fe8ff"), -0.3, 1.0, 0.25)
+			Color("#5a6a78") if randf() < 0.7 else WeaponLooks.spark(player.melee), -0.3, 1.0, 0.25)
 	if lab and lab.state in ["told", "fight"]:
 		for a: Dictionary in arrows.flying:
 			var p0: Vector3 = a.pos
@@ -1027,7 +1027,7 @@ func _process(delta: float) -> void:
 	if odditron:
 		hud.roll = odditron.showing()
 	if not hud.roll.is_empty() and hud.roll.settled:
-		hud.roll.name = String(player.bow.get("title", ""))
+		hud.roll.name = String(player.bow.get("title", "")) if odditron == null or odditron.weapon == "bow" else ""
 	var through := 1.0 - float(horde.left()) / maxf(1.0, float(Horde.round_count(horde.round)))
 	hud.dial = Daylight.wheel(horde.round, horde.state == "active", through)
 	hud.sky_t = daylight.t
@@ -1043,7 +1043,7 @@ func _process(delta: float) -> void:
 	else:
 		hud.wave_sub = "%d LEFT" % horde.left()
 	hud.slots = player.slots.map(func(id: String) -> Dictionary:
-		return { "name": Melee.WEAPONS[id].name if Melee.WEAPONS.has(id) else id.to_upper(), "ok": player.can_wield(id) })
+		return { "name": String(player.melee.name) if id == String(player.melee.id) else id.to_upper(), "ok": player.can_wield(id) })
 	hud.slot = player.slot
 	hud.melee_hot = player.alive and player.weapon != "bow" and not Melee.targets(player.pos, player.facing, zombies, null, player.melee).is_empty()
 	if gates:
@@ -1645,11 +1645,11 @@ func _mill_frame(dt: float) -> void:
 func _odditron_frame(dt: float) -> void:
 	var lk := odditron.look
 	lk.hunter = player.pos
-	lk.hand = rig.bow_tip() if not rig.bow_away else player.pos + Vector3(0, 1.3, 0)
+	lk.hand = _offered_from()
 	if slice.occlusion:
 		lk.known = slice.occlusion.knows_at(odditron.data.orb)
 		lk.handle_known = slice.occlusion.knows_at(odditron.data.handle.at) and odditron.handle_reachable.call()
-	var at_crank := player.alive and odditron.near(player.pos, player.weapon, player.bow).has("hold")
+	var at_crank := player.alive and _odditron_offer().has("hold")
 	var held := at_crank and (scripted_crank or (not scripted and Input.is_key_pressed(KEY_E)))
 	odditron.crank(dt, held)
 	if held:
@@ -1677,6 +1677,9 @@ func _odditron_frame(dt: float) -> void:
 				if slice.lake:
 					slice.lake.surge()
 			"take":
+				if odditron.weapon != "bow":
+					_offer_melee(lk)
+					continue
 				lk.set_weapon(rig.bow)
 				lk.hand = rig.bow_tip()
 				lk.take()
@@ -1684,6 +1687,10 @@ func _odditron_frame(dt: float) -> void:
 				player.slots[0] = ""
 				rig.bow_away = true
 			"granted":
+				if String(e.weapon) != "bow":
+					Melee.grant(odditron.held, String(e.id))
+					debug.refresh()
+					continue
 				Bow.grant_perk(player.bow, String(e.id))
 				player.refill()
 				_rename_bow()
@@ -1691,6 +1698,11 @@ func _odditron_frame(dt: float) -> void:
 				lk.dress_copy(player.bow.perks, hash(String(player.bow.title)), fx)
 				debug.refresh()
 			"returned":
+				if String(e.weapon) != "bow":
+					player.slots[Player.MELEE_SLOT] = String(player.melee.id)
+					if player.alive:
+						player.select(Player.MELEE_SLOT)
+					continue
 				player.slots[0] = "bow"
 				rig.bow_away = false
 				if String(player.bow.get("title", "")) != "":
@@ -1698,6 +1710,23 @@ func _odditron_frame(dt: float) -> void:
 				if player.alive and player.can_wield("bow"):
 					player.select(0)
 	odditron.events.clear()
+
+
+func _offered_from() -> Vector3:
+	if odditron.weapon == "bow" or odditron.use == "":
+		return rig.bow_tip() if not rig.bow_away else player.pos + Vector3(0, 1.3, 0)
+	var hand := rig.machete.get_parent() as Node3D if rig.machete else null
+	return hand.global_position if hand else player.pos + Vector3(0, 1.3, 0)
+
+
+func _offer_melee(lk: OdditronLook) -> void:
+	var src := WeaponLooks.lying(String(odditron.held.id), rig, Melee.glow(odditron.held))
+	lk.set_weapon(src)
+	src.free()
+	lk.hand = _offered_from()
+	lk.take()
+	player.select(0)
+	player.slots[Player.MELEE_SLOT] = ""
 
 
 func _tithe() -> void:
@@ -1748,6 +1777,7 @@ func _build_debug() -> void:
 		if Bow.PERKS[id].get("excl", "") == "element" or Bow.PERKS[id].has("plus"):
 			debug.toggle(String(Bow.PERKS[id].name).capitalize() + " +",
 				func() -> bool: return (player.bow.get("perks", []) as Array).count(id) >= 2, _set_perk_plus.bind(id))
+	_debug_melee_gifts()
 	debug.heading("WORKBENCH", "free here, on the weapon in hand")
 	for i in Bow.STATS.size():
 		debug.live_action(_bench_label.bind(i), _bench_buy.bind(i))
@@ -1986,6 +2016,35 @@ func _set_perk_plus(on: bool, id: String) -> void:
 		hud.popup(name_ + " + OFF", false, Hud.GOLD)
 	_rename_bow()
 	_bow_look()
+	debug.refresh()
+
+
+func _debug_melee_gifts() -> void:
+	debug.heading("MELEE GIFTS", "on the blade in slot 2, if it's that blade's; two at most", 3)
+	for kind: String in Melee.PERKS:
+		for id: String in Melee.PERKS[kind]:
+			debug.toggle(String(Melee.PERKS[kind][id].name).capitalize(), _has_gift.bind(id), _set_gift.bind(id))
+	for id: String in Melee.FORMS:
+		debug.toggle(String(Melee.FORMS[id].name).capitalize(), _has_gift.bind(id), _set_gift.bind(id))
+	debug.action("Penitent in hand", func() -> void:
+		laid.lay(player.wield(Melee.create("penitent")), player.pos + Vector3(0.6, 0, 0.6), player.facing)
+		player.select(Player.MELEE_SLOT)
+		debug.refresh())
+
+
+func _has_gift(id: String) -> bool:
+	return (player.melee.get("perks", []) as Array).has(id) or String(player.melee.get("form", "")) == id
+
+
+func _set_gift(on: bool, id: String) -> void:
+	if not Melee.fits(player.melee, id):
+		hud.popup("NOT FOR " + Melee.the(player.melee), false, Hud.REFUSED)
+	elif on and Melee.open_gifts(player.melee).has(id):
+		Melee.grant(player.melee, id)
+		hud.popup(String(Melee.gift(id).name), false, Color(String(Melee.gift(id).color)))
+	elif not on:
+		Melee.drop(player.melee, id)
+		hud.popup(String(Melee.gift(id).name) + " OFF", false, Hud.GOLD)
 	debug.refresh()
 
 
