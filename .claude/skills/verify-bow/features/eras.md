@@ -12,7 +12,7 @@ The lantern's ring shows Hallowmere as it stood sixty years ago. Inside the ring
 
 ## How to get to it (user POV)
 
-- The ring follows the Drowned Lantern (`scripts/lantern.gd`): lit while the lantern is carried and burning, the whole map through Feast Night, the after world from the morning after on. Until the Reeve's Way is built, the debug panel's stage actions get there: `Lantern: lantern in hand`, `Lantern: Feast Night`, `Lantern: the morning after`, and `tools/bow play --do "Lantern: lantern in hand"` starts lit.
+- The ring follows the Drowned Lantern (`scripts/lantern.gd`): lit while the lantern is carried and burning, the whole map through Feast Night, the after world from the morning after on. The player gets it by climbing down the well for the lantern. The debug panel's stage actions skip there: `Lantern: lantern in hand`, `Lantern: Feast Night`, `Lantern: the morning after`, and `tools/bow play --do "Lantern: lantern in hand"` starts lit.
 
 ## Driving it with tools/bow
 
