@@ -44,6 +44,8 @@ func build(colliders: Array, roofs: Dictionary = {}) -> PhysicsWorld:
 			body.add_child(cs)
 	for key in roofs:
 		var r: Dictionary = roofs[key]
+		if not Era.in_present(r):
+			continue
 		for rect: Array in r.rects:
 			var h := float(r.h) if r.has("h") else _wall_height(colliders, rect)
 			if h > 0.0:

@@ -33,7 +33,7 @@ static func dress(mb_: MapBuilder) -> void:
 			"jetty":
 				d._jetty(MapBuilder._floats(e.rect))
 			"ruin":
-				d._hostel(MapBuilder._floats(e.rect))
+				d._hostel(MapBuilder._floats(e.rect), e.has("whole"))
 	d._gear()
 
 
@@ -134,7 +134,7 @@ func _jetty(r: Array) -> void:
 	_ob(Vector3(x0 - 0.5, 0.25, z0 + 3.95), Vector3(0.025, 0.025, 0.95), Vector3(0.35, 0.3, 0), ROPE)
 
 
-func _hostel(r: Array) -> void:
+func _hostel(r: Array, whole: bool) -> void:
 	var x0: float = r[0]
 	var z0: float = r[1]
 	var x1: float = r[2]
@@ -153,11 +153,11 @@ func _hostel(r: Array) -> void:
 		_ob(Vector3(rng.randf_range(x0 + 3.0, x1 - 1.0), 0.03 + 0.02 * (k % 3), rng.randf_range(z0 + 0.8, z1 - 0.8)),
 			Vector3(0.38, 0.02, 0.26), Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, rng.randf_range(-0.2, 0.2)), ["#3a3c40", "#45474a", "#2e3034"][k % 3])
 	var st := Vector2(x1 - 0.75, (z0 + z1) / 2.0)
-	mb.box([st.x - 0.45, st.y - 0.7, st.x + 0.45, st.y + 0.7], 3.4, "stone")
-	_ob(Vector3(st.x, 1.7, st.y), Vector3(0.9, 3.4, 1.4), Vector3.ZERO, "#5a5650")
-	_ob(Vector3(st.x, 3.45, st.y), Vector3(1.0, 0.1, 1.5), Vector3.ZERO, "#4a4640")
-	_ob(Vector3(st.x - 0.46, 0.45, st.y), Vector3(0.04, 0.8, 0.8), Vector3.ZERO, "#1a1816")
-	_ob(Vector3(st.x - 0.9, 0.02, st.y), Vector3(0.9, 0.03, 1.2), Vector3.ZERO, "#3a3632")
+	if whole:
+		mb.in_era(Era.ALWAYS, _hearth.bind(st))
+		mb.in_era(Era.PAST | Era.AFTER, _chimney.bind(st, x1 - MapBuilder.RUIN_T / 2.0))
+	else:
+		_hearth(st)
 	for k in 2:
 		var bx := x0 + 5.0 + k * 2.2
 		var sag := 0.0 if k == 0 else 0.25
@@ -168,6 +168,20 @@ func _hostel(r: Array) -> void:
 		_ob(Vector3(bx, 0.42, z0 + 0.9), Vector3(1.6, 0.08, 0.6), Vector3(0, 0.1, 0.05 + sag), "#5a5242")
 	mb.box([x0 + 3.95, z0 + 0.45, x0 + 8.25, z0 + 1.35], 0.8, "prop", { "surface": "wood" })
 	_fish_rack(Vector2(x1 + 2.2, z1 + 1.2))
+
+
+func _hearth(st: Vector2) -> void:
+	mb.box([st.x - 0.45, st.y - 0.7, st.x + 0.45, st.y + 0.7], 3.4, "stone")
+	_ob(Vector3(st.x, 1.7, st.y), Vector3(0.9, 3.4, 1.4), Vector3.ZERO, "#5a5650")
+	_ob(Vector3(st.x, 3.45, st.y), Vector3(1.0, 0.1, 1.5), Vector3.ZERO, "#4a4640")
+	_ob(Vector3(st.x - 0.46, 0.45, st.y), Vector3(0.04, 0.8, 0.8), Vector3.ZERO, "#1a1816")
+	_ob(Vector3(st.x - 0.9, 0.02, st.y), Vector3(0.9, 0.03, 1.2), Vector3.ZERO, "#3a3632")
+
+
+func _chimney(st: Vector2, east_wall: float) -> void:
+	var drops_with_the_wall := { "occ": "hostel", "line": [1.0, east_wall] }
+	_ob(Vector3(st.x, 4.36, st.y), Vector3(0.8, 1.84, 1.3), Vector3.ZERO, "#5a5650", drops_with_the_wall)
+	_ob(Vector3(st.x, 5.32, st.y), Vector3(0.92, 0.1, 1.42), Vector3.ZERO, "#4a4640", drops_with_the_wall)
 
 
 func _fish_rack(c: Vector2) -> void:

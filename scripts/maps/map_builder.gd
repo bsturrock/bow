@@ -21,6 +21,7 @@ const CELL_DOOR := 104
 
 var layout: MapLayout
 var colliders: Array = []
+var era_colliders: Array = []
 var occluders := {}
 var roofs := {}
 var trees: Array = []
@@ -80,6 +81,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	b._mill()
 	WeirDress.dress(b)
 	b._forest_edge()
+	b._ruins_before_the_fire()
 	b._gates()
 	b._lights()
 	var grid := b.full_grid()
@@ -91,8 +93,8 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 func world() -> Dictionary:
 	var r := layout.bounds()
 	return { "box": { "x0": r.position.x, "x1": r.end.x, "z0": r.position.y, "z1": r.end.y },
-		"colliders": colliders, "occluders": occluders, "roofs": roofs, "trees": trees, "spawns": spawns,
-		"lights": lights }
+		"colliders": colliders, "era_colliders": era_colliders, "occluders": occluders, "roofs": roofs, "trees": trees,
+		"spawns": spawns, "lights": lights }
 
 
 func full_grid() -> WorldGrid:
@@ -115,8 +117,41 @@ func box(r: Array, h: float, kind: String, extra := {}) -> Dictionary:
 	if trace:
 		var s := get_stack()
 		c.src = "%s:%d" % [String(s[1].source).get_file(), int(s[1].line)] if s.size() > 1 else ""
-	colliders.append(c)
+	_collide(c)
 	return c
+
+
+func _collide(c: Dictionary) -> void:
+	(colliders if Era.in_present(c) else era_colliders).append(c)
+
+
+func in_era(tag: int, build: Callable) -> void:
+	var from_piece := pieces.size()
+	var from_collider := colliders.size()
+	var from_era := era_colliders.size()
+	var had_roofs := roofs.keys()
+	var had_occluders := occluders.keys()
+	var had_lights := lights.size() + _late_lights.size()
+	var had_gates := gates.size() + _late_gates.size()
+	build.call()
+	assert(lights.size() + _late_lights.size() == had_lights and gates.size() + _late_gates.size() == had_gates,
+		"lights and gates have no era")
+	for p: Dictionary in pieces.slice(from_piece):
+		if not p.has("era"):
+			p.era = tag
+	var made: Array = colliders.slice(from_collider) + era_colliders.slice(from_era)
+	colliders.resize(from_collider)
+	era_colliders.resize(from_era)
+	for c: Dictionary in made:
+		if not c.has("era"):
+			c.era = tag
+		_collide(c)
+	for id: String in roofs:
+		if not had_roofs.has(id) and not roofs[id].has("era"):
+			roofs[id].era = tag
+	for id: String in occluders:
+		if not had_occluders.has(id) and not occluders[id].has("era"):
+			occluders[id].era = tag
 
 
 static var trace := false
@@ -128,7 +163,7 @@ func circle(x: float, z: float, r: float, h: float, kind: String, extra := {}) -
 	if trace:
 		var s := get_stack()
 		c.src = "%s:%d" % [String(s[1].source).get_file(), int(s[1].line)] if s.size() > 1 else ""
-	colliders.append(c)
+	_collide(c)
 	return c
 
 
@@ -1474,10 +1509,12 @@ func _tower(key: String, o: Vector2, tw: Dictionary, wh: float, look: Dictionary
 	piece("roof", key, [x0 - 0.3, z0 - 0.3, x1 + 0.3, z1 + 0.3], float(tw.spire), String(rf.get("color", "#3a3c40")), th, { "spire": true })
 
 
-func _door_frame(key: String, vertical: bool, e: float, g0: float, g1: float, h: float, outside: bool) -> void:
+const DOOR_H := 2.4
+
+
+func _door_frame(key: String, vertical: bool, e: float, g0: float, g1: float, h: float, outside: bool, t := 0.2) -> void:
 	if _is_water_gap(key, vertical, e, g0, g1):
 		return
-	var t := 0.2
 	var post := 0.22
 	var wood: String = (layout.buildings.get(key, {}) as Dictionary).get("look", {}).get("frame", "#9a7448")
 	var along := [[g0 - post, g0 + 0.01], [g1 - 0.01, g1 + post], [g0 - post, g1 + post]]
@@ -1551,9 +1588,15 @@ func _dressing() -> void:
 			"netrack":
 				box(_floats(d.rect), 1.8, "prop", { "noRay": true, "surface": "wood" })
 			"ruin":
-				_ruin(g, _floats(d.rect), String(d.get("door", "s")), String(d.get("wall", "#6e6c66")), float(d.get("h", 1.0)))
-				if bool(d.get("burnt", false)):
-					_burnt(g, _floats(d.rect))
+				var ruin := func() -> void:
+					_ruin(g, _floats(d.rect), String(d.get("door", "s")), String(d.get("wall", "#6e6c66")), float(d.get("h", 1.0)))
+					if bool(d.get("burnt", false)):
+						_burnt(g, _floats(d.rect))
+				if d.has("whole"):
+					in_era(Era.BEFORE, ruin)
+					in_era(Era.PAST | Era.AFTER, _whole.bind(String(d.name), _floats(d.rect), String(d.get("door", "s")), d.whole))
+				else:
+					ruin.call()
 			"cottage":
 				var r := _floats(d.rect)
 				box(r, 2.6, "building")
@@ -1636,22 +1679,95 @@ func _dressing() -> void:
 				_drowned_roof(g, [xs.min(), zs.min(), xs.max(), zs.max()])
 
 
-func _ruin(g: String, r: Array, door: String, col := "#6e6c66", h := 1.0) -> void:
-	var t := 0.4
-	var sides := {
-		"n": [r[0], r[1], r[2], r[1] + t], "s": [r[0], r[3] - t, r[2], r[3]],
-		"w": [r[0], r[1], r[0] + t, r[3]], "e": [r[2] - t, r[1], r[2], r[3]],
+const RUIN_T := 0.4
+const RUIN_DOOR := 1.8
+
+
+static func ruin_sides(r: Array) -> Dictionary:
+	return {
+		"n": [r[0], r[1], r[2], r[1] + RUIN_T], "s": [r[0], r[3] - RUIN_T, r[2], r[3]],
+		"w": [r[0], r[1], r[0] + RUIN_T, r[3]], "e": [r[2] - RUIN_T, r[1], r[2], r[3]],
 	}
+
+
+static func ruin_door(r: Array, door: String) -> Vector2:
+	var horiz := door == "n" or door == "s"
+	var mid: float = (r[0] + r[2]) / 2.0 if horiz else (r[1] + r[3]) / 2.0
+	return Vector2(mid - RUIN_DOOR / 2.0, mid + RUIN_DOOR / 2.0)
+
+
+static func ruin_walls(r: Array, door: String) -> Array:
+	var out: Array = []
+	var sides := ruin_sides(r)
 	for k: String in sides:
 		var s: Array = sides[k]
-		var parts: Array = [s]
-		if k == door:
-			var horiz := k == "n" or k == "s"
-			var mid: float = (s[0] + s[2]) / 2.0 if horiz else (s[1] + s[3]) / 2.0
-			parts = cut(s, [[mid - 0.9, s[1] - 1, mid + 0.9, s[3] + 1]] if horiz else [[s[0] - 1, mid - 0.9, s[2] + 1, mid + 0.9]])
-		for p: Array in parts:
-			box(p, h, "stone")
-			_ragged(g, p, h, col)
+		if k != door:
+			out.append(s)
+			continue
+		var gap := ruin_door(r, door)
+		out.append_array(cut(s, [[gap.x, s[1] - 1, gap.y, s[3] + 1]] if k == "n" or k == "s" else [[s[0] - 1, gap.x, s[2] + 1, gap.y]]))
+	return out
+
+
+func _ruin(g: String, r: Array, door: String, col := "#6e6c66", h := 1.0) -> void:
+	for p: Array in ruin_walls(r, door):
+		box(p, h, "stone")
+		_ragged(g, p, h, col)
+
+
+func _ruins_before_the_fire() -> void:
+	for d: Dictionary in layout.data.get("dressing", []):
+		if d.kind != "ruin" or not d.has("whole"):
+			continue
+		var r := _floats(d.rect)
+		var inside := Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1])
+		for p: Dictionary in pieces:
+			if not p.has("era") and inside.has_point(_centre(p)):
+				p.era = Era.BEFORE
+		for c: Dictionary in colliders:
+			if not c.has("era") and inside.has_point(EraWorld.rect_of(c).get_center()):
+				c.era = Era.BEFORE
+
+
+static func _centre(p: Dictionary) -> Vector2:
+	if p.has("rect"):
+		return Vector2((float(p.rect[0]) + float(p.rect[2])) / 2.0, (float(p.rect[1]) + float(p.rect[3])) / 2.0)
+	if p.has("at"):
+		var at: Array = p.at
+		return Vector2(float(at[0]), float(at[2] if at.size() > 2 else at[1]))
+	return Vector2.INF
+
+
+func _whole(id: String, r: Array, door: String, w: Dictionary) -> void:
+	var wh := float(w.wall_h)
+	var wall := String(w.wall)
+	var foot := [r[0], r[2], r[1], r[3]]
+	occluders[id] = { "kind": "building", "name": String(w.name), "h": wh, "areas": [foot], "rooms": [] }
+	roofs[id] = { "kind": "building", "h": wh, "rects": [foot] }
+	var rf: Dictionary = w.roof
+	piece("roof", id, r, float(rf.rise), String(rf.color), wh, { "ridge": "x" if r[2] - r[0] >= r[3] - r[1] else "z",
+		"ov": float(rf.ov), "shingle": String(rf.shingle), "gable": wall })
+	var t := RUIN_T
+	for p: Array in ruin_walls(r, door):
+		box(p, wh, "building")
+		var along_x: bool = p[2] - p[0] > p[3] - p[1]
+		var lo: float = p[0] if along_x else p[1]
+		var hi: float = p[2] if along_x else p[3]
+		lo += t if is_equal_approx(lo, r[0] if along_x else r[1]) else 0.0
+		hi -= t if is_equal_approx(hi, r[2] if along_x else r[3]) else 0.0
+		var body := [lo, p[1], hi, p[3]] if along_x else [p[0], lo, p[2], hi]
+		var ln := [2.0, (p[1] + p[3]) / 2.0] if along_x else [1.0, (p[0] + p[2]) / 2.0]
+		piece("wall", id, body, wh, wall, 0.0, { "line": ln, "ends_hidden": true })
+	_corner_posts(id, [r[0] + t / 2.0, r[1] + t / 2.0, r[2] - t / 2.0, r[3] - t / 2.0], t / 2.0 + 0.05, wh, String(w.post))
+	var gap := ruin_door(r, door)
+	var sides := ruin_sides(r)
+	var s: Array = sides[door]
+	var vertical := door == "e" or door == "w"
+	var e: float = (s[0] + s[2]) / 2.0 if vertical else (s[1] + s[3]) / 2.0
+	_door_frame(id, vertical, e, gap.x, gap.y, DOOR_H, true, t / 2.0 + 0.06)
+	piece("wall", id, [e - t / 2.0, gap.x, e + t / 2.0, gap.y] if vertical else [gap.x, e - t / 2.0, gap.y, e + t / 2.0], wh - DOOR_H, wall,
+		DOOR_H, { "line": [1.0, e] if vertical else [2.0, e] })
+	_floor(id, [r[0] + t, r[1] + t, r[2] - t, r[3] - t], w)
 
 
 func _ragged(g: String, r: Array, h: float, col: String) -> void:

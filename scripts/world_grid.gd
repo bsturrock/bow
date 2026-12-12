@@ -22,6 +22,8 @@ func add(s: Dictionary) -> Dictionary:
 	else:
 		c.x = float(s.pos[0]); c.z = float(s.pos[1]); c.r = float(s.r)
 		c.x0 = c.x - c.r; c.x1 = c.x + c.r; c.z0 = c.z - c.r; c.z1 = c.z + c.r
+	if s.has("era"):
+		c.source = s
 	cols.append(c)
 	for cx in range(floori(c.x0 / CELL), floori(c.x1 / CELL) + 1):
 		for cz in range(floori(c.z0 / CELL), floori(c.z1 / CELL) + 1):

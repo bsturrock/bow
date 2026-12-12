@@ -211,7 +211,7 @@ func _flush() -> void:
 				var e: Array = fs[j]
 				if e[0] >= f[2]:
 					break
-				if f[4] == e[4]:
+				if f[4] == e[4] or not Era.meet(int(f[5].get("era", 0)), int(e[5].get("era", 0))):
 					continue
 				var w := minf(f[2], e[2]) - maxf(f[0], e[0])
 				var d := minf(f[3], e[3]) - maxf(f[1], e[1])

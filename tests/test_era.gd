@@ -1,0 +1,178 @@
+extends RefCounted
+
+const PATH := "res://assets/maps/hallowmere.json"
+const HOSTEL := [-54.0, -46.0, -44.0, -40.0]
+const WHOLE := Era.PAST | Era.AFTER
+const STEP := 0.05
+
+var b: MapBuilder
+
+
+func setup() -> void:
+	b = MapBuilder.build(MapLayout.load_file(PATH))
+
+
+func test_the_era_table() -> String:
+	var table := [
+		[0, false, Vector2(1, 1)], [0, true, Vector2(1, 1)],
+		[Era.PAST, false, Vector2(1, 0)], [Era.PAST, true, Vector2(1, 0)],
+		[Era.BEFORE | Era.AFTER, false, Vector2(0, 1)], [Era.BEFORE | Era.AFTER, true, Vector2(0, 1)],
+		[Era.BEFORE, false, Vector2(0, 1)], [Era.BEFORE, true, Vector2(0, 0)],
+		[WHOLE, false, Vector2(1, 0)], [WHOLE, true, Vector2(1, 1)],
+		[Era.AFTER, false, Vector2(0, 0)], [Era.AFTER, true, Vector2(0, 1)],
+	]
+	for row: Array in table:
+		var got := Era.shown(row[0], row[1])
+		if got != row[2]:
+			return "tag %d done %s: (inside, outside) %s, want %s" % [row[0], row[1], got, row[2]]
+	if Era.meet(Era.BEFORE, WHOLE) or not Era.meet(0, Era.PAST) or not Era.meet(Era.AFTER, WHOLE):
+		return "which eras are drawn together is wrong"
+	return ""
+
+
+static func _wall(tag: int) -> Dictionary:
+	return { "type": "box", "min": [-2.0, 4.0], "max": [2.0, 4.6], "h": 2.0, "kind": "stone", "era": tag }
+
+
+static func _world(tag: int) -> EraWorld:
+	var w := _wall(tag)
+	var grid := WorldGrid.new([w] if Era.in_present(w) else [])
+	grid.bounds = Rect2(-20, -20, 40, 40)
+	return EraWorld.new().setup(grid, {}, [] if Era.in_present(w) else [w])
+
+
+static func _walk_north(era: EraWorld, lit: bool) -> float:
+	era.lit = lit
+	var p := Vector3.ZERO
+	for i in 200:
+		era.update(1.0 / 60.0, p)
+		p = era.grid.resolve(p + Vector3(0, 0, STEP), Player.RADIUS)
+	return p.z
+
+
+func test_a_before_blocker_stops_him_unlit_and_lets_him_through_lit() -> String:
+	var dark := _walk_north(_world(Era.BEFORE), false)
+	var lit := _walk_north(_world(Era.BEFORE), true)
+	if dark > 4.0 - Player.RADIUS + 0.01:
+		return "unlit he got to z %.2f, past the rubble at 4" % dark
+	if lit < 6.0:
+		return "lit he stopped at z %.2f; the rubble isn't there in the light" % lit
+	return ""
+
+
+func test_a_past_solid_lets_him_through_unlit_and_stops_him_lit() -> String:
+	var dark := _walk_north(_world(Era.PAST), false)
+	var lit := _walk_north(_world(Era.PAST), true)
+	if dark < 6.0:
+		return "unlit he stopped at z %.2f on a wall that stands only in the past" % dark
+	if lit > 4.0 - Player.RADIUS + 0.01:
+		return "lit he got to z %.2f through the past's wall" % lit
+	return ""
+
+
+func test_finish_makes_the_after_world_solid_and_drawn() -> String:
+	var after := _wall(Era.AFTER)
+	var before := { "type": "box", "min": [-2.0, -4.6], "max": [2.0, -4.0], "h": 2.0, "kind": "stone", "era": Era.BEFORE }
+	var grid := WorldGrid.new([before])
+	grid.bounds = Rect2(-20, -20, 40, 40)
+	var shown := MeshInstance3D.new()
+	var gone := MeshInstance3D.new()
+	var era := EraWorld.new().setup(grid, { Era.AFTER: [shown], Era.BEFORE: [gone] }, [after])
+	var rebuilt: Array = []
+	era.on_present_change = func(r: Rect2) -> void: rebuilt.append(r)
+	var err := ""
+	if shown.get_instance_shader_parameter("bh_era") != Vector2(0, 0) or gone.get_instance_shader_parameter("bh_era") != Vector2(0, 1):
+		err = "before the end: after %s, before %s" % [shown.get_instance_shader_parameter("bh_era"), gone.get_instance_shader_parameter("bh_era")]
+	era.finish()
+	var north := Vector3(0, 0, 3.0)
+	var south := Vector3(0, 0, -3.0)
+	if err == "" and shown.get_instance_shader_parameter("bh_era") != Vector2(0, 1):
+		err = "after the end the AFTER piece is drawn %s outside the ring" % shown.get_instance_shader_parameter("bh_era")
+	elif err == "" and gone.get_instance_shader_parameter("bh_era") != Vector2(0, 0):
+		err = "after the end the BEFORE piece is still drawn %s" % gone.get_instance_shader_parameter("bh_era")
+	elif err == "" and grid.is_clear(0, 4.3, Player.RADIUS):
+		err = "the AFTER wall isn't solid"
+	elif err == "" and not grid.is_clear(0, -4.3, Player.RADIUS):
+		err = "the BEFORE wall is still solid"
+	elif err == "" and rebuilt.size() != 2:
+		err = "the dead's nav was told of %d changes, want 2" % rebuilt.size()
+	elif err == "" and grid.resolve(north + Vector3(0, 0, 1.2), Player.RADIUS).z > 4.0:
+		err = "walked through the AFTER wall"
+	elif err == "" and grid.resolve(south + Vector3(0, 0, -1.2), Player.RADIUS).z > -4.0:
+		err = "the BEFORE wall still stops him"
+	shown.free()
+	gone.free()
+	return err
+
+
+func test_the_deads_nav_keeps_to_the_present_when_the_light_changes() -> String:
+	var era := _world(Era.BEFORE)
+	var nav := Nav.new(era.grid, era.grid.bounds)
+	var blocked := nav.blocked.duplicate()
+	var edges := nav.edges.duplicate()
+	era.lit = true
+	for i in 60:
+		era.update(1.0 / 60.0, Vector3(0, 0, 1.0))
+	if era.grid.is_clear(0, 4.3, Player.RADIUS) == false:
+		return "the light didn't take the rubble away for him"
+	if nav.blocked != blocked or nav.edges != edges:
+		return "the dead's nav changed with the light"
+	nav.update(0, 0)
+	if nav.dist_at(0, 6) < Nav.FAR and nav.dist_at(0, 6) <= 6:
+		return "the dead path straight through the rubble the light hides"
+	return ""
+
+
+func test_the_whole_hostel_stands_on_the_ruins_walls() -> String:
+	var ruin := b.colliders.filter(func(c: Dictionary) -> bool: return int(c.get("era", 0)) == Era.BEFORE and c.kind == "stone")
+	var whole := b.era_colliders.filter(func(c: Dictionary) -> bool: return int(c.get("era", 0)) == WHOLE and c.kind == "building")
+	var key := func(c: Dictionary) -> String: return "%.2f %.2f %.2f %.2f" % [c.min[0], c.min[1], c.max[0], c.max[1]]
+	var a: Array = ruin.map(key)
+	var w: Array = whole.map(key)
+	a.sort()
+	w.sort()
+	if a.size() != 5 or a != w:
+		return "ruin walls %s, whole walls %s" % [a, w]
+	for c: Dictionary in b.colliders:
+		if int(c.get("era", 0)) & Era.PAST and not (int(c.era) & Era.BEFORE):
+			return "a collider of the past stands in the present: %s" % c
+	if int(b.roofs.hostel.get("era", 0)) != WHOLE or Era.in_present(b.roofs.hostel):
+		return "the hostel's roof has era %s" % b.roofs.hostel.get("era", 0)
+	return ""
+
+
+func test_inside_the_whole_hostel_its_roof_goes_and_front_walls_drop() -> String:
+	var m := MapMeshes.build(b)
+	var err := ""
+	var cut: Array = m.occ_nodes.get("hostel", [])
+	if cut.is_empty() or not m.roof_nodes.has("hostel") or not m.roof_nodes.hostel.has("node"):
+		err = "the hostel has %d dropping wall meshes, roof %s" % [cut.size(), m.roof_nodes.has("hostel")]
+	elif not cut.all(func(n: Node) -> bool: return (m.era_nodes.get(WHOLE, []) as Array).has(n)):
+		err = "a dropping wall of the hostel isn't drawn by era"
+	elif not (m.era_nodes.get(WHOLE, []) as Array).has(m.roof_nodes.hostel.node):
+		err = "the hostel's roof isn't drawn by era"
+	elif (m.era_nodes.get(Era.BEFORE, []) as Array).is_empty():
+		err = "the ruin isn't drawn by era"
+	m.root.free()
+	if err != "":
+		return err
+	var o := Occlusion.new().setup(b.occluders, [], null, {})
+	var inside := Vector3(-49.0, 0, -43.0)
+	for i in 30:
+		o.update(1.0 / 60.0, inside, IsoCamera.view_dir())
+	if not o.roof_off("hostel"):
+		return "standing in the hostel its roof stays on"
+	if o.cut_for("hostel") > 1.0:
+		return "standing in the hostel its front walls stay up (cut %.2f)" % o.cut_for("hostel")
+	for r: Dictionary in o.rooms:
+		if r.occ == "hostel":
+			return "the hostel darkens rooms, which would dim the ruin in the present"
+	return ""
+
+
+func test_only_the_hostel_has_an_era() -> String:
+	var near := Rect2(HOSTEL[0], HOSTEL[1], HOSTEL[2] - HOSTEL[0], HOSTEL[3] - HOSTEL[1]).grow(1.0)
+	for p: Dictionary in b.pieces:
+		if p.has("era") and not near.has_point(MapBuilder._centre(p)):
+			return "%s %s in %s has era %d, away from the hostel" % [p.kind, p.get("rect", p.get("at")), p.group, p.era]
+	return ""

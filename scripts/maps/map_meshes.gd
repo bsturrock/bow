@@ -17,6 +17,7 @@ var root := Node3D.new()
 var occ_nodes := {}
 var occ_tops := {}
 var roof_nodes := {}
+var era_nodes := {}
 var lake_mat: ShaderMaterial
 var lake_rects: Array = []
 var crash := Vector3.INF
@@ -28,6 +29,7 @@ var ground: Ground
 var _buckets := {}
 static var _models := {}
 var _role := ROLE_CONTENTS
+var _era := 0
 
 
 static func build(b: MapBuilder) -> MapMeshes:
@@ -47,6 +49,9 @@ static func build(b: MapBuilder) -> MapMeshes:
 
 func _occ_at(b: MapBuilder, x: float, z: float) -> String:
 	for id: String in b.occluders:
+		var oe := int(b.occluders[id].get("era", 0))
+		if oe != 0 and oe != _era:
+			continue
 		for a: Array in b.occluders[id].areas:
 			if x > float(a[0]) - 0.2 and x < float(a[1]) + 0.2 and z > float(a[2]) - 0.2 and z < float(a[3]) + 0.2:
 				return id
@@ -54,17 +59,21 @@ func _occ_at(b: MapBuilder, x: float, z: float) -> String:
 
 
 func _bucket(key: String, mat: Material, occ := "") -> SurfaceTool:
+	if _era != 0:
+		var bar := key.find("|")
+		key = "%s|era%d_%s" % [key.substr(0, bar), _era, key.substr(bar + 1)]
 	if not _buckets.has(key):
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		if occ != "":
 			st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
-		_buckets[key] = { "st": st, "mat": mat, "occ": occ }
+		_buckets[key] = { "st": st, "mat": mat, "occ": occ, "era": _era }
 	return _buckets[key].st
 
 
 func _piece(b: MapBuilder, p: Dictionary) -> void:
 	var kind: String = p.kind
+	_era = Era.distinct(int(p.get("era", 0)))
 	_role = ROLE_FLOOR if kind in ["floor", "floorseam"] else (ROLE_BUILT if kind in BUILT else ROLE_CONTENTS)
 	var col := Color(p.color) if p.color != "" else Color.WHITE
 	var y0 := float(p.y0)
@@ -487,6 +496,7 @@ func _lump(st: SurfaceTool, c: Vector3, rad: Vector3, col: Color, rng: RandomNum
 
 
 func _finish() -> void:
+	_era = 0
 	if not _beds.is_empty():
 		_bed_meshes()
 	for key: String in _buckets:
@@ -503,8 +513,13 @@ func _finish() -> void:
 			if not occ_nodes.has(bk.occ):
 				occ_nodes[bk.occ] = []
 			occ_nodes[bk.occ].append(mi)
+		var era: int = bk.era
+		if era != 0:
+			if not era_nodes.has(era):
+				era_nodes[era] = []
+			era_nodes[era].append(mi)
 		if key.begins_with("roof|"):
-			roof_nodes[key.substr(5)].node = mi
+			roof_nodes[key.substr(5).trim_prefix("era%d_" % era)].node = mi
 
 
 func _quad_toward(st: SurfaceTool, want: Vector3, c: Color, a: Vector3, b: Vector3, d: Vector3, e: Vector3) -> void:

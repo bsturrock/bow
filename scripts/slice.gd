@@ -15,6 +15,7 @@ var grid: WorldGrid
 var mats := {}
 var roofs := {}
 var occlusion: Occlusion
+var era: EraWorld
 var occ_nodes := {}
 var occ_cut := {}
 var occ_tops := {}
@@ -53,6 +54,7 @@ func _ready() -> void:
 		_build_map()
 	else:
 		_build_meshes()
+	era = EraWorld.new().setup(grid, map_meshes.era_nodes if map_meshes else {}, world.get("era_colliders", []))
 	_build_occlusion()
 	if not built:
 		_build_sprites()
@@ -61,6 +63,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set("bh_dark_box", Vector4.ZERO)
+	RenderingServer.global_shader_parameter_set("bh_ring", Vector4.ZERO)
 
 
 static func lin(hex: String) -> Vector3:
@@ -283,6 +286,7 @@ func space_at(p: Vector3) -> String:
 
 func update(dt: float, hunter_pos: Vector3) -> void:
 	t += dt
+	era.update(dt, hunter_pos)
 	occlusion.update(dt, hunter_pos, to_cam)
 	_update_roofs(dt, hunter_pos)
 	for id: String in occ_nodes:

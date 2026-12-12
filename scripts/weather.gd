@@ -219,6 +219,8 @@ func setup(slice_: Slice) -> void:
 		"ground": Slice.lin(g.hemi.ground) * float(g.hemi.intensity), "moon": slice.moon.light_energy if slice.moon else 1.0 }
 	for id: String in slice.world.roofs:
 		var r: Dictionary = slice.world.roofs[id]
+		if not Era.in_present(r):
+			continue
 		for rc: Array in r.rects:
 			var box := GPUParticlesCollisionBox3D.new()
 			var top := float(r.get("h", 3.0)) + 2.5
@@ -244,6 +246,8 @@ static func _shader_mat(code: String) -> ShaderMaterial:
 static func rooms_of(world: Dictionary) -> Array:
 	var out: Array = []
 	for id: String in world.roofs:
+		if not Era.in_present(world.roofs[id]):
+			continue
 		for rc: Array in world.roofs[id].rects:
 			out.append(Rect2(float(rc[0]), float(rc[2]), float(rc[1]) - float(rc[0]), float(rc[3]) - float(rc[2])).grow(ROOM_MARGIN))
 	return out
