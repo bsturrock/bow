@@ -820,7 +820,7 @@
       {"at": [-9.5, 17.0], "face": [-49, -43], "pose": "standing", "look": "goodwife", "hold": "torch",
         "then": {"pose": "arms thrown up", "hold": ""}},
       {"at": [-52.65, 0.5, -45.12], "face": 90, "pose": "lying asleep", "look": "pilgrim"},
-      {"at": [-50.45, 0.5, -45.12], "face": 90, "pose": "lying asleep", "look": "pilgrim_wife"},
+      {"at": [-50.45, 0.5, -45.12], "face": 90, "pose": "lying asleep", "look": "pilgrim_wife", "then": {"pose": "sitting up"}},
       {"at": [-46.05, 0.5, -45.12], "face": 90, "pose": "lying asleep", "look": "pilgrim"},
       {"at": [-48.2, -44.2], "face": 0, "pose": "kneeling", "look": "pilgrim"},
       {"at": [33.3, 7.68], "face": 180, "pose": "seated drinking", "look": "yeoman", "hold": "mug"},

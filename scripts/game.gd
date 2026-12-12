@@ -254,7 +254,7 @@ func _ready() -> void:
 			add_child(hand_bell)
 		if builder.quest.has("lantern"):
 			lantern = Lantern.new().setup(builder.quest)
-			lantern_look = LanternLook.new().setup(lantern, sfx)
+			lantern_look = LanternLook.new().setup(lantern, sfx, slice.era)
 			lantern_look.fx = fx
 			add_child(lantern_look)
 			figures = Figures.new().setup(builder.layout.data.get("past", {}), slice.era)
@@ -457,7 +457,7 @@ func _lantern_frame(dt: float) -> void:
 			cam.snap(player.pos)
 	lantern.events.clear()
 	_climb_frame(dt)
-	lantern_look.update(dt, bool(ctx.night), player.pos)
+	lantern_look.update(dt, bool(ctx.night), player.pos, float(daylight.look().lamps))
 	rig.set_rope(lantern.rope == "carried" and player.alive)
 	lantern_look.dress(rig, player.alive)
 	var on_its_stone := lantern.lamp == "drowned" and lantern.data.has("lantern")

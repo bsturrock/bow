@@ -13,6 +13,19 @@ const BUCKET := Vector2(0.75, 0.85)
 const HATCH_LAND := 1.5
 const ROPE_T := 2.6
 const STAIR_T := 2.2
+const POST_H := 2.15
+const POST_OLD := "#4a463c"
+const POST_FOOT := "#56524a"
+const ARM := 0.28
+const ROUND := [
+	[Vector2(-50.5, -39.35), Vector3(1, 0, 0)],
+	[Vector2(-37.5, -32.0), Vector3(0, 0, 1)],
+	[Vector2(-21.8, -27.0), Vector3(0, 0, 1)],
+	[Vector2(-28.0, 15.5), Vector3(0, 0, 1)],
+	[Vector2(-2.0, 32.6), Vector3(1, 0, 0)],
+	[Vector2(-1.2, 20.2), Vector3(0, 0, 1)],
+	[Vector2(31.55, 20.42), Vector3(0, 0, 1)],
+]
 
 
 static func dress(mb_: MapBuilder) -> void:
@@ -53,9 +66,23 @@ static func dress(mb_: MapBuilder) -> void:
 		spots.climbs.append({ "ends": ["well", "rope_below"], "t": ROPE_T, "sound": "lantern_rope_creak" })
 	if spots.has("hatch_above") and spots.has("hatch_below"):
 		spots.climbs.append({ "ends": ["hatch_below", "hatch_above"], "t": STAIR_T, "sound": "lantern_ladder" })
-	spots.lamps = []
+	spots.lamps = ROUND.map(func(r: Array) -> Vector3: return d._round_lamp(r[0], r[1]))
 	spots.sights = []
 	mb_.quest.lantern = spots
+
+
+func _round_lamp(p: Vector2, out: Vector3) -> Vector3:
+	g = mb.layout.area_at(p.x, p.y)
+	_ob(Vector3(p.x, POST_H / 2.0, p.y), Vector3(0.1, POST_H, 0.1), Vector3(0, 0.12, 0.012), POST_OLD)
+	_ob(Vector3(p.x, 0.11, p.y), Vector3(0.22, 0.22, 0.22), Vector3(0, 0.5, 0), POST_FOOT)
+	mb.circle(p.x, p.y, 0.12, POST_H, "prop", { "surface": "wood" })
+	var hook := Vector3(p.x, POST_H - 0.08, p.y)
+	var across := Vector3(absf(out.x), 0, absf(out.z))
+	_ob(hook + out * (ARM / 2.0 + 0.03) + Vector3(0, 0.06, 0), Vector3(0.028, 0.03, 0.028) + across * (ARM - 0.02), Vector3.ZERO, LanternLook.BRONZE_DARK)
+	var brace := hook + out * (ARM * 0.4) - Vector3(0, 0.08, 0)
+	var tilt := Vector3(-out.z, 0, out.x) * 0.62
+	_ob(brace, Vector3(0.02, 0.022, 0.02) + across * ARM * 0.62, tilt, LanternLook.BRONZE_DARK)
+	return hook + out * ARM
 
 
 static func _rect_spot(at: Vector3, half: Vector2, land := Vector3.INF) -> Dictionary:

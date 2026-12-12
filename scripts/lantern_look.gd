@@ -77,6 +77,17 @@ const STEAM := { "colors": "steam", "speed": 0.45, "up": 0.9, "size": [0.06, 0.1
 const STEAM_PUFFS := 24
 const STEAM_OFF_THE_HOT_GLASS := Vector3(0, 0.22, 0)
 const HIP_HEIGHT := Vector3(0, 0.7, 0)
+const LAMP_LIGHT := 3.0
+const LAMP_REACH := 7.0
+const LAMP_CATCH_T := 0.3
+const GLASS_CLOUDED := "#4a5246"
+const WISP := { "colors": "smoke", "speed": 0.25, "up": 0.7, "size": [0.05, 0.1], "life": [0.9, 1.7], "grav": -0.5, "drag": 1.4, "spread": 0.3 }
+const WISP_PUFFS := 9
+const OUT_HEARD_WITHIN := 6.0
+const HOOK_DROP := Vector3(-0.07, -0.44, 0)
+const HOOK_LIGHT := 2.6
+const REFUSE_T := 1.2
+const FLINCH := 0.5
 
 var lantern: Lantern
 var sfx: Sfx
@@ -98,11 +109,19 @@ var shaft_light: OmniLight3D
 var shaft_beam: MeshInstance3D
 var below := true
 var _flame := 0.0
+var era: EraWorld
+var street: Array[Node3D] = []
+var _caught: Array[float] = []
+var on_hook: Node3D
+var lifted: Node3D
+var _refused := -1.0
+var on_stand: Node3D
 
 
-func setup(lantern_: Lantern, sfx_: Sfx) -> LanternLook:
+func setup(lantern_: Lantern, sfx_: Sfx, era_: EraWorld = null) -> LanternLook:
 	lantern = lantern_
 	sfx = sfx_
+	era = era_
 	var d := lantern.data
 	if d.has("cleat"):
 		cleat_coil = LanternLook.coil()
@@ -119,6 +138,30 @@ func setup(lantern_: Lantern, sfx_: Sfx) -> LanternLook:
 		on_table.position = d.chest.at
 		on_table.rotation.y = 0.08
 		add_child(on_table)
+	for at: Vector3 in lantern.lamps():
+		var lamp := LanternLook.street_lamp()
+		lamp.position = at
+		add_child(lamp)
+		street.append(lamp)
+		_caught.append(0.0)
+	if d.has("hook"):
+		on_hook = LanternLook.old_lantern()
+		on_hook.name = "LanternOnTheHook"
+		on_hook.position = (d.hook.at as Vector3) + HOOK_DROP
+		add_child(on_hook)
+		lifted = LanternLook.old_lantern()
+		lifted.name = "LanternLifted"
+		add_child(lifted)
+		lifted.visible = false
+	if d.has("stand"):
+		on_stand = LanternLook.alms_chest()
+		on_stand.name = "AlmsOnTheStand"
+		on_stand.position = d.stand.at
+		on_stand.rotation.y = -0.05
+		add_child(on_stand)
+		if era:
+			for mi: Node in on_stand.find_children("*", "GeometryInstance3D", true, false):
+				era.add_node(mi as GeometryInstance3D, Era.PAST | Era.AFTER)
 	hum = AudioStreamPlayer3D.new()
 	hum.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
 	hum.panning_strength = 0.3
@@ -175,8 +218,12 @@ func _build_well(at: Vector3) -> void:
 	add_child(glow_light)
 
 
-func update(dt: float, night: bool, hunter := Vector3.ZERO) -> void:
+func update(dt: float, night: bool, hunter := Vector3.ZERO, lamps_k := 1.0) -> void:
 	_t += dt
+	_street_frame(dt, lamps_k)
+	_hook_frame(dt)
+	if on_stand:
+		on_stand.visible = lantern.chest == "returned"
 	if cleat_coil:
 		cleat_coil.visible = lantern.rope == "gibbet"
 	if well_rope:
@@ -198,7 +245,8 @@ func update(dt: float, night: bool, hunter := Vector3.ZERO) -> void:
 		var e := lantern.ebb()
 		var dim := (1.0 - 0.55 * e) * (1.0 - _gutter() * e * 0.6)
 		var ember := EMBER.x * (0.75 + 0.25 * sin(_t * 1.7))
-		_light_up(carried, lerpf(ember, CARRIED_LIGHT * dim * Crafting.flicker(_t), _flame), _flame, lerpf(EMBER.y, reach() + 0.4, _flame))
+		var flinch := 1.0 - 0.8 * flinch()
+		_light_up(carried, lerpf(ember, CARRIED_LIGHT * dim * flinch * Crafting.flicker(_t), _flame), _flame, lerpf(EMBER.y, reach() + 0.4, _flame))
 		(carried.get_node("Light") as OmniLight3D).light_color = EMBER_COL.lerp(LIGHT_COL, _flame)
 	_hum_frame(hunter)
 	if glow_light == null:
@@ -216,6 +264,12 @@ func glowing() -> bool:
 
 
 func heard(e: Dictionary, hunter: Vector3) -> void:
+	match String(e.kind):
+		"round_lost":
+			_snuff(hunter)
+			return
+		"hang_refused":
+			_refused = 0.0
 	var cue := String(SOUNDS.get(String(e.kind), ""))
 	if cue != "" and sfx:
 		sfx.play(cue, e.get("at", hunter))
@@ -223,7 +277,68 @@ func heard(e: Dictionary, hunter: Vector3) -> void:
 
 func reach() -> float:
 	var e := lantern.ebb()
-	return maxf(RING_LOW - GUTTER * 0.5, lerpf(RING_FULL, RING_LOW, e) - GUTTER * e * _gutter())
+	var r := maxf(RING_LOW - GUTTER * 0.5, lerpf(RING_FULL, RING_LOW, e) - GUTTER * e * _gutter())
+	return r * (1.0 - FLINCH * flinch())
+
+
+func flinch() -> float:
+	if _refused < 0.0:
+		return 0.0
+	var k := clampf(_refused / REFUSE_T, 0.0, 1.0)
+	return pow(sin(PI * k), 0.6) * (0.7 + 0.3 * sin(_t * 31.0))
+
+
+func burning(i: int) -> bool:
+	return lantern.done() or i < lantern.round
+
+
+func _street_frame(dt: float, lamps_k: float) -> void:
+	for i in street.size():
+		var on := burning(i)
+		var was := _caught[i]
+		_caught[i] = move_toward(_caught[i], 1.0 if on else 0.0, dt / LAMP_CATCH_T if on else 1.0)
+		if was == 0.0 and on and fx:
+			fx.burst(street[i].position + Vector3(0, -0.2, 0), 6, { "colors": "spark", "speed": 0.6, "up": 0.5, "size": [0.015, 0.03], "life": [0.2, 0.45], "grav": -0.3 })
+		var k := _caught[i]
+		_light_up(street[i], LAMP_LIGHT * lamps_k * k * Crafting.flicker(_t * 0.7 + i * 1.7), k)
+
+
+func _snuff(hunter: Vector3) -> void:
+	var near := Vector3.INF
+	for i in street.size():
+		if _caught[i] <= 0.0:
+			continue
+		var at := street[i].position
+		if fx:
+			fx.burst(at + Vector3(0, -0.12, 0), WISP_PUFFS, WISP)
+		if near == Vector3.INF or at.distance_to(hunter) < near.distance_to(hunter):
+			near = at
+		_caught[i] = 0.0
+	if near != Vector3.INF and sfx:
+		sfx.play(String(SOUNDS.round_lost), hunter + (near - hunter).limit_length(OUT_HEARD_WITHIN))
+
+
+func _hook_frame(dt: float) -> void:
+	if on_hook == null:
+		return
+	var hung := lantern.lamp == "hung"
+	on_hook.visible = hung
+	_light_up(on_hook, HOOK_LIGHT * Crafting.flicker(_t * 1.1 + 2.0) if hung else 0.0, 1.0 if hung else 0.0)
+	if _refused < 0.0:
+		return
+	_refused += dt
+	var k := clampf(_refused / REFUSE_T, 0.0, 1.0)
+	var ok := carried != null and carried.is_inside_tree()
+	lifted.visible = ok and k < 1.0
+	if carried:
+		carried.visible = not lifted.visible
+	if ok:
+		var up := smoothstep(0.0, 0.4, k) * (1.0 - smoothstep(0.65, 1.0, k))
+		lifted.position = carried.global_position.lerp(on_hook.position, up)
+		lifted.rotation = Vector3(0, 0.4, 0.3 * sin(_t * 23.0) * up)
+		_light_up(lifted, CARRIED_LIGHT * (1.0 - 0.8 * flinch()) * Crafting.flicker(_t * 3.0), 1.0 if lantern.lit() else 0.0, reach() + 0.4)
+	if k >= 1.0:
+		_refused = -1.0
 
 
 func _gutter() -> float:
@@ -299,6 +414,35 @@ static func old_lantern() -> Node3D:
 	sh.mesh(fl, Grey.glow(FLAME), root).name = "Flame"
 	sh.free_root()
 	var l := Lamp.omni(Vector3(0, 0.16, 0), LIGHT_COL, CARRIED_LIGHT, RING_FULL + 0.6, LIGHT_DECAY)
+	l.name = "Light"
+	root.add_child(l)
+	return root
+
+
+static func street_lamp() -> Node3D:
+	var root := Node3D.new()
+	root.name = "RoundLamp"
+	var sh := Shapes.new()
+	var st := Shapes.begin()
+	sh.ob(st, Vector3(0, -0.02, 0), Vector3(0.014, 0.16, 0.014), Vector3.ZERO, BRONZE_DARK)
+	sh.ob(st, Vector3(0, -0.12, 0), Vector3(0.18, 0.05, 0.18), Vector3(0, 0.785, 0), BRONZE)
+	sh.ob(st, Vector3(0, -0.098, 0), Vector3(0.1, 0.03, 0.1), Vector3(0, 0.785, 0), VERDIGRIS)
+	sh.ob(st, Vector3(0, -0.36, 0), Vector3(0.17, 0.03, 0.17), Vector3.ZERO, BRONZE_DARK)
+	for k in 4:
+		sh.ob(st, Vector3(0.064 if k & 1 else -0.064, -0.245, 0.064 if k & 2 else -0.064), Vector3(0.016, 0.23, 0.016), Vector3.ZERO, BRONZE)
+	sh.ob(st, Vector3(0.07, -0.3, 0.071), Vector3(0.012, 0.05, 0.012), Vector3.ZERO, VERDIGRIS)
+	sh.mesh(st, Grey.mat("#ffffff", "", true), root)
+	var gl := Shapes.begin()
+	sh.ob(gl, Vector3(0, -0.245, 0), Vector3(0.12, 0.2, 0.12), Vector3.ZERO, "#ffffff")
+	sh.mesh(gl, Grey.glow(GLASS_LIT), root).name = "Glass"
+	var gd := Shapes.begin()
+	sh.ob(gd, Vector3(0, -0.245, 0), Vector3(0.12, 0.2, 0.12), Vector3.ZERO, GLASS_CLOUDED)
+	sh.mesh(gd, Grey.mat("#ffffff", "", true), root).name = "GlassDark"
+	var fl := Shapes.begin()
+	sh.ob(fl, Vector3(0, -0.27, 0), Vector3(0.03, 0.08, 0.03), Vector3(0, 0.785, 0), "#ffffff")
+	sh.mesh(fl, Grey.glow(FLAME), root).name = "Flame"
+	sh.free_root()
+	var l := Lamp.omni(Vector3(0, -0.3, 0), LIGHT_COL, LAMP_LIGHT, LAMP_REACH, 1.3)
 	l.name = "Light"
 	root.add_child(l)
 	return root
