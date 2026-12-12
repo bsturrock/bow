@@ -64,6 +64,24 @@ float bh_in_ring(vec2 p) {
 	return bh_ring.w * (1.0 - smoothstep(bh_ring.z - BH_RING_EDGE, bh_ring.z + BH_RING_EDGE, distance(p, bh_ring.xy)));
 }
 
+float bh_hash(vec2 frag) {
+	return fract(sin(dot(floor(frag), vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+bool bh_era_drawn(vec2 era, vec3 p, float d, bool shadow_pass) {
+	if (era.x + era.y > 1.5) return true;
+	float inside = bh_ring.w > 0.0 ? bh_in_ring(p.xz) : 0.0;
+	bool in_ring = shadow_pass ? inside > 0.5 : d < inside;
+	return (in_ring ? era.x : era.y) > 0.5;
+}
+
+vec3 bh_ring_rim(vec3 p, vec2 frag) {
+	float off = abs(distance(p.xz, bh_ring.xy) - bh_ring.z);
+	float ember = fract(sin(dot(floor(frag), vec2(41.3317, 17.719))) * 24634.6345);
+	float glow = BH_RIM_FILL * (1.0 - smoothstep(0.0, BH_RIM_W, off));
+	return ember < glow * glow ? BH_RIM * bh_ring.w : vec3(0.0);
+}
+
 """
 
 const BODY := """
@@ -135,12 +153,7 @@ void fragment() {
 		float ds = fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.9898, 78.233))) * 43758.5453);
 		if (ds > bh_seen) discard;
 	}
-	if (bh_era.x + bh_era.y < 1.5) {
-		float inside = bh_ring.w > 0.0 ? bh_in_ring(world_p.xz) : 0.0;
-		float de = fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.9898, 78.233))) * 43758.5453);
-		bool in_ring = shadow_pass ? inside > 0.5 : de < inside;
-		if ((in_ring ? bh_era.x : bh_era.y) < 0.5) discard;
-	}
+	if (!bh_era_drawn(bh_era, world_p, bh_hash(FRAGCOORD.xy), shadow_pass)) discard;
 #ifdef CUT
 	// a lowered building drops the walls in front of the hunter to cut_h, each wall whole (a cut along
 	// a line through him slid along the walls as he moved, which the user found distracting); the
@@ -254,10 +267,7 @@ void fragment() {
 #endif
 	}
 	if (!shadow_pass && bh_ring.w > 0.0) {
-		float off = abs(distance(world_p.xz, bh_ring.xy) - bh_ring.z);
-		float ember = fract(sin(dot(floor(FRAGCOORD.xy), vec2(41.3317, 17.719))) * 24634.6345);
-		float glow = BH_RIM_FILL * (1.0 - smoothstep(0.0, BH_RIM_W, off));
-		vec3 rim = ember < glow * glow ? BH_RIM * bh_ring.w : vec3(0.0);
+		vec3 rim = bh_ring_rim(world_p, FRAGCOORD.xy);
 #ifdef LIT
 		EMISSION += rim;
 #else

@@ -42,9 +42,16 @@ func setup(grid_: WorldGrid, nodes: Dictionary, absent: Array) -> EraWorld:
 	return self
 
 
-func add_light(node: Light3D, era: int) -> void:
-	_lights.append({ "node": node, "era": era, "at": Vector2(node.position.x, node.position.z) })
+func add_light(node: Light3D, era: int, at := Vector2.INF) -> void:
+	_lights.append({ "node": node, "era": era, "at": Vector2(node.position.x, node.position.z) if at == Vector2.INF else at })
 	_settle()
+
+
+func add_node(node: GeometryInstance3D, era: int) -> void:
+	if not _nodes.has(era):
+		_nodes[era] = []
+	_nodes[era].append(node)
+	node.set_instance_shader_parameter("bh_era", Era.shown(era, done))
 
 
 static func rect_of(s: Dictionary) -> Rect2:
