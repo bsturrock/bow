@@ -1347,6 +1347,27 @@ func _soak_shot() -> void:
 	game.arrows.volley(origin, (game._part_pos(best, "torso") - origin).normalized(), shot)
 
 
+const SOAK_SEEK := 8.0
+const SOAK_SWING_SLACK := 0.4
+const SOAK_REACHED := 1.8
+const SOAK_BLADE_GRACE := 2.5
+
+
+func _soak_swing() -> void:
+	var best: Zombie = null
+	var bd := SOAK_SEEK
+	for item: Variant in game.zombies:
+		if not is_instance_valid(item) or not (item as Zombie).alive or (item as Zombie).rise > 0.0:
+			continue
+		var d := (item as Zombie).pos.distance_to(game.player.pos)
+		if d < bd:
+			bd = d
+			best = item as Zombie
+	if best:
+		game.script_target = best.pos
+	game.script_input.fire_down = best != null and bd < float(game.player.melee.range) + SOAK_SWING_SLACK
+
+
 const SOAK_PERKS := [["splinter", "lance", "livewire", "ember"], ["powder", "rime", "splinter"],
 	["livewire", "rime", "lance"], ["powder", "ember", "livewire"]]
 
@@ -1366,14 +1387,25 @@ func _soak(secs: float, spot: String, shoot := false, lit := false) -> void:
 	var info := {}
 	var took: Array = []
 	var t := 0.0
+	var kills0: int = game.combat.stats.kills
+	var culled := 0
+	var swings := 0
+	var bow_out := 0.0
 	while t < secs:
 		await game.get_tree().process_frame
 		t += 1.0 / 60.0
+		if game.player.events.has("swing"):
+			swings += 1
 		if game.horde.state == "break":
 			game.horde.call_next()
 		if lit:
 			_keep_the_lantern_lit(Vector3(home.x, 0, home.y))
-		if shoot:
+		var blade: bool = lit and game.lantern.lamp == "carried"
+		if blade and game.player.weapon == "bow":
+			bow_out += 1.0 / 60.0
+		if blade:
+			_soak_swing()
+		elif shoot:
 			var k := int(t / 15.0) % SOAK_PERKS.size()
 			if k != set_i:
 				set_i = k
@@ -1397,9 +1429,12 @@ func _soak(secs: float, spot: String, shoot := false, lit := false) -> void:
 			if d < rec.best - 0.5:
 				rec.best = d
 				rec.best_t = t
-			if d < 1.8:
+			if d < SOAK_REACHED and not rec.reached:
 				rec.reached = true
+				rec.reached_t = t
 				took.append(t - rec.t0)
+			if d < SOAK_REACHED and (not blade or t - float(rec.reached_t) > SOAK_BLADE_GRACE):
+				culled += 1
 				var away := Vector3(z.pos.x - game.player.pos.x, 0, z.pos.z - game.player.pos.z).normalized()
 				game.combat.kill(z, "torso", game._part_pos(z, "torso"), away, 0.4, { "quiet": true, "points": 0 })
 	var by_area := {}
@@ -1429,6 +1464,9 @@ func _soak(secs: float, spot: String, shoot := false, lit := false) -> void:
 	print("  ended in wave %d (%s), %s, weather %s" % [game.horde.round, game.horde.state, game.daylight.phase().to_lower(), game.weather.state])
 	if lit:
 		print("  lantern %s, lit %s, quest done %s, ring %.1f m" % [game.lantern.lamp, game.lantern.lit(), game.lantern.done(), game.slice.era.radius])
+		print("  in his off hand: %s; the %s in hand; %d swings, %d killed by the blade, %d culled; the bow out %.1f s while carrying" % [
+			game.player.off_hand if game.player.off_hand != "" else "nothing", game.player.weapon, swings,
+			game.combat.stats.kills - kills0 - culled, culled, bow_out])
 	game.get_tree().quit()
 
 
