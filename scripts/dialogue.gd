@@ -60,6 +60,56 @@ const LINES := {
 		[0.88, "That's quite stuck."],
 		[3.12, "Going to need a tool of some sort."],
 	] },
+	"try_floodgate": { "file": "ranger/try_floodgate", "who": "Ranger", "end": 5.33, "subs": [
+		[0.0, "Chained shut."],
+		[1.78, "Somebody went to a deal of trouble to keep this wheel from turning."],
+	] },
+	"race_dry": { "file": "ranger/race_dry", "who": "Ranger", "end": 6.06, "subs": [
+		[0.0, "A lever for the water, and not a drop to send."],
+		[3.83, "Shut off somewhere upstream, I'd wager."],
+	] },
+	"wheel_idle": { "file": "ranger/wheel_idle", "who": "Ranger", "end": 4.52, "subs": [
+		[0.0, "All that water, and the wheel sits there like a bishop at harvest."],
+	] },
+	"door_dead": { "file": "ranger/door_dead", "who": "Ranger", "end": 6.59, "subs": [
+		[0.0, "No lock, no bar, no handle."],
+		[3.47, "Whatever opens this, it isn't a man's shoulder."],
+	] },
+	"organ_starved": { "file": "ranger/organ_starved", "who": "Ranger", "end": 6.83, "subs": [
+		[0.0, "Catches, then dies."],
+		[2.41, "Rather like me on a hill."],
+		[4.41, "That pipe runs off toward the mill, mind."],
+	] },
+	"monk_door": { "file": "ranger/monk_door", "who": "Ranger", "end": 5.01, "subs": [
+		[0.0, "Four stone brothers standing guard, and not one of them looking the right way."],
+	] },
+	"padlock_rusted": { "file": "ranger/padlock_rusted", "who": "Ranger", "end": 5.81, "subs": [
+		[0.0, "More rust than lock."],
+		[2.05, "No key's ever turning that again."],
+		[4.37, "It wants a good hiding."],
+	] },
+	"bench_idle": { "file": "ranger/bench_idle", "who": "Ranger", "end": 7.27, "subs": [
+		[0.0, "Half a lantern's worth of plans, and none of the lantern."],
+		[4.09, "Wants a lamp, a glass and something to burn."],
+	] },
+	"back_door": { "file": "ranger/back_door", "who": "Ranger", "end": 2.97, "subs": [
+		[0.0, "Barred from the far side."],
+		[2.28, "Naturally."],
+	] },
+	"shrine_marks": { "file": "ranger/shrine_marks", "who": "Ranger", "end": 8.86, "subs": [
+		[0.0, "Three marks, lit one after another."],
+		[3.42, "Same three as on the bells about the place."],
+		[6.39, "It wants a tune, the greedy thing."],
+	] },
+	"shrine_wrong": { "file": "ranger/shrine_wrong", "who": "Ranger", "end": 5.44, "subs": [
+		[0.0, "It didn't care for that."],
+		[2.08, "In its own order, then."],
+		[3.84, "Fussy, for a god."],
+	] },
+	"organ_sour": { "file": "ranger/organ_sour", "who": "Ranger", "end": 6.77, "subs": [
+		[0.0, "That's not the tune it's after."],
+		[2.18, "Somebody painted the right one into the windows, and I'd best learn to read."],
+	] },
 	"night_first": { "file": "ranger/night_first", "who": "Ranger", "end": 4.57, "subs": [
 		[0.06, "Never liked this place in daylight."],
 		[2.6, "Like it considerably less now."],

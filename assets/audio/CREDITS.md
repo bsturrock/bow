@@ -78,6 +78,14 @@ user's tracks (2026-12-01). Played by `scripts/music.gd` one after the other, cr
   ... I helped them carry it up from the lake."), where the organ's handle went. Generated 2026-12-11 with the
   user's ElevenLabs voice "aldric" on Eleven v4, one take, replacing the take whose words no longer matched,
   levelled to -22.3 dB RMS with `tools/bow takes`. Subtitle times from the generation's own word timings.
+- `assets/audio/voice/ranger/try_floodgate.wav`, `race_dry.wav`, `wheel_idle.wav`, `door_dead.wav`,
+  `organ_starved.wav`, `monk_door.wav`, `padlock_rusted.wav`, `bench_idle.wav`, `back_door.wav`,
+  `shrine_marks.wav`, `shrine_wrong.wav`, `organ_sour.wav`: the Ranger on a first failed try at the chained
+  floodgate, the dry race, the idle wheel, a door with no power, the starved organ, the monks' sealed door, the
+  rusted padlock, the bench without its parts, the barred back door, the shrine waiting for its bells, a wrong
+  bell, and a wrong hymn (lines as in `scripts/dialogue.gd`). Generated 2026-12-11 with the user's ElevenLabs voice
+  "Ranger" on Eleven v4, one take each, levelled to -22.3 dB RMS with `tools/bow takes`. Subtitle times from the
+  generations' own word timings.
 
 ## Smithy quest
 

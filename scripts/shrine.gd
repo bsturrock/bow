@@ -129,7 +129,7 @@ func read(line: String) -> void:
 
 func click() -> void:
 	_sound("shrine_click", _dial())
-	events.append({ "kind": "click" })
+	events.append({ "kind": "waiting" if state == "powered" else "click" })
 
 
 func strike(pos: Vector3, facing: float) -> bool:

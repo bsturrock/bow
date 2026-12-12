@@ -87,6 +87,7 @@ func near(pos: Vector3) -> Dictionary:
 func try_door() -> void:
 	if sfx:
 		sfx.play("door_dead" if solved else "door_try_locked", door.at)
+	events.append({ "kind": "dead" if solved else "sealed" })
 
 
 func turn(i: int) -> void:

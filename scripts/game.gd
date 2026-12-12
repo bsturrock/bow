@@ -927,6 +927,7 @@ func _shrine_events() -> void:
 		shrine.notice(player.pos)
 	for e: Dictionary in shrine.events:
 		_cue(e)
+		barks.heard("shrine", e)
 		match String(e.kind):
 			"use":
 				player.locked = true
@@ -953,9 +954,8 @@ func _lift_frame(dt: float) -> void:
 	lift.update(dt)
 	for e: Dictionary in lift.events:
 		_cue(e)
+		barks.heard("lift", e)
 		match String(e.kind):
-			"broken":
-				barks.once("lift_broken", 0.3)
 			"start":
 				if lift.level == "up":
 					barks.once("lift_first_ride", 0.8)
@@ -1259,6 +1259,7 @@ func _barks_frame(dt: float) -> void:
 func _crafting_frame(dt: float) -> void:
 	for e: Dictionary in crafting.events:
 		_cue(e)
+		barks.heard("crafting", e)
 		match String(e.kind):
 			"built":
 				if String(e.id) == "lantern":
@@ -1439,6 +1440,7 @@ func _monk_lock_frame(dt: float) -> void:
 	monk_lock.update(dt)
 	for e: Dictionary in monk_lock.events:
 		_cue(e)
+		barks.heard("monk_lock", e)
 		match String(e.kind):
 			"clue":
 				hud.clue = { "sym": String(e.sym), "n": 0, "t": 0.0 }
@@ -1450,6 +1452,7 @@ func _quests_frame() -> void:
 		quests.tool_known = slice.occlusion.knows_at(quests.tool.at)
 	for e: Dictionary in quests.events:
 		_cue(e)
+		barks.heard("quests", e)
 		match String(e.kind):
 			"broke":
 				var at: Vector3 = e.at
@@ -1469,6 +1472,7 @@ func _mill_frame(dt: float) -> void:
 	mill.update(dt)
 	for e: Dictionary in mill.events:
 		_cue(e)
+		barks.heard("mill", e)
 		match String(e.kind):
 			"key":
 				var read := dialogue.heard.has("register_cells")
@@ -1477,8 +1481,6 @@ func _mill_frame(dt: float) -> void:
 			"strain":
 				if player.pos.distance_to(mill.data.wheel) < 20.0:
 					_kick(0.05)
-			"wedged":
-				barks.once("stone_no_shovel", 0.3)
 	mill.events.clear()
 	if odditron:
 		odditron.powered = mill.powered()
@@ -1506,6 +1508,7 @@ func _odditron_frame(dt: float) -> void:
 	hud.keys = { "lit": lk.key_lit, "notes": Odditron.NOTES.size() } if keys_open else {}
 	for e: Dictionary in odditron.events:
 		_cue(e)
+		barks.heard("odditron", e)
 		match String(e.kind):
 			"charged":
 				keys_open = false

@@ -63,7 +63,8 @@ func make(recipe: String) -> void:
 	if recipe == "" or not missing(recipe).is_empty():
 		if sfx:
 			sfx.play("shrine_click", data.at)
-		events.append({ "kind": "wanting", "id": recipe, "missing": missing(recipe) if recipe != "" else [] })
+		if recipe != "":
+			events.append({ "kind": "wanting", "id": recipe, "missing": missing(recipe) })
 		return
 	for id: String in RECIPES[recipe].parts:
 		parts[id] = "used"

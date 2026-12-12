@@ -141,7 +141,9 @@ func hit_wall(g: Dictionary, from: Vector3) -> void:
 
 func _bar(g: Dictionary, pos: Vector3) -> Dictionary:
 	var r: Array = g.get("inside", [])
-	var rattle := func() -> void: _sound("lift_clunk", Gates.mid(g, 1.2))
+	var rattle := func() -> void:
+		_sound("lift_clunk", Gates.mid(g, 1.2))
+		events.append({ "kind": "barred" })
 	var inside := not r.is_empty() and pos.x > float(r[0]) and pos.x < float(r[2]) and pos.z > float(r[1]) and pos.z < float(r[3])
 	var onto_reached := (g.get("needs", []) as Array).any(func(id: Variant) -> bool: return bool(gates.by_id(int(id)).get("open", false)))
 	if not (inside and onto_reached):

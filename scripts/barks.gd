@@ -10,6 +10,15 @@ const COMBAT_FIRST := 90.0
 const UNDER_DARK := 7.0
 const UNDER_DARK_MORE := 16.0
 const UNDER_GAP := 14.0
+const ON := {
+	"mill": { "chained": ["try_floodgate", 0.3], "dry": ["race_dry", 0.3], "sluice": ["wheel_idle", 2.5], "wedged": ["stone_no_shovel", 0.3] },
+	"lift": { "broken": ["lift_broken", 0.3], "door": ["door_dead", 0.3] },
+	"monk_lock": { "sealed": ["monk_door", 0.3], "dead": ["door_dead", 0.3] },
+	"odditron": { "starved": ["organ_starved", 0.3], "sour": ["organ_sour", 0.6] },
+	"shrine": { "waiting": ["shrine_marks", 0.3], "wrong": ["shrine_wrong", 1.4] },
+	"quests": { "padlocked": ["padlock_rusted", 0.3], "barred": ["back_door", 0.3] },
+	"crafting": { "wanting": ["bench_idle", 0.3] },
+}
 
 var dialogue: Dialogue
 var said := {}
@@ -30,6 +39,12 @@ func once(id: String, delay := 0.0) -> void:
 		return
 	said[id] = true
 	_q.append([id, delay, WAIT])
+
+
+func heard(system: String, e: Dictionary) -> void:
+	var line: Array = (ON.get(system, {}) as Dictionary).get(String(e.kind), [])
+	if not line.is_empty():
+		once(String(line[0]), float(line[1]))
 
 
 func update(dt: float) -> void:
