@@ -1,0 +1,1366 @@
+{
+  "feature": "Feast Night and the morning after, from the round walked, with real walking and E presses: the lantern hung on its hook, the ring opening from the inn over the whole village, the dead on the field gone as it passes (no points, no bodies), no wave, no hurt, the rain cleared and the hour held, the feast's piece; the walk out to the square, the breath at 40 s (the figures, the hostel's fire, the seven lamps catching in order), the ring closing to the hook, the morning at the hearth with the hour, weather, waves and music given back; then the lantern taken and hung again at will and, unlit, the walk to the standing hostel (its plank floor), its fletcher bought from, and the Reeve's Way walked end to end. Shortcuts, all staged: Open gates; 'Lantern: round walked'; night; rain; the hunter placed at the hook; a wave started and four dead placed; after the morning's checks, Hold waves and God mode for the errands; 1000 points and a half-empty quiver.",
+  "timeout": 600,
+  "steps": [
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "open the debug panel"
+    },
+    {
+      "do": "click_button",
+      "text": "Open gates",
+      "label": "shortcut: Open gates, the five a player buys long before the round"
+    },
+    {
+      "do": "click_button",
+      "text": "Lantern: round walked",
+      "label": "shortcut: the quest staged up to the round walked (the whole quest is lantern-the-whole-quest)"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "close the debug panel"
+    },
+    {
+      "do": "wait_until",
+      "expr": "dialogue.line == '' and dialogue.heard.has('hallowmere_intro')",
+      "timeout": 30,
+      "label": "the intro has been said"
+    },
+    {
+      "do": "stage",
+      "expr": "player.set('pos', lantern.data.hook.land)",
+      "label": "at the hearth under the hook, the lantern in hand"
+    },
+    {
+      "do": "stage",
+      "expr": "cam.snap(player.pos)",
+      "label": "the camera on him"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.start_wave(3)",
+      "label": "a wave on: the dead on the field"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.spawn_at('walker', Vector3(20, 0, 24), 90.0, false)",
+      "label": "one of the dead on the field"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.spawn_at('walker', Vector3(8, 0, 22), 90.0, false)",
+      "label": "one of the dead on the field"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.spawn_at('walker', Vector3(-6, 0, 30), 90.0, false)",
+      "label": "one of the dead on the field"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.spawn_at('walker', Vector3(-30, 0, 12), 90.0, false)",
+      "label": "one of the dead on the field"
+    },
+    {
+      "do": "wait",
+      "secs": 2.0
+    },
+    {
+      "do": "stage",
+      "expr": "daylight.set_time(0.0)",
+      "label": "night, as the round leaves it"
+    },
+    {
+      "do": "stage",
+      "expr": "weather.choose('rain')",
+      "label": "rain on the village, to be cleared and given back"
+    },
+    {
+      "do": "wait",
+      "secs": 1.0
+    },
+    {
+      "do": "expect",
+      "expr": "lantern.round == 7 and lantern.lamp == 'carried' and lantern.lit() and lantern.chest == 'returned' and horde.alive_count() >= 4 and weather.raining()",
+      "label": "the round walked, the lantern lit in his hand, the chest home, the dead about"
+    },
+    {
+      "do": "note",
+      "expr": "[combat.points, daylight.t, weather.state, player.hp, horde.alive_count(), corpses.list.size()]",
+      "label": "before: points, hour, weather, hp, the dead"
+    },
+    {
+      "do": "stage",
+      "expr": "set_meta('before', [combat.points, daylight.t, daylight.target, weather.state, weather.held, weather.wet, corpses.list.size(), player.hp])",
+      "label": "remember what must come back"
+    },
+    {
+      "do": "stage",
+      "expr": "hud.pops.clear()",
+      "label": "clear the HUD's old pops"
+    },
+    {
+      "do": "wait_until",
+      "expr": "dialogue.line == ''",
+      "timeout": 15,
+      "label": "the line from the round is done"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "expr": "hud.prompt == 'E   HANG THE LANTERN'",
+      "label": "the prompt: HANG THE LANTERN"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "hang the lantern"
+    },
+    {
+      "do": "wait",
+      "secs": 0.2
+    },
+    {
+      "do": "expect",
+      "expr": "lantern.feast == 'on' and lantern.lamp == 'hung' and lantern_look.on_hook.visible and sfx.played.slice(-12).has('lantern_hang') and slice.era.centre.distance_to(Vector2(lantern.data.hook.at.x, lantern.data.hook.at.z)) < 0.01",
+      "label": "Feast Night: the lantern on its hook with its sound, the ring opening from the hook"
+    },
+    {
+      "do": "shot",
+      "name": "00_the_ring_leaves_the_inn"
+    },
+    {
+      "do": "wait_until",
+      "expr": "dialogue.heard.has('lantern_hung')",
+      "timeout": 6,
+      "label": "the Ranger's line"
+    },
+    {
+      "do": "wait_until",
+      "expr": "slice.era.radius > 70.0",
+      "timeout": 5,
+      "label": "the ring is past the field"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "expr": "horde.alive_count() == 0 and horde.left() == 0 and combat.points == get_meta('before')[0] and corpses.list.size() == get_meta('before')[6]",
+      "label": "the dead are gone: no points, no bodies, nothing left of the wave"
+    },
+    {
+      "do": "expect",
+      "expr": "hud.wave_sub == '' and horde.hold",
+      "label": "the wave line says nothing, the waves are held for the minute"
+    },
+    {
+      "do": "expect",
+      "expr": "music.piece_stream != null and music.players[music.up].stream == music.piece_stream",
+      "label": "the feast's piece is on"
+    },
+    {
+      "do": "stage",
+      "expr": "hurt_player(60.0, horde.spawn_at('walker', player.pos + Vector3(1.0, 0, 0), 90.0, false))",
+      "label": "one of the dead right beside him tries to bite"
+    },
+    {
+      "do": "expect",
+      "expr": "player.hp == get_meta('before')[7]",
+      "label": "he cannot be hurt"
+    },
+    {
+      "do": "wait",
+      "secs": 0.2
+    },
+    {
+      "do": "expect",
+      "expr": "horde.alive_count() == 0",
+      "label": "and that one is gone too"
+    },
+    {
+      "do": "expect",
+      "expr": "(hud.pops.slice(0, 1) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and (hud.pops.slice(1, 2) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and (hud.pops.slice(2, 3) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and hud.pt_pops.is_empty()",
+      "label": "no text but place names"
+    },
+    {
+      "do": "shot",
+      "name": "01_five_seconds"
+    },
+    {
+      "do": "walk_to",
+      "x": 32.6,
+      "z": 12.3,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "off the hearthstone"
+    },
+    {
+      "do": "walk_to",
+      "x": 32.6,
+      "z": 16.0,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "past the stools"
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": 18.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "to the door"
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": 22.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "out into the square"
+    },
+    {
+      "do": "walk_to",
+      "x": 20.0,
+      "z": 22.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "west along the inn's front"
+    },
+    {
+      "do": "walk_to",
+      "x": 10.0,
+      "z": 21.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "into the square, among the feast"
+    },
+    {
+      "do": "expect",
+      "expr": "not weather.raining() and float(weather.level.rain) < 0.05 and daylight.warm > 0.9 and daylight.held and daylight.t == get_meta('before')[1]",
+      "label": "the rain has cleared, the night is warm, the hour stands"
+    },
+    {
+      "do": "expect",
+      "expr": "(hud.pops.slice(0, 1) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and (hud.pops.slice(1, 2) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and (hud.pops.slice(2, 3) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and hud.pt_pops.is_empty()",
+      "label": "no text but place names"
+    },
+    {
+      "do": "shot",
+      "name": "02_twenty_seconds_in_the_square"
+    },
+    {
+      "do": "expect",
+      "expr": "figures.figures.size() >= 35 and slice.era.lit_at(Vector2(player.pos.x, player.pos.z))",
+      "label": "every figure is drawn around him"
+    },
+    {
+      "do": "expect",
+      "expr": "lantern_look.lamps_alight().is_empty()",
+      "label": "the seven lamps are dark in the old village"
+    },
+    {
+      "do": "wait_until",
+      "expr": "lantern.feast_t > 39.0",
+      "timeout": 40,
+      "label": "thirty-nine seconds"
+    },
+    {
+      "do": "shot",
+      "name": "03_before_the_breath"
+    },
+    {
+      "do": "expect",
+      "expr": "not figures.breathed",
+      "label": "nothing has moved yet"
+    },
+    {
+      "do": "wait_until",
+      "expr": "lantern.feast_t > 40.1",
+      "timeout": 3,
+      "label": "the breath"
+    },
+    {
+      "do": "expect",
+      "expr": "figures.breathed and sfx.played.has('lantern_fire_out')",
+      "label": "the breath: the figures move, the hostel's fire is heard going out"
+    },
+    {
+      "do": "wait_until",
+      "expr": "lantern_look.lamps_alight().size() == 7",
+      "timeout": 4,
+      "label": "the seven lamps catch one after another"
+    },
+    {
+      "do": "expect",
+      "expr": "sfx.played.count('lantern_lamp_catch') >= 7",
+      "label": "each with its sound"
+    },
+    {
+      "do": "wait_until",
+      "expr": "lantern.feast_t > 42.0",
+      "timeout": 3,
+      "label": "forty-two seconds"
+    },
+    {
+      "do": "shot",
+      "name": "04_after_the_breath"
+    },
+    {
+      "do": "expect",
+      "expr": "not figures.figures[0].thing.visible",
+      "label": "the reeve's lantern has gone from his hands"
+    },
+    {
+      "do": "expect",
+      "expr": "(hud.pops.slice(0, 1) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and (hud.pops.slice(1, 2) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and (hud.pops.slice(2, 3) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and hud.pt_pops.is_empty()",
+      "label": "no text but place names"
+    },
+    {
+      "do": "wait_until",
+      "expr": "lantern.feast_t > 53.0",
+      "timeout": 12,
+      "label": "the ring begins to close"
+    },
+    {
+      "do": "shot",
+      "name": "05_the_lamps_lit_down_the_path"
+    },
+    {
+      "do": "wait_until",
+      "expr": "lantern.feast_t > 58.5",
+      "timeout": 6,
+      "label": "fifty-eight and a half seconds"
+    },
+    {
+      "do": "shot",
+      "name": "06_fifty_eight"
+    },
+    {
+      "do": "expect",
+      "expr": "slice.era.radius < 2.0 and hud.dark > 0.0",
+      "label": "the ring has drawn in towards the hook, the screen going dark"
+    },
+    {
+      "do": "wait_until",
+      "expr": "lantern.done()",
+      "timeout": 3,
+      "label": "the morning after"
+    },
+    {
+      "do": "wait",
+      "secs": 0.1
+    },
+    {
+      "do": "expect",
+      "expr": "player.pos.distance_to(lantern.data.hook.land) < 0.05 and lantern.lamp == 'hung' and lantern_look.on_hook.visible",
+      "label": "he stands at the hearth, the lantern on its hook"
+    },
+    {
+      "do": "expect",
+      "expr": "absf(daylight.t - get_meta('before')[1]) < 0.01 and not daylight.held and daylight.warm == 0.0",
+      "label": "the hour as he left it (it starts turning towards the next wave the moment he wakes; the unit test holds it to the frame)"
+    },
+    {
+      "do": "expect",
+      "expr": "weather.state == get_meta('before')[3] and weather.held == get_meta('before')[4] and weather.wet == get_meta('before')[5] and not weather.calm",
+      "label": "the weather as he left it"
+    },
+    {
+      "do": "expect",
+      "expr": "player.hp == get_meta('before')[7]",
+      "label": "unhurt"
+    },
+    {
+      "do": "expect",
+      "expr": "music.piece_stream == null and music.streams.has(music.players[music.up].stream)",
+      "label": "the music handed back"
+    },
+    {
+      "do": "expect",
+      "expr": "not horde.hold and horde.state == 'break' and horde.timer > 28.0 and daylight.target == daylight.light_at_start(horde.round + 1)",
+      "label": "the wave cut short is over and a full break begins, the hour turning towards the next wave as after any wave"
+    },
+    {
+      "do": "wait_until",
+      "expr": "hud.dark == 0.0",
+      "timeout": 3,
+      "label": "the dark lifts"
+    },
+    {
+      "do": "shot",
+      "name": "07_the_morning_at_the_hearth"
+    },
+    {
+      "do": "wait_until",
+      "expr": "dialogue.heard.has('lantern_morning')",
+      "timeout": 8,
+      "label": "the Ranger's last line"
+    },
+    {
+      "do": "expect",
+      "expr": "(hud.pops.slice(0, 1) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and (hud.pops.slice(1, 2) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and (hud.pops.slice(2, 3) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and hud.pt_pops.is_empty()",
+      "label": "no text but place names"
+    },
+    {
+      "do": "expect",
+      "expr": "lantern_look.lamps_alight().size() == 7",
+      "label": "the seven lamps burn on"
+    },
+    {
+      "do": "wait_until",
+      "expr": "dialogue.line == ''",
+      "timeout": 15,
+      "label": "the line is done"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "expr": "hud.prompt == 'E   TAKE THE LANTERN'",
+      "label": "the prompt: TAKE THE LANTERN"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take the lantern"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "expr": "lantern.lamp == 'carried' and lantern.lit() and lantern.ebb() == 0.0",
+      "label": "in hand and alight, no water wanted"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "expr": "hud.prompt == 'E   HANG THE LANTERN'",
+      "label": "the prompt: HANG THE LANTERN"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "hang it again"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "expr": "lantern.lamp == 'hung' and lantern.feast == 'done' and not feast.on()",
+      "label": "back on its hook, and nothing else happens"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "open the debug panel"
+    },
+    {
+      "do": "click_button",
+      "text": "Hold waves",
+      "label": "shortcut: Hold waves, so the errands after the morning are walked in peace"
+    },
+    {
+      "do": "click_button",
+      "text": "God mode",
+      "label": "shortcut: God mode, likewise"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "close the debug panel"
+    },
+    {
+      "do": "stage",
+      "expr": "combat.set('points', combat.points + 1000)",
+      "label": "points for arrows"
+    },
+    {
+      "do": "stage",
+      "expr": "player.set('ammo', 10)",
+      "label": "a half-empty quiver"
+    },
+    {
+      "do": "walk_to",
+      "x": 32.6,
+      "z": 12.3,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "off the hearthstone"
+    },
+    {
+      "do": "walk_to",
+      "x": 32.6,
+      "z": 16.0,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": 18.5,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 34.5,
+      "z": 22.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "out of the door"
+    },
+    {
+      "do": "walk_to",
+      "x": 30.51,
+      "z": 21.5,
+      "within": 0.35,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -1.27,
+      "z": 21.28,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "west across the square"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.48,
+      "z": 24.38,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.42,
+      "z": 25.58,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -1.51,
+      "z": 27.95,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.41,
+      "z": 31.94,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.38,
+      "z": 32.14,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.35,
+      "z": 32.96,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.29,
+      "z": 33.15,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": 0.48,
+      "z": 35.15,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": 0.45,
+      "z": 35.95,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": 0.33,
+      "z": 36.94,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": 0.26,
+      "z": 37.13,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -11.08,
+      "z": 37.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -19.14,
+      "z": 40.48,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -19.94,
+      "z": 40.46,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -20.93,
+      "z": 40.36,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -21.12,
+      "z": 40.29,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -21.5,
+      "z": 31.77,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.35,
+      "z": 15.4,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.48,
+      "z": 15.24,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.6,
+      "z": 15.09,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.5,
+      "z": 14.64,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -38.74,
+      "z": -2.86,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -39.22,
+      "z": -4.44,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -34.15,
+      "z": -8.64,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -33.4,
+      "z": -8.92,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -33.31,
+      "z": -9.31,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -31.5,
+      "z": -11.85,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -31.47,
+      "z": -15.65,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -22.55,
+      "z": -26.99,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -33.95,
+      "z": -29.05,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -36.85,
+      "z": -32.45,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -37.84,
+      "z": -32.31,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -38.02,
+      "z": -32.22,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -38.19,
+      "z": -32.12,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -49.71,
+      "z": -39.43,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -49.87,
+      "z": -39.55,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "the round's way to the hostel"
+    },
+    {
+      "do": "walk_to",
+      "x": -49.54,
+      "z": -39.97,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "to the hostel's door"
+    },
+    {
+      "do": "walk_to",
+      "x": -49.64,
+      "z": -40.96,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "in at the door"
+    },
+    {
+      "do": "walk_to",
+      "x": -48.0,
+      "z": -41.0,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "along the south wall"
+    },
+    {
+      "do": "walk_to",
+      "x": -46.2,
+      "z": -40.95,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "up to the fletcher's bench"
+    },
+    {
+      "do": "expect",
+      "expr": "slice.floor_surface(player.pos) == 'wood'",
+      "label": "the standing hostel's floor is planks underfoot"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "expr": "hud.prompt == 'E   CRAFT ARROWS   750'",
+      "label": "the hostel's own fletcher, at the camp's price"
+    },
+    {
+      "do": "shot",
+      "name": "09_the_hostel_and_its_fletcher"
+    },
+    {
+      "do": "stage",
+      "expr": "set_meta('pts', combat.points)",
+      "label": "remember the points"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "buy arrows"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "expr": "player.ammo == int(player.bow.quiver) and combat.points == get_meta('pts') - 750",
+      "label": "the quiver full, 750 paid"
+    },
+    {
+      "do": "walk_to",
+      "x": -48.0,
+      "z": -41.0,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "back to the door"
+    },
+    {
+      "do": "walk_to",
+      "x": -49.64,
+      "z": -40.96,
+      "within": 0.3,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -49.54,
+      "z": -39.97,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "out of the door"
+    },
+    {
+      "do": "walk_to",
+      "x": -49.71,
+      "z": -39.43,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -38.19,
+      "z": -32.12,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -38.02,
+      "z": -32.22,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -37.84,
+      "z": -32.31,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -36.85,
+      "z": -32.45,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -33.95,
+      "z": -29.05,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -22.55,
+      "z": -26.99,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -31.47,
+      "z": -15.65,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -31.5,
+      "z": -11.85,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -33.31,
+      "z": -9.31,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -33.4,
+      "z": -8.92,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -34.15,
+      "z": -8.64,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -39.22,
+      "z": -4.44,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -38.74,
+      "z": -2.86,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.5,
+      "z": 14.64,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.6,
+      "z": 15.09,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.48,
+      "z": 15.24,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.35,
+      "z": 15.4,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -21.5,
+      "z": 31.77,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -21.12,
+      "z": 40.29,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -20.93,
+      "z": 40.36,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -19.94,
+      "z": 40.46,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -19.14,
+      "z": 40.48,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -11.08,
+      "z": 37.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": 0.26,
+      "z": 37.13,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": 0.33,
+      "z": 36.94,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": 0.45,
+      "z": 35.95,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": 0.48,
+      "z": 35.15,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.29,
+      "z": 33.15,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.35,
+      "z": 32.96,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.38,
+      "z": 32.14,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.41,
+      "z": 31.94,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -1.75,
+      "z": 30.4,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "east of the post by the Barricade"
+    },
+    {
+      "do": "walk_to",
+      "x": -1.51,
+      "z": 27.95,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.42,
+      "z": 25.58,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.48,
+      "z": 24.38,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "back along the round's way to the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -4.0,
+      "z": 23.6,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "to the well's south side"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "expr": "hud.prompt == 'E   CLIMB DOWN'",
+      "label": "the prompt: CLIMB DOWN"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "climb down"
+    },
+    {
+      "do": "wait_until",
+      "expr": "lantern.place == 'below' and not player.locked",
+      "timeout": 8,
+      "label": "down in the cistern"
+    },
+    {
+      "do": "expect",
+      "expr": "not lantern.lit()",
+      "label": "no light in his hand"
+    },
+    {
+      "do": "walk_to",
+      "x": -47.3,
+      "z": 177.3,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "up to the arch"
+    },
+    {
+      "do": "walk_to",
+      "x": -48.4,
+      "z": 174.8,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "through the arch, unlit: it is open for good"
+    },
+    {
+      "do": "walk_to",
+      "x": -39.0,
+      "z": 174.8,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "east into the first pocket"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.2,
+      "z": 175.0,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "to the first fall"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.2,
+      "z": 170.4,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "past where the first fall was"
+    },
+    {
+      "do": "shot",
+      "name": "10_the_tunnel_open"
+    },
+    {
+      "do": "walk_to",
+      "x": -15.0,
+      "z": 170.4,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "past the strongroom's door"
+    },
+    {
+      "do": "walk_to",
+      "x": -5.2,
+      "z": 170.4,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "to the second fall"
+    },
+    {
+      "do": "walk_to",
+      "x": -5.2,
+      "z": 166.0,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "past where it was"
+    },
+    {
+      "do": "walk_to",
+      "x": 9.0,
+      "z": 166.0,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "the last pocket"
+    },
+    {
+      "do": "walk_to",
+      "x": 15.0,
+      "z": 166.0,
+      "within": 0.5,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": 19.0,
+      "z": 166.0,
+      "within": 0.2,
+      "timeout": 25,
+      "label": "the stair's foot"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "expr": "hud.prompt == 'E   CLIMB UP'",
+      "label": "the prompt: CLIMB UP"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "climb up"
+    },
+    {
+      "do": "wait_until",
+      "expr": "lantern.place == 'above' and not player.locked",
+      "timeout": 8,
+      "label": "up through the reeve's hatch"
+    },
+    {
+      "do": "expect",
+      "expr": "not lantern.lit() and player.pos.distance_to(lantern.data.hatch_above.land) < 0.3",
+      "label": "the tunnel walked end to end, unlit"
+    },
+    {
+      "do": "expect",
+      "expr": "(hud.pops.slice(0, 1) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and (hud.pops.slice(1, 2) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and (hud.pops.slice(2, 3) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and hud.pt_pops.is_empty()",
+      "label": "no text but place names"
+    }
+  ]
+}

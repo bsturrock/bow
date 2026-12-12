@@ -2257,6 +2257,22 @@
     },
     {
       "do": "expect",
+      "label": "he wakes at the hearth under the lantern, the dark lifting",
+      "expr": "player.pos.distance_to(lantern.data.hook.land) < 0.05 and lantern_look.on_hook.visible"
+    },
+    {
+      "do": "wait_until",
+      "label": "the Ranger's last line",
+      "expr": "dialogue.heard.has('lantern_morning')",
+      "timeout": 8
+    },
+    {
+      "do": "expect",
+      "label": "the morning after: the seven lamps burn, the hostel stands, the hatch is no lair, the inn is The Lantern",
+      "expr": "lantern_look.lamps_alight().size() == 7 and slice.era.done and horde.after and whereabouts._name('I') == 'The Lantern'"
+    },
+    {
+      "do": "expect",
       "label": "the morning after: the quest done, the lantern on its hook",
       "expr": "lantern.feast == 'done' and lantern.lamp == 'hung' and lantern.done()"
     },
