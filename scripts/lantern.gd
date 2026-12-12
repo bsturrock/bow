@@ -177,8 +177,12 @@ func _sights(pos: Vector3, night: bool) -> void:
 	if not lit():
 		return
 	for s: Dictionary in data.get("sights", []):
-		if String(s.get("place", "above")) == place and _flat(s.at, pos) < float(s.reach):
+		if String(s.get("place", "above")) == place and _flat(s.at, pos) < float(s.reach) and _within(s, pos):
 			_see(String(s.cue))
+
+
+static func _within(sight: Dictionary, pos: Vector3) -> bool:
+	return not sight.has("rect") or Quests._to_rect(sight.rect, pos) == 0.0
 
 
 func _see(cue: String) -> void:

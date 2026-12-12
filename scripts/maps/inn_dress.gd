@@ -33,7 +33,7 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d._tally()
 	d._hearth()
 	d._tables()
-	d._regular()
+	mb_.in_era(Era.BEFORE | Era.AFTER, d._regular)
 	d._taproom_odds()
 	d._wake_room()
 	d._kitchen()

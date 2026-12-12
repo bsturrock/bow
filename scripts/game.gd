@@ -84,6 +84,7 @@ var lab: Lab
 var edmund: Edmund
 var lantern: Lantern
 var lantern_look: LanternLook
+var figures: Figures
 var climb: Climb
 var _lab_lines: Array = []
 var _edmund_over := false
@@ -133,6 +134,8 @@ func _ready() -> void:
 		whereabouts = Whereabouts.new(builder.layout)
 		slice.use_map(builder)
 	add_child(slice)
+	if whereabouts:
+		whereabouts.era = slice.era
 	var model := Slice.load_glb(Slice.DIR + "hunter.glb")
 	slice.dress(model)
 	rig = HunterRig.new()
@@ -254,6 +257,12 @@ func _ready() -> void:
 			lantern_look = LanternLook.new().setup(lantern, sfx)
 			lantern_look.fx = fx
 			add_child(lantern_look)
+			figures = Figures.new().setup(builder.layout.data.get("past", {}), slice.era)
+			add_child(figures)
+			var on_roofs := figures.roof_nodes()
+			for id: String in on_roofs:
+				if slice.roofs.has(id):
+					(slice.roofs[id].nodes as Array).append(on_roofs[id])
 			climb = Climb.new().setup(lantern.data)
 			add_child(climb)
 		if builder.quest.has("mill"):
@@ -1804,6 +1813,7 @@ func _build_debug() -> void:
 	if lantern:
 		for stage: String in Lantern.STAGES:
 			debug.action("Lantern: " + stage, _dbg_lantern.bind(stage))
+		debug.action("Lantern: one breath", func() -> void: figures.breathe())
 		if lantern.data.has("rope_below"):
 			debug.action("Lantern: at the cistern", _dbg_lantern_at.bind("rope tied", "rope_below"))
 			debug.action("Lantern: in the tunnel", _dbg_lantern_at.bind("lantern in hand", "pocket_arch"))

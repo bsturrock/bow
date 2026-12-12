@@ -3,6 +3,9 @@ extends RefCounted
 const PATH := "res://assets/maps/hallowmere.json"
 const HOSTEL := [-54.0, -46.0, -44.0, -40.0]
 const WHOLE := Era.PAST | Era.AFTER
+const REEVES_HOUSE := Rect2(59, 21, 8, 6.5)
+const SQUARE := Rect2(-12, 12, 26, 19)
+const TAPROOM := Rect2(28, 0, 17, 20)
 const STEP := 0.05
 
 var b: MapBuilder
@@ -175,12 +178,20 @@ func test_inside_the_whole_hostel_its_roof_goes_and_front_walls_drop() -> String
 	return ""
 
 
-func test_only_the_hostel_and_the_reeves_way_have_an_era() -> String:
-	var near := Rect2(HOSTEL[0], HOSTEL[1], HOSTEL[2] - HOSTEL[0], HOSTEL[3] - HOSTEL[1]).grow(1.0)
-	var way: Rect2 = b.layout.buildings.R.rect
+func test_only_the_lanterns_places_have_an_era() -> String:
+	var places := {
+		"the hostel": Rect2(HOSTEL[0], HOSTEL[1], HOSTEL[2] - HOSTEL[0], HOSTEL[3] - HOSTEL[1]).grow(1.5),
+		"the Reeve's Way": b.layout.buildings.R.rect,
+		"the reeve's house": REEVES_HOUSE.grow(1.0),
+		"the square": SQUARE,
+		"the taproom": TAPROOM,
+	}
 	for p: Dictionary in b.pieces:
-		if p.has("era") and not near.has_point(MapBuilder._centre(p)) and not way.has_point(MapBuilder._centre(p)):
-			return "%s %s in %s has era %d, away from the hostel and the Reeve's Way" % [p.kind, p.get("rect", p.get("at")), p.group, p.era]
+		if not p.has("era") or p.era == Era.ALWAYS:
+			continue
+		var at := MapBuilder._centre(p)
+		if not places.values().any(func(r: Rect2) -> bool: return r.has_point(at)):
+			return "%s %s in %s has era %d, away from %s" % [p.kind, p.get("rect", p.get("at")), p.group, p.era, ", ".join(places.keys())]
 	return ""
 
 

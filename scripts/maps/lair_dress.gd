@@ -30,7 +30,7 @@ static func dress(mb_: MapBuilder) -> void:
 			"pit":
 				d._carcass_pit(e)
 			"hatch":
-				d._hatch(e)
+				mb_.in_era(Era.ALWAYS, d._hatch.bind(e))
 
 
 func _trail(t: Dictionary) -> void:

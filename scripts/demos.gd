@@ -32,6 +32,19 @@ const RUNS := [
 	["--shrine", &"_shrine_demo", "res://compare/shrine"],
 	["--tour", &"_tour", "res://compare/tour"],
 	["--soak", &"_soak_from"],
+	["--past", &"_past_demo", "res://compare/past", &"figures"],
+]
+
+const PAST_SPOTS := [
+	["reeve", Vector3(-0.4, 0, 24.2), Vector3(-1.5, 0, -1.5)],
+	["maypole", Vector3(9.8, 0, 19.6), Vector3(-1.0, 0, -2.0)],
+	["feast", Vector3(2.8, 0, 22.6), Vector3(-1.0, 0, -1.0)],
+	["watchers", Vector3(-6.6, 0, 18.6), Vector3(-2.0, 0, -2.0)],
+	["hostel_door", Vector3(-48.2, 0, -38.6), Vector3(0, 0, -2.0)],
+	["hostel_inside", Vector3(-48.6, 0, -42.2), Vector3(-1.0, 0, -1.0)],
+	["hostel_fire", Vector3(-41.8, 0, -43.2), Vector3(-1.0, 0, -1.0)],
+	["reeves_house", Vector3(62.4, 0, 23.2), Vector3(-1.0, 0, -1.0)],
+	["taproom", Vector3(36.2, 0, 11.8), Vector3(-1.0, 0, -1.0)],
 ]
 
 var game: Game
@@ -808,6 +821,45 @@ func _lift_demo(dir: String) -> void:
 	await _secs(1.0)
 	await _shot(out, "l_back_up")
 	print("  level %s at %s" % [game.lift.level, game.player.pos])
+	game.get_tree().quit()
+
+
+func _past_demo(dir: String) -> void:
+	var out := ProjectSettings.globalize_path(dir) if dir.begins_with("res://") else dir
+	DirAccess.make_dir_recursive_absolute(out)
+	game.scripted = true
+	game.horde.timer = INF
+	game.player.god = true
+	game.sight.on = false
+	game._dbg_lantern("lantern in hand")
+	for night: bool in [false, true]:
+		game.daylight.set_time(0.0 if night else 1.0)
+		for spot: Array in PAST_SPOTS:
+			game.lantern.fuel = Lantern.BURN
+			game.player.pos = spot[1]
+			game.cam.snap(game.player.pos)
+			game.script_target = (spot[1] as Vector3) + (spot[2] as Vector3)
+			await _frames(10)
+			await _secs(0.8)
+			await _shot(out, "%s%s" % [spot[0], "_night" if night else ""])
+	game.daylight.set_time(0.0)
+	for at: Array in [PAST_SPOTS[0], PAST_SPOTS[6]]:
+		game.lantern.fuel = Lantern.BURN
+		game.player.pos = at[1]
+		game.cam.snap(game.player.pos)
+		game.script_target = (at[1] as Vector3) + (at[2] as Vector3)
+		await _secs(0.8)
+	game.figures.breathe()
+	game.player.pos = PAST_SPOTS[0][1]
+	game.cam.snap(game.player.pos)
+	await _secs(Figures.BREATH_T * 0.5)
+	await _shot(out, "breath_half")
+	await _secs(Figures.BREATH_T * 0.6)
+	await _shot(out, "breath_after")
+	game.player.pos = PAST_SPOTS[6][1]
+	game.cam.snap(game.player.pos)
+	await _secs(0.8)
+	await _shot(out, "breath_fire_out")
 	game.get_tree().quit()
 
 

@@ -34,7 +34,7 @@ static func dress(mb_: MapBuilder) -> void:
 		d.g = String(p.area)
 		match String(p.kind):
 			"gibbet":
-				spots.merge(d._gibbet_board_and_cleat(at + Vector2(MapBuilder.GIBBET_POST, 0)))
+				mb_.in_era(Era.BEFORE | Era.AFTER, func() -> void: spots.merge(d._gibbet_board_and_cleat(at + Vector2(MapBuilder.GIBBET_POST, 0))))
 			"well":
 				spots.well = d._well_shaft(at, float(p.r))
 				spots.water.append({ "at": Vector3(at.x + BUCKET.x, 1.15, at.y + BUCKET.y), "r": 0.17 })

@@ -78,6 +78,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	GraveDress.dress(b)
 	VillageDress.dress(b)
 	LanternDress.dress(b)
+	PastDress.dress(b)
 	LairDress.dress(b)
 	WaterDress.dress(b)
 	BogDress.dress(b)
@@ -86,7 +87,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	b._mill()
 	WeirDress.dress(b)
 	b._forest_edge()
-	b._ruins_before_the_fire()
+	b._ruins_in_the_present()
 	b._gates()
 	b._lights()
 	var grid := b.full_grid()
@@ -483,15 +484,26 @@ func _open_grave(g: String, p: Vector2, w: float, len_: float, r2: RandomNumberG
 func _gibbet(g: String, p: Vector2) -> void:
 	var px := p.x + GIBBET_POST
 	var wood := "#3a2a1c"
-	var iron := "#26272b"
 	circle(px, p.y, 0.24, 5.6, "tree")
 	obox(g, Vector3(px, 2.8, p.y), Vector3(0.26, 5.6, 0.26), Vector3.ZERO, wood)
 	for k in 5:
 		var a := TAU * k / 5.0 + 0.3
 		obox(g, Vector3(px + cos(a) * 0.32, 0.1, p.y + sin(a) * 0.32), Vector3(0.32, 0.2, 0.26), Vector3(0, a, 0), ["#6a665e", "#5a564e"][k % 2])
+	in_era(Era.BEFORE | Era.AFTER, _gibbet_cage.bind(g, p))
+	in_era(Era.BEFORE, _gibbet_bones.bind(g, p))
+
+
+const CAGE_TOP := 3.55
+const CAGE_FLOOR := 1.85
+
+
+func _gibbet_cage(g: String, p: Vector2) -> void:
+	var px := p.x + GIBBET_POST
+	var wood := "#3a2a1c"
+	var iron := "#26272b"
 	obox(g, Vector3(p.x + 1.15, 5.3, p.y), Vector3(4.0, 0.22, 0.22), Vector3.ZERO, wood)
 	obox(g, Vector3(px - 0.55, 4.75, p.y), Vector3(0.12, 1.45, 0.12), Vector3(0, 0, -0.78), wood)
-	var top := 3.55
+	var top := CAGE_TOP
 	var y := 5.18
 	var k := 0
 	while y > top + 0.05:
@@ -499,7 +511,7 @@ func _gibbet(g: String, p: Vector2) -> void:
 		y -= 0.1
 		k += 1
 	var cr := 0.36
-	var c0 := 1.85
+	var c0 := CAGE_FLOOR
 	for i in 8:
 		var a := TAU * i / 8.0
 		obox(g, Vector3(p.x + cos(a) * cr, (c0 + top) / 2.0, p.y + sin(a) * cr), Vector3(0.035, top - c0, 0.035), Vector3.ZERO, iron)
@@ -510,6 +522,12 @@ func _gibbet(g: String, p: Vector2) -> void:
 	for i in 4:
 		obox(g, Vector3(p.x, top + 0.05, p.y), Vector3(2.0 * cr * 0.9, 0.04, 0.04), Vector3(0, PI / 4.0 * i, 0.0), iron)
 	obox(g, Vector3(p.x, c0 - 0.03, p.y), Vector3(0.6, 0.04, 0.6), Vector3(0, 0.39, 0), iron)
+	obox(g, Vector3(p.x, 0.008, p.y), Vector3(1.3, 0.01, 1.0), Vector3(0, 0.3, 0), "#2a241c")
+
+
+func _gibbet_bones(g: String, p: Vector2) -> void:
+	var c0 := CAGE_FLOOR
+	var cr := 0.36
 	obox(g, Vector3(p.x - 0.04, c0 + 0.55, p.y), Vector3(0.3, 0.6, 0.22), Vector3(0, 0, 0.12), "#4a4236")
 	obox(g, Vector3(p.x + 0.06, c0 + 1.0, p.y + 0.04), Vector3(0.2, 0.22, 0.2), Vector3(0.4, 0.3, 0.2), "#d8cfb8")
 	obox(g, Vector3(p.x + 0.3, c0 + 0.6, p.y + 0.12), Vector3(0.38, 0.06, 0.06), Vector3(0, -0.4, -0.5), "#d8cfb8")
@@ -517,7 +535,6 @@ func _gibbet(g: String, p: Vector2) -> void:
 	for i in 3:
 		var a := TAU * i / 3.0 + 0.6
 		obox(g, Vector3(p.x + cos(a) * (cr + 0.04), c0 + 0.35 + i * 0.25, p.y + sin(a) * (cr + 0.04)), Vector3(0.12, 0.35, 0.02), Vector3(0, -a, 0.15), "#5a5040")
-	obox(g, Vector3(p.x, 0.008, p.y), Vector3(1.3, 0.01, 1.0), Vector3(0, 0.3, 0), "#2a241c")
 	obox(g, Vector3(p.x + 0.25, 0.03, p.y - 0.1), Vector3(0.32, 0.04, 0.05), Vector3(0, 0.9, 0), "#d8cfb8")
 
 
@@ -1606,8 +1623,8 @@ func _dressing() -> void:
 					if bool(d.get("burnt", false)):
 						_burnt(g, _floats(d.rect))
 				if d.has("whole"):
-					in_era(Era.BEFORE, ruin)
-					in_era(Era.PAST | Era.AFTER, _whole.bind(String(d.name), _floats(d.rect), String(d.get("door", "s")), d.whole))
+					in_era(Era.ALWAYS & ~whole_era(d), ruin)
+					in_era(whole_era(d), _whole.bind(String(d.name), _floats(d.rect), String(d.get("door", "s")), d.whole))
 				else:
 					ruin.call()
 			"cottage":
@@ -1728,18 +1745,23 @@ func _ruin(g: String, r: Array, door: String, col := "#6e6c66", h := 1.0) -> voi
 		_ragged(g, p, h, col)
 
 
-func _ruins_before_the_fire() -> void:
+static func whole_era(d: Dictionary) -> int:
+	return Era.PAST | (Era.AFTER if bool(d.whole.get("after", true)) else 0)
+
+
+func _ruins_in_the_present() -> void:
 	for d: Dictionary in layout.data.get("dressing", []):
 		if d.kind != "ruin" or not d.has("whole"):
 			continue
+		var present := Era.ALWAYS & ~whole_era(d)
 		var r := _floats(d.rect)
 		var inside := Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1])
 		for p: Dictionary in pieces:
-			if not p.has("era") and inside.has_point(_centre(p)):
-				p.era = Era.BEFORE
+			if not p.has("era") and p.kind != "ground" and inside.has_point(_centre(p)):
+				p.era = present
 		for c: Dictionary in colliders:
 			if not c.has("era") and inside.has_point(EraWorld.rect_of(c).get_center()):
-				c.era = Era.BEFORE
+				c.era = present
 
 
 static func _centre(p: Dictionary) -> Vector2:
@@ -1780,7 +1802,7 @@ func _whole(id: String, r: Array, door: String, w: Dictionary) -> void:
 	_door_frame(id, vertical, e, gap.x, gap.y, DOOR_H, true, t / 2.0 + 0.06)
 	piece("wall", id, [e - t / 2.0, gap.x, e + t / 2.0, gap.y] if vertical else [gap.x, e - t / 2.0, gap.y, e + t / 2.0], wh - DOOR_H, wall,
 		DOOR_H, { "line": [1.0, e] if vertical else [2.0, e] })
-	_floor(id, [r[0] + t, r[1] + t, r[2] - t, r[3] - t], w)
+	_floor(id, [r[0] + t, r[1] + t, r[2] - t, r[3] - t], w, (w.get("holes", []) as Array).map(_floats))
 
 
 func _ragged(g: String, r: Array, h: float, col: String) -> void:
@@ -2460,10 +2482,11 @@ func _square_dress(g: String) -> void:
 	obox(g, Vector3(nb.x, 2.05, nb.y + 0.1), Vector3(1.8, 0.05, 0.4), Vector3(0.35, 0, 0), "#4e4842")
 	for p: Array in [[-0.45, 1.6, 0.1], [0.05, 1.5, -0.08], [0.45, 1.62, 0.05], [-0.2, 1.22, 0.12], [0.35, 1.2, -0.1]]:
 		obox(g, Vector3(nb.x + float(p[0]), float(p[1]), nb.y + 0.06), Vector3(0.32, 0.38, 0.01), Vector3(0, 0, float(p[2])), "#e0d6bc")
-	for c: Array in [[6.6, 0.5], [7.5, -0.3], [8.2, 1.1]]:
-		var cp := Vector3(float(c[0]), 5.42, 16.0)
-		obox(g, cp, Vector3(0.22, 0.12, 0.1), Vector3(0, float(c[1]), 0.2), "#141416")
-		obox(g, cp + Vector3(0.12, 0.08, 0), Vector3(0.08, 0.08, 0.08), Vector3(0, float(c[1]), 0), "#141416")
+	in_era(Era.BEFORE | Era.AFTER, func() -> void:
+		for c: Array in [[6.6, 0.5], [7.5, -0.3], [8.2, 1.1]]:
+			var cp := Vector3(float(c[0]), 5.42, 16.0)
+			obox(g, cp, Vector3(0.22, 0.12, 0.1), Vector3(0, float(c[1]), 0.2), "#141416")
+			obox(g, cp + Vector3(0.12, 0.08, 0), Vector3(0.08, 0.08, 0.08), Vector3(0, float(c[1]), 0), "#141416"))
 	var stalls := [[-4.25, 29.0, "turnips"], [-8.75, 29.0, "cloth"], [7.75, 29.0, "apples"]]
 	for st: Array in stalls:
 		var sx := float(st[0])
