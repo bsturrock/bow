@@ -13,7 +13,7 @@ func test_every_line_has_its_take() -> String:
 	var d := _dialogue()
 	var err := ""
 	for id: String in Dialogue.LINES:
-		if bool(Dialogue.LINES[id].get("text_only", false)) or bool(Dialogue.LINES[id].get("retake", false)):
+		if bool(Dialogue.LINES[id].get("text_only", false)):
 			continue
 		if not d.streams.has(id):
 			err = "no take for %s" % id

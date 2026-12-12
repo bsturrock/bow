@@ -69,6 +69,15 @@ user's tracks (2026-12-01). Played by `scripts/music.gd` one after the other, cr
   Edmund raving in his cage (2026-12-07, "Edmund_gen_s50_sim75_v4", about 3 minutes), levelled to -22.3 dB RMS and
   cut at its own pauses: its last part ("Brother, is that you? ...") is his first line, the rest his rambles before
   the ale. Subtitle times from an ElevenLabs Scribe transcript (flow "Bowhunter: Edmund takes transcription").
+- `assets/audio/voice/monk/journal_3.wav`: the organist's notebook ("Brother Anselm says the Lord stirs only when
+  the organ sings. So I crank. ... no one I would care to meet."), the hymn's clue in the windows. Generated
+  2026-12-11 with the user's ElevenLabs voice "organist_2" on Eleven v4, one take, replacing the take whose words
+  no longer matched, levelled to -22.3 dB RMS with `tools/bow takes`. Subtitle times from the generation's own word
+  timings.
+- `assets/audio/voice/priest/journal_1.wav`: Father Aldric's journal ("They have locked me below with the bones.
+  ... I helped them carry it up from the lake."), where the organ's handle went. Generated 2026-12-11 with the
+  user's ElevenLabs voice "aldric" on Eleven v4, one take, replacing the take whose words no longer matched,
+  levelled to -22.3 dB RMS with `tools/bow takes`. Subtitle times from the generation's own word timings.
 
 ## Smithy quest
 
