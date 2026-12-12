@@ -83,6 +83,6 @@ For any intended change:
 | The lab's data: door, cage, items, pylons | `assets/maps/hallowmere.json` via `MapBuilder` |
 | When the game calls in: `_lab_frame` (solved, powered, the dead on the bars, boss), `Edmund.on_damage`, `OUT_WAIT`/`TURN_T`, the charge and the flood | `scripts/game.gd`, `scripts/edmund.gd` |
 
-**Sync commit: `95c9321`**, the last commit at which the verification was confirmed to describe the code above. `scripts/lab.gd` last changed there (comments removed), its logic in `6d28996`.
+**Sync commit: `e02b63d`**, the last commit at which the verification was confirmed to describe the code above: the breaker board replaced by the cage's cells (`16e7618`), `ARC_R` set from the measured clearance. The three scratch breaks above failed there and the clean run passed (1,100 states).
 
-To see whether the covered code has moved since: `git diff --stat 95c9321 -- scripts/lab.gd scripts/maps/gates.gd scripts/edmund.gd assets/maps/hallowmere.json` (and the `_lab_frame` part of `scripts/game.gd`). Only after you've confirmed the model still matches the code at a newer commit (actions, guards, tracked state), and the check passes there, replace the sync commit with that one.
+To see whether the covered code has moved since: `git diff --stat e02b63d -- scripts/lab.gd scripts/maps/gates.gd scripts/edmund.gd assets/maps/hallowmere.json` (and the `_lab_frame` part of `scripts/game.gd`). Only after you've confirmed the model still matches the code at a newer commit (actions, guards, tracked state), and the check passes there, replace the sync commit with that one.
