@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Drowned Lantern</title>
+<meta name="claude:search" content="A design review of the quest lines in an isometric zombie-wave game set in a village called Hallowmere, with a proposal for a new quest line about answering a vessel sunk in the lake. It lists what was changed, a verdict for each quest, a ranked list of upgrades, and a staged plan with a map of the new line. Dark, map-like page with serif headings.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Same sheet family as the Hallowmere narrative map: night moss ground, bone ink, the lake's cyan, one colour per quest line.
+   LAYOUT one reading column of sections; the new line gets a map beside its stages on a wide screen. */
+:root{color-scheme:dark;--bg:#0c1311;--bg2:#121c19;--line:#26332e;--ink:#ebe6d8;--dim:#a39f92;--lake:#5ff2e0;
+--shrine:#ff5a6e;--odd:#a98bff;--door:#8fd16a;--mill:#4aa8ff;--lift:#e0a85a;--smith:#ff8a3d;--offer:#ff8ad8;--done:#8fd16a;--next:#f2c46a;
+--display:"IM Fell English",Georgia,serif;--body:Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.6 var(--body);overflow-x:clip}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,4.6vw,50px)}
+h2{font-size:clamp(27px,3vw,35px)}
+h3{font-size:21px}
+p{margin:0}
+a{color:var(--lake)}
+.band{padding:clamp(22px,3.2vw,46px) max(4vw,16px)}
+.band+.band{border-top:1px solid var(--line)}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:18px}
+.lede{color:var(--dim);max-width:66ch}
+.kick{font:500 13px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.short{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.short div{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px 16px;font-size:15px}
+.short b{display:block;font:400 19px/1.15 var(--display);margin-bottom:6px;color:var(--ink)}
+.short span{color:var(--dim)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--c,var(--done));border-radius:8px;padding:14px 16px;display:grid;gap:6px;align-content:start}
+.card p{font-size:15px;color:#cfcabd}
+.card .was{color:var(--dim);font-size:14px}
+.pill{justify-self:start;font:500 12px var(--body);border:1px solid currentColor;border-radius:10px;padding:1px 8px;color:var(--c,var(--done))}
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font:500 13px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);background:var(--bg2)}
+td:first-child{white-space:nowrap}
+td b{font:400 18px var(--display)}
+td i.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:8px}
+td small{display:block;color:var(--dim);font-size:13px}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:r}
+.rank li{counter-increment:r;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:start;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.rank li::before{content:counter(r);width:28px;height:28px;border-radius:50%;background:var(--next);color:#0b100e;font:600 14px var(--body);display:grid;place-items:center}
+.rank b{font-weight:600}
+.rank p{font-size:15px;color:#cfcabd;max-width:74ch}
+.size{font:500 12px var(--body);color:var(--dim);border:1px solid var(--line);border-radius:10px;padding:1px 8px;white-space:nowrap}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;align-items:start}
+.mapbox{background:#0a100e;border:1px solid var(--line);border-radius:10px;overflow:hidden;position:sticky;top:14px}
+.mapbox svg{display:block;width:100%;height:auto}
+.mapbox text{paint-order:stroke;stroke:#0a100e;stroke-linejoin:round;stroke-width:3px;font-family:var(--body)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:6px}
+.glyphs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.glyphs div{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px 10px 12px;text-align:center;font-size:13px;color:var(--dim)}
+.glyphs b{display:block;font:400 19px var(--display);color:var(--ink)}
+.glyphs .new{border-color:color-mix(in srgb,var(--lake) 55%,var(--line))}
+.glyphs .new b{color:var(--lake)}
+.stage{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:16px 18px;display:grid;gap:8px}
+.stage h3 span{font:600 13px var(--body);color:#0b100e;background:var(--lake);border-radius:50%;width:26px;height:26px;display:inline-grid;place-items:center;margin-right:10px;vertical-align:3px}
+.stage p{font-size:15px;color:#cfcabd}
+.stage dl{margin:4px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:14px}
+.stage dt{color:var(--dim)}
+.stage dd{margin:0}
+.laws{display:grid;gap:8px;margin-top:4px}
+.law{border-left:3px solid var(--c);padding:2px 0 2px 12px;font-size:15px;color:#cfcabd}
+.law b{color:var(--ink)}
+.stack{display:grid;gap:12px}
+.q{font-family:var(--display);font-style:italic;font-size:19px;color:var(--ink);max-width:60ch}
+.ask{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ask li{background:var(--bg2);border:1px dashed color-mix(in srgb,var(--next) 60%,var(--line));border-radius:8px;padding:12px 14px;font-size:15px}
+.ask b{color:var(--next);font-weight:600}
+footer{color:var(--dim);font-size:13px}
+@media (max-width:980px){.short{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:1fr}.two{grid-template-columns:1fr}.mapbox{position:static}.glyphs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){.short{grid-template-columns:1fr}.rank li{grid-template-columns:34px minmax(0,1fr)}.rank .size{grid-column:2;justify-self:start}}
+</style>
+</head>
+<body>
+
+<section class="band">
+<div class="wrap">
+<p class="kick">Bowhunter · side quest · a plan, nothing built</p>
+<h1>The Drowned Lantern</h1>
+<p class="lede">The game has been telling you this quest's name since the first time you walked into the inn. Nobody asks why an inn is called that. The answer is at the bottom of the village well, and it is still burning.</p>
+<div class="short">
+<div><b>The one idea</b><span>A lantern whose light shows Hallowmere as it stood at one instant, sixty years ago. Inside its ring, ruins are whole, sealed doors are open, and the people are still there.</span></div>
+<div><b>The story</b><span>A lamplighter was hanged for burning the pilgrims' hostel. He did not do it. The Ranger, twenty years a king's man, reopens the case in the middle of the end of the world.</span></div>
+<div><b>The new places</b><span>Two underground, one above the inn, one building that stands only in the light, and one night in another Hallowmere.</span></div>
+<div><b>What it pays</b><span>A lantern that never goes out. A tunnel under the village. A hostel that stands again. Lit streets every night. And the inn gets its old name back on the HUD.</span></div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Already in the world</h2>
+<p class="lede">Every anchor below is in the map file or the code today. I checked each one before writing a step on it.</p>
+<div class="tablebox">
+<table>
+<thead><tr><th>What</th><th>Today</th><th>What it becomes</th></tr></thead>
+<tbody>
+<tr><td><b>The inn's name</b></td><td>The HUD says THE DROWNED LANTERN every time you enter. The inn has a sign and a hearth.</td><td>The quest's title and its first clue.</td></tr>
+<tr><td><b>The well</b></td><td>A stone well in the square with a lantern bracket beside it. Nothing uses it.</td><td>The way down.</td></tr>
+<tr><td><b>The gibbet</b></td><td>Stands in the square, twelve metres from the well. Nothing uses it.</td><td>The rope, and the man this is about.</td></tr>
+<tr><td><b>The reeve's house</b></td><td>A ruin at the east end of the village. The dead climb out of a hatch in its floor.</td><td>The thief's house. The hatch is the far end of his tunnel.</td></tr>
+<tr><td><b>The hostel</b></td><td>A ruin on the far shore of the lake. A dead end.</td><td>The scene of the crime, and the building you raise.</td></tr>
+<tr><td><b>The Chandler's</b></td><td>The candle maker's house in the square. The map file marks it lit.</td><td>The lamplighter's family, still keeping a light.</td></tr>
+<tr><td><b>The lamp posts</b></td><td>Posts in the square, the orchard, the graveyard porch and the chapel's west doors.</td><td>The lamplighter's round.</td></tr>
+<tr><td><b>Levels</b></td><td>The cellar, the inn's upper floor, the undercroft and the lab are built off the map and swapped in at a stair.</td><td>New floors above and below cost no ground. They can be any size.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>The lantern</h2>
+<p class="q">"Wells don't glow. I have looked down a great many wells."</p>
+<p class="lede">It has no key and no prompt. It is one rule, and the player learns it by standing in it.</p>
+<div class="laws">
+<div class="law" style="--c:#7fd6ff"><b>It burns wet.</b> Dip it in any water and it burns for a minute and a half. In rain it never goes out. Dry, it sleeps.</div>
+<div class="law" style="--c:#ffd36b"><b>It shows one instant.</b> The moment it went under the water. Nothing in its light moves. Every soul in Hallowmere is caught where they stood.</div>
+<div class="law" style="--c:#e8e2c8"><b>The ground is as it was.</b> Walk where there was a floor. Pass where there was a door. Take nothing. When the light dies, the present comes back and sets you outside.</div>
+<div class="law" style="--c:#ff5a6e"><b>The dead are not in it.</b> They belong to tonight. They wait at the edge of anything that only the light holds up.</div>
+</div>
+<p class="lede">From above, it is a ring of another evening that moves with you. A burnt wall stands whole as you pass and falls again behind you.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>The quest</h2>
+<div class="two">
+<div class="stack">
+<div class="stage"><h3><span>0</span>The name</h3>
+<p>The sign shows a lantern under three waves. Over the taproom hearth is an empty hook and a soot shadow the shape of a lantern. On night waves, the well in the square glows faintly from below. That is all the game ever says.</p></div>
+<div class="stage"><h3><span>1</span>Down the well</h3>
+<p>The well has no rope. The gibbet has one. Tie it off and climb down into the Cistern, a brick vault under the square, ankle deep in pilgrims' coins. The lantern lies in the water, burning. Lift it and the vault around you is dry and whole, and a bricked arch in the wall is an open door.</p></div>
+<div class="stage"><h3><span>2</span>The Reeve's Way</h3>
+<p>Through the arch is a tunnel that runs the length of the village. Today it is fallen in. In the light it is clear, so you walk it one burn at a time. Halfway is a strongroom with a chest in it, in the light and out of it. The far end comes up through the hatch the dead have been climbing out of all game.</p>
+<p>Climb back up the well with the lantern lit and you come face to face with the man who dropped it. He is still leaning over the rim.</p></div>
+<div class="stage"><h3><span>3</span>The alibi</h3>
+<p>Now the village is a crime scene, frozen. A board on the gibbet names the man they hanged. In the light the gibbet is a maypole. In the light the inn's linen store has a ladder to an attic, and he is up there, dead drunk and locked in, at the very instant he was seen at the fire. His lamp round is scratched on a rafter above him.</p></div>
+<div class="stage"><h3><span>4</span>The alms</h3>
+<p>The chest has pilgrims' shells on its lid. So has the lintel of the hostel. Carry it there from the reeve's strongroom, the whole length of the map, at a walk, through the waves. Wet the lantern at the shore, step into a hostel that has not burned yet, and set the chest back on its stand.</p></div>
+<div class="stage"><h3><span>5</span>The round</h3>
+<p>On a night wave, walk the lamplighter's round with the lantern lit. Touch every post in his order inside one burn. A wet night forgives a slow hunter. The last lamp is the hook over the inn's hearth.</p></div>
+<div class="stage"><h3>Feast Night</h3>
+<p>Hang it, and the light takes the whole map. For one minute you walk the other Hallowmere, awake. Bunting, whole roofs, a full taproom, no dead. The instant moves on by a single breath. The lamps come on down the street. The reeve's hand is empty. The hostel does not burn. Then it is dawn, and you are standing at the hearth.</p></div>
+</div>
+<div class="mapbox">
+<svg id="map" viewBox="-64 -80 144 136" role="img" aria-label="Map of Hallowmere showing the inn's hook, the well, the gibbet, the tunnel under the village to the reeve's house, the carry across the map to the hostel, and the lamp posts of the round"></svg>
+<div class="legend"><span><i style="--c:#7fd6ff"></i>the Reeve's Way, underground</span><span><i style="--c:#c9a25a"></i>the alms, carried</span><span><i style="--c:#ffd36b"></i>a lamp post standing today</span><span><i style="--c:#ffffff"></i>stands only in the light</span></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>The new places</h2>
+<div class="cards">
+<div class="card" style="--c:#7fd6ff"><span class="pill">Underground</span><h3>The Cistern</h3><p>Under the well. Small, round, coins underfoot. The room where the rule is learned.</p></div>
+<div class="card" style="--c:#7fd6ff"><span class="pill">Underground</span><h3>The Reeve's Way</h3><p>Sixty-eight metres of tunnel from the well to the reeve's house, with his strongroom halfway. After the quest it stays open, a way under the whole square.</p></div>
+<div class="card" style="--c:#e8e2c8"><span class="pill">Upper level</span><h3>The Lantern's Attic</h3><p>Over the inn's linen store. Rafters, a pallet, a sleeping man who is not there. You can only climb to it in the light. You can always drop back down.</p></div>
+<div class="card" style="--c:#ffffff"><span class="pill">New building</span><h3>The Pilgrims' Hostel</h3><p>First a building you can enter only while the lantern burns. After Feast Night it stands for good on the far shore.</p></div>
+<div class="card" style="--c:#ffd36b"><span class="pill">Another world</span><h3>Feast Night</h3><p>The whole map as it was. One visit, one minute, no dead. Everything the ring showed you in pieces, seen at once.</p></div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>What the Ranger says</h2>
+<p class="lede">Each line once, in his voice. No other text but one board on the gibbet.</p>
+<div class="tablebox">
+<table>
+<thead><tr><th>Where</th><th>Line</th></tr></thead>
+<tbody>
+<tr><td><b>The hook over the hearth</b></td><td>"An inn called the Drowned Lantern, and all it can show for it is a hook."</td></tr>
+<tr><td><b>The well, at night</b></td><td>"Wells don't glow. I have looked down a great many wells."</td></tr>
+<tr><td><b>The gibbet's board</b></td><td><i>Thomas Wick, lamplighter. For the burning of the pilgrims' house and the theft of the alms. Midsummer.</i></td></tr>
+<tr><td><b>Taking the rope</b></td><td>"Hanged at midsummer. They do love a holiday. First rope I ever took down from one of these."</td></tr>
+<tr><td><b>The man at the well</b></td><td>"Caught in the act, and by a lamp. I know that look. Usually I'm the one holding the lamp."</td></tr>
+<tr><td><b>The chest</b></td><td>"Scallop shells. Pilgrims' silver. I knew it was too heavy to be honest."</td></tr>
+<tr><td><b>The reeve's house, in the light</b></td><td>"A chain of office. Of course. It is always one of ours."</td></tr>
+<tr><td><b>The attic</b></td><td>"Dead drunk and locked in, the very hour they swore he was at the fire. I have sent men to the rope on less. I hope I haven't."</td></tr>
+<tr><td><b>The maypole</b></td><td>"It was a maypole. They kept the post and changed the use."</td></tr>
+<tr><td><b>Hanging the lantern</b></td><td>"The court of Hallowmere finds for the lamplighter. It regrets the delay."</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>What you keep</h2>
+<div class="cards">
+<div class="card" style="--c:#ffd36b"><span class="pill">A tool</span><h3>The lantern, dry</h3><p>It burns without water from now on. Every past door on the map is yours whenever you like.</p></div>
+<div class="card" style="--c:#7fd6ff"><span class="pill">A zone</span><h3>The Reeve's Way</h3><p>A tunnel from the well to the east end of the village. A second way through the square when the square is full.</p></div>
+<div class="card" style="--c:#ffffff"><span class="pill">A building</span><h3>The hostel stands</h3><p>A new place on the far shore, with its own name on the HUD. What it holds is your call.</p></div>
+<div class="card" style="--c:#e8e2c8"><span class="pill">The map</span><h3>The lamps burn</h3><p>Every post on the round is lit, every night, for the rest of the game. Night stops being the blind hour.</p></div>
+<div class="card" style="--c:#c9a25a"><span class="pill">The proof</span><h3>The Lantern</h3><p>Walk into the inn and the HUD names it THE LANTERN. The gibbet stands empty. The game never says why.</p></div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Built in eight steps</h2>
+<p class="lede">This is the largest quest in the game if it is built whole. Steps one to four are a complete small quest on their own. The first step is a prototype, because the ring is a feel question and the answer should be seen, not argued.</p>
+<ol class="rank">
+<li><div><b>Prove the ring</b><p>One wall, one arch. A ring round the hunter in which the wall is whole and the arch is open. The shader already follows the hunter for its fades. Two or three looks, side by side, and you pick.</p></div><span class="size">medium</span></li>
+<li><div><b>The plant</b><p>The hook and its soot shadow, the board on the gibbet, the glow in the well at night, the Ranger's first lines.</p></div><span class="size">small</span></li>
+<li><div><b>The well and the Cistern</b><p>The rope, the climb, a new level below, the lantern, wet and dry.</p></div><span class="size">medium</span></li>
+<li><div><b>The Reeve's Way</b><p>The tunnel, the strongroom, the chest, the way up through the hatch.</p></div><span class="size">medium</span></li>
+<li><div><b>The frozen village</b><p>Posed figures at six places. The reeve's house and the hostel whole. The maypole. The attic.</p></div><span class="size">large</span></li>
+<li><div><b>The alms</b><p>The carry across the map and the stand in the hostel.</p></div><span class="size">small</span></li>
+<li><div><b>The round</b><p>The order on the rafter, the posts, one burn.</p></div><span class="size">small</span></li>
+<li><div><b>Feast Night and the morning after</b><p>The whole map in the light for a minute. Then the changed present: lamps, hostel, tunnel, name.</p></div><span class="size">large</span></li>
+</ol>
+<p class="lede">The quest gets a state model and a softlock check like the laboratory's. A light that dies while you stand in a room that is not there has to put you somewhere, every time.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Yours to decide</h2>
+<div class="cards">
+<div class="card"><span class="pill">The people</span><h3>Frozen or moving?</h3><p>I say frozen. One instant, posed figures, no acting to build. A village stopped mid-step is the stranger sight.</p></div>
+<div class="card"><span class="pill">The ring in a fight</span><h3>Do the dead slow in it?</h3><p>I say only after the quest is done. In the dry lantern's ring they walk as they did in life. Nothing else in the game is an aura.</p></div>
+<div class="card"><span class="pill">The hostel</span><h3>What does it hold?</h3><p>A second fletcher on the far shore is the plain answer. Tell me if it should be something no other place has.</p></div>
+<div class="card"><span class="pill">The hatch</span><h3>Lair or door?</h3><p>The dead climb out of the reeve's hatch today. I say it stays a lair until Feast Night, and is yours after.</p></div>
+<div class="card"><span class="pill">Feast Night</span><h3>Peace or a last stand?</h3><p>I say peace. The hard parts are the carry and the round. The ending is the one minute in this game when nothing is trying to eat you.</p></div>
+<div class="card"><span class="pill">A name</span><h3>The lake line's trap</h3><p>My earlier lake quest used this name for a machine at the jetty. If you take this quest, that machine is renamed.</p></div>
+</div>
+
+<h3>What I weighed it against</h3>
+<div class="tablebox">
+<table>
+<thead><tr><th>Idea</th><th>For</th><th>Against</th></tr></thead>
+<tbody>
+<tr><td><b>The Drowned Lantern</b></td><td>One rule turns the whole existing map into new ground. Every kind of new place you listed hangs off one object and one story.</td><td>The ring is new rendering. It needs proving first.</td></tr>
+<tr><td><b>The Sleeper</b></td><td>Lie down in the inn and wake in a dream Hallowmere, body left behind.</td><td>The whole map dressed twice. Minutes away from the waves. Dream puzzles drift abstract, and you have turned down abstract before.</td></tr>
+<tr><td><b>The Fifth Bell</b></td><td>Climb the chapel tower, floor by floor, to a bell nobody rings.</td><td>One kind of space. Bells already carry the shrine's quest.</td></tr>
+<tr><td><b>The White Hart</b></td><td>The one that uses the bow.</td><td>Shelved. Its prize lived in the bog, and the bog is small.</td></tr>
+</tbody>
+</table>
+</div>
+<footer>Positions on the map are world metres from the map file. The tunnel, the attic and the standing hostel are proposed. The lamp posts shown are the six whose positions I read from the code.</footer>
+</div>
+</section>
+<script>
+const ROWS=["~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~","==~~~~~~~~~~~~~~~~~CCCCCCCC~~~~~~~~~","==LLLLLLLLLLLLLLLLLCCCCCCCC#########","==LLLLLLLLLLLLLLLLLCCCCCCCCKK#######","==LLLLLLLLLLLLLLLLLCCCCCCCCKK#######","==LLLLLLLLLLLLLLLLLCCCCCCCCKK#######","==LLLLLLLLLLLLLLLLLCCCCCCCC#########","==LLLLLLLLLLLLLLLLLGGGGGGGGGGGGGGG##","==LMMMMMMLL,,,,,,,,GGGGGGGGGGGGGGG##","==LMMMMMMLWW,,,,,,,GGGGGGGGGGGGGGG##","===MMMMMM=WW,,,,,,,GGGGGGGGGGGGGGG##","==OMMMMMMOWW,,,,,,,GGGGGGGGGGGGGGG##","==OMMMMMMOO,,,,,,,,GGGGGGGGGGGGGGG##","==OOOOOOOOO,,,,,,,,GGGGGGGGGGGGGGG##","==OOOOOOOOO,,,,,,,,GGGGIIIIIII######","==OOOOOOOOO,,,,,,,,GGGGIIIIIII######","==OOOOOOOOOVVVVVVVVVVVVIIIIIII######","==OOOOOOOOOVVVVVVVVVVVVIIIIIII######","==OOOOOOOOOVVVVVVVVVVVVIIIIIII######","==OOOOOOOOOVVVVVVVVVVVVVVVVVVVVVVV##","==OOOOOOOOOVVVVVVVVVVVVVVVVVVVVVVV##","==OOOOOOOOOVVVVVVVVVVVVVVVVVVVVVVV##","==OOOOOOOOOVVVVVVVVVVVVV############","==OOOOOOOOOSSSSSSSSSSSSSSS##########","==OOOOOOOOOSSSSSSSSSSSSSSS##########","==#OOO#####SSSSSSSSSSSSSSS##########","==#OOO#####SSSSSSSSSSSSSSS##########","==#########SSSSSSSSSSSSSSS##########","==#########SSSSSSSSSSSSSSS##########","==#########SSSSSSSSSSSSSSS##########","==#########SSSSSSSSSSSSSSS##########","==##################################","==##################################","==##################################"];
+const GROUND={"~":"#0d3436","=":"#10303a",",":"#1d2a23","#":"#111b16",S:"#28361f",V:"#38332b",O:"#24361f",G:"#2a332d",L:"#3a3829",I:"#2c2620",C:"#2c2620",M:"#2c2620",K:"#2c2620",W:"#2c2620"};
+const svg=document.getElementById("map");
+let o="";
+ROWS.forEach((r,j)=>{if(j>=34)return;let i=0;while(i<r.length){const ch=r[i];let n=1;while(i+n<r.length&&r[i+n]===ch)n++;o+=`<rect x="${-64+i*4}" y="${-80+j*4}" width="${n*4+.05}" height="4.05" fill="${GROUND[ch]}"/>`;i+=n}});
+o+=`<defs><radialGradient id="ring"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".55"/><stop offset=".7" stop-color="#ffd36b" stop-opacity=".16"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/></radialGradient></defs>`;
+o+=`<circle cx="-4" cy="22" r="9" fill="url(#ring)"/>`;
+const line=(pts,c,w,dash)=>`<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${dash?` stroke-dasharray="${dash}"`:""}/>`;
+o+=line([[64.2,24.6],[45,23.5],[34.5,22.5],[34.5,20],[38,13],[45,6.25],[49.75,2],[49.75,-2],[42,-7],[30,-20],[28.5,-28],[28.5,-32],[22,-40],[12,-39.5],[0,-38],[-20,-34],[-40,-40],[-49,-43]],"#c9a25a",.8,"2.4 2");
+o+=line([[-4,22],[30,25.6],[64.2,24.6]],"#7fd6ff",1.1,"1.2 1.6");
+o+=`<rect x="-54" y="-46" width="10" height="6" fill="none" stroke="#ffffff" stroke-width=".6" stroke-dasharray="1.2 1"/>`;
+o+=`<rect x="59" y="21" width="8" height="6.5" fill="none" stroke="#ffffff" stroke-width=".6" stroke-dasharray="1.2 1"/>`;
+[[-13.7,23.3],[-36.4,35.4],[26.1,-27.1],[30.9,-27.1],[11.1,-42],[11.1,-37]].forEach(([x,y])=>{o+=`<circle cx="${x}" cy="${y}" r="1.2" fill="#ffd36b" stroke="#0a100e" stroke-width=".4"/>`});
+const pin=(x,y,c,t,dx,dy,anchor)=>`<circle cx="${x}" cy="${y}" r="2.1" fill="${c}" stroke="#0a100e" stroke-width=".6"/><text x="${x+(dx??3.2)}" y="${y+(dy??1.2)}" font-size="3.4" fill="#ebe6d8" text-anchor="${anchor||"start"}" paint-order="stroke" stroke="#0a100e" stroke-width=".9">${t}</text>`;
+o+=pin(-4,22,"#7fd6ff","the well",0,-4.2,"middle");
+o+=pin(6,16,"#e8e2c8","the gibbet",3.2,-2.4);
+o+=pin(28.8,11,"#ffd36b","the hook · the attic above",3.4,-2.2);
+o+=pin(30,25.6,"#7fd6ff","the strongroom",0,6,"middle");
+o+=pin(64.2,24.6,"#7fd6ff","the reeve's house",0,-5,"middle");
+o+=pin(-17,26,"#e8e2c8","the Chandler's",-3.2,1.2,"end");
+o+=pin(-49,-43,"#ffffff","the Pilgrims' Hostel",3.6,-4.2);
+[["Lake shore",-22,-33],["Chapel",28,-44],["Graveyard",46,-14],["Mill",-40,-13],["Orchard",-38,14],["Camp",8,50]].forEach(([t,x,y])=>{o+=`<text x="${x}" y="${y}" font-size="3.3" fill="#a39f92" text-anchor="middle">${t}</text>`});
+svg.innerHTML=o;
+</script>
+</body>
+</html>
