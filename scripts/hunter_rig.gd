@@ -285,7 +285,7 @@ func _show(melee: bool) -> void:
 
 func pose(dt: float, pl: Player) -> void:
 	position = pl.pos
-	var mid := String(pl.melee.id)
+	var mid := pl.weapon
 	if mid != melee_id:
 		melee_id = mid
 		_show(pl.weapon != "bow")

@@ -1066,8 +1066,8 @@ func _process(delta: float) -> void:
 		hud.wave_sub = "%d LEFT" % horde.left()
 	hud.slots = player.slots.map(func(id: String) -> Dictionary:
 		return { "name": String(player.melee.name) if id == String(player.melee.id) else id.to_upper(), "ok": player.can_wield(id) })
-	hud.slot = player.slot
-	hud.melee_hot = player.alive and player.weapon != "bow" and not Melee.targets(player.pos, player.facing, zombies, null, player.melee).is_empty()
+	hud.slot = player.slot if player.weapon != "" else -1
+	hud.melee_hot = player.alive and player.swings() and not Melee.targets(player.pos, player.facing, zombies, null, player.melee).is_empty()
 	if gates:
 		var at_bench := workbench != null and player.alive and workbench.near(player.pos)
 		if workbench and workbench.open and not at_bench:

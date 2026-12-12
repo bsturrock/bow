@@ -100,15 +100,23 @@ func hold_off(id: String) -> void:
 	off_hand = id
 	if can_wield(weapon):
 		return
-	for i in slots.size():
+	for i in [slot] + range(slots.size()):
 		if can_wield(slots[i]):
 			select(i)
 			return
+	weapon = ""
+	swing_t = -1.0
+	aim = 0.0
+
+
+func swings() -> bool:
+	return weapon != "bow" and weapon != ""
 
 
 func wield(w: Dictionary) -> Dictionary:
 	var old := melee if slots[MELEE_SLOT] != "" else {}
 	melee = w
+	hasted = false
 	slots[MELEE_SLOT] = String(w.id)
 	if slot == MELEE_SLOT:
 		weapon = slots[MELEE_SLOT]
@@ -122,7 +130,7 @@ func held() -> Dictionary:
 
 
 func select(i: int) -> void:
-	if i == slot or i < 0 or i >= slots.size() or slots[i] == "" or not alive:
+	if i < 0 or i >= slots.size() or (i == slot and weapon == slots[i]) or slots[i] == "" or not alive:
 		return
 	if not can_wield(slots[i]):
 		since_refused = 0.0
@@ -157,9 +165,10 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 	if switch_t > 0.0:
 		switch_t = maxf(0.0, switch_t - dt)
 	since_refused += dt
-	var is_melee := weapon != "bow"
+	var is_melee := swings()
+	var is_bow := weapon == "bow"
 
-	var aim_held: bool = bool(input.get("aim_down", false)) and alive and not held and not is_melee and switch_t <= 0.0
+	var aim_held: bool = bool(input.get("aim_down", false)) and alive and not held and is_bow and switch_t <= 0.0
 	var was := aim
 	aim = minf(1.0, aim + dt / float(bow.aimTime)) if aim_held else maxf(0.0, aim - dt * 4.0)
 	if aim_held and was == 0.0:
@@ -211,7 +220,7 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 	fire_buffer = maxf(0.0, fire_buffer - dt)
 	cells = minf(float(Bow.CELLS), cells + dt / Bow.CELL_T)
 	var shot := {}
-	if volley_left > 0 and (is_melee or not alive):
+	if volley_left > 0 and (not is_bow or not alive):
 		volley_left = 0
 	if is_melee:
 		shot = _update_melee(dt)
@@ -222,7 +231,7 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 			volley_t = _volley_gap()
 			shot = _shot()
 			events.append("twang")
-	elif alive and switch_t <= 0.0 and cool <= 0.0 and (trigger or fire_buffer > 0.0):
+	elif is_bow and alive and switch_t <= 0.0 and cool <= 0.0 and (trigger or fire_buffer > 0.0):
 		fire_buffer = 0.0
 		if (cells >= 1.0) if Bow.on_cells(bow) != "" else (ammo > 0):
 			shot = _fire()

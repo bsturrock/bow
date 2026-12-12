@@ -92,3 +92,17 @@ func test_a_blade_away_with_the_relic_is_never_laid_down() -> String:
 			err = "with the Penitent away, taking the knife left %s laid" % [laid.laid.map(func(s: Dictionary) -> String: return s.weapon.id)]
 	laid.free()
 	return err
+
+
+
+
+func test_a_quick_swing_is_not_carried_to_the_next_blade() -> String:
+	var pl := Player.new()
+	pl.select(Player.MELEE_SLOT)
+	pl.hasted = true
+	pl.wield(Melee.create("penitent"))
+	for i in 30:
+		pl.update(1.0 / 60.0, { "fire_down": true, "fire_pressed": true }, null)
+		if pl.swing_t >= 0.0:
+			break
+	return "" if pl.swing_t >= 0.0 and pl.swing_rate == 1.0 else "the Penitent's first swing ran at %.1f" % pl.swing_rate

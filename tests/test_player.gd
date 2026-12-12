@@ -182,3 +182,27 @@ func test_freeing_the_off_hand_switches_nothing_and_the_bow_comes_back_on_1() ->
 		return "freeing his hand took up the %s" % pl.weapon
 	pl.select(0)
 	return "" if pl.weapon == "bow" else "1 with a free hand gives the %s" % pl.weapon
+
+
+func test_with_the_blade_away_the_lantern_leaves_him_nothing_to_shoot_with() -> String:
+	var pl := Player.new()
+	pl.slots[Player.MELEE_SLOT] = ""
+	pl.hold_off("lantern")
+	if pl.weapon == "bow" or pl.can_wield(pl.weapon):
+		return "with the lantern in hand and the blade away he holds the %s" % pl.weapon
+	var shots := _run(pl, 1.0, { "fire_down": true, "fire_pressed": true, "aim_down": true })
+	if not shots.is_empty() or pl.ammo != int(pl.bow.quiver) or pl.aim > 0.0:
+		return "%d shots, ammo %d, aim %.2f with the lantern in hand" % [shots.size(), pl.ammo, pl.aim]
+	pl.wield(Melee.create("knife"))
+	pl.select(Player.MELEE_SLOT)
+	pl.hold_off("lantern")
+	return "" if pl.weapon == "knife" else "the knife back from the relic, he holds the %s" % pl.weapon
+
+
+func test_empty_hands_draw_the_bow_once_the_lantern_is_down() -> String:
+	var pl := Player.new()
+	pl.slots[Player.MELEE_SLOT] = ""
+	pl.hold_off("lantern")
+	_run(pl, 0.5, {})
+	pl.hold_off("")
+	return "" if pl.weapon == "bow" else "the lantern set down, he holds the %s" % pl.weapon
