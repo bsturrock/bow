@@ -37,6 +37,7 @@ var face := Vector2(0, 1)
 var cone_cos := -2.0
 var near := 2.0
 var opened := {}
+var present := func(work: Callable) -> void: work.call()
 var _tree_xz := PackedVector2Array()
 var _near := PackedInt32Array()
 var _near_at := Vector2(1e9, 1e9)
@@ -87,7 +88,7 @@ func _build_sight() -> void:
 
 func rebuild_sight() -> void:
 	if grid:
-		_build_sight()
+		present.call(_build_sight)
 	dirty = true
 
 

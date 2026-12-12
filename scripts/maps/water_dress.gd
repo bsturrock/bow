@@ -27,7 +27,7 @@ static func dress(mb_: MapBuilder) -> void:
 		d._shingle(e[0], e[1], e[2])
 	d._pads(edges)
 	d._old_jetty()
-	d._squatters_fire(HOSTEL_FIRE)
+	mb_.in_era(Era.BEFORE, d._squatters_fire.bind(HOSTEL_FIRE))
 
 
 func _lake_edges() -> Array:

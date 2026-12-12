@@ -262,6 +262,7 @@ func _ready() -> void:
 		_splash(at, power, false, small)
 	gore.on_water = func(at: Vector3) -> void:
 		_splash(Vector3(at.x, LakeGlow.SURFACE, at.z), 0.3, false, true)
+	horde.nav.present = slice.era.present
 	slice.era.on_present_change = horde.nav.rebuild_rect
 	if gates:
 		gates.nav = horde.nav

@@ -7,17 +7,21 @@ const GROW := 60.0
 const SOLID_AT := 0.5
 const BREATH := 0.15
 const BREATH_T := 4.0
+const CLEAR := 0.02
 
 var grid: WorldGrid
 var done := false
 var lit := false
 var whole := false
+var reach := LIGHT_R
+var anchor := Vector3.INF
 var centre := Vector2.ZERO
 var radius := LIGHT_R
 var strength := 0.0
 var on_present_change := func(_r: Rect2) -> void: pass
 var _nodes := {}
 var _cols: Array = []
+var _lights: Array = []
 var _map_r := 0.0
 var _t := 0.0
 
@@ -36,6 +40,11 @@ func setup(grid_: WorldGrid, nodes: Dictionary, absent: Array) -> EraWorld:
 	return self
 
 
+func add_light(node: Light3D, era: int) -> void:
+	_lights.append({ "node": node, "era": era, "at": Vector2(node.position.x, node.position.z) })
+	_settle()
+
+
 static func rect_of(s: Dictionary) -> Rect2:
 	if s.type == "box":
 		return Rect2(float(s.min[0]), float(s.min[1]), float(s.max[0]) - float(s.min[0]), float(s.max[1]) - float(s.min[1]))
@@ -47,11 +56,12 @@ static func _reach(r: Rect2, p: Vector2) -> float:
 	return p.distance_to(Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.y, r.position.y, r.end.y)))
 
 
-func update(dt: float, hunter: Vector3) -> void:
+func update(dt: float, at: Vector3) -> void:
 	_t += dt
 	strength = move_toward(strength, 1.0 if lit or whole else 0.0, dt / FADE_T)
-	radius = move_toward(radius, _map_r if whole else LIGHT_R, dt * GROW) if strength > 0.0 else LIGHT_R
-	ring(Vector2(hunter.x, hunter.z), radius, strength)
+	radius = move_toward(radius, _map_r if whole else reach, dt * GROW) if strength > 0.0 else reach
+	var c := at if anchor == Vector3.INF else anchor
+	ring(Vector2(c.x, c.z), radius, strength)
 
 
 func ring(at: Vector2, r: float, k: float) -> void:
@@ -67,9 +77,38 @@ func solid_inside(c: Dictionary) -> bool:
 	return strength >= SOLID_AT and _reach(c.rect, centre) < radius
 
 
+func lit_at(p: Vector2) -> bool:
+	return strength >= SOLID_AT and p.distance_to(centre) < radius
+
+
+func present(work: Callable) -> void:
+	var k := strength
+	strength = 0.0
+	_settle()
+	work.call()
+	strength = k
+	_settle()
+
+
+func unstuck(p: Vector3, r: float) -> Vector3:
+	for c: Dictionary in _cols:
+		if (c.live as Dictionary).is_empty() or _reach(c.rect, Vector2(p.x, p.z)) >= r - CLEAR:
+			continue
+		var rc: Rect2 = c.rect
+		var outs := [Vector3(rc.position.x - r - CLEAR, p.y, p.z), Vector3(rc.end.x + r + CLEAR, p.y, p.z),
+			Vector3(p.x, p.y, rc.position.y - r - CLEAR), Vector3(p.x, p.y, rc.end.y + r + CLEAR)]
+		outs.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_to(p) < b.distance_to(p))
+		for o: Vector3 in outs:
+			if grid.is_clear(o.x, o.z, r):
+				return o
+	return p
+
+
 func _settle() -> void:
 	for c: Dictionary in _cols:
 		_hold(c, Era.shown(c.era, done)[0 if solid_inside(c) else 1] > 0.5)
+	for l: Dictionary in _lights:
+		(l.node as Light3D).visible = Era.shown(l.era, done)[0 if lit_at(l.at) else 1] > 0.5
 
 
 func _hold(c: Dictionary, want: bool) -> void:

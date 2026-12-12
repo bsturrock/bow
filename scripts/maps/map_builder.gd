@@ -135,11 +135,14 @@ func in_era(tag: int, build: Callable) -> void:
 	var from_era := era_colliders.size()
 	var had_roofs := roofs.keys()
 	var had_occluders := occluders.keys()
-	var had_lights := lights.size() + _late_lights.size()
+	var from_light := lights.size()
+	var from_late_light := _late_lights.size()
 	var had_gates := gates.size() + _late_gates.size()
 	build.call()
-	assert(lights.size() + _late_lights.size() == had_lights and gates.size() + _late_gates.size() == had_gates,
-		"lights and gates have no era")
+	assert(gates.size() + _late_gates.size() == had_gates, "gates have no era")
+	for l: Dictionary in lights.slice(from_light) + _late_lights.slice(from_late_light):
+		if not l.has("era"):
+			l.era = tag
 	for p: Dictionary in pieces.slice(from_piece):
 		if not p.has("era"):
 			p.era = tag

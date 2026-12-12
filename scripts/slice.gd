@@ -56,6 +56,7 @@ func _ready() -> void:
 		_build_meshes()
 	era = EraWorld.new().setup(grid, map_meshes.era_nodes if map_meshes else {}, world.get("era_colliders", []))
 	_build_occlusion()
+	occlusion.present = era.present
 	if not built:
 		_build_sprites()
 	_build_lights()
@@ -215,6 +216,8 @@ func _build_lights() -> void:
 			l.distance if float(l.distance) > 0.0 else 200.0, l.decay)
 		add_child(o)
 		lamps.append([o, float(l.intensity), String(l.get("area", ""))])
+		if int(l.get("era", 0)) != 0:
+			era.add_light(o, int(l.era))
 
 
 func show_area(key: String, on: bool) -> void:

@@ -18,10 +18,13 @@ var dist := PackedInt32Array()
 var queue := PackedInt32Array()
 var target := -1
 var mirror: Nav
+var present := func(work: Callable) -> void: work.call()
 
 
-func _init(grid_: WorldGrid, bounds: Rect2, cell_ := 1.0) -> void:
+func _init(grid_: WorldGrid, bounds: Rect2, cell_ := 1.0, present_ := Callable()) -> void:
 	grid = grid_
+	if present_.is_valid():
+		present = present_
 	cell = cell_
 	clear_r = 0.45 if cell >= 2.0 else 0.3
 	x0 = bounds.position.x
@@ -47,6 +50,10 @@ func rebuild_rect(r: Rect2) -> void:
 
 
 func _rebuild(i0: int, i1: int, j0: int, j1: int) -> void:
+	present.call(_scan.bind(i0, i1, j0, j1))
+
+
+func _scan(i0: int, i1: int, j0: int, j1: int) -> void:
 	for j in range(j0, j1 + 1):
 		for i in range(i0, i1 + 1):
 			blocked[j * w + i] = 0 if grid.is_clear(x0 + (i + 0.5) * cell, z0 + (j + 0.5) * cell, clear_r) else 1

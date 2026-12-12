@@ -294,7 +294,7 @@ func _spawn_gaoler(hunter: Vector3) -> bool:
 	var beat_pts: Array = gaoler_beat.get("patrol", [])
 	if not beat_pts.is_empty():
 		if patrol_nav == null:
-			patrol_nav = Nav.new(nav.grid, nav.grid.bounds, nav.cell)
+			patrol_nav = Nav.new(nav.grid, nav.grid.bounds, nav.cell, nav.present)
 			nav.mirror = patrol_nav
 		z.patrol = beat_pts
 		z.patrol_nav = patrol_nav

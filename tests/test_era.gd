@@ -124,7 +124,7 @@ func test_the_deads_nav_keeps_to_the_present_when_the_light_changes() -> String:
 
 
 func test_the_whole_hostel_stands_on_the_ruins_walls() -> String:
-	var ruin := b.colliders.filter(func(c: Dictionary) -> bool: return int(c.get("era", 0)) == Era.BEFORE and c.kind == "stone")
+	var ruin := b.colliders.filter(func(c: Dictionary) -> bool: return int(c.get("era", 0)) == Era.BEFORE and c.kind == "stone" and float(c.h) < 3.0)
 	var whole := b.era_colliders.filter(func(c: Dictionary) -> bool: return int(c.get("era", 0)) == WHOLE and c.kind == "building")
 	var key := func(c: Dictionary) -> String: return "%.2f %.2f %.2f %.2f" % [c.min[0], c.min[1], c.max[0], c.max[1]]
 	var a: Array = ruin.map(key)
@@ -176,3 +176,103 @@ func test_only_the_hostel_has_an_era() -> String:
 		if p.has("era") and not near.has_point(MapBuilder._centre(p)):
 			return "%s %s in %s has era %d, away from the hostel" % [p.kind, p.get("rect", p.get("at")), p.group, p.era]
 	return ""
+
+
+static func _lit_over_the_wall(tag: int) -> EraWorld:
+	var era := _world(tag)
+	era.lit = true
+	for i in 60:
+		era.update(1.0 / 60.0, Vector3(0, 0, 1.0))
+	return era
+
+
+func test_every_rebuild_of_the_deads_map_reads_the_present_in_the_light() -> String:
+	for tag: int in [Era.BEFORE, Era.PAST]:
+		var dark := _world(tag)
+		var want_nav := Nav.new(dark.grid, dark.grid.bounds)
+		var want_sight := Occlusion.new().setup({}, [], dark.grid).sight
+		var era := _lit_over_the_wall(tag)
+		if era.grid.is_clear(0, 4.3, 0.1) == (tag == Era.BEFORE) == false:
+			return "tag %d: the light didn't change the wall for him" % tag
+		var nav := Nav.new(era.grid, era.grid.bounds, 1.0, era.present)
+		nav.rebuild()
+		if nav.blocked != want_nav.blocked or nav.edges != want_nav.edges:
+			return "tag %d: the dead's nav rebuilt in the light reads the past" % tag
+		nav.rebuild_rect(Rect2(-3, 3, 6, 2))
+		if nav.blocked != want_nav.blocked or nav.edges != want_nav.edges:
+			return "tag %d: a gate's renav in the light reads the past" % tag
+		var patrol := Nav.new(era.grid, era.grid.bounds, 2.0, nav.present)
+		var want_patrol := Nav.new(dark.grid, dark.grid.bounds, 2.0)
+		if patrol.blocked != want_patrol.blocked:
+			return "tag %d: the gaoler's patrol nav made in the light reads the past" % tag
+		var o := Occlusion.new().setup({}, [], _world(tag).grid)
+		var lit_o := _lit_over_the_wall(tag)
+		o.grid = lit_o.grid
+		o.present = lit_o.present
+		o.rebuild_sight()
+		if o.sight != want_sight:
+			return "tag %d: the sight map rebuilt in the light reads the past" % tag
+		if era.grid.is_clear(0, 4.3, 0.1) != (tag == Era.BEFORE):
+			return "tag %d: the light wasn't put back after the rebuild" % tag
+	return ""
+
+
+func test_a_light_with_an_era_burns_only_where_its_era_is_shown() -> String:
+	var grid := WorldGrid.new([])
+	grid.bounds = Rect2(-20, -20, 40, 40)
+	var era := EraWorld.new().setup(grid, {}, [])
+	var fire := OmniLight3D.new()
+	fire.position = Vector3(0, 0.7, 2)
+	var feast := OmniLight3D.new()
+	feast.position = Vector3(0, 2, -2)
+	era.add_light(fire, Era.BEFORE)
+	era.add_light(feast, Era.PAST)
+	var err := ""
+	if not fire.visible or feast.visible:
+		err = "unlit: the squatters' fire %s, the past's lamp %s" % [fire.visible, feast.visible]
+	era.lit = true
+	for i in 60:
+		era.update(1.0 / 60.0, Vector3.ZERO)
+	if err == "" and (fire.visible or not feast.visible):
+		err = "in the ring: the squatters' fire %s, the past's lamp %s" % [fire.visible, feast.visible]
+	for i in 60:
+		era.update(1.0 / 60.0, Vector3(15, 0, 0))
+	if err == "" and (not fire.visible or feast.visible):
+		err = "the ring walked away: the squatters' fire %s, the past's lamp %s" % [fire.visible, feast.visible]
+	era.lit = false
+	era.finish()
+	for i in 60:
+		era.update(1.0 / 60.0, Vector3.ZERO)
+	if err == "" and fire.visible:
+		err = "the squatters' fire burns after the quest"
+	fire.free()
+	feast.free()
+	return err
+
+
+static func _in_hostel(x: float, z: float) -> bool:
+	return Rect2(HOSTEL[0], HOSTEL[1], HOSTEL[2] - HOSTEL[0], HOSTEL[3] - HOSTEL[1]).has_point(Vector2(x, z))
+
+
+func test_the_squatters_fire_and_the_ruins_stack_belong_to_the_present() -> String:
+	var fire: Array = []
+	for l: Dictionary in b.lights:
+		if _in_hostel(float(l.pos[0]), float(l.pos[2])):
+			fire.append(l)
+	if fire.size() != 1 or int(fire[0].get("era", 0)) != Era.BEFORE:
+		return "the lights in the hostel: %s" % [fire]
+	var eras: Array = []
+	for c: Dictionary in b.colliders + b.era_colliders:
+		var m := EraWorld.rect_of(c).get_center()
+		if c.kind == "stone" and float(c.h) > 3.0 and _in_hostel(m.x, m.y):
+			eras.append(int(c.get("era", 0)))
+	eras.sort()
+	if eras != [Era.BEFORE, WHOLE]:
+		return "the hostel's stacks have eras %s, want the ruin's BEFORE and the whole one's PAST|AFTER" % [eras]
+	var tall := 0
+	for p: Dictionary in b.pieces:
+		if p.kind == "obox" and int(p.get("era", 0)) == WHOLE and float(p.size[1]) > 3.0:
+			tall += 1
+			if String(p.get("occ", "")) != "hostel":
+				return "the whole hostel's stack doesn't drop with its east wall"
+	return "" if tall > 0 else "the whole hostel has no stack"
