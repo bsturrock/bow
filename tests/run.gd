@@ -51,7 +51,12 @@ func _run_all() -> void:
 			continue
 		var inst: Object = script.new()
 		if inst.has_method("setup"):
+			var errs_before_setup := errors.n
 			inst.setup()
+			if errors.n > errs_before_setup:
+				fails += 1
+				count += 1
+				print("FAIL ", f.get_basename(), ".setup · a script error while setting up (see error above)")
 		for name: String in names:
 			count += 1
 			var before := root.get_children()
