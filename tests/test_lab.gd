@@ -271,6 +271,51 @@ func test_the_cell_nearest_the_body_is_the_one_it_burns() -> String:
 	return err
 
 
+func _lamp_lines(lab: Lab) -> int:
+	return lab.events.filter(func(e: Dictionary) -> bool: return e.kind == "say_after" and e.line == "edmund_bars").size()
+
+
+func test_edmund_speaks_of_the_five_lamps_once_when_the_bars_bite_and_the_hunter_holds_the_key() -> String:
+	var w := _world()
+	var lab := _told(w[1])
+	var err := ""
+	lab.arc(_at_bars(lab))
+	if _lamp_lines(lab) != 1:
+		err = "the bars bit with the key in his hand and Edmund said it %d times" % _lamp_lines(lab)
+	lab.arc(_at_bars(lab))
+	if err == "" and _lamp_lines(lab) != 1:
+		err = "a second bite and Edmund said it again"
+	lab.free()
+	w[1].free()
+	return err
+
+
+func test_edmund_keeps_the_lamps_to_himself_without_the_key_or_with_the_hunter_away() -> String:
+	var w := _world()
+	var lab := _lab(w[1])
+	lab.solved = true
+	lab.powered = true
+	lab.open_door()
+	lab.update(DT, _inside(lab))
+	var err := ""
+	lab.arc(_at_bars(lab))
+	if _lamp_lines(lab) != 0:
+		err = "no key yet and Edmund gave the lamps away"
+	lab.reveal("key")
+	lab.take("key")
+	lab.update(DT, (lab.data.door_at as Vector3) + Vector3(-40, 0, 0))
+	lab.arc(_at_bars(lab))
+	if err == "" and _lamp_lines(lab) != 0:
+		err = "the hunter was out of the room and Edmund spoke to nobody"
+	lab.update(DT, _inside(lab))
+	lab.arc(_at_bars(lab))
+	if err == "" and _lamp_lines(lab) != 1:
+		err = "back in the room with the key, the bars bit and Edmund said nothing"
+	lab.free()
+	w[1].free()
+	return err
+
+
 func test_a_burnt_cell_relights() -> String:
 	var w := _world()
 	var lab := _told(w[1])
