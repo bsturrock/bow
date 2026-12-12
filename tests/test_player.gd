@@ -152,3 +152,33 @@ func test_unlimited_arrows() -> String:
 	if shots.size() != 3:
 		return "%d shots" % shots.size()
 	return "" if pl.ammo == int(pl.bow.quiver) else "ammo %d" % pl.ammo
+
+
+func test_a_full_off_hand_puts_the_bow_away_and_keeps_it_away() -> String:
+	var pl := Player.new()
+	pl.hold_off("lantern")
+	if pl.weapon != "machete":
+		return "with the lantern in his off hand he holds the %s" % pl.weapon
+	_run(pl, 0.5, {})
+	for reach: Callable in [pl.select.bind(0), pl.select.bind(pl.last_slot), pl.select.bind((pl.slot + 1) % pl.slots.size())]:
+		pl.since_refused = 99.0
+		reach.call()
+		if pl.weapon != "machete" or pl.since_refused != 0.0:
+			return "reaching for the bow with the lantern in hand: the %s, refused %.2f s ago" % [pl.weapon, pl.since_refused]
+	var shots := _run(pl, 1.0, { "fire_down": true, "fire_pressed": true })
+	if pl.ammo != int(pl.bow.quiver) or shots.any(func(s: Dictionary) -> bool: return not s.has("strike")):
+		return "he loosed an arrow with the lantern in hand"
+	if shots.is_empty():
+		return "he can't swing the machete with the lantern in hand"
+	return ""
+
+
+func test_freeing_the_off_hand_switches_nothing_and_the_bow_comes_back_on_1() -> String:
+	var pl := Player.new()
+	pl.hold_off("lantern")
+	_run(pl, 0.5, {})
+	pl.hold_off("")
+	if pl.weapon != "machete":
+		return "freeing his hand took up the %s" % pl.weapon
+	pl.select(0)
+	return "" if pl.weapon == "bow" else "1 with a free hand gives the %s" % pl.weapon

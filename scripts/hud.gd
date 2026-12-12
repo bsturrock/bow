@@ -15,6 +15,7 @@ const CARD_GAP := 28.0
 const HOLY := Color("#6ae8ff")
 const REFUSED := Color("#c96a4a")
 const POWER := Color("#6ae8ff")
+const UNWIELDY := 0.35
 const LEVEL_COLORS := [[1, Color("#f1ead8")], [10, Color("#6fd36b")], [20, Color("#5aa8ff")], [30, Color("#e05ae0")]]
 const STARS := [Vector2(-0.62, -0.3), Vector2(-0.3, -0.72), Vector2(0.05, -0.42), Vector2(0.38, -0.78),
 	Vector2(0.66, -0.36), Vector2(-0.12, -0.16), Vector2(0.3, -0.14)]
@@ -322,7 +323,8 @@ func _draw_hud() -> void:
 		c.draw_rect(r, Color(0.157, 0.11, 0.055, 0.6) if on else Color(0, 0, 0, 0.45))
 		c.draw_rect(r, GOLD if on else Color(INK, 0.18), false, 1.0)
 		_text(r.position + Vector2(7, 14), str(i + 1), 10, Color(INK, 0.7))
-		_text(r.position + Vector2(22, 17), str(slots[i]), 11, INK if on else Color(INK, 0.55))
+		var ink := Color(INK, (1.0 if on else 0.55) * (1.0 if slots[i].ok else UNWIELDY))
+		_text(r.position + Vector2(22, 17), String(slots[i].name), 11, ink)
 	if _sub_a > 0.01 and _sub_text != "":
 		var sy := vs0.y - 108.0
 		var tw := font.get_string_size(_sub_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x

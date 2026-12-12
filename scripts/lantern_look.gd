@@ -49,8 +49,6 @@ const STONE_LIGHT_UP := 0.55
 const STONE_LIGHT := 2.2
 const STONE_LIGHT_R := 3.6
 const LIGHT_DECAY := 0.9
-const HIP_AT := Vector3(-0.23, -0.42, 0.04)
-const HIP_ROT := Vector3(0.1, 0.4, -0.12)
 const BACK_AT := Vector3(0.0, 0.12, -0.27)
 const BACK_ROT := Vector3(0.08, 0.0, 0.0)
 const OAK := "#6e4b2f"
@@ -366,7 +364,7 @@ func _gutter() -> float:
 
 
 func dress(rig: HunterRig, alive: bool) -> void:
-	carried = rig.carry("old_lantern", lantern.lamp == "carried" and alive, LanternLook.carried_lantern, HIP_AT, HIP_ROT)
+	carried = rig.hold_in_off_hand("old_lantern", lantern.lamp == "carried" and alive, LanternLook.carried_lantern)
 	worn = rig.carry("alms_chest", lantern.chest == "carried" and alive, LanternLook.alms_chest, BACK_AT, BACK_ROT)
 
 

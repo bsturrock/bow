@@ -31,8 +31,8 @@ Each feature file starts with an H1 and one paragraph on what the player sees, t
 
 - [Gates](./gates.md): buying a paid gate with E, and walking through where it stood. Journey `buy-gate`.
 - [Combat](./combat.md): aiming and shooting a zombie until it drops, points and kills. Journey `shoot-zombie`.
-- [Weapons](./weapons.md): switching between the bow and the machete with 1, 2, Q and the wheel. Journey `switch-weapons`.
+- [Weapons](./weapons.md): switching between the bow and the machete with 1, 2, Q and the wheel; the off hand, which keeps the bow away while it holds something. Journeys `switch-weapons`, `lantern-in-the-off-hand`.
 - [Pause](./pause.md): Esc pauses the game, and the menu's RESUME carries on. Journey `pause-menu`.
 - [Places](./places.md): the HUD names the area, building or room the hunter has settled in. Journey `place-names`.
 - [Eras](./eras.md): the lantern's ring shows the past; the hostel whole inside it, solid as drawn. Journey `ring-at-the-hostel`.
-- [The Drowned Lantern](./lantern.md): the inn's empty hook, the gibbet's board and rope, the rope down the well, the well's glow at night; then down into the Reeve's Way: the lantern on its stone, carried, dying and dipped, the falls, the strongroom's chest, the reeve's hatch. Journeys `lantern-the-name`, `lantern-down-the-well`, `lantern-reeves-way-look` (windowed shots).
+- [The Drowned Lantern](./lantern.md): the inn's empty hook, the gibbet's board and rope, the rope down the well, the well's glow at night; then down into the Reeve's Way: the lantern on its stone, carried, dying and dipped, the falls, the strongroom's chest, the reeve's hatch. The lantern carried in the off hand. Journeys `lantern-the-name`, `lantern-down-the-well`, `lantern-in-the-off-hand`, `lantern-reeves-way-look` (windowed shots).

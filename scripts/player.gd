@@ -16,6 +16,7 @@ const FIRE_BUFFER := 0.25
 const HEAL_DELAY := 8.0
 const HEAL_RATE := 50.0
 const DOWN_T := 2.0
+const TWO_HANDED := ["bow"]
 
 var bow: Dictionary
 var pos := Vector3.ZERO
@@ -78,6 +79,8 @@ var hammer_t := -1.0
 var walked := false
 var lantern := false
 var downed := 0.0
+var off_hand := ""
+var since_refused := 99.0
 
 
 func _init(b: Dictionary = {}) -> void:
@@ -86,8 +89,25 @@ func _init(b: Dictionary = {}) -> void:
 	melee = Melee.create("machete")
 
 
+func can_wield(id: String) -> bool:
+	return id != "" and not (off_hand != "" and id in TWO_HANDED)
+
+
+func hold_off(id: String) -> void:
+	off_hand = id
+	if can_wield(weapon):
+		return
+	for i in slots.size():
+		if can_wield(slots[i]):
+			select(i)
+			return
+
+
 func select(i: int) -> void:
 	if i == slot or i < 0 or i >= slots.size() or slots[i] == "" or not alive:
+		return
+	if not can_wield(slots[i]):
+		since_refused = 0.0
 		return
 	last_slot = slot
 	slot = i
@@ -118,6 +138,7 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 	aim_point = input.get("aim_point", aim_point)
 	if switch_t > 0.0:
 		switch_t = maxf(0.0, switch_t - dt)
+	since_refused += dt
 	var is_melee := weapon != "bow"
 
 	var aim_held: bool = bool(input.get("aim_down", false)) and alive and not held and not is_melee and switch_t <= 0.0

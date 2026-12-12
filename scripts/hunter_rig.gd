@@ -34,6 +34,11 @@ var bow_away := false
 var lantern: Node3D
 var rope: Node3D
 var held := {}
+var in_off_hand: Node3D
+var _hand_p := Vector3.INF
+var _hand_v := Vector3.ZERO
+var _sway := Vector2.ZERO
+var _sway_v := Vector2.ZERO
 var dead_t := -1.0
 var down_k := 0.0
 var fall_axis := Vector3.RIGHT
@@ -58,6 +63,19 @@ const HOLD_AT := 0.56
 const ARROW_REST := Vector3.ZERO
 const HEAD_PAST := 0.16
 const PULL_MAX := 1.4
+const OFF_HAND := "armLL"
+const BAIL := 0.34
+const SWAY_W := 6.3
+const SWAY_DAMP := 5.0
+const SWAY_MAX := 0.32
+const SWAY_PUSH_MAX := 14.0
+const GRAVITY := 9.8
+const HAND_JUMP := 1.0
+const HOLD_ARM := Vector3(-0.55, 0.0, 0.3)
+const HOLD_FORE := -0.45
+const LIFT_T := 0.45
+const LIFT_ARM := -0.5
+const LIFT_FORE := -0.55
 
 const STRING_SHADER := """
 shader_type spatial;
@@ -114,7 +132,7 @@ func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = 
 		_draw_string(float(bow_meta.restY))
 
 
-func carry(id: String, on: bool, make: Callable, at: Vector3, rot := Vector3.ZERO) -> Node3D:
+func carry(id: String, on: bool, make: Callable, at: Vector3, rot := Vector3.ZERO, part := "torso") -> Node3D:
 	if on == held.has(id):
 		return held.get(id)
 	if not on:
@@ -124,9 +142,48 @@ func carry(id: String, on: bool, make: Callable, at: Vector3, rot := Vector3.ZER
 	var n: Node3D = make.call()
 	n.position = at
 	n.rotation = rot
-	(P["torso"] as Node3D).add_child(n)
+	(P[part] as Node3D).add_child(n)
 	held[id] = n
 	return n
+
+
+func hold_in_off_hand(id: String, on: bool, make: Callable) -> Node3D:
+	var n := carry(id, on, make, Vector3.ZERO, Vector3.ZERO, OFF_HAND)
+	if n and n != in_off_hand:
+		n.top_level = true
+		_hand_p = Vector3.INF
+	in_off_hand = n
+	return n
+
+
+func _hang_frame(dt: float, facing: float) -> void:
+	if in_off_hand == null or dt <= 0.0:
+		return
+	var hand := (P[OFF_HAND] as Node3D).global_transform * Vector3(0, -HAND_AT, 0)
+	if _hand_p == Vector3.INF or hand.distance_to(_hand_p) > HAND_JUMP:
+		_hand_p = hand
+		_hand_v = Vector3.ZERO
+		_sway = Vector2.ZERO
+		_sway_v = Vector2.ZERO
+	var v := (hand - _hand_p) / dt
+	var push := Vector2(v.x - _hand_v.x, v.z - _hand_v.z) / dt
+	_hand_p = hand
+	_hand_v = v
+	push = push.limit_length(SWAY_PUSH_MAX) / GRAVITY
+	_sway_v += (-SWAY_W * SWAY_W * (_sway + push) - SWAY_DAMP * _sway_v) * dt
+	_sway = (_sway + _sway_v * dt).limit_length(SWAY_MAX)
+	var up := Vector3(-_sway.x, 1.0, -_sway.y).normalized()
+	var tilt := Basis.IDENTITY
+	if _sway.length() > 1e-5:
+		tilt = Basis(Vector3.UP.cross(up).normalized(), Vector3.UP.angle_to(up))
+	var b := tilt * Basis(Vector3.UP, facing)
+	in_off_hand.global_transform = Transform3D(b, hand - b.y * BAIL)
+
+
+func _hold_off_hand(pl: Player) -> void:
+	var lift := sin(PI * clampf(pl.since_refused / LIFT_T, 0.0, 1.0))
+	set_rot("armUL", HOLD_ARM.x + LIFT_ARM * lift, HOLD_ARM.y, HOLD_ARM.z)
+	set_rot("armLL", HOLD_FORE + LIFT_FORE * lift, 0.0, 0.0)
 
 
 func set_lantern(on: bool) -> void:
@@ -252,6 +309,7 @@ func pose(dt: float, pl: Player) -> void:
 	if _to_hand:
 		_string_to_hand(dt)
 	_overload_orb(pl)
+	_hang_frame(dt, pl.facing)
 
 
 func _overload_orb(pl: Player) -> void:
@@ -411,7 +469,9 @@ func _hammer_pose(pl: Player) -> void:
 			for j in (a[1] as Array).size():
 				v.append(lerpf(float(a[1][j]), float(b[1][j]), k))
 			break
-	var parts := [["armUR", v[0], v[1]], ["armLR", v[2], 0.0], ["armUL", v[3], v[4]], ["armLL", v[5], 0.0]]
+	var parts := [["armUR", v[0], v[1]], ["armLR", v[2], 0.0]]
+	if pl.off_hand == "":
+		parts += [["armUL", v[3], v[4]], ["armLL", v[5], 0.0]]
 	for p: Array in parts:
 		var n: Node3D = P[p[0]]
 		var was := n.quaternion
@@ -455,6 +515,8 @@ func _pose_anim(dt: float, pl: Player) -> void:
 		var up := pl.switch_t / Melee.SWITCH_T
 		set_rot("armUR", mp[0] + up * 0.9, mp[1], -0.1)
 		set_rot("armLR", mp[2] * (1.0 - up * 0.5), 0.0, 0.0)
+		if pl.off_hand != "":
+			_hold_off_hand(pl)
 		if nocked:
 			nocked.visible = false
 		draw_vis = 0.0
@@ -530,6 +592,8 @@ func _pose_procedural(dt: float, pl: Player) -> void:
 		set_rot("armLR", mp[2] * (1.0 - up * 0.5), 0.0, 0.0)
 		set_rot("armUL", -0.45 - arm_swing * 0.4 + (-0.35 if pl.swing_t >= 0.0 else 0.0), -mp[1] * 0.3, 0.15)
 		set_rot("armLL", -0.7, 0.0, 0.0)
+		if pl.off_hand != "":
+			_hold_off_hand(pl)
 		if nocked:
 			nocked.visible = false
 		return

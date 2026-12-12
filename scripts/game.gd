@@ -880,6 +880,7 @@ func _process(delta: float) -> void:
 	if lantern and lantern.no_sprint():
 		input.sprint = false
 	fire_pressed = false
+	player.hold_off("lantern" if lantern and lantern.lamp == "carried" else "")
 	var shot := player.update(dt, input, slice.grid)
 	if player.events.has("risen"):
 		_risen()
@@ -1036,7 +1037,8 @@ func _process(delta: float) -> void:
 		hud.wave_sub = "%s IN %d · N TO CALL IT" % ["NEXT WAVE" if horde.round > 0 else "FIRST WAVE", ceili(horde.timer)]
 	else:
 		hud.wave_sub = "%d LEFT" % horde.left()
-	hud.slots = player.slots.map(func(id: String) -> String: return Melee.WEAPONS[id].name if Melee.WEAPONS.has(id) else id.to_upper())
+	hud.slots = player.slots.map(func(id: String) -> Dictionary:
+		return { "name": Melee.WEAPONS[id].name if Melee.WEAPONS.has(id) else id.to_upper(), "ok": player.can_wield(id) })
 	hud.slot = player.slot
 	hud.melee_hot = player.alive and player.weapon != "bow" and not Melee.targets(player.pos, player.facing, zombies, null, player.melee).is_empty()
 	if gates:
@@ -1691,7 +1693,7 @@ func _odditron_frame(dt: float) -> void:
 				rig.bow_away = false
 				if String(player.bow.get("title", "")) != "":
 					hud.popup(String(player.bow.title).to_upper(), true, hud.bow_title_color)
-				if player.alive:
+				if player.alive and player.can_wield("bow"):
 					player.select(0)
 	odditron.events.clear()
 

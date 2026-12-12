@@ -7,6 +7,7 @@ The hunter carries the bow (slot 1) and the machete (slot 2). The HUD's bottom-l
 - `weapon-keys`: 1 takes the bow, 2 the machete.
 - `weapon-last`: Q goes back to the last weapon.
 - `weapon-wheel`: the mouse wheel cycles to the next.
+- `weapon-off-hand`: something in the off hand (`player.off_hand`, today only the Drowned Lantern) leaves one hand free, and the bow needs two (`Player.TWO_HANDED`). Taking it with the bow drawn draws the machete; 1, Q and the wheel onto the bow are refused (`player.can_wield`), its HUD slot dimmed, the hunter lifting the lantern a touch. Journey `lantern-in-the-off-hand`.
 
 ## How to get to it (user POV)
 
