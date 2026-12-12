@@ -65,6 +65,7 @@ var _frame_ms: Array = []
 var _perf_t := 0.0
 var map_name := ""
 var builder: MapBuilder
+var whereabouts: Whereabouts
 var gates: Gates
 var quests: Quests
 var workbench: Workbench
@@ -113,7 +114,6 @@ var _kills := 0
 var _wrath_t := 0.0
 var gwave: GravityWave
 var _upgrade_sound: AudioStreamPlayer3D
-var reached := { "S": true }
 
 
 func _ready() -> void:
@@ -126,6 +126,7 @@ func _ready() -> void:
 	slice = Slice.new()
 	if map_name == "hallowmere":
 		builder = MapBuilder.build(MapLayout.load_file(HALLOWMERE))
+		whereabouts = Whereabouts.new(builder.layout)
 		slice.use_map(builder)
 	add_child(slice)
 	var model := Slice.load_glb(Slice.DIR + "hunter.glb")
@@ -489,14 +490,6 @@ func _gate_opened(g: Dictionary) -> void:
 				player.ammo = mini(player.ammo + 1, int(player.bow.quiver))
 	fx.burst(mid, 70, { "colors": "dirt", "speed": 6.0, "up": 3.0, "size": [0.1, 0.3], "life": [0.6, 1.4], "grav": 8.0, "drag": 2.0, "spread": 1.4 })
 	_kick(0.5)
-	if Gates.locked(g):
-		return
-	var fresh := ""
-	for k: String in g.between:
-		if not reached.has(k):
-			reached[k] = true
-			fresh = k
-	hud.popup(String(builder.layout.areas[fresh].name).to_upper() if fresh != "" else "PATH CLEARED", fresh != "", Hud.GOLD)
 
 
 func _gate_closed(g: Dictionary) -> void:
@@ -914,6 +907,10 @@ func _process(delta: float) -> void:
 		var o := _offer()
 		hud.prompt = _offer_text(o)
 		hud.prompt_ok = o.is_empty() or _offer_ok(o)
+	if whereabouts and player.alive:
+		var place := whereabouts.update(dt, player.pos.x, player.pos.z)
+		if place != "":
+			hud.popup(place, false, Hud.GOLD)
 	hud.update(dt, player, cam, aim_point, mouse)
 	_lap("hud", t1)
 	_perf_frame(delta)
@@ -971,7 +968,6 @@ func _lift_frame(dt: float) -> void:
 				player.pos.y = 0.0
 				cam.lift_y = 0.0
 				if String(e.level) == "down":
-					hud.popup(String(builder.layout.buildings[lift.data.down].name).to_upper(), false, Color("#b9a4ff"))
 					barks.landed_below(player.pos)
 	lift.events.clear()
 	if lift.riding():
@@ -1028,8 +1024,6 @@ func _cellar_frame(dt: float) -> void:
 				player.vel = Vector3.ZERO
 				aim_point += jump
 				cam.snap(player.pos)
-				if String(e.to) == "down":
-					hud.popup(String(builder.layout.buildings[cellar.data.in].name).to_upper(), false, Color("#b9a4ff"))
 			"landed":
 				player.locked = false
 				player.walked = false
@@ -1074,10 +1068,8 @@ func _upstairs_frame(dt: float, u: Upstairs) -> void:
 				was = to
 				player.vel = Vector3.ZERO
 				cam.snap(player.pos)
-				if String(e.to) == "up":
-					hud.popup(String(builder.layout.buildings[u.data.in].name).to_upper(), false, Color("#e0b080"))
-					if u != loft:
-						_raise_smith()
+				if String(e.to) == "up" and u != loft:
+					_raise_smith()
 			"landed":
 				player.locked = false
 				player.walked = false
