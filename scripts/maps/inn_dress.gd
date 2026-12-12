@@ -949,11 +949,12 @@ const SIGN_LIT_LANTERN := [
 	[0.39, 0.29, 0.018, 0.06, 0.0, "#b8943a", 0.09],
 	[0.39, 0.25, 0.1, 0.025, 0.0, "#b8943a", 0.09],
 	[0.39, 0.13, 0.17, 0.2, 0.0, "#ffe9a8", 0.08],
-	[0.39, 0.13, 0.04, 0.08, 0.0, "#fff7e0", 0.1],
 	[0.31, 0.13, 0.02, 0.22, 0.0, "#b8943a", 0.09],
 	[0.47, 0.13, 0.02, 0.22, 0.0, "#b8943a", 0.09],
 	[0.39, 0.02, 0.12, 0.025, 0.0, "#b8943a", 0.09],
 ]
+
+const SIGN_LANTERN_FLAME := [0.39, 0.13, 0.04, 0.08, "#ffd890", 0.1]
 
 
 func _sign() -> void:
@@ -993,7 +994,12 @@ func _sign() -> void:
 	mark.call(0.0, -0.24, 0.18, 0.08, 0.0, "#6fbfb0")
 	mb.in_era(Era.AFTER, func() -> void:
 		for m: Array in SIGN_LIT_LANTERN:
-			put.call(bu + float(m[0]), by + float(m[1]), Vector3(float(m[2]), float(m[3]), 0.0), float(m[4]), String(m[5]), float(m[6])))
+			put.call(bu + float(m[0]), by + float(m[1]), Vector3(float(m[2]), float(m[3]), 0.0), float(m[4]), String(m[5]), float(m[6]))
+		var f := SIGN_LANTERN_FLAME
+		var at := base + out * (bu + float(f[0]))
+		var half := Vector2(float(f[5]), float(f[2])) / 2.0
+		mb.piece("glow", g, [at.x - half.x, at.z - half.y, at.x + half.x, at.z + half.y], float(f[3]), String(f[4]),
+			by + float(f[1]) - float(f[3]) / 2.0))
 
 
 func _yard() -> void:

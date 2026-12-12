@@ -17,7 +17,7 @@ const LOOKS := {
 }
 
 const MIDSUMMER := { "sky": ["8c7c9c", 0.2], "ground": ["3a2618", 0.025], "sun": ["ffcf9a", 0.42],
-	"fog": "1c1218", "density": 0.006, "lamps": 1.4 }
+	"fog": "1c1218", "density": 0.006, "lamps": 2.6 }
 
 var t := 1.0
 var warm := 0.0

@@ -125,4 +125,9 @@ func test_the_sign_gains_a_lit_lantern_after_and_reads_as_always_before() -> Str
 			return "a piece of the sign has era %d" % era
 	if after - before != InnDress.SIGN_LIT_LANTERN.size():
 		return "the sign has %d pieces before and %d after" % [before, after]
+	var flames := b.pieces.filter(func(p: Dictionary) -> bool:
+		return p.kind == "glow" and int(p.get("era", 0)) == Era.AFTER and float(p.y0) > 1.5 \
+			and Vector2((float(p.rect[0]) + float(p.rect[2])) / 2.0, (float(p.rect[1]) + float(p.rect[3])) / 2.0).distance_to(INN_SIGN) < 1.7)
+	if flames.size() != 1:
+		return "the painted lantern on the sign has %d flames that glow after" % flames.size()
 	return ""

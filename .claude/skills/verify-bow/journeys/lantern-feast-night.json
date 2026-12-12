@@ -323,14 +323,48 @@
       "label": "no text but place names"
     },
     {
+      "do": "walk_to",
+      "x": -1.27,
+      "z": 21.28,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "west across the square to the well's lamp"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.48,
+      "z": 24.38,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "round the well"
+    },
+    {
+      "do": "walk_to",
+      "x": -2.42,
+      "z": 25.58,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "between the well's lamp and the Barricade's"
+    },
+    {
       "do": "wait_until",
-      "expr": "lantern.feast_t > 53.0",
-      "timeout": 12,
-      "label": "the ring begins to close"
+      "expr": "lantern.feast_t > 50.0",
+      "timeout": 10,
+      "label": "fifty seconds"
     },
     {
       "do": "shot",
       "name": "05_the_lamps_lit_down_the_path"
+    },
+    {
+      "do": "wait_until",
+      "expr": "lantern.feast_t > 55.0",
+      "timeout": 6,
+      "label": "the ring draws in"
+    },
+    {
+      "do": "shot",
+      "name": "05b_the_ring_draws_in"
     },
     {
       "do": "wait_until",
@@ -1280,10 +1314,6 @@
       "within": 0.4,
       "timeout": 25,
       "label": "past where the first fall was"
-    },
-    {
-      "do": "shot",
-      "name": "10_the_tunnel_open"
     },
     {
       "do": "walk_to",

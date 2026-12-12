@@ -1,5 +1,5 @@
 {
-  "feature": "the morning after, looked at: the lantern on its hook, the inn's sign with its lit lantern, the gibbet's empty cage, and the dead in his carried light walking beside one running outside it. Staged: Open gates, Hold waves, God mode, 'Lantern: the morning after', night, two runners placed.",
+  "feature": "the morning after, looked at: the lantern on its hook, the inn's sign with its lit lantern, the gibbet's empty cage, the dead in his carried light walking beside one running outside it, and the Reeve's Way open in his light. Staged: Open gates, Hold waves, God mode, 'Lantern: the morning after', night, two runners placed.",
   "timeout": 300,
   "steps": [
     {
@@ -229,11 +229,19 @@
     },
     {
       "do": "walk_to",
-      "x": 24.0,
-      "z": 24.0,
+      "x": 20.0,
+      "z": 22.5,
       "within": 0.35,
       "timeout": 25,
-      "label": "into the open in front of the inn"
+      "label": "west along the inn's front"
+    },
+    {
+      "do": "walk_to",
+      "x": 9.0,
+      "z": 19.5,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "into the open square, facing west"
     },
     {
       "do": "stage",
@@ -246,17 +254,17 @@
     },
     {
       "do": "stage",
-      "expr": "horde.spawn_at('runner', player.pos + Vector3(-14.0, 0, 0.6), 90.0, false)",
+      "expr": "horde.spawn_at('runner', player.pos + Vector3(-12.0, 0, -0.8), 90.0, false)",
       "label": "a runner coming at him from the west, well outside his light"
     },
     {
       "do": "stage",
-      "expr": "horde.spawn_at('runner', player.pos + Vector3(4.6, 0, -0.4), 90.0, false)",
-      "label": "another coming from the east, already inside it"
+      "expr": "horde.spawn_at('runner', player.pos + Vector3(-4.8, 0, 1.2), 90.0, false)",
+      "label": "another coming from the west, already inside it"
     },
     {
       "do": "wait",
-      "secs": 0.45
+      "secs": 0.6
     },
     {
       "do": "note",
@@ -271,6 +279,115 @@
       "do": "expect",
       "expr": "horde.zombies[-1].vel.length() <= 3.25 and horde.zombies[-2].vel.length() > 3.5",
       "label": "the one in his light walks, the one outside runs"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.clear(Vector2(player.pos.x, player.pos.z), 60.0)",
+      "label": "the two runners gone again"
+    },
+    {
+      "do": "walk_to",
+      "x": -1.27,
+      "z": 21.28,
+      "within": 0.35,
+      "timeout": 25,
+      "label": "west to the well, the lantern in hand"
+    },
+    {
+      "do": "walk_to",
+      "x": -4.0,
+      "z": 23.6,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "the well's south side"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "expr": "hud.prompt == 'E   CLIMB DOWN'",
+      "label": "the prompt: CLIMB DOWN"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "climb down"
+    },
+    {
+      "do": "wait_until",
+      "expr": "lantern.place == 'below' and not player.locked",
+      "timeout": 8,
+      "label": "down in the cistern"
+    },
+    {
+      "do": "walk_to",
+      "x": -47.3,
+      "z": 177.3,
+      "within": 0.3,
+      "timeout": 25,
+      "label": "up to the arch"
+    },
+    {
+      "do": "walk_to",
+      "x": -48.4,
+      "z": 174.8,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "through the arch"
+    },
+    {
+      "do": "walk_to",
+      "x": -39.0,
+      "z": 174.8,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "east into the first pocket"
+    },
+    {
+      "do": "walk_to",
+      "x": -30.0,
+      "z": 174.9,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "towards where the first fall was"
+    },
+    {
+      "do": "wait",
+      "secs": 0.8
+    },
+    {
+      "do": "expect",
+      "expr": "lantern.lit() and lantern.ebb() == 0.0",
+      "label": "the lantern burns on without water, the way is open"
+    },
+    {
+      "do": "shot",
+      "name": "04_the_reeves_way_open"
+    },
+    {
+      "do": "walk_to",
+      "x": -27.2,
+      "z": 175.0,
+      "within": 0.4,
+      "timeout": 25
+    },
+    {
+      "do": "walk_to",
+      "x": -27.2,
+      "z": 170.4,
+      "within": 0.4,
+      "timeout": 25,
+      "label": "through where it was"
+    },
+    {
+      "do": "wait",
+      "secs": 0.5
+    },
+    {
+      "do": "shot",
+      "name": "05_past_the_first_fall"
     }
   ]
 }
