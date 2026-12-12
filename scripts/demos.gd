@@ -103,7 +103,7 @@ func _lab_from(rest: PackedStringArray) -> void:
 
 func _soak_from(rest: PackedStringArray) -> void:
 	var secs := float(rest[0]) if rest.size() > 0 and rest[0].is_valid_float() else 90.0
-	_soak(secs, rest[1] if rest.size() > 1 else "S", rest.size() > 2 and rest[2] == "shoot")
+	_soak(secs, rest[1] if rest.size() > 1 else "S", rest.has("shoot"), rest.has("lit"))
 
 
 func _debug_demo(dir: String) -> void:
@@ -1350,7 +1350,7 @@ func _soak_shot() -> void:
 const SOAK_PERKS := [["splinter", "lance", "livewire", "ember"], ["powder", "rime", "splinter"],
 	["livewire", "rime", "lance"], ["powder", "ember", "livewire"]]
 
-func _soak(secs: float, spot: String, shoot := false) -> void:
+func _soak(secs: float, spot: String, shoot := false, lit := false) -> void:
 	game.scripted = true
 	game.player.god = true
 	game.player.infinite_ammo = true
@@ -1371,6 +1371,8 @@ func _soak(secs: float, spot: String, shoot := false) -> void:
 		t += 1.0 / 60.0
 		if game.horde.state == "break":
 			game.horde.call_next()
+		if lit:
+			_keep_the_lantern_lit(Vector3(home.x, 0, home.y))
 		if shoot:
 			var k := int(t / 15.0) % SOAK_PERKS.size()
 			if k != set_i:
@@ -1425,7 +1427,18 @@ func _soak(secs: float, spot: String, shoot := false) -> void:
 	for line: String in stuck:
 		print("  stuck: ", line)
 	print("  ended in wave %d (%s), %s, weather %s" % [game.horde.round, game.horde.state, game.daylight.phase().to_lower(), game.weather.state])
+	if lit:
+		print("  lantern %s, lit %s, quest done %s, ring %.1f m" % [game.lantern.lamp, game.lantern.lit(), game.lantern.done(), game.slice.era.radius])
 	game.get_tree().quit()
+
+
+func _keep_the_lantern_lit(home: Vector3) -> void:
+	if game.lantern.done() and game.lantern.lamp == "hung":
+		game.lantern.unhook()
+		game.player.pos = home
+		game.cam.snap(home)
+	if game.lantern.lamp == "carried":
+		game.lantern.fuel = Lantern.BURN
 
 
 func _frames(n: int) -> void:
