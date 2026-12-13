@@ -9,6 +9,8 @@ const KNIFE_SLASH := 70.0
 const MACHETE_SWING := 100.0
 const HELD_STILL := 0.05
 const FREE_MOVES := 0.1
+const ACROSS_THE_FIST := Vector2(50.0, 130.0)
+const STANCE_FRAMES := 40
 
 var meta: Dictionary
 
@@ -52,7 +54,7 @@ func _swings(rig: HunterRig, pl: Player, n: int, pause_before := -1, pause := 0.
 			out.append([])
 		if on:
 			(out[-1] as Array).append({ "tip": _tip(rig), "hit": not shot.is_empty(), "handle": _far_end(rig.wielded()),
-				"hand_l": (rig.P.torso as Node3D).global_transform.affine_inverse() * _hand_l(rig) })
+				"hand_l": (rig.P.torso as Node3D).global_transform.affine_inverse() * _hand_l(rig), "move": rig.swing_move.name, "grip": _grip(rig, pl) })
 		if was and not on:
 			if out.size() >= n:
 				break
@@ -60,6 +62,35 @@ func _swings(rig: HunterRig, pl: Player, n: int, pause_before := -1, pause := 0.
 				wait = roundi(pause / DT)
 		was = on
 	return out
+
+
+func _standing(rig: HunterRig, pl: Player, guard: bool) -> Array:
+	var out: Array = []
+	for i in STANCE_FRAMES:
+		pl.update(DT, { "aim_down": guard, "aim_point": pl.aim_point }, null)
+		if guard:
+			pl.aim_hold = 1.0
+		pl.pos = Vector3.ZERO
+		pl.step = Vector2.ZERO
+		rig.pose(DT, pl)
+		rig.penitent_frame(DT)
+		out.append({ "move": "guard" if guard else "carry", "grip": _grip(rig, pl) })
+	return out
+
+
+func _grip(rig: HunterRig, pl: Player) -> Dictionary:
+	var w := rig.wielded()
+	var hand: Node3D = w.get_parent()
+	var fist: MeshInstance3D
+	for c: Node in hand.get_children():
+		if c is MeshInstance3D:
+			fist = c
+	var ends := _ends(w)
+	var along: Vector3 = ends[1] - ends[0]
+	var forearm := fist.global_position - (rig.P.armLR as Node3D).global_position
+	var handle := w.global_transform * Vector3(0, float(HunterRig.HANDLES[String(pl.melee.id)].at), 0)
+	return { "deg": rad_to_deg(along.angle_to(forearm)), "thumb_side": along.dot(hand.global_basis.z) > 0.0,
+		"in_fist": fist.get_aabb().grow(0.001).has_point(fist.global_transform.affine_inverse() * handle) }
 
 
 func _hand_l(rig: HunterRig) -> Vector3:
@@ -72,6 +103,10 @@ func _tip(rig: HunterRig) -> Vector3:
 
 
 func _far_end(w: Node3D) -> Vector3:
+	return _ends(w)[1]
+
+
+func _ends(w: Node3D) -> Array:
 	var box := AABB()
 	var first := true
 	for mi: MeshInstance3D in w.find_children("*", "MeshInstance3D", true, false):
@@ -85,7 +120,11 @@ func _far_end(w: Node3D) -> Vector3:
 	var hi := lo
 	lo[ax] = box.position[ax]
 	hi[ax] = box.end[ax]
-	return w.global_transform * (hi if absf(hi[ax]) > absf(lo[ax]) else lo)
+	if absf(lo[ax]) > absf(hi[ax]):
+		var t := lo
+		lo = hi
+		hi = t
+	return [w.global_transform * lo, w.global_transform * hi]
 
 
 func _sweep(swing: Array) -> float:
@@ -196,5 +235,22 @@ func test_the_flail_head_never_sinks_into_the_floor() -> String:
 				if head.y < HunterRig.PEN_HEAD_RADIUS - 0.01:
 					rig.queue_free()
 					return "clips %s, frame %d of a swing: the flail head at %.2f m, in the floor" % [clips, i, head.y]
+		rig.queue_free()
+	return ""
+
+
+func test_every_weapon_sits_across_the_fist_out_of_the_thumb_side() -> String:
+	for clips: bool in [true, false]:
+		var rig := _new_rig(clips)
+		for id: String in WEAPONS:
+			var frames: Array = _standing(rig, _armed(id), false) + _standing(rig, _armed(id), true)
+			for swing: Array in _swings(rig, _armed(id), (Swings.MOVES[id] as Array).size()):
+				frames.append_array(swing)
+			for f: Dictionary in frames:
+				var g: Dictionary = f.grip
+				if g.deg < ACROSS_THE_FIST.x or g.deg > ACROSS_THE_FIST.y or not g.thumb_side or not g.in_fist:
+					rig.queue_free()
+					return "%s %s (clips %s): %.0f degrees from the forearm, %s the thumb side, the handle %s the fist" % [id, f.move, clips, g.deg,
+						"on" if g.thumb_side else "off", "in" if g.in_fist else "out of"]
 		rig.queue_free()
 	return ""
