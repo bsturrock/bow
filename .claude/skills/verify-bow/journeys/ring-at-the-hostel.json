@@ -9,7 +9,7 @@
     { "do": "stage", "label": "south of the hostel ruin, by the lake", "expr": "player.set('pos', Vector3(-49, 0, -36.5))" },
     { "do": "stage", "label": "the camera on him", "expr": "cam.snap(player.pos)" },
     { "do": "wait", "secs": 1.0 },
-    { "do": "expect", "label": "no light here yet: the only ring is the drowned lantern's own, on its stone under the well", "expr": "not lantern.lit() and slice.era.anchor == lantern.data.lantern.at and slice.era.centre.distance_to(Vector2(player.pos.x, player.pos.z)) > 50.0" },
+    { "do": "expect", "label": "no light here yet: the only ring is the drowned lantern's own, on its stone under the well", "expr": "not lantern.lit() and slice.era.centre.distance_to(Vector2(lantern.data.lantern.at.x, lantern.data.lantern.at.z)) < 0.01 and slice.era.centre.distance_to(Vector2(player.pos.x, player.pos.z)) > 50.0" },
     { "do": "expect", "label": "an arrow at head height flies over the ruin's low west-end wall", "expr": "slice.grid.ray_segment(Vector3(-52, 2, -37), Vector3(-52, 2, -43)).is_empty()" },
     { "do": "expect", "label": "the burnt bunks block the floor along the north wall", "expr": "not slice.grid.is_clear(-48, -45.1, 0.4)" },
     { "do": "shot", "name": "00_the_ruin" },
