@@ -57,8 +57,8 @@ float bh_dark(vec4 dk, float y) {
 	return y < dk.g * 20.0 ? dk.r : 0.0;
 }
 
-const float BH_RING_EDGE = 0.4;
-const float BH_RING_SHIMMER = 0.12;
+const float BH_RING_EDGE = 0.3;
+const float BH_RING_SHIMMER = 0.06;
 const float BH_FIELD_IN = 0.9;
 const float BH_FIELD_OUT = 0.35;
 const float BH_FIELD_GLOW = 0.24;
