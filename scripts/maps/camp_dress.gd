@@ -61,7 +61,7 @@ func _fire(c: Vector2) -> void:
 		var eu := Basis(x_axis, dir, x_axis.cross(dir)).get_euler()
 		_ob(mid, Vector3(0.05, foot.distance_to(top) + 0.15, 0.05), eu, WOOD_DARK)
 	_ob(Vector3(c.x, 1.2, c.y), Vector3(0.015, 0.7, 0.015), Vector3.ZERO, IRON)
-	_model("cauldron", Vector3(c.x, 0.52, c.y), Vector3(0, 0.6, 0))
+	_model("cauldron", Vector3(c.x, 0.74, c.y), Vector3(0, 0.6, 0))
 	for seat: Array in [[2.35, 0.2], [0.75, 0.0], [-0.55, 0.15]]:
 		var a: float = seat[0]
 		var p := c + Vector2(cos(a), sin(a)) * 2.0

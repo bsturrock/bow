@@ -22,6 +22,18 @@ static func omni(at: Vector3, color: Color, energy: float, reach: float, decay :
 	return l
 
 
+static func head(mb: MapBuilder, area: String, foot: Vector3) -> void:
+	var iron := ChapelDress.IRON
+	mb.obox(area, foot + Vector3(0, 0.0, 0), Vector3(0.1, 0.04, 0.1), Vector3.ZERO, iron)
+	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		mb.obox(area, foot + Vector3(c.x * 0.125, 0.19, c.y * 0.125), Vector3(0.028, 0.38, 0.028), Vector3(c.y * 0.12, 0, -c.x * 0.12), iron)
+	mb.piece("glow", area, [foot.x - 0.105, foot.z - 0.105, foot.x + 0.105, foot.z + 0.105], 0.32, GLOW, foot.y + 0.03)
+	mb.pieces[-1].pane = true
+	mb.obox(area, foot + Vector3(0, 0.39, 0), Vector3(0.36, 0.04, 0.36), Vector3.ZERO, iron)
+	mb.obox(area, foot + Vector3(0, 0.45, 0), Vector3(0.22, 0.09, 0.22), Vector3.ZERO, iron)
+	mb.obox(area, foot + Vector3(0, 0.52, 0), Vector3(0.08, 0.07, 0.08), Vector3(0, 0.785, 0), iron)
+
+
 static func bracket_lantern(mb: MapBuilder, area: String, hook: Vector3, out: Vector3, power: float) -> void:
 	var iron := ChapelDress.IRON
 	var at := hook + out * 0.28

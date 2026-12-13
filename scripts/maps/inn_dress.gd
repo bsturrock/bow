@@ -694,15 +694,18 @@ func _hearth() -> void:
 
 func _fire(at: Vector2, half: float, y: float, flames: Array) -> void:
 	mb.piece("glow", g, R(at.x - 0.16, at.y - half, at.x + 0.16, at.y + half), 0.03, EMBER, y)
+	mb.pieces[-1].coals = true
 	for f: Vector2 in flames:
 		_flame(at.x, at.y + f.x, y + 0.03, f.y)
 
 
 func _fires() -> void:
-	_fire(Vector2(1.42, 11.0), 0.75, 0.06, [Vector2(-0.45, 0.1), Vector2(0.0, 0.14), Vector2(0.45, 0.09)])
-	_light(2.1, 0.8, 11.0, FIRELIGHT, 3.0, 8.0)
-	_fire(Vector2(18.42, 15.1), 0.6, 0.5, [Vector2(-0.5, 0.07), Vector2(0.5, 0.06)])
-	_light(19.3, 0.9, 15.1, FIRELIGHT, 2.2, 6.0)
+	_fire(Vector2(1.42, 11.0), 0.75, 0.06, [Vector2(-0.42, 0.15), Vector2(0.02, 0.22), Vector2(0.45, 0.14)])
+	_light(1.75, 0.55, 11.0, FIRELIGHT, 3.0, 8.0)
+	mb._late_lights[-1].merge({ "burn": "hearth", "fire": W(1.42, 0.25, 11.0) })
+	_fire(Vector2(18.3, 15.1), 0.6, 0.5, [Vector2(-0.55, 0.12), Vector2(0.1, 0.1), Vector2(0.6, 0.13)])
+	_light(18.75, 0.8, 15.1, FIRELIGHT, 2.2, 6.0)
+	mb._late_lights[-1].merge({ "burn": "hearth", "fire": W(18.3, 0.6, 15.1) })
 
 
 func _inn_floors() -> void:
@@ -858,7 +861,9 @@ func _bier(cx: float, cz: float, k: int) -> void:
 
 func _kitchen() -> void:
 	_block(17.15, 13.6, 18.55, 16.6, 0.5, HEARTH_STONE, 0.0, KITCHEN_STACK_CORNER)
-	_box(18.5, 13.9, 18.56, 16.3, 0.45, "#1a1612", 0.5)
+	_box(17.9, 13.9, 17.96, 16.3, 0.45, "#1a1612", 0.5)
+	for cheek: Array in [[13.6, 13.9], [16.3, 16.6]]:
+		_block(17.15, cheek[0], 18.55, cheek[1], 0.45, HEARTH_STONE, 0.5, KITCHEN_STACK_CORNER)
 	_block(17.15, 13.5, 18.9, 16.7, 0.9, "#8a7c62", 1.95, KITCHEN_STACK_CORNER)
 	_block(17.15, 13.6, 18.55, 16.6, 1.0, HEARTH_STONE, 0.95, KITCHEN_STACK_CORNER)
 	_block(17.15, 16.7, 18.6, 18.8, 1.3, "#7a6650", 0.0, KITCHEN_STACK_CORNER)

@@ -89,4 +89,4 @@ func _door_lamp(b: Dictionary) -> void:
 		for c: Vector2 in [Vector2(-0.09, -0.09), Vector2(0.09, -0.09), Vector2(-0.09, 0.09), Vector2(0.09, 0.09)]:
 			mb.obox(ga, Vector3(p.x - 0.42 + c.x, 1.83, p.y + c.y), Vector3(0.02, 0.32, 0.02), Vector3.ZERO, IRON)
 		mb.piece("glow", ga, [p.x - 0.5, p.y - 0.08, p.x - 0.34, p.y + 0.08], 0.26, Lamp.GLOW, 1.71)
-		mb._late_lights.append(Lamp.light(Vector3(p.x - 0.42, 1.85, p.y + 0.3), ga, 4.5, 10.0))
+		mb._late_lights.append(Lamp.light(Vector3(p.x - 0.42, 1.85, p.y + 0.3), ga, 4.5, 10.0).merged({ "burn": "lantern" }))

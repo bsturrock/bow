@@ -1597,12 +1597,12 @@ func _dressing() -> void:
 				circle(p.x, p.y, 0.6, 0.4, "stone")
 				for k in 8:
 					var a := TAU * k / 8.0
-					round_piece("stone", g, p.x + cos(a) * 0.62, p.y + sin(a) * 0.62, 0.16, 0.2, ["#5f5d58", "#6e6c66"][k % 2])
-				for k in 3:
-					var a := TAU * k / 3.0 + 0.3
-					piece("log", g, [p.x + cos(a) * 0.25 - 0.08, p.y + sin(a) * 0.25 - 0.08, p.x + cos(a) * 0.25 + 0.08, p.y + sin(a) * 0.25 + 0.08], 0.16, "#4a3420", 0.02)
-				pieces.append({ "kind": "flame", "group": g, "at": [p.x, p.y], "r": 0.32, "h": 0.9, "color": "#ff8a3a", "y0": 0.05 })
-				pieces.append({ "kind": "flame", "group": g, "at": [p.x + 0.12, p.y - 0.08], "r": 0.2, "h": 0.6, "color": "#ffcf5a", "y0": 0.05 })
+					round_piece("stone", g, p.x + cos(a) * 0.62, p.y + sin(a) * 0.62, 0.16, 0.2, ["#34312d", "#3e3a35"][k % 2])
+				for k in 5:
+					var a := TAU * k / 5.0 + 0.3
+					obox(g, Vector3(p.x + cos(a) * 0.24, 0.13, p.y + sin(a) * 0.24), Vector3(0.52, 0.1, 0.1), Vector3(0, -a, -0.3), ["#2a1e16", "#1c1512"][k % 2])
+				pieces.append({ "kind": "flame", "group": g, "at": [p.x, p.y], "r": 0.36, "h": 0.6, "color": "#ff8a3a", "y0": 0.1, "open": true })
+				pieces.append({ "kind": "glow", "group": g, "rect": [p.x - 0.4, p.y - 0.4, p.x + 0.4, p.y + 0.4], "h": 0.04, "color": "#ff5a1e", "y0": 0.03, "coals": true })
 			"leanto", "boat":
 				var h := { "leanto": 1.0, "boat": 0.8 }[d.kind] as float
 				box(_floats(d.rect), h, "prop", { "surface": "wood" })
@@ -3456,15 +3456,15 @@ func _lights() -> void:
 		if a.kind != "outdoor":
 			continue
 		var p := _lamp_spot(Vector2(float(a.label[0]), float(a.label[1]) + 3.0), grid)
-		lights.append(Lamp.light(Vector3(p.x, 2.4, p.y), key, 8.0, 18.0))
+		lights.append(Lamp.light(Vector3(p.x, 2.26, p.y), key, 8.0, 18.0).merged({ "burn": "lantern" }))
 		pieces = pieces.filter(func(t: Dictionary) -> bool:
 			return not (t.kind == "tuft" and t.get("tall", false) and p.distance_to(Vector2(float(t.at[0]), float(t.at[1]))) < LAMP_CLEAR))
 		circle(p.x, p.y, 0.12, 2.3, "prop", { "surface": "wood" })
-		round_piece("post", key, p.x, p.y, 0.07, 2.3, "#2e2a26")
-		piece("glow", key, [p.x - 0.14, p.y - 0.14, p.x + 0.14, p.y + 0.14], 0.34, Lamp.GLOW, 2.0)
+		round_piece("post", key, p.x, p.y, 0.06, 1.98, "#2e2a26")
+		Lamp.head(self, key, Vector3(p.x, 2.0, p.y))
 	for d: Dictionary in l.data.get("dressing", []):
 		if d.kind == "campfire":
-			lights.append(Lamp.light(Vector3(float(d.at[0]), 0.9, float(d.at[1])), d.area, 14.0, 16.0, "ff8a3a"))
+			lights.append(Lamp.light(Vector3(float(d.at[0]), 0.46, float(d.at[1])), d.area, 13.0, 16.0, "ff8a3a", 1.0).merged({ "burn": "fire", "fire": Vector3(float(d.at[0]), 0.5, float(d.at[1])) }))
 	for key: String in l.buildings:
 		var b: Dictionary = l.buildings[key]
 		for rm: Array in b.rooms:

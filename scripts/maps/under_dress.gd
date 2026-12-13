@@ -39,8 +39,8 @@ func _torch(x: float, z: float, n: Vector2, wall: Dictionary, y := 2.1, lit := f
 		_ob(Vector3(x + n.x * 0.22, y - 0.2, z + n.y * 0.22), Vector3(0.08, 0.16, 0.08), Vector3(-n.y * 0.25, 0, n.x * 0.25), "#1a1612", wall)
 		return
 	_ob(Vector3(x + n.x * 0.22, y - 0.12, z + n.y * 0.22), Vector3(0.09, 0.32, 0.09), Vector3(-n.y * 0.25, 0, n.x * 0.25), "#4a3626", wall)
-	_flame(x + n.x * 0.24, z + n.y * 0.24, y + 0.04, 0.1)
-	mb._late_lights.append(Lamp.light(W(x + n.x * 0.5, y + 0.3, z + n.y * 0.5), g, 7.0, 9.0, TORCH, 1.5))
+	_flame(x + n.x * 0.24, z + n.y * 0.24, y + 0.04, 0.13)
+	mb._late_lights.append(Lamp.light(W(x + n.x * 0.62, y + 0.16, z + n.y * 0.62), g, 5.5, 9.0, TORCH, 1.5).merged({ "burn": "torch", "fire": W(x + n.x * 0.24, y + 0.15, z + n.y * 0.24) }))
 
 
 func _cells() -> void:

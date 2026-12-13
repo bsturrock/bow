@@ -65,7 +65,7 @@ func _bucket(key: String, mat: Material, occ := "") -> SurfaceTool:
 	if not _buckets.has(key):
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		if occ != "":
+		if occ != "" or key.begins_with("burn|"):
 			st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
 		_buckets[key] = { "st": st, "mat": mat, "occ": occ, "era": _era }
 	return _buckets[key].st
@@ -142,6 +142,22 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		return
 	if kind == "glow" or kind == "flame":
 		var bg := String(p.group)
+		if kind == "glow" and String(p.color) == Lamp.GLOW:
+			p.pane = true
+		if kind == "flame" or p.get("coals", false) or p.get("pane", false):
+			var how := "FLAME" if kind == "flame" else "COALS" if p.get("coals", false) else "PANE"
+			var under := b.layout.buildings.has(bg) and bool(b.layout.buildings[bg].get("under", false))
+			var bst := _bucket("burn|" + how + ("|" + bg if under else ""), Grey.burning(how))
+			var open: bool = b.layout.areas.get(bg, {}).get("kind", "") == "outdoor"
+			bst.set_uv2(Vector2(1.0 if open else 0.0, 0.0))
+			if kind == "flame":
+				Flames.put(bst, p, open, _role)
+				if open and float(p.r) > 0.1:
+					Flames.smoke(_bucket("burn|SMOKE", Grey.burning("SMOKE")), p, _role)
+			else:
+				bst.set_custom(0, Color((float(p.rect[0]) + float(p.rect[2])) / 2.0, y0, (float(p.rect[1]) + float(p.rect[3])) / 2.0, h))
+				_box(bst, p.rect, y0, y0 + h, Color.WHITE)
+			return
 		var own := b.layout.buildings.has(bg) and bool(b.layout.buildings[bg].get("under", false))
 		var st := _bucket("glow|" + String(p.color) + ("|" + bg if own else ""), Grey.glow(String(p.color)))
 		if kind == "flame":
@@ -506,7 +522,9 @@ func _finish() -> void:
 		mi.name = key.replace("|", "_")
 		mi.mesh = st.commit()
 		mi.material_override = bk.mat
-		var flat := key.begins_with("flat") or key.begins_with("water")
+		if key.begins_with("burn|"):
+			mi.extra_cull_margin = 5.0
+		var flat := key.begins_with("flat") or key.begins_with("water") or key.begins_with("glow") or key.begins_with("burn")
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if flat else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		root.add_child(mi)
 		if bk.occ != "":

@@ -583,8 +583,9 @@ func _apply_light() -> void:
 		if slice.env:
 			slice.env.background_color = Color(fog.x, fog.y, fog.z).linear_to_srgb()
 		var lamps_k := lerpf(float(lk.lamps), UNDER_LAMPS, under)
-		for l: Array in slice.lamps:
-			(l[0] as OmniLight3D).light_energy = float(l[1]) * lamps_k * float(slice.area_dim.get(l[2] if l.size() > 2 else "", 1.0))
+		slice.fires.level = lamps_k
+		slice.fires.rain = float(level.rain) * (1.0 - under)
+		slice.fires.wind = Vector2(0.35, 0.14) * float(level.wind) * gust
 
 
 func _play_thunder(kind: String) -> void:

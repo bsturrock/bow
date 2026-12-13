@@ -39,6 +39,13 @@ static func glow(color: String) -> ShaderMaterial:
 	return _mats[key]
 
 
+static func burning(how: String) -> ShaderMaterial:
+	if not _mats.has(how):
+		_mats[how] = BhMat.make(BhMat.info({ "burn": how, "side": "double" if how == "FLAME" else "front", "color": "#8a8782" if how == "SMOKE" else "#ffffff",
+			"flat": how != "SMOKE", "transparent": how == "SMOKE", "depthWrite": how != "SMOKE" }), true, false, false, [])
+	return _mats[how]
+
+
 const GLASS_GLOW := 0.55
 
 

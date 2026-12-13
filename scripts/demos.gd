@@ -25,6 +25,7 @@ const RUNS := [
 	["--odditron", &"_odditron_demo", "res://compare/odditron", &"odditron"],
 	["--lift", &"_lift_demo", "res://compare/lift", &"lift"],
 	["--look", &"_look_from"],
+	["--fires", &"_fires_from"],
 	["--cellar", &"_cellar_demo", "res://compare/cellar", &"cellar"],
 	["--gaoler", &"_gaoler_demo", "res://compare/gaoler", &"lift"],
 	["--mill", &"_mill_demo", "res://compare/mill", &"mill"],
@@ -77,7 +78,11 @@ func _lake_probe_from(_rest: PackedStringArray) -> void:
 func _horde_perf_from(rest: PackedStringArray) -> void:
 	var nz := int(rest[0]) if rest.size() > 0 and rest[0].is_valid_int() else 30
 	var nb := int(rest[1]) if rest.size() > 1 and rest[1].is_valid_int() else 20
-	_horde_perf(nz, nb, rest.has("feast"))
+	var at := Vector3(4, 0, 20)
+	for a: String in rest:
+		if a.begins_with("at:"):
+			at = Vector3(float(a.split(":")[1]), 0, float(a.split(":")[2]))
+	_horde_perf(nz, nb, rest.has("feast"), at)
 
 
 const FEAST_SWING := 20.0
@@ -95,6 +100,51 @@ func _no_sight(_rest: PackedStringArray) -> void:
 
 func _look_from(rest: PackedStringArray) -> void:
 	_look_demo(rest)
+
+
+const FILM_FRAMES := 8
+const FILM_EVERY := 0.11
+const FILM_CELL := 420
+
+
+func _fires_from(rest: PackedStringArray) -> void:
+	var out := rest[0]
+	game.get_window().size = Vector2i(2560, 1440)
+	game.scripted = true
+	game.horde.timer = INF
+	game.player.god = true
+	game.sight.on = false
+	for g: Dictionary in game.gates.list:
+		if not Gates.locked(g):
+			game.gates.open(g)
+	for arg: String in rest.slice(1):
+		var f := arg.split(":")
+		if f.size() < 7:
+			continue
+		game.daylight.set_time(0.0 if f[6] == "night" else 1.0)
+		var sky := f[7] if f.size() > 7 else "clear"
+		game.weather.state = sky
+		for k: String in game.weather.level:
+			game.weather.level[k] = Weather.STATES[sky][k]
+		game.player.pos = Vector3(float(f[1]), 0, float(f[2]))
+		game.cam.snap(game.player.pos)
+		game.script_target = game.player.pos + Vector3(0, 0, 3)
+		await _secs(1.6)
+		await _shot(out, "%s_%s_%s" % [f[0], f[6], sky])
+		var at := Vector3(float(f[3]), float(f[4]), float(f[5]))
+		var half := int(FILM_CELL / 4.0)
+		var sheet := Image.create_empty(FILM_CELL * FILM_FRAMES, FILM_CELL, false, Image.FORMAT_RGB8)
+		for k in FILM_FRAMES:
+			await RenderingServer.frame_post_draw
+			var img := game.get_viewport().get_texture().get_image()
+			img.convert(Image.FORMAT_RGB8)
+			var c := game.cam.unproject_position(at) * Vector2(img.get_size()) / game.get_viewport().get_visible_rect().size
+			var cut := img.get_region(Rect2i(Vector2i(c) - Vector2i(half, half), Vector2i(half * 2, half * 2)))
+			cut.resize(FILM_CELL, FILM_CELL, Image.INTERPOLATE_NEAREST)
+			sheet.blit_rect(cut, Rect2i(0, 0, FILM_CELL, FILM_CELL), Vector2i(FILM_CELL * k, 0))
+			await _secs(FILM_EVERY)
+		sheet.save_png("%s/%s_%s_%s_film.png" % [out, f[0], f[6], sky])
+	game.get_tree().quit()
 
 
 func _lab_from(rest: PackedStringArray) -> void:
@@ -2343,16 +2393,16 @@ func _gore_demo(dir: String) -> void:
 	game.get_tree().quit()
 
 
-func _horde_perf(n_zombies := 30, n_bodies := 20, feast := false) -> void:
+func _horde_perf(n_zombies := 30, n_bodies := 20, feast := false, at := Vector3(4, 0, 20)) -> void:
 	game.scripted = true
 	game.horde.timer = INF
 	if feast:
 		await _feast_in_full_swing()
-	game.player.pos = Vector3(4, 0, 20)
+	game.player.pos = at
 	game.player.max_hp = 1e9
 	game.player.hp = 1e9
 	game.cam.snap(game.player.pos)
-	game.script_target = Vector3(4, 0, 14)
+	game.script_target = at + Vector3(0, 0, -6)
 	for k in n_bodies:
 		var a := TAU * k / float(n_bodies) + 0.1
 		var zd := game.spawn_zombie("walker", game.player.pos + Vector3(sin(a), 0, cos(a)) * (3.0 + float(k % 4)), 90.0, false)

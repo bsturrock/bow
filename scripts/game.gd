@@ -1035,6 +1035,7 @@ func _process(delta: float) -> void:
 	if slice.lake:
 		slice.lake.sfx = sfx
 		slice.lake.night = daylight.t < 0.5
+	slice.fires.fx = fx
 	slice.update(dt, player.pos)
 	if not climb or not climb.busy():
 		player.pos = slice.era.unstuck(player.pos, Player.RADIUS)

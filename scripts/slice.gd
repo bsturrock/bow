@@ -27,6 +27,7 @@ var lake: LakeGlow
 var moon: DirectionalLight3D
 var env: Environment
 var lamps: Array = []
+var fires := Firelight.new()
 var hidden := {}
 var _area_nodes := {}
 var area_dim := {}
@@ -213,10 +214,13 @@ func _build_sprites() -> void:
 
 
 func _build_lights() -> void:
+	add_child(fires)
+	fires.dims = area_dim
 	for l in world.lights:
 		var o := Lamp.omni(Vector3(l.pos[0], l.pos[1], l.pos[2]), Color.html(l.color), l.intensity,
 			l.distance if float(l.distance) > 0.0 else 200.0, l.decay)
 		add_child(o)
+		fires.add(o, l)
 		lamps.append([o, float(l.intensity), String(l.get("area", ""))])
 		if int(l.get("era", 0)) != 0:
 			era.add_light(o, int(l.era))
@@ -318,6 +322,7 @@ func update(dt: float, hunter_pos: Vector3) -> void:
 		dark_tex.update(dark_img)
 	if lake:
 		lake.update(dt)
+	fires.update(dt, hunter_pos)
 	for a in anim_mats:
 		var k := 0.0
 		match a[1]:

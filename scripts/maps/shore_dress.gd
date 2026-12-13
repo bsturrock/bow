@@ -126,7 +126,7 @@ func _jetty(r: Array) -> void:
 	_round(lp.x, lp.y, 0.07, 2.2, POST)
 	_ob(Vector3(lp.x - 0.2, 2.15, lp.y), Vector3(0.45, 0.05, 0.05), Vector3.ZERO, WOOD_DARK)
 	mb.piece("glow", g, [lp.x - 0.47, lp.y - 0.1, lp.x - 0.27, lp.y + 0.1], 0.26, Lamp.GLOW, 1.82)
-	mb._late_lights.append(Lamp.light(Vector3(lp.x - 0.37, 1.95, lp.y), g, 6.0, 14.0))
+	mb._late_lights.append(Lamp.light(Vector3(lp.x - 0.37, 1.95, lp.y), g, 6.0, 14.0).merged({ "burn": "lantern" }))
 	_model("rope", Vector3(x0 + 0.5, 0.035, z0 + 3.0))
 	_model("rope", Vector3(x1 - 0.45, 0.035, z0 + 6.2), Vector3(0, 1.2, 0), Vector3(0.8, 1, 0.8))
 	var bt := Vector3(x0 - 1.0, -0.3, z0 + 5.5)
