@@ -54,6 +54,7 @@ static func dress(mb_: MapBuilder) -> void:
 		"strike": [hook + Vector3(0, -0.03, 0), Vector3(hang.x, PATTERN_TOP - PATTERN_LEN, hang.y)],
 		"hang": Vector3(hang.x, PATTERN_TOP, hang.y),
 		"lie": lie,
+		"smithy": sm.rect,
 		"forge": forge.rect,
 		"coals": forge.coals,
 		"seep": seep,

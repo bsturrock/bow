@@ -1466,6 +1466,7 @@ func _crafting_frame(dt: float) -> void:
 
 func _machete_frame(dt: float) -> void:
 	var held := player.alive and machete.near(player.pos).has("hold") and not scripted and Input.is_key_pressed(KEY_E)
+	machete.hood_drawn = player.pos.z > float(machete.data.smithy[1])
 	machete.update(dt, held)
 	if held:
 		var h: Vector3 = machete.data.hinge

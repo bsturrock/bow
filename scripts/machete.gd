@@ -57,6 +57,7 @@ var events: Array = []
 var sfx: Sfx
 var fx: Fx
 var knows: Callable = func(_at: Vector3) -> bool: return true
+var hood_drawn := true
 
 var _fall_t := 0.0
 var _caught := false
@@ -100,6 +101,10 @@ func hanging() -> bool:
 	return not data.is_empty() and parts.pattern == HUNG
 
 
+func in_the_smithy(pos: Vector3) -> bool:
+	return Quests._to_rect(data.smithy, pos) == 0.0
+
+
 func near(pos: Vector3) -> Dictionary:
 	if data.is_empty():
 		return {}
@@ -107,6 +112,8 @@ func near(pos: Vector3) -> Dictionary:
 		if parts.get("shovel", "") == Items.CARRIED:
 			return { "prompt": "DIG IN THE RED MUD", "use": dig, "ok": true }
 		return { "prompt": "TRY THE RED MUD", "use": mired, "ok": true }
+	if not in_the_smithy(pos):
+		return {}
 	if parts.iron == Items.CARRIED and Quests._to_rect(data.forge, pos) < REACH:
 		return { "prompt": "PUT THE BOG IRON IN THE FORGE", "use": put_in, "ok": true }
 	if forge == SMELTING and Quests._to_rect(data.bellows, pos) < REACH:
@@ -382,7 +389,7 @@ func _show(dt: float) -> void:
 	var hang: Vector3 = data.hang
 	var lie: Vector3 = (data.lie as Vector3) + Vector3(-0.25, 0.01, 0)
 	var p := String(parts.pattern)
-	pattern_n.visible = p in [HUNG, FALLING, Items.LYING] and knows.call(hang)
+	pattern_n.visible = (p == Items.LYING or hood_drawn and p in [HUNG, FALLING]) and knows.call(hang)
 	match p:
 		HUNG:
 			pattern_n.transform = Transform3D(FACING_THE_CAMERA, hang)
@@ -395,7 +402,7 @@ func _show(dt: float) -> void:
 	var a: Vector3 = data.cord[0]
 	var b: Vector3 = data.cord[1]
 	cord_n.scale = Vector3(1, a.distance_to(b) if p == HUNG else STUB, 1)
-	cord_n.visible = knows.call(a)
+	cord_n.visible = hood_drawn and knows.call(a)
 	var glow := heat * heat
 	var c := COAL_DULL.lerp(COAL_RED, minf(1.0, heat * 1.6)).lerp(COAL_WHITE, clampf((heat - 0.6) / 0.4, 0.0, 1.0))
 	coal_mat.emission = c

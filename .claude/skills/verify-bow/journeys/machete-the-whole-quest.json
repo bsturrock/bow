@@ -418,6 +418,43 @@
     },
     {
       "do": "walk_to",
+      "x": 14.0,
+      "z": 24.0,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "down the lane behind the smithy"
+    },
+    {
+      "do": "walk_to",
+      "x": 14.0,
+      "z": 26.0,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "right up to its back wall, the forge on the other side"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "label": "the forge asks for nothing through the wall, and the pattern's cord drops with its hood",
+      "expr": "player.pos.distance_to(Vector3(14.0, player.pos.y, 26.0)) < 0.3 and hud.prompt == '' and not machete.cord_n.visible"
+    },
+    {
+      "do": "shot",
+      "name": "03b_behind_the_smithy"
+    },
+    {
+      "do": "walk_to",
+      "x": 14.0,
+      "z": 24.0,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "back into the lane"
+    },
+    {
+      "do": "walk_to",
       "x": 24.5,
       "z": 24.0,
       "within": 0.35,

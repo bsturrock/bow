@@ -141,6 +141,19 @@ func test_the_iron_goes_in_at_the_forge_and_not_at_the_workbench() -> String:
 	return "" if String(there.get("prompt", "")) == "PUT THE BOG IRON IN THE FORGE" else "before the forge: %s" % there
 
 
+func test_the_smithy_offers_nothing_through_its_wall() -> String:
+	var pair := _quest()
+	var cr: Crafting = pair[0]
+	var m: Machete = pair[1]
+	var behind := func(r: Array) -> Vector3: return Vector3((float(r[0]) + float(r[2])) / 2.0, 0, float(b.quest.smithy.rect[1]) - 0.45)
+	cr.parts.iron = Items.CARRIED
+	var iron := m.near(behind.call(m.data.forge))
+	m.put_in()
+	var bellows := m.near(behind.call(m.data.bellows))
+	_free(pair)
+	return "" if iron.is_empty() and bellows.is_empty() else "from the lane behind the smithy: %s / %s" % [iron, bellows]
+
+
 func test_the_forge_smelts_only_under_the_bellows() -> String:
 	var pair := _quest()
 	var cr: Crafting = pair[0]
