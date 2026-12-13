@@ -30,6 +30,7 @@ Preconditions:
 - **The pulses, looked at:** `tools/bow drive time-field-pulse` (windowed) films them as strips of frames: the first wave from dark opening the cistern's bricked arch, one pulse standing still in the square by night and the rest after it, and walking past the hostel by night and by day.
 - **Whole journey:** `tools/bow drive ring-at-the-hostel [--headless]`.
 - **The old village:** `tools/bow drive lantern-the-old-village [--headless]`: the reeve at the well, the maypole, the reeve's house and its chain, the hostel, one breath. `tools/bow demo past` shoots every picture by day and night, and the breath.
+- **What sixty years changed, looked at:** `tools/bow drive lantern-sixty-years-look` (windowed): eleven places shot with the lantern on its hook and in his hand.
 
 ## Gotchas
 
@@ -46,3 +47,10 @@ Preconditions:
 - A sight with a `rect` (the reeve's chain) is seen only from inside it, so not through a wall.
 - The gibbet's arm, cage, board and crows are `BEFORE|AFTER`, its bones `BEFORE`; its post is shared and is the maypole's foot. The inn's skeleton regular is `BEFORE|AFTER`: the taproom in the light is full of the living.
 - The logic is `scripts/era.gd` and `scripts/era_world.gd`, the shader in `scripts/bh_mat.gd`, its unit tests `tests/test_era.gd` and `tests/test_past.gd`.
+- The years change the whole map, not only the lantern quest's places. Shrine, alien machines, grown trees and the sunken wreck are `Era.PRESENT`; young trees, whole houses and the falling star are `Era.PAST`.
+- Live machine parts (glows, lights, hums) take an era through `EraWorld.add_thing`. Their scripts keep their own `visible` and energy. The light hides them by layers, cull mask and pause.
+- The falling star has a second disc of the past, `EraWorld.crash`, so it shows from the jetty while the carried lantern burns.
+- The shrine, the shed's cell, the relic and the mill's belt offer no prompt in the light. Drawing the bow or hanging the lantern brings them back. A weapon left on the relic can always be taken back.
+- `Lab.smothers` puts the light out during the fight with Edmund, because the fight needs the pylons.
+- The dead are people in the light (`scripts/living.gd`). Only the look changes: they attack, take damage and wear armour as before.
+- `MapBuilder.in_era` tags pieces by position in the list. Don't remove pieces inside it (`_clear_tufts`); use `_grass_before`.

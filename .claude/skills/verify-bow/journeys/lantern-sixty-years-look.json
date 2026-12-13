@@ -1,5 +1,5 @@
 {
-  "feature": "sixty years ago, looked at: the same ten places with the lantern on its hook and in his hand. The lantern is taken by its prompt. Staged: 'Lantern: the morning after', night, where he stands, the lamp hung and carried between each pair of shots, seven of the dead.",
+  "feature": "sixty years ago, looked at: the same eleven places with the lantern on its hook and in his hand. The lantern is taken by its prompt. Staged: 'Lantern: the morning after', night, where he stands, the lamp hung and carried between each pair of shots, seven of the dead.",
   "timeout": 300,
   "steps": [
     {
@@ -110,7 +110,7 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "expect",
@@ -128,7 +128,7 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "expect",
@@ -162,7 +162,7 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "expect",
@@ -180,7 +180,7 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "expect",
@@ -193,8 +193,8 @@
     },
     {
       "do": "stage",
-      "expr": "player.set('pos', Vector3(2.0, 0, 22.0))",
-      "label": "stand in the square"
+      "expr": "player.set('pos', Vector3(-3.0, 0, 48.0))",
+      "label": "stand on the camp road"
     },
     {
       "do": "stage",
@@ -208,48 +208,48 @@
     },
     {
       "do": "aim_at",
-      "x": -2,
+      "x": -7,
       "y": 0.5,
-      "z": 22
+      "z": 48
     },
     {
       "do": "stage",
-      "expr": "horde.spawn_at('walker', player.pos + Vector3(-4, 0, 0.5), 9000.0, false)",
+      "expr": "horde.spawn_at('walker', player.pos + Vector3(-3.6, 0, -1), 9000.0, false, player.pos).set('frozen', 30.0)",
       "label": "one of the dead near him"
     },
     {
       "do": "stage",
-      "expr": "horde.spawn_at('walker', player.pos + Vector3(-3.2, 0, -2.5), 9000.0, false)",
+      "expr": "horde.spawn_at('walker', player.pos + Vector3(-2.2, 0, -3), 9000.0, false, player.pos).set('frozen', 30.0)",
       "label": "one of the dead near him"
     },
     {
       "do": "stage",
-      "expr": "horde.spawn_at('walker', player.pos + Vector3(0.5, 0, -4.5), 9000.0, false)",
+      "expr": "horde.spawn_at('walker', player.pos + Vector3(0.8, 0, -3.6), 9000.0, false, player.pos).set('frozen', 30.0)",
       "label": "one of the dead near him"
     },
     {
       "do": "stage",
-      "expr": "horde.spawn_at('walker', player.pos + Vector3(3.6, 0, -2), 9000.0, false)",
+      "expr": "horde.spawn_at('walker', player.pos + Vector3(3.2, 0, -1.6), 9000.0, false, player.pos).set('frozen', 30.0)",
       "label": "one of the dead near him"
     },
     {
       "do": "stage",
-      "expr": "horde.spawn_at('brute', player.pos + Vector3(-4.2, 0, 3), 9000.0, false)",
+      "expr": "horde.spawn_at('brute', player.pos + Vector3(-2.6, 0, 2.6), 9000.0, false, player.pos).set('frozen', 30.0)",
       "label": "one of the dead near him"
     },
     {
       "do": "stage",
-      "expr": "horde.spawn_at('knight', player.pos + Vector3(3.8, 0, 2.5), 9000.0, false)",
+      "expr": "horde.spawn_at('knight', player.pos + Vector3(1.6, 0, 3.2), 9000.0, false, player.pos).set('frozen', 30.0)",
       "label": "one of the dead near him"
     },
     {
       "do": "stage",
-      "expr": "horde.spawn_at('walker', player.pos + Vector3(-8, 0, -1), 9000.0, false)",
+      "expr": "horde.spawn_at('walker', player.pos + Vector3(-8, 0, -3), 9000.0, false, player.pos).set('frozen', 30.0)",
       "label": "one of the dead near him"
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "shot",
@@ -262,7 +262,7 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "expect",
@@ -301,7 +301,7 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "shot",
@@ -314,7 +314,7 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "shot",
@@ -343,7 +343,7 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "shot",
@@ -356,7 +356,7 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "shot",
@@ -385,7 +385,7 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "shot",
@@ -398,7 +398,7 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "shot",
@@ -427,7 +427,7 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "shot",
@@ -440,7 +440,7 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "shot",
@@ -469,7 +469,7 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "shot",
@@ -482,7 +482,7 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "shot",
@@ -505,7 +505,7 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "shot",
@@ -518,7 +518,7 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "shot",
@@ -541,7 +541,7 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "shot",
@@ -554,11 +554,85 @@
     },
     {
       "do": "wait",
-      "secs": 1.2
+      "secs": 1.8
     },
     {
       "do": "shot",
       "name": "10_forest_edge_sixty_years_ago"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "open the debug panel"
+    },
+    {
+      "do": "click_button",
+      "text": "Lab: the live bars",
+      "label": "shortcut: the lab open"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "close the debug panel"
+    },
+    {
+      "do": "wait",
+      "secs": 1.5
+    },
+    {
+      "do": "stage",
+      "expr": "player.set('pos', Vector3(5.5, 0, 148.5))",
+      "label": "stand in the lab"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'hung')",
+      "label": "the lantern back on its hook"
+    },
+    {
+      "do": "stage",
+      "expr": "cam.snap(player.pos)",
+      "label": "camera there"
+    },
+    {
+      "do": "wait",
+      "secs": 1.8
+    },
+    {
+      "do": "shot",
+      "name": "11_lab_today"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'carried')",
+      "label": "the lantern in hand"
+    },
+    {
+      "do": "wait",
+      "secs": 1.8
+    },
+    {
+      "do": "shot",
+      "name": "11_lab_sixty_years_ago"
+    },
+    {
+      "do": "stage",
+      "expr": "lab.set('state', 'fight')",
+      "label": "the fight for the lab is on"
+    },
+    {
+      "do": "wait",
+      "secs": 1.8
+    },
+    {
+      "do": "expect",
+      "expr": "not slice.era.lit",
+      "label": "the lantern gives no light in the fight, so the pylons stand"
+    },
+    {
+      "do": "stage",
+      "expr": "lab.set('state', 'sealed')",
+      "label": "the lab as it was"
     }
   ]
 }
