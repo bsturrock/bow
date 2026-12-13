@@ -108,6 +108,12 @@
       "secs": 1.2
     },
     {
+      "do": "wait_until",
+      "label": "the next pulse pushes the ring back out",
+      "expr": "slice.era.radius > 5.45",
+      "timeout": 3
+    },
+    {
       "do": "expect",
       "label": "it stays in his hand and the ring comes back whole",
       "expr": "lantern.lamp == 'carried' and not lantern_look.lifted.visible and lantern_look.flinch() == 0.0 and slice.era.radius > 5.45"
