@@ -185,12 +185,19 @@ func _free_weights(free: float) -> Dictionary:
 
 func _body(ph: float, stride: float, ws: Dictionary, lws: Dictionary) -> Dictionary:
 	var pose: Dictionary = _moving(ph, stride, ws)[0]
-	if absf(float(lws.aim) - float(ws.aim)) < 0.001:
+	if _same_weights(ws, lws):
 		return pose
 	var legs: Dictionary = _moving(ph, stride, lws)[0]
 	for p: String in LEGS + ["hip"]:
 		pose[p] = legs[p]
 	return pose
+
+
+func _same_weights(a: Dictionary, b: Dictionary) -> bool:
+	for s: String in a:
+		if absf(float(a[s]) - float(b[s])) >= 0.001:
+			return false
+	return true
 
 
 func _soles(pose: Dictionary) -> Array:

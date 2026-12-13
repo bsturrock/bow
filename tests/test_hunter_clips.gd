@@ -269,3 +269,21 @@ func test_the_string_comes_back_with_the_drawing_hand() -> String:
 		out = "the string jumped %.2f m in a frame as he drew" % jump
 	rig.queue_free()
 	return out
+
+
+func test_guarding_with_a_blade_the_legs_dont_jump() -> String:
+	var clips := ZombieClips.load_file("res://assets/anims/hunter_clips.json")
+	var dt := 1.0 / 60.0
+	for speed: float in [3.2 * Melee.GUARD_SLOW, 3.2]:
+		var a := HunterAnim.new().setup(clips, meta.rig, float(meta.hunterLeg))
+		var prev := {}
+		for i in 200:
+			var guarding := i < 140
+			var p: Dictionary = a.update(dt, 0.0, Vector2(0, speed * dt), false, guarding, -1.0, 99.0, false)
+			if i > 20:
+				for part: String in ["legUL", "legUR"]:
+					var jump := (prev[part] as Quaternion).angle_to(p[part])
+					if jump > 0.3:
+						return "%.2f m/s, frame %d: the %s jumped %.2f rad" % [speed, i, part, jump]
+			prev = p.duplicate()
+	return ""
