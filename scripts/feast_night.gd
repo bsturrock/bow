@@ -30,6 +30,7 @@ var fx: Fx
 var crowd: AudioStreamPlayer3D
 var crowd_at := Vector3.ZERO
 var hook := Vector3.ZERO
+var under_hook := Vector3.ZERO
 var woke := -1.0
 var _held_before := false
 
@@ -45,6 +46,7 @@ func setup(lantern_: Lantern, era_: EraWorld, horde_: Horde, weather_: Weather, 
 	music = music_
 	sfx = sfx_
 	hook = lantern._at("hook")
+	under_hook = Vector3(hook.x, ((lantern.data.get("hook", {}) as Dictionary).get("land", hook) as Vector3).y, hook.z)
 	crowd = AudioStreamPlayer3D.new()
 	crowd.name = "Crowd"
 	crowd.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
@@ -150,7 +152,7 @@ func update(dt: float, hunter: Vector3) -> void:
 	if not on():
 		return
 	var at := t()
-	era.anchor = hook
+	era.anchor = under_hook
 	era.drawn = true
 	era.lit = true
 	era.reach = radius(at, era.farthest(Vector2(hook.x, hook.z)))
