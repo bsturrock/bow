@@ -2088,10 +2088,15 @@ func _debug_melee_gifts() -> void:
 			debug.toggle(String(Melee.PERKS[kind][id].name).capitalize(), _has_gift.bind(id), _set_gift.bind(id))
 	for id: String in Melee.FORMS:
 		debug.toggle(String(Melee.FORMS[id].name).capitalize(), _has_gift.bind(id), _set_gift.bind(id))
-	debug.action("Penitent in hand", func() -> void:
-		laid.lay(player.wield(Melee.create("penitent")), player.pos + Vector3(0.6, 0, 0.6), player.facing)
-		player.select(Player.MELEE_SLOT)
-		debug.refresh())
+	for id: String in Melee.WEAPONS:
+		debug.action(String(Melee.WEAPONS[id].name).capitalize().trim_prefix("The ") + " in hand", _debug_wield.bind(id))
+
+
+func _debug_wield(id: String) -> void:
+	if String(player.melee.id) != id:
+		laid.lay(player.wield(Melee.create(id)), player.pos + Vector3(0.6, 0, 0.6), player.facing)
+	player.select(Player.MELEE_SLOT)
+	debug.refresh()
 
 
 func _has_gift(id: String) -> bool:

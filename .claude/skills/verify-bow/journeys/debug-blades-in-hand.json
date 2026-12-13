@@ -1,0 +1,15 @@
+{
+  "feature": "weapons",
+  "timeout": 60,
+  "steps": [
+    { "do": "press", "key": "BACKTICK" },
+    { "do": "click_button", "text": "Machete in hand" },
+    { "do": "expect", "label": "the machete drawn", "expr": "player.weapon == 'machete' and player.melee.id == 'machete'" },
+    { "do": "click_button", "text": "Penitent in hand" },
+    { "do": "expect", "label": "the Penitent drawn", "expr": "player.weapon == 'penitent'" },
+    { "do": "click_button", "text": "Knife in hand" },
+    { "do": "expect", "label": "the knife drawn", "expr": "player.weapon == 'knife'" },
+    { "do": "click_button", "text": "Knife in hand" },
+    { "do": "expect", "label": "the knife again changes nothing: still drawn, nothing more laid", "expr": "player.weapon == 'knife' and laid.laid.size() == 3" }
+  ]
+}

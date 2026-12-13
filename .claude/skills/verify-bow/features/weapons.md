@@ -20,6 +20,7 @@ The hunter carries the bow (slot 1) and one melee weapon (slot 2): the knife at 
 - Press 1, 2 or Q, or roll the mouse wheel, at any time outside a menu.
 - The workbench is the smithy's hearth (behind the smithy's locked east door): E opens it, 1 to n or a click buys a rank for the weapon in hand, E closes it.
 - The Penitent drops where Edmund falls in Anselm's lab.
+- Debug panel (backtick): Knife in hand, Machete in hand, Penitent in hand draw that blade at once, laying the one it replaces beside him. Journey `debug-blades-in-hand`.
 
 ## Driving it with tools/bow
 
