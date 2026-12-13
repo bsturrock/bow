@@ -23,7 +23,7 @@ Play and look
   look <name:x:z>... [night] [surge] [pack] [--lens <name>]
                                      screenshots of map spots, gates open (to compare/look/)
   clips [--stride s]                 contact sheets of the baked zombie clips
-  swings                             filmstrips of every melee swing from the game camera, headless
+  swings [--procedural]              filmstrips of every melee swing from the game camera, headless
                                      (one row a swing, the hit frame boxed red, per-move metrics; stances.png:
                                      walking free and with aim held; .verify/swings/<time>/)
 

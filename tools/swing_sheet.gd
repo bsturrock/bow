@@ -45,6 +45,7 @@ func _run() -> void:
 	root.add_child(rig)
 	rig.setup(Slice.load_glb(Slice.DIR + "hunter.glb"), meta.rig, float(meta.hunterLeg), meta.bow)
 	rig.clips = ZombieClips.load_file("res://assets/anims/hunter_clips.json")
+	rig.use_clips = not args.has("--procedural")
 	shin = float(meta.hunterLeg) - 0.42
 	var doc := { "dt": DT, "runs": [] }
 	for id: String in WEAPONS:
@@ -147,13 +148,21 @@ func _print_metrics(run: Dictionary) -> void:
 		var tips: Array = []
 		var travel := 0.0
 		var hit := {}
+		var hit_at := 0
+		var peak := 0.0
+		var peak_at := 0
 		for i: int in row:
 			var f: Dictionary = frames[i]
 			tips.append(_tip(f))
 			if tips.size() > 1:
-				travel += (tips[-1] as Vector3).distance_to(tips[-2])
+				var step := (tips[-1] as Vector3).distance_to(tips[-2])
+				travel += step
+				if step > peak:
+					peak = step
+					peak_at = tips.size() - 1
 			if f.hit:
 				hit = f
+				hit_at = tips.size() - 1
 		var sweep := 0.0
 		for a: Vector3 in tips:
 			for b: Vector3 in tips:
@@ -164,8 +173,8 @@ func _print_metrics(run: Dictionary) -> void:
 			var t := _tip(hit)
 			fwd = t.dot(Vector3(sin(hit.facing), 0, cos(hit.facing)))
 			high = t.y
-		print("metric %s %-10s sweep %5.0f deg  travel %4.2f m  hit forward %5.2f m  height %4.2f m" % [run.weapon,
-			String(frames[row[0]].move), rad_to_deg(sweep), travel, fwd, high])
+		print("metric %s %-10s sweep %5.0f deg  travel %4.2f m  hit forward %5.2f m  height %4.2f m  fastest %4.1f m/s at hit %+d frames" % [
+			run.weapon, String(frames[row[0]].move), rad_to_deg(sweep), travel, fwd, high, peak / DT, peak_at - hit_at])
 
 
 func _frame(rig: HunterRig, pl: Player, hit: bool, swing_n: int) -> Dictionary:
