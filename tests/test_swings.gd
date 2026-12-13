@@ -186,3 +186,17 @@ func test_the_lantern_stays_in_the_left_hand_through_every_move() -> String:
 				return "with the off hand empty the left arm stayed put (%.2f m) in a %s swing" % [most, id]
 	rig.queue_free()
 	return ""
+
+
+func test_the_flail_head_never_sinks_into_the_floor() -> String:
+	for clips: bool in [true, false]:
+		var rig := _new_rig(clips)
+		var moves := (Swings.MOVES.penitent as Array).size()
+		for swing: Array in _swings(rig, _armed("penitent"), moves * 2):
+			for i in swing.size():
+				var head: Vector3 = swing[i].tip
+				if head.y < HunterRig.PEN_HEAD_RADIUS - 0.01:
+					rig.queue_free()
+					return "clips %s, frame %d of a swing: the flail head at %.2f m, in the floor" % [clips, i, head.y]
+		rig.queue_free()
+	return ""

@@ -39,6 +39,8 @@ var _pen_color := WeaponLooks.PENITENT_GLOW
 const PEN_CHAIN := 0.55
 const PEN_PULL_BEFORE := 0.12
 const PEN_PULL_AFTER := 0.16
+const PEN_HEAD_LEN := 0.2
+const PEN_HEAD_RADIUS := 0.11
 const GUARD_AFTER := 0.9
 const GUARD_RATE := 10.0
 const CARRY_SWING := 0.35
@@ -447,8 +449,11 @@ func penitent_frame(dt: float) -> void:
 	var d := nxt - anchor
 	if d.length() > 1e-4:
 		nxt = anchor + d.normalized() * PEN_CHAIN
+	var grounded := _on_the_floor(anchor, nxt)
 	_pen_prev = _pen_p
-	_pen_p = nxt
+	_pen_p = grounded
+	if grounded.y > nxt.y:
+		_pen_prev.y = grounded.y
 	var mid := (anchor + _pen_p) * 0.5
 	var dir := (_pen_p - anchor).normalized()
 	_pen_chain.global_position = mid
@@ -457,6 +462,19 @@ func penitent_frame(dt: float) -> void:
 	var up := -dir
 	var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
 	_pen_head.global_transform = Transform3D(Basis(side, up, side.cross(up)).orthonormalized(), _pen_p + dir * 0.02)
+
+
+func _on_the_floor(anchor: Vector3, head: Vector3) -> Vector3:
+	var dir := (head - anchor) / PEN_CHAIN
+	var low := global_position.y + maxf(PEN_HEAD_RADIUS, PEN_HEAD_LEN * -dir.y)
+	if head.y >= low:
+		return head
+	var drop := minf(anchor.y - low, PEN_CHAIN)
+	var flat := Vector2(head.x - anchor.x, head.z - anchor.z)
+	if flat.length() < 1e-4:
+		flat = Vector2(global_basis.z.x, global_basis.z.z)
+	flat = flat.normalized() * sqrt(PEN_CHAIN * PEN_CHAIN - drop * drop)
+	return Vector3(anchor.x + flat.x, anchor.y - drop, anchor.z + flat.y)
 
 
 func _pen_anchor() -> Vector3:
