@@ -114,6 +114,10 @@ func swings() -> bool:
 	return weapon != "bow" and weapon != ""
 
 
+func since_attack() -> float:
+	return since_swing if swings() else since_shot
+
+
 func wield(w: Dictionary) -> Dictionary:
 	var old := melee if slots[MELEE_SLOT] != "" else {}
 	melee = w
@@ -208,7 +212,7 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 
 	var ax := aim_point.x - pos.x
 	var az := aim_point.z - pos.z
-	deliberate = aim_held or guard_held or trigger or fire_buffer > 0.0 or since_shot < FACE_SHOT
+	deliberate = aim_held or guard_held or trigger or fire_buffer > 0.0 or since_attack() < FACE_SHOT
 	if alive and not held:
 		if deliberate and ax * ax + az * az > 0.05:
 			facing = lerp_angle(facing, atan2(ax, az), 1.0 - exp(-dt * 16.0))
@@ -230,7 +234,6 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 		shot = _update_melee(dt)
 		if "swing" in events:
 			facing = aim_yaw()
-			since_shot = 0.0
 	elif volley_left > 0:
 		volley_t -= dt
 		if volley_t <= 0.0:

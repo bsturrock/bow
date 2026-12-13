@@ -544,7 +544,7 @@ func _hammer_pose(pl: Player) -> void:
 
 func _pose_anim(dt: float, pl: Player) -> void:
 	var melee := pl.weapon != "bow"
-	var after := pl.since_swing if melee else pl.since_shot
+	var after := pl.since_attack()
 	var aiming := pl.alive and (pl.aim_hold > 0.1 or ((after < Player.FACE_SHOT or pl.trigger) and not (pl.sprinting and after > 0.4)))
 	var p := anim.update(dt, pl.facing, pl.step, pl.sprinting, aiming, pl.reload() if pl.cool > 0.0 and not melee else -1.0,
 		pl.since_shot if not melee else 99.0, not melee)
@@ -615,7 +615,8 @@ func _pose_procedural(dt: float, pl: Player) -> void:
 	var drop := gait(along, sp, dt, pitch)
 	torso.position = Vector3(0, rest["torso"].y - drop - 0.05 * e, 0)
 
-	var aiming := pl.aim_hold > 0.1 or ((pl.since_shot < 1.4 or pl.trigger) and not (pl.sprinting and pl.since_shot > 0.4))
+	var after := pl.since_attack()
+	var aiming := pl.aim_hold > 0.1 or ((after < 1.4 or pl.trigger) and not (pl.sprinting and after > 0.4))
 	aim_blend += ((1.0 if aiming else 0.0) - aim_blend) * (1.0 - exp(-dt * 12.0))
 	var b := aim_blend
 	var torso_yaw: float = lean.y if melee else -0.25 * b - 0.2 * e

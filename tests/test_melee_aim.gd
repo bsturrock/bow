@@ -81,11 +81,21 @@ func test_after_a_swing_he_turns_back_to_the_way_he_walks() -> String:
 	var behind := pl.pos + Vector3(-5, 0, 0)
 	_run(pl, 0.6, { "move": Vector2(1, 0), "aim_point": behind })
 	pl.update(DT, { "move": Vector2(1, 0), "aim_point": pl.pos + Vector3(-5, 0, 0), "fire_pressed": true }, null)
-	_run(pl, Player.FACE_SHOT - 0.2, { "move": Vector2(1, 0), "aim_point": pl.pos + Vector3(-50, 0, 0) })
+	_run(pl, float(pl.melee.swing) + Player.FACE_SHOT - 0.2, { "move": Vector2(1, 0), "aim_point": pl.pos + Vector3(-50, 0, 0) })
 	if _off(pl.facing, WEST) > 0.1:
 		return "just after the swing he already faces %.2f" % pl.facing
 	_run(pl, 0.2 + 0.5, { "move": Vector2(1, 0), "aim_point": pl.pos + Vector3(-50, 0, 0) })
 	return "" if _off(pl.facing, EAST) < 0.05 else "%.1f s after the swing he faces %.2f" % [Player.FACE_SHOT + 0.5, pl.facing]
+
+
+func test_a_cut_then_the_bow_comes_up_lowered() -> String:
+	var pl := _bladed()
+	_run(pl, 0.6, { "move": Vector2(1, 0) })
+	pl.update(DT, { "move": Vector2(1, 0), "aim_point": pl.pos + Vector3(-5, 0, 0), "fire_pressed": true }, null)
+	_run(pl, 0.1, { "move": Vector2(1, 0), "aim_point": pl.pos + Vector3(-50, 0, 0) })
+	pl.select(0)
+	_run(pl, 0.6, { "move": Vector2(1, 0), "aim_point": pl.pos + Vector3(-50, 0, 0) })
+	return "" if _off(pl.facing, EAST) < 0.05 else "the bow, just after a cut, turns him to the cursor: he faces %.2f" % pl.facing
 
 
 func test_the_red_dot_follows_the_cursor_not_his_back() -> String:
