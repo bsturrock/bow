@@ -57,14 +57,13 @@ float bh_dark(vec4 dk, float y) {
 	return y < dk.g * 20.0 ? dk.r : 0.0;
 }
 
-const float BH_RING_EDGE = 0.3;
+const float BH_RING_EDGE = 0.7;
 const float BH_RING_SHIMMER = 0.06;
-const float BH_FIELD_IN = 0.9;
 const float BH_FIELD_OUT = 0.35;
-const float BH_FIELD_GLOW = 0.24;
+const float BH_FIELD_GLOW = 0.13;
 const float BH_PULSE_W = 0.6;
-const float BH_PULSE_GLOW = 0.26;
-const float BH_PULSE_REACH = 6.0;
+const float BH_PULSE_GLOW = 0.34;
+const float BH_FIELD_REACH = 6.0;
 const float BH_FIELD_UP = 1.0;
 const float BH_FIELD_HIGH = 0.12;
 const vec3 BH_FIELD = vec3(0.62, 0.95, 0.82);
@@ -93,12 +92,12 @@ bool bh_era_drawn(vec2 era, vec3 p, float d, bool shadow_pass) {
 vec3 bh_field(vec3 p) {
 	float d = distance(p.xz, bh_ring.xy);
 	float r = bh_ring.z;
-	float band = d < r ? smoothstep(r - BH_FIELD_IN, r, d) : 1.0 - smoothstep(r, r + BH_FIELD_OUT, d);
+	float fill = 1.0 - smoothstep(0.0, min(r, BH_FIELD_REACH) + BH_FIELD_OUT, d);
 	float f = bh_ring_pulse;
-	float front = f * min(r, BH_PULSE_REACH);
-	float wave = exp(-pow((d - front) / BH_PULSE_W, 2.0)) * smoothstep(0.0, 0.12, f) * (1.0 - smoothstep(0.7, 1.0, f)) * step(d, r);
+	float front = f * min(r, BH_FIELD_REACH);
+	float wave = exp(-pow((d - front) / BH_PULSE_W, 2.0)) * smoothstep(0.0, 0.08, f) * fill;
 	float low = mix(1.0, BH_FIELD_HIGH, smoothstep(0.0, BH_FIELD_UP, p.y - bh_ring_floor));
-	return BH_FIELD * bh_ring.w * low * (BH_FIELD_GLOW * band * band + BH_PULSE_GLOW * wave);
+	return BH_FIELD * bh_ring.w * low * (BH_FIELD_GLOW * fill + BH_PULSE_GLOW * wave);
 }
 
 """
