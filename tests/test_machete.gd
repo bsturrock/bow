@@ -120,11 +120,45 @@ func test_the_seep_wants_the_shovel() -> String:
 	return "" if ok and listed else "with the shovel: %s, the iron %s" % [n, cr.parts.iron]
 
 
+func test_the_iron_goes_in_at_the_forge_and_not_at_the_workbench() -> String:
+	var pair := _quest()
+	var cr: Crafting = pair[0]
+	var m: Machete = pair[1]
+	var wb := Workbench.new().setup(b.quest)
+	var front: Vector2 = b.quest.smithy.bench_front
+	var at_bench := Vector3(front.x, 0, front.y)
+	var at_forge := _stand(m.data.forge, Machete.REACH)
+	cr.parts.iron = Items.CARRIED
+	var here := m.near(at_bench)
+	var there := m.near(at_forge)
+	_free(pair)
+	if not wb.near(at_bench):
+		return "the workbench is out of reach from in front of it"
+	if not here.is_empty():
+		return "at the workbench the quest offers %s" % here
+	if at_forge == Vector3.INF or wb.near(at_forge):
+		return "before the forge at %s he is at the workbench" % at_forge
+	return "" if String(there.get("prompt", "")) == "PUT THE BOG IRON IN THE FORGE" else "before the forge: %s" % there
+
+
+func test_the_smithy_offers_nothing_through_its_wall() -> String:
+	var pair := _quest()
+	var cr: Crafting = pair[0]
+	var m: Machete = pair[1]
+	var behind := func(r: Array) -> Vector3: return Vector3((float(r[0]) + float(r[2])) / 2.0, 0, float(b.quest.smithy.rect[1]) - 0.45)
+	cr.parts.iron = Items.CARRIED
+	var iron := m.near(behind.call(m.data.forge))
+	m.put_in()
+	var bellows := m.near(behind.call(m.data.bellows))
+	_free(pair)
+	return "" if iron.is_empty() and bellows.is_empty() else "from the lane behind the smithy: %s / %s" % [iron, bellows]
+
+
 func test_the_forge_smelts_only_under_the_bellows() -> String:
 	var pair := _quest()
 	var cr: Crafting = pair[0]
 	var m: Machete = pair[1]
-	var at_hearth: Vector3 = Vector3(b.quest.smithy.bench_front.x, 0, b.quest.smithy.bench_front.y)
+	var at_hearth := _stand(m.data.forge, Machete.REACH)
 	var at_bellows := _stand(m.data.bellows, Machete.REACH)
 	if not m.near(at_hearth).is_empty() or not m.near(at_bellows).is_empty():
 		_free(pair)

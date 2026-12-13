@@ -75,6 +75,17 @@ func lathe(st: SurfaceTool, base: Vector3, prof: Array, col: Color, n := 14) -> 
 				base + d1 * r1 + Vector3(0, y1, 0), base + d0 * r1 + Vector3(0, y1, 0))
 
 
+func slab(st: SurfaceTool, rim: PackedVector2Array, middle: float, y0: float, y1: float, col: String) -> void:
+	var hub := Vector2(0, -middle)
+	var c := Color(col)
+	for i in rim.size():
+		var a := rim[i]
+		var b := rim[(i + 1) % rim.size()]
+		mm._tri_toward(st, Vector3.UP, c, Vector3(hub.x, y1, hub.y), Vector3(a.x, y1, a.y), Vector3(b.x, y1, b.y))
+		var out := (a + b) / 2.0 - hub
+		mm._quad_toward(st, Vector3(out.x, 0, out.y), c.darkened(0.12), Vector3(a.x, y0, a.y), Vector3(b.x, y0, b.y), Vector3(b.x, y1, b.y), Vector3(a.x, y1, a.y))
+
+
 func gear(st: SurfaceTool, r: float, ax: Vector3, col: Color, teeth: int) -> void:
 	ring(st, Vector3.ZERO, ax, r * 0.35, r * 0.82, 0.05, col, teeth * 2)
 	ring(st, Vector3.ZERO, ax, 0.0, r * 0.2, 0.08, col.darkened(0.2), 10)

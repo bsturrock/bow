@@ -205,13 +205,21 @@ func test_the_workbench_is_used_from_inside() -> String:
 	return ""
 
 
-func test_the_workbench_is_the_forge() -> String:
+func test_the_workbench_and_the_forge_stand_apart() -> String:
 	var r: Array = b.quest.smithy.rect
 	var bench: Array = b.quest.smithy.bench
-	var front: Vector2 = b.quest.smithy.bench_front
+	var forge: Array = b.quest.machete.forge
+	for thing: Array in [bench, forge]:
+		if float(thing[0]) < float(r[0]) or float(thing[1]) < float(r[1]) or float(thing[2]) > float(r[2]) or float(thing[3]) > float(r[3]):
+			return "%s is out of the smithy %s" % [thing, r]
+	var apart := Vector2(maxf(float(forge[0]) - float(bench[2]), float(bench[0]) - float(forge[2])),
+		maxf(float(forge[1]) - float(bench[3]), float(bench[1]) - float(forge[3]))).max(Vector2.ZERO).length()
+	if apart < 1.0:
+		return "the workbench %s and the forge %s are %.2f m apart" % [bench, forge, apart]
 	if absf(float(bench[0]) - float(r[0])) > 0.3:
 		return "the bench isn't against the back wall: %s in %s" % [bench, r]
-	return "" if front.x > float(bench[2]) else "he'd stand behind it: %s" % front
+	var front: Vector2 = b.quest.smithy.bench_front
+	return "" if b.full_grid().is_clear(front.x, front.y, 0.3) else "nowhere to stand before the bench at %s" % front
 
 
 func test_the_workbench_charges() -> String:

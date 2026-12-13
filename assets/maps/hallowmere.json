@@ -640,11 +640,10 @@
     }
   },
   "machete": {
-    "pattern": {"name": "SMITH'S PATTERN", "world": [11.68, 31.35]},
+    "pattern": {"name": "SMITH'S PATTERN", "world": [14.6, 28.08]},
     "iron": {"name": "BOG IRON", "seep": [7.6, 6.95, 9.0, 7.95]},
     "blade": {"name": "BLADE"},
     "antler": {"name": "STAG ANTLER", "world": [8.25, 47.0]},
-    "bellows": {"world": [10.85, 28.2]},
     "lay": {"in": "M", "at": [23.3, 12.9], "yaw": 90}
   },
   "borders": {
@@ -730,6 +729,7 @@
       "windows": {"e": [[1.3, 1.0, 0.6, 1.6]]}},
     {"kind": "well", "area": "V", "at": [-4, 22], "r": 1.15},
     {"kind": "smithy", "area": "V", "name": "Smithy", "rect": [10, 26.5, 22, 35], "wall_h": 3.0, "post": 0.2,
+      "bench": [10.17, 29.35, 11.15, 32.15], "forge": [12.7, 26.67, 15.3, 28.1],
       "look": {"wall": "#7a7266", "seam": "#625b51", "trim": "#3a2a1c", "floor": "#4c463e", "floor_seam": "#3c3731", "floor_kind": "flags"},
       "roof": {"rise": 2.0, "ov": 0.4, "color": "#5a5048", "shingle": "#46403a"},
       "door": {"side": "e", "w": 2.6, "name": "Smithy", "style": "door", "lock": "smithy", "double": true},

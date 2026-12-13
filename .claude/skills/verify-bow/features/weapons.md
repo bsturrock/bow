@@ -18,7 +18,7 @@ The hunter carries the bow (slot 1) and one melee weapon (slot 2): the knife at 
 ## How to get to it (user POV)
 
 - Press 1, 2 or Q, or roll the mouse wheel, at any time outside a menu.
-- The workbench is the smithy's hearth (behind the smithy's locked east door): E opens it, 1 to n or a click buys a rank for the weapon in hand, E closes it.
+- The workbench is the timber bench with the vise against the smithy's west wall, under the tool board (behind the smithy's locked east door): E opens it, 1 to n or a click buys a rank for the weapon in hand, E closes it.
 - The Penitent drops where Edmund falls in Anselm's lab.
 - Debug panel (backtick): Knife in hand, Machete in hand, Penitent in hand draw that blade at once, laying the one it replaces beside him. Journey `debug-blades-in-hand`.
 
@@ -34,7 +34,7 @@ Preconditions:
 - **Bow.** Press 1. Step `press 1`. `player.weapon == 'bow'`.
 - **Whole journey:** `tools/bow drive switch-weapons [--headless]`.
 - **One stab, the nearest only.** `Walker` from the debug panel, wait for `hud.melee_hot`, one left click: `combat.stats.kills == 1`. Two walkers, one stab: one falls, the other keeps `horde.wave_hp(1)`.
-- **A knife rank.** With the knife in hand at the bench (`bench_front` (12.27, 30.75), the smithy's door opened with `Open gates`), E, then 1: `player.melee.dmg == 70.0`, 300 points spent, `player.bow.ranks` untouched.
+- **A knife rank.** With the knife in hand at the bench (`bench_front` (11.75, 30.75), the smithy's door opened with `Open gates`), E, then 1: `player.melee.dmg == 70.0`, 300 points spent, `player.bow.ranks` untouched.
 - **Laid down and taken back.** `Lab: boss now`, wait for `edmund.mode == 'boss'`, `Lab: pylons down` and `Lab: wound Edmund` until `lab.state == 'done'`; walk to `lab.data.items.penitent.at`; E takes the Penitent (`laid.laid[0].weapon.id == 'knife'`), E again takes the knife back (`laid.laid[0].weapon.id == 'penitent'`).
 - **Whole journey:** `tools/bow drive knife-bench-and-penitent [--headless]`.
 - **The bench refuses the relic.** `Penitent in hand` from the debug panel, walk to the bench, E: `sfx.played.has('hit_metal')`, `not workbench.open`. 1 then E opens the bow's five rows; Q closes them. `tools/bow drive bench-refuses-the-relic [--headless]`.

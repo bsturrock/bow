@@ -36,8 +36,13 @@ const PATTERN_WOOD := "#b89a6a"
 const PATTERN_LINE := "#4a3626"
 const CORD := "#8a7a5a"
 const LEATHER := "#3a2418"
-const BOARD := "#5a4030"
-const LYING_FLAT := Basis(Vector3(0, 1, 0), Vector3(0, 0, -1), Vector3(-1, 0, 0))
+const BOARD := "#6b4c34"
+const BATTEN := "#4a3424"
+const BELLOWS_PEAR := [Vector2(0.0, 0.13), Vector2(0.14, 0.16), Vector2(0.36, 0.26), Vector2(0.62, 0.36), Vector2(0.88, 0.43),
+	Vector2(1.12, 0.44), Vector2(1.32, 0.37), Vector2(1.45, 0.24), Vector2(1.5, 0.1)]
+const BELLOWS_MIDDLE := 0.8
+const FOLDS := 3
+const LYING_FLAT := Basis(Vector3(0, 1, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1))
 const FACING_THE_CAMERA := Basis(Vector3.UP, -IsoCamera.YAW)
 
 var data := {}
@@ -52,6 +57,7 @@ var events: Array = []
 var sfx: Sfx
 var fx: Fx
 var knows: Callable = func(_at: Vector3) -> bool: return true
+var hood_drawn := true
 
 var _fall_t := 0.0
 var _caught := false
@@ -95,6 +101,10 @@ func hanging() -> bool:
 	return not data.is_empty() and parts.pattern == HUNG
 
 
+func in_the_smithy(pos: Vector3) -> bool:
+	return Quests._to_rect(data.smithy, pos) == 0.0
+
+
 func near(pos: Vector3) -> Dictionary:
 	if data.is_empty():
 		return {}
@@ -102,6 +112,8 @@ func near(pos: Vector3) -> Dictionary:
 		if parts.get("shovel", "") == Items.CARRIED:
 			return { "prompt": "DIG IN THE RED MUD", "use": dig, "ok": true }
 		return { "prompt": "TRY THE RED MUD", "use": mired, "ok": true }
+	if not in_the_smithy(pos):
+		return {}
 	if parts.iron == Items.CARRIED and Quests._to_rect(data.forge, pos) < REACH:
 		return { "prompt": "PUT THE BOG IRON IN THE FORGE", "use": put_in, "ok": true }
 	if forge == SMELTING and Quests._to_rect(data.bellows, pos) < REACH:
@@ -330,29 +342,54 @@ func _build_forge() -> void:
 
 func _build_bellows() -> void:
 	var vc := Grey.mat("#ffffff", "", true)
-	var hinge: Vector3 = data.hinge
-	board_n = Node3D.new()
-	board_n.position = hinge
-	add_child(board_n)
+	var rim := _bellows_rim(1.0)
+	var frame := Node3D.new()
+	frame.position = data.hinge
+	frame.rotation.y = data.bellows_yaw
+	add_child(frame)
 	var st := Shapes.begin()
-	shapes.ob(st, Vector3(0, 0.02, -0.62), Vector3(0.58, 0.035, 1.2), Vector3.ZERO, BOARD)
-	shapes.ob(st, Vector3(0, 0.02, 0.0), Vector3(0.3, 0.03, 0.12), Vector3.ZERO, BOARD)
-	shapes.ob(st, Vector3(0.22, 0.27, -1.16), Vector3(0.04, 0.5, 0.04), Vector3(0, 0, -0.25), "#6b5236")
-	shapes.ob(st, Vector3(0.28, 0.52, -1.16), Vector3(0.05, 0.05, 0.16), Vector3.ZERO, "#6b5236")
+	shapes.slab(st, rim, BELLOWS_MIDDLE, -0.05, 0.0, BOARD)
+	shapes.mesh(st, vc, frame)
+	board_n = Node3D.new()
+	frame.add_child(board_n)
+	st = Shapes.begin()
+	shapes.slab(st, rim, BELLOWS_MIDDLE, 0.0, 0.045, BOARD)
+	for back: float in [0.5, 0.95]:
+		shapes.ob(st, Vector3(0, 0.06, -back), Vector3(back * 0.6, 0.035, 0.07), Vector3.ZERO, BATTEN)
+	shapes.ob(st, Vector3(0, 0.26, -1.42), Vector3(0.05, 0.48, 0.05), Vector3(-0.2, 0, 0), BATTEN)
+	shapes.ob(st, Vector3(0, 0.5, -1.47), Vector3(0.3, 0.055, 0.055), Vector3.ZERO, BATTEN)
 	shapes.mesh(st, vc, board_n)
 	leather_n = Node3D.new()
-	leather_n.position = hinge + Vector3(0, 0, -0.62)
-	add_child(leather_n)
+	frame.add_child(leather_n)
 	st = Shapes.begin()
-	shapes.ob(st, Vector3(0, 0.5, 0), Vector3(0.54, 1.0, 1.1), Vector3.ZERO, LEATHER)
+	for k in FOLDS * 2:
+		var low := _bellows_rim(0.96 if k % 2 == 1 else 0.86)
+		var high := _bellows_rim(0.86 if k % 2 == 1 else 0.96)
+		var from := float(k) / (FOLDS * 2)
+		var to := float(k + 1) / (FOLDS * 2)
+		var tone := Color(LEATHER).lightened(0.12) if k % 2 == 1 else Color(LEATHER).darkened(0.25)
+		for i in low.size():
+			var j := (i + 1) % low.size()
+			var quad := [Vector3(low[i].x, -low[i].y * from, low[i].y), Vector3(low[j].x, -low[j].y * from, low[j].y),
+				Vector3(high[j].x, -high[j].y * to, high[j].y), Vector3(high[i].x, -high[i].y * to, high[i].y)]
+			shapes.mm._quad_toward(st, Vector3(low[i].x + low[j].x, 0, low[i].y + low[j].y + 2.0 * BELLOWS_MIDDLE), tone, quad[0], quad[1], quad[2], quad[3])
 	shapes.mesh(st, vc, leather_n)
+
+
+static func _bellows_rim(k: float) -> PackedVector2Array:
+	var rim := PackedVector2Array()
+	for p: Vector2 in BELLOWS_PEAR:
+		rim.append(Vector2(p.y, -p.x) * k)
+	for i in range(BELLOWS_PEAR.size() - 1, -1, -1):
+		rim.append(Vector2(-BELLOWS_PEAR[i].y, -BELLOWS_PEAR[i].x) * k)
+	return rim
 
 
 func _show(dt: float) -> void:
 	var hang: Vector3 = data.hang
-	var lie: Vector3 = (data.lie as Vector3) + Vector3(0, 0.01, -0.25)
+	var lie: Vector3 = (data.lie as Vector3) + Vector3(-0.25, 0.01, 0)
 	var p := String(parts.pattern)
-	pattern_n.visible = p in [HUNG, FALLING, Items.LYING] and knows.call(hang)
+	pattern_n.visible = (p == Items.LYING or hood_drawn and p in [HUNG, FALLING]) and knows.call(hang)
 	match p:
 		HUNG:
 			pattern_n.transform = Transform3D(FACING_THE_CAMERA, hang)
@@ -365,7 +402,7 @@ func _show(dt: float) -> void:
 	var a: Vector3 = data.cord[0]
 	var b: Vector3 = data.cord[1]
 	cord_n.scale = Vector3(1, a.distance_to(b) if p == HUNG else STUB, 1)
-	cord_n.visible = knows.call(a)
+	cord_n.visible = hood_drawn and knows.call(a)
 	var glow := heat * heat
 	var c := COAL_DULL.lerp(COAL_RED, minf(1.0, heat * 1.6)).lerp(COAL_WHITE, clampf((heat - 0.6) / 0.4, 0.0, 1.0))
 	coal_mat.emission = c
@@ -385,4 +422,4 @@ func _show(dt: float) -> void:
 	var want := OPEN_MIN + (OPEN_MAX - OPEN_MIN) * (0.5 + 0.5 * sin(_t * TAU / STROKE_T)) if pumping else OPEN_REST
 	_open = move_toward(_open, want, dt * 2.0)
 	board_n.rotation.x = _open
-	leather_n.scale = Vector3(1, maxf(0.01, sin(_open) * 0.62), 1)
+	leather_n.scale = Vector3(1, tan(_open), 1)
