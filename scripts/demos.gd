@@ -105,6 +105,13 @@ func _look_from(rest: PackedStringArray) -> void:
 const FILM_FRAMES := 8
 const FILM_EVERY := 0.11
 const FILM_CELL := 420
+const FIRES := [
+	"camp:4.5:51.5:2:1.3:48:night:clear", "camp:4.5:51.5:2:1.3:48:night:drizzle", "camp:4.5:51.5:2:1.3:48:night:rain",
+	"camp:4.5:51.5:2:1.3:48:night:storm", "camp:4.5:51.5:2:1.3:48:day:clear", "camp:4.5:51.5:2:1.3:48:day:storm",
+	"hearth:33:13:29.45:0.5:11:night", "kitchen:49.5:16:46.4:0.8:15.1:night", "hostel:-49.5:-41:-51.6:0.4:-43.3:night",
+	"torch:48.5:138.5:50.1:2.2:136.4:night", "square:4:24:4:1:22:night", "graves:36:-12:36:1:-16:night",
+	"shore:-15:-40:-16:1:-42:night", "jetty:-6:-57:-5.3:1.7:-60.4:night",
+]
 
 
 func _fires_from(rest: PackedStringArray) -> void:
@@ -117,10 +124,9 @@ func _fires_from(rest: PackedStringArray) -> void:
 	for g: Dictionary in game.gates.list:
 		if not Gates.locked(g):
 			game.gates.open(g)
-	for arg: String in rest.slice(1):
+	var asked := Array(rest.slice(1)).filter(func(arg: String) -> bool: return arg.count(":") >= 6)
+	for arg: String in (asked if not asked.is_empty() else FIRES):
 		var f := arg.split(":")
-		if f.size() < 7:
-			continue
 		game.daylight.set_time(0.0 if f[6] == "night" else 1.0)
 		var sky := f[7] if f.size() > 7 else "clear"
 		game.weather.state = sky

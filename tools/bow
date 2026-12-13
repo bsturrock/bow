@@ -7,7 +7,7 @@ WANT_VERSION="4.7.2.stable"
 JOURNEYS="$ROOT/.claude/skills/verify-bow/journeys"
 RUNS="$ROOT/.verify"
 PIDS="$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)/bow-pids"
-NOT_DEMOS="horde-perf soak look map no-sight lens do"
+NOT_DEMOS="horde-perf soak look fires map no-sight lens do"
 mkdir -p "$RUNS"
 
 usage() {
@@ -22,6 +22,11 @@ Play and look
   demo <name> [--headless] [args]    play a demo (args go to the game, e.g. --lens off); shots go to .verify/demo/<name>/<time>/
   look <name:x:z>... [night] [surge] [pack] [--lens <name>]
                                      screenshots of map spots, gates open (to compare/look/)
+  fires [name:x:z:lookx:looky:lookz:day|night[:clear|drizzle|rain|storm]]...
+                                     film fires and lamps: for each, the hunter put at x, z, a wide shot and a
+                                     filmstrip of eight close frames round the look point; with no names, the campfire
+                                     in every weather, the hearth, the range, the hostel, a torch, square, graves, shore, jetty
+                                     (.verify/fires/<time>/)
   clips [--stride s]                 contact sheets of the baked zombie clips
   swings [--procedural]              filmstrips of every melee swing from the game camera, headless
                                      (one row a swing, the hit frame boxed red, per-move metrics; stances.png:
@@ -43,8 +48,9 @@ Prove
   soak [secs] [area] [shoot] [lit] [--do "<debug action>"]
                                      waves back to back, god mode; counts script errors;
                                      lit keeps a carried lantern burning (after the quest, takes it off the hook)
-  perf [zombies] [bodies] [feast] [--no-sight] [--map m]   (feast plays on Hallowmere, where the lantern is)
-                                     frame-time breakdown (windowed); feast measures 20 s into Feast Night
+  perf [zombies] [bodies] [feast] [at:x:z] [--no-sight] [--map m]   (feast plays on Hallowmere, where the lantern is)
+                                     frame-time breakdown (windowed); feast measures 20 s into Feast Night;
+                                     at:x:z stands the hunter and the horde there (the square otherwise)
 
 Map and assets
   import                             reimport the project (after new or changed assets)
@@ -171,6 +177,15 @@ case "$cmd" in
     run_godot "$out/stdout.log" --resolution 1280x800 --path "$ROOT" -- --look "$@"
     grep -E "^shot|SCRIPT ERROR" "$out/stdout.log"
     echo "shots: $ROOT/compare/look/" ;;
+
+  fires)
+    refuse_if_user_playing
+    out="$(out_dir fires)"
+    run_godot "$out/stdout.log" --resolution 1280x800 --path "$ROOT" -- --fires "$(winpath "$out")" "$@"
+    grep -E "SCRIPT ERROR|SHADER ERROR" "$out/stdout.log"
+    ls "$out"/*.png 2>/dev/null | sed 's/^/shot: /'
+    echo "out: $out"
+    ! grep -qE "SCRIPT ERROR|SHADER ERROR" "$out/stdout.log" && ls "$out"/*.png > /dev/null 2>&1 ;;
 
   clips)
     refuse_if_user_playing
