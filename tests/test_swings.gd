@@ -135,13 +135,11 @@ func test_every_hit_lands_in_front_within_reach() -> String:
 
 func test_slashes_sweep_a_wide_arc() -> String:
 	var rig := _new_rig(true)
-	for c: Array in [["knife", KNIFE_SLASH, ["thrust"]], ["machete", MACHETE_SWING, []]]:
+	for c: Array in [["knife", KNIFE_SLASH], ["machete", MACHETE_SWING]]:
 		var moves: Array = Swings.MOVES[c[0]]
 		var swings := _swings(rig, _armed(c[0]), moves.size())
 		for i in swings.size():
 			var name := String(moves[i].name)
-			if (c[2] as Array).has(name):
-				continue
 			var sweep := _sweep(swings[i])
 			if sweep < float(c[1]):
 				rig.queue_free()
