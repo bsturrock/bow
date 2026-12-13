@@ -7,6 +7,7 @@ const CHEST := Vector3(0, 1.45, 0)
 const STANCE_FRAMES := 72
 const CELL := 200
 const SCALE := 70.0
+const MARGIN := 12
 const COLUMNS := 12
 const BONES := [
 	["torso", "head", 9, "c9b89a"], ["head", "headTop", 12, "e0cfae"],
@@ -26,6 +27,9 @@ const BACK := Color("141414")
 var right := Vector3(cos(IsoCamera.YAW), 0.0, -sin(IsoCamera.YAW))
 var up := right.cross(-IsoCamera.view_dir()).normalized()
 var shin := 0.46
+var _scale := SCALE
+var _mid := Vector2.ZERO
+var _clip := Rect2i()
 
 
 func _initialize() -> void:
@@ -131,11 +135,15 @@ func _walk(rig: HunterRig, id: String, held: bool) -> Dictionary:
 func _render_stances(runs: Array) -> Image:
 	var img := Image.create(CELL * COLUMNS, CELL * runs.size(), false, Image.FORMAT_RGB8)
 	img.fill(BACK)
+	var all: Array = []
+	for run: Dictionary in runs:
+		all.append_array(run.frames)
+	_fit(all)
 	for r in runs.size():
 		var frames: Array = runs[r].frames
 		for c in COLUMNS:
 			var i := roundi(c * (frames.size() - 1) / float(COLUMNS - 1))
-			var o := Vector2(c * CELL + CELL / 2.0, r * CELL + CELL * 0.8)
+			var o := _cell(c, r)
 			if runs[r].held:
 				_box(img, Rect2i(c * CELL + 1, r * CELL + 1, CELL - 2, CELL - 2), Color("3a5a8a"))
 			_draw(img, frames[i], o, [], [])
@@ -238,6 +246,7 @@ func _render(run: Dictionary) -> Image:
 	var rows := _swings(frames)
 	var img := Image.create(CELL * COLUMNS, CELL * rows.size(), false, Image.FORMAT_RGB8)
 	img.fill(BACK)
+	_fit(frames)
 	for r in rows.size():
 		var idx: Array = rows[r]
 		var picks: Array = []
@@ -255,7 +264,7 @@ func _render(run: Dictionary) -> Image:
 			picks[near] = hit
 		for c in COLUMNS:
 			var i: int = picks[c]
-			var o := Vector2(c * CELL + CELL / 2.0, r * CELL + CELL * 0.8)
+			var o := _cell(c, r)
 			if i == hit:
 				_box(img, Rect2i(c * CELL + 1, r * CELL + 1, CELL - 2, CELL - 2), HIT)
 			var trail: Array = []
@@ -294,8 +303,29 @@ func _draw(img: Image, f: Dictionary, o: Vector2, trail: Array, edges: Array) ->
 		_line(img, _px(it[1], o), _px(it[2], o), it[3], it[4])
 
 
+func _fit(frames: Array) -> void:
+	var box := Rect2(_screen(Vector3.ZERO), Vector2.ZERO)
+	for f: Dictionary in frames:
+		var pts: Array = (f.j as Dictionary).values() + (f.blade as Array)
+		if f.flail != Vector3.INF:
+			pts.append(f.flail)
+		for p: Vector3 in pts:
+			box = box.expand(_screen(p))
+	_scale = minf(SCALE, (CELL - 2 * MARGIN) / maxf(box.size.x, box.size.y))
+	_mid = box.get_center()
+
+
+func _cell(c: int, r: int) -> Vector2:
+	_clip = Rect2i(c * CELL, r * CELL, CELL, CELL)
+	return Vector2(c * CELL + CELL / 2.0, r * CELL + CELL / 2.0) - _mid * _scale
+
+
+func _screen(p: Vector3) -> Vector2:
+	return Vector2(p.dot(right), -p.dot(up))
+
+
 func _px(p: Vector3, o: Vector2) -> Vector2:
-	return o + Vector2(p.dot(right), -p.dot(up)) * SCALE
+	return o + _screen(p) * _scale
 
 
 func _line(img: Image, a: Vector2, b: Vector2, w: int, c: Color) -> void:
@@ -303,7 +333,7 @@ func _line(img: Image, a: Vector2, b: Vector2, w: int, c: Color) -> void:
 	var r := maxi(1, w / 2)
 	for i in n + 1:
 		var p := a.lerp(b, float(i) / n)
-		var rect := Rect2i(roundi(p.x) - r, roundi(p.y) - r, r * 2, r * 2).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+		var rect := Rect2i(roundi(p.x) - r, roundi(p.y) - r, r * 2, r * 2).intersection(_clip)
 		if rect.has_area():
 			img.fill_rect(rect, c)
 
