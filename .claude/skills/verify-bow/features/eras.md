@@ -1,11 +1,11 @@
 # Eras
 
-The lantern's ring shows Hallowmere as it stood sixty years ago. Inside the ring the past is drawn and solid; outside it the present. The edge is a dithered band, so a building it crosses is half ruin, half whole. When the quest is done, the outside world becomes the after-quest one for good. The first case is the lake-shore hostel: a ruin today, whole in the light and after the quest.
+The lantern's ring shows Hallowmere as it stood sixty years ago. Inside the ring the past is drawn and solid; outside it the present. The edge is a dithered band that drifts a little with the field's pulse, so a building it crosses is half ruin, half whole, shimmering where they meet. When the quest is done, the outside world becomes the after-quest one for good. The first case is the lake-shore hostel: a ruin today, whole in the light and after the quest.
 
 ## Sub-features
 
 - `eras-light`: the ring of 5.5 m round the hunter; inside it the hostel stands whole, and walls and floors are solid as drawn.
-- `eras-edge`: the edge is a dithered band with a rim of embers that breathes in and out by 0.15 m every four seconds.
+- `eras-edge`: the edge is a dithered band 0.8 m wide under a soft sea-glass glow, with pulses of the same light running out to it every 2.4 s; it breathes in and out by 0.15 m every four seconds. The look is `lantern-field` in [lantern.md](lantern.md).
 - `eras-inside`: inside the whole hostel its roof goes and its camera-side walls drop, as in the sheds.
 - `eras-whole-map`: the ring grows to cover the map.
 - `eras-done`: the hostel stands outside the ring for good; the ruin is gone.
