@@ -36,6 +36,24 @@ func _stand_by(grid: WorldGrid, spot: Dictionary) -> Vector3:
 	return best
 
 
+func test_the_rope_comes_off_the_capstan_and_lets_the_boat_go() -> String:
+	var l := Lantern.new().setup(b.quest)
+	var spot: Dictionary = l.data.capstan
+	var at := _stand_by(b.full_grid(), spot)
+	if at == Vector3.INF or l.near(at).get("prompt", "") != "TAKE THE ROPE":
+		return "beside the capstan at %s: %s" % [at, l.near(at)]
+	var look := _look(l)
+	look.update(DT, false)
+	var held_the_boat := look.hawser.visible
+	l.near(at).use.call()
+	look.update(DT, false)
+	var gone := not look.hawser.visible
+	look.free()
+	if not held_the_boat or not gone:
+		return "the rope on the drum: %s before, gone after: %s" % [held_the_boat, gone]
+	return "" if l.rope == "carried" and l.near(at).is_empty() else "the rope taken, the capstan still offers %s" % [l.near(at)]
+
+
 func test_the_ring_gutters_from_full_down_towards_three_as_the_fuel_ebbs() -> String:
 	var l := _carrying("below")
 	var look := _look(l)

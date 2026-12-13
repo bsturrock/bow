@@ -1,7 +1,13 @@
 class_name LanternLook
 extends Node3D
 
-const ROPE := Color("#8a7450")
+const ROPE := Color("#a89064")
+const HAWSER := 0.036
+const DRUM_WRAPS := 4
+const DRUM_WAIST := 0.36
+const DRUM_R := 0.18
+const HAWSER_SAG := 0.2
+const HAWSER_SPANS := 6
 const GLOW := Color("#ffb867")
 const GLOW_LIGHT := 0.55
 const GLOW_ALPHA := 0.5
@@ -94,7 +100,7 @@ const FLINCH := 0.5
 
 var lantern: Lantern
 var sfx: Sfx
-var cleat_coil: Node3D
+var hawser: Node3D
 var well_rope: Node3D
 var glow_light: OmniLight3D
 var glow_disc: MeshInstance3D
@@ -128,10 +134,9 @@ func setup(lantern_: Lantern, sfx_: Sfx, era_: EraWorld = null) -> LanternLook:
 	sfx = sfx_
 	era = era_
 	var d := lantern.data
-	if d.has("cleat"):
-		cleat_coil = LanternLook.coil()
-		cleat_coil.position = (d.cleat.at as Vector3) + Vector3(0.03, -0.02, 0)
-		add_child(cleat_coil)
+	if d.has("capstan"):
+		hawser = LanternLook.hawser_on_the_drum(d.capstan.at, d.capstan.moors)
+		add_child(hawser)
 	if d.has("well"):
 		_build_well(d.well.at)
 	if d.has("lantern"):
@@ -174,15 +179,22 @@ func setup(lantern_: Lantern, sfx_: Sfx, era_: EraWorld = null) -> LanternLook:
 	return self
 
 
-static func coil() -> Node3D:
+static func hawser_on_the_drum(capstan: Vector3, mooring: Vector3) -> Node3D:
 	var root := Node3D.new()
-	root.name = "RopeCoil"
+	root.name = "HawserOnTheCapstan"
+	root.position = capstan
 	var sh := Shapes.new()
 	var st := Shapes.begin()
-	for k in 3:
-		var a := Vector3(1, 0.12 * (k - 1), 0.18 * (k - 1)).normalized()
-		sh.ring(st, Vector3(0.012 * k, -0.15 - 0.012 * k, 0.012 * (k - 1)), a, 0.1, 0.124, 0.024, ROPE.darkened(0.06 * k), 14)
-	sh.tube(st, Vector3(0.02, -0.26, 0.05), Vector3(0.03, -0.5, 0.09), 0.012, ROPE.darkened(0.1), 6)
+	for k in DRUM_WRAPS:
+		sh.ring(st, Vector3(0, DRUM_WAIST + HAWSER * 2.0 * k, 0), Vector3(0.04, 1, 0.03 * (k % 2)).normalized(), DRUM_R, DRUM_R + HAWSER * 2.0, HAWSER * 1.9,
+			ROPE.darkened(0.16 * (k % 2)), 16)
+	var to := mooring - capstan
+	var side := Vector3(to.z, 0, -to.x).normalized() * (DRUM_R + HAWSER)
+	var off := side + Vector3(0, DRUM_WAIST, 0)
+	var hangs := func(k: float) -> Vector3: return off.lerp(to, k) - Vector3(0, HAWSER_SAG * 4.0 * k * (1.0 - k), 0)
+	for k in HAWSER_SPANS:
+		sh.tube(st, hangs.call(float(k) / HAWSER_SPANS), hangs.call(float(k + 1) / HAWSER_SPANS), HAWSER, ROPE.darkened(0.05 * (k % 2)), 7)
+	sh.ring(st, to, to.normalized(), 0.02, 0.02 + HAWSER * 2.0, HAWSER * 2.0, ROPE.darkened(0.1), 10)
 	sh.mesh(st, Grey.mat("#ffffff", "", true), root)
 	sh.free_root()
 	return root
@@ -229,8 +241,8 @@ func update(dt: float, night: bool, hunter := Vector3.ZERO, lamps_k := 1.0) -> v
 	_hook_frame(dt)
 	if on_stand:
 		on_stand.visible = lantern.chest == "returned"
-	if cleat_coil:
-		cleat_coil.visible = lantern.rope == "gibbet"
+	if hawser:
+		hawser.visible = lantern.rope == "capstan"
 	if well_rope:
 		well_rope.visible = lantern.rope == "tied"
 	if cistern_rope:

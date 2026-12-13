@@ -15,7 +15,7 @@ static func _spot(x: float, z: float) -> Dictionary:
 
 static func village() -> Dictionary:
 	return { "lantern": {
-		"hook": _spot(0, ABOVE), "board": _spot(10, ABOVE), "cleat": _spot(12, ABOVE), "well": _spot(20, ABOVE),
+		"hook": _spot(0, ABOVE), "board": _spot(10, ABOVE), "capstan": _spot(12, ABOVE), "well": _spot(20, ABOVE),
 		"stand": _spot(30, ABOVE), "hatch_above": _spot(40, ABOVE), "ladder": _spot(50, ABOVE),
 		"rope_below": _spot(0, BELOW), "lantern": _spot(5, BELOW), "chest": _spot(20, BELOW), "hatch_below": _spot(40, BELOW),
 		"attic_hatch": _spot(0, ATTIC),
@@ -53,7 +53,7 @@ func _fresh() -> Lantern:
 func test_the_whole_quest_from_the_hook_to_the_morning_after() -> String:
 	var l := _fresh()
 	var steps := [
-		["hook", {}, "TRY THE HOOK"], ["board", {}, "READ THE BOARD"], ["cleat", {}, "TAKE THE ROPE"], ["well", {}, "LOWER THE ROPE"],
+		["hook", {}, "TRY THE HOOK"], ["board", {}, "READ THE BOARD"], ["capstan", {}, "TAKE THE ROPE"], ["well", {}, "LOWER THE ROPE"],
 		["well", {}, "CLIMB DOWN"], ["lantern", {}, "TAKE THE LANTERN"], ["chest", {}, "TAKE THE CHEST"], ["rope_below", {}, "CLIMB UP"],
 		["stand", {}, "PUT THE CHEST BACK"],
 	]
@@ -93,7 +93,7 @@ func test_the_whole_quest_from_the_hook_to_the_morning_after() -> String:
 
 func test_each_refusal_changes_nothing_but_says_so() -> String:
 	var l := _fresh()
-	if _press(l, _wpos(l, "well")) != "TRY THE WELL" or l.rope != "gibbet" or _kinds(l) != ["well_dry"]:
+	if _press(l, _wpos(l, "well")) != "TRY THE WELL" or l.rope != "capstan" or _kinds(l) != ["well_dry"]:
 		return "the well without a rope"
 	if _press(l, _wpos(l, "hatch_above")) != "TRY THE HATCH" or l.place != "above" or _kinds(l) != ["hatch_barred"]:
 		return "the bolted hatch from above"
@@ -253,7 +253,7 @@ func test_each_line_is_said_once() -> String:
 		_press(l, _wpos(l, "well"))
 		l.update(0.1, _wpos(l, "well") + Vector3(1, 0, 0), NIGHT)
 		said.call()
-	_press(l, _wpos(l, "cleat"))
+	_press(l, _wpos(l, "capstan"))
 	_press(l, _wpos(l, "well"))
 	_press(l, _wpos(l, "well"))
 	_press(l, _wpos(l, "lantern"))

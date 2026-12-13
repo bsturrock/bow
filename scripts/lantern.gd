@@ -8,7 +8,7 @@ const FEAST := 60.0
 const BREATH := 40.0
 const GLOW_R := 4.0
 const FACTS := {
-	"rope": ["gibbet", "carried", "tied"],
+	"rope": ["capstan", "carried", "tied"],
 	"lamp": ["drowned", "carried", "hung"],
 	"chest": ["strongroom", "carried", "returned"],
 	"hatch": ["bolted", "open"],
@@ -16,7 +16,7 @@ const FACTS := {
 	"place": ["above", "below", "attic"],
 }
 const SPOTS := {
-	"hook": "above", "board": "above", "cleat": "above", "well": "above", "hatch_above": "above", "ladder": "above", "stand": "above",
+	"hook": "above", "board": "above", "capstan": "above", "well": "above", "hatch_above": "above", "ladder": "above", "stand": "above",
 	"rope_below": "below", "lantern": "below", "chest": "below", "hatch_below": "below",
 	"attic_hatch": "attic", "rafter": "attic",
 }
@@ -25,7 +25,7 @@ const STAGES := ["rope in hand", "rope tied", "lantern in hand", "chest in hand"
 	"the morning after"]
 
 var data := {}
-var rope := "gibbet"
+var rope := "capstan"
 var lamp := "drowned"
 var fuel := 0.0
 var chest := "strongroom"
@@ -109,12 +109,12 @@ func _offer(id: String) -> Dictionary:
 				return { "prompt": "TAKE THE LANTERN", "use": unhook, "ok": true }
 		"board":
 			return { "prompt": "READ THE BOARD", "use": _say.bind("board_read", id), "ok": true }
-		"cleat":
-			if rope == "gibbet":
+		"capstan":
+			if rope == "capstan":
 				return { "prompt": "TAKE THE ROPE", "use": take_rope, "ok": true }
 		"well":
 			match rope:
-				"gibbet":
+				"capstan":
 					return { "prompt": "TRY THE WELL", "use": _say.bind("well_dry", id), "ok": true }
 				"carried":
 					return { "prompt": "LOWER THE ROPE", "use": lower_rope, "ok": true }
@@ -201,10 +201,10 @@ func _say(kind: String, id: String) -> void:
 
 
 func take_rope() -> void:
-	if rope != "gibbet":
+	if rope != "capstan":
 		return
 	rope = "carried"
-	events.append({ "kind": "rope_taken", "at": _at("cleat") })
+	events.append({ "kind": "rope_taken", "at": _at("capstan") })
 
 
 func lower_rope() -> void:

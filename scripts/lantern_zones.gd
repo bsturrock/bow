@@ -2,7 +2,7 @@ class_name LanternZones
 extends RefCounted
 
 const ZONES := {
-	"village": { "place": "above", "spots": ["hook", "board", "cleat", "well", "hatch_above", "ladder", "stand"], "lamps": true, "water": true },
+	"village": { "place": "above", "spots": ["hook", "board", "capstan", "well", "hatch_above", "ladder", "stand"], "lamps": true, "water": true },
 	"cistern": { "place": "below", "spots": ["rope_below", "lantern"], "water": true },
 	"pocket_arch": { "place": "below", "spots": [], "water": true },
 	"pocket_mid": { "place": "below", "spots": [], "water": true },

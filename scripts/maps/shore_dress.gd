@@ -8,6 +8,9 @@ const POST := "#3a2e22"
 const PLANK := "#6b5536"
 const PLANK_DARK := "#4a3a26"
 const ROPE := "#8a7a56"
+const CAPSTAN := Vector2(-21.5, -40.8)
+const CAPSTAN_R := 0.55
+const MOORING := Vector3(-19.62, 0.5, -43.1)
 
 
 static func dress(mb_: MapBuilder) -> void:
@@ -127,8 +130,6 @@ func _jetty(r: Array) -> void:
 	_ob(Vector3(lp.x - 0.2, 2.15, lp.y), Vector3(0.45, 0.05, 0.05), Vector3.ZERO, WOOD_DARK)
 	var wick := Lamp.hanging(mb, g, Vector3(lp.x - 0.37, 2.05, lp.y), 1.3)
 	mb._late_lights.append(Lamp.light(wick + Vector3(-0.3, 0, 0), g, "lantern", 6.0, 14.0, Lamp.FLAME, 1.3, wick))
-	_model("rope", Vector3(x0 + 0.5, 0.035, z0 + 3.0))
-	_model("rope", Vector3(x1 - 0.45, 0.035, z0 + 6.2), Vector3(0, 1.2, 0), Vector3(0.8, 1, 0.8))
 	var bt := Vector3(x0 - 1.0, -0.3, z0 + 5.5)
 	_model("boat", bt, Vector3(0.03, PI / 2.0 + 0.06, 0.02))
 	_ob(Vector3(x0 - 0.5, 0.25, z0 + 3.95), Vector3(0.025, 0.025, 0.95), Vector3(0.35, 0.3, 0), ROPE)
@@ -206,6 +207,10 @@ func _fish_rack(c: Vector2) -> void:
 	mb.box([c.x - w / 2.0 - 0.1, c.y - 0.45, c.x + w / 2.0 + 0.1, c.y + 0.45], 1.8, "prop", { "noRay": true, "surface": "wood" })
 
 
+static func capstan() -> Dictionary:
+	return { "at": Vector3(CAPSTAN.x, 0, CAPSTAN.y), "r": CAPSTAN_R, "moors": MOORING }
+
+
 func _gear() -> void:
 	var crates: Array = []
 	for e: Dictionary in mb.layout.data.get("dressing", []):
@@ -219,14 +224,8 @@ func _gear() -> void:
 		for k in 3:
 			var t := c + Vector2(0.2 + k * 0.45 if k < 2 else 0.4, 1.0)
 			_model("eeltrap", Vector3(t.x, 0.0 if k < 2 else 0.4, t.y), Vector3(0, PI / 2.0 + rng.randf_range(-0.2, 0.2) if k < 2 else 0.1, 0))
-		_model("rope", Vector3(c.x - 0.3, 0, c.y + 1.8), Vector3(0, rng.randf() * TAU, 0))
-	var w := Vector2(-21.5, -40.8)
-	_model("capstan", Vector3(w.x, 0, w.y), Vector3(0, 0.3, 0))
-	mb.circle(w.x, w.y, 0.55, 0.9, "prop", { "surface": "wood" })
-	var tie := Vector2(-19.85, -43.0)
-	var from := w + (tie - w).normalized() * 0.45
-	_ob(Vector3((from.x + tie.x) / 2.0, 0.12, (from.y + tie.y) / 2.0), Vector3(0.03, 0.03, from.distance_to(tie)),
-		Vector3(0, atan2(tie.x - from.x, tie.y - from.y), 0), ROPE)
+	_model("capstan", Vector3(CAPSTAN.x, 0, CAPSTAN.y), Vector3(0, 0.3, 0))
+	mb.circle(CAPSTAN.x, CAPSTAN.y, CAPSTAN_R, 0.9, "prop", { "surface": "wood" })
 	for p: Vector2 in [Vector2(-25.5, -47.2), Vector2(-3.0, -47.4)]:
 		_round(p.x, p.y, 0.13, 0.9, POST)
 		_ob(Vector3(p.x, 0.75, p.y), Vector3(0.3, 0.05, 0.3), Vector3(0, 0.4, 0), ROPE)
