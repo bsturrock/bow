@@ -164,3 +164,14 @@ func test_every_candle_light_has_a_candle_burning_by_it() -> String:
 				return p.get("burn", "") == "flame" and p.group == l.area and Vector2(p.at[0], p.at[1]).distance_to(Vector2(l.pos[0], l.pos[2])) < 1.6):
 			return "the candle light at %s has no candle" % [l.pos]
 	return ""
+
+
+func test_the_shrines_candles_catch_one_by_one() -> String:
+	var spots: Array = b.quest.shrine.candles
+	var candles := Candles.new().setup(spots, b.quest.shrine.open, null, null, 0.035, 0.35, 0.11, 6, 4)
+	var lit := func() -> int: return candles.flames.filter(func(f: MeshInstance3D) -> bool: return f.visible).size()
+	var counts: Array = [0.3, 0.4, 0.5, 60.0].map(func(t: float) -> int:
+		candles.light_by(t)
+		return lit.call())
+	candles.free()
+	return "" if counts == [0, 1, 2, spots.size()] else "lit after 0.3, 0.4, 0.5 and 60 s: %s of %d" % [counts, spots.size()]

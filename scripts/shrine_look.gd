@@ -5,7 +5,6 @@ const BRASS := "#a8843a"
 const BRONZE := "#7a5a2a"
 const DARK := "#2a241c"
 const GLOW := "#6ae8ff"
-const CANDLE := "#ffb24a"
 const SPIN := { "dormant": 0.0, "powered": 0.22, "waking": 0.5, "awake": 0.35, "use": 5.0 }
 const SYM_LIT := 2.2
 const SYM_ANSWERED := 4.5
@@ -34,7 +33,8 @@ var shed_light: OmniLight3D
 var shed_known := false
 var _shed_taken := false
 var symbols: Array = []
-var flames: Array = []
+var candles: Candles
+var fires: Firelight
 var candle_light: OmniLight3D
 var machine_light: OmniLight3D
 var hum: AudioStreamPlayer3D
@@ -53,14 +53,16 @@ var shapes := Shapes.new()
 var mm: MapMeshes = shapes.mm
 
 
-func setup(quest: Dictionary, order: Array, fx_: Fx, effects_: Effects, sfx_: Sfx) -> ShrineLook:
+func setup(quest: Dictionary, order: Array, fx_: Fx, effects_: Effects, sfx_: Sfx, fires_: Firelight) -> ShrineLook:
+	fires = fires_
 	q = quest
 	fx = fx_
 	effects = effects_
 	sfx = sfx_
 	if q.has("shrine"):
 		_build_machine(order)
-		_build_flames()
+		candles = Candles.new().setup(q.shrine.candles, q.shrine.open, fx, sfx, 0.035, 0.35, 0.11, 6, 4)
+		add_child(candles)
 	if q.has("shed"):
 		_build_shed_cell()
 	for sym: String in q.get("bells", {}):
@@ -199,33 +201,6 @@ func _light(at: Vector3, col: Color, reach: float) -> OmniLight3D:
 	l.visible = false
 	add_child(l)
 	return l
-
-
-func _build_flames() -> void:
-	var st := _st()
-	mm._cone(st, 0.0, 0.0, 1.0, 0.0, 2.6, Color.WHITE, 5)
-	var outer_m := st.commit()
-	st = _st()
-	mm._cone(st, 0.0, 0.0, 0.55, 0.0, 1.7, Color.WHITE, 5)
-	var core_m := st.commit()
-	var order: Array = range((q.shrine.candles as Array).size())
-	order.shuffle()
-	for i in q.shrine.candles.size():
-		var cd: Array = q.shrine.candles[i]
-		var r: float = cd[1]
-		var node := Node3D.new()
-		node.position = cd[0]
-		add_child(node)
-		for part: Array in [[outer_m, CANDLE], [core_m, "#fff1b0"]]:
-			var mi := MeshInstance3D.new()
-			mi.mesh = part[0]
-			mi.material_override = Grey.glow(String(part[1]))
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			node.add_child(mi)
-		var s := maxf(0.035, r * 0.7)
-		node.scale = Vector3(s, s, s)
-		node.visible = false
-		flames.append([node, 0.35 + 0.11 * float(order.find(i)), s])
 
 
 func _build_shed_cell() -> void:
@@ -401,13 +376,8 @@ func set_taint(k: float) -> void:
 		machine_light.light_color = _tainted(Color(GLOW))
 	if candle_light:
 		candle_light.light_color = Color("#ffb060").lerp(Color("#c8241a"), taint)
-	var outer := Grey.glow(Color(CANDLE).lerp(Color("#d01a10"), taint).to_html(false))
-	var core := Grey.glow(Color("#fff1b0").lerp(Color("#ff6a40"), taint).to_html(false))
-	for f: Array in flames:
-		var node: Node3D = f[0]
-		if node.get_child_count() >= 2:
-			(node.get_child(0) as MeshInstance3D).material_override = outer
-			(node.get_child(1) as MeshInstance3D).material_override = core
+	if candles:
+		candles.redden(taint)
 	if beam_mat:
 		var c := _tainted(Color(0.55, 0.95, 1.0))
 		beam_mat.albedo_color = Color(c.r, c.g, c.b, beam_mat.albedo_color.a)
@@ -468,20 +438,9 @@ func _machine(dt: float) -> void:
 	var on := clampf((power_t - 0.4) / 2.0, 0.0, 1.0)
 	var pulse := 0.5 + 0.5 * sin(_t * (9.0 if using else 2.2))
 	cell_mat.set_shader_parameter("emissive_intensity", on * (1.4 + 1.2 * pulse + (3.0 if using else 0.0)))
-	for i in flames.size():
-		var f: Array = flames[i]
-		var node: Node3D = f[0]
-		if not node.visible and power_t >= float(f[1]):
-			node.visible = true
-			if fx:
-				fx.burst(node.position + Vector3(0, 0.05, 0), 6, { "speed": 1.0, "up": 1.0, "colors": "spark", "size": [0.02, 0.05], "life": [0.2, 0.5] })
-			if sfx and i % 4 == 0:
-				sfx.play("candle_light", node.position)
-		if node.visible:
-			var s: float = f[2]
-			node.scale = Vector3(s, s * (0.85 + 0.3 * absf(sin(_t * 11.0 + i * 1.7) * sin(_t * 7.3 + i))), s)
+	candles.light_by(power_t)
 	var lit := clampf((power_t - 0.4) / 2.2, 0.0, 1.0)
-	candle_light.light_energy = lit * (1.4 + 0.25 * sin(_t * 13.0) * sin(_t * 7.0))
+	candle_light.light_energy = lit * 1.4 * fires.strength(Burn.TABLE.candle, 0.0, q.shrine.open)
 	var mk := (2.5 + 1.5 * randf()) if using else (0.6 + 0.6 * float(state == "awake" and not resting)) * (0.8 + 0.2 * pulse)
 	machine_light.light_energy = move_toward(machine_light.light_energy, on * mk, dt * 6.0)
 	for i in symbols.size():

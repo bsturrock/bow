@@ -333,10 +333,10 @@ func _ready() -> void:
 	add_child(waves)
 	if shrine:
 		shrine.offerings = offerings
-		shrine.look = ShrineLook.new().setup(builder.quest, shrine.order, fx, effects, sfx)
+		shrine.look = ShrineLook.new().setup(builder.quest, shrine.order, fx, effects, sfx, slice.fires)
 		add_child(shrine.look)
 	if odditron:
-		odditron.look = OdditronLook.new().setup(builder.quest, fx, effects, sfx)
+		odditron.look = OdditronLook.new().setup(builder.quest, fx, effects, sfx, slice.fires)
 		add_child(odditron.look)
 		odditron.look.build_hymn(odditron.order)
 	if lift:
