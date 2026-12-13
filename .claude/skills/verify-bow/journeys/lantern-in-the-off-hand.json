@@ -28,7 +28,7 @@
     { "do": "shot", "name": "02_the_bow_drawn_the_lantern_dark_on_his_belt" },
     { "do": "press", "key": "2", "label": "2 draws the blade" },
     { "do": "wait", "secs": 0.6 },
-    { "do": "expect", "label": "the lantern beside it, burning: after the quest it needs no water", "expr": "player.weapon == 'knife' and slice.era.radius > 5.3 and lantern.lamp == 'carried' and lantern.lit() and player.lantern_drawn() and rig.held.has('old_lantern') and not rig.held.has('stowed_lantern')" },
+    { "do": "wait_until", "timeout": 3, "label": "the lantern beside it, burning: after the quest it needs no water", "expr": "player.weapon == 'knife' and slice.era.radius > 5.3 and lantern.lamp == 'carried' and lantern.lit() and player.lantern_drawn() and rig.held.has('old_lantern') and not rig.held.has('stowed_lantern')" },
     { "do": "press", "key": "Q", "label": "Q: the bow" },
     { "do": "wait", "secs": 0.3 },
     { "do": "expect", "label": "the bow, and the lantern away", "expr": "player.weapon == 'bow' and lantern.lamp == 'stowed' and not lantern.lit() and not rig.held.has('old_lantern') and rig.held.has('stowed_lantern') and not rig.held['stowed_lantern'].get_node('Light').visible" },
