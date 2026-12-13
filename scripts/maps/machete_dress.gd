@@ -1,13 +1,10 @@
 class_name MacheteDress
 extends RefCounted
 
-const SMITHY := "smithy"
+const SMITHY := SmithyDress.ID
 const BOG := ","
 const CAMP := "S"
 const IRON := "#2a2b2f"
-const WOOD := "#4a3626"
-const WOOD_DARK := "#3a2a1c"
-const LEATHER := "#3a2418"
 const BONE := ["#e6dcc2", "#d8cfb8"]
 const ANTLER := ["#b8a47a", "#a8946a", "#cdbb94"]
 const SOCKET := "#1c1814"
@@ -22,9 +19,6 @@ const PATTERN_SIZE := 1.6
 const PATTERN_LEN := 0.51 * PATTERN_SIZE
 const PATTERN_FROM_LIP := 0.12
 const PART_HALF := 0.35
-const BELLOWS_HALF := Vector2(0.5, 1.025)
-const BELLOWS_HINGE := 0.62
-const BELLOWS_BOARD := 0.55
 const ANVIL_TOP := 0.875
 const ANVIL_HALF := Vector2(0.4, 0.2)
 const BLADE_SIDE := 0.34
@@ -43,16 +37,12 @@ static func dress(mb_: MapBuilder) -> void:
 	m.rng.seed = 211
 	var sm: Dictionary = mb_.quest.smithy
 	var hang := MapLayout._v2(d.pattern.world)
-	var hood: Array = sm.hood
-	var hearth: Array = sm.bench
+	var forge: Dictionary = sm.forge
 	var hook := Vector3(hang.x, HOOK_Y, hang.y)
-	m._bracket(float(hood[2]), hook)
-	var lie := Vector3(float(hearth[2]) - PATTERN_FROM_LIP, 0.9, hang.y)
+	m._bracket(float(forge.hood_face), hook)
+	var lie := Vector3(hang.x, SmithyDress.TOP, float(forge.rect[3]) - PATTERN_FROM_LIP)
 	var seep: Array = MapBuilder._floats(d.iron.seep)
 	m._seep(seep)
-	var bc := MapLayout._v2(d.bellows.world)
-	var bellows := [bc.x - BELLOWS_HALF.x, bc.y - BELLOWS_HALF.y, bc.x + BELLOWS_HALF.x, bc.y + BELLOWS_HALF.y]
-	m._bellows(bc, float(hearth[1]))
 	var skull := MapLayout._v2(d.antler.world)
 	var base := Vector3(skull.x, 1.8 - SKULL_DROP, skull.y)
 	m._skull(base)
@@ -64,11 +54,12 @@ static func dress(mb_: MapBuilder) -> void:
 		"strike": [hook + Vector3(0, -0.03, 0), Vector3(hang.x, PATTERN_TOP - PATTERN_LEN, hang.y)],
 		"hang": Vector3(hang.x, PATTERN_TOP, hang.y),
 		"lie": lie,
-		"forge": hearth,
-		"coals": sm.coals,
+		"forge": forge.rect,
+		"coals": forge.coals,
 		"seep": seep,
-		"bellows": bellows,
-		"hinge": Vector3(bc.x, BELLOWS_BOARD, bc.y + BELLOWS_HINGE),
+		"bellows": forge.bellows,
+		"hinge": forge.hinge,
+		"bellows_yaw": forge.bellows_yaw,
 		"anvil": [anvil.x - ANVIL_HALF.x, anvil.y - ANVIL_HALF.y, anvil.x + ANVIL_HALF.x, anvil.y + ANVIL_HALF.y],
 		"anvil_top": Vector3(anvil.x - BLADE_SIDE, ANVIL_TOP, anvil.y),
 		"skull": base,
@@ -113,9 +104,14 @@ func _ob(g: String, at: Vector3, size: Vector3, rot: Vector3, col: String) -> vo
 
 
 func _bracket(face: float, hook: Vector3) -> void:
-	var from := face - 0.05
-	_ob(SMITHY, Vector3((from + hook.x + 0.02) / 2.0, hook.y, hook.z), Vector3(hook.x + 0.02 - from, 0.03, 0.03), Vector3.ZERO, IRON)
-	_ob(SMITHY, Vector3(hook.x + 0.005, hook.y - 0.035, hook.z), Vector3(0.018, 0.05, 0.018), Vector3(0, 0, 0.2), IRON)
+	var arm := hook.z + 0.02 - face
+	_hung(Vector3(hook.x, hook.y, face + arm / 2.0), Vector3(0.035, 0.035, arm), Vector3.ZERO)
+	_hung(Vector3(hook.x, hook.y - 0.035, hook.z + 0.005), Vector3(0.018, 0.05, 0.018), Vector3(-0.2, 0, 0))
+	_hung(Vector3(hook.x, hook.y - 0.15, hook.z - 0.28), Vector3(0.03, 0.03, 0.46), Vector3(-0.7, 0, 0))
+
+
+func _hung(at: Vector3, size: Vector3, rot: Vector3) -> void:
+	mb.obox(SMITHY, at, size, rot, IRON, { "occ": SMITHY, "line": [2.0, float(mb.quest.smithy.rect[1])] })
 
 
 func _seep(r: Array) -> void:
@@ -140,18 +136,6 @@ func _seep(r: Array) -> void:
 	for k in 3:
 		_ob(BOG, Vector3(lerpf(x0, x1, (k + 0.5) / 3.0), 0.022, z1 + 0.35), Vector3(rng.randf_range(0.5, 0.8), 0.01, rng.randf_range(0.35, 0.55)),
 			Vector3(0, rng.randf_range(-0.4, 0.4), 0), RUST_MUD[k % RUST_MUD.size()])
-
-
-func _bellows(c: Vector2, hearth_face: float) -> void:
-	for leg: Vector2 in [Vector2(-0.25, -0.7), Vector2(0.25, -0.7), Vector2(-0.15, 0.35), Vector2(0.15, 0.35)]:
-		_ob(SMITHY, Vector3(c.x + leg.x, 0.25, c.y + leg.y), Vector3(0.06, 0.5, 0.06), Vector3.ZERO, WOOD_DARK)
-	_ob(SMITHY, Vector3(c.x, BELLOWS_BOARD - 0.025, c.y - 0.25), Vector3(0.6, 0.05, 1.1), Vector3.ZERO, WOOD)
-	_ob(SMITHY, Vector3(c.x, BELLOWS_BOARD - 0.03, c.y + 0.45), Vector3(0.34, 0.04, 0.4), Vector3.ZERO, WOOD)
-	var nozzle_from := c.y + 0.6
-	var nozzle_to := hearth_face + 0.1
-	_ob(SMITHY, Vector3(c.x, BELLOWS_BOARD + 0.04, (nozzle_from + nozzle_to) / 2.0), Vector3(0.07, 0.07, nozzle_to - nozzle_from),
-		Vector3.ZERO, IRON)
-	mb.box([c.x - BELLOWS_HALF.x, c.y - BELLOWS_HALF.y, c.x + BELLOWS_HALF.x, c.y + BELLOWS_HALF.y], 0.9, "prop", { "surface": "wood" })
 
 
 func _skull(base: Vector3) -> void:

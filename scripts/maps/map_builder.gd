@@ -2532,7 +2532,7 @@ func _square_dress(g: String) -> void:
 					round_piece("pot", g, sx + 1.3 - k * 0.3, sz + 0.75, 0.14, 0.3, "#8a5a3a")
 	obox(g, Vector3(9.2, 0.18, 31.0), Vector3(0.5, 0.36, 0.4), Vector3(0, 0.4, 1.3), "#a8884a")
 	for k in 7:
-		obox(g, Vector3(9.6 + k * 0.28, 0.06, 31.2 + sin(k * 1.7) * 0.5), Vector3(0.12, 0.11, 0.12), Vector3(0, k, 0), "#8a2a1e")
+		obox(g, Vector3(9.45 + sin(k * 1.7) * 0.22, 0.06, 31.35 + k * 0.28), Vector3(0.12, 0.11, 0.12), Vector3(0, k, 0), "#8a2a1e")
 	for hb: Array in [[-8.6, 11.6, 0.2], [-7.6, 11.1, -0.3], [-8.1, 11.4, 0.0]]:
 		var y := 0.75 if float(hb[2]) == 0.0 else 0.25
 		var p := Vector3(float(hb[0]), y, float(hb[1]))
@@ -2602,46 +2602,12 @@ func _toolshed(g: String, d: Dictionary) -> void:
 
 
 func _smithy(g: String, d: Dictionary) -> void:
-	var id := "smithy"
-	var at: Vector2 = _small_building(id, g, d, SMITHY_DOOR).at
-	var r := _floats(d.rect)
-	var w: float = r[2] - r[0]
-	var dd: float = r[3] - r[1]
+	var at: Vector2 = _small_building(SmithyDress.ID, g, d, SMITHY_DOOR).at
 	var wh := float(d.wall_h)
-	var side: String = d.door.side
-	var back: float = r[0] if side == "e" else r[2] if side == "w" else 0.0
-	var fz: float = r[1] + dd / 2.0
-	var hx: float = back + 0.17 if side == "e" else back - 1.67
-	var hearth := [hx, fz - 1.4, hx + 1.5, fz + 1.4]
-	box(hearth, 0.9, "stone")
-	piece("forge", id, hearth, 0.9, "#6a5a50")
-	var coals := [hx + 0.25, fz - 1.0, hx + 1.25, fz + 1.0]
-	piece("coals", id, coals, 0.04, "#2a2420", 0.9)
-	var hood := [hx + 0.05, fz - 1.15, hx + 1.3, fz + 1.15]
-	piece("block", id, hood, 0.9, "#3e3832", 2.0)
-	var ax: float = r[0] + w * 0.55
-	circle(ax, fz, 0.55, 0.9, "prop", { "surface": "metal" })
-	round_piece("stump", id, ax, fz, 0.34, 0.5, "#5a4030")
-	var iron := "#45464c"
-	obox(id, Vector3(ax, 0.56, fz), Vector3(0.36, 0.12, 0.24), Vector3.ZERO, iron)
-	obox(id, Vector3(ax, 0.75, fz), Vector3(0.8, 0.26, 0.32), Vector3.ZERO, iron)
-	obox(id, Vector3(ax + 0.52, 0.8, fz), Vector3(0.32, 0.12, 0.15), Vector3.ZERO, iron)
-	obox(id, Vector3(ax - 0.1, 0.9, fz + 0.04), Vector3(0.42, 0.04, 0.04), Vector3(0, 0.5, 0), "#6b5236")
-	obox(id, Vector3(ax + 0.08, 0.92, fz - 0.06), Vector3(0.09, 0.08, 0.17), Vector3(0, 0.5, 0), "#2e2f33")
-	circle(hx + 0.6, r[3] - 0.9, 0.45, 0.85, "prop", { "surface": "wood" })
-	round_piece("barrel", id, hx + 0.6, r[3] - 0.9, 0.42, 0.85, "#4a3826")
-	var bench := [r[0] + w * 0.35, r[1] + 0.2, r[0] + w * 0.7, r[1] + 0.95]
-	box(bench, 0.9, "prop", { "surface": "wood" })
-	piece("bench", id, bench, 0.9, "#6b5236")
-	for k in 4:
-		var tx: float = bench[0] + 0.4 + k * (bench[2] - bench[0] - 0.8) / 3.0
-		obox(id, Vector3(tx, 0.93, r[1] + 0.55), Vector3(0.5, 0.05, 0.08), Vector3(0, 0.3 * (k - 1.5), 0), "#3a3b40")
-	_smithy_sign(id, side, at, wh)
-	_late_lights.append(Lamp.light(Vector3(ax, wh - 0.6, fz), id, "still", 4.0, 11.0, "ffcf9a"))
-	var out := Vector2(1, 0) if side == "e" else Vector2(-1, 0)
-	var front: Vector2 = Vector2((hearth[0] + hearth[2]) / 2.0, fz) + out * ((hearth[2] - hearth[0]) / 2.0 + 0.6)
-	quest.smithy = { "door": SMITHY_DOOR, "rect": r, "anvil": Vector2(ax, fz), "bench": hearth, "bench_out": out,
-		"bench_front": front, "hood": hood, "coals": coals }
+	quest.smithy = { "door": SMITHY_DOOR, "rect": _floats(d.rect) }.merged(SmithyDress.dress(self, d))
+	var anvil: Vector2 = quest.smithy.anvil
+	_smithy_sign(SmithyDress.ID, String(d.door.side), at, wh)
+	_late_lights.append(Lamp.light(Vector3(anvil.x, wh - 0.6, anvil.y), SmithyDress.ID, "still", 4.0, 11.0, "ffcf9a"))
 
 
 func _smithy_sign(id: String, side: String, door: Vector2, wh: float) -> void:
