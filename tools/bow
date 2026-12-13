@@ -24,7 +24,8 @@ Play and look
                                      screenshots of map spots, gates open (to compare/look/)
   clips [--stride s]                 contact sheets of the baked zombie clips
   swings                             filmstrips of every melee swing from the game camera, headless
-                                     (one row a swing, the hit frame boxed red; .verify/swings/<time>/)
+                                     (one row a swing, the hit frame boxed red, per-move metrics; stances.png:
+                                     walking free and with aim held; .verify/swings/<time>/)
 
 Prove
   setup                              once per clone: the pre-commit hook (comments check)
@@ -180,7 +181,7 @@ case "$cmd" in
   swings)
     out="$(out_dir swings)"
     run_godot "$out/stdout.log" --headless --path "$ROOT" -s res://tools/swing_sheet.gd -- --out "$(winpath "$out")" "$@"
-    grep -E "^sheet|SCRIPT ERROR" "$out/stdout.log"
+    grep -E "^sheet|^metric|SCRIPT ERROR" "$out/stdout.log"
     echo "out: $out" ;;
 
   doctor) doctor ;;

@@ -2,7 +2,9 @@ extends SceneTree
 
 const DT := 1.0 / 60.0
 const WEAPONS := ["knife", "machete", "penitent"]
-const FACINGS := { "right": IsoCamera.YAW + PI / 2.0, "down": IsoCamera.YAW }
+const FACINGS := { "right": IsoCamera.YAW + PI / 2.0, "down": IsoCamera.YAW, "away": IsoCamera.YAW + PI }
+const CHEST := Vector3(0, 1.45, 0)
+const STANCE_FRAMES := 72
 const CELL := 200
 const SCALE := 70.0
 const COLUMNS := 12
@@ -50,6 +52,15 @@ func _run() -> void:
 			var png := out.path_join("%s_%s.png" % [id, f])
 			_render(run).save_png(png)
 			print("sheet ", png)
+			if f == "right":
+				_print_metrics(run)
+	var stances: Array = []
+	for id: String in WEAPONS:
+		for held: bool in [false, true]:
+			stances.append(_walk(rig, id, held))
+	var sp := out.path_join("stances.png")
+	_render_stances(stances).save_png(sp)
+	print("sheet ", sp)
 	var file := FileAccess.open(out.path_join("poses.json"), FileAccess.WRITE)
 	file.store_string(JSON.stringify(doc))
 	file.close()
@@ -87,6 +98,72 @@ func _record(rig: HunterRig, id: String, facing_name: String, facing: float) -> 
 		if started > 0:
 			frames.append(_frame(rig, pl, not shot.is_empty(), started))
 	return { "weapon": id, "facing": facing_name, "yaw": facing, "frames": frames }
+
+
+func _walk(rig: HunterRig, id: String, held: bool) -> Dictionary:
+	var pl := Player.new()
+	pl.wield(Melee.create(id))
+	pl.select(Player.MELEE_SLOT)
+	pl.switch_t = 0.0
+	var screen_right := Vector2(right.x, right.z)
+	var screen_down := Vector2(sin(IsoCamera.YAW), cos(IsoCamera.YAW))
+	var mv := screen_down if held else screen_right
+	pl.facing = atan2(mv.x, mv.y)
+	var frames: Array = []
+	for i in 60 + STANCE_FRAMES:
+		pl.aim_point = pl.pos + Vector3(screen_right.x, 0, screen_right.y) * 4.0 if held else pl.pos + Vector3(mv.x, 0, mv.y) * 4.0
+		pl.update(DT, { "move": mv, "aim_down": held, "aim_point": pl.aim_point }, null)
+		if held:
+			pl.aim_hold = 1.0
+		var walked := pl.pos
+		pl.pos = Vector3.ZERO
+		rig.pose(DT, pl)
+		rig.penitent_frame(DT)
+		pl.pos = walked
+		if i >= 60:
+			frames.append(_frame(rig, pl, false, 1))
+	return { "weapon": id, "held": held, "frames": frames }
+
+
+func _render_stances(runs: Array) -> Image:
+	var img := Image.create(CELL * COLUMNS, CELL * runs.size(), false, Image.FORMAT_RGB8)
+	img.fill(BACK)
+	for r in runs.size():
+		var frames: Array = runs[r].frames
+		for c in COLUMNS:
+			var i := roundi(c * (frames.size() - 1) / float(COLUMNS - 1))
+			var o := Vector2(c * CELL + CELL / 2.0, r * CELL + CELL * 0.8)
+			if runs[r].held:
+				_box(img, Rect2i(c * CELL + 1, r * CELL + 1, CELL - 2, CELL - 2), Color("3a5a8a"))
+			_draw(img, frames[i], o, [])
+	return img
+
+
+func _print_metrics(run: Dictionary) -> void:
+	var frames: Array = run.frames
+	for row: Array in _swings(frames):
+		var tips: Array = []
+		var travel := 0.0
+		var hit := {}
+		for i: int in row:
+			var f: Dictionary = frames[i]
+			tips.append(_tip(f))
+			if tips.size() > 1:
+				travel += (tips[-1] as Vector3).distance_to(tips[-2])
+			if f.hit:
+				hit = f
+		var sweep := 0.0
+		for a: Vector3 in tips:
+			for b: Vector3 in tips:
+				sweep = maxf(sweep, (a - CHEST).angle_to(b - CHEST))
+		var fwd := NAN
+		var high := NAN
+		if not hit.is_empty():
+			var t := _tip(hit)
+			fwd = t.dot(Vector3(sin(hit.facing), 0, cos(hit.facing)))
+			high = t.y
+		print("metric %s %-10s sweep %5.0f deg  travel %4.2f m  hit forward %5.2f m  height %4.2f m" % [run.weapon,
+			String(frames[row[0]].get("move", "swing %d" % frames[row[0]].n)), rad_to_deg(sweep), travel, fwd, high])
 
 
 func _frame(rig: HunterRig, pl: Player, hit: bool, swing_n: int) -> Dictionary:
