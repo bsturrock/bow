@@ -43,7 +43,7 @@ Prove
   soak [secs] [area] [shoot] [lit] [--do "<debug action>"]
                                      waves back to back, god mode; counts script errors;
                                      lit keeps a carried lantern burning (after the quest, takes it off the hook)
-  perf [zombies] [bodies] [feast] [--no-sight] [--map m]
+  perf [zombies] [bodies] [feast] [--no-sight] [--map m]   (feast plays on Hallowmere, where the lantern is)
                                      frame-time breakdown (windowed); feast measures 20 s into Feast Night
 
 Map and assets
@@ -289,6 +289,7 @@ case "$cmd" in
     refuse_if_user_playing
     sight=(); args=()
     for a in "$@"; do if [ "$a" = "--no-sight" ]; then sight=(--no-sight); else args+=("$a"); fi; done
+    case " ${args[*]} " in *" feast "*) case " ${args[*]} " in *" --map "*) ;; *) args+=(--map hallowmere);; esac;; esac
     out="$(out_dir perf)"
     run_godot "$out/stdout.log" --disable-vsync --path "$ROOT" -- --horde-perf "${args[@]}" "${sight[@]}"
     grep -vE "^$|leaked|still in use|^   at: " "$out/stdout.log" | tail -n 30
