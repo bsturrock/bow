@@ -594,7 +594,7 @@ func _shrine_offer() -> Dictionary:
 
 
 func _odditron_offer() -> Dictionary:
-	return odditron.near(player.pos, player.weapon, player.held(), player.can_wield("bow")) if odditron else {}
+	return odditron.near(player.pos, player.weapon, player.held()) if odditron else {}
 
 
 func _bench_offer() -> Dictionary:
@@ -1745,8 +1745,7 @@ func _odditron_frame(dt: float) -> void:
 				lk.set_weapon(rig.bow)
 				lk.hand = rig.bow_tip()
 				lk.take()
-				player.select(1)
-				player.slots[0] = ""
+				player.give_up(0)
 				rig.bow_away = true
 			"granted":
 				if String(e.weapon) != "bow":
@@ -1793,8 +1792,7 @@ func _offer_melee(lk: OdditronLook) -> void:
 	src.free()
 	lk.hand = _offered_from()
 	lk.take()
-	player.select(0)
-	player.slots[Player.MELEE_SLOT] = ""
+	player.give_up(Player.MELEE_SLOT)
 
 
 func _tithe() -> void:

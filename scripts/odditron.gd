@@ -176,7 +176,7 @@ static func offered_name(kind: String, w: Dictionary) -> String:
 	return "THE BOW" if kind == "bow" else Melee.the(w)
 
 
-func near(pos: Vector3, kind: String, w: Dictionary, can_swap := true) -> Dictionary:
+func near(pos: Vector3, kind: String, w: Dictionary) -> Dictionary:
 	if data.is_empty():
 		return {}
 	if state == "ready" and at_keys(pos):
@@ -202,7 +202,7 @@ func near(pos: Vector3, kind: String, w: Dictionary, can_swap := true) -> Dictio
 			return {}
 		"ready":
 			return { "prompt": "TAKE " + offered_name(weapon, held), "use": take_back }
-	if state != "awake" or gifts(kind, w).is_empty() or (kind != "bow" and not can_swap):
+	if state != "awake" or gifts(kind, w).is_empty():
 		return { "prompt": "TOUCH THE RELIC", "use": click }
 	return { "prompt": "OFFER " + offered_name(kind, w), "cost": cost(kind, w), "use": begin.bind(kind, w) }
 

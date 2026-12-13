@@ -199,6 +199,27 @@ func test_with_the_blade_away_the_lantern_leaves_him_nothing_to_shoot_with() -> 
 	return "" if pl.weapon == "knife" else "the knife back from the relic, he holds the %s" % pl.weapon
 
 
+func test_giving_up_what_he_holds_draws_whatever_he_still_can() -> String:
+	var pl := Player.new()
+	pl.give_up(0)
+	if pl.weapon != "knife" or pl.slots[0] != "":
+		return "the bow given up, he holds the '%s'" % pl.weapon
+	pl = Player.new()
+	pl.select(Player.MELEE_SLOT)
+	pl.give_up(Player.MELEE_SLOT)
+	if pl.weapon != "bow" or pl.slots[Player.MELEE_SLOT] != "":
+		return "the knife given up with both hands free, he holds the '%s'" % pl.weapon
+	pl = Player.new()
+	pl.hold_off("lantern")
+	_run(pl, 0.5, {})
+	var refused := pl.since_refused
+	pl.give_up(Player.MELEE_SLOT)
+	if pl.weapon != "" or pl.since_refused != refused:
+		return "the knife given up beside the lantern: he holds the '%s', refused %.2f s ago" % [pl.weapon, pl.since_refused]
+	pl.wield(Melee.create("knife"))
+	return "" if pl.weapon == "knife" else "the knife back from the relic, he holds the '%s'" % pl.weapon
+
+
 func test_empty_hands_draw_the_bow_once_the_lantern_is_down() -> String:
 	var pl := Player.new()
 	pl.slots[Player.MELEE_SLOT] = ""

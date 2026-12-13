@@ -99,8 +99,17 @@ func can_wield(id: String) -> bool:
 
 func hold_off(id: String) -> void:
 	off_hand = id
-	if can_wield(weapon):
-		return
+	if not can_wield(weapon):
+		_draw_what_he_can_hold()
+
+
+func give_up(i: int) -> void:
+	slots[i] = ""
+	if i == slot:
+		_draw_what_he_can_hold()
+
+
+func _draw_what_he_can_hold() -> void:
 	for i in [slot] + range(slots.size()):
 		if can_wield(slots[i]):
 			select(i)
