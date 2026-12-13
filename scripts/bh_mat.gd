@@ -65,8 +65,8 @@ const float BH_FIELD_GLOW = 0.24;
 const float BH_PULSE_W = 0.6;
 const float BH_PULSE_GLOW = 0.26;
 const float BH_PULSE_REACH = 6.0;
-const float BH_FIELD_UP = 2.0;
-const float BH_FIELD_HIGH = 0.3;
+const float BH_FIELD_UP = 1.0;
+const float BH_FIELD_HIGH = 0.12;
 const vec3 BH_FIELD = vec3(0.62, 0.95, 0.82);
 
 float bh_shimmer(vec3 p) {
