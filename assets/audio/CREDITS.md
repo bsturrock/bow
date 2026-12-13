@@ -93,6 +93,11 @@ user's tracks (2026-12-01). Played by `scripts/music.gd` one after the other, cr
   hook and the glowing well to the lamplighter's verdict (lines as in `scripts/dialogue.gd`). Generated 2026-12-11
   with the user's ElevenLabs voice "Ranger" on Eleven v4, the better of two takes each, levelled to -22.3 dB RMS with
   `tools/bow takes`. Subtitle times from the generations' own word timings.
+- `assets/audio/voice/ranger/lantern_well_dry.wav`, `lantern_rope.wav`, `lantern_found.wav` (second takes, new words) and
+  `lantern_woken.wav`: the well with nothing to hold on to, the rope off the lake shore's boat, the dark lantern by
+  its lit puddle, and the bricked arch gone. Generated 2026-12-13 with the user's ElevenLabs voice "Ranger" on
+  Eleven v4, one take each, levelled to -22.3 dB RMS with `tools/bow takes`. Subtitle times from the generations'
+  own word timings.
 
 ## Smithy quest
 
