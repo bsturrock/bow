@@ -42,8 +42,6 @@ const GLASS_LIT := "#ffd98a"
 const GLASS_DARK := "#2c2e26"
 const LIGHT_COL := Color("#ffcf8a")
 const TIME_GLASS := "#8fd8bb"
-const TIME_FLAME := "#f2fff6"
-const TIME_LIGHT := Color("#e6f0de")
 const BEAT := 0.12
 const EMBER_COL := Color("#d0582a")
 const EMBER := Vector2(1.2, 2.8)
@@ -254,7 +252,7 @@ func update(dt: float, night: bool, hunter := Vector3.ZERO, lamps_k := 1.0) -> v
 		var ember := EMBER.x * (0.75 + 0.25 * sin(_t * 1.7))
 		var flinch := 1.0 - 0.8 * flinch()
 		_light_up(carried, lerpf(ember, CARRIED_LIGHT * dim * flinch * beat() * Crafting.flicker(_t), _flame), _flame, lerpf(EMBER.y, reach() + 0.4, _flame))
-		(carried.get_node("Light") as OmniLight3D).light_color = EMBER_COL.lerp(TIME_LIGHT, _flame)
+		(carried.get_node("Light") as OmniLight3D).light_color = EMBER_COL.lerp(LIGHT_COL, _flame)
 	_hum_frame(hunter)
 	if glow_light == null:
 		return
@@ -439,9 +437,9 @@ static func old_lantern() -> Node3D:
 	sh.mesh(gd, Grey.mat("#ffffff", "", true), root).name = "GlassDark"
 	var fl := Shapes.begin()
 	sh.ob(fl, Vector3(0, 0.105, 0), Vector3(0.02, 0.055, 0.02), Vector3(0, 0.785, 0), "#ffffff")
-	sh.mesh(fl, Grey.glow(TIME_FLAME), root).name = "Flame"
+	sh.mesh(fl, Grey.glow(FLAME), root).name = "Flame"
 	sh.free_root()
-	var l := Lamp.omni(Vector3(0, 0.13, 0), TIME_LIGHT, CARRIED_LIGHT, RING_FULL + 0.6, LIGHT_DECAY)
+	var l := Lamp.omni(Vector3(0, 0.13, 0), LIGHT_COL, CARRIED_LIGHT, RING_FULL + 0.6, LIGHT_DECAY)
 	l.name = "Light"
 	root.add_child(l)
 	return root
