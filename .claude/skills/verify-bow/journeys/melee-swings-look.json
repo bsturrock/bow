@@ -1,0 +1,269 @@
+{
+ "feature": "weapons",
+ "timeout": 120,
+ "steps": [
+  {
+   "do": "press",
+   "key": "BACKTICK"
+  },
+  {
+   "do": "click_button",
+   "text": "Hold waves"
+  },
+  {
+   "do": "click_button",
+   "text": "God mode"
+  },
+  {
+   "do": "click_button",
+   "text": "Walker"
+  },
+  {
+   "do": "press",
+   "key": "BACKTICK"
+  },
+  {
+   "do": "note",
+   "expr": "player.pos",
+   "label": "he starts at the map start"
+  },
+  {
+   "do": "press",
+   "key": "2",
+   "label": "the knife"
+  },
+  {
+   "do": "wait",
+   "secs": 0.6
+  },
+  {
+   "do": "aim_at",
+   "x": 3.6,
+   "y": 1.0,
+   "z": 54.0
+  },
+  {
+   "do": "wait",
+   "secs": 0.3
+  },
+  {
+   "do": "expect",
+   "label": "the knife in hand",
+   "expr": "player.weapon == 'knife'"
+  },
+  {
+   "do": "shot",
+   "name": "00_knife_carry"
+  },
+  {
+   "do": "stage",
+   "expr": "Engine.set_time_scale(0.12)"
+  },
+  {
+   "do": "click",
+   "label": "swing 1",
+   "world": [
+    3.6,
+    1.0,
+    54.0
+   ]
+  },
+  {
+   "do": "wait",
+   "secs": 0.045
+  },
+  {
+   "do": "shot",
+   "name": "01_knife_hook_a"
+  },
+  {
+   "do": "wait",
+   "secs": 0.05
+  },
+  {
+   "do": "shot",
+   "name": "02_knife_hook_b"
+  },
+  {
+   "do": "wait",
+   "secs": 0.3
+  },
+  {
+   "do": "click",
+   "label": "swing 2",
+   "world": [
+    3.6,
+    1.0,
+    54.0
+   ]
+  },
+  {
+   "do": "wait",
+   "secs": 0.045
+  },
+  {
+   "do": "shot",
+   "name": "03_knife_backhand_a"
+  },
+  {
+   "do": "wait",
+   "secs": 0.05
+  },
+  {
+   "do": "shot",
+   "name": "04_knife_backhand_b"
+  },
+  {
+   "do": "wait",
+   "secs": 0.3
+  },
+  {
+   "do": "click",
+   "label": "swing 3",
+   "world": [
+    3.6,
+    1.0,
+    54.0
+   ]
+  },
+  {
+   "do": "wait",
+   "secs": 0.045
+  },
+  {
+   "do": "shot",
+   "name": "05_knife_stab_a"
+  },
+  {
+   "do": "wait",
+   "secs": 0.05
+  },
+  {
+   "do": "shot",
+   "name": "06_knife_stab_b"
+  },
+  {
+   "do": "stage",
+   "expr": "Engine.set_time_scale(1.0)"
+  },
+  {
+   "do": "wait",
+   "secs": 1.0
+  },
+  {
+   "do": "stage",
+   "expr": "_machete_made()"
+  },
+  {
+   "do": "wait",
+   "secs": 0.8
+  },
+  {
+   "do": "expect",
+   "label": "the machete in hand, the knife laid down",
+   "expr": "player.melee.id == 'machete'"
+  },
+  {
+   "do": "aim_at",
+   "x": 3.6,
+   "y": 1.0,
+   "z": 54.0
+  },
+  {
+   "do": "stage",
+   "expr": "Engine.set_time_scale(0.12)"
+  },
+  {
+   "do": "click",
+   "label": "machete 1",
+   "world": [
+    3.6,
+    1.0,
+    54.0
+   ]
+  },
+  {
+   "do": "wait",
+   "secs": 0.2
+  },
+  {
+   "do": "shot",
+   "name": "07_machete_sweep_a"
+  },
+  {
+   "do": "wait",
+   "secs": 0.07
+  },
+  {
+   "do": "shot",
+   "name": "08_machete_sweep_b"
+  },
+  {
+   "do": "wait",
+   "secs": 0.4
+  },
+  {
+   "do": "click",
+   "label": "machete 2",
+   "world": [
+    3.6,
+    1.0,
+    54.0
+   ]
+  },
+  {
+   "do": "wait",
+   "secs": 0.2
+  },
+  {
+   "do": "shot",
+   "name": "09_machete_rising_a"
+  },
+  {
+   "do": "wait",
+   "secs": 0.07
+  },
+  {
+   "do": "shot",
+   "name": "10_machete_rising_b"
+  },
+  {
+   "do": "wait",
+   "secs": 0.4
+  },
+  {
+   "do": "click",
+   "label": "machete 3",
+   "world": [
+    3.6,
+    1.0,
+    54.0
+   ]
+  },
+  {
+   "do": "wait",
+   "secs": 0.2
+  },
+  {
+   "do": "shot",
+   "name": "11_machete_chop_a"
+  },
+  {
+   "do": "wait",
+   "secs": 0.07
+  },
+  {
+   "do": "shot",
+   "name": "12_machete_chop_b"
+  },
+  {
+   "do": "stage",
+   "expr": "Engine.set_time_scale(1.0)"
+  },
+  {
+   "do": "expect",
+   "label": "the third cut in a row played the third move",
+   "expr": "player.combo == 2"
+  }
+ ]
+}
