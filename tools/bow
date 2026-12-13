@@ -6,7 +6,7 @@ GODOT_GUI="${GODOT_GUI:-${GODOT%_console.exe}.exe}"
 WANT_VERSION="4.7.2.stable"
 JOURNEYS="$ROOT/.claude/skills/verify-bow/journeys"
 RUNS="$ROOT/.verify"
-PIDS="$RUNS/.pids"
+PIDS="$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)/bow-pids"
 NOT_DEMOS="horde-perf soak look map no-sight lens do"
 mkdir -p "$RUNS"
 
