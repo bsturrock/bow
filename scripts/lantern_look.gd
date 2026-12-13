@@ -41,6 +41,10 @@ const FLAME := "#fff1c4"
 const GLASS_LIT := "#ffd98a"
 const GLASS_DARK := "#2c2e26"
 const LIGHT_COL := Color("#ffcf8a")
+const TIME_GLASS := "#8fd8bb"
+const TIME_FLAME := "#f2fff6"
+const TIME_LIGHT := Color("#d2f2e2")
+const BEAT := 0.12
 const EMBER_COL := Color("#d0582a")
 const EMBER := Vector2(1.2, 2.8)
 const CARRIED_LIGHT := 4.6
@@ -240,7 +244,7 @@ func update(dt: float, night: bool, hunter := Vector3.ZERO, lamps_k := 1.0) -> v
 	if on_stone:
 		on_stone.visible = below and lantern.lamp == "drowned"
 		var shown := 1.0 if on_stone.visible else 0.0
-		_light_up(on_stone, STONE_LIGHT * Crafting.flicker(_t * 1.3 + 4.0) * shown, shown)
+		_light_up(on_stone, STONE_LIGHT * beat() * Crafting.flicker(_t * 1.3 + 4.0) * shown, shown)
 	if on_table:
 		on_table.visible = below and lantern.chest == "strongroom"
 	_flame = move_toward(_flame, 1.0 if lantern.lit() else 0.0, dt / EraWorld.CLOSE_T)
@@ -249,8 +253,8 @@ func update(dt: float, night: bool, hunter := Vector3.ZERO, lamps_k := 1.0) -> v
 		var dim := (1.0 - 0.55 * e) * (1.0 - _gutter() * e * 0.6)
 		var ember := EMBER.x * (0.75 + 0.25 * sin(_t * 1.7))
 		var flinch := 1.0 - 0.8 * flinch()
-		_light_up(carried, lerpf(ember, CARRIED_LIGHT * dim * flinch * Crafting.flicker(_t), _flame), _flame, lerpf(EMBER.y, reach() + 0.4, _flame))
-		(carried.get_node("Light") as OmniLight3D).light_color = EMBER_COL.lerp(LIGHT_COL, _flame)
+		_light_up(carried, lerpf(ember, CARRIED_LIGHT * dim * flinch * beat() * Crafting.flicker(_t), _flame), _flame, lerpf(EMBER.y, reach() + 0.4, _flame))
+		(carried.get_node("Light") as OmniLight3D).light_color = EMBER_COL.lerp(TIME_LIGHT, _flame)
 	_hum_frame(hunter)
 	if glow_light == null:
 		return
@@ -260,6 +264,10 @@ func update(dt: float, night: bool, hunter := Vector3.ZERO, lamps_k := 1.0) -> v
 	glow_light.visible = _glow > 0.0
 	glow_disc.visible = _glow > 0.0
 	_glow_mat.set_shader_parameter("k", GLOW_ALPHA * _glow * breath)
+
+
+func beat() -> float:
+	return 1.0 + BEAT * cos(TAU * era.pulse()) if era else 1.0
 
 
 func glowing() -> bool:
@@ -340,7 +348,7 @@ func _hook_frame(dt: float) -> void:
 	var hung := lantern.lamp == "hung"
 	on_hook.visible = hung
 	var steady := lerpf(Crafting.flicker(_t * 1.1 + 2.0), 1.0, swell * STEADY)
-	_light_up(on_hook, HOOK_LIGHT * steady * (1.0 + SWELL * swell) if hung else 0.0, 1.0 if hung else 0.0, HOOK_REACH * (1.0 + swell))
+	_light_up(on_hook, HOOK_LIGHT * steady * beat() * (1.0 + SWELL * swell) if hung else 0.0, 1.0 if hung else 0.0, HOOK_REACH * (1.0 + swell))
 	if _refused < 0.0:
 		return
 	_refused += dt
@@ -411,26 +419,29 @@ static func old_lantern() -> Node3D:
 	root.name = "OldLantern"
 	var sh := Shapes.new()
 	var st := Shapes.begin()
-	sh.lathe(st, Vector3.ZERO, [[0.0, 0.0], [0.072, 0.0], [0.08, 0.018], [0.068, 0.036], [0.0, 0.036]], Color(BRONZE_DARK), 8)
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			sh.tube(st, Vector3(sx * 0.052, 0.034, sz * 0.052), Vector3(sx * 0.05, 0.206, sz * 0.05), 0.009, Color(BRONZE), 5)
-	sh.ring(st, Vector3(0, 0.12, 0), Vector3.UP, 0.066, 0.074, 0.014, Color(BRONZE_DARK), 8)
-	sh.lathe(st, Vector3.ZERO, [[0.084, 0.2], [0.08, 0.218], [0.05, 0.262], [0.022, 0.284], [0.0, 0.29]], Color(VERDIGRIS), 8)
-	sh.ob(st, Vector3(0.03, 0.245, 0.05), Vector3(0.03, 0.012, 0.02), Vector3(0.6, 0.3, 0), BRONZE)
+	sh.lathe(st, Vector3.ZERO, [[0.0, 0.0], [0.06, 0.0], [0.068, 0.014], [0.056, 0.03], [0.0, 0.03]], Color(BRONZE_DARK), 10)
+	for k in 4:
+		var d := Vector3(cos(TAU * (k + 0.5) / 4.0), 0, sin(TAU * (k + 0.5) / 4.0))
+		var belly := d * 0.098 + Vector3(0, 0.11, 0)
+		sh.tube(st, d * 0.058 + Vector3(0, 0.026, 0), belly, 0.008, Color(BRONZE), 5)
+		sh.tube(st, belly, d * 0.066 + Vector3(0, 0.204, 0), 0.008, Color(BRONZE), 5)
+	sh.lathe(st, Vector3.ZERO, [[0.078, 0.198], [0.074, 0.224], [0.058, 0.248], [0.034, 0.266], [0.014, 0.276], [0.0, 0.28]], Color(VERDIGRIS), 10)
+	sh.lathe(st, Vector3.ZERO, [[0.0, 0.198], [0.078, 0.198]], Color(BRONZE_DARK), 10)
+	sh.lathe(st, Vector3.ZERO, [[0.0, 0.272], [0.016, 0.276], [0.012, 0.29], [0.0, 0.292]], Color(BRONZE), 8)
 	sh.ring(st, Vector3(0, 0.335, 0), Vector3.RIGHT, 0.036, 0.048, 0.012, Color(BRONZE_DARK), 10)
 	sh.mesh(st, Grey.mat("#ffffff", "", true), root)
+	var globe := [[0.054, 0.03], [0.078, 0.058], [0.09, 0.11], [0.084, 0.16], [0.064, 0.19], [0.05, 0.198]]
 	var gl := Shapes.begin()
-	sh.ob(gl, Vector3(0, 0.12, 0), Vector3(0.088, 0.15, 0.088), Vector3.ZERO, "#ffffff")
-	sh.mesh(gl, Grey.glow(GLASS_LIT), root).name = "Glass"
+	sh.lathe(gl, Vector3.ZERO, globe, Color.WHITE, 12)
+	sh.mesh(gl, Grey.glow(TIME_GLASS), root).name = "Glass"
 	var gd := Shapes.begin()
-	sh.ob(gd, Vector3(0, 0.12, 0), Vector3(0.088, 0.15, 0.088), Vector3.ZERO, GLASS_DARK)
+	sh.lathe(gd, Vector3.ZERO, globe, Color(GLASS_DARK), 12)
 	sh.mesh(gd, Grey.mat("#ffffff", "", true), root).name = "GlassDark"
 	var fl := Shapes.begin()
-	sh.ob(fl, Vector3(0, 0.115, 0), Vector3(0.022, 0.06, 0.022), Vector3(0, 0.785, 0), "#ffffff")
-	sh.mesh(fl, Grey.glow(FLAME), root).name = "Flame"
+	sh.ob(fl, Vector3(0, 0.105, 0), Vector3(0.02, 0.055, 0.02), Vector3(0, 0.785, 0), "#ffffff")
+	sh.mesh(fl, Grey.glow(TIME_FLAME), root).name = "Flame"
 	sh.free_root()
-	var l := Lamp.omni(Vector3(0, 0.16, 0), LIGHT_COL, CARRIED_LIGHT, RING_FULL + 0.6, LIGHT_DECAY)
+	var l := Lamp.omni(Vector3(0, 0.13, 0), TIME_LIGHT, CARRIED_LIGHT, RING_FULL + 0.6, LIGHT_DECAY)
 	l.name = "Light"
 	root.add_child(l)
 	return root
