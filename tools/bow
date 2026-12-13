@@ -101,7 +101,7 @@ run_godot() {
   echo "$wpid" >> "$PIDS"
   wait "$bpid"
   local code=$?
-  if [ -f "$PIDS" ]; then grep -vx "$wpid" "$PIDS" > "$PIDS.tmp"; mv "$PIDS.tmp" "$PIDS"; fi
+  if [ -f "$PIDS" ]; then grep -vx "$wpid" "$PIDS" > "$PIDS.$$"; mv "$PIDS.$$" "$PIDS"; fi
   return $code
 }
 
@@ -338,7 +338,7 @@ case "$cmd" in
 
   cleanup)
     for p in $(our_pids); do taskkill //PID "$p" //T //F >/dev/null 2>&1 && echo "killed $p"; done
-    rm -f "$PIDS" "$PIDS.tmp"
+    rm -f "$PIDS" "$PIDS".*
     echo "output kept in $RUNS" ;;
 
   *) echo "unknown command '$cmd'"; usage; exit 2 ;;
