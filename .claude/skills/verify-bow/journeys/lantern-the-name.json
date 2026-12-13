@@ -1,5 +1,5 @@
 {
-  "feature": "the Drowned Lantern begins: E at the empty hook over the inn's hearth (the Ranger on the name, once), at the gibbet the board (his reading of the sentence), on the strand the capstan that holds the beached boat (its rope comes off the drum and onto him, the boat left loose), at the well the rope goes down and stays. Shortcuts: the hunter is staged from the gibbet to the strand and back to the square.",
+  "feature": "the Drowned Lantern begins: E at the empty hook over the inn's hearth (the Ranger on the name, once), at the gibbet the board (his reading of the sentence), on the strand the capstan that holds the beached boat (its rope comes off the drum and onto him, the boat left loose), at the well the rope goes down and stays, and by night the light in the pool below breathes up its shaft. Shortcuts: the hunter is staged from the gibbet to the strand and back to the square.",
   "timeout": 240,
   "steps": [
     { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
@@ -68,6 +68,13 @@
     { "do": "walk_to", "x": -1.5, "z": 21.5, "within": 0.6, "label": "step away" },
     { "do": "walk_to", "x": -4.0, "z": 23.6, "within": 0.25, "label": "and back" },
     { "do": "wait", "secs": 0.3 },
-    { "do": "expect", "label": "the rope stays down the well", "expr": "lantern_look.well_rope.visible and lantern.rope == 'tied'" }
+    { "do": "expect", "label": "the rope stays down the well", "expr": "lantern_look.well_rope.visible and lantern.rope == 'tied'" },
+    { "do": "expect", "label": "no light in the well by day", "expr": "not daylight.night() and not lantern_look.glowing()" },
+    { "do": "stage", "label": "night", "expr": "daylight.set_time(0.0)" },
+    { "do": "wait", "secs": 1.5 },
+    { "do": "expect", "label": "the well's mouth glows", "expr": "lantern_look.glowing() and lantern_look.glow_light.visible" },
+    { "do": "wait_until", "label": "the Ranger on the glow", "expr": "dialogue.heard.has('lantern_well_glow')", "timeout": 12 },
+    { "do": "walk_to", "x": -1.5, "z": 21.5, "within": 0.4, "label": "a step back from it" },
+    { "do": "shot", "name": "05_the_light_up_the_shaft_at_night" }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "feature": "The Odditron takes the blade with the Drowned Lantern burning in his other hand: E offers the knife, the relic takes it, and the lantern stays in hand and lit with his weapon hand empty, the bow left on his back; the reel lands on a gift, and E puts the gifted knife back beside the lantern. Shortcuts: Hold waves, God mode, +5000 pts, Open gates, Wake relic and Lantern: lantern in hand from the debug panel; the walk from the camp to the chapel and the offering are by input.",
+  "feature": "The Odditron takes the blade with the Drowned Lantern burning in his other hand: E offers the knife, the relic takes it, and the lantern stays in hand and lit with his weapon hand empty, the bow left on his back; the reel lands on a gift, and E puts the gifted knife back beside the lantern. Then the bow: drawing it puts the lantern out, the relic takes it and the melee set is drawn, and taken back with the lantern burning it goes to his back, not his hands. Shortcuts: Hold waves, God mode, +5000 pts, Open gates, Wake relic and Lantern: lantern in hand from the debug panel; the lantern's oil is staged once, as if dipped; the walk from the camp to the chapel and the offering are by input.",
   "timeout": 240,
   "steps": [
     { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
@@ -47,6 +47,22 @@
     { "do": "wait_until", "expr": "odditron.use == ''", "timeout": 3, "label": "it flies back to his hand" },
     { "do": "wait", "secs": 0.5 },
     { "do": "expect", "label": "the knife with its gift beside the lantern, which never went out", "expr": "player.weapon == 'knife' and player.melee.perks == [odditron.perk] and rig.knife.visible and lantern.lamp == 'carried' and lantern.lit() and player.lantern_drawn() and rig.held.has('old_lantern') and not rig.held.has('stowed_lantern')" },
-    { "do": "shot", "name": "02_the_gifted_knife_beside_the_lantern" }
+    { "do": "shot", "name": "02_the_gifted_knife_beside_the_lantern" },
+    { "do": "press", "key": "1", "label": "draw the bow" },
+    { "do": "wait", "secs": 0.4 },
+    { "do": "expect", "label": "the relic offers to take the bow, the lantern out on his belt", "expr": "player.weapon == 'bow' and lantern.lamp == 'stowed' and hud.prompt == 'E   OFFER THE BOW   5000'" },
+    { "do": "press", "key": "E", "label": "offer the bow" },
+    { "do": "wait", "secs": 0.3 },
+    { "do": "expect", "label": "the bow gone, the knife and the dark lantern drawn", "expr": "odditron.weapon == 'bow' and player.slots[0] == '' and player.weapon == 'knife' and lantern.lamp == 'carried' and not lantern.lit()" },
+    { "do": "press", "key": "1", "label": "1 has nothing to draw" },
+    { "do": "wait", "secs": 0.2 },
+    { "do": "expect", "label": "still the knife", "expr": "player.weapon == 'knife'" },
+    { "do": "stage", "label": "the lantern lit, as if dipped", "expr": "lantern.set('fuel', 60.0)" },
+    { "do": "wait_until", "expr": "odditron.use == 'ready'", "timeout": 10, "label": "the reel turns and lands" },
+    { "do": "wait", "secs": 0.1 },
+    { "do": "press", "key": "E", "label": "take the bow back" },
+    { "do": "wait_until", "expr": "odditron.use == ''", "timeout": 3 },
+    { "do": "wait", "secs": 0.5 },
+    { "do": "expect", "label": "the bow back in slot 1 and on his back, the light kept", "expr": "player.slots[0] == 'bow' and player.weapon == 'knife' and rig.slung.visible and lantern.lamp == 'carried' and lantern.lit() and player.lantern_drawn() and rig.held.has('old_lantern') and not rig.held.has('stowed_lantern')" }
   ]
 }
