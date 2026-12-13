@@ -16,6 +16,7 @@ const SHORE := 0.8
 var slice: Slice
 var player: Player
 var rig: HunterRig
+var blade_trail: BladeTrail
 var arrows: Arrows
 var waves: GravWaves
 var pause_menu: PauseMenu
@@ -146,6 +147,8 @@ func _ready() -> void:
 	rig = HunterRig.new()
 	add_child(rig)
 	rig.setup(model, slice.meta.rig, float(slice.meta.hunterLeg), slice.meta.bow)
+	blade_trail = BladeTrail.new()
+	add_child(blade_trail)
 	if ResourceLoader.exists(HUNTER_CLIPS) or FileAccess.file_exists(HUNTER_CLIPS):
 		rig.clips = ZombieClips.load_file(HUNTER_CLIPS)
 	arrows = Arrows.new()
@@ -981,6 +984,7 @@ func _process(delta: float) -> void:
 	weather.night_vision = move_toward(weather.night_vision, 1.0 if player.buffs.has("lucy") else 0.0, dt * 0.8)
 	rig.pose(dt, player)
 	rig.penitent_frame(dt)
+	blade_trail.update(dt, rig.cutting_edge(), WeaponLooks.trail(player.melee))
 	var ph := rig.penitent_head()
 	if ph != Vector3.INF and randf() < dt * 7.0:
 		fx.spawn(ph + Vector3(0, 0.1, 0), Vector3(randf_range(-0.2, 0.2), 0.6, randf_range(-0.2, 0.2)), randf_range(0.05, 0.1), randf_range(0.8, 1.4),

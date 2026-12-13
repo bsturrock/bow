@@ -62,7 +62,8 @@ var weapon := "bow"
 var melee: Dictionary
 var switch_t := 0.0
 var swing_t := -1.0
-var swing_side := -1
+var combo := 0
+var since_swing := 99.0
 var hit_done := false
 var hasted := false
 var swing_rate := 1.0
@@ -122,6 +123,7 @@ func wield(w: Dictionary) -> Dictionary:
 		weapon = slots[MELEE_SLOT]
 		switch_t = Melee.SWITCH_T
 		swing_t = -1.0
+	since_swing = 99.0
 	return old
 
 
@@ -140,6 +142,7 @@ func select(i: int) -> void:
 	weapon = slots[i]
 	switch_t = Melee.SWITCH_T
 	swing_t = -1.0
+	since_swing = 99.0
 	aim = 0.0
 
 
@@ -253,13 +256,15 @@ func _update_melee(dt: float) -> Dictionary:
 	if alive and not locked and downed <= 0.0 and swing_t < 0.0 and switch_t <= 0.0 and (trigger or fire_buffer > 0.0):
 		fire_buffer = 0.0
 		swing_t = 0.0
-		swing_side = -swing_side
+		combo = combo + 1 if since_swing < Swings.COMBO_RESET else 0
 		hit_done = false
 		swing_rate = Melee.QUICK if hasted else 1.0
 		hasted = false
 		events.append("swing")
 	if swing_t < 0.0:
+		since_swing += dt
 		return {}
+	since_swing = 0.0
 	swing_t += dt * swing_rate / float(melee.swing)
 	var out := {}
 	if not hit_done and swing_t >= float(melee.hitAt):

@@ -136,7 +136,7 @@ func test_the_knife_walks_on_the_clips() -> String:
 	for i in 30:
 		rig.pose(1.0 / 60.0, pl)
 	var guard: Quaternion = (rig.P.armUR as Node3D).quaternion
-	pl.swing_t = float(HunterRig.SWING_POSES.knife.wind)
+	pl.swing_t = float(pl.melee.hitAt)
 	rig.pose(1.0 / 60.0, pl)
 	if out == "" and guard.angle_to((rig.P.armUR as Node3D).quaternion) < 0.3:
 		out = "the right arm didn't wind up"
