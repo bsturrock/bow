@@ -28,7 +28,6 @@ var melee_id := "knife"
 var swing_move: Dictionary = {}
 var swing_u := -1.0
 var _guard := 0.0
-var _blade_rest := Transform3D()
 var _pen_chain: MeshInstance3D
 var _pen_head: Node3D
 var _pen_p := Vector3.INF
@@ -46,6 +45,17 @@ const GUARD_RATE := 10.0
 const CARRY_SWING := 0.35
 const MELEE_CLIP_TORSO := 0.3
 const EDGES := { "knife": Vector2(0.07, 0.255), "machete": Vector2(0.15, 0.57) }
+const FIST := Vector3(0, -0.17, 0)
+const FINGERTIPS := Vector3.DOWN
+const THUMB := Vector3.BACK
+const PALM := Vector3.RIGHT
+const GRIP_TILT := 0.26
+const HANDLES := {
+	"knife": { "at": 0.0, "edge": Vector3.RIGHT },
+	"machete": { "at": -0.08, "edge": Vector3.BACK },
+	"penitent": { "at": 0.04, "edge": Vector3.BACK },
+	"sledgehammer": { "at": 0.0, "edge": Vector3.BACK },
+}
 var slung: Node3D
 var bow_away := false
 var lantern: Node3D
@@ -128,17 +138,15 @@ func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = 
 	if machete:
 		hammer = _build_hammer()
 		machete.get_parent().add_child(hammer)
-		hammer.transform = machete.transform
 		hammer.visible = false
 		penitent = _build_penitent()
 		machete.get_parent().add_child(penitent)
-		penitent.transform = machete.transform
 		penitent.visible = false
 		knife = WeaponLooks.knife()
 		machete.get_parent().add_child(knife)
-		knife.transform = machete.transform
 		knife.visible = false
-		_blade_rest = machete.transform
+		for n: Node3D in [machete, hammer, penitent, knife]:
+			n.transform = in_fist(n.name, 0.0, 0.0)
 	_show(false)
 	if bow and not bow_meta.is_empty():
 		var mi := MeshInstance3D.new()
@@ -152,6 +160,15 @@ func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = 
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		bow.add_child(mi)
 		_draw_string(float(bow_meta.restY))
+
+
+static func in_fist(id: String, ulnar: float, pronation: float) -> Transform3D:
+	var handle: Dictionary = HANDLES[id]
+	var edge: Vector3 = handle.edge
+	var weapon := Basis(edge, Vector3.UP, edge.cross(Vector3.UP))
+	var edge_to_fingertips_out_of_the_thumb := Basis(FINGERTIPS, THUMB, FINGERTIPS.cross(THUMB))
+	var b := Basis(-FINGERTIPS, pronation) * Basis(PALM, GRIP_TILT + ulnar) * edge_to_fingertips_out_of_the_thumb * weapon.inverse()
+	return Transform3D(b, FIST - b * Vector3(0, float(handle.at), 0))
 
 
 func carry(id: String, on: bool, make: Callable, at: Vector3, rot := Vector3.ZERO, part := "torso") -> Node3D:
@@ -508,12 +525,12 @@ func _build_hammer() -> Node3D:
 
 
 const HAMMER_KEYS := [
-	[0.0, [-0.5, 0.2, -1.0, -0.4, -0.2, -0.9, 0.0]],
-	[0.3, [-1.0, 0.55, -1.5, -1.0, -0.55, -1.5, 0.0]],
-	[0.62, [-2.75, 0.3, -1.1, -2.75, -0.3, -1.1, -0.18]],
-	[0.74, [-1.2, 0.18, -0.1, -1.2, -0.18, -0.1, 0.38]],
-	[0.98, [-1.25, 0.18, -0.15, -1.25, -0.18, -0.15, 0.32]],
-	[1.2, [-1.0, 0.55, -1.5, -1.0, -0.55, -1.5, 0.0]],
+	[0.0, [-0.5, 0.2, -1.0, -0.4, -0.2, -0.9, 0.0, 0.0]],
+	[0.3, [-1.0, 0.55, -1.5, -1.0, -0.55, -1.5, 0.0, 0.0]],
+	[0.62, [-2.75, 0.3, -1.1, -2.75, -0.3, -1.1, -0.18, -0.4]],
+	[0.74, [-0.8, 0.18, -0.1, -0.8, -0.18, -0.1, 0.45, 0.7]],
+	[0.98, [-0.85, 0.18, -0.15, -0.85, -0.18, -0.15, 0.4, 0.6]],
+	[1.2, [-1.0, 0.55, -1.5, -1.0, -0.55, -1.5, 0.0, 0.0]],
 ]
 
 
@@ -545,6 +562,8 @@ func _hammer_pose(pl: Player) -> void:
 		n.quaternion = was.slerp(n.quaternion, w)
 	var torso: Node3D = P["torso"]
 	torso.quaternion = torso.quaternion * Quaternion(Vector3.RIGHT, float(v[6]) * w)
+	if hammer:
+		hammer.transform = in_fist(hammer.name, v[7], 0.0)
 	if w > 0.3:
 		if bow:
 			bow.visible = false
@@ -705,7 +724,7 @@ func _wield(pl: Player, swing: Dictionary) -> void:
 	set_rot("armLR", lr.x * (1.0 - up * 0.5), lr.y, lr.z)
 	var held_blade := wielded()
 	if held_blade:
-		held_blade.transform = Transform3D(_blade_rest.basis * Basis.from_euler(swing.wrist), _blade_rest.origin)
+		held_blade.transform = in_fist(melee_id, swing.ulnar, swing.pronation)
 	if pl.off_hand != "":
 		_hold_off_hand(pl)
 	else:

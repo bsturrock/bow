@@ -65,6 +65,7 @@ func _run() -> void:
 	for id: String in WEAPONS:
 		for held: bool in [false, true]:
 			stances.append(_walk(rig, id, held))
+			print("metric %s %-10s %s" % [id, "guard" if held else "carry", _grip_line(stances[-1].frames)])
 	var sp := out.path_join("stances.png")
 	_render_stances(stances).save_png(sp)
 	print("sheet ", sp)
@@ -181,8 +182,43 @@ func _print_metrics(run: Dictionary) -> void:
 			var t := _tip(hit)
 			fwd = t.dot(Vector3(sin(hit.facing), 0, cos(hit.facing)))
 			high = t.y
-		print("metric %s %-10s sweep %5.0f deg  travel %4.2f m  hit forward %5.2f m  height %4.2f m  fastest %4.1f m/s at hit %+d frames" % [
-			run.weapon, String(frames[row[0]].move), rad_to_deg(sweep), travel, fwd, high, peak / DT, peak_at - hit_at])
+		var picked: Array = []
+		for i: int in row:
+			picked.append(frames[i])
+		print("metric %s %-10s sweep %5.0f deg  travel %4.2f m  hit forward %5.2f m  height %4.2f m  fastest %4.1f m/s at hit %+d frames  %s" % [
+			run.weapon, String(frames[row[0]].move), rad_to_deg(sweep), travel, fwd, high, peak / DT, peak_at - hit_at, _grip_line(picked)])
+
+
+func _grip_line(frames: Array) -> String:
+	var lo := INF
+	var hi := -INF
+	var thumb := 0
+	var in_fist := 0
+	for f: Dictionary in frames:
+		if (f.grip as Dictionary).is_empty():
+			continue
+		lo = minf(lo, f.grip.deg)
+		hi = maxf(hi, f.grip.deg)
+		thumb += 1 if f.grip.thumb else 0
+		in_fist += 1 if f.grip.in_fist else 0
+	return "grip %3.0f..%3.0f deg from the forearm  thumb side %d/%d  handle in fist %d/%d" % [lo, hi, thumb, frames.size(), in_fist, frames.size()]
+
+
+func _grip(rig: HunterRig, id: String, w: Node3D) -> Dictionary:
+	if w == null or not w.visible:
+		return {}
+	var hand: Node3D = w.get_parent()
+	var fist_box: MeshInstance3D
+	for c: Node in hand.get_children():
+		if c is MeshInstance3D:
+			fist_box = c
+	var axis := _long_axis(w)
+	var along: Vector3 = axis[1] - axis[0]
+	var fist: Vector3 = fist_box.global_position
+	var forearm := fist - (rig.P.armLR as Node3D).global_position
+	var handle := fist_box.global_transform.affine_inverse() * (w.global_transform * Vector3(0, float(HunterRig.HANDLES[id].at), 0))
+	return { "deg": rad_to_deg(along.angle_to(forearm)), "thumb": along.dot(hand.global_basis.z) > 0.0,
+		"in_fist": fist_box.get_aabb().grow(0.001).has_point(handle) }
 
 
 func _frame(rig: HunterRig, pl: Player, hit: bool, swing_n: int) -> Dictionary:
@@ -194,10 +230,11 @@ func _frame(rig: HunterRig, pl: Player, hit: bool, swing_n: int) -> Dictionary:
 	j.footR = (rig.P.legLR as Node3D).global_transform * Vector3(0, -shin, 0)
 	j.footL = (rig.P.legLL as Node3D).global_transform * Vector3(0, -shin, 0)
 	j.headTop = (rig.P.head as Node3D).global_transform * Vector3(0, 0.28, 0)
-	var w: Node3D = { "knife": rig.knife, "machete": rig.machete, "penitent": rig.penitent }.get(String(pl.melee.id))
+	var id := String(pl.melee.id)
+	var w: Node3D = { "knife": rig.knife, "machete": rig.machete, "penitent": rig.penitent }.get(id)
 	var head := rig.penitent_head()
 	return { "s": pl.swing_t, "hit": hit, "n": swing_n, "facing": pl.facing, "j": j, "move": rig.swing_move.get("name", ""), "edge": rig.cutting_edge(),
-		"blade": _long_axis(w) if w and w.visible else [], "flail": head }
+		"blade": _long_axis(w) if w and w.visible else [], "flail": head, "grip": _grip(rig, id, w) }
 
 
 func _long_axis(w: Node3D) -> Array:
