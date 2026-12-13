@@ -496,11 +496,16 @@ func _lantern_frame(dt: float) -> void:
 	hud.dark = maxf(hud.dark, feast.dark())
 	if not feast.on():
 		var on_its_stone := lantern.lamp == "drowned" and lantern.data.has("lantern")
-		slice.era.anchor = lantern.data.lantern.at if on_its_stone else Vector3.INF
+		slice.era.anchor = _under_the_stone() if on_its_stone else Vector3.INF
 		slice.era.reach = LanternLook.STONE_REACH if on_its_stone else lantern_look.reach()
 		slice.era.lit = lantern.lit() or on_its_stone
 	if lantern.done() and not slice.era.done:
 		_after_the_quest()
+
+
+func _under_the_stone() -> Vector3:
+	var top: Vector3 = lantern.data.lantern.at
+	return Vector3(top.x, top.y - ReeveDress.STONE_H, top.z)
 
 
 func _wake_at_the_hearth() -> void:

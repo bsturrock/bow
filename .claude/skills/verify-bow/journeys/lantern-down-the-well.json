@@ -19,7 +19,7 @@
     { "do": "expect", "label": "on the cistern floor below the shaft", "expr": "player.pos.distance_to(lantern.data.rope_below.land) < 0.2" },
     { "do": "expect", "label": "the place is named: THE CISTERN", "expr": "str(hud.pops).find('THE CISTERN') >= 0" },
     { "do": "expect", "label": "the lantern burns on its stone, the rope hangs down the shaft", "expr": "lantern_look.on_stone.visible and lantern_look.cistern_rope.visible and lantern.lamp == 'drowned'" },
-    { "do": "expect", "label": "its own small ring stands on the stone, wide enough to open the arch", "expr": "slice.era.anchor == lantern.data.lantern.at and slice.era.lit and slice.era.radius > 2.0 and slice.era.radius < 3.2" },
+    { "do": "expect", "label": "its own small ring stands on the stone, wide enough to open the arch", "expr": "slice.era.centre.distance_to(Vector2(lantern.data.lantern.at.x, lantern.data.lantern.at.z)) < 0.01 and slice.era.lit and slice.era.radius > 2.0 and slice.era.radius < 3.2" },
     { "do": "expect", "label": "his feet are in water: a splash for a step", "expr": "slice.floor_surface.call(player.pos) == 'water'" },
     { "do": "shot", "name": "00_the_lantern_on_its_stone" },
     { "do": "walk_to", "x": -47.2, "z": 179.4, "within": 0.3, "label": "round the stone's south side" },
