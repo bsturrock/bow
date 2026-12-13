@@ -45,7 +45,7 @@
     { "do": "walk_to", "x": 20.5, "z": 30.75, "within": 0.5, "label": "in at the door" },
     { "do": "walk_to", "x": 19, "z": 33.4, "within": 0.5, "label": "round the anvil's south side" },
     { "do": "walk_to", "x": 13.6, "z": 33.4, "within": 0.5 },
-    { "do": "walk_to", "x": 12.27, "z": 30.75, "within": 0.3, "label": "before the bench" },
+    { "do": "walk_to", "x": 11.75, "z": 30.75, "within": 0.3, "label": "before the bench" },
     { "do": "wait", "secs": 0.3 },
     { "do": "expect", "label": "the bench's prompt, the knife in hand", "expr": "hud.prompt == 'E   USE THE WORKBENCH' and player.weapon == 'knife'" },
     { "do": "note", "expr": "combat.points" },
