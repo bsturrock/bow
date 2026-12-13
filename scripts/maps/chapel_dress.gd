@@ -189,7 +189,7 @@ func _sanctuary(at: Vector2) -> void:
 		var a: Vector2 = line[i]
 		var b: Vector2 = line[i + 1]
 		var r := [minf(a.x, b.x) - 0.08, minf(a.y, b.y) - 0.08, maxf(a.x, b.x) + 0.08, maxf(a.y, b.y) + 0.08]
-		_box(r[0], r[1], r[2], r[3], 0.012, "#2a2420", 0.03, "inlay")
+		mb.in_era(Era.PRESENT, _box.bind(r[0], r[1], r[2], r[3], 0.012, "#2a2420", 0.03, "inlay"))
 	var conduit: Array = line.map(func(p: Vector2) -> Vector3: return W(p.x, 0.045, p.y))
 	conduit.append(W(cx, 0.17, 3.38))
 	conduit.append(W(cx, 0.33, 2.9))

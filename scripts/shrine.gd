@@ -32,6 +32,7 @@ var bought := 0
 var round := 0
 var bought_round := -1
 var use_t := -1.0
+var era: EraWorld
 var offer: Array = []
 var shown: Array = []
 var picked := ""
@@ -83,12 +84,12 @@ func near(pos: Vector3, held: Array = []) -> Dictionary:
 	if use_t >= 0.0:
 		return {}
 	for j: Dictionary in data.get("journals", []):
-		if Quests._to_rect(j.rect, pos) < REACH:
+		if Quests._to_rect(j.rect, pos) < REACH and EraWorld.shows(era, int(j.get("era", Era.ALWAYS)), j.at):
 			return { "prompt": String(j.get("prompt", "READ THE JOURNAL")), "use": read.bind(String(j.line)) }
 	if vines_cleared and not vines.open and is_same(gates.near(pos), vines):
 		return { "prompt": "OPEN THE DOOR", "use": open_shed }
 	var shed: Dictionary = data.get("shed", {})
-	if not shed.is_empty() and not cell_taken and _inside(shed.rect, pos):
+	if not shed.is_empty() and not cell_taken and _inside(shed.rect, pos) and EraWorld.shows(era, Era.PRESENT, Vector2(pos.x, pos.z)):
 		var c: Vector3 = shed.cell
 		if Vector2(c.x - pos.x, c.z - pos.z).length() < REACH + 0.4:
 			return { "prompt": "TAKE THE STRANGE OBJECT", "use": take_cell }
@@ -97,7 +98,8 @@ func near(pos: Vector3, held: Array = []) -> Dictionary:
 		if Quests._to_rect(b.use, pos) < REACH:
 			return { "prompt": "PULL THE BELL ROPE" if b.style == "rope" else "RING THE BELL", "use": ring.bind(sym) }
 	var sh: Dictionary = data.get("shrine", {})
-	if sh.is_empty() or Quests._to_rect(sh.rect, pos) >= REACH or pos.x < float(sh.rect[2]) - 0.1:
+	if sh.is_empty() or Quests._to_rect(sh.rect, pos) >= REACH or pos.x < float(sh.rect[2]) - 0.1 \
+			or not EraWorld.shows(era, Era.PRESENT, sh.at):
 		return {}
 	match state:
 		"dormant":

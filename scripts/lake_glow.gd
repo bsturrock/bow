@@ -57,6 +57,7 @@ var _light: OmniLight3D
 var _hum: AudioStreamPlayer3D
 var frenzy := 0.0
 var frenzy_to := 0.0
+var still_falling := false
 var _clock := 0.0
 
 
@@ -197,7 +198,7 @@ func _hum_frame() -> void:
 	if t >= 0.0:
 		var k := t / SURGE_T
 		surge_k = smoothstep(0.0, 0.25, k) * (1.0 - smoothstep(0.55, 1.0, k))
-	var loud := maxf(surge_k, frenzy * 1.6)
+	var loud := 0.0 if still_falling else maxf(surge_k, frenzy * 1.6)
 	if loud <= 0.005:
 		if _hum and _hum.playing:
 			_hum.stop()
@@ -235,6 +236,9 @@ func _hum_stream() -> AudioStream:
 func _apply(lv: float, pulses: Array) -> void:
 	if _mat == null:
 		return
+	if still_falling:
+		lv = 0.0
+		pulses = []
 	var pv: Array[Vector4] = []
 	for k in 4:
 		var p: Vector2 = pulses[k] if k < pulses.size() else Vector2.ZERO

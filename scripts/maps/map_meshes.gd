@@ -128,7 +128,7 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		var r := float(p.r)
 		var x := float(at[0])
 		var z := float(at[1])
-		_cylinder(st, x, z, 0.16, 0.0, h * 0.45, Color("#3a2a1c"), 6)
+		_cylinder(st, x, z, 0.16 * float(p.get("trunk", 1.0)), 0.0, h * 0.45, Color("#3a2a1c"), 6)
 		if p.get("style", "pine") == "round":
 			_cone(st, x, z, r, h * 0.62, h, col)
 			_cone_down(st, x, z, r, h * 0.62, h * 0.34, col.darkened(0.15))

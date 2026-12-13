@@ -75,6 +75,8 @@ var shapes := Shapes.new()
 var wheel_n: Node3D
 var pulley_n: Node3D
 var engine_pulley_n: Node3D
+var era: EraWorld
+var today: Array[Node] = []
 var gate_n: Node3D
 var hatch_n: Node3D
 var lever_n: Node3D
@@ -140,7 +142,7 @@ func near(pos: Vector3) -> Dictionary:
 	var ht: Dictionary = data.get("hatch", {})
 	if not hatch_open and not ht.is_empty() and Quests._to_rect(ht.rect, pos) < REACH:
 		return { "prompt": "PULL THE LEVER", "use": open_hatch if sluice_open else dry, "ok": true }
-	if not belted and Quests._to_rect(data.engine_rect, pos) < REACH:
+	if not belted and Quests._to_rect(data.engine_rect, pos) < REACH and EraWorld.shows(era, Era.PRESENT, Vector2(pos.x, pos.z)):
 		return { "prompt": "LOOP ON THE BELT", "use": fit_belt, "ok": true }
 	return {}
 
@@ -558,6 +560,7 @@ func _build() -> void:
 	shapes.tube(st, px + Vector3(0, -0.4, 0.45), ep + Vector3(0, -0.25, 0), 0.035, Color(LEATHER), 6)
 	shapes.mesh(st, _vc(), belt_on_n)
 	belt_on_n.visible = false
+	today.append_array([engine_pulley_n, needle_n, belt_off_n, belt_on_n])
 	var race: Array = data.sluice.get("race", data.race)
 	var gx: float = data.sluice.gate_x
 	var hwp: Vector3 = data.sluice.get("wheel", Vector3(gx - 0.35, 1.55, race[1] - 0.6))
@@ -641,6 +644,7 @@ func _build() -> void:
 	glow.position = data.engine + Vector3(0, 1.4, 0)
 	glow.visible = false
 	add_child(glow)
+	today.append(glow)
 	shapes.free_root()
 
 
@@ -703,6 +707,7 @@ func _build_pipes() -> void:
 			var mi := shapes.mesh(st, m, self)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			pipe_glow.append([m, d_start, w])
+			today.append(mi)
 
 
 func _pipes(dt: float) -> void:

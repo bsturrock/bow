@@ -85,11 +85,12 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	BogDress.dress(b)
 	b._crafting()
 	MacheteDress.dress(b)
-	b._power()
+	b.in_era(Era.PRESENT, b._power)
 	b._mill()
 	WeirDress.dress(b)
 	b._forest_edge()
 	b._ruins_in_the_present()
+	b._sixty_years_younger()
 	b._gates()
 	b._lights()
 	var grid := b.full_grid()
@@ -141,13 +142,14 @@ func in_era(tag: int, build: Callable) -> void:
 	var had_occluders := occluders.keys()
 	var from_light := lights.size()
 	var from_late_light := _late_lights.size()
+	var from_journal := (quest.get("journals", []) as Array).size()
 	var had_gates := gates.size() + _late_gates.size()
 	build.call()
 	assert(gates.size() + _late_gates.size() == had_gates, "gates have no era")
 	for l: Dictionary in lights.slice(from_light) + _late_lights.slice(from_late_light):
 		if not l.has("era"):
 			l.era = tag
-	for p: Dictionary in pieces.slice(from_piece):
+	for p: Dictionary in pieces.slice(from_piece) + (quest.get("journals", []) as Array).slice(from_journal):
 		if not p.has("era"):
 			p.era = tag
 	var made: Array = colliders.slice(from_collider) + era_colliders.slice(from_era)
@@ -503,7 +505,7 @@ func _gibbet(g: String, p: Vector2) -> void:
 	for k in 5:
 		var a := TAU * k / 5.0 + 0.3
 		obox(g, Vector3(px + cos(a) * 0.32, 0.1, p.y + sin(a) * 0.32), Vector3(0.32, 0.2, 0.26), Vector3(0, a, 0), ["#6a665e", "#5a564e"][k % 2])
-	in_era(Era.BEFORE | Era.AFTER, _gibbet_cage.bind(g, p))
+	in_era(Era.PRESENT, _gibbet_cage.bind(g, p))
 	in_era(Era.BEFORE, _gibbet_bones.bind(g, p))
 
 
@@ -792,27 +794,39 @@ func _water_dress() -> void:
 	var yaw := float(cd.get("yaw", 0.0))
 	var deep := MapMeshes.BED_DEPTH["lake"] as float
 	var frame := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, 0.28) * Basis(Vector3.FORWARD, 0.12)
-	var k_ := 1.7
+	var k_ := VESSEL_K
 	var c := Vector3(cp.x, -deep + 0.1 * k_, cp.y)
-	var hull := "#22262b"
 	var put := func(local: Vector3, size: Vector3, spin: float, col: String) -> void:
 		var b := frame * Basis(Vector3.UP, spin)
 		obox("lake", c + frame * (local * k_), size * k_, b.get_euler(), col)
+	in_era(Era.PRESENT, _sunk.bind(c, frame, put, cp, yaw, deep, r2))
+	in_era(Era.PAST, _splash.bind(cp, yaw))
+
+
+func _vessel(put: Callable, rim: Callable) -> void:
 	for k in 4:
-		put.call(Vector3.ZERO, Vector3(5.6, 0.32, 2.32), PI / 4.0 * k, hull)
+		put.call(Vector3.ZERO, Vector3(5.6, 0.32, 2.32), PI / 4.0 * k, HULL)
 		put.call(Vector3(0, -0.16, 0), Vector3(4.6, 0.3, 1.9), PI / 4.0 * k + PI / 8.0, "#1b1e22")
 	for k in 2:
 		put.call(Vector3(0, 0.38, 0), Vector3(2.1, 0.5, 0.88), PI / 2.0 * k + PI / 4.0, "#2a2f35")
 	put.call(Vector3(0, 0.68, 0), Vector3(0.9, 0.22, 0.9), 0.3, "#2a2f35")
 	for k in 12:
 		var a := TAU * k / 12.0
-		var lp := c + frame * (Vector3(cos(a) * 2.65, 0.05, sin(a) * 2.65) * k_)
-		piece("glow", "lake", [lp.x - 0.13, lp.z - 0.13, lp.x + 0.13, lp.z + 0.13], 0.18, "#9ffcff" if k % 3 else "#d0b8ff", lp.y)
+		rim.call(Vector3(cos(a) * 2.65, 0.05, sin(a) * 2.65), "#9ffcff" if k % 3 else "#d0b8ff")
+
+
+func _rim_light(at: Vector3, half: float, col: String) -> void:
+	piece("glow", "lake", [at.x - half, at.z - half, at.x + half, at.z + half], half * 1.4, col, at.y)
+
+
+func _sunk(c: Vector3, frame: Basis, put: Callable, cp: Vector2, yaw: float, deep: float, r2: RandomNumberGenerator) -> void:
+	var k_ := VESSEL_K
+	_vessel(put, func(local: Vector3, col: String) -> void: _rim_light(c + frame * (local * k_), 0.13, col))
 	for k in 3:
 		var a := yaw + PI + r2.randf_range(-0.8, 0.8)
 		var d := r2.randf_range(3.4, 5.5) * k_
 		obox("lake", Vector3(cp.x + sin(a) * d, -deep + 0.05, cp.y + cos(a) * d), Vector3(r2.randf_range(0.6, 1.2), 0.06, r2.randf_range(0.4, 0.8)) * k_,
-			Vector3(r2.randf_range(-0.3, 0.3), r2.randf() * TAU, r2.randf_range(-0.3, 0.3)), hull)
+			Vector3(r2.randf_range(-0.3, 0.3), r2.randf() * TAU, r2.randf_range(-0.3, 0.3)), HULL)
 	var back := Vector2(-sin(yaw), -cos(yaw))
 	for k in 5:
 		var p := cp + back * (3.4 + k * 1.3) * k_
@@ -820,6 +834,90 @@ func _water_dress() -> void:
 		for s: float in [-1.0, 1.0]:
 			var q := p + Vector2(back.y, -back.x) * s * (1.0 - k * 0.1) * k_
 			obox("lake", Vector3(q.x, -deep + 0.12 * k_, q.y), Vector3(0.4, 0.25, 1.3) * k_, Vector3(0, yaw, s * 0.3), "#232b26")
+
+
+const HULL := "#22262b"
+const HULL_HOT := "#3a4048"
+const VESSEL_K := 1.7
+const CRATER_R := 6.4
+const CRATER_DEEP := 2.2
+const SPLASH_SIDES := 34
+const TO_THE_CAMERA := Vector3(0.7071, 0, 0.7071)
+const WATER_DARK := ["#1d4a50", "#23565c", "#194248"]
+const WATER_PALE := ["#5a9a9c", "#79b4b2", "#4a8a8e"]
+const FOAM_PALE := ["#d8ecea", "#c2dfdc", "#eef8f6"]
+const SHEET := [[1.1, 0.12, 1.3, 0.3, WATER_PALE], [0.9, 0.42, 1.25, 0.24, WATER_PALE], [0.7, 0.8, 0.95, 0.18, FOAM_PALE], [0.35, 1.2, 0.6, 0.14, FOAM_PALE]]
+const STAR_LIGHT := "8ffff0"
+const STAR_FIRE := "ffb060"
+const STEAM := ["#b8c0c4", "#a4adb2", "#ccd2d4"]
+
+
+func _splash(cp: Vector2, yaw: float) -> void:
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = 1749
+	var frame := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, 0.62) * Basis(Vector3.FORWARD, 0.2)
+	var c := Vector3(cp.x, 0.9, cp.y)
+	for l: Array in [[Vector3(0, 2.6, 0), 9.0, 15.0, STAR_LIGHT], [Vector3(0, -1.6, 0) + TO_THE_CAMERA * 4.6, 7.0, 9.0, STAR_LIGHT],
+			[Vector3(-sin(yaw), 0, -cos(yaw)) * 3.4 + Vector3(0, 4.2, 0), 6.0, 9.0, STAR_FIRE]]:
+		_late_lights.append(Lamp.light(c + l[0], "lake", "still", l[1], l[2], l[3], 1.0))
+	_vessel(func(local: Vector3, size: Vector3, spin: float, col: String) -> void:
+		obox("lake", c + frame * (local * VESSEL_K), size * VESSEL_K, (frame * Basis(Vector3.UP, spin)).get_euler(), col),
+		func(local: Vector3, col: String) -> void: _rim_light(c + frame * (local * VESSEL_K), 0.2, col))
+	_crater(cp, r2)
+	_crown(cp, r2)
+	_trail(c, Vector3(-sin(yaw), 0, -cos(yaw)), r2)
+
+
+func _crater(cp: Vector2, r2: RandomNumberGenerator) -> void:
+	var slope := sqrt(CRATER_R * CRATER_R * 0.25 + CRATER_DEEP * CRATER_DEEP)
+	var tilt := atan2(CRATER_DEEP, CRATER_R * 0.5)
+	for k in SPLASH_SIDES:
+		var a := TAU * k / SPLASH_SIDES
+		var out := Vector3(sin(a), 0, cos(a))
+		var mid := Vector3(cp.x, -CRATER_DEEP / 2.0 - 0.1, cp.y) + out * CRATER_R * 0.76
+		obox("lake", mid, Vector3(TAU * CRATER_R / SPLASH_SIDES * 1.06, 0.3, slope + 0.2), Vector3(-tilt, a, 0), WATER_DARK[k % 3])
+		obox("lake", mid + Vector3(0, 0.17, 0) + out * r2.randf_range(-0.6, 0.6), Vector3(0.14, 0.05, slope * 0.6), Vector3(-tilt, a, 0), WATER_PALE[k % 3])
+	for k in 4:
+		obox("lake", Vector3(cp.x, -CRATER_DEEP - 0.12 - 0.01 * k, cp.y), Vector3(CRATER_R * 1.1, 0.2, CRATER_R * 0.46), Vector3(0, PI / 4.0 * k, 0), WATER_DARK[k % 3])
+
+
+func _crown(cp: Vector2, r2: RandomNumberGenerator) -> void:
+	var arc := TAU * CRATER_R / SPLASH_SIDES
+	for k in SPLASH_SIDES:
+		var a := TAU * k / SPLASH_SIDES
+		var out := Vector3(sin(a), 0, cos(a))
+		var far_side := 0.5 - 0.5 * out.dot(TO_THE_CAMERA)
+		var tall := lerpf(0.5, 1.25, far_side) * (1.0 + 0.22 * sin(a * 5.0) + r2.randf_range(-0.12, 0.12))
+		var foot := Vector3(cp.x, -0.2, cp.y) + out * CRATER_R
+		for i in SHEET.size():
+			var tier: Array = SHEET[i]
+			var lean := float(tier[1]) + r2.randf_range(-0.04, 0.04)
+			var h := float(tier[0]) * tall
+			var up := Vector3.UP * cos(lean) + out * sin(lean)
+			var wide := arc * float(tier[2]) * (r2.randf_range(0.75, 1.1) if i > 1 else 1.0)
+			obox("lake", foot + up * h * 0.5, Vector3(wide, h * 1.12, float(tier[3])), Vector3(lean, a, 0), (tier[4] as Array)[k % 3])
+			foot += up * h
+		for j in 5:
+			var d := r2.randf_range(0.07, 0.22)
+			var fly := foot + out * r2.randf_range(-0.2, 2.2) + Vector3(0, r2.randf_range(-0.6, 1.8) * tall, 0)
+			obox("lake", fly, Vector3(d, d * 1.6, d), Vector3(r2.randf(), r2.randf() * TAU, r2.randf()), (FOAM_PALE if j % 2 else WATER_PALE)[k % 3])
+	for ring: Array in [[0.7, 0.9, 40], [2.0, 0.5, 46], [3.6, 0.3, 50]]:
+		for k in int(ring[2]):
+			var a := TAU * (k + r2.randf_range(-0.2, 0.2)) / int(ring[2])
+			var r := CRATER_R + float(ring[0]) + r2.randf_range(-0.2, 0.2)
+			obox("lake", Vector3(cp.x + sin(a) * r, -0.06, cp.y + cos(a) * r), Vector3(TAU * r / int(ring[2]) * r2.randf_range(0.7, 1.15), 0.05, float(ring[1]) * r2.randf_range(0.6, 1.1)),
+				Vector3(0, a, 0), (FOAM_PALE if ring[0] < 1.0 else WATER_PALE)[k % 3])
+
+
+func _trail(c: Vector3, from: Vector3, r2: RandomNumberGenerator) -> void:
+	for k in 26:
+		var t := k / 25.0
+		var at := c + from * (2.0 + t * 8.5) + Vector3(0, 2.2 + t * 8.0, 0)
+		var s := lerpf(1.5, 0.45, t)
+		for j in 2:
+			var off := Vector3(r2.randf_range(-1, 1), r2.randf_range(-1, 1), r2.randf_range(-1, 1)) * s * 0.55
+			obox("lake", at + off, Vector3.ONE * s * r2.randf_range(0.5, 0.9), Vector3(r2.randf(), r2.randf() * TAU, r2.randf()),
+				STEAM[(k + j) % 3] if k > 5 or j == 0 else ["#f0a050", "#ffd890"][k % 2])
 
 
 const SAND := ["#4a4638", "#454134", "#4f4a3b", "#413d31"]
@@ -1675,7 +1773,7 @@ func _dressing() -> void:
 			"cart":
 				_cart(g, d)
 			"shrine":
-				_shrine(g, d)
+				in_era(Era.PRESENT, _shrine.bind(g, d))
 			"keeper_shed":
 				_keeper_shed(g, d)
 			"bell":
@@ -1719,11 +1817,15 @@ func _dressing() -> void:
 			"jetty":
 				piece("deck", g, _floats(d.rect), 0.3, "#6b5536", -0.27)
 			"deadtree":
-				_dead_tree(g, MapLayout._v2(d.at))
+				var at := MapLayout._v2(d.at)
+				in_era(Era.PRESENT, _dead_tree.bind(g, at))
+				in_era(Era.PAST, _before_it_died.bind(g, at))
 			"drowned_roof":
 				var xs: Array = d.poly.map(func(p: Array) -> float: return float(p[0]))
 				var zs: Array = d.poly.map(func(p: Array) -> float: return float(p[1]))
-				_drowned_roof(g, [xs.min(), zs.min(), xs.max(), zs.max()])
+				var r := [xs.min(), zs.min(), xs.max(), zs.max()]
+				in_era(Era.PRESENT, _drowned_roof.bind(g, r))
+				in_era(Era.PAST, _whole.bind(String(d.name), r, "s", d.whole))
 
 
 const RUIN_T := 0.4
@@ -1788,6 +1890,38 @@ func _ruins_in_the_present() -> void:
 		for c: Dictionary in colliders:
 			if not c.has("era") and inside.has_point(EraWorld.rect_of(c).get_center()):
 				c.era = present
+
+
+const YOUNGER := { "tall": 0.55, "wide": 0.6, "trunk": 0.6, "lighter": 0.12 }
+const SAPLING := { "h": 2.3, "r": 0.62, "color": "#5a7a3a" }
+
+
+func _sixty_years_younger() -> void:
+	var not_planted_yet := {}
+	for p: Dictionary in pieces.filter(func(q: Dictionary) -> bool: return q.kind in ["tree", "fruit_tree", "stump"] and not q.has("era")):
+		p.era = Era.PRESENT
+		if String(p.get("style", "")) == "young":
+			not_planted_yet[Vector2(float(p.at[0]), float(p.at[1]))] = true
+			continue
+		var y := p.duplicate()
+		y.era = Era.PAST
+		if p.kind == "tree":
+			y.h = float(p.h) * YOUNGER.tall
+			y.r = float(p.r) * YOUNGER.wide
+			y.trunk = YOUNGER.trunk
+			y.color = Color(String(p.color)).lightened(YOUNGER.lighter).to_html(false)
+		else:
+			y.merge({ "kind": "fruit_tree", "style": "young", "seed": hash(p.at), "y0": 0.0 }, true)
+			y.merge(SAPLING, true)
+		pieces.append(y)
+	for c: Dictionary in colliders:
+		if c.type == "circle" and not c.has("era") and not_planted_yet.has(Vector2(float(c.pos[0]), float(c.pos[1]))):
+			c.era = Era.PRESENT
+
+
+func _before_it_died(g: String, at: Vector2) -> void:
+	round_piece("tree", g, at.x, at.y, 1.3, 3.6, "#4a5a2e")
+	b_style("round")
 
 
 static func _centre(p: Dictionary) -> Vector2:
@@ -2508,7 +2642,7 @@ func _square_dress(g: String) -> void:
 	obox(g, Vector3(nb.x, 2.05, nb.y + 0.1), Vector3(1.8, 0.05, 0.4), Vector3(0.35, 0, 0), "#4e4842")
 	for p: Array in [[-0.45, 1.6, 0.1], [0.05, 1.5, -0.08], [0.45, 1.62, 0.05], [-0.2, 1.22, 0.12], [0.35, 1.2, -0.1]]:
 		obox(g, Vector3(nb.x + float(p[0]), float(p[1]), nb.y + 0.06), Vector3(0.32, 0.38, 0.01), Vector3(0, 0, float(p[2])), "#e0d6bc")
-	in_era(Era.BEFORE | Era.AFTER, func() -> void:
+	in_era(Era.PRESENT, func() -> void:
 		for c: Array in [[6.6, 0.5], [7.5, -0.3], [8.2, 1.1]]:
 			var cp := Vector3(float(c[0]), 5.42, 16.0)
 			obox(g, cp, Vector3(0.22, 0.12, 0.1), Vector3(0, float(c[1]), 0.2), "#141416")
@@ -2730,7 +2864,7 @@ func _shrine(g: String, d: Dictionary) -> void:
 	var stone := "#7a766c"
 	var dark := "#5e5a52"
 	var floor_r: Array = rr.call(-2.3, -3.0, 2.9, 3.0)
-	_clear_tufts(floor_r)
+	_grass_before(floor_r)
 	_floor(g, floor_r, { "floor": "#77736a", "floor_seam": "#55514a", "floor_kind": "flags" })
 	var p1: Array = rr.call(-1.25, -1.6, 0.95, 1.6)
 	box(p1, 2.6, "stone")
@@ -3063,6 +3197,12 @@ func _carve(group: String, sym: String, c: Vector3, half: float, width: float, c
 		obox(group, s.at, s.size, s.rot, color)
 
 
+func _grass_before(r: Array) -> void:
+	for p: Dictionary in pieces:
+		if p.kind == "tuft" and Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]).has_point(_centre(p)):
+			p.era = Era.PAST
+
+
 func _clear_tufts(r: Array) -> void:
 	pieces = pieces.filter(func(p: Dictionary) -> bool:
 		return not (p.kind == "tuft" and float(p.at[0]) > float(r[0]) and float(p.at[0]) < float(r[2])
@@ -3122,13 +3262,31 @@ func _orchard(g: String, d: Dictionary) -> void:
 					"style": style, "seed": r2.randi(), "y0": 0.0 })
 				made.append([px, pz, style, h, cr])
 				if style == "apple" and r2.randf() < 0.45:
-					for k in r2.randi_range(3, 7):
-						var a := r2.randf() * TAU
-						var dd := r2.randf_range(0.5, cr * 0.9)
-						obox(g, Vector3(px + cos(a) * dd, 0.05, pz + sin(a) * dd), Vector3(0.11, 0.1, 0.11), Vector3(0, a, 0),
-							["#8a2a22", "#6a2a1e", "#9a4a2a"][k % 3])
+					in_era(Era.PRESENT, _windfall.bind(g, Vector2(px, pz), cr, r2))
 			z += 4.4
 			row += 1
+	in_era(Era.PRESENT, _picking.bind(g, made, r2))
+	var cs := Vector2(-37.0, 15.6)
+	box([cs.x - 0.9, cs.y - 0.35, cs.x + 0.9, cs.y + 0.35], 1.0, "prop", { "surface": "wood" })
+	for k in 3:
+		obox(g, Vector3(cs.x - 0.45 + 0.9 * (k % 2), 0.25 + 0.5 * int(k / 2), cs.y), Vector3(0.8, 0.48, 0.6), Vector3(0, r2.randf_range(-0.1, 0.1), 0), "#7a6040")
+	var wb := Vector2(-44.0, 31.3)
+	box([wb.x - 0.8, wb.y - 0.4, wb.x + 0.8, wb.y + 0.4], 0.7, "prop", { "surface": "wood" })
+	obox(g, Vector3(wb.x, 0.5, wb.y), Vector3(1.0, 0.3, 0.7), Vector3(0, 0, 0.08), "#6a5236")
+	obox(g, Vector3(wb.x + 0.65, 0.25, wb.y), Vector3(0.45, 0.45, 0.08), Vector3.ZERO, "#3a3a36")
+	for s: float in [-0.25, 0.25]:
+		obox(g, Vector3(wb.x - 0.7, 0.45, wb.y + s), Vector3(0.9, 0.05, 0.05), Vector3(0, 0, -0.2), "#5a4430")
+
+
+func _windfall(g: String, at: Vector2, cr: float, r2: RandomNumberGenerator) -> void:
+	for k in r2.randi_range(3, 7):
+		var a := r2.randf() * TAU
+		var dd := r2.randf_range(0.5, cr * 0.9)
+		obox(g, Vector3(at.x + cos(a) * dd, 0.05, at.y + sin(a) * dd), Vector3(0.11, 0.1, 0.11), Vector3(0, a, 0),
+			["#8a2a22", "#6a2a1e", "#9a4a2a"][k % 3])
+
+
+func _picking(g: String, made: Array, r2: RandomNumberGenerator) -> void:
 	var big := made.filter(func(m: Array) -> bool: return m[2] == "apple" or m[2] == "pear")
 	for k in mini(3, big.size()):
 		var m: Array = big[(k * 7 + 3) % big.size()]
@@ -3153,16 +3311,6 @@ func _orchard(g: String, d: Dictionary) -> void:
 		round_piece("basket", g, b.x, b.y, 0.26, 0.3, "#a8884a")
 		round_piece("apples", g, b.x, b.y, 0.22, 0.06, "#9a3a26" if m[2] != "pear" else "#a8a040")
 		pieces[-1].y0 = 0.26
-	var cs := Vector2(-37.0, 15.6)
-	box([cs.x - 0.9, cs.y - 0.35, cs.x + 0.9, cs.y + 0.35], 1.0, "prop", { "surface": "wood" })
-	for k in 3:
-		obox(g, Vector3(cs.x - 0.45 + 0.9 * (k % 2), 0.25 + 0.5 * int(k / 2), cs.y), Vector3(0.8, 0.48, 0.6), Vector3(0, r2.randf_range(-0.1, 0.1), 0), "#7a6040")
-	var wb := Vector2(-44.0, 31.3)
-	box([wb.x - 0.8, wb.y - 0.4, wb.x + 0.8, wb.y + 0.4], 0.7, "prop", { "surface": "wood" })
-	obox(g, Vector3(wb.x, 0.5, wb.y), Vector3(1.0, 0.3, 0.7), Vector3(0, 0, 0.08), "#6a5236")
-	obox(g, Vector3(wb.x + 0.65, 0.25, wb.y), Vector3(0.45, 0.45, 0.08), Vector3.ZERO, "#3a3a36")
-	for s: float in [-0.25, 0.25]:
-		obox(g, Vector3(wb.x - 0.7, 0.45, wb.y + s), Vector3(0.9, 0.05, 0.05), Vector3(0, 0, -0.2), "#5a4430")
 
 
 func _glade(g: String, d: Dictionary) -> void:
@@ -3171,8 +3319,9 @@ func _glade(g: String, d: Dictionary) -> void:
 	var path: Array = d.path
 	var r2 := RandomNumberGenerator.new()
 	r2.seed = 314
-	for i in range(path.size() - 1):
-		pieces.append({ "kind": "path", "group": g, "a": path[i], "b": path[i + 1], "w": 1.3, "color": "#54452f", "h": 0.0, "y0": 0.014 + 0.005 * (i % 2) })
+	in_era(Era.PRESENT, func() -> void:
+		for i in range(path.size() - 1):
+			pieces.append({ "kind": "path", "group": g, "a": path[i], "b": path[i + 1], "w": 1.3, "color": "#54452f", "h": 0.0, "y0": 0.014 + 0.005 * (i % 2) }))
 	var gap := MapLayout._v2(path[path.size() - 2])
 	var x: float = r[0] + 0.8
 	while x < r[2] - 0.4:
@@ -3186,12 +3335,16 @@ func _glade(g: String, d: Dictionary) -> void:
 			round_piece("tree", "forest", tx, tz, cr, h, ["#22351f", "#26391f", "#1f3220"][r2.randi() % 3])
 			b_style("pine")
 		x += r2.randf_range(1.5, 2.0)
+	in_era(Era.PRESENT, _before_the_shrine.bind(g, r, sh, path, gap, r2))
+
+
+func _before_the_shrine(g: String, r: Array, sh: Vector2, path: Array, gap: Vector2, r2: RandomNumberGenerator) -> void:
 	var c := Vector2(sh.x + 4.3, sh.y)
 	for k in 9:
 		var a := TAU * k / 9.0
 		obox(g, Vector3(c.x + cos(a) * 1.6, 0.006, c.y + sin(a) * 1.8), Vector3(2.4, 0.01, 1.6), Vector3(0, a, 0), ["#4a4232", "#463e30"][k % 2])
 	obox(g, Vector3(c.x, 0.007, c.y), Vector3(2.6, 0.01, 2.6), Vector3(0, 0.4, 0), "#4a4232")
-	_clear_tufts([c.x - 3.5, c.y - 3.5, c.x + 3.5, c.y + 3.5])
+	_grass_before([c.x - 3.5, c.y - 3.5, c.x + 3.5, c.y + 3.5])
 	for v: float in [-1.2, 0.0, 1.2]:
 		obox(g, Vector3(sh.x + 3.4, 0.06, sh.y + v), Vector3(0.5, 0.12, 0.7), Vector3(0, r2.randf_range(-0.1, 0.1), 0), "#8a857a")
 		obox(g, Vector3(sh.x + 3.38, 0.125, sh.y + v), Vector3(0.3, 0.01, 0.45), Vector3.ZERO, "#6a665c")

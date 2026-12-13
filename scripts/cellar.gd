@@ -27,6 +27,7 @@ var _leaves: Array[Node3D] = []
 var powered := false
 var glow := 0.0
 var _glow_node: Node3D
+var today: Array[Node] = []
 var shapes := Shapes.new()
 
 
@@ -171,6 +172,7 @@ func _build_glow() -> void:
 		return
 	_glow_node = Node3D.new()
 	add_child(_glow_node)
+	today.append(_glow_node)
 	for col: String in by_col:
 		shapes.mesh(by_col[col], Grey.glow(col), _glow_node)
 	_glow_node.visible = false

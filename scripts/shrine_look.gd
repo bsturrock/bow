@@ -47,6 +47,7 @@ var beam: MeshInstance3D
 var beam_mat: StandardMaterial3D
 var _t := 0.0
 var _bolt_t := 0.0
+var today: Array[Node] = []
 var _pulse_t := 2.0
 var _pulse_gap := 2.0
 var shapes := Shapes.new()
@@ -65,9 +66,10 @@ func setup(quest: Dictionary, order: Array, fx_: Fx, effects_: Effects, sfx_: Sf
 		add_child(candles)
 	if q.has("shed"):
 		_build_shed_cell()
+	_build_beam()
+	today = get_children()
 	for sym: String in q.get("bells", {}):
 		_build_bell(sym, q.bells[sym])
-	_build_beam()
 	return self
 
 

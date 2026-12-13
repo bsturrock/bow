@@ -26,6 +26,7 @@ global uniform float bh_room_dim; // how bright a room he can't see into is draw
 global uniform float bh_cut_y;   // the lift's ride (Lift): nothing above this is drawn...
 global uniform float bh_floor_y; // ...nor below this
 global uniform vec4 bh_ring;
+global uniform vec4 bh_crash;
 global uniform float bh_ring_pulse;
 global uniform float bh_ring_floor;
 global uniform vec4 bh_fire;
@@ -75,8 +76,10 @@ float bh_shimmer(vec3 p) {
 }
 
 float bh_in_ring(vec3 p) {
-	float d = distance(p.xz, bh_ring.xy) + bh_shimmer(p);
-	return bh_ring.w * (1.0 - smoothstep(bh_ring.z - BH_RING_EDGE, bh_ring.z + BH_RING_EDGE, d));
+	float s = bh_shimmer(p);
+	float near = 1.0 - smoothstep(bh_ring.z - BH_RING_EDGE, bh_ring.z + BH_RING_EDGE, distance(p.xz, bh_ring.xy) + s);
+	float fell = bh_crash.z > 0.0 ? 1.0 - smoothstep(bh_crash.z - BH_RING_EDGE, bh_crash.z + BH_RING_EDGE, distance(p.xz, bh_crash.xy) + s) : 0.0;
+	return bh_ring.w * max(near, fell);
 }
 
 float bh_hash(vec2 frag) {

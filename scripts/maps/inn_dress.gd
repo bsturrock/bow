@@ -33,7 +33,7 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d._tally()
 	d._hearth()
 	d._tables()
-	mb_.in_era(Era.BEFORE | Era.AFTER, d._regular)
+	mb_.in_era(Era.PRESENT, d._regular)
 	d._taproom_odds()
 	d._wake_room()
 	d._kitchen()
@@ -1175,6 +1175,20 @@ func _brewhouse() -> void:
 	for k in 5:
 		_ob(Vector3(12.3 + k * 0.7, 0.24, 11.5), Vector3(0.6, 0.46, 0.5), Vector3(0, 0.15 * k, 0.04), "#a89a72")
 	_collide(11.9, 11.15, 15.7, 11.85, 0.6)
+	mb.in_era(Era.PRESENT, _pipe_from_the_lake)
+	var p := Vector3(15.65, 0, 4.3)
+	_ob(p + Vector3(0.1, 0.32, 0), Vector3(0.4, 0.6, 0.55), Vector3(0, 0, 0.25), "#4a3a2a")
+	_ob(p + Vector3(-0.05, 0.35, 0), Vector3(0.05, 0.55, 0.45), Vector3(0, 0, 0.25), "#6a5a40")
+	_ob(p + Vector3(-0.0, 0.72, 0.02), Vector3(0.2, 0.22, 0.22), Vector3(0.2, 0.4, 0.45), BONE)
+	for s: float in [-1.0, 1.0]:
+		_ob(p + Vector3(-0.42, 0.1, s * 0.13), Vector3(0.45, 0.08, 0.08), Vector3(0, s * 0.15, 0), BONE)
+		_ob(p + Vector3(-0.68, 0.05, s * 0.15), Vector3(0.2, 0.08, 0.12), Vector3(0, s * 0.2, 0), "#2a2018")
+	_ob(p + Vector3(-0.15, 0.3, 0.32), Vector3(0.3, 0.05, 0.05), Vector3(0, 0.4, 0.3), BONE)
+	_tankard(p.x - 0.45, p.z + 0.5, 0.0)
+	_collide(p.x - 0.8, p.z - 0.35, p.x + 0.3, p.z + 0.55, 0.6)
+
+
+func _pipe_from_the_lake() -> void:
 	const LEAD := "#55595e"
 	var px := 13.8
 	_ob(Vector3(px, 2.45, 0.7), Vector3(0.13, 0.13, 1.1), Vector3.ZERO, LEAD)
@@ -1189,13 +1203,3 @@ func _brewhouse() -> void:
 	_glow(14.65, 1.7, 15.2, 2.15, 0.004, 0.04, "#3f9a8e")
 	_pipe_light(14.4, 1.9, 1.5, "8ffff0", 3.0, 7.0)
 	_pipe_light(14.9, 0.4, 2.0, "6fe8d8", 1.2, 3.5)
-	var p := Vector3(15.65, 0, 4.3)
-	_ob(p + Vector3(0.1, 0.32, 0), Vector3(0.4, 0.6, 0.55), Vector3(0, 0, 0.25), "#4a3a2a")
-	_ob(p + Vector3(-0.05, 0.35, 0), Vector3(0.05, 0.55, 0.45), Vector3(0, 0, 0.25), "#6a5a40")
-	_ob(p + Vector3(-0.0, 0.72, 0.02), Vector3(0.2, 0.22, 0.22), Vector3(0.2, 0.4, 0.45), BONE)
-	for s: float in [-1.0, 1.0]:
-		_ob(p + Vector3(-0.42, 0.1, s * 0.13), Vector3(0.45, 0.08, 0.08), Vector3(0, s * 0.15, 0), BONE)
-		_ob(p + Vector3(-0.68, 0.05, s * 0.15), Vector3(0.2, 0.08, 0.12), Vector3(0, s * 0.2, 0), "#2a2018")
-	_ob(p + Vector3(-0.15, 0.3, 0.32), Vector3(0.3, 0.05, 0.05), Vector3(0, 0.4, 0.3), BONE)
-	_tankard(p.x - 0.45, p.z + 0.5, 0.0)
-	_collide(p.x - 0.8, p.z - 0.35, p.x + 0.3, p.z + 0.55, 0.6)

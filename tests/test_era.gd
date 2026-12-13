@@ -180,8 +180,19 @@ func test_inside_the_whole_hostel_its_roof_goes_and_front_walls_drop() -> String
 	return ""
 
 
-func test_only_the_lanterns_places_have_an_era() -> String:
+func test_only_what_the_years_changed_has_an_era() -> String:
+	var r := func(a: Array) -> Rect2: return Rect2(a[0], a[1], a[2] - a[0], a[3] - a[1])
 	var places := {
+		"the watch post": r.call([-14.5, 47.6, -8.5, 53.6]).grow(1.5),
+		"the burnt house": r.call([-20, 16, -14, 21.5]).grow(1.5),
+		"the eel catcher's house": r.call([-10, -8, 2, -2]).grow(1.5),
+		"the shrine's glade": r.call([-53, 43, -39, 53]),
+		"the lab": b.layout.buildings.X.rect,
+		"the lab's door": r.call([13, 130, 18, 146]),
+		"the inn's cellar": b.layout.buildings.D.rect,
+		"the relic": b.layout.buildings.C.rect,
+		"the orchard": r.call([-53, 0, -23, 46]),
+		"the lake crash": Rect2(-32, -84, 34, 36),
 		"the hostel": Rect2(HOSTEL[0], HOSTEL[1], HOSTEL[2] - HOSTEL[0], HOSTEL[3] - HOSTEL[1]).grow(1.5),
 		"the Reeve's Way": b.layout.buildings.R.rect,
 		"the attic": b.layout.buildings.T.rect,
@@ -191,13 +202,20 @@ func test_only_the_lanterns_places_have_an_era() -> String:
 		"the taproom": TAPROOM,
 		"the inn's sign": INN_SIGN,
 	}
+	var ways: Array = b.quest.power.pipes.map(func(l: Dictionary) -> Array: return l.pts)
+	var lines: Array = b.layout.data.dressing.filter(func(d: Dictionary) -> bool: return d.kind == "deadtree").map(
+		func(d: Dictionary) -> Array: return [Vector3(d.at[0], 0, d.at[1])]) + ways + [[b.quest.power.engine]]
+	var by_a_line := func(at: Vector2) -> bool:
+		return lines.any(func(pts: Array) -> bool: return pts.any(func(p: Vector3) -> bool: return Vector2(p.x, p.z).distance_to(at) < 4.5))
+	var strays := {}
 	for p: Dictionary in b.pieces:
-		if not p.has("era") or p.era == Era.ALWAYS:
+		if not p.has("era") or p.era == Era.ALWAYS or p.kind in ["tree", "fruit_tree", "stump"]:
 			continue
 		var at := MapBuilder._centre(p)
-		if not places.values().any(func(r: Rect2) -> bool: return r.has_point(at)):
-			return "%s %s in %s has era %d, away from %s" % [p.kind, p.get("rect", p.get("at")), p.group, p.era, ", ".join(places.keys())]
-	return ""
+		if not places.values().any(func(r: Rect2) -> bool: return r.has_point(at)) and p.kind != "path" and not by_a_line.call(at):
+			var k := "%s in %s era %d round %s" % [p.kind, p.group, p.era, at.snapped(Vector2(8, 8))]
+			strays[k] = int(strays.get(k, 0)) + 1
+	return "" if strays.is_empty() else "away from %s: %s" % [", ".join(places.keys()), strays]
 
 
 static func _lit_over_the_wall(tag: int) -> EraWorld:

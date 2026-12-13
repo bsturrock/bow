@@ -3,7 +3,8 @@ class_name Era
 const PAST := 1
 const BEFORE := 2
 const AFTER := 4
-const ALWAYS := PAST | BEFORE | AFTER
+const PRESENT := BEFORE | AFTER
+const ALWAYS := PAST | PRESENT
 
 
 static func shown(tag: int, done: bool) -> Vector2:

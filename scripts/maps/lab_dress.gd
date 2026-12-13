@@ -28,20 +28,16 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d.g = key
 	d.o = o_
 	d.rng.seed = 121
-	d._font()
-	d._pylons()
-	d._channels()
+	for tech: Callable in [d._font, d._pylons, d._channels, d._tanks, d._visitors, d._cables]:
+		mb_.in_era(Era.PRESENT, tech)
 	d._cage()
-	d._tanks()
 	d._piers()
 	d._desk()
 	d._table()
 	d._anselm()
 	d._scripture()
-	d._visitors()
 	d._stores()
 	d._lamps()
-	d._cables()
 	d._odds()
 	d._fills()
 	FloorWear.rooms(d, mb_.layout.buildings[key], {}, 0.35, [Rect2(FONT - Vector2.ONE * (FONT_R + 0.4), Vector2.ONE * (FONT_R + 0.4) * 2.0)])

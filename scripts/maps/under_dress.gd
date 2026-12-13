@@ -166,17 +166,8 @@ func _antechamber() -> void:
 		"lock": "sealed", "at": Vector2(o.x, o.y + dz), "axis": "z", "width": 2.0 * half, "building": "", "rect": gr,
 		"leaves": { "x": o.x + 0.3, "z": o.y + dz, "half": half, "h": h },
 		"collider": { "type": "box", "min": [gr[0], gr[1]], "max": [gr[2], gr[3]], "h": h, "kind": "building", "surface": "metal" } })
-	var dc := Vector3(0.78, h * 0.82, dz - half - 0.3)
-	_ob(dc, Vector3(0.08, 0.36, 0.36), Vector3.ZERO, BRASS)
-	_ob(dc + Vector3(0.045, 0, 0), Vector3(0.01, 0.28, 0.28), Vector3.ZERO, "#2a2a24")
-	_ob(dc + Vector3(0.055, -0.04, -0.05), Vector3(0.008, 0.12, 0.014), Vector3(0.7, 0, 0), "#b03a2a")
-	var cy := float(h) + 0.72
-	var cz := dz - half - 0.55
 	var lab_wall := { "occ": LAB, "line": [1.0, o.x] }
-	_ob(Vector3(0.28, (cy + 4.0) / 2.0, cz), Vector3(0.06, 4.0 - cy + 0.06, 0.06), Vector3.ZERO, COPPER, lab_wall)
-	_ob(Vector3(0.28, 3.93, (cz + 0.3) / 2.0), Vector3(0.06, 0.06, cz - 0.3), Vector3.ZERO, COPPER, lab_wall)
-	for k in 4:
-		_ob(Vector3(0.22, 3.93, 1.0 + k * 2.0), Vector3(0.1, 0.1, 0.1), Vector3.ZERO, PORCELAIN, lab_wall)
+	mb.in_era(Era.PRESENT, _power_to_the_door.bind(dz, half, h, lab_wall))
 	for s: float in [-1.0, 1.0]:
 		_collide(0.0, dz + (half if s > 0 else -half - 0.6), 0.8, dz + (half + 0.6 if s > 0 else -half), h + 0.6, "stone")
 	for k in 9:
@@ -314,3 +305,16 @@ func _bone_heap(x: float, z: float) -> void:
 		else:
 			_ob(Vector3(x + cos(a) * rr, 0.05 + 0.04 * (k % 2), z + sin(a) * rr), Vector3(0.45, 0.05, 0.06), Vector3(0, rng.randf() * TAU, 0.1), "#cfc5ab")
 	mb.circle(o.x + x, o.y + z, 0.5, 0.3, "prop", { "surface": "wood" })
+
+
+func _power_to_the_door(dz: float, half: float, h: float, lab_wall: Dictionary) -> void:
+	var dc := Vector3(0.78, h * 0.82, dz - half - 0.3)
+	_ob(dc, Vector3(0.08, 0.36, 0.36), Vector3.ZERO, BRASS)
+	_ob(dc + Vector3(0.045, 0, 0), Vector3(0.01, 0.28, 0.28), Vector3.ZERO, "#2a2a24")
+	_ob(dc + Vector3(0.055, -0.04, -0.05), Vector3(0.008, 0.12, 0.014), Vector3(0.7, 0, 0), "#b03a2a")
+	var cy := float(h) + 0.72
+	var cz := dz - half - 0.55
+	_ob(Vector3(0.28, (cy + 4.0) / 2.0, cz), Vector3(0.06, 4.0 - cy + 0.06, 0.06), Vector3.ZERO, COPPER, lab_wall)
+	_ob(Vector3(0.28, 3.93, (cz + 0.3) / 2.0), Vector3(0.06, 0.06, cz - 0.3), Vector3.ZERO, COPPER, lab_wall)
+	for k in 4:
+		_ob(Vector3(0.22, 3.93, 1.0 + k * 2.0), Vector3(0.1, 0.1, 0.1), Vector3.ZERO, PORCELAIN, lab_wall)

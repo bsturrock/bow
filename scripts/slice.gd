@@ -57,6 +57,8 @@ func _ready() -> void:
 		_build_meshes()
 	era = EraWorld.new().setup(grid, map_meshes.era_nodes if map_meshes else {}, world.get("era_colliders", []))
 	_build_occlusion()
+	if map_meshes and map_meshes.crash != Vector3.INF:
+		era.crash = Vector2(map_meshes.crash.x, map_meshes.crash.z)
 	occlusion.present = era.present
 	if not built:
 		_build_sprites()
@@ -66,6 +68,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set("bh_dark_box", Vector4.ZERO)
 	RenderingServer.global_shader_parameter_set("bh_ring", Vector4.ZERO)
+	RenderingServer.global_shader_parameter_set("bh_crash", Vector4.ZERO)
 
 
 static func lin(hex: String) -> Vector3:

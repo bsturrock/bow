@@ -24,6 +24,7 @@ var fitted := false
 var charge := 0.0
 var cranking := false
 var use := ""
+var era: EraWorld
 var use_t := 0.0
 var perk := ""
 var shown := ""
@@ -195,7 +196,7 @@ func near(pos: Vector3, kind: String, w: Dictionary, can_swap := true) -> Dictio
 	elif not og.is_empty() and Quests._to_rect(og.rect, pos) < REACH:
 		if not fitted:
 			return { "prompt": "TRY THE ORGAN", "use": organ_dead }
-	if Quests._to_rect(data.rect, pos) >= REACH:
+	if Quests._to_rect(data.rect, pos) >= REACH or (use == "" and not EraWorld.shows(era, Era.PRESENT, data.at)):
 		return {}
 	match use:
 		"take", "work", "back":

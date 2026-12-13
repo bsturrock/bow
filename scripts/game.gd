@@ -293,6 +293,7 @@ func _ready() -> void:
 		_splash(at, power, false, small)
 	gore.on_water = func(at: Vector3) -> void:
 		_splash(Vector3(at.x, LakeGlow.SURFACE, at.z), 0.3, false, true)
+	horde.living = Living.new().setup(slice.era)
 	horde.nav.present = slice.era.present
 	slice.era.on_present_change = horde.nav.rebuild_rect
 	if gates:
@@ -339,6 +340,7 @@ func _ready() -> void:
 		odditron.look = OdditronLook.new().setup(builder.quest, fx, effects, sfx, slice.fires)
 		add_child(odditron.look)
 		odditron.look.build_hymn(odditron.order)
+	_hide_what_fell_from_the_past()
 	if lift:
 		lift.on_grid_change = func(r: Rect2) -> void: horde.nav.rebuild_rect(r)
 		lift_look = LiftLook.new().setup(lift)
@@ -499,7 +501,11 @@ func _lantern_frame(dt: float) -> void:
 		var on_its_stone := lantern.lamp == "drowned" and lantern.data.has("lantern")
 		slice.era.anchor = _under_the_stone() if on_its_stone else Vector3.INF
 		slice.era.reach = LanternLook.STONE_REACH if on_its_stone else lantern_look.reach()
-		slice.era.lit = lantern.lit() or on_its_stone
+		slice.era.lit = on_its_stone or (lantern.lit() and not (lab and lab.smothers(player.pos)))
+	slice.era.star_falls = lantern.lit() and slice.era.lit
+	horde.living.update()
+	if slice.lake:
+		slice.lake.still_falling = slice.era.lit_at(slice.era.crash)
 	if lantern.done() and not slice.era.done:
 		_after_the_quest()
 
@@ -522,6 +528,16 @@ func _wake_at_the_hearth() -> void:
 	player.vel = Vector3.ZERO
 	player.facing = atan2(-1.0, 0.0)
 	cam.snap(player.pos)
+
+
+func _hide_what_fell_from_the_past() -> void:
+	for teller: Object in [shrine, odditron, mill]:
+		if teller:
+			teller.set("era", slice.era)
+	for look: Object in [shrine.look if shrine else null, odditron.look if odditron else null, mill, cellar, lab]:
+		if look:
+			for n: Node3D in look.get("today"):
+				slice.era.add_thing(n, Era.PRESENT)
 
 
 func _after_the_quest() -> void:

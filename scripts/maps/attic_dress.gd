@@ -168,7 +168,7 @@ func _linen_store_trap() -> Dictionary:
 	for z: float in JOISTS:
 		_box(t.x + 0.18, z - 0.035, t.x + 0.3, z + 0.035, 0.03, IRON, CEILING - 0.03)
 	mb.in_era(Era.PAST, _bolt_shot)
-	mb.in_era(Era.BEFORE | Era.AFTER, _bolt_drawn)
+	mb.in_era(Era.PRESENT, _bolt_drawn)
 	mb.in_era(Era.PAST, _ladder)
 	var land := W(LADDER_LAND.x, 0, LADDER_LAND.y)
 	return { "at": W(FOOT.x, 0, FOOT.y), "rect": R(FOOT.x - LADDER_W / 2.0, FOOT.y, FOOT.x + LADDER_W / 2.0, FOOT.y + 0.2), "land": land,

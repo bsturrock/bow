@@ -248,7 +248,10 @@ static func _clear_water(m: ShaderMaterial, kind: String) -> void:
 		float wave = 0.5 + 0.5 * sin(rd * 0.9 - TIME * 1.7);
 		float rings = pow(wave, 8.0) * exp(-d * 1.6) * smoothstep(0.08, 0.3, d);
 		glow_k = 0.02 + exp(-d * d * 4.0) * (1.0 - shape * 0.4) * pulse + rings * 0.9 + rim * exp(-d * d) * 0.22;
-		base *= 1.0 - shape * 0.25 * exp(-d * d);""")
+		base *= 1.0 - shape * 0.25 * exp(-d * d);
+		float fell = bh_in_ring(world_p);
+		glow_k *= 1.0 - fell;
+		if (length(rel) < CRATER && bh_hash(FRAGCOORD.xy) < fell) discard;""".replace("CRATER", "%.2f" % MapBuilder.CRATER_R))
 	var parts := [
 		["void fragment() {", """float bog_noise(vec2 p) {
 	vec2 i = floor(p);

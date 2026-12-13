@@ -16,7 +16,7 @@ func setup(quest: Dictionary, era_: EraWorld = null) -> Fletcher:
 
 func near(pos: Vector3) -> bool:
 	for t: Dictionary in tables:
-		if Quests._to_rect(t.rect, pos) < REACH and (era == null or era.drawn_at(int(t.era), Vector2(pos.x, pos.z))):
+		if Quests._to_rect(t.rect, pos) < REACH and EraWorld.shows(era, int(t.era), Vector2(pos.x, pos.z)):
 			return true
 	return false
 

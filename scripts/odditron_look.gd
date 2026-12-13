@@ -56,6 +56,7 @@ var use_t := 0.0
 var spin := 0.0
 var _t := 0.0
 var _bolt_t := 0.0
+var today: Array[Node] = []
 var _rise := 0.0
 var waiting := false
 var key_lit: Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
@@ -79,6 +80,7 @@ func setup(quest: Dictionary, fx_: Fx, effects_: Effects, sfx_: Sfx, fires_: Fir
 	_build_cross()
 	_build_conduit()
 	_build_veins()
+	today = nave.get_children()
 	_build_organ()
 	_build_crank()
 	_build_handle()
@@ -95,6 +97,7 @@ func setup(quest: Dictionary, fx_: Fx, effects_: Effects, sfx_: Sfx, fires_: Fir
 	hum.panning_strength = 0.6
 	hum.position = q.orb
 	nave.add_child(hum)
+	today.append_array([beam, machine_light, hum])
 	return self
 
 

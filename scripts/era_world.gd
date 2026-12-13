@@ -10,11 +10,16 @@ const BREATH := 0.15
 const BREATH_T := 4.0
 const PULSE_T := 2.4
 const CLEAR := 0.02
+const CRASH_R := 14.0
+const VEIL := { "light_cull_mask": 0, "layers": 0, "stream_paused": true }
 
 var grid: WorldGrid
 var done := false
 var lit := false
 var drawn := false
+var crash := Vector2.INF
+var crash_r := 0.0
+var star_falls := false
 var reach := LIGHT_R
 var anchor := Vector3.INF
 var centre := Vector2.ZERO
@@ -25,6 +30,8 @@ var on_present_change := func(_r: Rect2) -> void: pass
 var _nodes := {}
 var _cols: Array = []
 var _lights: Array = []
+var _veiled: Array = []
+var _veil_up := true
 var _t := 0.0
 var _closing := 0.0
 
@@ -54,6 +61,43 @@ func add_node(node: GeometryInstance3D, era: int) -> void:
 	node.set_instance_shader_parameter("bh_era", Era.shown(era, done))
 
 
+func add_thing(root: Node3D, era: int) -> void:
+	for n: Node in [root] + root.find_children("*", "Node3D", true, false):
+		if n is GeometryInstance3D and _dissolves(n as GeometryInstance3D):
+			add_node(n as GeometryInstance3D, era)
+		elif VEIL.has(_veil_of(n)):
+			_veiled.append({ "node": n, "era": era, "by": _veil_of(n), "shown": n.get(_veil_of(n)), "hidden": false })
+
+
+static func _dissolves(n: GeometryInstance3D) -> bool:
+	var m := n.material_override as ShaderMaterial
+	return m != null and m.shader != null and m.shader.code.contains("bh_era_drawn(bh_era")
+
+
+static func _veil_of(n: Node) -> String:
+	if n is Light3D:
+		return "light_cull_mask"
+	if n is GeometryInstance3D:
+		return "layers"
+	return "stream_paused" if n is AudioStreamPlayer3D else ""
+
+
+func _veil() -> void:
+	if strength <= 0.0 and not _veil_up:
+		return
+	_veil_up = strength > 0.0
+	for v: Dictionary in _veiled:
+		if not is_instance_valid(v.node) or not (v.node as Node3D).is_inside_tree():
+			continue
+		var at := (v.node as Node3D).global_position
+		if v.node is MeshInstance3D:
+			at = (v.node as MeshInstance3D).global_transform * (v.node as MeshInstance3D).get_aabb().get_center()
+		var hide := not drawn_at(int(v.era), Vector2(at.x, at.z))
+		if hide != bool(v.hidden) or (hide and v.by == "stream_paused"):
+			v.hidden = hide
+			(v.node as Node).set(String(v.by), VEIL[v.by] if hide else v.shown)
+
+
 static func rect_of(s: Dictionary) -> Rect2:
 	if s.type == "box":
 		return Rect2(float(s.min[0]), float(s.min[1]), float(s.max[0]) - float(s.min[0]), float(s.max[1]) - float(s.min[1]))
@@ -79,6 +123,7 @@ func update(dt: float, at: Vector3) -> void:
 			strength = 0.0
 	var c := at if anchor == Vector3.INF else anchor
 	floor_y = c.y
+	crash_r = move_toward(crash_r, CRASH_R if star_falls and crash != Vector2.INF else 0.0, dt * GROW)
 	ring(Vector2(c.x, c.z), radius, strength)
 
 
@@ -88,6 +133,7 @@ func ring(at: Vector2, r: float, k: float) -> void:
 	strength = k
 	var drawn := r + BREATH * sin(TAU * _t / BREATH_T)
 	RenderingServer.global_shader_parameter_set("bh_ring", Vector4(at.x, at.y, drawn, k))
+	RenderingServer.global_shader_parameter_set("bh_crash", Vector4(crash.x, crash.y, crash_r, 0.0) if crash_r > 0.0 else Vector4.ZERO)
 	RenderingServer.global_shader_parameter_set("bh_ring_pulse", pulse())
 	RenderingServer.global_shader_parameter_set("bh_ring_floor", floor_y)
 	_settle()
@@ -110,7 +156,15 @@ func solid_inside(c: Dictionary) -> bool:
 
 
 func lit_at(p: Vector2) -> bool:
-	return strength >= SOLID_AT and p.distance_to(centre) < radius
+	return strength >= SOLID_AT and (p.distance_to(centre) < radius or p.distance_to(crash) < crash_r)
+
+
+func touches(p: Vector2, r: float) -> bool:
+	return p.distance_to(centre) < radius + r or (crash_r > 0.0 and p.distance_to(crash) < crash_r + r)
+
+
+static func shows(era: EraWorld, tag: int, p: Vector2) -> bool:
+	return era == null or era.drawn_at(tag, p)
 
 
 func drawn_at(tag: int, p: Vector2) -> bool:
@@ -149,6 +203,7 @@ func _settle() -> void:
 		_hold(c, Era.shown(c.era, done)[0 if solid_inside(c) else 1] > 0.5)
 	for l: Dictionary in _lights:
 		(l.node as Light3D).visible = Era.shown(l.era, done)[0 if lit_at(l.at) else 1] > 0.5
+	_veil()
 
 
 func _hold(c: Dictionary, want: bool) -> void:
@@ -179,5 +234,6 @@ func finish() -> void:
 func _paint() -> void:
 	for era: int in _nodes:
 		var v := Era.shown(era, done)
-		for n: GeometryInstance3D in _nodes[era]:
-			n.set_instance_shader_parameter("bh_era", v)
+		for n: Variant in _nodes[era]:
+			if is_instance_valid(n):
+				(n as GeometryInstance3D).set_instance_shader_parameter("bh_era", v)

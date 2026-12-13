@@ -70,10 +70,15 @@ static func dress(mb_: MapBuilder) -> void:
 				if not e.has("whole"):
 					continue
 				var r := MapBuilder._floats(e.rect)
-				if String(e.door) == "s":
-					spots.stand = d._hostel(r)
-				else:
-					sights.append(d._reeves_house(r))
+				match String(e.name):
+					"hostel":
+						spots.stand = d._hostel(r)
+					"the reeve's house":
+						sights.append(d._reeves_house(r))
+					"watch post":
+						mb_.in_era(Era.PAST, d._guardroom.bind(r))
+					"burnt house":
+						mb_.in_era(Era.PAST, d._weaving_room.bind(r))
 	var lantern: Dictionary = mb_.quest.get("lantern", {})
 	if lantern.is_empty():
 		return
@@ -271,6 +276,53 @@ func _straw(c: Vector2, rad: float) -> void:
 		var p := c + Vector2.from_angle(rng.randf() * TAU) * rad * sqrt(rng.randf())
 		_ob(Vector3(p.x, 0.02 + rng.randf() * 0.05, p.y), Vector3(0.32, 0.025, 0.05), Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, 0),
 			CHAR if rng.randf() < 0.25 else STRAW[k % STRAW.size()])
+
+
+func _table(c: Vector2, size: Vector2) -> void:
+	_ob(Vector3(c.x, TABLE_TOP - 0.03, c.y), Vector3(size.x, 0.06, size.y), Vector3.ZERO, TRESTLE_TOP)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			_ob(Vector3(c.x + sx * (size.x / 2.0 - 0.08), (TABLE_TOP - 0.06) / 2.0, c.y + sz * (size.y / 2.0 - 0.08)),
+				Vector3(0.08, TABLE_TOP - 0.06, 0.08), Vector3.ZERO, TRESTLE)
+	mb.box([c.x - size.x / 2.0, c.y - size.y / 2.0, c.x + size.x / 2.0, c.y + size.y / 2.0], TABLE_TOP, "prop", { "surface": "wood" })
+
+
+func _pallet(c: Vector2, blanket: String) -> void:
+	_ob(Vector3(c.x, 0.16, c.y), Vector3(BUNK_L, 0.28, BUNK_W), Vector3.ZERO, WOOD_DARK)
+	_ob(Vector3(c.x, 0.34, c.y), Vector3(BUNK_L - 0.1, 0.1, BUNK_W - 0.1), Vector3.ZERO, "#b8ac88")
+	_ob(Vector3(c.x + 0.25, 0.41, c.y), Vector3(1.2, 0.05, BUNK_W - 0.06), Vector3.ZERO, blanket)
+	mb.box([c.x - BUNK_L / 2.0, c.y - BUNK_W / 2.0, c.x + BUNK_L / 2.0, c.y + BUNK_W / 2.0], 0.5, "prop", { "surface": "wood" })
+
+
+func _guardroom(r: Array) -> void:
+	var t := MapBuilder.RUIN_T
+	for k in 2:
+		_pallet(Vector2(r[0] + t + 1.05 + k * 2.6, r[1] + t + 0.5), ["#5a2424", "#3a4a5a"][k])
+	_table(Vector2(r[2] - t - 0.7, r[1] + 3.2), Vector2(0.9, 1.5))
+	_ob(Vector3(r[2] - t - 0.7, TABLE_TOP + 0.06, r[1] + 2.9), Vector3(0.09, 0.12, 0.09), Vector3.ZERO, PEWTER)
+	_ob(Vector3(r[2] - t - 0.7, TABLE_TOP + 0.05, r[1] + 3.5), Vector3(0.28, 0.1, 0.18), Vector3(0, 0.4, 0), BREAD)
+	for k in 4:
+		var z: float = r[1] + 2.2 + k * 0.28
+		_ob(Vector3(r[0] + t + 0.14, 1.05, z), Vector3(0.045, 2.1, 0.045), Vector3(0, 0, 0.07), WOOD)
+		_ob(Vector3(r[0] + t + 0.07, 2.18, z), Vector3(0.03, 0.22, 0.08), Vector3(0, 0, 0.07), PEWTER)
+
+
+func _weaving_room(r: Array) -> void:
+	var t := MapBuilder.RUIN_T
+	_pallet(Vector2(r[0] + t + 1.05, r[1] + t + 0.5), "#6a4a6a")
+	var loom := Vector3(r[0] + t + 1.2, 0, r[3] - t - 0.9)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			_ob(loom + Vector3(sx * 0.8, 0.85, sz * 0.5), Vector3(0.09, 1.7, 0.09), Vector3.ZERO, WOOD_DARK)
+		_ob(loom + Vector3(sx * 0.8, 1.66, 0), Vector3(0.09, 0.09, 1.1), Vector3.ZERO, WOOD_DARK)
+	for sz: float in [-1.0, 1.0]:
+		_ob(loom + Vector3(0, 0.8, sz * 0.5), Vector3(1.6, 0.1, 0.1), Vector3.ZERO, WOOD)
+	_ob(loom + Vector3(0, 0.86, -0.12), Vector3(1.3, 0.015, 0.7), Vector3.ZERO, "#8a3a3a")
+	_ob(loom + Vector3(0, 0.865, 0.36), Vector3(1.3, 0.012, 0.22), Vector3.ZERO, SHELL)
+	mb.box([loom.x - 0.85, loom.z - 0.55, loom.x + 0.85, loom.z + 0.55], 1.7, "prop", { "surface": "wood" })
+	for k in 4:
+		_ob(Vector3(r[2] - t - 0.5 - (k % 2) * 0.35, 0.14 + int(k / 2) * 0.2, r[1] + t + 0.5), Vector3(0.3, 0.2, 0.6), Vector3(0, 0.08 * k, 0),
+			["#8a3a3a", "#c8b890", "#4a5a7a", "#6a7a3a"][k])
 
 
 func _reeves_house(r: Array) -> Dictionary:

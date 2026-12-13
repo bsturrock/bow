@@ -82,6 +82,7 @@ var _orb: MeshInstance3D
 var _well_mat: StandardMaterial3D
 var _font_light: OmniLight3D
 var _channels: Array = []
+var today: Array[Node] = []
 var _tanks: Array = []
 var _item_nodes := {}
 
@@ -169,6 +170,7 @@ func _build() -> void:
 		var mi := _mesh(bm, mat, Vector3((a.x + b.x) / 2.0, 0.045, (a.y + b.y) / 2.0))
 		mi.rotation.y = -atan2(b.y - a.y, b.x - a.x)
 		_channels.append([mi, mat])
+	today = get_children()
 	_bars = Node3D.new()
 	_bars.position = data.cage
 	(_gate(int(data.cage_gate)).get("node", self) as Node).add_child(_bars)
@@ -223,6 +225,7 @@ func _build() -> void:
 		var g := Node3D.new()
 		g.position = t
 		add_child(g)
+		today.append(g)
 		var cm := CylinderMesh.new()
 		cm.top_radius = 0.55
 		cm.bottom_radius = 0.55
@@ -344,6 +347,10 @@ func cage_dist(pos: Vector3) -> float:
 	var h: Vector2 = data.cage_half
 	var c: Vector3 = data.cage
 	return Vector2(maxf(0.0, absf(pos.x - c.x) - h.x), maxf(0.0, absf(pos.z - c.z) - h.y)).length()
+
+
+func smothers(pos: Vector3) -> bool:
+	return state == "fight" and _in_room(pos)
 
 
 func _in_room(pos: Vector3) -> bool:

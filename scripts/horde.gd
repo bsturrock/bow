@@ -23,6 +23,7 @@ const WALK_OUT := ["trail"]
 var grid: WorldGrid
 var nav: Nav
 var looks: Array = []
+var living: Living
 var templates: Node3D
 var defs: Array = []
 var clips: ZombieClips
@@ -238,6 +239,8 @@ func spawn_at(variant: String, at: Vector3, base_hp: float, rising := true, face
 	add_child(z)
 	z.setup((looks[randi() % looks.size()] as Node3D).duplicate(), defs, clips, variant, base_hp, at, rising, face)
 	zombies.append(z)
+	if living:
+		living.dress(z)
 	return z
 
 

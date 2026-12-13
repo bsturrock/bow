@@ -1,0 +1,564 @@
+{
+  "feature": "sixty years ago, looked at: the same ten places with the lantern on its hook and in his hand. The lantern is taken by its prompt. Staged: 'Lantern: the morning after', night, where he stands, the lamp hung and carried between each pair of shots, seven of the dead.",
+  "timeout": 300,
+  "steps": [
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "open the debug panel"
+    },
+    {
+      "do": "click_button",
+      "text": "Open gates",
+      "label": "shortcut: every gate open"
+    },
+    {
+      "do": "click_button",
+      "text": "Hold waves",
+      "label": "shortcut: no waves while looking"
+    },
+    {
+      "do": "click_button",
+      "text": "God mode",
+      "label": "shortcut: no hurt while looking"
+    },
+    {
+      "do": "click_button",
+      "text": "Lantern: the morning after",
+      "label": "shortcut: the quest done"
+    },
+    {
+      "do": "press",
+      "key": "BACKTICK",
+      "label": "close the debug panel"
+    },
+    {
+      "do": "wait_until",
+      "expr": "dialogue.line == '' and dialogue.heard.has('hallowmere_intro')",
+      "timeout": 30,
+      "label": "the intro has been said"
+    },
+    {
+      "do": "stage",
+      "expr": "daylight.set_time(0.0)",
+      "label": "night, to see the lamps and the light"
+    },
+    {
+      "do": "wait",
+      "secs": 1.0
+    },
+    {
+      "do": "expect",
+      "expr": "lantern.done() and lantern.lamp == 'hung' and slice.era.done",
+      "label": "the morning after"
+    },
+    {
+      "do": "wait",
+      "secs": 1.0
+    },
+    {
+      "do": "walk_to",
+      "x": 29.95,
+      "z": 12.3,
+      "within": 0.25,
+      "timeout": 25,
+      "label": "under the hook"
+    },
+    {
+      "do": "wait",
+      "secs": 0.3
+    },
+    {
+      "do": "expect",
+      "expr": "hud.prompt == 'E   TAKE THE LANTERN'",
+      "label": "the hook gives it"
+    },
+    {
+      "do": "press",
+      "key": "E",
+      "label": "take the lantern"
+    },
+    {
+      "do": "wait",
+      "secs": 0.5
+    },
+    {
+      "do": "expect",
+      "expr": "lantern.lit()",
+      "label": "the lantern is up"
+    },
+    {
+      "do": "stage",
+      "expr": "player.set('pos', Vector3(-6.0, 0, -61.0))",
+      "label": "stand at the end of the jetty"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'hung')",
+      "label": "the lantern back on its hook"
+    },
+    {
+      "do": "stage",
+      "expr": "cam.snap(player.pos)",
+      "label": "camera there"
+    },
+    {
+      "do": "aim_at",
+      "x": -15,
+      "y": 0.5,
+      "z": -66
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "expect",
+      "expr": "not slice.era.lit_at(slice.era.crash)",
+      "label": "no star in the sky"
+    },
+    {
+      "do": "shot",
+      "name": "01_crash_today"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'carried')",
+      "label": "the lantern in hand"
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "expect",
+      "expr": "slice.era.lit_at(slice.era.crash)",
+      "label": "the star is falling into the lake"
+    },
+    {
+      "do": "shot",
+      "name": "01_crash_sixty_years_ago"
+    },
+    {
+      "do": "stage",
+      "expr": "player.set('pos', Vector3(-47.6, 0, 48.0))",
+      "label": "stand before the shrine"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'hung')",
+      "label": "the lantern back on its hook"
+    },
+    {
+      "do": "stage",
+      "expr": "cam.snap(player.pos)",
+      "label": "camera there"
+    },
+    {
+      "do": "aim_at",
+      "x": -49,
+      "y": 0.5,
+      "z": 48
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "expect",
+      "expr": "hud.prompt.contains('SHRINE')",
+      "label": "the shrine can be touched"
+    },
+    {
+      "do": "shot",
+      "name": "02_shrine_today"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'carried')",
+      "label": "the lantern in hand"
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "expect",
+      "expr": "not hud.prompt.contains('SHRINE')",
+      "label": "no shrine to touch"
+    },
+    {
+      "do": "shot",
+      "name": "02_shrine_sixty_years_ago"
+    },
+    {
+      "do": "stage",
+      "expr": "player.set('pos', Vector3(2.0, 0, 22.0))",
+      "label": "stand in the square"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'hung')",
+      "label": "the lantern back on its hook"
+    },
+    {
+      "do": "stage",
+      "expr": "cam.snap(player.pos)",
+      "label": "camera there"
+    },
+    {
+      "do": "aim_at",
+      "x": -2,
+      "y": 0.5,
+      "z": 22
+    },
+    {
+      "do": "stage",
+      "expr": "horde.spawn_at('walker', player.pos + Vector3(-4, 0, 0.5), 9000.0, false)",
+      "label": "one of the dead near him"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.spawn_at('walker', player.pos + Vector3(-3.2, 0, -2.5), 9000.0, false)",
+      "label": "one of the dead near him"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.spawn_at('walker', player.pos + Vector3(0.5, 0, -4.5), 9000.0, false)",
+      "label": "one of the dead near him"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.spawn_at('walker', player.pos + Vector3(3.6, 0, -2), 9000.0, false)",
+      "label": "one of the dead near him"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.spawn_at('brute', player.pos + Vector3(-4.2, 0, 3), 9000.0, false)",
+      "label": "one of the dead near him"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.spawn_at('knight', player.pos + Vector3(3.8, 0, 2.5), 9000.0, false)",
+      "label": "one of the dead near him"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.spawn_at('walker', player.pos + Vector3(-8, 0, -1), 9000.0, false)",
+      "label": "one of the dead near him"
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "shot",
+      "name": "03_the_dead_today"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'carried')",
+      "label": "the lantern in hand"
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "expect",
+      "expr": "horde.living.bodies.size() >= 7",
+      "label": "seven of them are people"
+    },
+    {
+      "do": "shot",
+      "name": "03_the_dead_sixty_years_ago"
+    },
+    {
+      "do": "stage",
+      "expr": "horde.clear(Vector2(player.pos.x, player.pos.z), 60.0)",
+      "label": "the dead gone"
+    },
+    {
+      "do": "stage",
+      "expr": "player.set('pos', Vector3(-12.6, 0, 18.8))",
+      "label": "stand by the burnt house"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'hung')",
+      "label": "the lantern back on its hook"
+    },
+    {
+      "do": "stage",
+      "expr": "cam.snap(player.pos)",
+      "label": "camera there"
+    },
+    {
+      "do": "aim_at",
+      "x": -17,
+      "y": 0.5,
+      "z": 18.8
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "shot",
+      "name": "04_burnt_house_today"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'carried')",
+      "label": "the lantern in hand"
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "shot",
+      "name": "04_burnt_house_sixty_years_ago"
+    },
+    {
+      "do": "stage",
+      "expr": "player.set('pos', Vector3(-11.5, 0, 55.2))",
+      "label": "stand by the watch post"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'hung')",
+      "label": "the lantern back on its hook"
+    },
+    {
+      "do": "stage",
+      "expr": "cam.snap(player.pos)",
+      "label": "camera there"
+    },
+    {
+      "do": "aim_at",
+      "x": -11.5,
+      "y": 0.5,
+      "z": 50
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "shot",
+      "name": "05_watch_post_today"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'carried')",
+      "label": "the lantern in hand"
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "shot",
+      "name": "05_watch_post_sixty_years_ago"
+    },
+    {
+      "do": "stage",
+      "expr": "player.set('pos', Vector3(-38.0, 0, 10.0))",
+      "label": "stand in the orchard"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'hung')",
+      "label": "the lantern back on its hook"
+    },
+    {
+      "do": "stage",
+      "expr": "cam.snap(player.pos)",
+      "label": "camera there"
+    },
+    {
+      "do": "aim_at",
+      "x": -40,
+      "y": 0.5,
+      "z": 8
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "shot",
+      "name": "06_orchard_today"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'carried')",
+      "label": "the lantern in hand"
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "shot",
+      "name": "06_orchard_sixty_years_ago"
+    },
+    {
+      "do": "stage",
+      "expr": "player.set('pos', Vector3(-4.0, 0, 0.6))",
+      "label": "stand by the drowned roof"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'hung')",
+      "label": "the lantern back on its hook"
+    },
+    {
+      "do": "stage",
+      "expr": "cam.snap(player.pos)",
+      "label": "camera there"
+    },
+    {
+      "do": "aim_at",
+      "x": -4,
+      "y": 0.5,
+      "z": -4
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "shot",
+      "name": "07_bog_today"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'carried')",
+      "label": "the lantern in hand"
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "shot",
+      "name": "07_bog_sixty_years_ago"
+    },
+    {
+      "do": "stage",
+      "expr": "player.set('pos', Vector3(-46.0, 0, -17.0))",
+      "label": "stand by the engine"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'hung')",
+      "label": "the lantern back on its hook"
+    },
+    {
+      "do": "stage",
+      "expr": "cam.snap(player.pos)",
+      "label": "camera there"
+    },
+    {
+      "do": "aim_at",
+      "x": -48.5,
+      "y": 0.5,
+      "z": -19.6
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "shot",
+      "name": "08_engine_today"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'carried')",
+      "label": "the lantern in hand"
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "shot",
+      "name": "08_engine_sixty_years_ago"
+    },
+    {
+      "do": "stage",
+      "expr": "player.set('pos', Vector3(29.0, 0, -47.6))",
+      "label": "stand at the relic"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'hung')",
+      "label": "the lantern back on its hook"
+    },
+    {
+      "do": "stage",
+      "expr": "cam.snap(player.pos)",
+      "label": "camera there"
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "shot",
+      "name": "09_relic_today"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'carried')",
+      "label": "the lantern in hand"
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "shot",
+      "name": "09_relic_sixty_years_ago"
+    },
+    {
+      "do": "stage",
+      "expr": "player.set('pos', Vector3(-30.0, 0, 44.0))",
+      "label": "stand in the glade's trees"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'hung')",
+      "label": "the lantern back on its hook"
+    },
+    {
+      "do": "stage",
+      "expr": "cam.snap(player.pos)",
+      "label": "camera there"
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "shot",
+      "name": "10_forest_edge_today"
+    },
+    {
+      "do": "stage",
+      "expr": "lantern.set('lamp', 'carried')",
+      "label": "the lantern in hand"
+    },
+    {
+      "do": "wait",
+      "secs": 1.2
+    },
+    {
+      "do": "shot",
+      "name": "10_forest_edge_sixty_years_ago"
+    }
+  ]
+}

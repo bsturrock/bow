@@ -159,11 +159,11 @@ func test_walls_drop_or_stay_whole() -> String:
 	return ""
 
 
-static func _covered(boxes: Array, key: String, u: float, v: float) -> bool:
+static func _covered(boxes: Array, key: String, era: int, u: float, v: float) -> bool:
 	var at := float(key.substr(1)) / 1000.0 + 0.005
 	var p := { "x": Vector3(at, v, u), "z": Vector3(u, v, at), "y": Vector3(u, at, v) }[key[0]] as Vector3
 	for x: Array in boxes:
-		if p.x > x[0] and p.x < x[2] and p.z > x[1] and p.z < x[3] and p.y > x[4] and p.y < x[5]:
+		if int(x[8]) & era == era and p.x > x[0] and p.x < x[2] and p.z > x[1] and p.z < x[3] and p.y > x[4] and p.y < x[5]:
 			return true
 	return false
 
@@ -179,7 +179,7 @@ func test_no_flush_faces_in_different_colours() -> String:
 		if p.kind in ["floor", "floorseam"]:
 			y0 = { "floor": 0.02, "floorseam": 0.03 }[p.kind]
 			y1 = y0
-		boxes.append([float(r[0]), float(r[1]), float(r[2]), float(r[3]), y0, y1, String(p.color), "%s %s" % [p.group, p.kind]])
+		boxes.append([float(r[0]), float(r[1]), float(r[2]), float(r[3]), y0, y1, String(p.color), "%s %s" % [p.group, p.kind], int(p.get("era", Era.ALWAYS))])
 	var gates := Gates.new()
 	var grid := WorldGrid.new(b.colliders.duplicate())
 	gates.setup(b.gates, grid, false)
@@ -189,7 +189,7 @@ func test_no_flush_faces_in_different_colours() -> String:
 		var mi: MeshInstance3D = g.node.get_child(0)
 		var s: Vector3 = (mi.mesh as BoxMesh).size
 		var c := mi.position
-		boxes.append([c.x - s.x / 2, c.z - s.z / 2, c.x + s.x / 2, c.z + s.z / 2, c.y - s.y / 2, c.y + s.y / 2, "gate%d" % g.id, String(g.name)])
+		boxes.append([c.x - s.x / 2, c.z - s.z / 2, c.x + s.x / 2, c.z + s.z / 2, c.y - s.y / 2, c.y + s.y / 2, "gate%d" % g.id, String(g.name), Era.ALWAYS])
 	gates.free()
 	var faces := {}
 	var add := func(key: String, f: Array) -> void:
@@ -198,21 +198,22 @@ func test_no_flush_faces_in_different_colours() -> String:
 				faces[key] = []
 			faces[key].append(f)
 	for x: Array in boxes:
-		add.call("y%d" % roundi(x[5] * 1000.0), [x[0], x[1], x[2], x[3], x[6], x[7]])
+		add.call("y%d" % roundi(x[5] * 1000.0), [x[0], x[1], x[2], x[3], x[6], x[7], x[8]])
 		if x[5] > x[4]:
-			add.call("x%d" % roundi(x[2] * 1000.0), [x[1], x[4], x[3], x[5], x[6], x[7]])
-			add.call("z%d" % roundi(x[3] * 1000.0), [x[0], x[4], x[2], x[5], x[6], x[7]])
+			add.call("x%d" % roundi(x[2] * 1000.0), [x[1], x[4], x[3], x[5], x[6], x[7], x[8]])
+			add.call("z%d" % roundi(x[3] * 1000.0), [x[0], x[4], x[2], x[5], x[6], x[7], x[8]])
 	for key: String in faces:
 		var fs: Array = faces[key]
 		for i in fs.size():
 			for j in range(i + 1, fs.size()):
 				var f: Array = fs[i]
 				var e: Array = fs[j]
-				if f[4] == e[4]:
+				var both := int(f[6]) & int(e[6])
+				if f[4] == e[4] or both == 0:
 					continue
 				var w := minf(f[2], e[2]) - maxf(f[0], e[0])
 				var d := minf(f[3], e[3]) - maxf(f[1], e[1])
-				if w > 0.02 and d > 0.02 and not _covered(boxes, key, (maxf(f[0], e[0]) + minf(f[2], e[2])) / 2.0,
+				if w > 0.02 and d > 0.02 and not _covered(boxes, key, both, (maxf(f[0], e[0]) + minf(f[2], e[2])) / 2.0,
 						(maxf(f[1], e[1]) + minf(f[3], e[3])) / 2.0):
 					return "%s %s and %s %s flush on %s (%.2f x %.2f m): %s / %s" % [f[5], f[4], e[5], e[4], key, w, d,
 						f.slice(0, 4), e.slice(0, 4)]
