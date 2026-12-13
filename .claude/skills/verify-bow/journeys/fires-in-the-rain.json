@@ -1,0 +1,31 @@
+{
+  "feature": "fires in the rain: by the campfire at night the weather goes from clear to storm; the fire's light falls by half or more but never out, and the lamp post beside it burns on as before",
+  "timeout": 90,
+  "steps": [
+    { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
+    { "do": "click_button", "text": "God mode" },
+    { "do": "click_button", "text": "Hold waves" },
+    { "do": "click_button", "text": "Time: ", "label": "to dusk" },
+    { "do": "click_button", "text": "Time: ", "label": "to night" },
+    { "do": "click_button", "text": "Clear" },
+    { "do": "press", "key": "BACKTICK", "label": "close the debug panel" },
+    { "do": "wait", "secs": 8 },
+    { "do": "expect", "label": "it is night", "expr": "daylight.phase() == 'NIGHT'" },
+    { "do": "expect", "label": "the second light in the camp is the campfire's", "expr": "slice.fires.in_area('S')[1].position.distance_to(Vector3(2, 0.46, 48)) < 0.2" },
+    { "do": "expect", "label": "no rain falls", "expr": "weather.level.rain == 0.0" },
+    { "do": "note", "label": "the campfire's light, and the lamp post's", "expr": "[slice.fires.in_area('S')[1].light_energy / slice.fires.level, slice.fires.in_area('S')[0].light_energy / slice.fires.level]" },
+    { "do": "expect", "label": "the campfire burns near its full 13, give or take its flicker", "expr": "slice.fires.in_area('S')[1].light_energy / slice.fires.level > 7.8" },
+    { "do": "expect", "label": "the lamp post burns at its 8", "expr": "absf(slice.fires.in_area('S')[0].light_energy / slice.fires.level - 8.0) < 1.0" },
+    { "do": "shot", "name": "01_clear" },
+    { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
+    { "do": "click_button", "text": "Storm" },
+    { "do": "press", "key": "BACKTICK", "label": "close the debug panel" },
+    { "do": "wait", "secs": 8 },
+    { "do": "expect", "label": "the storm has come in", "expr": "weather.level.rain == 1.0" },
+    { "do": "note", "label": "the campfire's light, and the lamp post's", "expr": "[slice.fires.in_area('S')[1].light_energy / slice.fires.level, slice.fires.in_area('S')[0].light_energy / slice.fires.level]" },
+    { "do": "expect", "label": "the campfire burns at half or less", "expr": "slice.fires.in_area('S')[1].light_energy / slice.fires.level < 6.5" },
+    { "do": "expect", "label": "but it is not out: a third of it is left", "expr": "slice.fires.in_area('S')[1].light_energy / slice.fires.level > 4.2" },
+    { "do": "expect", "label": "the lamp post behind its glass burns on as before", "expr": "absf(slice.fires.in_area('S')[0].light_energy / slice.fires.level - 8.0) < 1.0" },
+    { "do": "shot", "name": "02_storm" }
+  ]
+}

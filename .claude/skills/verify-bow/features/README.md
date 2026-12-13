@@ -36,5 +36,6 @@ Each feature file starts with an H1 and one paragraph on what the player sees, t
 - [The machete quest](./machete.md): the smith's pattern shot down from over the hearth, bog iron dug from the red mud with the shovel, smelted under the bellows and hammered on the anvil, the antler off the lean-to's skull, the machete made at the mill's bench with the knife laid there. Journey `machete-the-whole-quest`.
 - [Pause](./pause.md): Esc pauses the game, and the menu's RESUME carries on. Journey `pause-menu`.
 - [Places](./places.md): the HUD names the area, building or room the hunter has settled in. Journey `place-names`.
+- [Fires and lamps](./fires.md): open fires burn lower, redder and smokier the harder it rains, lanterns and indoor fires don't; the nearest cast shadows. Journey `fires-in-the-rain`.
 - [Eras](./eras.md): the lantern's ring shows the past; the hostel whole inside it, solid as drawn. Journey `ring-at-the-hostel`.
 - [The Drowned Lantern](./lantern.md): the inn's empty hook, the gibbet's board and rope, the rope down the well, the well's glow at night; then down into the Reeve's Way: the lantern on its stone, carried, dying and dipped, the falls, the strongroom's chest, the reeve's hatch. The lantern carried in the off hand. Journeys `lantern-the-name`, `lantern-down-the-well`, `lantern-in-the-off-hand`, `lantern-reeves-way-look` (windowed shots).
