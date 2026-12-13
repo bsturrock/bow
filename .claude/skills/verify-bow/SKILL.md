@@ -55,6 +55,7 @@ A journey is `.claude/skills/verify-bow/journeys/<name>.json`: `{ "feature": "..
 | `note` | `expr` | logs a value |
 | `stage` | `expr` | calls into the game directly to set up a precondition. Logged as `STAGED (not proof)` |
 | `shot` | `name` | a screenshot (skipped headless) |
+| `film` | `name`, `frames`, `every`, `cols`, `size`, `keys` (held meanwhile), `x`,`y`,`z` or `expr` (else the hunter) | a strip of frames cropped round him, as one PNG (headless only passes the time) |
 
 Expressions are Godot `Expression`s with the Game node as `self`: `player.pos`, `player.weapon`, `player.ammo`, `combat.points`, `combat.stats.kills`, `gates.list[0].open`, `gates.near(player.pos).name`, `horde.zombies`, `quests.has_key`, `pause_menu.visible`, `get_tree().paused`. `and`/`or` do **not** short-circuit, so guard indexes with state that persists (e.g. `combat.stats.kills`), not `list.is_empty() or list[0]...`.
 
