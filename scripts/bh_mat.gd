@@ -62,8 +62,8 @@ const float BH_RING_SHIMMER = 0.12;
 const float BH_FIELD_IN = 0.9;
 const float BH_FIELD_OUT = 0.35;
 const float BH_FIELD_GLOW = 0.24;
-const float BH_PULSE_W = 0.45;
-const float BH_PULSE_GLOW = 0.16;
+const float BH_PULSE_W = 0.6;
+const float BH_PULSE_GLOW = 0.26;
 const float BH_PULSE_REACH = 6.0;
 const float BH_FIELD_UP = 2.0;
 const float BH_FIELD_HIGH = 0.3;
@@ -96,7 +96,7 @@ vec3 bh_field(vec3 p) {
 	float band = d < r ? smoothstep(r - BH_FIELD_IN, r, d) : 1.0 - smoothstep(r, r + BH_FIELD_OUT, d);
 	float f = bh_ring_pulse;
 	float front = f * min(r, BH_PULSE_REACH);
-	float wave = exp(-pow((d - front) / BH_PULSE_W, 2.0)) * smoothstep(0.0, 0.12, f) * mix(1.0, 0.3, f) * step(d, r);
+	float wave = exp(-pow((d - front) / BH_PULSE_W, 2.0)) * smoothstep(0.0, 0.12, f) * (1.0 - smoothstep(0.7, 1.0, f)) * step(d, r);
 	float low = mix(1.0, BH_FIELD_HIGH, smoothstep(0.0, BH_FIELD_UP, p.y - bh_ring_floor));
 	return BH_FIELD * bh_ring.w * low * (BH_FIELD_GLOW * band * band + BH_PULSE_GLOW * wave);
 }
