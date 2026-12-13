@@ -5,7 +5,7 @@ The lantern's ring shows Hallowmere as it stood sixty years ago. Inside the ring
 ## Sub-features
 
 - `eras-light`: the ring of 5.5 m round where the last pulse left the lantern; inside it the hostel stands whole, and walls and floors are solid as drawn.
-- `eras-pulse`: the pulse is what changes the years. `EraWorld` keeps two still rings, `now` (the latest pulse's) and `was` (the one before), and `front`, how far the latest pulse has run; a point nearer `now`'s centre than the front is judged by `now`, any other by `was`, for colliders, lights, `lit_at` and the shader alike. Standing still it beats every `PULSE_T` (2.4 s); a pulse also leaves once he has gone `STRAYED` (0.6) of the radius from `now`'s centre, so walking it beats about once a second. The wave runs at `WAVE` (9 m/s), and faster when he does: it is always done by the time he has gone that far. From dark the first wave runs at `FIRST_WAVE` (3.5 m/s), so a wall is seen to come apart in sea-glass grains as it passes.
+- `eras-pulse`: the pulse is what changes the years. `EraWorld` keeps two still rings, `now` (the latest pulse's) and `was` (the one before), and `front`, how far the latest pulse has run; a point nearer `now`'s centre than the front is judged by `now`, any other by `was`, for colliders, lights, `lit_at` and the shader alike. Standing still it beats every `PULSE_T` (2.4 s); a pulse also leaves once he has gone `STRAYED` (0.6) of the radius from `now`'s centre, so walking it beats about once a second. The wave runs at `WAVE` (9 m/s), and faster when he does: it is always done by the time he has gone that far. Lit again, its first pulse leaves at once. From dark that first wave runs at `FIRST_WAVE` (3.5 m/s), so a wall is seen to come apart in sea-glass grains as it passes.
 - `eras-edge`: the edge is a dithered band 1.4 m wide, the past thinning out across it; it breathes in and out by 0.15 m every four seconds. The look is `lantern-field` in [lantern.md](lantern.md).
 - `eras-inside`: inside the whole hostel its roof goes and its camera-side walls drop, as in the sheds.
 - `eras-whole-map`: the ring grows to cover the map.
@@ -14,7 +14,7 @@ The lantern's ring shows Hallowmere as it stood sixty years ago. Inside the ring
 
 ## How to get to it (user POV)
 
-- The ring follows the Drowned Lantern (`scripts/lantern.gd`): lit while the lantern is carried and burning, the whole map through Feast Night, the after world from the morning after on. The player gets it by climbing down the well for the lantern. The debug panel's stage actions skip there: `Lantern: lantern in hand`, `Lantern: Feast Night`, `Lantern: the morning after`, and `tools/bow play --do "Lantern: lantern in hand"` starts lit.
+- The ring follows the Drowned Lantern (`scripts/lantern.gd`): lit while `lantern.lit()`, the whole map through Feast Night, the after world from the morning after on. The player gets it by climbing down the well for the lantern. The debug panel's stage actions skip there: `Lantern: lantern in hand`, `Lantern: Feast Night`, `Lantern: the morning after`, and `tools/bow play --do "Lantern: lantern in hand"` starts lit.
 
 ## Driving it with tools/bow
 

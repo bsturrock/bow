@@ -205,6 +205,29 @@ func test_lighting_up_the_first_wave_runs_out_slowly_from_the_lantern() -> Strin
 	return "" if later < 0.7 * far else "the first wave took %.2f s to 5 m, a later one %.2f s" % [far, later]
 
 
+func test_put_out_and_lit_again_on_the_run_the_light_answers_at_once_and_keeps_ahead_of_him() -> String:
+	for dark: float in [0.05, 0.1, 0.3, 1.0]:
+		for pace: String in PACES:
+			var era := _lit_up()
+			var x := 0.0
+			for i in roundi(dark / DT):
+				era.lit = false
+				x += PACES[pace] * DT
+				era.update(DT, Vector3(x, 0, 0))
+			era.lit = true
+			var answered := INF
+			for i in 300:
+				x += PACES[pace] * DT
+				era.update(DT, Vector3(x, 0, 0))
+				if era.since == 0.0:
+					answered = minf(answered, i * DT)
+				if i * DT >= 0.2 and not era.lit_at(Vector2(x, 0)):
+					return "out for %.2f s at %s, %.2f s after lighting the present is under him" % [dark, pace, i * DT]
+			if answered > 0.2:
+				return "out for %.2f s at %s, its first pulse left %.2f s after lighting" % [dark, pace, answered]
+	return ""
+
+
 func test_the_light_shrinks_at_once_and_grows_back_on_a_pulse() -> String:
 	var era := _lit_up()
 	while era.since > 0.0:
