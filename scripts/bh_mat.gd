@@ -28,6 +28,7 @@ global uniform float bh_floor_y; // ...nor below this
 global uniform vec4 bh_ring;
 global uniform float bh_ring_pulse;
 global uniform float bh_ring_floor;
+global uniform vec4 bh_fire;
 global uniform vec4 bh_quake;    // a gravity wave through the ground (Heaven's Wrath): x, z of its centre, its
                                  // radius now, how high it heaves (0: none)
 
@@ -119,8 +120,72 @@ instance uniform float bh_seen = 1.0;
 instance uniform vec2 bh_era = vec2(1.0);
 
 varying vec3 world_p;
+#ifdef FLAME
+instance uniform float bh_tainted = 0.0;
+varying vec4 flame;
+#endif
+#ifdef COALS
+varying float soaked;
+varying flat float kindled;
+#endif
+#ifdef SMOKE
+varying float puff;
+#endif
+#ifdef PANE
+varying flat vec4 wick;
+varying flat float kindled;
+#endif
 
 void vertex() {
+#ifdef FLAME
+	{
+		float u = UV.x;
+		float home = bh_seed(MODEL_MATRIX[3].xz);
+		float seed = CUSTOM0.z + home;
+		float tall = CUSTOM0.w;
+		float t = bh_fire.x * 1.15 + seed * 17.0;
+		float wet = bh_fire.w * UV2.x;
+		float burn = bh_flicker(UV2.y + home, wet);
+		vec2 off = VERTEX.xz - CUSTOM0.xy;
+		float foot_y = VERTEX.y - u * tall;
+		float lick = step(1.5, UV.y);
+		float c = fract(t * 0.8);
+		float leap = 1.0 + 0.3 * burn + 0.2 * sin(t * 6.1) + 0.12 * sin(t * 11.3 + 1.0);
+		float bulge = 1.0 + 0.28 * sin(t * 9.0 - u * 6.0) * u;
+		leap = mix(leap, 1.0, lick);
+		float shrink = mix(1.0, smoothstep(0.0, 0.18, c) * (1.0 - c), lick);
+		float small = 1.0 - smoothstep(0.12, 0.25, tall * length(MODEL_MATRIX[1].xyz));
+		leap = max(leap, 0.62) * mix(1.0, mix(0.6, 0.85, small), wet);
+		shrink *= mix(1.0, 0.85, wet);
+		VERTEX.y = foot_y + u * tall * leap * shrink + lick * c * tall * 3.6;
+		VERTEX.xz = CUSTOM0.xy + off * bulge * shrink;
+		float rise = u * u * tall * leap + lick * c * tall * 1.6;
+		vec2 sway = 0.2 * vec2(sin(t * 4.7 - u * 3.6), sin(t * 3.9 + 2.0 - u * 3.1));
+		VERTEX.xz += rise * (sway + bh_fire.yz * UV2.x);
+		flame = vec4(u, fract(UV.y), lick * c, wet);
+	}
+#endif
+#ifdef COALS
+	soaked = bh_fire.w * UV2.x;
+	kindled = UV2.y;
+#endif
+#ifdef SMOKE
+	{
+		float seed = CUSTOM0.z;
+		float wet = bh_fire.w * UV2.x;
+		float c = fract(bh_fire.x * 0.17 + seed);
+		float amount = mix(0.3, 1.05, smoothstep(0.0, 0.8, wet));
+		float size = mix(0.09, mix(0.3, 0.6, wet), pow(c, 0.7)) * (0.75 + 0.5 * fract(seed * 7.3));
+		float lean = c * c;
+		vec3 foot = vec3(CUSTOM0.x, CUSTOM0.w, CUSTOM0.y);
+		vec3 rel = VERTEX - foot;
+		foot.y += 3.4 * (1.0 - pow(1.0 - c, 1.6));
+		foot.xz += lean * (vec2(0.45, 0.12) + bh_fire.yz * 4.0) + 0.16 * c * vec2(sin(bh_fire.x * 0.9 + seed * 20.0), cos(bh_fire.x * 0.7 + seed * 31.0));
+		NORMAL = normalize(rel);
+		VERTEX = foot + rel * size;
+		puff = smoothstep(0.0, 0.14, c) * pow(1.0 - c, 1.1) * mix(0.3, 0.85, wet) * smoothstep(UV.x - 0.06, UV.x + 0.06, amount);
+	}
+#endif
 	world_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// the ground (and what lies flat on it) heaves in a ring running out from a gravity wave, a trough behind
 	// it; standing things don't move
@@ -144,6 +209,10 @@ void vertex() {
 	VERTEX.y -= sink;
 	world_p.xz += shift;
 	world_p.y -= sink;
+#endif
+#ifdef PANE
+	wick = CUSTOM0;
+	kindled = UV2.y;
 #endif
 #ifdef CUT
 	cut_line = CUSTOM0;
@@ -246,6 +315,47 @@ void fragment() {
 	float w = 0.5 * dot(n, up) + 0.5;
 	EMISSION = base * mix(bh_hemi_ground, bh_hemi_sky, w) / PI + emissive * emissive_intensity;
 #endif
+#ifdef FLAME
+	{
+		float k = clamp(flame.x * 1.15 + flame.z * 0.9 - flame.y * 0.55 + 0.26 + 0.16 * flame.w, 0.0, 1.0);
+		vec3 hot = mix(vec3(1.0, 0.8, 0.4), vec3(1.0, 0.144, 0.051), bh_tainted);
+		vec3 mid = mix(vec3(1.0, 0.42, 0.06), vec3(0.63, 0.012, 0.005), bh_tainted);
+		vec3 low = mix(vec3(0.75, 0.11, 0.012), vec3(0.3, 0.004, 0.002), bh_tainted);
+		vec3 c = k < 0.45 ? mix(hot, mid, k / 0.45) : mix(mid, low, (k - 0.45) / 0.55);
+		float facet = 0.82 + 0.3 * abs(n.x);
+		ALBEDO = vec3(0.0);
+		EMISSION = c * facet * mix(1.25, 0.95, flame.w);
+	}
+#endif
+#ifdef PANE
+	{
+		float burn = bh_flicker(kindled, 0.0);
+		vec3 at = vec3(wick.x, wick.y + wick.w * 0.36, wick.z);
+		vec3 ray = -normalize((INV_VIEW_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
+		vec3 rel = at - world_p;
+		vec3 miss = rel - ray * dot(rel, ray);
+		miss.y *= 0.55;
+		miss.x += 0.01 * sin(bh_fire.x * 6.0 + kindled * TAU);
+		float d = length(miss) / (wick.w * (0.5 + 0.1 * burn));
+		vec3 c = mix(vec3(1.0, 0.82, 0.45), vec3(1.0, 0.42, 0.09), smoothstep(0.12, 0.6, d));
+		c = mix(c, vec3(0.62, 0.17, 0.025), smoothstep(0.55, 1.25, d));
+		ALBEDO = vec3(0.0);
+		EMISSION = c * (1.1 + 0.12 * burn);
+	}
+#endif
+#ifdef COALS
+	{
+		vec2 q = floor(world_p.xz * 14.0);
+		float h = fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453);
+		float breath = 0.5 + 0.5 * sin(bh_fire.x * (0.7 + h * 1.6) + h * 40.0);
+		float heat = clamp(breath * (0.35 + 0.65 * h) + 0.12 * bh_flicker(kindled, soaked), 0.0, 1.0) * (1.0 - 0.55 * soaked);
+		ALBEDO = vec3(0.02);
+		EMISSION = mix(vec3(0.12, 0.015, 0.004), vec3(1.15, 0.34, 0.05), heat);
+	}
+#endif
+#ifdef SMOKE
+	a *= puff * pow(max(dot(n, VIEW), 0.0), 1.3);
+#endif
 #ifdef ALPHA_ON
 	ALPHA = a;
 #endif
@@ -318,6 +428,9 @@ static func shader_for(info: Dictionary, vc: bool, uv: bool, recv: bool, occl :=
 		defs.append("FLAT")
 	if info.get("bend", false):
 		defs.append("BEND")
+	var burn := String(info.get("burn", ""))
+	if burn != "":
+		defs.append(burn)
 	if vc:
 		defs.append("VC")
 	if uv and info.map >= 0:
@@ -359,7 +472,7 @@ static func shader_for(info: Dictionary, vc: bool, uv: bool, recv: bool, occl :=
 	var code := "shader_type spatial;\nrender_mode " + ", ".join(modes) + ";\n"
 	for d in defs:
 		code += "#define " + d + "\n"
-	code += HEADER + BODY + (LIGHT if lit else "")
+	code += HEADER + (Burn.glsl() if burn != "" else "") + BODY + (LIGHT if lit else "")
 	var sh := Shader.new()
 	sh.code = code
 	_shaders[key] = sh

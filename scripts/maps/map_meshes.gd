@@ -65,7 +65,7 @@ func _bucket(key: String, mat: Material, occ := "") -> SurfaceTool:
 	if not _buckets.has(key):
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		if occ != "":
+		if occ != "" or key.begins_with("burn|"):
 			st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
 		_buckets[key] = { "st": st, "mat": mat, "occ": occ, "era": _era }
 	return _buckets[key].st
@@ -140,14 +140,11 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 	if kind == "fruit_tree":
 		_fruit_tree(p)
 		return
-	if kind == "glow" or kind == "flame":
-		var bg := String(p.group)
-		var own := b.layout.buildings.has(bg) and bool(b.layout.buildings[bg].get("under", false))
-		var st := _bucket("glow|" + String(p.color) + ("|" + bg if own else ""), Grey.glow(String(p.color)))
-		if kind == "flame":
-			_cone(st, float(p.at[0]), float(p.at[1]), float(p.r), y0, y0 + h, Color.WHITE, 5)
-		else:
-			_box(st, p.rect, y0, y0 + h, Color.WHITE)
+	if p.has("burn"):
+		_burning(b, p)
+		return
+	if kind == "glow":
+		_box(_bucket("glow|" + String(p.color) + _own_below(b, p), Grey.glow(String(p.color))), p.rect, y0, y0 + h, Color.WHITE)
 		return
 	if kind == "tuft":
 		_tuft(_bucket("grass|" + String(p.group), Grey.grass()), p, col)
@@ -495,6 +492,26 @@ func _lump(st: SurfaceTool, c: Vector3, rad: Vector3, col: Color, rng: RandomNum
 		tri.call(top, rings[lats.size() - 1][i], rings[lats.size() - 1][i2])
 
 
+func _own_below(b: MapBuilder, p: Dictionary) -> String:
+	var below: bool = b.layout.buildings.get(p.group, {}).get("under", false)
+	return "|" + String(p.group) if below else ""
+
+
+func _burning(b: MapBuilder, p: Dictionary) -> void:
+	var shader: String = Burn.TABLE[p.burn].shader
+	var st := _bucket("burn|" + shader + _own_below(b, p), Grey.burning(shader))
+	var open := Burn.in_the_rain(p.burn, p.group, b.layout)
+	if p.kind == "flame":
+		Flames.put(st, p, open, _role)
+		if open and float(p.r) > Flames.SMOKES_FROM:
+			Flames.smoke(_bucket("burn|SMOKE", Grey.burning("SMOKE")), p, _role)
+		return
+	var r: Array = p.rect
+	st.set_uv2(Vector2(float(open), Burn.seed_at(p.fire.x, p.fire.z)))
+	st.set_custom(0, Color((float(r[0]) + float(r[2])) / 2.0, p.y0, (float(r[1]) + float(r[3])) / 2.0, p.h))
+	_box(st, r, float(p.y0), float(p.y0) + float(p.h), Color.WHITE)
+
+
 func _finish() -> void:
 	_era = 0
 	if not _beds.is_empty():
@@ -506,7 +523,9 @@ func _finish() -> void:
 		mi.name = key.replace("|", "_")
 		mi.mesh = st.commit()
 		mi.material_override = bk.mat
-		var flat := key.begins_with("flat") or key.begins_with("water")
+		if key.begins_with("burn|"):
+			mi.extra_cull_margin = 5.0
+		var flat := key.begins_with("flat") or key.begins_with("water") or key.begins_with("glow") or key.begins_with("burn")
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if flat else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		root.add_child(mi)
 		if bk.occ != "":

@@ -248,7 +248,7 @@ func _ruts() -> void:
 
 func _burning(at: Vector3, h: float, power: Vector2) -> void:
 	_candle(at.x, at.z, at.y, 0.026, h, true)
-	_light(at.x, at.y + h + 0.15, at.z, "ffb46a", power.x, power.y)
+	_light(at.x, at.y + h + 0.15, at.z, "candle", "ffb46a", power.x, power.y)
 
 
 func _near_blocker(x: float, pad: float) -> bool:
@@ -301,7 +301,7 @@ func _fall_heap(f: Transform3D) -> void:
 
 func _daylight_through_the_fall(f: Transform3D) -> void:
 	var at := f * Vector3(FALL_W / 2.0 - 0.3, WALL_H - 0.1, 0)
-	_light(at.x, at.y, at.z, CRACK, FALL_LIGHT.x, FALL_LIGHT.y)
+	_light(at.x, at.y, at.z, "still", CRACK, FALL_LIGHT.x, FALL_LIGHT.y)
 	for k in 4:
 		_framed(f, Vector3(FALL_W - 0.4 - k * 0.4, WALL_H - 0.25 - 0.1 * (k % 2), -TW / 2.0 + 0.6 + k * 0.35), Vector3(0.02, 0.5 + 0.15 * k, 0.02),
 			Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3)), "#3a3020")
@@ -445,7 +445,7 @@ func _puddles() -> void:
 			var off := Vector2(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.15, 0.15)) * r
 			_round(c.x + off.x, c.y + off.y, r * rng.randf_range(0.55, 0.8), WATER_H, WATER, PUDDLE_Y)
 		(spots.water as Array).append({ "at": W(c.x, PUDDLE_Y, c.y), "r": r * 0.6, "place": "below" })
-		_light(c.x, CRACK_Y, c.y - 0.2, CRACK, CRACK_LIGHT.x, CRACK_LIGHT.y)
+		_light(c.x, CRACK_Y, c.y - 0.2, "still", CRACK, CRACK_LIGHT.x, CRACK_LIGHT.y)
 		var nz := ReeveDress.run_at(c.x, c.y).position.y
 		_ob(Vector3(c.x, 1.6, nz + 0.16), Vector3(0.22, 1.8, 0.01), Vector3.ZERO, SEEP, _on_north_wall(c.x))
 

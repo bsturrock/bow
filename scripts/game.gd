@@ -202,6 +202,7 @@ func _ready() -> void:
 	combat.gore = gore
 	fx = Fx.new()
 	add_child(fx)
+	slice.fires.fx = fx
 	gwave = GravityWave.new()
 	add_child(gwave)
 	combat.fx = fx
@@ -332,10 +333,10 @@ func _ready() -> void:
 	add_child(waves)
 	if shrine:
 		shrine.offerings = offerings
-		shrine.look = ShrineLook.new().setup(builder.quest, shrine.order, fx, effects, sfx)
+		shrine.look = ShrineLook.new().setup(builder.quest, shrine.order, fx, effects, sfx, slice.fires)
 		add_child(shrine.look)
 	if odditron:
-		odditron.look = OdditronLook.new().setup(builder.quest, fx, effects, sfx)
+		odditron.look = OdditronLook.new().setup(builder.quest, fx, effects, sfx, slice.fires)
 		add_child(odditron.look)
 		odditron.look.build_hymn(odditron.order)
 	if lift:
@@ -1170,7 +1171,7 @@ func _lift_frame(dt: float) -> void:
 		RenderingServer.global_shader_parameter_set("bh_cut_y", c.x)
 		RenderingServer.global_shader_parameter_set("bh_floor_y", c.y)
 	weather.under = lift.under()
-	slice.area_dim[String(lift.data.down)] = lift.reveal()
+	slice.fires.dims[String(lift.data.down)] = lift.reveal()
 	if slice.lake:
 		slice.lake.visible = lift.under() < 0.01
 	if slice.occlusion:
@@ -1190,7 +1191,7 @@ func _cellar_frame(dt: float) -> void:
 				cellar.go(to, player.pos)
 	var was := player.pos
 	cellar.update(dt)
-	slice.area_dim[Cellar.PIPE] = cellar.glow
+	slice.fires.dims[Cellar.PIPE] = cellar.glow
 	for e: Dictionary in cellar.events:
 		match String(e.kind):
 			"start":

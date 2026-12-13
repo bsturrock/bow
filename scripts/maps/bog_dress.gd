@@ -31,7 +31,7 @@ func _foxfire() -> void:
 			mb.piece("glow", BOG, [p.x - w, p.y - w * 0.8, p.x + w, p.y + w * 0.8], 0.025, FOXFIRE[k % FOXFIRE.size()],
 				rng.randf_range(-0.04, 0.35) if k % 3 == 0 else -0.04 + k * CAP_STEP)
 		if lit < FOXFIRE_LIGHTS:
-			mb._late_lights.append(Lamp.light(Vector3(c.x, 0.4, c.y), BOG, 1.4, 4.5, "9ff0c0", 1.6))
+			mb._late_lights.append(Lamp.light(Vector3(c.x, 0.4, c.y), BOG, "still", 1.4, 4.5, "9ff0c0", 1.6))
 			lit += 1
 
 

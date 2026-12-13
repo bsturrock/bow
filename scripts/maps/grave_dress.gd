@@ -202,7 +202,7 @@ func _votives(at: Vector2) -> void:
 func _grave_lantern(at: Vector2, yaw: float) -> void:
 	Lamp.box_lantern(mb, g, Vector3(at.x, 0.0, at.y), yaw, 0.7)
 	if _far_from_lights(at):
-		_light(at.x, 0.5, at.y, LAMP_LIGHT, 2.0, 5.5)
+		_light(at.x, 0.5, at.y, "lantern", LAMP_LIGHT, 2.0, 5.5)
 
 
 func _far_from_lights(p: Vector2) -> bool:
@@ -248,7 +248,7 @@ func _angel(p: Vector2, yaw: float) -> void:
 		_flame(c.x, c.z, 0.38, 0.03)
 	mb.circle(p.x, p.y, 0.68, 3.2, "stone")
 	var lp := at + b * Vector3(0, 0.9, 1.0)
-	_light(lp.x, lp.y, lp.z, LAMP_LIGHT, 2.4, 6.5)
+	_light(lp.x, lp.y, lp.z, "candle", LAMP_LIGHT, 2.4, 6.5)
 
 
 func _chest_tomb(c: Vector2, askew: float) -> void:
@@ -295,7 +295,7 @@ func _lamp_post(p: Vector2, toward: Vector2, area: String) -> void:
 	Lamp.box_lantern(mb, g, at + b * Vector3(0, 1.84, 0.48), yaw, 1.0)
 	mb.circle(p.x, p.y, 0.16, 2.6, "prop", { "surface": "metal" })
 	var lp := at + b * Vector3(0, 2.0, 0.48)
-	_light(lp.x, lp.y, lp.z, LAMP_LIGHT, 3.2, 8.0, area)
+	_light(lp.x, lp.y, lp.z, "lantern", LAMP_LIGHT, 3.2, 8.0)
 	g = keep
 
 
@@ -308,7 +308,7 @@ func _lift_house() -> void:
 		var y := 4.42 - k * 0.2
 		_ob(Vector3(beam_x, y, beam_z), Vector3(0.05 if k % 2 == 0 else 0.015, 0.2, 0.015 if k % 2 == 0 else 0.05), Vector3.ZERO, IRON)
 	Lamp.box_lantern(mb, g, Vector3(beam_x, 2.08, beam_z), 0.3, 1.1)
-	_light(beam_x, 2.3, beam_z, LAMP_LIGHT, 3.4, 9.0, "K")
+	_light(beam_x, 2.3, beam_z, "lantern", LAMP_LIGHT, 3.4, 9.0)
 	_crates(Vector2(45.0, -33.0))
 	_rope(Vector2(49.0, -33.2))
 	_shackles(45.0, 46.8)

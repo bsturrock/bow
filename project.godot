@@ -24,6 +24,7 @@ renderer/rendering_method="forward_plus"
 anti_aliasing/quality/msaa_3d=2
 lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+lights_and_shadows/positional_shadow/soft_shadow_filter_quality=3
 environment/defaults/default_clear_color=Color(0.0902, 0.1255, 0.1216, 1)
 
 [shader_globals]
@@ -55,6 +56,10 @@ bh_cone={
 bh_room_dim={
 "type": "float",
 "value": 0.4
+}
+bh_fire={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }
 bh_quake={
 "type": "vec4",

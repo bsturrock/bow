@@ -4,7 +4,6 @@ extends Node3D
 const GLOW := "#6ae8ff"
 const METAL := "#20232a"
 const STONE := "#3a3d46"
-const CANDLE := "#ffb24a"
 const HUM_R := 20.0
 
 var q := {}
@@ -36,7 +35,8 @@ var pipe_mat: ShaderMaterial
 var crank: Node3D
 var handle: Node3D
 var glint: Node3D
-var flames: Array = []
+var candles: Candles
+var fires: Firelight
 var beam: MeshInstance3D
 var beam_mat: StandardMaterial3D
 var aura: MeshInstance3D
@@ -63,7 +63,8 @@ var note_mats: Array = []
 var _sour := 0.0
 
 
-func setup(quest: Dictionary, fx_: Fx, effects_: Effects, sfx_: Sfx) -> OdditronLook:
+func setup(quest: Dictionary, fx_: Fx, effects_: Effects, sfx_: Sfx, fires_: Firelight) -> OdditronLook:
+	fires = fires_
 	q = quest.get("odditron", {})
 	fx = fx_
 	effects = effects_
@@ -81,7 +82,8 @@ func setup(quest: Dictionary, fx_: Fx, effects_: Effects, sfx_: Sfx) -> Odditron
 	_build_organ()
 	_build_crank()
 	_build_handle()
-	_build_flames()
+	candles = Candles.new().setup(q.get("candles", []), q.open, fx, sfx, 0.03, 0.6, 0.09, 5, 5)
+	nave.add_child(candles)
 	_build_beam()
 	_build_bow()
 	machine_light = _light(q.light, Color(GLOW), 8.0)
@@ -433,31 +435,6 @@ func _build_handle() -> void:
 		glint.add_child(gl)
 
 
-func _build_flames() -> void:
-	var st := Shapes.begin()
-	shapes.mm._cone(st, 0.0, 0.0, 1.0, 0.0, 2.6, Color.WHITE, 5)
-	var outer_m := st.commit()
-	st = Shapes.begin()
-	shapes.mm._cone(st, 0.0, 0.0, 0.55, 0.0, 1.7, Color.WHITE, 5)
-	var core_m := st.commit()
-	var cs: Array = q.get("candles", [])
-	var order: Array = range(cs.size())
-	order.shuffle()
-	for k in cs.size():
-		var cd: Array = cs[k]
-		var node := _node(cd[0])
-		for part: Array in [[outer_m, CANDLE], [core_m, "#fff1b0"]]:
-			var mi := MeshInstance3D.new()
-			mi.mesh = part[0]
-			mi.material_override = Grey.glow(String(part[1]))
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			node.add_child(mi)
-		var s := maxf(0.03, float(cd[1]) * 0.7)
-		node.scale = Vector3(s, s, s)
-		node.visible = false
-		flames.append([node, 0.6 + 0.09 * float(order.find(k)), s])
-
-
 func _build_beam() -> void:
 	beam = MeshInstance3D.new()
 	var cm := CylinderMesh.new()
@@ -763,19 +740,9 @@ func _machine(dt: float) -> void:
 	vein_mat.set_shader_parameter("emissive_intensity", on * (0.7 + 0.5 * pulse))
 	beam_mat.albedo_color.a = on * (0.5 + 0.3 * pulse if working else 0.12 + 0.04 * pulse)
 	machine_light.light_energy = move_toward(machine_light.light_energy, on * ((3.0 + randf()) if working else 1.2 + 0.4 * pulse), dt * 6.0)
-	for i in flames.size():
-		var f: Array = flames[i]
-		var node: Node3D = f[0]
-		if not node.visible and awake and wake_t >= float(f[1]):
-			node.visible = true
-			if fx:
-				fx.burst(node.position + Vector3(0, 0.05, 0), 5, { "speed": 1.0, "up": 1.0, "colors": "spark", "size": [0.02, 0.05], "life": [0.2, 0.5] })
-			if sfx and i % 5 == 0:
-				sfx.play("candle_light", node.position)
-		if node.visible:
-			var s: float = f[2]
-			node.scale = Vector3(s, s * (0.85 + 0.3 * absf(sin(_t * 11.0 + i * 1.7) * sin(_t * 7.3 + i))), s)
-	candle_light.light_energy = clampf((wake_t - 0.6) / 2.0, 0.0, 1.0) * (1.5 + 0.25 * sin(_t * 13.0) * sin(_t * 7.0)) if awake else 0.0
+	if awake:
+		candles.light_by(wake_t)
+	candle_light.light_energy = clampf((wake_t - 0.6) / 2.0, 0.0, 1.0) * 1.5 * fires.strength(Burn.TABLE.candle, 0.0, q.open) if awake else 0.0
 	_bolt_t -= dt
 	if _bolt_t <= 0.0 and (awake or working):
 		_bolt_t = randf_range(0.05, 0.14) if working else randf_range(2.5, 5.0)
