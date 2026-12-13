@@ -170,9 +170,7 @@ func update(dt: float, hunter: Vector3) -> void:
 
 
 func _clear_the_dead() -> void:
-	if era.strength < EraWorld.SOLID_AT:
-		return
-	var c := Vector2(era.centre.x, era.centre.y)
+	var c := era.centre
 	var gone := horde.clear(c, era.radius)
 	if corpses:
 		gone.append_array(corpses.clear(c, era.radius))

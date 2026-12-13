@@ -148,7 +148,8 @@ void vertex() {
 }
 void fragment() {
 	float de = bh_hash(FRAGCOORD.xy);
-	if (!bh_era_drawn(bh_era, world_p, de, false)) discard;
+	float turning;
+	if (!bh_era_drawn(bh_era, world_p, de, false, turning)) discard;
 	vec3 a = abs(box_p);
 	vec3 d = (0.5 - a) * box_size;
 	float e = a.x >= a.y && a.x >= a.z ? min(d.y, d.z) : (a.y >= a.z ? min(d.x, d.z) : min(d.x, d.y));
@@ -168,7 +169,7 @@ void fragment() {
 		col *= mix(bh_cone.z, 1.0, max(cone, ring));
 	}
 	if (bh_ring.w > 0.0) {
-		col += bh_field(world_p);
+		col += bh_field(world_p, turning);
 	}
 	ALBEDO = col;
 }

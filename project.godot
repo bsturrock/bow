@@ -69,11 +69,15 @@ bh_ring={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
-bh_ring_pulse={
-"type": "float",
-"value": 0.0
+bh_ring_was={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }
-bh_ring_floor={
+bh_ring_lamp={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+bh_ring_clock={
 "type": "float",
 "value": 0.0
 }
