@@ -9,6 +9,7 @@ const PENITENT_GLOW := Color("#7fe8ff")
 const PENITENT_LIGHT := Color("#7fd0ff")
 const PENITENT_SPARK := Color("#9fe8ff")
 const FLAT := Vector3(-PI / 2.0, 0.0, 0.0)
+const TRAIL_STEEL := Color("#c8d0dc")
 
 
 static func knife() -> Node3D:
@@ -49,6 +50,13 @@ static func penitent_lying(glow := PENITENT_GLOW) -> Node3D:
 	l.position = Vector3(0.5, 0.5, 0.2)
 	n.add_child(l)
 	return n
+
+
+static func trail(w: Dictionary) -> Color:
+	if String(w.id) == "penitent":
+		return Melee.glow(w)
+	var gifts: Array = w.get("perks", [])
+	return Color(String(Melee.gift(gifts[-1]).color)) if not gifts.is_empty() else TRAIL_STEEL
 
 
 static func spark(w: Dictionary) -> Color:

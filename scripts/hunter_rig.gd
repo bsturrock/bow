@@ -25,6 +25,10 @@ var hammer: Node3D
 var penitent: Node3D
 var knife: Node3D
 var melee_id := "knife"
+var swing_move: Dictionary = {}
+var swing_u := -1.0
+var _guard := 0.0
+var _blade_rest := Transform3D()
 var _pen_chain: MeshInstance3D
 var _pen_head: Node3D
 var _pen_p := Vector3.INF
@@ -33,6 +37,13 @@ var _pen_glow: StandardMaterial3D
 var _pen_light: OmniLight3D
 var _pen_color := WeaponLooks.PENITENT_GLOW
 const PEN_CHAIN := 0.55
+const PEN_PULL_BEFORE := 0.12
+const PEN_PULL_AFTER := 0.16
+const GUARD_AFTER := 0.9
+const GUARD_RATE := 10.0
+const CARRY_SWING := 0.35
+const MELEE_CLIP_TORSO := 0.3
+const EDGES := { "knife": Vector2(0.07, 0.255), "machete": Vector2(0.15, 0.57) }
 var slung: Node3D
 var bow_away := false
 var lantern: Node3D
@@ -125,6 +136,7 @@ func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = 
 		machete.get_parent().add_child(knife)
 		knife.transform = machete.transform
 		knife.visible = false
+		_blade_rest = machete.transform
 	_show(false)
 	if bow and not bow_meta.is_empty():
 		var mi := MeshInstance3D.new()
@@ -303,6 +315,7 @@ func pose(dt: float, pl: Player) -> void:
 		for part: String in P:
 			_snap[part] = (P[part] as Node3D).quaternion
 	_to_hand = false
+	swing_u = -1.0
 	if clipped:
 		_pose_anim(dt, pl)
 	else:
@@ -423,11 +436,14 @@ func _pen_show(on: bool) -> void:
 func penitent_frame(dt: float) -> void:
 	if penitent == null or not penitent.visible or dt <= 0.0:
 		return
-	var anchor := penitent.global_transform * Vector3(0, 0.47, 0)
+	var anchor := _pen_anchor()
 	if _pen_p == Vector3.INF:
 		_pen_p = anchor + Vector3(0, -PEN_CHAIN, 0)
 		_pen_prev = _pen_p
 	var nxt := _pen_p + (_pen_p - _pen_prev) * 0.985 + Vector3(0, -9.8, 0) * dt * dt
+	var pull := _pen_pull()
+	if pull > 0.0:
+		nxt = nxt.lerp(anchor + penitent.global_basis.y.normalized() * PEN_CHAIN, pull)
 	var d := nxt - anchor
 	if d.length() > 1e-4:
 		nxt = anchor + d.normalized() * PEN_CHAIN
@@ -441,6 +457,17 @@ func penitent_frame(dt: float) -> void:
 	var up := -dir
 	var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
 	_pen_head.global_transform = Transform3D(Basis(side, up, side.cross(up)).orthonormalized(), _pen_p + dir * 0.02)
+
+
+func _pen_anchor() -> Vector3:
+	return penitent.global_transform * Vector3(0, 0.47, 0)
+
+
+func _pen_pull() -> float:
+	if swing_u < 0.0:
+		return 0.0
+	var c := float(swing_move.contact)
+	return smoothstep(c - PEN_PULL_BEFORE, c, swing_u) * (1.0 - smoothstep(c, c + PEN_PULL_AFTER, swing_u))
 
 
 func penitent_head() -> Vector3:
@@ -517,13 +544,14 @@ func _hammer_pose(pl: Player) -> void:
 
 func _pose_anim(dt: float, pl: Player) -> void:
 	var melee := pl.weapon != "bow"
-	var aiming := pl.alive and not melee and (pl.aim_hold > 0.1 or ((pl.since_shot < Player.FACE_SHOT or pl.trigger) and not (pl.sprinting and pl.since_shot > 0.4)))
+	var after := pl.since_swing if melee else pl.since_shot
+	var aiming := pl.alive and (pl.aim_hold > 0.1 or ((after < Player.FACE_SHOT or pl.trigger) and not (pl.sprinting and after > 0.4)))
 	var p := anim.update(dt, pl.facing, pl.step, pl.sprinting, aiming, pl.reload() if pl.cool > 0.0 and not melee else -1.0,
-		pl.since_shot if not melee else 99.0)
+		pl.since_shot if not melee else 99.0, not melee)
 	stepped = anim.stepped
-	var mp := _melee_pose(pl, 0.0) if melee and pl.alive else PackedFloat32Array()
-	if not mp.is_empty():
-		p.torso = Quaternion(Vector3.UP, mp[3]) * (p.torso as Quaternion)
+	var swing := _swing(dt, pl, sin(TAU * anim.phase) * CARRY_SWING * anim.move_w) if melee and pl.alive else {}
+	if not swing.is_empty():
+		p.torso = _lean(swing.torso) * Quaternion.IDENTITY.slerp(p.torso, MELEE_CLIP_TORSO)
 	var torso: Node3D = P["torso"]
 	torso.position = p.hip
 	torso.quaternion = p.torso
@@ -533,15 +561,8 @@ func _pose_anim(dt: float, pl: Player) -> void:
 		var n: Node3D = P[part]
 		n.quaternion = (p[anim.parents[part]] as Quaternion).inverse() * (p[part] as Quaternion)
 		n.position = rest[part]
-	if not mp.is_empty():
-		_show(true)
-		var up := pl.switch_t / Melee.SWITCH_T
-		set_rot("armUR", mp[0] + up * 0.9, mp[1], -0.1)
-		set_rot("armLR", mp[2] * (1.0 - up * 0.5), 0.0, 0.0)
-		if pl.off_hand != "":
-			_hold_off_hand(pl)
-		if nocked:
-			nocked.visible = false
+	if not swing.is_empty():
+		_wield(pl, swing)
 		draw_vis = 0.0
 		_set_draw(0.0, false, dt)
 		return
@@ -585,7 +606,11 @@ func _pose_procedural(dt: float, pl: Player) -> void:
 	var leg_dir := pl.facing + leg_yaw
 	var along := dx * sin(leg_dir) + dz * cos(leg_dir)
 	var e := pl.aim_ease
-	var pitch := 0.22 if pl.sprinting else 0.04 * sw + 0.08 * e
+	var melee := pl.weapon != "bow"
+	var arm_swing := sin(phase) * sw * (1.4 if pl.sprinting else 0.7)
+	var swing := _swing(dt, pl, arm_swing * 0.4) if melee and pl.alive else {}
+	var lean: Vector3 = swing.torso if not swing.is_empty() else Vector3.ZERO
+	var pitch := (0.22 if pl.sprinting else 0.04 * sw + 0.08 * e) + lean.x
 	var torso: Node3D = P["torso"]
 	var drop := gait(along, sp, dt, pitch)
 	torso.position = Vector3(0, rest["torso"].y - drop - 0.05 * e, 0)
@@ -593,11 +618,8 @@ func _pose_procedural(dt: float, pl: Player) -> void:
 	var aiming := pl.aim_hold > 0.1 or ((pl.since_shot < 1.4 or pl.trigger) and not (pl.sprinting and pl.since_shot > 0.4))
 	aim_blend += ((1.0 if aiming else 0.0) - aim_blend) * (1.0 - exp(-dt * 12.0))
 	var b := aim_blend
-	var arm_swing := sin(phase) * sw * (1.4 if pl.sprinting else 0.7)
-	var melee := pl.weapon != "bow"
-	var mp := _melee_pose(pl, arm_swing) if melee else PackedFloat32Array()
-	var torso_yaw: float = mp[3] if melee else -0.25 * b - 0.2 * e
-	set_rot("torso", pitch, torso_yaw, euler_of("torso").z)
+	var torso_yaw: float = lean.y if melee else -0.25 * b - 0.2 * e
+	set_rot("torso", pitch, torso_yaw, lean.z)
 	var hy := leg_yaw - torso_yaw
 	for n in ["legUL", "legUR"]:
 		var r: Vector3 = rest[n]
@@ -609,17 +631,10 @@ func _pose_procedural(dt: float, pl: Player) -> void:
 	if not pl.alive:
 		return
 	_show(melee)
-	var up := pl.switch_t / Melee.SWITCH_T
 	if melee:
-		set_rot("armUR", mp[0] + up * 0.9, mp[1], -0.1)
-		set_rot("armLR", mp[2] * (1.0 - up * 0.5), 0.0, 0.0)
-		set_rot("armUL", -0.45 - arm_swing * 0.4 + (-0.35 if pl.swing_t >= 0.0 else 0.0), -mp[1] * 0.3, 0.15)
-		set_rot("armLL", -0.7, 0.0, 0.0)
-		if pl.off_hand != "":
-			_hold_off_hand(pl)
-		if nocked:
-			nocked.visible = false
+		_wield(pl, swing)
 		return
+	var up := pl.switch_t / Melee.SWITCH_T
 	var ready := pl.cool <= 0.0 and pl.ammo > 0
 	draw_vis += ((0.5 + 0.5 * e if ready else 0.0) - draw_vis) * (1.0 - exp(-dt * (10.0 if ready else 30.0)))
 	var d := draw_vis
@@ -637,40 +652,60 @@ func _pose_procedural(dt: float, pl: Player) -> void:
 	_set_draw(d, ready, dt)
 
 
-const SWING_POSES := {
-	"knife": { "wind": 0.1, "strike": 0.25, "guard": [-0.75, 0.25, -1.35, 0.0],
-		"fore": [[-0.35, 0.55, -2.0, -0.3], [-1.3, 0.1, -0.1, 0.3]],
-		"back": [[-0.85, -0.7, -1.5, -0.25], [-1.15, 0.75, -0.35, 0.35]] },
-	"blade": { "wind": 0.3, "strike": 0.5, "guard": [-0.5, 0.15, -1.0, 0.0],
-		"fore": [[-1.9, -1.25, -1.1, -0.65], [-1.45, 1.2, -0.2, 0.65]],
-		"back": [[-1.45, 1.35, -1.6, 0.6], [-1.4, -1.3, -0.15, -0.65]] },
-}
+func _swing(dt: float, pl: Player, carry_swing: float) -> Dictionary:
+	var id := String(pl.melee.id)
+	var ready := 1.0 - smoothstep(GUARD_AFTER * 0.5, GUARD_AFTER, pl.since_swing)
+	_guard += (maxf(pl.aim_hold, ready) - _guard) * (1.0 - exp(-dt * GUARD_RATE))
+	var st := Swings.stance(id, _guard)
+	var free := carry_swing * (1.0 - _guard)
+	st.armUR = (st.armUR as Vector3) + Vector3(free, 0.0, 0.0)
+	st.armUL = (st.armUL as Vector3) - Vector3(free, 0.0, 0.0)
+	if pl.swing_t < 0.0:
+		return st
+	swing_move = Swings.move(id, pl.combo)
+	swing_u = Swings.u_at(swing_move, pl.swing_t, float(pl.melee.hitAt))
+	return Swings.pose(swing_move, swing_u, st)
 
 
-func _melee_pose(pl: Player, arm_swing: float) -> PackedFloat32Array:
-	var sp: Dictionary = SWING_POSES.get(String(pl.melee.id), SWING_POSES.blade)
-	var s := pl.swing_t
-	var G := PackedFloat32Array(sp.guard)
-	G[0] += arm_swing * 0.3
-	var keys: Array = sp.fore if pl.swing_side > 0 else sp.back
-	var W := PackedFloat32Array(keys[0])
-	var F := PackedFloat32Array(keys[1])
-	var wind := float(sp.wind)
-	var strike := float(sp.strike)
-	if s < 0.0:
-		return G
-	if s < wind:
-		return _mix(G, W, smoothstep(0.0, 1.0, s / wind))
-	if s < strike:
-		return _mix(W, F, 1.0 - pow(1.0 - (s - wind) / (strike - wind), 3.0))
-	return _mix(F, G, smoothstep(0.0, 1.0, (s - strike) / (1.0 - strike)))
+static func _lean(v: Vector3) -> Quaternion:
+	return Quaternion(Vector3.UP, v.y) * Quaternion(Vector3.RIGHT, v.x) * Quaternion(Vector3.BACK, v.z)
 
 
-static func _mix(a: PackedFloat32Array, b: PackedFloat32Array, k: float) -> PackedFloat32Array:
-	var out := PackedFloat32Array()
-	for i in a.size():
-		out.append(a[i] + (b[i] - a[i]) * k)
-	return out
+func _wield(pl: Player, swing: Dictionary) -> void:
+	_show(true)
+	var up := pl.switch_t / Melee.SWITCH_T
+	var ur: Vector3 = swing.armUR
+	var lr: Vector3 = swing.armLR
+	set_rot("armUR", ur.x + up * 0.9, ur.y, ur.z)
+	set_rot("armLR", lr.x * (1.0 - up * 0.5), lr.y, lr.z)
+	var held_blade := wielded()
+	if held_blade:
+		held_blade.transform = Transform3D(_blade_rest.basis * Basis.from_euler(swing.wrist), _blade_rest.origin)
+	if pl.off_hand != "":
+		_hold_off_hand(pl)
+	else:
+		var ul: Vector3 = swing.armUL
+		var ll: Vector3 = swing.armLL
+		set_rot("armUL", ul.x, ul.y, ul.z)
+		set_rot("armLL", ll.x, ll.y, ll.z)
+	if nocked:
+		nocked.visible = false
+
+
+func wielded() -> Node3D:
+	return { "knife": knife, "machete": machete, "penitent": penitent }.get(melee_id)
+
+
+func cutting_edge() -> Array:
+	if swing_u < 0.0 or not Swings.cutting(swing_move, swing_u):
+		return []
+	if melee_id == "penitent":
+		return [_pen_anchor().lerp(_pen_p, 0.5), _pen_p] if _pen_p != Vector3.INF else []
+	var w := wielded()
+	if w == null or not w.visible or not EDGES.has(melee_id):
+		return []
+	var e: Vector2 = EDGES[melee_id]
+	return [w.global_transform * Vector3(0, e.x, 0), w.global_transform * Vector3(0, e.y, 0)]
 
 
 func _topple(dt: float, pl: Player) -> void:

@@ -178,6 +178,11 @@ func _pace(ws: Dictionary) -> Vector2:
 	return out / maxf(total, 1e-3)
 
 
+func _free_weights(free: float) -> Dictionary:
+	return { "walk": free * (1.0 - jog_w) * (1.0 - run_w), "jog": free * jog_w * (1.0 - run_w), "run": free * run_w * (1.0 - sprint_w),
+		"sprint": free * run_w * sprint_w }
+
+
 func _body(ph: float, stride: float, ws: Dictionary, lws: Dictionary) -> Dictionary:
 	var pose: Dictionary = _moving(ph, stride, ws)[0]
 	if absf(float(lws.aim) - float(ws.aim)) < 0.001:
@@ -197,7 +202,8 @@ func _soles(pose: Dictionary) -> Array:
 	return [s[0], s[1], 0 if (s[0] as Vector3).y < (s[1] as Vector3).y else 1]
 
 
-func update(dt: float, facing: float, step: Vector2, sprinting: bool, aiming: bool, reload: float, since_shot: float) -> Dictionary:
+func update(dt: float, facing: float, step: Vector2, sprinting: bool, aiming: bool, reload: float, since_shot: float,
+		aim_arms := true) -> Dictionary:
 	var sp := step.length() / dt if dt > 0.0 else 0.0
 	var lv := Vector3(step.x, 0, step.y).rotated(Vector3.UP, -facing)
 	if lv.length() > 1e-5:
@@ -209,10 +215,12 @@ func update(dt: float, facing: float, step: Vector2, sprinting: bool, aiming: bo
 	sprint_w = ease.call(sprint_w, smoothstep(SPRINT_FROM, SPRINT_AT, sp) if clips.has("upright_sprint") else 0.0, 6.0)
 	aim_run = ease.call(aim_run, smoothstep(AIM_RUN_FROM, AIM_RUN_AT, sp), 6.0)
 	move_w = ease.call(move_w, clampf((sp - 0.1) / 0.5, 0.0, 1.0), 9.0)
-	var free := 1.0 - aim_w
-	var ws := { "walk": free * (1.0 - jog_w) * (1.0 - run_w), "jog": free * jog_w * (1.0 - run_w), "run": free * run_w * (1.0 - sprint_w),
-		"sprint": free * run_w * sprint_w, "aim": aim_w }
-	var lws := { "walk": ws.walk, "jog": ws.jog, "run": ws.run + aim_w * aim_run, "sprint": ws.sprint, "aim": aim_w * (1.0 - aim_run) }
+	var arms_w := aim_w if aim_arms else 0.0
+	var ws := _free_weights(1.0 - arms_w)
+	ws.aim = arms_w
+	var lws := _free_weights(1.0 - aim_w)
+	lws.run += aim_w * aim_run
+	lws.aim = aim_w * (1.0 - aim_run)
 	var m := _pace(lws)
 	var stride := clampf(sp / maxf(0.1, m.x * RATE), 1.0, STRIDE)
 	var dist := lv.length()
@@ -226,7 +234,10 @@ func update(dt: float, facing: float, step: Vector2, sprinting: bool, aiming: bo
 	var moving := _body(phase, stride, ws, lws)
 	_idle_t += dt
 	_aim_t += dt
-	var still := blend(sample(idle, _idle_t), sample("aim", _aim_t), aim_w)
+	var aim_still := sample("aim", _aim_t)
+	var still := blend(sample(idle, _idle_t), aim_still, arms_w)
+	if not aim_arms:
+		still = blend(still, aim_still, aim_w, LEGS + ["hip"])
 	var pose := blend(still, moving, move_w)
 	if reload >= 0.0:
 		var w := smoothstep(0.0, 0.12, reload) * (1.0 - smoothstep(0.88, 1.0, reload))

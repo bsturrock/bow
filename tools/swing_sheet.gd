@@ -19,6 +19,8 @@ const BONES := [
 const BLADE := Color("f4f8ff")
 const FLAIL := Color("7fe8ff")
 const HIT := Color("ff3030")
+const EDGE := Color("4a5a3a")
+const TRAIL_FRAMES := roundi(BladeTrail.LIFE / DT)
 const BACK := Color("141414")
 
 var right := Vector3(cos(IsoCamera.YAW), 0.0, -sin(IsoCamera.YAW))
@@ -135,7 +137,7 @@ func _render_stances(runs: Array) -> Image:
 			var o := Vector2(c * CELL + CELL / 2.0, r * CELL + CELL * 0.8)
 			if runs[r].held:
 				_box(img, Rect2i(c * CELL + 1, r * CELL + 1, CELL - 2, CELL - 2), Color("3a5a8a"))
-			_draw(img, frames[i], o, [])
+			_draw(img, frames[i], o, [], [])
 	return img
 
 
@@ -163,7 +165,7 @@ func _print_metrics(run: Dictionary) -> void:
 			fwd = t.dot(Vector3(sin(hit.facing), 0, cos(hit.facing)))
 			high = t.y
 		print("metric %s %-10s sweep %5.0f deg  travel %4.2f m  hit forward %5.2f m  height %4.2f m" % [run.weapon,
-			String(frames[row[0]].get("move", "swing %d" % frames[row[0]].n)), rad_to_deg(sweep), travel, fwd, high])
+			String(frames[row[0]].move), rad_to_deg(sweep), travel, fwd, high])
 
 
 func _frame(rig: HunterRig, pl: Player, hit: bool, swing_n: int) -> Dictionary:
@@ -177,7 +179,7 @@ func _frame(rig: HunterRig, pl: Player, hit: bool, swing_n: int) -> Dictionary:
 	j.headTop = (rig.P.head as Node3D).global_transform * Vector3(0, 0.28, 0)
 	var w: Node3D = { "knife": rig.knife, "machete": rig.machete, "penitent": rig.penitent }.get(String(pl.melee.id))
 	var head := rig.penitent_head()
-	return { "s": pl.swing_t, "hit": hit, "n": swing_n, "facing": pl.facing, "j": j,
+	return { "s": pl.swing_t, "hit": hit, "n": swing_n, "facing": pl.facing, "j": j, "move": rig.swing_move.get("name", ""), "edge": rig.cutting_edge(),
 		"blade": _long_axis(w) if w and w.visible else [], "flail": head }
 
 
@@ -248,15 +250,20 @@ func _render(run: Dictionary) -> Image:
 			if i == hit:
 				_box(img, Rect2i(c * CELL + 1, r * CELL + 1, CELL - 2, CELL - 2), HIT)
 			var trail: Array = []
+			var edges: Array = []
 			for k: int in idx:
 				if k <= i:
 					trail.append(_tip(frames[k]))
-			_draw(img, frames[i], o, trail.slice(maxi(0, trail.size() - 14)))
+				if k <= i and i - k < TRAIL_FRAMES and not (frames[k].edge as Array).is_empty():
+					edges.append(frames[k].edge)
+			_draw(img, frames[i], o, trail.slice(maxi(0, trail.size() - 14)), edges)
 	return img
 
 
-func _draw(img: Image, f: Dictionary, o: Vector2, trail: Array) -> void:
+func _draw(img: Image, f: Dictionary, o: Vector2, trail: Array, edges: Array) -> void:
 	var g := _px(Vector3.ZERO, o)
+	for e: Array in edges:
+		_line(img, _px(e[0], o), _px(e[1], o), 3, EDGE)
 	var face := Vector3(sin(f.facing), 0, cos(f.facing)) * 0.6
 	_line(img, g, _px(face, o), 2, Color("555555"))
 	for i in range(1, trail.size()):
