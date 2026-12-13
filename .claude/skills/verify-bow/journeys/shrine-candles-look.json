@@ -1,0 +1,25 @@
+{
+  "feature": "shots of the shrine's candles at night: burning in clear air, low in a storm, and red once the shrine is tainted by the gifts it gave",
+  "timeout": 120,
+  "steps": [
+    { "do": "stage", "label": "no wave while we look", "expr": "horde.set('timer', 9999.0)" },
+    { "do": "stage", "label": "god mode", "expr": "player.set('god', true)" },
+    { "do": "stage", "label": "clear weather", "expr": "weather.choose('clear')" },
+    { "do": "stage", "label": "night", "expr": "daylight.set_time(0.0)" },
+    { "do": "stage", "label": "the shrine awake", "expr": "shrine.wake()" },
+    { "do": "stage", "label": "beside the shrine", "expr": "player.set('pos', Vector3(shrine.data.shrine.front.x + 2.5, 0, shrine.data.shrine.front.y + 2.0))" },
+    { "do": "wait", "secs": 9 },
+    { "do": "expect", "label": "the candles have caught", "expr": "shrine.look.candles.flames[0].visible and shrine.look.candles.flames[-1].visible" },
+    { "do": "note", "label": "the candles' light", "expr": "shrine.look.candle_light.light_energy" },
+    { "do": "shot", "name": "01_clear" },
+    { "do": "stage", "label": "a storm", "expr": "weather.choose('storm')" },
+    { "do": "wait", "secs": 8 },
+    { "do": "note", "label": "the candles' light", "expr": "shrine.look.candle_light.light_energy" },
+    { "do": "expect", "label": "low, not out", "expr": "shrine.look.candle_light.light_energy > 0.4 and shrine.look.candle_light.light_energy < 0.9" },
+    { "do": "shot", "name": "02_storm" },
+    { "do": "stage", "label": "clear weather", "expr": "weather.choose('clear')" },
+    { "do": "stage", "label": "all its gifts taken", "expr": "shrine.look.set_taint(1.0)" },
+    { "do": "wait", "secs": 8 },
+    { "do": "shot", "name": "03_tainted" }
+  ]
+}

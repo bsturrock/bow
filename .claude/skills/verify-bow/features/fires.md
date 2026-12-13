@@ -25,6 +25,7 @@ Preconditions:
 - **Storm.** Click `Storm` and wait eight seconds. `weather.level.rain == 1.0`, the campfire between 4.2 and 6.5, the post still near 8.
 - **Whole journey:** `tools/bow drive fires-in-the-rain [--headless]`.
 - **The look:** `tools/bow fires` films the campfire in every weather, the hearth, the range, the hostel, the torch, the square, the graves, the shore and the jetty: a wide shot and a filmstrip each (windowed). `tools/bow fires <name:x:z:lookx:looky:lookz:day|night[:weather]>` films any other spot.
+- **The shrine's candles:** `tools/bow drive shrine-candles-look` shoots them clear, in a storm and tainted red (windowed).
 
 ## Gotchas
 
