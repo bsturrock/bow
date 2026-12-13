@@ -468,7 +468,7 @@ func _lantern_offer() -> Dictionary:
 
 func _lantern_ctx() -> Dictionary:
 	return { "night": daylight.night(), "rain": weather.raining(), "outdoors": String(slice.space_at.call(player.pos)) == "",
-		"wet": LakeGlow.wet(player.pos, -SHORE) }
+		"wet": LakeGlow.wet(player.pos, -SHORE), "past": slice.era.lit_at }
 
 
 func _lantern_frame(dt: float) -> void:
@@ -483,6 +483,8 @@ func _lantern_frame(dt: float) -> void:
 			_wake_at_the_hearth()
 		if String(e.kind) in ["dipped", "woken"]:
 			lantern_look.steam(player.pos)
+		if String(e.kind) == "woken" and dialogue.line == "lantern_found":
+			dialogue.stop()
 		if String(e.kind) == "rafter_read" and lantern.data.has("rafter_map"):
 			view.open({ "draw": RafterMap.draw, "plan": lantern.data.rafter_map, "prompt": "E   STEP BACK" }, player.hp)
 		if String(e.kind) == "climbed" and not climb.go(String(e.from), String(e.to), player.pos):

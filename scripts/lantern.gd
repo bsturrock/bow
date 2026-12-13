@@ -181,16 +181,20 @@ func update(dt: float, pos: Vector3, ctx := {}) -> void:
 		if fuel == 0.0:
 			events.append({ "kind": "died", "at": pos })
 			_lose_round(pos)
-	_sights(pos, bool(ctx.get("night", false)))
+	_sights(pos, bool(ctx.get("night", false)), ctx.get("past", _everywhere))
 
 
-func _sights(pos: Vector3, night: bool) -> void:
+static func _everywhere(_p: Vector2) -> bool:
+	return true
+
+
+func _sights(pos: Vector3, night: bool, past: Callable) -> void:
 	if place == "above" and well_glows(night) and _flat(_at("well"), pos) < GLOW_R:
 		_see("lantern_well_glow")
 	if not lit():
 		return
 	for s: Dictionary in data.get("sights", []):
-		if String(s.get("place", "above")) == place and _flat(s.at, pos) < float(s.reach) and _within(s, pos):
+		if String(s.get("place", "above")) == place and _flat(s.at, pos) < float(s.reach) and _within(s, pos) and past.call(Vector2(s.at.x, s.at.z)):
 			_see(String(s.cue))
 
 
@@ -306,7 +310,7 @@ func hang() -> void:
 		feast_t = 0.0
 		events.append({ "kind": "hung", "at": _at("hook") })
 	else:
-		events.append({ "kind": "hang_refused", "at": _at("hook") })
+		events.append({ "kind": "hang_refused" if lit() else "hang_dark", "at": _at("hook") })
 
 
 func unhook() -> void:

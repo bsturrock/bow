@@ -334,7 +334,7 @@ func heard(e: Dictionary, hunter: Vector3) -> void:
 		"round_lost":
 			_snuff(hunter)
 			return
-		"hang_refused":
+		"hang_refused", "hang_dark":
 			_refused = 0.0
 	var cue := String(SOUNDS.get(String(e.kind), ""))
 	if cue != "" and sfx:
@@ -416,7 +416,7 @@ func _hook_frame(dt: float) -> void:
 		var up := smoothstep(0.0, 0.4, k) * (1.0 - smoothstep(0.65, 1.0, k))
 		lifted.position = carried.global_position.lerp(on_hook.position, up)
 		lifted.rotation = Vector3(0, 0.4, 0.3 * sin(_t * 23.0) * up)
-		_light_up(lifted, CARRIED_LIGHT * (1.0 - 0.8 * flinch()) * Crafting.flicker(_t * 3.0), 1.0 if lantern.lit() else 0.0, reach() + 0.4)
+		_light_up(lifted, CARRIED_LIGHT * _flame * (1.0 - 0.8 * flinch()) * Crafting.flicker(_t * 3.0), _flame, reach() + 0.4)
 	if k >= 1.0:
 		_refused = -1.0
 
@@ -535,6 +535,7 @@ static func street_lamp() -> Node3D:
 static func carried_lantern() -> Node3D:
 	var root := LanternLook.old_lantern()
 	(root.get_node("Light") as Node3D).position.y += CARRIED_LIGHT_UP
+	_light_up(root, 0.0, 0.0)
 	return root
 
 

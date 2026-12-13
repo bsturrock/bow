@@ -139,6 +139,8 @@ func _pulse() -> void:
 
 func _close(dt: float) -> void:
 	since = maxf(since, PULSE_T)
+	_sweep = 0.0
+	now.shrink(radius)
 	var widest := maxf(now.r, was.r)
 	if _closing == 0.0:
 		_closing = widest / CLOSE_T

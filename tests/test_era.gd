@@ -228,6 +228,37 @@ func test_put_out_and_lit_again_on_the_run_the_light_answers_at_once_and_keeps_a
 	return ""
 
 
+func test_put_out_and_lit_again_standing_still_the_past_answers_at_once() -> String:
+	for burned: float in [0.1, 0.3, 0.6, 3.0]:
+		for dark: float in [0.1, 0.3, 0.6, 1.0]:
+			var era := _open_ground()
+			era.lit = true
+			_stand(era, Vector3.ZERO, burned)
+			era.lit = false
+			_stand(era, Vector3.ZERO, dark)
+			era.lit = true
+			var under := _reaches(era, Vector3.ZERO, Vector2(0.3, 0))
+			if under > 0.2:
+				return "lit %.1f s, out %.1f s, lit again: the present stayed under him for %.2f s" % [burned, dark, under]
+	return ""
+
+
+func test_put_out_in_the_middle_of_a_wave_the_past_only_closes() -> String:
+	for burned: float in [0.1, 0.3, 0.6, 1.0]:
+		var era := _open_ground()
+		era.lit = true
+		_stand(era, Vector3.ZERO, burned)
+		var widest := era.radius + EraWorld.FIRST_WAVE * DT
+		era.lit = false
+		for i in 60:
+			era.update(DT, Vector3.ZERO)
+			if era.radius > widest:
+				return "put out after %.1f s at %.2f m, the past still grew to %.2f m" % [burned, widest, era.radius]
+		if era.radius > 0.0:
+			return "a second after it went out the past is %.2f m wide" % era.radius
+	return ""
+
+
 func test_the_light_shrinks_at_once_and_grows_back_on_a_pulse() -> String:
 	var era := _lit_up()
 	while era.since > 0.0:
