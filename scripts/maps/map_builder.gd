@@ -35,7 +35,7 @@ var pieces: Array = []
 var homes := {}
 var carve: Array = []
 var lairs: Array = []
-var shallows: Array = []
+var silt: Array = []
 var trails: Array = []
 var trail_cuts: Array = []
 const TRAIL_GAP := 15.0
@@ -1001,8 +1001,8 @@ func _building(key: String) -> void:
 		_tower(key, o, b.tower, wh, look, rf)
 	for wall: Dictionary in b.walls:
 		_wall(key, o, wall, wh)
-	for sh: Array in b.get("shallows", []):
-		shallows.append(Rect2(o.x + float(sh[0]), o.y + float(sh[1]), float(sh[2]) - float(sh[0]), float(sh[3]) - float(sh[1])))
+	for sh: Array in b.get("silt", []):
+		silt.append(Rect2(o.x + float(sh[0]), o.y + float(sh[1]), float(sh[2]) - float(sh[0]), float(sh[3]) - float(sh[1])))
 	for c: Array in b.get("columns", []):
 		circle(o.x + float(c[0]), o.y + float(c[1]), 0.45, wh, "stone")
 		round_piece("column", key, o.x + float(c[0]), o.y + float(c[1]), 0.45, wh, "#8a867c")

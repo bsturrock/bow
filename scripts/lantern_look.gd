@@ -8,7 +8,7 @@ const DRUM_WAIST := 0.36
 const DRUM_R := 0.18
 const HAWSER_SAG := 0.2
 const HAWSER_SPANS := 6
-const GLOW := Color("#ffb867")
+const GLOW := Color(TIME_GLASS)
 const GLOW_LIGHT := 0.55
 const GLOW_ALPHA := 0.5
 const GLOW_SHADER := """
@@ -25,18 +25,42 @@ void fragment() {
 	ALPHA = k * pow(1.0 - r, 1.6);
 }
 """
+const POOL_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+uniform vec4 glow : source_color = vec4(0.56, 0.85, 0.73, 1.0);
+uniform float k = 0.0;
+uniform vec3 seeps[8];
+uniform int count = 0;
+varying vec2 p;
+void vertex() { p = VERTEX.xz; }
+void fragment() {
+	float deep = -9.0;
+	for (int i = 0; i < count; i++) {
+		deep = max(deep, seeps[i].z - length(p - seeps[i].xy));
+	}
+	float water = smoothstep(0.0, 0.16, deep) * (0.6 + 0.4 * smoothstep(0.0, 0.55, deep));
+	float halo = exp(-max(0.0, -deep) * 3.4) * smoothstep(-1.2, -0.7, deep);
+	float ripple = 0.88 + 0.12 * sin(length(p) * 15.0 - TIME * 2.1) * sin(p.x * 6.0 + TIME * 0.7);
+	ALBEDO = glow.rgb;
+	ALPHA = k * (0.8 * water * ripple + 0.28 * halo * (1.0 - water));
+}
+"""
 const GLOW_RANGE := 3.4
 const GLOW_FADE := 0.6
+const POOL_GLOW_R := 2.2
+const POOL_LIGHT := 4.6
+const POOL_LIGHT_R := 9.0
+const POOL_LIGHT_UP := 0.9
 const BREATHE_T := 3.6
 const POST_X := -1.0
 const TIE_Y := 1.35
 const SOUNDS := {
 	"rope_taken": "lantern_rope_creak", "rope_lowered": "lantern_rope_drop", "hatch_barred": "door_try_locked",
-	"lantern_taken": "lantern_lift", "unhooked": "lantern_lift", "dipped": "lantern_dip", "died": "lantern_die",
+	"lantern_taken": "lantern_lift", "unhooked": "lantern_lift", "dipped": "lantern_dip", "woken": "lantern_dip", "died": "lantern_die",
 	"lamp_caught": "lantern_lamp_catch", "round_lost": "lantern_lamps_out", "chest_taken": "lantern_chest_lift",
 	"chest_returned": "lantern_chest_set", "chest_set": "lantern_chest_set", "hung": "lantern_hang", "hooked": "lantern_hang",
 }
-const STONE_REACH := 2.8
 const RING_FULL := EraWorld.LIGHT_R
 const RING_LOW := 3.0
 const GUTTER := 0.9
@@ -53,9 +77,6 @@ const EMBER_COL := Color("#d0582a")
 const EMBER := Vector2(1.2, 2.8)
 const CARRIED_LIGHT := 4.6
 const CARRIED_LIGHT_UP := 1.15
-const STONE_LIGHT_UP := 0.55
-const STONE_LIGHT := 2.2
-const STONE_LIGHT_R := 3.6
 const LIGHT_DECAY := 0.9
 const BACK_AT := Vector3(0.0, 0.12, -0.27)
 const BACK_ROT := Vector3(0.08, 0.0, 0.0)
@@ -104,8 +125,10 @@ var hawser: Node3D
 var well_rope: Node3D
 var glow_light: OmniLight3D
 var glow_disc: MeshInstance3D
-var _glow_mat: ShaderMaterial
+var pool_light: OmniLight3D
+var pool_disc: MeshInstance3D
 var _glow := 0.0
+var _pooled := 0.0
 var _t := 0.0
 var fx: Fx
 var on_stone: Node3D
@@ -141,6 +164,17 @@ func setup(lantern_: Lantern, sfx_: Sfx, era_: EraWorld = null) -> LanternLook:
 		_build_well(d.well.at)
 	if d.has("lantern"):
 		_build_stone(d.lantern.at)
+	if d.has("pool"):
+		pool_disc = LanternLook.glow_on_water(POOL_GLOW_R, POOL_SHADER)
+		var lit_seeps := PackedVector3Array((d.pool.seeps as Array).map(func(s: Array) -> Vector3: return Vector3(s[0], s[1], s[2])))
+		var water := pool_disc.material_override as ShaderMaterial
+		water.set_shader_parameter("seeps", lit_seeps)
+		water.set_shader_parameter("count", lit_seeps.size())
+		pool_disc.name = "LightInThePool"
+		pool_disc.position = (d.pool.at as Vector3) + Vector3(0, 0.02, 0)
+		add_child(pool_disc)
+		pool_light = Lamp.omni((d.pool.at as Vector3) + Vector3(0, POOL_LIGHT_UP, 0), GLOW, 0.0, POOL_LIGHT_R, LIGHT_DECAY)
+		add_child(pool_light)
 	if d.has("rope_below"):
 		_build_shaft(d.rope_below.way[0])
 	if d.has("chest"):
@@ -217,22 +251,34 @@ func _build_well(at: Vector3) -> void:
 	sh.mesh(st, Grey.mat("#ffffff", "", true), well_rope)
 	sh.free_root()
 	well_rope.visible = false
-	var sh_glow := Shader.new()
-	sh_glow.code = GLOW_SHADER
-	_glow_mat = ShaderMaterial.new()
-	_glow_mat.shader = sh_glow
-	_glow_mat.set_shader_parameter("glow", GLOW)
-	var disc := PlaneMesh.new()
-	disc.size = Vector2.ONE * (LanternDress.SHAFT_R - 0.04) * 2.0
-	_glow_mat.set_shader_parameter("radius", LanternDress.SHAFT_R - 0.04)
-	glow_disc = MeshInstance3D.new()
-	glow_disc.mesh = disc
-	glow_disc.material_override = _glow_mat
-	glow_disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow_disc = LanternLook.glow_on_water(LanternDress.SHAFT_R - 0.04)
 	glow_disc.position = Vector3(at.x, at.y + 0.016, at.z)
 	add_child(glow_disc)
 	glow_light = Lamp.omni(Vector3(at.x, at.y + 0.35, at.z), GLOW, 0.0, GLOW_RANGE, 1.6)
 	add_child(glow_light)
+
+
+static func glow_on_water(radius: float, code := GLOW_SHADER) -> MeshInstance3D:
+	var sh := Shader.new()
+	sh.code = code
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mat.set_shader_parameter("glow", GLOW)
+	mat.set_shader_parameter("radius", radius)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * radius * 2.0
+	var disc := MeshInstance3D.new()
+	disc.mesh = plane
+	disc.material_override = mat
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return disc
+
+
+static func _glow_up(disc: MeshInstance3D, lamp: OmniLight3D, energy: float, alpha: float, k: float) -> void:
+	lamp.light_energy = energy * k
+	lamp.visible = k > 0.0
+	disc.visible = k > 0.0
+	(disc.material_override as ShaderMaterial).set_shader_parameter("k", alpha * k)
 
 
 func update(dt: float, night: bool, hunter := Vector3.ZERO, lamps_k := 1.0) -> void:
@@ -253,27 +299,24 @@ func update(dt: float, night: bool, hunter := Vector3.ZERO, lamps_k := 1.0) -> v
 		shaft_beam.visible = below
 	if on_stone:
 		on_stone.visible = below and lantern.lamp == "drowned"
-		var shown := 1.0 if on_stone.visible else 0.0
-		_light_up(on_stone, STONE_LIGHT * beat() * Crafting.flicker(_t * 1.3 + 4.0) * shown, shown)
 	if on_table:
 		on_table.visible = below and lantern.chest == "strongroom"
 	_flame = move_toward(_flame, 1.0 if lantern.lit() else 0.0, dt / EraWorld.CLOSE_T)
 	if carried:
 		var e := lantern.ebb()
 		var dim := (1.0 - 0.55 * e) * (1.0 - _gutter() * e * 0.6)
-		var ember := EMBER.x * (0.75 + 0.25 * sin(_t * 1.7))
+		var ember := EMBER.x * (0.75 + 0.25 * sin(_t * 1.7)) if lantern.light == "lantern" else 0.0
 		var flinch := 1.0 - 0.8 * flinch()
 		_light_up(carried, lerpf(ember, CARRIED_LIGHT * dim * flinch * beat() * Crafting.flicker(_t), _flame), _flame, lerpf(EMBER.y, reach() + 0.4, _flame))
 		(carried.get_node("Light") as OmniLight3D).light_color = EMBER_COL.lerp(LIGHT_COL, _flame)
 	_hum_frame(hunter)
-	if glow_light == null:
-		return
-	_glow = move_toward(_glow, 1.0 if lantern.well_glows(night) else 0.0, dt / GLOW_FADE)
 	var breath := 0.75 + 0.25 * sin(TAU * _t / BREATHE_T)
-	glow_light.light_energy = GLOW_LIGHT * _glow * breath
-	glow_light.visible = _glow > 0.0
-	glow_disc.visible = _glow > 0.0
-	_glow_mat.set_shader_parameter("k", GLOW_ALPHA * _glow * breath)
+	if glow_disc:
+		_glow = move_toward(_glow, 1.0 if lantern.well_glows(night) else 0.0, dt / GLOW_FADE)
+		LanternLook._glow_up(glow_disc, glow_light, GLOW_LIGHT, GLOW_ALPHA, _glow * breath)
+	if pool_disc:
+		_pooled = move_toward(_pooled, 1.0 if lantern.light == "pool" else 0.0, dt / GLOW_FADE)
+		LanternLook._glow_up(pool_disc, pool_light, POOL_LIGHT, 1.0, _pooled * breath if below else 0.0)
 
 
 func beat() -> float:
@@ -524,10 +567,7 @@ func _build_stone(at: Vector3) -> void:
 	on_stone.name = "LanternOnItsStone"
 	on_stone.position = at
 	on_stone.rotation.y = 0.5
-	var l := on_stone.get_node("Light") as OmniLight3D
-	l.omni_range = STONE_LIGHT_R
-	l.light_energy = STONE_LIGHT
-	l.position.y += STONE_LIGHT_UP
+	_light_up(on_stone, 0.0, 0.0)
 	add_child(on_stone)
 	var sh := Shapes.new()
 	var st := Shapes.begin()

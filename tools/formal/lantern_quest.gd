@@ -3,9 +3,9 @@ extends SceneTree
 const DT := 15.0
 const LAMPS := 3
 const MAX_STATES_DEFAULT := 400000
-const TRACKED := ["data", "rope", "lamp", "fuel", "chest", "hatch", "round", "feast", "place", "feast_t", "events"]
+const TRACKED := ["data", "rope", "lamp", "light", "fuel", "chest", "hatch", "round", "feast", "place", "feast_t", "events"]
 const LINES_ONLY := ["seen"]
-const ONE_WAY := ["rope", "hatch", "feast"]
+const ONE_WAY := ["rope", "light", "hatch", "feast"]
 const ZONE_GAP := 100.0
 const SPOT_GAP := 5.0
 
@@ -64,7 +64,7 @@ func _village() -> Dictionary:
 			spots[s] = at
 			k += 1
 		if bool(zd.water):
-			var w := o + Vector3(k * SPOT_GAP, 0, 0)
+			var w: Vector3 = spots.pool if (zd.spots as Array).has("pool") else o + Vector3(k * SPOT_GAP, 0, 0)
 			(v.water as Array).append({ "at": w, "rect": [w.x - 0.3, w.z - 0.3, w.x + 0.3, w.z + 0.3], "place": zd.place })
 			spots["water in " + z] = w
 			k += 1
@@ -99,7 +99,7 @@ func _list_actions() -> void:
 			var from: String = dir[0]
 			var to: String = dir[1]
 			actions.append(["walk through %s to the %s" % [w.name, to],
-				func() -> bool: return zone == from and LanternZones.passable(w, lantern.lit() or lantern.feast == "on", lantern.done(), lantern.lamp == "drowned"),
+				func() -> bool: return zone == from and LanternZones.passable(w, lantern.lit() or lantern.feast == "on", lantern.done()),
 				func() -> void: zone = to])
 	actions.append(["%.0f s pass" % DT, func() -> bool: return true, func() -> void: lantern.update(DT, origins[zone], _ctx())])
 	actions.append(["night falls", func() -> bool: return not night, func() -> void: night = true])
@@ -149,13 +149,13 @@ func _restore(s: Dictionary) -> void:
 
 
 func _key() -> String:
-	return var_to_str([lantern.rope, lantern.lamp, snappedf(lantern.fuel, 0.001), lantern.chest, lantern.hatch, lantern.round,
+	return var_to_str([lantern.rope, lantern.lamp, lantern.light, snappedf(lantern.fuel, 0.001), lantern.chest, lantern.hatch, lantern.round,
 		lantern.feast, lantern.place, snappedf(lantern.feast_t, 0.001), zone, night, rain, caught])
 
 
 func _progress() -> int:
 	var l := lantern
-	return (Lantern.FACTS.rope as Array).find(l.rope) + (0 if l.lamp == "drowned" else 3) + (Lantern.FACTS.chest as Array).find(l.chest) * 3 \
+	return (Lantern.FACTS.rope as Array).find(l.rope) + (0 if l.lamp == "drowned" else 3) + (Lantern.FACTS.light as Array).find(l.light) + (Lantern.FACTS.chest as Array).find(l.chest) * 3 \
 		+ l.round + (Lantern.FACTS.feast as Array).find(l.feast) * 10
 
 
@@ -168,6 +168,8 @@ func _check(before: Dictionary) -> String:
 		return "CLOSED: fuel %.1f, round %d" % [l.fuel, l.round]
 	if String(LanternZones.ZONES[zone].place) != l.place:
 		return "PLACE: the hunter is in the %s but the lantern thinks he is %s" % [zone, l.place]
+	if l.light == "pool" and l.fuel > 0.0:
+		return "LIGHT_IS_ONE: the lantern burns and its light is still in the pool"
 	if l.feast == "none" and l.round > 0 and not l.lit():
 		return "ROUND_IS_HONEST: %d lamp(s) burn with the lantern dark" % l.round
 	if caught != range(l.round):
@@ -259,8 +261,8 @@ func _explore() -> Dictionary:
 				furthest = n
 		_restore(snaps[furthest])
 		return { "pass": false, "states": snaps.size(), "path": _path(furthest, parent, via),
-			"why": "NO_SOFTLOCK: the morning after can't be reached at all; the quest gets no further than rope %s, lantern %s, chest %s, %d lamp(s) (in the %s). The path there:" % [
-				lantern.rope, lantern.lamp, lantern.chest, lantern.round, zone] }
+			"why": "NO_SOFTLOCK: the morning after can't be reached at all; the quest gets no further than rope %s, lantern %s, its light in the %s, chest %s, %d lamp(s) (in the %s). The path there:" % [
+				lantern.rope, lantern.lamp, lantern.light, lantern.chest, lantern.round, zone] }
 	if stuck > 0:
 		_restore(snaps[stuck])
 		return { "pass": false, "states": snaps.size(), "path": _path(stuck, parent, via),
