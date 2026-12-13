@@ -549,7 +549,7 @@ func _pose_anim(dt: float, pl: Player) -> void:
 	var p := anim.update(dt, pl.facing, pl.step, pl.sprinting, aiming, pl.reload() if pl.cool > 0.0 and not melee else -1.0,
 		pl.since_shot if not melee else 99.0, not melee)
 	stepped = anim.stepped
-	var swing := _swing(dt, pl, sin(TAU * anim.phase) * CARRY_SWING * anim.move_w) if melee and pl.alive else {}
+	var swing := _carry(_swing(dt, pl), sin(TAU * anim.phase) * CARRY_SWING * anim.move_w) if melee and pl.alive else {}
 	if not swing.is_empty():
 		p.torso = _lean(swing.torso) * Quaternion.IDENTITY.slerp(p.torso, MELEE_CLIP_TORSO)
 	var torso: Node3D = P["torso"]
@@ -607,13 +607,15 @@ func _pose_procedural(dt: float, pl: Player) -> void:
 	var along := dx * sin(leg_dir) + dz * cos(leg_dir)
 	var e := pl.aim_ease
 	var melee := pl.weapon != "bow"
-	var arm_swing := sin(phase) * sw * (1.4 if pl.sprinting else 0.7)
-	var swing := _swing(dt, pl, arm_swing * 0.4) if melee and pl.alive else {}
+	var swing := _swing(dt, pl) if melee and pl.alive else {}
 	var lean: Vector3 = swing.torso if not swing.is_empty() else Vector3.ZERO
 	var pitch := (0.22 if pl.sprinting else 0.04 * sw + 0.08 * e) + lean.x
 	var torso: Node3D = P["torso"]
 	var drop := gait(along, sp, dt, pitch)
 	torso.position = Vector3(0, rest["torso"].y - drop - 0.05 * e, 0)
+	var arm_swing := sin(phase) * sw * (1.4 if pl.sprinting else 0.7)
+	if not swing.is_empty():
+		_carry(swing, arm_swing * 0.4)
 
 	var after := pl.since_attack()
 	var aiming := pl.aim_hold > 0.1 or ((after < 1.4 or pl.trigger) and not (pl.sprinting and after > 0.4))
@@ -653,14 +655,18 @@ func _pose_procedural(dt: float, pl: Player) -> void:
 	_set_draw(d, ready, dt)
 
 
-func _swing(dt: float, pl: Player, carry_swing: float) -> Dictionary:
+func _carry(swing: Dictionary, carry_swing: float) -> Dictionary:
+	var free := carry_swing * (1.0 - _guard)
+	swing.armUR = (swing.armUR as Vector3) + Vector3(free, 0.0, 0.0)
+	swing.armUL = (swing.armUL as Vector3) - Vector3(free, 0.0, 0.0)
+	return swing
+
+
+func _swing(dt: float, pl: Player) -> Dictionary:
 	var id := String(pl.melee.id)
 	var ready := 1.0 - smoothstep(GUARD_AFTER * 0.5, GUARD_AFTER, pl.since_swing)
 	_guard += (maxf(pl.aim_hold, ready) - _guard) * (1.0 - exp(-dt * GUARD_RATE))
 	var st := Swings.stance(id, _guard)
-	var free := carry_swing * (1.0 - _guard)
-	st.armUR = (st.armUR as Vector3) + Vector3(free, 0.0, 0.0)
-	st.armUL = (st.armUL as Vector3) - Vector3(free, 0.0, 0.0)
 	if pl.swing_t < 0.0:
 		return st
 	swing_move = Swings.move(id, pl.combo)
