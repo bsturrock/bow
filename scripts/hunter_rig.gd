@@ -57,6 +57,7 @@ const HANDLES := {
 	"sledgehammer": { "at": 0.0, "edge": Vector3.BACK },
 }
 var slung: Node3D
+var cape: Cape
 var bow_away := false
 var lantern: Node3D
 var rope: Node3D
@@ -117,6 +118,7 @@ void fragment() {
 
 
 func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = {}) -> void:
+	HunterLook.dress(model)
 	add_child(model)
 	leg = hunter_leg
 	bow_meta = bow_info
@@ -127,6 +129,8 @@ func setup(model: Node3D, rig: Array, hunter_leg: float, bow_info: Dictionary = 
 		rest[r.name] = Vector3(r.rest[0], r.rest[1], r.rest[2])
 		order[r.name] = r.order
 		eul[r.name] = Vector3(r.rot[0], r.rot[1], r.rot[2])
+	cape = Cape.new().setup(P)
+	add_child(cape)
 	bow = model.find_child("bow", true, false)
 	if bow:
 		_bow_rest = bow.transform
@@ -353,6 +357,8 @@ func pose(dt: float, pl: Player) -> void:
 		_string_to_hand(dt)
 	_overload_orb(pl)
 	_hang_frame(dt, pl.facing)
+	if cape:
+		cape.update(dt, pl.pos)
 
 
 func _overload_orb(pl: Player) -> void:
