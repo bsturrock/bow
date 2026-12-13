@@ -1,0 +1,140 @@
+{
+ "feature": "hunter",
+ "timeout": 60,
+ "steps": [
+  {
+   "do": "press",
+   "key": "BACKTICK"
+  },
+  {
+   "do": "click_button",
+   "text": "Hold waves"
+  },
+  {
+   "do": "click_button",
+   "text": "God mode"
+  },
+  {
+   "do": "press",
+   "key": "BACKTICK"
+  },
+  {
+   "do": "wait",
+   "secs": 1.0
+  },
+  {
+   "do": "shot",
+   "name": "01_standing"
+  },
+  {
+   "do": "expect",
+   "label": "standing, the cape hangs close behind him",
+   "expr": "rig.cape.hem().distance_to(player.pos) < 0.7"
+  },
+  {
+   "do": "hold",
+   "keys": [
+    "D"
+   ],
+   "secs": 0.8
+  },
+  {
+   "do": "shot",
+   "name": "02_walked_right"
+  },
+  {
+   "do": "hold",
+   "keys": [
+    "A",
+    "SHIFT"
+   ],
+   "secs": 0.9
+  },
+  {
+   "do": "shot",
+   "name": "03_sprinted_left"
+  },
+  {
+   "do": "expect",
+   "label": "sprinting, the hem streams out behind the way he runs",
+   "expr": "(rig.cape.hem() - player.pos).dot(player.vel.normalized()) < -0.5"
+  },
+  {
+   "do": "hold",
+   "keys": [
+    "S"
+   ],
+   "secs": 0.6
+  },
+  {
+   "do": "expect",
+   "label": "the bow is still in his hand",
+   "expr": "player.weapon == 'bow' and rig.bow.visible"
+  },
+  {
+   "do": "shot",
+   "name": "04_towards_the_camera"
+  },
+  {
+   "do": "wait",
+   "secs": 2.5
+  },
+  {
+   "do": "shot",
+   "name": "05_stopped"
+  },
+  {
+   "do": "expect",
+   "label": "stopped, it hangs again",
+   "expr": "rig.cape.hem().distance_to(player.pos) < 0.7"
+  },
+  {
+   "do": "press",
+   "key": "2"
+  },
+  {
+   "do": "wait",
+   "secs": 0.6
+  },
+  {
+   "do": "shot",
+   "name": "06_knife_bow_slung"
+  },
+  {
+   "do": "press",
+   "key": "1"
+  },
+  {
+   "do": "wait",
+   "secs": 0.6
+  },
+  {
+   "do": "aim_at",
+   "x": 6.0,
+   "y": 1.0,
+   "z": 54.0
+  },
+  {
+   "do": "click",
+   "button": 1,
+   "world": [
+    6.0,
+    1.0,
+    54.0
+   ]
+  },
+  {
+   "do": "wait",
+   "secs": 0.25
+  },
+  {
+   "do": "shot",
+   "name": "07_shot"
+  },
+  {
+   "do": "expect",
+   "label": "an arrow left the quiver",
+   "expr": "player.ammo == 49"
+  }
+ ]
+}
