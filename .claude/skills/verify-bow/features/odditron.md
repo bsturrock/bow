@@ -26,7 +26,7 @@ Preconditions:
 - **Offer the knife.** Press 2, then at the altar `hud.prompt == 'E   OFFER THE KNIFE   3000'`; E: `odditron.use == 'take'`, `player.weapon == 'bow'`, `player.slots[1] == ''`, 3000 spent.
 - **Its gift.** Wait for `odditron.use == 'ready'`: `player.melee.perks == [odditron.perk]`, the reel's `hud.roll.text` is the gift's name, the prompt is `E   TAKE THE KNIFE`.
 - **Back.** E: `player.weapon == 'knife'`, `rig.knife.visible`, and the next offering costs 5000.
-- **Remade.** `Penitent in hand` from the debug panel (the knife laid at his feet), E at the altar (`OFFER THE PENITENT   3000`), wait for `ready`: `player.melee.form` is one of the three and `player.melee.name` its name; E takes it back: `hud.slots[1].name == player.melee.name`, `rig._pen_color` the form's colour.
+- **Remade.** `Penitent in hand` from the debug panel (the knife laid at his feet), E at the altar (`OFFER THE PENITENT   3000`), wait for `ready`: `player.melee.form` is one of the three and `player.melee.name` its name; E takes it back: `hud.slots[1] == player.melee.name`, `rig._pen_color` the form's colour.
 - **Whole journey:** `tools/bow drive odditron-melee [--headless]`.
 
 ## Gotchas

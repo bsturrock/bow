@@ -1,5 +1,5 @@
 {
-  "feature": "The Odditron takes the blade with the Drowned Lantern in his other hand: E offers the knife, the relic takes it and leaves his weapon hand empty (the bow needs both), the reel lands on a gift, and E puts the gifted knife back beside the lantern. Shortcuts: Hold waves, God mode, +5000 pts, Open gates, Wake relic and Lantern: lantern in hand from the debug panel; the walk from the camp to the chapel and the offering are by input.",
+  "feature": "The Odditron takes the blade with the Drowned Lantern burning in his other hand: E offers the knife, the relic takes it, and the lantern stays in hand and lit with his weapon hand empty, the bow left on his back; the reel lands on a gift, and E puts the gifted knife back beside the lantern. Shortcuts: Hold waves, God mode, +5000 pts, Open gates, Wake relic and Lantern: lantern in hand from the debug panel; the walk from the camp to the chapel and the offering are by input.",
   "timeout": 240,
   "steps": [
     { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
@@ -32,10 +32,10 @@
     { "do": "click_button", "text": "Lantern: lantern in hand", "label": "shortcut: the Drowned Lantern in his hand and lit, as if brought up from the well" },
     { "do": "press", "key": "BACKTICK", "label": "close the debug panel" },
     { "do": "wait", "secs": 0.5 },
-    { "do": "expect", "label": "the lantern in one hand, the knife in the other, and the relic offers to take it, for 3000", "expr": "player.off_hand == 'lantern' and player.weapon == 'knife' and hud.prompt == 'E   OFFER THE KNIFE   3000'" },
+    { "do": "expect", "label": "the lantern in one hand, the knife in the other, and the relic offers to take it, for 3000", "expr": "player.weapon == 'knife' and hud.prompt == 'E   OFFER THE KNIFE   3000' and lantern.lamp == 'carried' and lantern.lit() and player.lantern_drawn() and rig.held.has('old_lantern') and not rig.held.has('stowed_lantern')" },
     { "do": "press", "key": "E", "label": "offer the knife" },
     { "do": "wait", "secs": 0.2 },
-    { "do": "expect", "label": "taken: 3000 spent, slot 2 empty, his weapon hand empty, the bow still on his back, the lantern not lifted in refusal", "expr": "odditron.use == 'take' and odditron.weapon == 'knife' and combat.points == 7000 and player.weapon == '' and player.slots[1] == '' and player.since_refused > 5.0 and not rig.knife.visible and not rig.bow.visible and rig.held.has('old_lantern')" },
+    { "do": "expect", "label": "taken: 3000 spent, slot 2 without its blade, the lantern still burning in hand, the bow still on his back", "expr": "odditron.use == 'take' and odditron.weapon == 'knife' and combat.points == 7000 and player.weapon == '' and player.slots[1] == '' and not rig.knife.visible and not rig.bow.visible and lantern.lamp == 'carried' and lantern.lit() and player.lantern_drawn() and rig.held.has('old_lantern') and not rig.held.has('stowed_lantern')" },
     { "do": "click", "button": 1, "x": 640, "y": 400, "label": "click to loose or to swing" },
     { "do": "wait", "secs": 0.4 },
     { "do": "expect", "label": "nothing to do either with", "expr": "player.ammo == 50 and player.swing_t < 0.0" },
@@ -46,7 +46,7 @@
     { "do": "press", "key": "E", "label": "take the knife back" },
     { "do": "wait_until", "expr": "odditron.use == ''", "timeout": 3, "label": "it flies back to his hand" },
     { "do": "wait", "secs": 0.5 },
-    { "do": "expect", "label": "the knife with its gift in his weapon hand, the lantern still in the other", "expr": "player.weapon == 'knife' and player.melee.perks == [odditron.perk] and player.off_hand == 'lantern' and rig.knife.visible" },
+    { "do": "expect", "label": "the knife with its gift beside the lantern, which never went out", "expr": "player.weapon == 'knife' and player.melee.perks == [odditron.perk] and rig.knife.visible and lantern.lamp == 'carried' and lantern.lit() and player.lantern_drawn() and rig.held.has('old_lantern') and not rig.held.has('stowed_lantern')" },
     { "do": "shot", "name": "02_the_gifted_knife_beside_the_lantern" }
   ]
 }

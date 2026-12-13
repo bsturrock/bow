@@ -968,7 +968,7 @@
     {
       "do": "expect",
       "label": "the machete in his hand, the three parts spent, the shovel still carried",
-      "expr": "player.weapon == 'machete' and player.slots[1] == 'machete' and player.melee.id == 'machete' and rig.machete.visible and hud.slots[1].name == 'MACHETE' and machete.parts.pattern == 'used' and machete.parts.blade == 'used' and machete.parts.antler == 'used' and hud.inventory.size() == 1"
+      "expr": "player.weapon == 'machete' and player.slots[1] == 'machete' and player.melee.id == 'machete' and rig.machete.visible and hud.slots[1] == 'MACHETE' and machete.parts.pattern == 'used' and machete.parts.blade == 'used' and machete.parts.antler == 'used' and hud.inventory.size() == 1"
     },
     {
       "do": "expect",

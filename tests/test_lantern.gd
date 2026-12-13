@@ -220,6 +220,48 @@ func test_the_round_dies_with_the_light_and_with_a_dip() -> String:
 	return ""
 
 
+func test_drawing_the_bow_puts_the_lantern_out_and_the_blade_brings_it_back_dark() -> String:
+	var l := _fresh()
+	l.skip_to("lantern in hand")
+	l.place = "above"
+	_press(l, LAMPS[0], NIGHT)
+	l.events.clear()
+	l.hold(true)
+	if not l.events.is_empty() or not l.lit():
+		return "keeping the blade drawn did something: %s" % [l.events]
+	l.hold(false)
+	if l.lamp != "stowed" or l.fuel != 0.0 or l.lit() or l.round != 0 or _kinds(l) != ["put_out", "round_lost"]:
+		return "the bow drawn: lamp %s, fuel %.0f, round %d" % [l.lamp, l.fuel, l.round]
+	if _prompt(l, Vector3(90, 0, 0)) != "" or _prompt(l, _wpos(l, "hook")) != "":
+		return "with the bow drawn the water offers '%s' and the hook '%s'" % [_prompt(l, Vector3(90, 0, 0)), _prompt(l, _wpos(l, "hook"))]
+	l.hold(true)
+	if l.lamp != "carried" or l.lit() or _kinds(l) != ["drawn"]:
+		return "the blade drawn again: lamp %s, lit %s" % [l.lamp, l.lit()]
+	l.hold(false)
+	if _kinds(l) != ["stowed"]:
+		return "a dark lantern put away is heard going out"
+	l.hold(true)
+	return "" if _press(l, Vector3(90, 0, 0)) == "DIP THE LANTERN" and l.lit() else "water doesn't relight it"
+
+
+func test_after_the_quest_it_comes_back_burning_and_hangs_with_either_weapon_drawn() -> String:
+	var l := _fresh()
+	l.skip_to("the morning after")
+	_press(l, _wpos(l, "hook"))
+	l.hold(false)
+	if l.lit():
+		return "it burns on his belt"
+	l.hold(true)
+	if not l.lit():
+		return "the blade drawn after the quest, the lantern is dark"
+	for drawn: bool in [true, false]:
+		l.hold(drawn)
+		if _press(l, _wpos(l, "hook")) != "HANG THE LANTERN" or l.lamp != "hung":
+			return "with the %s drawn it won't hang" % ("blade" if drawn else "bow")
+		_press(l, _wpos(l, "hook"))
+	return ""
+
+
 func test_carrying_the_chest_is_no_sprint() -> String:
 	var l := _fresh()
 	l.skip_to("chest in hand")

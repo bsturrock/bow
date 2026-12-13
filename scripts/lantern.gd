@@ -9,7 +9,7 @@ const BREATH := 40.0
 const GLOW_R := 4.0
 const FACTS := {
 	"rope": ["capstan", "carried", "tied"],
-	"lamp": ["drowned", "carried", "hung"],
+	"lamp": ["drowned", "carried", "stowed", "hung"],
 	"light": ["pool", "lantern"],
 	"chest": ["strongroom", "carried", "returned"],
 	"hatch": ["bolted", "open"],
@@ -47,6 +47,10 @@ func setup(quest: Dictionary) -> Lantern:
 
 func done() -> bool:
 	return feast == "done"
+
+
+func with_him() -> bool:
+	return lamp in ["carried", "stowed"]
 
 
 func lit() -> bool:
@@ -105,7 +109,7 @@ func _offer(id: String) -> Dictionary:
 		"hook":
 			if lamp == "drowned":
 				return { "prompt": "TRY THE HOOK", "use": _say.bind("hook_tried", id), "ok": true }
-			if lamp == "carried":
+			if lamp == "carried" or (lamp == "stowed" and done()):
 				return { "prompt": "HANG THE LANTERN", "use": hang, "ok": true }
 			if done():
 				return { "prompt": "TAKE THE LANTERN", "use": unhook, "ok": true }
@@ -226,6 +230,17 @@ func take_lantern() -> void:
 	events.append({ "kind": "lantern_taken", "at": _at("lantern") })
 
 
+func hold(drawn: bool) -> void:
+	if lamp == "stowed" and drawn:
+		lamp = "carried"
+		events.append({ "kind": "drawn" })
+	elif lamp == "carried" and not drawn:
+		events.append({ "kind": "put_out" if lit() else "stowed" })
+		lamp = "stowed"
+		fuel = 0.0
+		_lose_round(Vector3.INF)
+
+
 func dip() -> void:
 	if lamp != "carried" or done():
 		return
@@ -280,7 +295,7 @@ func return_chest() -> void:
 
 
 func hang() -> void:
-	if lamp != "carried":
+	if lamp != "carried" and not (lamp == "stowed" and done()):
 		return
 	if done():
 		lamp = "hung"
@@ -320,6 +335,7 @@ func skip_to(stage: String) -> void:
 				lower_rope()
 			"lantern in hand":
 				take_lantern()
+				hold(true)
 				light = "lantern"
 				fuel = BURN
 			"chest in hand":

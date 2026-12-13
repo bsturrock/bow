@@ -101,6 +101,8 @@ func _list_actions() -> void:
 			actions.append(["walk through %s to the %s" % [w.name, to],
 				func() -> bool: return zone == from and LanternZones.passable(w, lantern.lit() or lantern.feast == "on", lantern.done()),
 				func() -> void: zone = to])
+	actions.append(["draw the bow", func() -> bool: return lantern.lamp == "carried", lantern.hold.bind(false)])
+	actions.append(["draw the blade", func() -> bool: return lantern.lamp == "stowed", lantern.hold.bind(true)])
 	actions.append(["%.0f s pass" % DT, func() -> bool: return true, func() -> void: lantern.update(DT, origins[zone], _ctx())])
 	actions.append(["night falls", func() -> bool: return not night, func() -> void: night = true])
 	actions.append(["day breaks", func() -> bool: return night, func() -> void: night = false])
@@ -170,6 +172,8 @@ func _check(before: Dictionary) -> String:
 		return "PLACE: the hunter is in the %s but the lantern thinks he is %s" % [zone, l.place]
 	if l.light == "pool" and l.fuel > 0.0:
 		return "LIGHT_IS_ONE: the lantern burns and its light is still in the pool"
+	if l.lamp == "stowed" and (l.fuel > 0.0 or l.lit()):
+		return "BOW_PUTS_IT_OUT: the bow is drawn and the lantern still holds %.0f s of light" % l.fuel
 	if l.feast == "none" and l.round > 0 and not l.lit():
 		return "ROUND_IS_HONEST: %d lamp(s) burn with the lantern dark" % l.round
 	if caught != range(l.round):

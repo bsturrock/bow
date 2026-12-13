@@ -57,7 +57,7 @@ const POST_X := -1.0
 const TIE_Y := 1.35
 const SOUNDS := {
 	"rope_taken": "lantern_rope_creak", "rope_lowered": "lantern_rope_drop", "hatch_barred": "door_try_locked",
-	"lantern_taken": "lantern_lift", "unhooked": "lantern_lift", "dipped": "lantern_dip", "woken": "lantern_dip", "died": "lantern_die",
+	"lantern_taken": "lantern_lift", "unhooked": "lantern_lift", "dipped": "lantern_dip", "woken": "lantern_dip", "died": "lantern_die", "put_out": "lantern_die",
 	"lamp_caught": "lantern_lamp_catch", "round_lost": "lantern_lamps_out", "chest_taken": "lantern_chest_lift",
 	"chest_returned": "lantern_chest_set", "chest_set": "lantern_chest_set", "hung": "lantern_hang", "hooked": "lantern_hang",
 }
@@ -78,6 +78,8 @@ const EMBER := Vector2(1.2, 2.8)
 const CARRIED_LIGHT := 4.6
 const CARRIED_LIGHT_UP := 1.15
 const LIGHT_DECAY := 0.9
+const BELT_AT := Vector3(-0.23, -0.34, 0.03)
+const BELT_ROT := Vector3(0.12, 0.4, -0.1)
 const BACK_AT := Vector3(0.0, 0.12, -0.27)
 const BACK_ROT := Vector3(0.08, 0.0, 0.0)
 const OAK := "#6e4b2f"
@@ -426,10 +428,11 @@ func _gutter() -> float:
 
 func dress(rig: HunterRig, alive: bool) -> void:
 	carried = rig.hold_in_off_hand("old_lantern", lantern.lamp == "carried" and alive, LanternLook.carried_lantern)
+	rig.carry("stowed_lantern", lantern.lamp == "stowed" and alive, LanternLook.dark_lantern, BELT_AT, BELT_ROT)
 	worn = rig.carry("alms_chest", lantern.chest == "carried" and alive, LanternLook.alms_chest, BACK_AT, BACK_ROT)
 
 
-func _light_up(lamp: Node3D, energy: float, lit: float, reach_ := -1.0) -> void:
+static func _light_up(lamp: Node3D, energy: float, lit: float, reach_ := -1.0) -> void:
 	var l := lamp.get_node("Light") as OmniLight3D
 	l.light_energy = energy
 	l.visible = energy > 0.01
@@ -535,6 +538,12 @@ static func carried_lantern() -> Node3D:
 	return root
 
 
+static func dark_lantern() -> Node3D:
+	var root := LanternLook.old_lantern()
+	_light_up(root, 0.0, 0.0)
+	return root
+
+
 static func alms_chest() -> Node3D:
 	var root := Node3D.new()
 	root.name = "AlmsChest"
@@ -563,11 +572,10 @@ static func alms_chest() -> Node3D:
 
 
 func _build_stone(at: Vector3) -> void:
-	on_stone = LanternLook.old_lantern()
+	on_stone = LanternLook.dark_lantern()
 	on_stone.name = "LanternOnItsStone"
 	on_stone.position = at
 	on_stone.rotation.y = 0.5
-	_light_up(on_stone, 0.0, 0.0)
 	add_child(on_stone)
 	var sh := Shapes.new()
 	var st := Shapes.begin()
