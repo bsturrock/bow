@@ -2,6 +2,7 @@ class_name Melee
 extends RefCounted
 
 const SWITCH_T := 0.35
+const GUARD_SLOW := 0.8
 
 const WEAPONS := {
 	"knife": {
