@@ -8,6 +8,7 @@ const GROW := 60.0
 const SOLID_AT := 0.5
 const BREATH := 0.15
 const BREATH_T := 4.0
+const PULSE_T := 2.4
 const CLEAR := 0.02
 
 var grid: WorldGrid
@@ -85,7 +86,12 @@ func ring(at: Vector2, r: float, k: float) -> void:
 	strength = k
 	var drawn := r + BREATH * sin(TAU * _t / BREATH_T)
 	RenderingServer.global_shader_parameter_set("bh_ring", Vector4(at.x, at.y, drawn, k))
+	RenderingServer.global_shader_parameter_set("bh_ring_pulse", pulse())
 	_settle()
+
+
+func pulse() -> float:
+	return fposmod(_t / PULSE_T, 1.0)
 
 
 func farthest(from: Vector2) -> float:

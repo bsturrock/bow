@@ -168,7 +168,7 @@ void fragment() {
 		col *= mix(bh_cone.z, 1.0, max(cone, ring));
 	}
 	if (bh_ring.w > 0.0) {
-		col += bh_ring_rim(world_p, FRAGCOORD.xy);
+		col += bh_field(world_p);
 	}
 	ALBEDO = col;
 }

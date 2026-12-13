@@ -26,6 +26,7 @@ global uniform float bh_room_dim; // how bright a room he can't see into is draw
 global uniform float bh_cut_y;   // the lift's ride (Lift): nothing above this is drawn...
 global uniform float bh_floor_y; // ...nor below this
 global uniform vec4 bh_ring;
+global uniform float bh_ring_pulse;
 global uniform vec4 bh_quake;    // a gravity wave through the ground (Heaven's Wrath): x, z of its centre, its
                                  // radius now, how high it heaves (0: none)
 
@@ -55,13 +56,24 @@ float bh_dark(vec4 dk, float y) {
 	return y < dk.g * 20.0 ? dk.r : 0.0;
 }
 
-const float BH_RING_EDGE = 0.3;
-const float BH_RIM_W = 0.2;
-const float BH_RIM_FILL = 0.85;
-const vec3 BH_RIM = vec3(1.0, 0.52, 0.16);
+const float BH_RING_EDGE = 0.4;
+const float BH_RING_SHIMMER = 0.12;
+const float BH_FIELD_IN = 0.9;
+const float BH_FIELD_OUT = 0.35;
+const float BH_FIELD_GLOW = 0.3;
+const float BH_PULSE_W = 0.45;
+const float BH_PULSE_GLOW = 0.16;
+const float BH_PULSE_REACH = 6.0;
+const vec3 BH_FIELD = vec3(0.62, 0.95, 0.82);
 
-float bh_in_ring(vec2 p) {
-	return bh_ring.w * (1.0 - smoothstep(bh_ring.z - BH_RING_EDGE, bh_ring.z + BH_RING_EDGE, distance(p, bh_ring.xy)));
+float bh_shimmer(vec3 p) {
+	float a = TAU * bh_ring_pulse;
+	return BH_RING_SHIMMER * (sin(p.x * 1.7 + p.y * 1.1 + a) * sin(p.z * 1.3 - p.y * 0.9 - a) + 0.5 * sin((p.x - p.z) * 2.9 + 2.0 * a));
+}
+
+float bh_in_ring(vec3 p) {
+	float d = distance(p.xz, bh_ring.xy) + bh_shimmer(p);
+	return bh_ring.w * (1.0 - smoothstep(bh_ring.z - BH_RING_EDGE, bh_ring.z + BH_RING_EDGE, d));
 }
 
 float bh_hash(vec2 frag) {
@@ -70,16 +82,19 @@ float bh_hash(vec2 frag) {
 
 bool bh_era_drawn(vec2 era, vec3 p, float d, bool shadow_pass) {
 	if (era.x + era.y > 1.5) return true;
-	float inside = bh_ring.w > 0.0 ? bh_in_ring(p.xz) : 0.0;
+	float inside = bh_ring.w > 0.0 ? bh_in_ring(p) : 0.0;
 	bool in_ring = shadow_pass ? inside > 0.5 : d < inside;
 	return (in_ring ? era.x : era.y) > 0.5;
 }
 
-vec3 bh_ring_rim(vec3 p, vec2 frag) {
-	float off = abs(distance(p.xz, bh_ring.xy) - bh_ring.z);
-	float ember = fract(sin(dot(floor(frag), vec2(41.3317, 17.719))) * 24634.6345);
-	float glow = BH_RIM_FILL * (1.0 - smoothstep(0.0, BH_RIM_W, off));
-	return ember < glow * glow ? BH_RIM * bh_ring.w : vec3(0.0);
+vec3 bh_field(vec3 p) {
+	float d = distance(p.xz, bh_ring.xy);
+	float r = bh_ring.z;
+	float band = d < r ? smoothstep(r - BH_FIELD_IN, r, d) : 1.0 - smoothstep(r, r + BH_FIELD_OUT, d);
+	float f = bh_ring_pulse;
+	float front = f * min(r, BH_PULSE_REACH);
+	float wave = exp(-pow((d - front) / BH_PULSE_W, 2.0)) * smoothstep(0.0, 0.12, f) * mix(1.0, 0.3, f) * step(d, r);
+	return BH_FIELD * bh_ring.w * (BH_FIELD_GLOW * band * band + BH_PULSE_GLOW * wave);
 }
 
 """
@@ -267,11 +282,11 @@ void fragment() {
 #endif
 	}
 	if (!shadow_pass && bh_ring.w > 0.0) {
-		vec3 rim = bh_ring_rim(world_p, FRAGCOORD.xy);
+		vec3 field = bh_field(world_p);
 #ifdef LIT
-		EMISSION += rim;
+		EMISSION += field;
 #else
-		ALBEDO += rim;
+		ALBEDO += field;
 #endif
 	}
 }
