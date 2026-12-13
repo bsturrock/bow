@@ -15,7 +15,12 @@ const CARD_GAP := 28.0
 const HOLY := Color("#6ae8ff")
 const REFUSED := Color("#c96a4a")
 const POWER := Color("#6ae8ff")
-const UNWIELDY := 0.35
+const SLOT := Vector2(86, 26)
+const SLOT_GAP := 6.0
+const SLOT_NAME_X := 22.0
+const LANTERN_MARK := 18.0
+const LANTERN_LIT := Color(LanternLook.TIME_GLASS)
+const LANTERN_DARK := Color("#6f7a70")
 const LEVEL_COLORS := [[1, Color("#f1ead8")], [10, Color("#6fd36b")], [20, Color("#5aa8ff")], [30, Color("#e05ae0")]]
 const STARS := [Vector2(-0.62, -0.3), Vector2(-0.3, -0.72), Vector2(0.05, -0.42), Vector2(0.38, -0.78),
 	Vector2(0.66, -0.36), Vector2(-0.12, -0.16), Vector2(0.3, -0.14)]
@@ -64,6 +69,7 @@ var wave_sub := ""
 var pt_pops: Array = []
 var slots: Array = []
 var slot := 0
+var lantern := ""
 var melee_hot := false
 var flash_t := 9.0
 var dead_t := -1.0
@@ -317,14 +323,20 @@ func _draw_hud() -> void:
 		_draw_cards(vs0)
 	if bow_title != "":
 		_text(Vector2(18, vs0.y - 38 - 34), bow_title.to_upper(), 12, Color(bow_title_color, 0.75 + 0.25 * sin(t * 2.0)), true, HORIZONTAL_ALIGNMENT_LEFT, 3)
+	var slot_x := 16.0
 	for i in slots.size():
-		var r := Rect2(16 + i * 92, vs0.y - 38 - 26, 86, 26)
+		var carries_lantern := i == Player.MELEE_SLOT and lantern != ""
+		var name_w := font.get_string_size(slots[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		var wide := maxf(SLOT.x, SLOT_NAME_X + name_w + 8.0) + (LANTERN_MARK if carries_lantern else 0.0)
+		var r := Rect2(slot_x, vs0.y - 38 - SLOT.y, wide, SLOT.y)
+		slot_x += wide + SLOT_GAP
 		var on := i == slot
 		c.draw_rect(r, Color(0.157, 0.11, 0.055, 0.6) if on else Color(0, 0, 0, 0.45))
 		c.draw_rect(r, GOLD if on else Color(INK, 0.18), false, 1.0)
 		_text(r.position + Vector2(7, 14), str(i + 1), 10, Color(INK, 0.7))
-		var ink := Color(INK, (1.0 if on else 0.55) * (1.0 if slots[i].ok else UNWIELDY))
-		_text(r.position + Vector2(22, 17), String(slots[i].name), 11, ink)
+		_text(r.position + Vector2(SLOT_NAME_X, 17), slots[i], 11, Color(INK, 1.0 if on else 0.55))
+		if carries_lantern:
+			_draw_lantern_mark(Vector2(r.end.x - 13, r.get_center().y + 2), lantern == "lit", on)
 	if _sub_a > 0.01 and _sub_text != "":
 		var sy := vs0.y - 108.0
 		var tw := font.get_string_size(_sub_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
@@ -695,6 +707,18 @@ func bench_row_at(p: Vector2) -> int:
 		if _bench_row(box, i).has_point(p):
 			return i
 	return -1
+
+
+func _draw_lantern_mark(at: Vector2, lit: bool, drawn: bool) -> void:
+	var c := canvas
+	var frame := Color(LANTERN_DARK, 1.0 if drawn else 0.6)
+	if lit:
+		c.draw_circle(at, 8.0, Color(LANTERN_LIT, 0.22))
+	c.draw_circle(at, 4.5, LANTERN_LIT if lit else Color(frame, frame.a * 0.45))
+	c.draw_arc(at, 4.5, 0.0, TAU, 16, frame, 1.0)
+	c.draw_line(at + Vector2(-3, 5), at + Vector2(3, 5), frame, 2.0)
+	c.draw_line(at + Vector2(-3, -5), at + Vector2(3, -5), frame, 2.0)
+	c.draw_arc(at + Vector2(0, -6), 2.5, PI, TAU, 8, frame, 1.0)
 
 
 func set_weapon_model(src: Node3D) -> void:

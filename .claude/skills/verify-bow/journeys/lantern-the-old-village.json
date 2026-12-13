@@ -29,7 +29,7 @@
     { "do": "stage", "label": "fresh oil, rather than wait on the burn", "expr": "lantern.set('fuel', 90.0)" },
     { "do": "stage", "label": "outside the reeve's house, west of its door", "expr": "player.set('pos', Vector3(56.6, 0, 24.25))" },
     { "do": "stage", "label": "the camera on him", "expr": "cam.snap(player.pos)" },
-    { "do": "wait", "secs": 0.6 },
+    { "do": "wait_until", "label": "the first wave runs out from where he now stands", "expr": "slice.era.centre.distance_to(Vector2(player.pos.x, player.pos.z)) < 0.01 and slice.era.radius > 5.45", "timeout": 4 },
     { "do": "expect", "label": "outside the wall the chain inside isn't seen", "expr": "not lantern.seen.has('lantern_chain')" },
     { "do": "expect", "label": "in the light the house stands full height: an arrow at head height stops at its west wall", "expr": "not slice.grid.ray_segment(Vector3(57, 2, 22.4), Vector3(61, 2, 22.4)).is_empty()" },
     { "do": "walk_to", "x": 61.2, "z": 23.6, "within": 0.4, "timeout": 8, "label": "in through the west door" },

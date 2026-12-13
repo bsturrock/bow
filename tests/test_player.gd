@@ -154,55 +154,73 @@ func test_unlimited_arrows() -> String:
 	return "" if pl.ammo == int(pl.bow.quiver) else "ammo %d" % pl.ammo
 
 
-func test_a_full_off_hand_puts_the_bow_away_and_keeps_it_away() -> String:
+func test_the_lantern_comes_with_the_blade_and_the_bow_is_always_there_to_draw() -> String:
 	var pl := Player.new()
-	pl.hold_off("lantern")
-	if pl.weapon != "knife":
-		return "with the lantern in his off hand he holds the %s" % pl.weapon
-	_run(pl, 0.5, {})
-	for reach: Callable in [pl.select.bind(0), pl.select.bind(pl.last_slot), pl.select.bind((pl.slot + 1) % pl.slots.size())]:
-		pl.since_refused = 99.0
-		reach.call()
-		if pl.weapon != "knife" or pl.since_refused != 0.0:
-			return "reaching for the bow with the lantern in hand: the %s, refused %.2f s ago" % [pl.weapon, pl.since_refused]
-	var shots := _run(pl, 1.0, { "fire_down": true, "fire_pressed": true })
-	if pl.ammo != int(pl.bow.quiver) or shots.any(func(s: Dictionary) -> bool: return not s.has("strike")):
-		return "he loosed an arrow with the lantern in hand"
-	if shots.is_empty():
-		return "he can't swing the knife with the lantern in hand"
+	pl.carry_lantern(true)
+	if pl.weapon != "knife" or not pl.lantern_drawn():
+		return "taking the lantern he holds the %s, the lantern drawn: %s" % [pl.weapon, pl.lantern_drawn()]
+	for reach: Array in [["1", pl.select.bind(Player.BOW_SLOT)], ["Q", func() -> void: pl.select(pl.last_slot)],
+			["the wheel", func() -> void: pl.select((pl.slot + 1) % pl.slots.size())]]:
+		(reach[1] as Callable).call()
+		if pl.weapon != "bow" or pl.lantern_drawn():
+			return "%s onto the bow gives the %s, the lantern drawn: %s" % [reach[0], pl.weapon, pl.lantern_drawn()]
+		pl.select(pl.last_slot)
+		if pl.weapon != "knife" or not pl.lantern_drawn():
+			return "back from the bow he holds the %s, the lantern drawn: %s" % [pl.weapon, pl.lantern_drawn()]
+	pl.select(Player.BOW_SLOT)
+	pl.carry_lantern(true)
+	return "" if pl.weapon == "bow" else "still carrying the lantern took the bow out of his hands"
+
+
+func test_hanging_the_lantern_up_leaves_what_he_holds() -> String:
+	for i: int in [Player.BOW_SLOT, Player.MELEE_SLOT]:
+		var pl := Player.new()
+		pl.carry_lantern(true)
+		pl.select(i)
+		pl.carry_lantern(false)
+		if pl.slot != i or pl.weapon != pl.slots[i] or pl.lantern_drawn():
+			return "the lantern hung with slot %d drawn, he holds the '%s'" % [i + 1, pl.weapon]
 	return ""
 
 
-func test_freeing_the_off_hand_switches_nothing_and_the_bow_comes_back_on_1() -> String:
+func test_with_the_blade_away_the_melee_set_is_the_lantern_alone() -> String:
 	var pl := Player.new()
-	pl.hold_off("lantern")
-	_run(pl, 0.5, {})
-	pl.hold_off("")
-	if pl.weapon != "knife":
-		return "freeing his hand took up the %s" % pl.weapon
-	pl.select(0)
-	return "" if pl.weapon == "bow" else "1 with a free hand gives the %s" % pl.weapon
-
-
-func test_with_the_blade_away_the_lantern_leaves_him_nothing_to_shoot_with() -> String:
-	var pl := Player.new()
-	pl.slots[Player.MELEE_SLOT] = ""
-	pl.hold_off("lantern")
-	if pl.weapon == "bow" or pl.can_wield(pl.weapon):
-		return "with the lantern in hand and the blade away he holds the %s" % pl.weapon
+	pl.give_up(Player.MELEE_SLOT)
+	pl.select(Player.MELEE_SLOT)
+	if pl.weapon != "bow":
+		return "with neither blade nor lantern 2 gives the '%s'" % pl.weapon
+	pl.carry_lantern(true)
+	if pl.weapon != "" or not pl.lantern_drawn():
+		return "the lantern taken with the blade away: '%s' in hand, the lantern drawn: %s" % [pl.weapon, pl.lantern_drawn()]
 	var shots := _run(pl, 1.0, { "fire_down": true, "fire_pressed": true, "aim_down": true })
 	if not shots.is_empty() or pl.ammo != int(pl.bow.quiver) or pl.aim > 0.0:
-		return "%d shots, ammo %d, aim %.2f with the lantern in hand" % [shots.size(), pl.ammo, pl.aim]
-	pl.wield(Melee.create("knife"))
+		return "%d shots, ammo %d, aim %.2f with only the lantern in hand" % [shots.size(), pl.ammo, pl.aim]
+	pl.select(Player.BOW_SLOT)
 	pl.select(Player.MELEE_SLOT)
-	pl.hold_off("lantern")
-	return "" if pl.weapon == "knife" else "the knife back from the relic, he holds the %s" % pl.weapon
+	if pl.weapon != "" or not pl.lantern_drawn():
+		return "to the bow and back he holds the '%s'" % pl.weapon
+	pl.wield(Melee.create("knife"))
+	if pl.weapon != "knife" or not pl.lantern_drawn():
+		return "the knife back from the relic, he holds the '%s'" % pl.weapon
+	pl.give_up(Player.MELEE_SLOT)
+	pl.carry_lantern(false)
+	return "" if pl.weapon == "bow" else "the lantern hung with the blade away, he holds the '%s'" % pl.weapon
 
 
-func test_empty_hands_draw_the_bow_once_the_lantern_is_down() -> String:
+func test_giving_up_what_he_holds_draws_whatever_he_still_can() -> String:
 	var pl := Player.new()
-	pl.slots[Player.MELEE_SLOT] = ""
-	pl.hold_off("lantern")
-	_run(pl, 0.5, {})
-	pl.hold_off("")
-	return "" if pl.weapon == "bow" else "the lantern set down, he holds the %s" % pl.weapon
+	pl.give_up(Player.BOW_SLOT)
+	if pl.weapon != "knife" or pl.slots[Player.BOW_SLOT] != "":
+		return "the bow given up, he holds the '%s'" % pl.weapon
+	pl.select(Player.BOW_SLOT)
+	if pl.weapon != "knife":
+		return "with the bow away 1 gives the '%s'" % pl.weapon
+	pl = Player.new()
+	pl.select(Player.MELEE_SLOT)
+	pl.give_up(Player.MELEE_SLOT)
+	if pl.weapon != "bow" or pl.slots[Player.MELEE_SLOT] != "":
+		return "the knife given up with no lantern, he holds the '%s'" % pl.weapon
+	pl = Player.new()
+	pl.carry_lantern(true)
+	pl.give_up(Player.MELEE_SLOT)
+	return "" if pl.weapon == "" and pl.lantern_drawn() else "the knife given up beside the lantern: he holds the '%s', the lantern drawn: %s" % [pl.weapon, pl.lantern_drawn()]

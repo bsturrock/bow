@@ -1,5 +1,5 @@
 {
-  "feature": "The off hand with the blade away: the knife offered at the Odditron leaves the bow in hand; taking the Drowned Lantern then leaves his weapon hand empty (the bow can't be held with the lantern, and there's no blade to draw): no arrow, no draw, 1 refused. Taking the knife back from the relic puts it in his hand beside the lantern. Shortcuts: Hold waves, God mode, +5000 pts, Open gates, Wake relic and Lantern: lantern in hand from the debug panel; the walk from the camp to the chapel and the offering are by input.",
+  "feature": "The melee set with the blade away: the knife offered at the Odditron leaves the bow in hand; the Drowned Lantern then comes alone, his weapon hand empty: no arrow, no swing. 1 draws the bow and puts it out, 2 brings it back dark with nothing beside it, and the knife taken back from the relic goes in his hand beside the lantern. Shortcuts: Hold waves, God mode, +5000 pts, Open gates, Wake relic and Lantern: lantern in hand from the debug panel; the walk from the camp to the chapel and the offering are by input.",
   "timeout": 240,
   "steps": [
     { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
@@ -40,19 +40,22 @@
     { "do": "click_button", "text": "Lantern: lantern in hand", "label": "shortcut: the Drowned Lantern in his hand, as if taken from the well" },
     { "do": "press", "key": "BACKTICK", "label": "close the debug panel" },
     { "do": "wait", "secs": 0.5 },
-    { "do": "expect", "label": "the lantern in his left hand leaves the bow nothing to draw with: the bow on his back, his weapon hand empty, no slot lit", "expr": "player.off_hand == 'lantern' and player.weapon == '' and not rig.bow.visible and not rig.knife.visible and rig.slung.visible and rig.held.has('old_lantern') and hud.slot == -1 and not hud.slots[0].ok" },
+    { "do": "expect", "label": "the lantern lit in his left hand, his weapon hand empty, the bow on his back, slot 2 drawn", "expr": "player.weapon == '' and not rig.bow.visible and not rig.knife.visible and rig.slung.visible and hud.slot == 1 and hud.lantern == 'lit' and lantern.lamp == 'carried' and lantern.lit() and player.lantern_drawn() and rig.held.has('old_lantern') and not rig.held.has('stowed_lantern')" },
     { "do": "click", "button": 1, "x": 640, "y": 400, "label": "click to loose" },
     { "do": "click", "button": 2, "x": 640, "y": 400, "label": "and to aim" },
     { "do": "wait", "secs": 1.0 },
     { "do": "expect", "label": "no arrow loosed, no draw, no swing", "expr": "player.ammo == 50 and player.aim == 0.0 and player.swing_t < 0.0" },
-    { "do": "press", "key": "1", "label": "1 reaches for the bow" },
-    { "do": "wait", "secs": 0.3 },
-    { "do": "expect", "label": "refused: still nothing in his weapon hand", "expr": "player.weapon == ''" },
-    { "do": "shot", "name": "01_lantern_in_hand_blade_away" },
+    { "do": "shot", "name": "01_the_lantern_alone_in_the_melee_set" },
+    { "do": "press", "key": "1", "label": "1 draws the bow" },
+    { "do": "wait", "secs": 0.4 },
+    { "do": "expect", "label": "the bow in hand, the lantern out and on his belt", "expr": "player.weapon == 'bow' and lantern.lamp == 'stowed' and not lantern.lit() and not rig.held.has('old_lantern') and rig.held.has('stowed_lantern') and not rig.held['stowed_lantern'].get_node('Light').visible" },
+    { "do": "press", "key": "2", "label": "2 draws what is left of the melee set" },
+    { "do": "wait", "secs": 0.4 },
+    { "do": "expect", "label": "the lantern alone, dark until water", "expr": "player.weapon == '' and player.lantern_drawn() and lantern.lamp == 'carried' and not lantern.lit() and hud.slot == 1 and hud.lantern == 'dark'" },
     { "do": "press", "key": "E", "label": "take the knife back" },
     { "do": "wait_until", "expr": "odditron.use == ''", "timeout": 3, "label": "it flies back to his hand" },
     { "do": "wait", "secs": 0.5 },
-    { "do": "expect", "label": "the knife in his weapon hand, the lantern still in the other", "expr": "player.weapon == 'knife' and player.off_hand == 'lantern' and rig.knife.visible and not rig.bow.visible and hud.slot == 1" },
+    { "do": "expect", "label": "the knife in his weapon hand, the lantern still in the other", "expr": "player.weapon == 'knife' and player.lantern_drawn() and rig.held.has('old_lantern') and rig.knife.visible and not rig.bow.visible and hud.slot == 1" },
     { "do": "shot", "name": "02_the_knife_back_with_the_lantern" }
   ]
 }

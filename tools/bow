@@ -31,6 +31,9 @@ Play and look
   swings [--procedural]              filmstrips of every melee swing from the game camera, headless
                                      (one row a swing, the hit frame boxed red, per-move metrics; stances.png:
                                      walking free and with aim held; .verify/swings/<time>/)
+  hunter [turnaround|walk|sprint|stop|turn|aim|melee|death...]
+                                     film the hunter close up: all the way round, then his cape in each movement
+                                     (.verify/hunter/<time>/)
 
 Prove
   setup                              once per clone: the pre-commit hook (comments check)
@@ -198,6 +201,14 @@ case "$cmd" in
     run_godot "$out/stdout.log" --headless --path "$ROOT" -s res://tools/swing_sheet.gd -- --out "$(winpath "$out")" "$@"
     grep -E "^sheet|^metric|SCRIPT ERROR" "$out/stdout.log"
     echo "out: $out" ;;
+
+  hunter)
+    refuse_if_user_playing
+    out="$(out_dir hunter)"
+    run_godot "$out/stdout.log" --resolution 600x720 --path "$ROOT" -s res://tools/hunter_film.gd -- --out "$(winpath "$out")" "$@"
+    grep -E "^sheet|SCRIPT ERROR|SHADER ERROR" "$out/stdout.log"
+    echo "out: $out"
+    ! grep -qE "SCRIPT ERROR|SHADER ERROR" "$out/stdout.log" ;;
 
   doctor) doctor ;;
 

@@ -371,9 +371,9 @@ const LINES := {
 		[0.0, "Wells don't glow."],
 		[2.13, "I have looked down a great many wells."],
 	] },
-	"lantern_well_dry": { "file": "ranger/lantern_well_dry", "who": "Ranger", "end": 4.38, "subs": [
-		[0.0, "No rope."],
-		[1.24, "And I am not going down a well on a feeling."],
+	"lantern_well_dry": { "file": "ranger/lantern_well_dry", "who": "Ranger", "end": 5.86, "subs": [
+		[0.0, "A long way down, and nothing to hold on to."],
+		[4.0, "I have had postings like that."],
 	] },
 	"lantern_board": { "file": "ranger/lantern_board", "who": "Ranger", "end": 10.2, "subs": [
 		[0.0, "Thomas Wick, lamplighter."],
@@ -381,12 +381,16 @@ const LINES := {
 		[6.7, "Hanged at midsummer."],
 		[8.62, "They do love a holiday."],
 	] },
-	"lantern_rope": { "file": "ranger/lantern_rope", "who": "Ranger", "end": 2.82, "subs": [
-		[0.0, "First rope I ever took down from one of these."],
+	"lantern_rope": { "file": "ranger/lantern_rope", "who": "Ranger", "end": 3.12, "subs": [
+		[0.0, "She won't miss it."],
+		[1.46, "There's nobody left to row her."],
 	] },
-	"lantern_found": { "file": "ranger/lantern_found", "who": "Ranger", "end": 4.9, "subs": [
-		[0.0, "Under water, and still lit."],
-		[2.8, "I can't keep one alight in a breeze."],
+	"lantern_found": { "file": "ranger/lantern_found", "who": "Ranger", "end": 5.67, "subs": [
+		[0.0, "The lantern's dark, and the puddle's lit."],
+		[3.38, "Somebody has that the wrong way round."],
+	] },
+	"lantern_woken": { "file": "ranger/lantern_woken", "who": "Ranger", "end": 2.21, "subs": [
+		[0.0, "That was a wall a moment ago."],
 	] },
 	"lantern_dry": { "file": "ranger/lantern_dry", "who": "Ranger", "end": 4.29, "subs": [
 		[0.0, "Out."],

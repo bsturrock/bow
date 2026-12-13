@@ -9,6 +9,10 @@ const TAPROOM := Rect2(28, 0, 17, 20)
 const INN_SIGN := Rect2(36.5, 20, 1.4, 2)
 const LINEN_STORE := Rect2(-43, 151.5, 5, 8.5)
 const STEP := 0.05
+const DT := 1.0 / 60.0
+const PACES := { "a walk": Player.WALK, "a sprint": Player.SPRINT, "a Stride sprint": Player.SPRINT * Buffs.STRIDE_SPRINT }
+const FULL := EraWorld.LIGHT_R
+const SMALLEST := LanternLook.RING_LOW - LanternLook.GUTTER * 0.5
 
 var b: MapBuilder
 
@@ -73,6 +77,245 @@ func test_a_past_solid_lets_him_through_unlit_and_stops_him_lit() -> String:
 	if lit > 4.0 - Player.RADIUS + 0.01:
 		return "lit he got to z %.2f through the past's wall" % lit
 	return ""
+
+
+static func _open_ground() -> EraWorld:
+	var grid := WorldGrid.new([])
+	grid.bounds = Rect2(-200, -200, 400, 400)
+	return EraWorld.new().setup(grid, {}, [])
+
+
+static func _stand(era: EraWorld, at: Vector3, secs: float) -> void:
+	for i in roundi(secs / DT):
+		era.update(DT, at)
+
+
+static func _lit_up(reach := FULL) -> EraWorld:
+	var era := _open_ground()
+	era.lit = true
+	era.reach = reach
+	_stand(era, Vector3.ZERO, 2.0)
+	return era
+
+
+static func _there_and_back(pace: float, i: int) -> float:
+	var turns := pingpong(float(i) * DT, 4.0)
+	return pace * turns
+
+
+func test_between_pulses_the_past_stands_still_and_a_pulse_repaints_it_round_him() -> String:
+	var era := _lit_up()
+	while era.since > 0.0:
+		era.update(DT, Vector3.ZERO)
+	_stand(era, Vector3.ZERO, 1.0)
+	var at := Vector3(2.5, 0, 0)
+	_stand(era, at, 0.5)
+	var behind := Vector2(-5.0, 0)
+	var ahead := Vector2(7.5, 0)
+	if era.centre != Vector2.ZERO or not era.lit_at(behind) or era.lit_at(ahead):
+		return "he walked 2.5 m between pulses: centre %s, the past behind him %s, ahead %s" % [era.centre, era.lit_at(behind), era.lit_at(ahead)]
+	var order: Array = []
+	for i in roundi(EraWorld.PULSE_T / DT):
+		era.update(DT, at)
+		if era.lit_at(Vector2(6.0, 0)) and not order.has("near"):
+			order.append("near")
+		if era.lit_at(ahead) and not order.has("ahead"):
+			order.append("ahead")
+		if not era.lit_at(behind) and not order.has("behind"):
+			order.append("behind")
+	if order != ["near", "ahead", "behind"]:
+		return "the pulse from 2.5 m on reached %s, want 3.5 m ahead, then 5 m ahead, then 7.5 m behind" % [order]
+	return "" if era.centre == Vector2(2.5, 0) else "the past stands round %s, not him" % era.centre
+
+
+func test_lit_the_past_is_always_under_him_at_any_pace() -> String:
+	for reach: float in [FULL, SMALLEST]:
+		for pace: String in PACES:
+			for back: bool in [false, true]:
+				var era := _lit_up(reach)
+				for i in 1200:
+					var x := _there_and_back(PACES[pace], i) if back else float(PACES[pace]) * DT * i
+					era.update(DT, Vector3(x, 0, 0))
+					if not era.lit_at(Vector2(x, 0)):
+						return "reach %.2f, %s%s: the present is under him %.2f m on, the pulse %.2f m off" % [reach, pace,
+							" and back" if back else "", x, era.centre.distance_to(Vector2(x, 0))]
+	return ""
+
+
+func test_lit_every_blocker_of_the_present_opens_before_he_touches_it() -> String:
+	for pace: String in PACES:
+		for back: bool in [false, true]:
+			var blockers: Array = []
+			for k in 40:
+				var x := 6.0 + 2.3 * k
+				blockers.append({ "type": "box", "min": [x, -2.0], "max": [x + 0.5, 2.0], "h": 2.0, "kind": "stone", "era": Era.BEFORE })
+			var grid := WorldGrid.new(blockers)
+			grid.bounds = Rect2(-200, -200, 400, 400)
+			var era := EraWorld.new().setup(grid, {}, [])
+			era.lit = true
+			_stand(era, Vector3.ZERO, 2.0)
+			for i in 900:
+				var x := _there_and_back(PACES[pace], i) if back else float(PACES[pace]) * DT * i
+				if not era.grid.is_clear(x, 0.0, Player.RADIUS):
+					return "at %s%s he runs into a blocker at %.2f m" % [pace, " and back" if back else "", x]
+				era.update(DT, Vector3(x, 0, 0))
+	return ""
+
+
+func _beats(pace: float, secs: float) -> int:
+	var era := _lit_up()
+	var n := 0
+	var last := era.since
+	for i in roundi(secs / DT):
+		era.update(DT, Vector3(pace * DT * i, 0, 0))
+		if era.since < last:
+			n += 1
+		last = era.since
+	return n
+
+
+func test_standing_still_it_beats_every_two_and_a_half_seconds_and_quickens_as_he_goes() -> String:
+	var still := _beats(0.0, 24.0)
+	var walking := _beats(Player.WALK, 24.0)
+	var sprinting := _beats(Player.SPRINT, 24.0)
+	if absi(still - roundi(24.0 / EraWorld.PULSE_T)) > 1:
+		return "standing 24 s it beat %d times" % still
+	return "" if still < walking and walking < sprinting else "beats in 24 s: still %d, walking %d, sprinting %d" % [still, walking, sprinting]
+
+
+func _reaches(era: EraWorld, at: Vector3, p: Vector2) -> float:
+	var t := 0.0
+	while not era.lit_at(p) and t < 5.0:
+		era.update(DT, at)
+		t += DT
+	return t
+
+
+func test_lighting_up_the_first_wave_runs_out_slowly_from_the_lantern() -> String:
+	var first := _open_ground()
+	first.lit = true
+	var near := _reaches(first, Vector3.ZERO, Vector2(1.5, 0))
+	var far := near + _reaches(first, Vector3.ZERO, Vector2(5.0, 0))
+	if near < 0.1 or far < 2.0 * near:
+		return "from dark the past reached 1.5 m in %.2f s and 5 m in %.2f s" % [near, far]
+	_stand(first, Vector3.ZERO, 2.0)
+	while first.since > 0.0:
+		first.update(DT, Vector3(2.0, 0, 0))
+	var later := _reaches(first, Vector3(2.0, 0, 0), Vector2(7.0, 0))
+	return "" if later < 0.7 * far else "the first wave took %.2f s to 5 m, a later one %.2f s" % [far, later]
+
+
+func test_put_out_and_lit_again_on_the_run_the_light_answers_at_once_and_keeps_ahead_of_him() -> String:
+	for dark: float in [0.05, 0.1, 0.3, 1.0]:
+		for pace: String in PACES:
+			var era := _lit_up()
+			var x := 0.0
+			for i in roundi(dark / DT):
+				era.lit = false
+				x += PACES[pace] * DT
+				era.update(DT, Vector3(x, 0, 0))
+			era.lit = true
+			var answered := INF
+			for i in 300:
+				x += PACES[pace] * DT
+				era.update(DT, Vector3(x, 0, 0))
+				if era.since == 0.0:
+					answered = minf(answered, i * DT)
+				if i * DT >= 0.2 and not era.lit_at(Vector2(x, 0)):
+					return "out for %.2f s at %s, %.2f s after lighting the present is under him" % [dark, pace, i * DT]
+			if answered > 0.2:
+				return "out for %.2f s at %s, its first pulse left %.2f s after lighting" % [dark, pace, answered]
+	return ""
+
+
+func test_put_out_and_lit_again_standing_still_the_past_answers_at_once() -> String:
+	for burned: float in [0.1, 0.3, 0.6, 3.0]:
+		for dark: float in [0.1, 0.3, 0.6, 1.0]:
+			var era := _open_ground()
+			era.lit = true
+			_stand(era, Vector3.ZERO, burned)
+			era.lit = false
+			_stand(era, Vector3.ZERO, dark)
+			era.lit = true
+			var under := _reaches(era, Vector3.ZERO, Vector2(0.3, 0))
+			if under > 0.2:
+				return "lit %.1f s, out %.1f s, lit again: the present stayed under him for %.2f s" % [burned, dark, under]
+	return ""
+
+
+func test_put_out_in_the_middle_of_a_wave_the_past_only_closes() -> String:
+	for burned: float in [0.1, 0.3, 0.6, 1.0]:
+		var era := _open_ground()
+		era.lit = true
+		_stand(era, Vector3.ZERO, burned)
+		var widest := era.radius + EraWorld.FIRST_WAVE * DT
+		era.lit = false
+		for i in 60:
+			era.update(DT, Vector3.ZERO)
+			if era.radius > widest:
+				return "put out after %.1f s at %.2f m, the past still grew to %.2f m" % [burned, widest, era.radius]
+		if era.radius > 0.0:
+			return "a second after it went out the past is %.2f m wide" % era.radius
+	return ""
+
+
+func test_the_light_shrinks_at_once_and_grows_back_on_a_pulse() -> String:
+	var era := _lit_up()
+	while era.since > 0.0:
+		era.update(DT, Vector3.ZERO)
+	_stand(era, Vector3.ZERO, 1.0)
+	var edge := Vector2(5.0, 0)
+	era.reach = 4.5
+	era.update(DT, Vector3.ZERO)
+	if era.lit_at(edge):
+		return "the light sank to 4.5 m and the past still shows at 5 m"
+	era.reach = FULL
+	era.update(DT, Vector3.ZERO)
+	if era.lit_at(edge):
+		return "the light grew back without a pulse"
+	_stand(era, Vector3.ZERO, EraWorld.PULSE_T)
+	if not era.lit_at(edge):
+		return "the next pulse didn't push the light back out"
+	era.reach = 2.5
+	era.update(DT, Vector3.ZERO)
+	era.reach = FULL
+	era.update(DT, Vector3.ZERO)
+	return "" if era.since == 0.0 else "fresh oil in a light sunk to 2.5 m waits %.1f s for its pulse" % (EraWorld.PULSE_T - era.since)
+
+
+func test_carried_off_somewhere_else_it_lights_up_there_and_leaves_nothing_behind() -> String:
+	var era := _lit_up()
+	var there := Vector3(60, 0, 163)
+	_stand(era, there, 0.1)
+	if era.lit_at(Vector2.ZERO):
+		return "the past still stands where he left"
+	_stand(era, there, 2.0)
+	return "" if era.lit_at(Vector2(there.x + 5.0, there.z)) and era.centre == Vector2(there.x, there.z) else "the past didn't come up round him there"
+
+
+func test_the_lanterns_light_kicks_with_each_pulse_and_never_jumps() -> String:
+	var look := LanternLook.new()
+	look.era = _lit_up()
+	var last := look.beat()
+	var most := 0.0
+	var top := 0.0
+	var leaves := 0.0
+	for i in 600:
+		look.era.update(DT, Vector3(Player.SPRINT * DT * i if i > 300 else 0.0, 0, 0))
+		if look.era.since == 0.0:
+			leaves = look.beat()
+		if absf(look.era.since - EraWorld.KICK_T) < DT:
+			top = look.beat() - leaves
+		most = maxf(most, absf(look.beat() - last))
+		last = look.beat()
+	look.free()
+	if most > LanternLook.BEAT * 0.6:
+		return "the lantern's light jumped by %.3f in a frame" % most
+	return "" if top > LanternLook.BEAT * 0.5 else "the lantern's light rose only %.3f as a pulse left" % top
+
+
+func test_the_shaders_edge_is_the_worlds() -> String:
+	return "" if BhMat.HEADER.contains("BH_RING_EDGE = %s;" % EraWorld.EDGE) else "the shader's dithered edge isn't EraWorld.EDGE"
 
 
 func test_finish_makes_the_after_world_solid_and_drawn() -> String:

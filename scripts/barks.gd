@@ -20,7 +20,7 @@ const ON := {
 	"crafting": { "wanting": ["bench_idle", 0.3] },
 	"machete": { "mired": ["stone_no_shovel", 0.3] },
 	"lantern": { "hook_tried": ["lantern_hook", 0.3], "board_read": ["lantern_board", 0.3], "well_dry": ["lantern_well_dry", 0.3],
-		"rope_taken": ["lantern_rope", 0.6], "lantern_taken": ["lantern_found", 0.8], "died": ["lantern_dry", 0.6],
+		"rope_taken": ["lantern_rope", 0.6], "lantern_taken": ["lantern_found", 0.8], "woken": ["lantern_woken", 1.6], "died": ["lantern_dry", 0.6],
 		"chest_taken": ["lantern_chest", 0.8], "day": ["lantern_day", 0.3], "hang_refused": ["lantern_gutter", 0.6],
 		"hung": ["lantern_hung", 1.0], "feast_end": ["lantern_morning", 1.0], "seen": ["", 0.8] },
 }

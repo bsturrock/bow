@@ -21,6 +21,7 @@ const KEYS := {
 const AXIS_KEY_FROM := 0.38
 const STUCK_WINDOW := 1.5
 const STUCK_MIN_MOVE := 0.3
+const FILM_SIZE := [480, 320]
 
 var errors := ErrorCount.new()
 var game: Node
@@ -125,6 +126,8 @@ func _run(step: Dictionary) -> void:
 			await _click_button(String(step.text))
 		"shot":
 			await _shot(String(step.name))
+		"film":
+			await _film(step)
 		_:
 			_fail(step, "unknown step '%s'" % what)
 
@@ -320,6 +323,30 @@ func _shot(name: String) -> void:
 	var path := "%s/%s.png" % [out, name]
 	root.get_texture().get_image().save_png(path)
 	_log("  shot %s" % path)
+
+
+func _film(step: Dictionary) -> void:
+	var n := int(step.get("frames", 12))
+	var cols := int(step.get("cols", 4))
+	var size := Vector2i(int(step.get("size", FILM_SIZE)[0]), int(step.get("size", FILM_SIZE)[1]))
+	var seen := DisplayServer.get_name() != "headless"
+	var sheet := Image.create_empty(size.x * cols, size.y * ceili(float(n) / cols), false, Image.FORMAT_RGB8)
+	for k: String in step.get("keys", []):
+		_key(k, true)
+	for i in n:
+		if seen:
+			await RenderingServer.frame_post_draw
+			var img := root.get_texture().get_image()
+			img.convert(Image.FORMAT_RGB8)
+			var on := Vector2i(game.cam.unproject_position(_world_point(step) if step.has("expr") or step.has("x") else game.player.pos))
+			sheet.blit_rect(img, Rect2i((on - size / 2).clamp(Vector2i.ZERO, img.get_size() - size), size), Vector2i(i % cols, i / cols) * size)
+		await _secs(float(step.get("every", 0.1)))
+	for k: String in step.get("keys", []):
+		_key(k, false)
+	if seen:
+		var path := "%s/%s.png" % [out, step.name]
+		sheet.save_png(path)
+		_log("  film %s" % path)
 
 
 func _frames(n: int) -> void:

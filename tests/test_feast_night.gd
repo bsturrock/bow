@@ -254,7 +254,7 @@ func test_the_seven_lamps_wait_for_the_breath_then_catch_in_order() -> String:
 
 func _runner_speed(n: Night, at: Vector3, chased: Vector3) -> float:
 	n.player.pos = chased
-	for i in 20:
+	for i in 90:
 		n.era.update(DT, n.player.pos)
 	var z := n.horde.spawn_at("runner", at, 90.0, false)
 	z.speed = 4.4

@@ -158,7 +158,7 @@ func test_the_crash_shows_from_the_shore_while_the_lantern_burns() -> String:
 	for lit: bool in [true, false]:
 		era.lit = lit
 		era.star_falls = lit
-		for i in 90:
+		for i in 180:
 			era.update(1.0 / 60.0, jetty)
 		if era.lit_at(CRASH) != lit:
 			return "lantern lit %s: the crash shown %s" % [lit, era.lit_at(CRASH)]

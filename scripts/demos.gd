@@ -1521,7 +1521,7 @@ func _soak(secs: float, spot: String, shoot := false, lit := false) -> void:
 	if lit:
 		print("  lantern %s, lit %s, quest done %s, ring %.1f m" % [game.lantern.lamp, game.lantern.lit(), game.lantern.done(), game.slice.era.radius])
 		print("  in his off hand: %s; the %s in hand; %d swings, %d killed by the blade, %d culled; the bow out %.1f s while carrying" % [
-			game.player.off_hand if game.player.off_hand != "" else "nothing", game.player.weapon, swings,
+			"the lantern" if game.player.lantern_drawn() else "nothing", game.player.weapon, swings,
 			game.combat.stats.kills - kills0 - culled, culled, bow_out])
 	game.get_tree().quit()
 

@@ -241,6 +241,16 @@ func test_the_three_sights_raise_their_lines_once_each() -> String:
 	return ""
 
 
+func test_a_sight_waits_until_the_past_is_drawn_where_it_stands() -> String:
+	var l := _lantern_in_hand()
+	var post: Vector3 = (b.quest.lantern.sights as Array).filter(func(s: Dictionary) -> bool: return s.cue == "lantern_maypole")[0].at
+	l.update(DT, post, { "past": func(_p: Vector2) -> bool: return false })
+	if not _lines(l).is_empty():
+		return "he spoke of the maypole while the gibbet still stood there"
+	l.update(DT, post, { "past": func(p: Vector2) -> bool: return p == Vector2(post.x, post.z) })
+	return "" if _lines(l) == ["lantern_maypole"] else "once the maypole is drawn he said %s" % [_lines(l)]
+
+
 func test_the_reeves_house_stands_whole_in_the_light_and_a_ruin_outside_it() -> String:
 	var era := _era()
 	var arrows: Array = [60.5, 65.8].map(func(x: float) -> Array:

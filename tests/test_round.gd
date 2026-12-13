@@ -296,6 +296,32 @@ func test_the_hook_flinches_the_ring_when_it_refuses_and_holds_the_lantern_when_
 	return err
 
 
+func test_a_dark_lantern_tried_on_the_hook_gives_no_light_and_spares_the_line() -> String:
+	var l := Lantern.new().setup(b.quest)
+	l.take_lantern()
+	l.events.clear()
+	var look := _look_at_night(l)
+	look.carried = LanternLook.carried_lantern()
+	look.add_child(look.carried)
+	(Engine.get_main_loop() as SceneTree).root.add_child(look)
+	var err := ""
+	if (look.carried.get_node("Light") as Light3D).visible or (look.carried.get_node("Flame") as Node3D).visible:
+		err = "a dark lantern comes into his hand burning"
+	l.hang()
+	var kinds: Array = l.events.map(func(e: Dictionary) -> String: return e.kind)
+	if err == "" and (kinds != ["hang_dark"] or Barks.ON.lantern.has("hang_dark")):
+		err = "a dark lantern tried on the hook raised %s" % [kinds]
+	for e: Dictionary in l.events:
+		look.heard(e, Vector3.ZERO)
+	look.update(0.5, true)
+	if err == "" and not look.lifted.visible:
+		err = "he never lifted it to the hook"
+	if err == "" and (look.lifted.get_node("Light") as Light3D).visible:
+		err = "the dark lantern lit the hearth as he lifted it"
+	look.free()
+	return err
+
+
 func test_after_the_quest_every_lamp_burns() -> String:
 	var l := Lantern.new().setup(b.quest)
 	l.skip_to("the morning after")

@@ -470,11 +470,12 @@ func _lantern_offer() -> Dictionary:
 
 func _lantern_ctx() -> Dictionary:
 	return { "night": daylight.night(), "rain": weather.raining(), "outdoors": String(slice.space_at.call(player.pos)) == "",
-		"wet": LakeGlow.wet(player.pos, -SHORE) or slice.shallow(player.pos) }
+		"wet": LakeGlow.wet(player.pos, -SHORE), "past": slice.era.lit_at }
 
 
 func _lantern_frame(dt: float) -> void:
 	var ctx := _lantern_ctx()
+	lantern.hold(player.lantern_drawn())
 	lantern.update(dt, player.pos, ctx)
 	for e: Dictionary in lantern.events:
 		barks.heard("lantern", e)
@@ -482,8 +483,10 @@ func _lantern_frame(dt: float) -> void:
 		feast.heard(e)
 		if String(e.kind) == "feast_end":
 			_wake_at_the_hearth()
-		if String(e.kind) == "dipped":
+		if String(e.kind) in ["dipped", "woken"]:
 			lantern_look.steam(player.pos)
+		if String(e.kind) == "woken" and dialogue.line == "lantern_found":
+			dialogue.stop()
 		if String(e.kind) == "rafter_read" and lantern.data.has("rafter_map"):
 			view.open({ "draw": RafterMap.draw, "plan": lantern.data.rafter_map, "prompt": "E   STEP BACK" }, player.hp)
 		if String(e.kind) == "climbed" and not climb.go(String(e.from), String(e.to), player.pos):
@@ -498,21 +501,15 @@ func _lantern_frame(dt: float) -> void:
 	feast.update(dt, player.pos)
 	hud.dark = maxf(hud.dark, feast.dark())
 	if not feast.on():
-		var on_its_stone := lantern.lamp == "drowned" and lantern.data.has("lantern")
-		slice.era.anchor = _under_the_stone() if on_its_stone else Vector3.INF
-		slice.era.reach = LanternLook.STONE_REACH if on_its_stone else lantern_look.reach()
-		slice.era.lit = on_its_stone or (lantern.lit() and not (lab and lab.smothers(player.pos)))
+		slice.era.anchor = Vector3.INF
+		slice.era.reach = lantern_look.reach()
+		slice.era.lit = lantern.lit() and not (lab and lab.smothers(player.pos))
 	slice.era.star_falls = lantern.lit() and slice.era.lit
 	horde.living.update()
 	if slice.lake:
 		slice.lake.still_falling = slice.era.lit_at(slice.era.crash)
 	if lantern.done() and not slice.era.done:
 		_after_the_quest()
-
-
-func _under_the_stone() -> Vector3:
-	var top: Vector3 = lantern.data.lantern.at
-	return Vector3(top.x, top.y - ReeveDress.STONE_H, top.z)
 
 
 func _wake_at_the_hearth() -> void:
@@ -610,7 +607,7 @@ func _shrine_offer() -> Dictionary:
 
 
 func _odditron_offer() -> Dictionary:
-	return odditron.near(player.pos, player.weapon, player.held(), player.can_wield("bow")) if odditron else {}
+	return odditron.near(player.pos, player.weapon, player.held()) if odditron else {}
 
 
 func _bench_offer() -> Dictionary:
@@ -926,7 +923,7 @@ func _process(delta: float) -> void:
 	if lantern and lantern.no_sprint():
 		input.sprint = false
 	fire_pressed = false
-	player.hold_off("lantern" if lantern and lantern.lamp == "carried" else "")
+	player.carry_lantern(lantern != null and lantern.with_him())
 	var shot := player.update(dt, input, slice.grid)
 	if player.events.has("risen"):
 		_risen()
@@ -1092,9 +1089,9 @@ func _process(delta: float) -> void:
 		hud.wave_sub = "%s IN %d · N TO CALL IT" % ["NEXT WAVE" if horde.round > 0 else "FIRST WAVE", ceili(horde.timer)]
 	else:
 		hud.wave_sub = "%d LEFT" % horde.left()
-	hud.slots = player.slots.map(func(id: String) -> Dictionary:
-		return { "name": String(player.melee.name) if id == String(player.melee.id) else id.to_upper(), "ok": player.can_wield(id) })
-	hud.slot = player.slot if player.weapon != "" else -1
+	hud.slots = player.slots.map(func(id: String) -> String: return String(player.melee.name) if id == String(player.melee.id) else id.to_upper())
+	hud.slot = player.slot
+	hud.lantern = "" if not player.lantern_in_set else ("lit" if lantern.lit() else "dark")
 	hud.melee_hot = player.reaches(zombies)
 	if gates:
 		var at_bench := workbench != null and player.alive and workbench.near(player.pos)
@@ -1518,7 +1515,7 @@ func _inventory() -> Array:
 		out.append({ "name": "FLOODGATE KEY", "color": key })
 	if lantern and lantern.rope == "carried":
 		out.append({ "name": "ROPE", "color": Color("#c9a86a") })
-	if lantern and lantern.lamp == "carried":
+	if lantern and lantern.with_him():
 		out.append({ "name": "OLD LANTERN", "color": Color(LanternLook.VERDIGRIS) })
 	if lantern and lantern.chest == "carried":
 		out.append({ "name": "ALMS CHEST", "color": Color("#c9a86a") })
@@ -1761,8 +1758,7 @@ func _odditron_frame(dt: float) -> void:
 				lk.set_weapon(rig.bow)
 				lk.hand = rig.bow_tip()
 				lk.take()
-				player.select(1)
-				player.slots[0] = ""
+				player.give_up(Player.BOW_SLOT)
 				rig.bow_away = true
 			"granted":
 				if String(e.weapon) != "bow":
@@ -1785,8 +1781,8 @@ func _odditron_frame(dt: float) -> void:
 				rig.bow_away = false
 				if String(player.bow.get("title", "")) != "":
 					hud.popup(String(player.bow.title).to_upper(), true, hud.bow_title_color)
-				if player.alive and player.can_wield("bow"):
-					player.select(0)
+				if player.alive and not (lantern and lantern.lit()):
+					player.select(Player.BOW_SLOT)
 	odditron.events.clear()
 
 
@@ -1809,8 +1805,7 @@ func _offer_melee(lk: OdditronLook) -> void:
 	src.free()
 	lk.hand = _offered_from()
 	lk.take()
-	player.select(0)
-	player.slots[Player.MELEE_SLOT] = ""
+	player.give_up(Player.MELEE_SLOT)
 
 
 func _tithe() -> void:
@@ -1993,17 +1988,23 @@ func _build_debug() -> void:
 
 
 func _dbg_lantern_at(stage: String, by: String) -> void:
-	lantern.skip_to(stage)
-	lantern.events.clear()
+	_dbg_lantern_skip(stage)
 	lantern.place = String(Lantern.SPOTS.get(by, "below"))
 	player.pos = lantern.data[by].land if lantern.data.has(by) else lantern.data.zones[by]
 	player.vel = Vector3.ZERO
 	cam.snap(player.pos)
 
 
-func _dbg_lantern(stage: String) -> void:
+func _dbg_lantern_skip(stage: String) -> void:
 	lantern.skip_to(stage)
 	lantern.events.clear()
+	if lantern.with_him():
+		player.carry_lantern(true)
+		player.select(Player.MELEE_SLOT)
+
+
+func _dbg_lantern(stage: String) -> void:
+	_dbg_lantern_skip(stage)
 	if feast.on():
 		feast.heard({ "kind": "hung" })
 	var by := ""
