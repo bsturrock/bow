@@ -174,9 +174,10 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 	if aim_held and was == 0.0:
 		events.append("creak")
 	aim_ease = aim * aim * (3.0 - 2.0 * aim)
-	aim_hold += ((1.0 if aim_held else 0.0) - aim_hold) * (1.0 - exp(-dt * 10.0))
+	var guard_held: bool = bool(input.get("aim_down", false)) and alive and not held and is_melee and switch_t <= 0.0
+	aim_hold += ((1.0 if aim_held or guard_held else 0.0) - aim_hold) * (1.0 - exp(-dt * 10.0))
 
-	var want_sprint: bool = bool(input.get("sprint", false)) and mv.length() > 0.0 and not aim_held
+	var want_sprint: bool = bool(input.get("sprint", false)) and mv.length() > 0.0 and not aim_held and not guard_held
 	sprinting = want_sprint and not exhausted and stamina > 0.0
 	if sprinting:
 		stamina = maxf(0.0, stamina - STAMINA_DRAIN * drain_k * dt)
@@ -191,7 +192,7 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 		if exhausted and stamina >= STAMINA_RECOVER:
 			exhausted = false
 	var speed := SPRINT * sprint_k if sprinting else WALK * walk_k * (0.85 if exhausted else 1.0)
-	speed *= 1.0 - (1.0 - float(bow.aimSlow)) * aim_hold
+	speed *= 1.0 - (1.0 - (Melee.GUARD_SLOW if is_melee else float(bow.aimSlow))) * aim_hold
 	if swing_t >= 0.0:
 		speed *= 0.7
 	if not walked:
@@ -204,7 +205,7 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 
 	var ax := aim_point.x - pos.x
 	var az := aim_point.z - pos.z
-	deliberate = is_melee or aim_held or trigger or fire_buffer > 0.0 or since_shot < FACE_SHOT
+	deliberate = aim_held or guard_held or trigger or fire_buffer > 0.0 or since_shot < FACE_SHOT
 	if alive and not held:
 		if deliberate and ax * ax + az * az > 0.05:
 			facing = lerp_angle(facing, atan2(ax, az), 1.0 - exp(-dt * 16.0))
@@ -224,6 +225,9 @@ func update(dt: float, input: Dictionary, grid: WorldGrid) -> Dictionary:
 		volley_left = 0
 	if is_melee:
 		shot = _update_melee(dt)
+		if "swing" in events:
+			facing = aim_yaw()
+			since_shot = 0.0
 	elif volley_left > 0:
 		volley_t -= dt
 		if volley_t <= 0.0:
@@ -374,6 +378,10 @@ func _shot() -> Dictionary:
 		shot.colors = (shot.get("colors", []) as Array) + [Bow.PERKS.overload.color]
 	shot.spread = spread * (Bow.BEAM_SPREAD if beam else 1.0)
 	return shot
+
+
+func reaches(zombies: Array) -> bool:
+	return alive and swings() and not Melee.targets(pos, aim_yaw(), zombies, null, melee).is_empty()
 
 
 func aim_yaw() -> float:
