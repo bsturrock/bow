@@ -11,7 +11,7 @@ const BONE := "#e3dac4"
 const CLOTH := "#cfc6b0"
 const HEARTH_STONE := "#6e665a"
 const GLOW := "#6fe8d8"
-const EMBER := "#ff5a1e"
+const FLAME_HEART := 0.15
 const FIRELIGHT := "ff8a3a"
 const SPILT := "#1e160e"
 const CANDLELIGHT := "ffb060"
@@ -186,10 +186,10 @@ func _landing() -> void:
 	for lx: float in [3.5, 10.6, 17.6]:
 		_ob(Vector3(lx, 1.9, 9.2), Vector3(0.14, 0.06, 0.3), Vector3.ZERO, IRON, north_wall)
 		_ob(Vector3(lx, 1.78, 9.36), Vector3(0.16, 0.24, 0.16), Vector3.ZERO, "#3a3a36", north_wall)
-	_light(10.6, 1.9, 9.7, "ffc27a", 5.0, 11.0)
+	_light(10.6, 1.9, 9.7, "lantern", "ffc27a", 5.0, 11.0)
 	for lx: float in [3.5, 17.6]:
-		_light(lx, 1.9, 9.7, "ffc27a", 4.2, 10.0)
-	_light(23.4, 1.9, 10.6, "ffc27a", 2.6, 7.0)
+		_light(lx, 1.9, 9.7, "lantern", "ffc27a", 4.2, 10.0)
+	_light(23.4, 1.9, 10.6, "still", "ffc27a", 2.6, 7.0)
 
 
 func _shared_room() -> void:
@@ -199,7 +199,7 @@ func _shared_room() -> void:
 	_washstand(8.4, 4.0)
 	_rug(3.6, 4.5, 2.4, 1.6)
 	_stool(1.0, 6.5)
-	_light(4.5, 2.0, 4.5, "a8b8d8", 3.0, 9.0)
+	_light(4.5, 2.0, 4.5, "still", "a8b8d8", 3.0, 9.0)
 
 
 func _smiths_room() -> void:
@@ -242,7 +242,7 @@ func _smiths_room() -> void:
 		_ob(Vector3(14.25 + k * 0.22, 1.1 + rng.randf_range(-0.2, 0.2), 8.846), Vector3(0.02, 0.5, 0.01), Vector3(0, 0, rng.randf_range(-0.2, 0.2)), "#c8b090",
 			south_wall)
 	_ob(Vector3(12.0, 2.05, 9.1), Vector3(0.14, 0.06, 0.3), Vector3.ZERO, IRON)
-	_light(13.0, 2.0, 4.0, "ffb46a", 3.4, 9.0)
+	_light(13.0, 2.0, 4.0, "still", "ffb46a", 3.4, 9.0)
 	mb.quest.smith = { "at": W(14.0, 0, 6.6), "face": W(12.75, 0, 9.0), "in": g }
 
 
@@ -262,7 +262,7 @@ func _innkeeper() -> void:
 	_ob(Vector3(21.9, 0.8, 0.55), Vector3(0.06, 0.06, 0.06), Vector3.ZERO, "#1a1a2a")
 	_ob(Vector3(21.95, 0.88, 0.58), Vector3(0.01, 0.16, 0.01), Vector3(0.3, 0, 0.3), "#e8e0d0")
 	_candle(22.15, 0.85, 0.77, 0.03, 0.09, true)
-	_light(22.15, 1.1, 0.95, "ffb24a", 3.0, 8.0)
+	_light(22.15, 1.1, 0.95, "candle", "ffb24a", 3.0, 8.0, W(22.15, 0.86, 0.85))
 	_chair(21.5, 1.6, Basis(Vector3.UP, PI + 0.3))
 	_box(17.4, 7.8, 18.3, 8.6, 0.5, "#3a3a3c")
 	_ob(Vector3(17.85, 0.72, 7.8), Vector3(0.9, 0.04, 0.45), Vector3(-1.2, 0, 0), "#3a3a3c")
@@ -271,7 +271,7 @@ func _innkeeper() -> void:
 	_ob(Vector3(27.85, 1.6, 6.0), Vector3(0.08, 0.06, 0.06), Vector3.ZERO, WOOD_DARK, east_wall)
 	_ob(Vector3(27.78, 1.1, 6.0), Vector3(0.12, 1.0, 0.5), Vector3.ZERO, "#3a3028", east_wall)
 	_wardrobe(25.9, 7.7, 27.8, 8.7, Vector3(0, 0, -1))
-	_light(23.0, 2.0, 4.0, "a8b8d8", 2.8, 9.0)
+	_light(23.0, 2.0, 4.0, "still", "a8b8d8", 2.8, 9.0)
 
 
 func _dead_guest() -> void:
@@ -297,7 +297,7 @@ func _maids_room() -> void:
 	_ob(Vector3(16.7, 1.515, 13.1), Vector3(0.4, 0.03, 1.8), Vector3.ZERO, OAK, east_wall)
 	for k in 3:
 		_ob(Vector3(16.6, 1.62, 12.5 + k * 0.5), Vector3(0.12, 0.2, 0.08), Vector3.ZERO, [CLAY, PEWTER, "#4a3a2a"][k], east_wall)
-	_light(13.0, 2.0, 16.0, "a8b8d8", 2.8, 8.0)
+	_light(13.0, 2.0, 16.0, "still", "a8b8d8", 2.8, 8.0)
 
 
 func _linen() -> void:
@@ -331,7 +331,7 @@ func _shut_room() -> void:
 
 
 func _vigil() -> void:
-	_light(1.3, 0.9, 18.5, CANDLELIGHT, 1.1, 5.0)
+	_light(1.3, 0.9, 18.5, "candle", CANDLELIGHT, 1.1, 5.0)
 
 
 func _upstairs_floors() -> void:
@@ -348,13 +348,13 @@ func _cellar_lived_in() -> void:
 	for k in 3:
 		_ob(top + Vector3(0.04 * cos(k * 2.1), 0.05, 0.04 * sin(k * 2.1)), Vector3(0.012, 0.07, 0.012), Vector3.ZERO, WAX[0])
 	_flame(top.x, top.z, top.y + 0.1, 0.025)
-	_light(top.x, top.y + 0.8, top.z + 0.3, CANDLELIGHT, 3.0, 7.5)
+	_light(top.x, top.y + 0.8, top.z + 0.3, "candle", CANDLELIGHT, 3.0, 7.5, W(top.x, top.y + 0.1, top.z))
 
 
 func _passage_damp() -> void:
 	FloorWear.rooms(self, mb.layout.buildings[g], {}, 0.45)
 	_flame(0.13, 16.95, 1.48, 0.02)
-	_light(0.6, 1.6, 16.95, CANDLELIGHT, 1.0, 3.5)
+	_light(0.6, 1.6, 16.95, "candle", CANDLELIGHT, 1.0, 3.5, W(0.13, 1.48, 16.95))
 	for k in 3:
 		_ob(Vector3(0.115, 1.36 - k * 0.05, 16.92 + k * 0.025), Vector3(0.01, 0.06, 0.012), Vector3.ZERO, WAX[0])
 	var west_wall := { "occ": g, "line": [1.0, o.x] }
@@ -528,6 +528,10 @@ func _logs(x0: float, z0: float, n: int, rows: int, len_: float, y0 := 0.0) -> v
 			_ob(Vector3(x0 + len_ + 0.002, y0 + 0.08 + j * 0.145, z), Vector3(0.004, 0.12, 0.12), Vector3.ZERO, "#a88a5a")
 
 
+func _pipe_light(x: float, y: float, z: float, col: String, intensity: float, dist: float) -> void:
+	mb._late_lights.append(Lamp.light(W(x, y, z), Cellar.PIPE, "still", intensity, dist, col, 1.4))
+
+
 func _glow(x0: float, z0: float, x1: float, z1: float, h: float, y0: float, col := GLOW) -> void:
 	if not mb.quest.has("pipe_glow"):
 		mb.quest.pipe_glow = []
@@ -692,20 +696,17 @@ func _hearth() -> void:
 		_ob(Vector3(3.0 + k * 0.06, 0.67, 11.05 - k * 0.05), Vector3(0.03, 0.03, 0.03), Vector3(0, rng.randf() * TAU, 0), "#e0d8c0")
 
 
-func _fire(at: Vector2, half: float, y: float, flames: Array) -> void:
-	mb.piece("glow", g, R(at.x - 0.16, at.y - half, at.x + 0.16, at.y + half), 0.03, EMBER, y)
-	mb.pieces[-1].coals = true
+func _fire(at: Vector3, half: float, flames: Array, light: Vector3, power: float, reach: float) -> void:
+	var fire := W(at.x, at.y + FLAME_HEART, at.z)
+	mb.coals(g, R(at.x - 0.16, at.z - half, at.x + 0.16, at.z + half), 0.03, at.y, fire)
 	for f: Vector2 in flames:
-		_flame(at.x, at.y + f.x, y + 0.03, f.y)
+		_flame(at.x, at.z + f.x, at.y + 0.03, f.y, fire)
+	_light(light.x, light.y, light.z, "hearth", FIRELIGHT, power, reach, fire)
 
 
 func _fires() -> void:
-	_fire(Vector2(1.42, 11.0), 0.75, 0.06, [Vector2(-0.42, 0.15), Vector2(0.02, 0.22), Vector2(0.45, 0.14)])
-	_light(1.75, 0.55, 11.0, FIRELIGHT, 3.0, 8.0)
-	mb._late_lights[-1].merge({ "burn": "hearth", "fire": W(1.42, 0.25, 11.0) })
-	_fire(Vector2(18.3, 15.1), 0.6, 0.5, [Vector2(-0.55, 0.12), Vector2(0.1, 0.1), Vector2(0.6, 0.13)])
-	_light(18.75, 0.8, 15.1, FIRELIGHT, 2.2, 6.0)
-	mb._late_lights[-1].merge({ "burn": "hearth", "fire": W(18.3, 0.6, 15.1) })
+	_fire(Vector3(1.42, 0.06, 11.0), 0.75, [Vector2(-0.42, 0.15), Vector2(0.02, 0.22), Vector2(0.45, 0.14)], Vector3(1.75, 0.55, 11.0), 3.0, 8.0)
+	_fire(Vector3(18.3, 0.5, 15.1), 0.6, [Vector2(-0.55, 0.12), Vector2(0.1, 0.1), Vector2(0.6, 0.13)], Vector3(18.75, 0.8, 15.1), 2.2, 6.0)
 
 
 func _inn_floors() -> void:
@@ -1086,7 +1087,7 @@ func _cellar_stair() -> void:
 		_box(x1 - run, 0.15, x1, 2.0, (k + 1) * rise, "#5e564c" if k % 2 == 0 else "#56504a")
 	_box(0.15, 2.0, foot, 2.12, 0.7, "#4c3c2e", n * rise - 0.4)
 	_collide(0.15, 0.15, foot + 0.02, 2.1, 1.2, "stone")
-	_light(1.0, 3.4, 1.1, "c8d8e0", 3.5, 6.0)
+	_light(1.0, 3.4, 1.1, "still", "c8d8e0", 3.5, 6.0)
 	var rail_foot := 0.85
 	var rail_top := 2.9
 	var rail_run := (rail_top - rail_foot) * run / rise
@@ -1186,8 +1187,8 @@ func _brewhouse() -> void:
 		_glow(14.88 + k * 0.01, 1.83, 14.92 + k * 0.01, 1.87, 0.05, 0.95 - k * 0.24, "#4fb8aa")
 	_glow(14.45, 1.55, 15.4, 2.35, 0.004, 0.035, "#2a6a62")
 	_glow(14.65, 1.7, 15.2, 2.15, 0.004, 0.04, "#3f9a8e")
-	_light(14.4, 1.9, 1.5, "8ffff0", 3.0, 7.0, Cellar.PIPE)
-	_light(14.9, 0.4, 2.0, "6fe8d8", 1.2, 3.5, Cellar.PIPE)
+	_pipe_light(14.4, 1.9, 1.5, "8ffff0", 3.0, 7.0)
+	_pipe_light(14.9, 0.4, 2.0, "6fe8d8", 1.2, 3.5)
 	var p := Vector3(15.65, 0, 4.3)
 	_ob(p + Vector3(0.1, 0.32, 0), Vector3(0.4, 0.6, 0.55), Vector3(0, 0, 0.25), "#4a3a2a")
 	_ob(p + Vector3(-0.05, 0.35, 0), Vector3(0.05, 0.55, 0.45), Vector3(0, 0, 0.25), "#6a5a40")

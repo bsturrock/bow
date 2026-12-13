@@ -11,7 +11,6 @@ const LAIR_CLEAR := 2.0
 const STRAND_DEEP := 1.7
 const PAD_BEDS := 14
 const HOSTEL_FIRE := Vector2(-51.6, -43.3)
-const EMBER := "#ff7a2a"
 const PILES := [Vector2(-50.6, -48.6), Vector2(-50.5, -50.4), Vector2(-50.8, -52.3), Vector2(-48.9, -48.8), Vector2(-49.1, -50.7),
 	Vector2(-48.8, -54.1)]
 
@@ -113,10 +112,10 @@ func _squatters_fire(c: Vector2) -> void:
 	mb.obox(ga, Vector3(c.x, 0.012, c.y), Vector3(0.9, 0.01, 0.9), Vector3(0, 0.4, 0), "#141210")
 	for k in 3:
 		mb.obox(ga, Vector3(c.x, 0.07 + k * 0.03, c.y), Vector3(0.75, 0.08, 0.09), Vector3(0, TAU * k / 6.0 + 0.3, 0.1), "#241c16")
-	mb.piece("glow", ga, [c.x - 0.2, c.y - 0.16, c.x + 0.2, c.y + 0.16], 0.05, EMBER, 0.05)
-	mb.pieces[-1].coals = true
-	mb.pieces.append({ "kind": "flame", "group": ga, "at": [c.x + 0.05, c.y], "r": 0.17, "h": 0.46, "y0": 0.1, "color": "#ffb24a", "open": true })
-	mb._late_lights.append(Lamp.light(Vector3(c.x, 0.7, c.y), ga, 3.6, 9.0, "ff9a4a", 1.4).merged({ "burn": "fire", "fire": Vector3(c.x, 0.2, c.y) }))
+	var fire := Vector3(c.x, 0.2, c.y)
+	mb.coals(ga, [c.x - 0.2, c.y - 0.16, c.x + 0.2, c.y + 0.16], 0.05, 0.05, fire)
+	mb.flame(ga, Vector3(c.x + 0.05, 0.1, c.y), 0.17, 0.46, fire)
+	mb._late_lights.append(Lamp.light(Vector3(c.x, 0.7, c.y), ga, "fire", 3.6, 9.0, "ff9a4a", 1.4, fire))
 	mb.obox(ga, Vector3(c.x + 0.9, 0.04, c.y + 0.5), Vector3(0.9, 0.05, 0.55), Vector3(0, 0.5, 0), "#5a4a38")
 	mb.obox(ga, Vector3(c.x + 0.95, 0.075, c.y + 0.45), Vector3(0.7, 0.03, 0.4), Vector3(0, 0.6, 0), "#6a3a2a")
 	mb.model(ga, "bucket", Vector3(c.x - 0.7, 0, c.y + 0.6), Vector3(0, 0.4, 0), Vector3.ONE, "#3a3a36")

@@ -96,7 +96,7 @@ func _vigil(c: Vector2) -> void:
 			var tip := at + along * (0.17 + f * 0.035) + along.cross(Vector3.UP) * (f - 1) * 0.045
 			_ob(tip + Vector3(0, 0.02, 0), Vector3(0.07, 0.045, 0.07), Vector3(0, yaw + f, 0), BLOOMS[(k + f) % BLOOMS.size()])
 	_ob(Vector3(c.x - 0.75, 0.255, c.y + 0.62), Vector3(0.22, 0.012, 0.16), Vector3(0, 0.5, 0), "#d8d0bc")
-	mb._late_lights.append(Lamp.light(Vector3(c.x + 0.8, 0.7, c.y + 0.8), g, 2.5, 6.0))
+	mb._late_lights.append(Lamp.light(Vector3(c.x + 0.8, 0.7, c.y + 0.8), g, "candle", 2.5, 6.0))
 
 
 func _lamp_post(p: Vector2, h: float, out: Vector3) -> void:

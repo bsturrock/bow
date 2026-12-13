@@ -62,8 +62,8 @@ func _round(x: float, z: float, r: float, h: float, col: String, y0 := 0.0, kind
 	mb.pieces[-1].y0 = y0
 
 
-func _flame(x: float, z: float, y: float, r: float) -> void:
-	mb.pieces.append({ "kind": "flame", "group": g, "at": [o.x + x, o.y + z], "r": r, "h": r * 2.6, "y0": y, "color": "#ffb24a" })
+func _flame(x: float, z: float, y: float, r: float, fire := W(x, y, z)) -> void:
+	mb.flame(g, W(x, y, z), r, r * 2.6, fire)
 
 
 func _candle(x: float, z: float, y0: float, r: float, h: float, lit := false) -> void:
@@ -74,8 +74,8 @@ func _candle(x: float, z: float, y0: float, r: float, h: float, lit := false) ->
 		candles.append([W(x, y0 + h, z), r])
 
 
-func _light(x: float, y: float, z: float, col: String, intensity: float, dist: float, area := "") -> void:
-	mb._late_lights.append(Lamp.light(W(x, y, z), area if area != "" else g, intensity, dist, col, 1.4))
+func _light(x: float, y: float, z: float, burn: String, col: String, intensity: float, dist: float, fire := W(x, y, z)) -> void:
+	mb._late_lights.append(Lamp.light(W(x, y, z), g, burn, intensity, dist, col, 1.4, fire))
 
 
 func _collide(x0: float, z0: float, x1: float, z1: float, h: float, kind := "prop") -> void:
@@ -199,7 +199,7 @@ func _sanctuary(at: Vector2) -> void:
 		"at": Vector2(o.x + cx, o.y + at.y), "rect": dais, "front": Vector2(o.x + cx, o.y + 4.0),
 		"cradle": W(cx, 1.42, orb.z), "orb": W(orb.x, orb.y, orb.z), "rest": W(orb.x, 1.98, orb.z),
 		"float": W(cx, 3.9, 1.95), "panel": W(cx, 0.86, 2.47), "panel_tilt": -0.16, "conduit": conduit,
-		"light": W(cx, 2.4, 2.8), "beam_top": W(cx, 5.1, orb.z),
+		"light": W(cx, 2.4, 2.8), "beam_top": W(cx, 5.1, orb.z), "open": Burn.in_the_rain("candle", g, mb.layout),
 	}
 
 
@@ -411,8 +411,8 @@ func _lanterns() -> void:
 		_ob(Vector3(x, 2.25, lz), Vector3(0.2, 0.04, 0.2), Vector3(0, 0, tilt), IRON)
 		_ob(Vector3(x, 2.5, lz), Vector3(0.16, 0.05, 0.16), Vector3(0, 0.785, tilt), IRON)
 		if lit:
-			mb.piece("glow", g, R(x - 0.07, lz - 0.07, x + 0.07, lz + 0.07), 0.2, Lamp.GLOW, 2.27)
-			mb._late_lights.append(Lamp.light(W(x, 2.4, lz - 0.3), g, 3.0, 8.0))
+			mb.pane(g, W(x, 2.27, lz), 0.07, 0.2)
+			mb._late_lights.append(Lamp.light(W(x, 2.4, lz - 0.3), g, "lantern", 3.0, 8.0, Lamp.FLAME, 1.3, W(x, 2.37, lz)))
 		else:
 			_ob(Vector3(x, 2.37, lz), Vector3(0.13, 0.2, 0.13), Vector3(0, 0, tilt), "#2a2c26")
 
@@ -513,4 +513,4 @@ func _votives(p: Vector2) -> void:
 		var z := p.y + (0.1 if k % 2 == 0 else -0.1)
 		_candle(x, z, 0.88, 0.03, 0.04 + 0.05 * float((k * 7) % 3), k in [1, 4, 5, 8])
 	mb.box(R(p.x - 0.6, p.y - 0.3, p.x + 0.6, p.y + 0.3), 0.9, "prop", { "surface": "wood" })
-	mb._late_lights.append(Lamp.light(W(p.x, 1.4, p.y), g, 1.6, 5.0))
+	mb._late_lights.append(Lamp.light(W(p.x, 1.4, p.y), g, "candle", 1.6, 5.0))

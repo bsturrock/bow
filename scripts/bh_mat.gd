@@ -90,12 +90,6 @@ bool bh_era_drawn(vec2 era, vec3 p, float d, bool shadow_pass) {
 	return (in_ring ? era.x : era.y) > 0.5;
 }
 
-float bh_flicker(float t) {
-	float f = 0.4 * sin(t * 3.1) + 0.28 * sin(t * 7.7 + 1.3) + 0.2 * sin(t * 13.9 + 0.4) + 0.12 * sin(t * 23.1 + 2.0);
-	float gut = max(0.0, sin(t * 0.61) * sin(t * 1.37) - 0.6);
-	return f - gut * 1.5;
-}
-
 vec3 bh_field(vec3 p) {
 	float d = distance(p.xz, bh_ring.xy);
 	float r = bh_ring.z;
@@ -127,27 +121,31 @@ instance uniform vec2 bh_era = vec2(1.0);
 
 varying vec3 world_p;
 #ifdef FLAME
+instance uniform float bh_tainted = 0.0;
 varying vec4 flame;
 #endif
 #ifdef COALS
 varying float soaked;
+varying flat float kindled;
 #endif
 #ifdef SMOKE
 varying float puff;
 #endif
 #ifdef PANE
 varying flat vec4 wick;
+varying flat float kindled;
 #endif
 
 void vertex() {
 #ifdef FLAME
 	{
 		float u = UV.x;
-		float seed = CUSTOM0.z;
+		float home = bh_seed(MODEL_MATRIX[3].xz);
+		float seed = CUSTOM0.z + home;
 		float tall = CUSTOM0.w;
 		float t = bh_fire.x * 1.15 + seed * 17.0;
 		float wet = bh_fire.w * UV2.x;
-		float burn = bh_flicker(bh_fire.x + UV2.y * 40.0) * (1.0 + 0.7 * wet);
+		float burn = bh_flicker(UV2.y + home, wet);
 		vec2 off = VERTEX.xz - CUSTOM0.xy;
 		float foot_y = VERTEX.y - u * tall;
 		float lick = step(1.5, UV.y);
@@ -156,7 +154,8 @@ void vertex() {
 		float bulge = 1.0 + 0.28 * sin(t * 9.0 - u * 6.0) * u;
 		leap = mix(leap, 1.0, lick);
 		float shrink = mix(1.0, smoothstep(0.0, 0.18, c) * (1.0 - c), lick);
-		leap = max(leap, 0.62) * mix(1.0, 0.6, wet);
+		float small = 1.0 - smoothstep(0.12, 0.25, tall * length(MODEL_MATRIX[1].xyz));
+		leap = max(leap, 0.62) * mix(1.0, mix(0.6, 0.85, small), wet);
 		shrink *= mix(1.0, 0.85, wet);
 		VERTEX.y = foot_y + u * tall * leap * shrink + lick * c * tall * 3.6;
 		VERTEX.xz = CUSTOM0.xy + off * bulge * shrink;
@@ -168,6 +167,7 @@ void vertex() {
 #endif
 #ifdef COALS
 	soaked = bh_fire.w * UV2.x;
+	kindled = UV2.y;
 #endif
 #ifdef SMOKE
 	{
@@ -212,6 +212,7 @@ void vertex() {
 #endif
 #ifdef PANE
 	wick = CUSTOM0;
+	kindled = UV2.y;
 #endif
 #ifdef CUT
 	cut_line = CUSTOM0;
@@ -317,9 +318,9 @@ void fragment() {
 #ifdef FLAME
 	{
 		float k = clamp(flame.x * 1.15 + flame.z * 0.9 - flame.y * 0.55 + 0.26 + 0.16 * flame.w, 0.0, 1.0);
-		vec3 hot = vec3(1.0, 0.8, 0.4);
-		vec3 mid = vec3(1.0, 0.42, 0.06);
-		vec3 low = vec3(0.75, 0.11, 0.012);
+		vec3 hot = mix(vec3(1.0, 0.8, 0.4), vec3(1.0, 0.144, 0.051), bh_tainted);
+		vec3 mid = mix(vec3(1.0, 0.42, 0.06), vec3(0.63, 0.012, 0.005), bh_tainted);
+		vec3 low = mix(vec3(0.75, 0.11, 0.012), vec3(0.3, 0.004, 0.002), bh_tainted);
 		vec3 c = k < 0.45 ? mix(hot, mid, k / 0.45) : mix(mid, low, (k - 0.45) / 0.55);
 		float facet = 0.82 + 0.3 * abs(n.x);
 		ALBEDO = vec3(0.0);
@@ -328,15 +329,13 @@ void fragment() {
 #endif
 #ifdef PANE
 	{
-		float seed = fract(wick.x * 0.731 + wick.z * 1.237) * 40.0;
-		float burn = bh_flicker(bh_fire.x + seed);
+		float burn = bh_flicker(kindled, 0.0);
 		vec3 at = vec3(wick.x, wick.y + wick.w * 0.36, wick.z);
-		vec3 ray = normalize(world_p - CAMERA_POSITION_WORLD);
-		ray = -normalize((INV_VIEW_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
+		vec3 ray = -normalize((INV_VIEW_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
 		vec3 rel = at - world_p;
 		vec3 miss = rel - ray * dot(rel, ray);
 		miss.y *= 0.55;
-		miss.x += 0.01 * sin(bh_fire.x * 6.0 + seed);
+		miss.x += 0.01 * sin(bh_fire.x * 6.0 + kindled * TAU);
 		float d = length(miss) / (wick.w * (0.5 + 0.1 * burn));
 		vec3 c = mix(vec3(1.0, 0.82, 0.45), vec3(1.0, 0.42, 0.09), smoothstep(0.12, 0.6, d));
 		c = mix(c, vec3(0.62, 0.17, 0.025), smoothstep(0.55, 1.25, d));
@@ -349,7 +348,7 @@ void fragment() {
 		vec2 q = floor(world_p.xz * 14.0);
 		float h = fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453);
 		float breath = 0.5 + 0.5 * sin(bh_fire.x * (0.7 + h * 1.6) + h * 40.0);
-		float heat = clamp(breath * (0.35 + 0.65 * h) + 0.12 * bh_flicker(bh_fire.x), 0.0, 1.0) * (1.0 - 0.55 * soaked);
+		float heat = clamp(breath * (0.35 + 0.65 * h) + 0.12 * bh_flicker(kindled, soaked), 0.0, 1.0) * (1.0 - 0.55 * soaked);
 		ALBEDO = vec3(0.02);
 		EMISSION = mix(vec3(0.12, 0.015, 0.004), vec3(1.15, 0.34, 0.05), heat);
 	}
@@ -429,8 +428,9 @@ static func shader_for(info: Dictionary, vc: bool, uv: bool, recv: bool, occl :=
 		defs.append("FLAT")
 	if info.get("bend", false):
 		defs.append("BEND")
-	if info.get("burn", "") != "":
-		defs.append(String(info.burn))
+	var burn := String(info.get("burn", ""))
+	if burn != "":
+		defs.append(burn)
 	if vc:
 		defs.append("VC")
 	if uv and info.map >= 0:
@@ -472,7 +472,7 @@ static func shader_for(info: Dictionary, vc: bool, uv: bool, recv: bool, occl :=
 	var code := "shader_type spatial;\nrender_mode " + ", ".join(modes) + ";\n"
 	for d in defs:
 		code += "#define " + d + "\n"
-	code += HEADER + BODY + (LIGHT if lit else "")
+	code += HEADER + (Burn.glsl() if burn != "" else "") + BODY + (LIGHT if lit else "")
 	var sh := Shader.new()
 	sh.code = code
 	_shaders[key] = sh

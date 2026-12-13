@@ -3,22 +3,39 @@ extends RefCounted
 
 const SIDES := 5
 const PROFILE := [[0.0, 0.5], [0.2, 1.0], [0.46, 0.74], [0.74, 0.36]]
+const CANDLE_UNDER := 0.08
+const SMOKES_FROM := 0.1
+const CANDLE_HEAT := 0.45
+const CANDLE_TALL := 3.25
+const PUFFS := 22
+
+static var _candles := {}
 
 
-static func seed_at(x: float, z: float) -> float:
-	return fposmod(x * 0.731 + z * 1.237, 1.0)
+static func candle(open: bool) -> MeshInstance3D:
+	if not _candles.has(open):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+		tongue(st, Vector3.ZERO, 1.0, CANDLE_TALL, 0.0, CANDLE_HEAT, 0.0, float(open), MapMeshes.ROLE_CONTENTS)
+		_candles[open] = st.commit()
+	var mi := MeshInstance3D.new()
+	mi.mesh = _candles[open]
+	mi.material_override = Grey.burning("FLAME")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 
 static func put(st: SurfaceTool, p: Dictionary, outdoors: bool, role: float) -> void:
 	var at := Vector3(float(p.at[0]), float(p.y0), float(p.at[1]))
 	var r := float(p.r)
 	var h := float(p.h)
-	var fire := seed_at(at.x, at.z)
+	var fire := Burn.seed_at(p.fire.x, p.fire.z)
 	var open := 1.0 if outdoors else 0.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector2i(roundi(at.x * 100.0), roundi(at.z * 100.0)))
-	if r < 0.08:
-		tongue(st, at, r, h * 1.25, rng.randf(), 0.45, fire, open, role)
+	if r < CANDLE_UNDER:
+		tongue(st, at, r, h * 1.25, rng.randf(), CANDLE_HEAT, fire, open, role)
 		return
 	tongue(st, at, r * 0.62, h, rng.randf(), 0.75, fire, open, role)
 	var ring := clampi(roundi(r * 16.0), 3, 6)
@@ -58,9 +75,6 @@ static func tongue(st: SurfaceTool, foot: Vector3, r: float, tall: float, seed_:
 		corner.call(ring.call(last, i), float(PROFILE[last][0]))
 		corner.call(foot + Vector3(0, tall, 0), 1.0)
 		corner.call(ring.call(last, i + 1), float(PROFILE[last][0]))
-
-
-const PUFFS := 22
 
 
 static func smoke(st: SurfaceTool, p: Dictionary, role: float) -> void:

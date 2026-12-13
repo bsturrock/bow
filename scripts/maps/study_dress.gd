@@ -78,8 +78,8 @@ func _study() -> void:
 		_ob(Vector3(0.185, 1.58, pz), Vector3(0.004, 0.09, 0.08), Vector3.ZERO, "#6a6a70")
 		for s: float in [-1.0, 1.0]:
 			_ob(Vector3(0.185, 1.35, pz + s * 0.07), Vector3(0.004, 0.3, 0.015), Vector3(s * 0.3, 0, 0), "#6a6a70")
-	_light(5.5, 2.5, 6.5, "bfd0e0", 2.2, 10.0)
-	_light(1.9, 1.4, 10.4, "ffc070", 2.0, 5.0)
+	_light(5.5, 2.5, 6.5, "still", "bfd0e0", 2.2, 10.0)
+	_light(1.9, 1.4, 10.4, "still", "ffc070", 2.0, 5.0)
 
 
 func _safe() -> void:
@@ -122,7 +122,7 @@ func _chart_table() -> void:
 	for s: float in [-1.0, 1.0]:
 		_ob(Vector3(r.get_center().x + 0.55, 0.945, r.get_center().y - 0.3 + s * 0.04), Vector3(0.3, 0.008, 0.012), Vector3(0, s * 0.25, 0), BRASS)
 	_collide(r.position.x, r.position.y, r.end.x, r.end.y, 1.0)
-	_light(r.get_center().x, 2.0, r.get_center().y, "ffd49a", 2.4, 6.0)
+	_light(r.get_center().x, 2.0, r.get_center().y, "candle", "ffd49a", 2.4, 6.0, W(r.position.x + 0.3, 1.35, r.end.y - 0.3))
 
 
 func _shelves(a: float, b: float, z0: float, z1: float) -> void:
@@ -163,7 +163,7 @@ func _stairhead() -> void:
 	_ob(Vector3(16.25, 1.2, 3.34), Vector3(0.42, 1.05, 0.08), Vector3(0.05, 0, 0.04), "#1c1a1e")
 	_box(11.4, 2.7, 12.9, 3.25, 0.45, WOOD_LIGHT)
 	_collide(11.4, 2.7, 12.9, 3.25, 0.5)
-	_light(14.5, 2.2, 2.4, "ffb070", 1.4, 6.0)
+	_light(14.5, 2.2, 2.4, "still", "ffb070", 1.4, 6.0)
 
 
 func _cell() -> void:
@@ -183,7 +183,7 @@ func _cell() -> void:
 	_box(14.2, 7.6, 14.8, 7.7, 0.9, WOOD_DARK)
 	_collide(14.2, 7.2, 14.8, 7.7, 0.9)
 	_candle(11.5, 7.35, 0.88, 0.04, 0.1, true)
-	_light(14.5, 2.0, 5.8, "ffb46a", 1.3, 6.0)
+	_light(14.5, 2.0, 5.8, "still", "ffb46a", 1.3, 6.0)
 
 
 func _library() -> void:
@@ -196,7 +196,7 @@ func _library() -> void:
 	_ob(Vector3(17.1, 1.3, 9.4), Vector3(0.06, 2.6, 0.5), Vector3(0, 0, 0.18), WOOD_LIGHT)
 	for k in 5:
 		_box(12.0 + k * 0.5, 8.6, 12.3 + k * 0.5, 8.95, 0.1 + 0.08 * (k % 3), BOOKS[k % BOOKS.size()])
-	_light(14.5, 2.2, 10.5, "ffc080", 1.5, 7.0)
+	_light(14.5, 2.2, 10.5, "still", "ffc080", 1.5, 7.0)
 
 
 static func lady_stair(mb_: MapBuilder) -> void:
@@ -227,4 +227,4 @@ static func lady_stair(mb_: MapBuilder) -> void:
 	d._box(26.9, 4.4, 27.5, 4.8, 0.2, WOOD_DARK)
 	d._box(26.9, 4.8, 27.5, 4.9, 0.9, WOOD_DARK)
 	d._collide(26.9, 4.4, 27.5, 4.9, 0.9)
-	d._light(foot + 0.5, 1.0, st[3] + 0.4, "ffb46a", 1.6, 5.0)
+	d._light(foot + 0.5, 1.0, st[3] + 0.4, "candle", "ffb46a", 1.6, 5.0, d.W(foot + 0.5, 0.3, st[3] + 0.3))

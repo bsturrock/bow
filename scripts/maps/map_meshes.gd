@@ -140,30 +140,11 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 	if kind == "fruit_tree":
 		_fruit_tree(p)
 		return
-	if kind == "glow" or kind == "flame":
-		var bg := String(p.group)
-		if kind == "glow" and String(p.color) == Lamp.GLOW:
-			p.pane = true
-		if kind == "flame" or p.get("coals", false) or p.get("pane", false):
-			var how := "FLAME" if kind == "flame" else "COALS" if p.get("coals", false) else "PANE"
-			var under := b.layout.buildings.has(bg) and bool(b.layout.buildings[bg].get("under", false))
-			var bst := _bucket("burn|" + how + ("|" + bg if under else ""), Grey.burning(how))
-			var open: bool = b.layout.areas.get(bg, {}).get("kind", "") == "outdoor"
-			bst.set_uv2(Vector2(1.0 if open else 0.0, 0.0))
-			if kind == "flame":
-				Flames.put(bst, p, open, _role)
-				if open and float(p.r) > 0.1:
-					Flames.smoke(_bucket("burn|SMOKE", Grey.burning("SMOKE")), p, _role)
-			else:
-				bst.set_custom(0, Color((float(p.rect[0]) + float(p.rect[2])) / 2.0, y0, (float(p.rect[1]) + float(p.rect[3])) / 2.0, h))
-				_box(bst, p.rect, y0, y0 + h, Color.WHITE)
-			return
-		var own := b.layout.buildings.has(bg) and bool(b.layout.buildings[bg].get("under", false))
-		var st := _bucket("glow|" + String(p.color) + ("|" + bg if own else ""), Grey.glow(String(p.color)))
-		if kind == "flame":
-			_cone(st, float(p.at[0]), float(p.at[1]), float(p.r), y0, y0 + h, Color.WHITE, 5)
-		else:
-			_box(st, p.rect, y0, y0 + h, Color.WHITE)
+	if p.has("burn"):
+		_burning(b, p)
+		return
+	if kind == "glow":
+		_box(_bucket("glow|" + String(p.color) + _own_below(b, p), Grey.glow(String(p.color))), p.rect, y0, y0 + h, Color.WHITE)
 		return
 	if kind == "tuft":
 		_tuft(_bucket("grass|" + String(p.group), Grey.grass()), p, col)
@@ -509,6 +490,26 @@ func _lump(st: SurfaceTool, c: Vector3, rad: Vector3, col: Color, rng: RandomNum
 			tri.call(a, b, e)
 			tri.call(a, e, d)
 		tri.call(top, rings[lats.size() - 1][i], rings[lats.size() - 1][i2])
+
+
+func _own_below(b: MapBuilder, p: Dictionary) -> String:
+	var below: bool = b.layout.buildings.get(p.group, {}).get("under", false)
+	return "|" + String(p.group) if below else ""
+
+
+func _burning(b: MapBuilder, p: Dictionary) -> void:
+	var shader: String = Burn.TABLE[p.burn].shader
+	var st := _bucket("burn|" + shader + _own_below(b, p), Grey.burning(shader))
+	var open := Burn.in_the_rain(p.burn, p.group, b.layout)
+	if p.kind == "flame":
+		Flames.put(st, p, open, _role)
+		if open and float(p.r) > Flames.SMOKES_FROM:
+			Flames.smoke(_bucket("burn|SMOKE", Grey.burning("SMOKE")), p, _role)
+		return
+	var r: Array = p.rect
+	st.set_uv2(Vector2(float(open), Burn.seed_at(p.fire.x, p.fire.z)))
+	st.set_custom(0, Color((float(r[0]) + float(r[2])) / 2.0, p.y0, (float(r[1]) + float(r[3])) / 2.0, p.h))
+	_box(st, r, float(p.y0), float(p.y0) + float(p.h), Color.WHITE)
 
 
 func _finish() -> void:

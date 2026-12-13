@@ -128,7 +128,7 @@ func _cage() -> void:
 	_round(c.x + hx - 0.6, c.y - hz + 0.55, 0.2, 0.32, "#4a3a2a", 0.38)
 	for j in 11:
 		_candle(c.x - hx + 0.2 + j * (2.0 * hx - 0.4) / 10.0, c.y + hz + 0.75 + rng.randf_range(-0.05, 0.1), 0.0, 0.045, rng.randf_range(0.1, 0.26), true)
-	_light(c.x, 0.7, c.y + hz + 1.0, "ffb46a", 1.6, 6.5)
+	_light(c.x, 0.7, c.y + hz + 1.0, "candle", "ffb46a", 1.6, 6.5)
 	var mx := CAGE.x
 	_box(mx - 3.6, 0.15, mx + 3.6, 0.75, 3.4, "#1e2026", 0.0, "furn")
 	for k in 7:
@@ -145,7 +145,7 @@ func _cage() -> void:
 	_collide(mx - 3.8, 0.1, mx + 3.8, 1.5, 3.7)
 	for s: float in [-0.7, 0.0, 0.7]:
 		_ob(Vector3(mx + s, 3.35, 1.6), Vector3(0.09, 0.09, 1.9), Vector3(0.6, 0, 0), COPPER)
-	_light(mx, 2.6, 1.6, "9a7dff", 2.0, 6.0)
+	_light(mx, 2.6, 1.6, "still", "9a7dff", 2.0, 6.0)
 	var r := R(CAGE.x - CAGE_HALF.x - 0.1, CAGE.y - CAGE_HALF.y - 0.1, CAGE.x + CAGE_HALF.x + 0.1, CAGE.y + CAGE_HALF.y + 0.1)
 	mb._late_gates.append({ "id": MapBuilder.LAB_CAGE, "between": [g, g], "name": "The cage", "style": "cage", "cost": 0, "lock": "cage",
 		"at": Vector2(o.x + CAGE.x, o.y + CAGE.y), "axis": "x", "width": CAGE_HALF.x * 2.0, "building": "", "rect": r,
@@ -186,7 +186,7 @@ func _desk() -> void:
 		_ob(Vector3(c.x + 0.5 + rng.randf_range(-0.2, 0.4), 0.802 + 0.002 * k, c.y + rng.randf_range(-0.25, 0.2)), Vector3(0.21, 0.003, 0.29),
 			Vector3(0, rng.randf_range(-0.6, 0.6), 0), "#d8ccae")
 	_candle(c.x - 0.95, c.y - 0.15, 0.8, 0.045, 0.12, true)
-	_light(c.x - 0.9, 1.3, c.y + 0.4, "ffb46a", 1.2, 4.5)
+	_light(c.x - 0.9, 1.3, c.y + 0.4, "candle", "ffb46a", 1.2, 4.5, W(c.x - 0.95, 0.92, c.y - 0.15))
 	for k in 3:
 		_round(c.x + 0.8 + k * 0.14, c.y - 0.25, 0.05, 0.16, ["#3f6a64", "#5a7a4a", "#3a5a6a"][k], 0.8)
 	mb._journal("notes_anselm", Vector2(o.x + c.x - 0.2, o.y + c.y + 0.05), R(c.x - 0.5, c.y - 0.3, c.x + 0.1, c.y + 0.4), "READ HIS NOTES")
@@ -297,7 +297,7 @@ func _visitors() -> void:
 	for s: float in [-1.0, 1.0]:
 		_ob(Vector3(6.2 + s * 0.1, 0.915, 0.95), Vector3(0.19, 0.012, 0.28), Vector3(0, 0.1, -s * 0.05), "#e8dfc6")
 	mb._journal("notes_anselm_works", Vector2(o.x + 6.2, o.y + 0.95), R(5.8, 0.35, 6.6, 1.35), "READ HIS LEDGER")
-	_light(4.8, 1.6, 1.8, "c86aff", 2.2, 6.0)
+	_light(4.8, 1.6, 1.8, "still", "c86aff", 2.2, 6.0)
 	var c := Vector2(3.4, 4.2)
 	var yaw := 0.6
 	_ob(Vector3(c.x, 0.35, c.y), Vector3(2.4, 0.5, 0.9), Vector3(0, yaw, 0), "#3a3e48")
@@ -307,7 +307,7 @@ func _visitors() -> void:
 		var e := c + Vector2(cos(yaw), -sin(yaw)) * s * 1.2
 		_round(e.x, e.y, 0.45, 0.6, "#3a3e48", 0.05, "furn")
 	_collide_along(c, yaw, 3.2, 1.0, 0.7)
-	_light(c.x, 1.0, c.y, "5ff2e0", 1.4, 4.0)
+	_light(c.x, 1.0, c.y, "still", "5ff2e0", 1.4, 4.0)
 
 
 func _stores() -> void:
@@ -326,7 +326,7 @@ func _stores() -> void:
 	_box(11.4, 24.9, 12.0, 25.3, 0.18, "#3e2c1e")
 	_ob(Vector3(11.7, 1.9, 25.835), Vector3(0.08, 0.8, 0.04), Vector3.ZERO, "#6a5236", _south_wall())
 	_ob(Vector3(11.7, 2.05, 25.835), Vector3(0.45, 0.08, 0.04), Vector3.ZERO, "#6a5236", _south_wall())
-	_light(9.5, 1.4, 23.6, "ffb46a", 1.4, 5.0)
+	_light(9.5, 1.4, 23.6, "still", "ffb46a", 1.4, 5.0)
 
 
 func _lamps() -> void:
@@ -334,7 +334,7 @@ func _lamps() -> void:
 		_ob(Vector3(p.x, 4.2, p.y), Vector3(0.03, 1.6, 0.03), Vector3.ZERO, "#2e2f33")
 		_ob(Vector3(p.x, 3.3, p.y), Vector3(0.26, 0.28, 0.26), Vector3.ZERO, "#2e2f33")
 		_box(p.x - 0.09, p.y - 0.09, p.x + 0.09, p.y + 0.09, 0.2, "#ffd08a", 3.18, "glow")
-		_light(p.x, 3.1, p.y, "ffc27a", 2.0, 8.0)
+		_light(p.x, 3.1, p.y, "still", "ffc27a", 2.0, 8.0)
 
 
 func _cables() -> void:
@@ -350,9 +350,9 @@ func _cables() -> void:
 
 func _fills() -> void:
 	for p: Array in [[2.5, 2.5, "9a7dff"], [25.5, 23.5, "9a7dff"], [2.5, 23.5, "b07dff"], [25.5, 4.5, "7d9aff"]]:
-		_light(float(p[0]), 3.6, float(p[1]), String(p[2]), 2.6, 12.0)
-	_light(2.2, 2.4, 13.8, "4fd8c0", 2.4, 9.0)
-	_light(TABLE.x, 2.2, TABLE.y + 0.4, "ff9a6a", 1.8, 6.0)
+		_light(float(p[0]), 3.6, float(p[1]), "still", String(p[2]), 2.6, 12.0)
+	_light(2.2, 2.4, 13.8, "still", "4fd8c0", 2.4, 9.0)
+	_light(TABLE.x, 2.2, TABLE.y + 0.4, "still", "ff9a6a", 1.8, 6.0)
 
 
 func _east_wall() -> Dictionary:

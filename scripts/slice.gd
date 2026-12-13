@@ -26,11 +26,9 @@ var anim_mats: Array = []
 var lake: LakeGlow
 var moon: DirectionalLight3D
 var env: Environment
-var lamps: Array = []
 var fires := Firelight.new()
 var hidden := {}
 var _area_nodes := {}
-var area_dim := {}
 var _wholes: Array = []
 var t := 0.0
 
@@ -215,15 +213,10 @@ func _build_sprites() -> void:
 
 func _build_lights() -> void:
 	add_child(fires)
-	fires.dims = area_dim
-	for l in world.lights:
-		var o := Lamp.omni(Vector3(l.pos[0], l.pos[1], l.pos[2]), Color.html(l.color), l.intensity,
-			l.distance if float(l.distance) > 0.0 else 200.0, l.decay)
-		add_child(o)
-		fires.add(o, l)
-		lamps.append([o, float(l.intensity), String(l.get("area", ""))])
+	for l: Dictionary in world.lights:
+		var node := fires.add(l, built != null and Burn.in_the_rain(l.burn, l.area, built.layout))
 		if int(l.get("era", 0)) != 0:
-			era.add_light(o, int(l.era))
+			era.add_light(node, int(l.era))
 
 
 func show_area(key: String, on: bool) -> void:
@@ -240,9 +233,7 @@ func show_area(key: String, on: bool) -> void:
 				var nm := String(c.name)
 				if nm.ends_with("_" + key) and not nm.begins_with("roof_"):
 					ns.append(c)
-		for l: Array in lamps:
-			if String(l[2]) == key:
-				ns.append(l[0])
+		ns.append_array(fires.in_area(key))
 		_area_nodes[key] = ns
 	for n: Node3D in _area_nodes[key]:
 		n.visible = on

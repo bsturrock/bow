@@ -83,10 +83,5 @@ func _door_lamp(b: Dictionary) -> void:
 		mb.round_piece("pole", ga, p.x, p.y, 0.07, 2.3, WOOD_DARK)
 		mb.circle(p.x, p.y, 0.12, 2.3, "prop", { "surface": "wood" })
 		mb.obox(ga, Vector3(p.x - 0.22, 2.22, p.y), Vector3(0.5, 0.05, 0.05), Vector3.ZERO, WOOD_DARK)
-		mb.obox(ga, Vector3(p.x - 0.42, 2.1, p.y), Vector3(0.02, 0.2, 0.02), Vector3.ZERO, IRON)
-		mb.obox(ga, Vector3(p.x - 0.42, 1.98, p.y), Vector3(0.2, 0.04, 0.2), Vector3.ZERO, IRON)
-		mb.obox(ga, Vector3(p.x - 0.42, 1.68, p.y), Vector3(0.22, 0.04, 0.22), Vector3.ZERO, IRON)
-		for c: Vector2 in [Vector2(-0.09, -0.09), Vector2(0.09, -0.09), Vector2(-0.09, 0.09), Vector2(0.09, 0.09)]:
-			mb.obox(ga, Vector3(p.x - 0.42 + c.x, 1.83, p.y + c.y), Vector3(0.02, 0.32, 0.02), Vector3.ZERO, IRON)
-		mb.piece("glow", ga, [p.x - 0.5, p.y - 0.08, p.x - 0.34, p.y + 0.08], 0.26, Lamp.GLOW, 1.71)
-		mb._late_lights.append(Lamp.light(Vector3(p.x - 0.42, 1.85, p.y + 0.3), ga, 4.5, 10.0).merged({ "burn": "lantern" }))
+		var wick := Lamp.hanging(mb, ga, Vector3(p.x - 0.42, 2.13, p.y), 1.2)
+		mb._late_lights.append(Lamp.light(wick + Vector3(0, 0, 0.3), ga, "lantern", 4.5, 10.0, Lamp.FLAME, 1.3, wick))

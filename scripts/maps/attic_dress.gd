@@ -139,7 +139,7 @@ func _leaning(foot_x: float, z: float, size: Vector2, lean: float, col: String, 
 
 
 func _window_light() -> void:
-	_light(0.6, 1.5, 3.0, MOON, 1.1, 4.5)
+	_light(0.6, 1.5, 3.0, "still", MOON, 1.1, 4.5)
 
 
 func _his_things() -> void:
