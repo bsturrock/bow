@@ -38,6 +38,8 @@ static func dress(mb_: MapBuilder) -> void:
 			d.o = MapLayout._v2(mb_.layout.buildings[key].at)
 			spots.hook = d._hook()
 	d.o = Vector2.ZERO
+	if mb_.layout.areas.has("L"):
+		spots.capstan = ShoreDress.capstan()
 	spots.water = [_rect_spot(Vector3(MapBuilder.TROUGH.position.x + MapBuilder.TROUGH.size.x / 2.0, 0.5,
 		MapBuilder.TROUGH.position.y + MapBuilder.TROUGH.size.y / 2.0), MapBuilder.TROUGH.size / 2.0)]
 	for p: Dictionary in mb_.layout.data.get("dressing", []):
@@ -47,7 +49,7 @@ static func dress(mb_: MapBuilder) -> void:
 		d.g = String(p.area)
 		match String(p.kind):
 			"gibbet":
-				mb_.in_era(Era.BEFORE | Era.AFTER, func() -> void: spots.merge(d._gibbet_board_and_cleat(at + Vector2(MapBuilder.GIBBET_POST, 0))))
+				mb_.in_era(Era.BEFORE | Era.AFTER, func() -> void: spots.board = d._gibbet_board(at + Vector2(MapBuilder.GIBBET_POST, 0)))
 			"well":
 				spots.well = d._well_shaft(at, float(p.r))
 				spots.water.append({ "at": Vector3(at.x + BUCKET.x, 1.15, at.y + BUCKET.y), "r": 0.17 })
@@ -114,24 +116,15 @@ func _hook() -> Dictionary:
 	return _rect_spot(W(h.x, h.y, h.z), Vector2(h.x - face + SPOT_HALF, 0.25), W(h.x + 0.6, 0, h.z))
 
 
-func _gibbet_board_and_cleat(post: Vector2) -> Dictionary:
-	var half := 0.13
-	var south := post.y + half
+func _gibbet_board(post: Vector2) -> Dictionary:
+	var south := post.y + 0.13
 	var b := Vector3(post.x - 0.06, 1.58, south + 0.018)
 	_ob(b, Vector3(0.5, 0.34, 0.03), Vector3(0, 0, 0.04), BOARD)
 	for n: Array in [[-0.2, 0.12], [0.2, 0.11], [-0.19, -0.13], [0.21, -0.12]]:
 		_ob(b + Vector3(float(n[0]), float(n[1]), 0.017), Vector3(0.022, 0.022, 0.006), Vector3.ZERO, IRON)
 	for s: Array in [[0.0, 0.09, 0.3, 0.03], [-0.02, 0.03, 0.36, -0.02], [0.01, -0.03, 0.22, 0.05], [-0.03, -0.09, 0.3, 0.0]]:
 		_ob(b + Vector3(float(s[0]), float(s[1]), 0.018), Vector3(float(s[2]), 0.024, 0.004), Vector3(0, 0, 0.04 + float(s[3])), SCORED)
-	var east := post.x + half
-	var c := Vector3(east + 0.045, 1.15, post.y - 0.06)
-	_ob(c, Vector3(0.035, 0.04, 0.26), Vector3.ZERO, WOOD_DARK)
-	for e: float in [-0.07, 0.07]:
-		_ob(Vector3(east + 0.016, 1.15, c.z + e), Vector3(0.03, 0.035, 0.035), Vector3.ZERO, WOOD_DARK)
-	return {
-		"board": _rect_spot(b, Vector2(0.25, 0.04)),
-		"cleat": _rect_spot(c, Vector2(0.04, 0.14)),
-	}
+	return _rect_spot(b, Vector2(0.25, 0.04))
 
 
 func _well_shaft(at: Vector2, r: float) -> Dictionary:

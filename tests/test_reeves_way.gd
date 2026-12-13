@@ -49,13 +49,13 @@ func _walks(nav: Nav, from: Vector3, to: Vector3) -> bool:
 	return nav.dist_at(to.x, to.z) < Nav.FAR
 
 
-func _model_reach(from: String, lit: bool, on_its_stone: bool) -> Array:
+func _model_reach(from: String, lit: bool) -> Array:
 	var seen := [from]
 	var todo := [from]
 	while not todo.is_empty():
 		var z: String = todo.pop_back()
 		for w: Dictionary in LanternZones.WAYS:
-			if not LanternZones.passable(w, lit, false, on_its_stone):
+			if not LanternZones.passable(w, lit, false):
 				continue
 			for pair: Array in [[w.a, w.b], [w.b, w.a]]:
 				if pair[0] == z and not seen.has(pair[1]):
@@ -65,16 +65,13 @@ func _model_reach(from: String, lit: bool, on_its_stone: bool) -> Array:
 
 
 func test_the_level_walks_the_way_the_model_says() -> String:
-	var stone: Vector3 = spots.lantern.at
-	for state: Array in [["dark", false, false], ["lit", true, false], ["the lantern on its stone", false, true]]:
+	for state: Array in [["dark", false], ["lit", true]]:
 		var era := _era()
 		if state[1]:
 			_light(era, Vector2(o.x + 40.0, o.y + 7.0), 100.0)
-		elif state[2]:
-			_light(era, Vector2(stone.x, stone.z), LanternLook.STONE_REACH)
 		var nav := _nav(era)
 		for a: String in _below():
-			var want := _model_reach(a, state[1], state[2])
+			var want := _model_reach(a, state[1])
 			for z: String in _below():
 				var got := _walks(nav, _anchor(a), _anchor(z))
 				if got != want.has(z):
@@ -99,6 +96,33 @@ func test_every_spot_below_is_in_reach_from_its_zone() -> String:
 		if spots[id].has("land") and nav.dist_at(spots[id].land.x, spots[id].land.z) >= Nav.FAR:
 			return "the %s lands him where he can't walk to the %s" % [id, z]
 	return ""
+
+
+func test_the_stone_the_rope_and_the_pool_each_have_their_own_ground() -> String:
+	var l := Lantern.new().setup(b.quest)
+	l.skip_to("rope tied")
+	l.take_lantern()
+	l.place = "below"
+	var nav := _nav(_era())
+	nav.update(_anchor("cistern").x, _anchor("cistern").z)
+	var contested := 0
+	for ix in 37:
+		for iz in 41:
+			var p := Vector3(o.x + 1.0 + ix * 0.25, 0, o.y + 13.0 + iz * 0.25)
+			var near := ["lantern", "rope_below", "pool"].filter(func(id: String) -> bool: return Lantern._reach(spots[id], p) < Lantern.REACH)
+			if near.size() > 1 and nav.grid.is_clear(p.x, p.z, Player.RADIUS):
+				contested += 1
+	if contested > 0:
+		return "%d places on the cistern's floor are in reach of two of them" % contested
+	var pool: Vector3 = spots.pool.at
+	var from := Vector3(pool.x, 0, pool.z + 1.0)
+	if String(l.near(from).get("prompt", "")) != "DIP THE LANTERN":
+		return "a metre south of the pool: %s" % [l.near(from)]
+	var lit := _era()
+	lit.ring(Vector2(from.x, from.z), EraWorld.LIGHT_R, 1.0)
+	var arch: Array = BLOCKERS["the bricked arch"]
+	var at: Vector2 = o + (arch[0] as Vector2)
+	return "" if lit.grid.is_clear(at.x, at.y, Player.RADIUS) else "woken at the pool, the lantern's light doesn't reach the arch"
 
 
 func test_every_pocket_has_water_in_the_dark() -> String:

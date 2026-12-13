@@ -15,9 +15,9 @@ static func _spot(x: float, z: float) -> Dictionary:
 
 static func village() -> Dictionary:
 	return { "lantern": {
-		"hook": _spot(0, ABOVE), "board": _spot(10, ABOVE), "cleat": _spot(12, ABOVE), "well": _spot(20, ABOVE),
+		"hook": _spot(0, ABOVE), "board": _spot(10, ABOVE), "capstan": _spot(12, ABOVE), "well": _spot(20, ABOVE),
 		"stand": _spot(30, ABOVE), "hatch_above": _spot(40, ABOVE), "ladder": _spot(50, ABOVE),
-		"rope_below": _spot(0, BELOW), "lantern": _spot(5, BELOW), "chest": _spot(20, BELOW), "hatch_below": _spot(40, BELOW),
+		"rope_below": _spot(0, BELOW), "lantern": _spot(5, BELOW), "pool": _spot(10, BELOW), "chest": _spot(20, BELOW), "hatch_below": _spot(40, BELOW),
 		"attic_hatch": _spot(0, ATTIC),
 		"lamps": LAMPS,
 		"water": [_spot(90, ABOVE), _spot(10, BELOW).merged({ "place": "below" })],
@@ -53,8 +53,8 @@ func _fresh() -> Lantern:
 func test_the_whole_quest_from_the_hook_to_the_morning_after() -> String:
 	var l := _fresh()
 	var steps := [
-		["hook", {}, "TRY THE HOOK"], ["board", {}, "READ THE BOARD"], ["cleat", {}, "TAKE THE ROPE"], ["well", {}, "LOWER THE ROPE"],
-		["well", {}, "CLIMB DOWN"], ["lantern", {}, "TAKE THE LANTERN"], ["chest", {}, "TAKE THE CHEST"], ["rope_below", {}, "CLIMB UP"],
+		["hook", {}, "TRY THE HOOK"], ["board", {}, "READ THE BOARD"], ["capstan", {}, "TAKE THE ROPE"], ["well", {}, "LOWER THE ROPE"],
+		["well", {}, "CLIMB DOWN"], ["lantern", {}, "TAKE THE LANTERN"], ["pool", {}, "DIP THE LANTERN"], ["chest", {}, "TAKE THE CHEST"], ["rope_below", {}, "CLIMB UP"],
 		["stand", {}, "PUT THE CHEST BACK"],
 	]
 	for s: Array in steps:
@@ -93,7 +93,7 @@ func test_the_whole_quest_from_the_hook_to_the_morning_after() -> String:
 
 func test_each_refusal_changes_nothing_but_says_so() -> String:
 	var l := _fresh()
-	if _press(l, _wpos(l, "well")) != "TRY THE WELL" or l.rope != "gibbet" or _kinds(l) != ["well_dry"]:
+	if _press(l, _wpos(l, "well")) != "TRY THE WELL" or l.rope != "capstan" or _kinds(l) != ["well_dry"]:
 		return "the well without a rope"
 	if _press(l, _wpos(l, "hatch_above")) != "TRY THE HATCH" or l.place != "above" or _kinds(l) != ["hatch_barred"]:
 		return "the bolted hatch from above"
@@ -165,6 +165,28 @@ func test_the_light_burns_out_and_water_relights_it() -> String:
 	return ""
 
 
+func test_the_lantern_comes_up_dark_and_only_the_pool_wakes_it() -> String:
+	var l := _fresh()
+	l.skip_to("rope tied")
+	l.place = "below"
+	if _prompt(l, _wpos(l, "pool")) != "":
+		return "the pool offers '%s' with no lantern to dip" % _prompt(l, _wpos(l, "pool"))
+	_press(l, _wpos(l, "lantern"))
+	if l.lit() or l.fuel != 0.0 or l.light != "pool":
+		return "off its stone: lit %s, fuel %.0f, the light in the %s" % [l.lit(), l.fuel, l.light]
+	if _prompt(l, _wpos(l, "chest"), { "wet": true }) != "":
+		return "other water offers '%s' before the pool has given up its light" % _prompt(l, _wpos(l, "chest"), { "wet": true })
+	l.events.clear()
+	if _press(l, _wpos(l, "pool")) != "DIP THE LANTERN" or _kinds(l) != ["woken"] or not l.lit() or not is_equal_approx(l.fuel, Lantern.BURN):
+		return "the first dip: lit %s, fuel %.0f" % [l.lit(), l.fuel]
+	if l.light != "lantern":
+		return "the light is still in the %s" % l.light
+	if _press(l, _wpos(l, "pool")) != "DIP THE LANTERN" or _kinds(l) != ["dipped"]:
+		return "after the first dip the pool isn't water like any other"
+	l.update(Lantern.BURN, _wpos(l, "pool"))
+	return "" if l.light == "lantern" and not l.well_glows(true) else "the light went back to the pool when the lantern died"
+
+
 func test_rain_holds_the_flame_outdoors_only() -> String:
 	var l := _fresh()
 	l.skip_to("lantern in hand")
@@ -198,6 +220,48 @@ func test_the_round_dies_with_the_light_and_with_a_dip() -> String:
 	return ""
 
 
+func test_drawing_the_bow_puts_the_lantern_out_and_the_blade_brings_it_back_dark() -> String:
+	var l := _fresh()
+	l.skip_to("lantern in hand")
+	l.place = "above"
+	_press(l, LAMPS[0], NIGHT)
+	l.events.clear()
+	l.hold(true)
+	if not l.events.is_empty() or not l.lit():
+		return "keeping the blade drawn did something: %s" % [l.events]
+	l.hold(false)
+	if l.lamp != "stowed" or l.fuel != 0.0 or l.lit() or l.round != 0 or _kinds(l) != ["put_out", "round_lost"]:
+		return "the bow drawn: lamp %s, fuel %.0f, round %d" % [l.lamp, l.fuel, l.round]
+	if _prompt(l, Vector3(90, 0, 0)) != "" or _prompt(l, _wpos(l, "hook")) != "":
+		return "with the bow drawn the water offers '%s' and the hook '%s'" % [_prompt(l, Vector3(90, 0, 0)), _prompt(l, _wpos(l, "hook"))]
+	l.hold(true)
+	if l.lamp != "carried" or l.lit() or _kinds(l) != ["drawn"]:
+		return "the blade drawn again: lamp %s, lit %s" % [l.lamp, l.lit()]
+	l.hold(false)
+	if _kinds(l) != ["stowed"]:
+		return "a dark lantern put away is heard going out"
+	l.hold(true)
+	return "" if _press(l, Vector3(90, 0, 0)) == "DIP THE LANTERN" and l.lit() else "water doesn't relight it"
+
+
+func test_after_the_quest_it_comes_back_burning_and_hangs_with_either_weapon_drawn() -> String:
+	var l := _fresh()
+	l.skip_to("the morning after")
+	_press(l, _wpos(l, "hook"))
+	l.hold(false)
+	if l.lit():
+		return "it burns on his belt"
+	l.hold(true)
+	if not l.lit():
+		return "the blade drawn after the quest, the lantern is dark"
+	for drawn: bool in [true, false]:
+		l.hold(drawn)
+		if _press(l, _wpos(l, "hook")) != "HANG THE LANTERN" or l.lamp != "hung":
+			return "with the %s drawn it won't hang" % ("blade" if drawn else "bow")
+		_press(l, _wpos(l, "hook"))
+	return ""
+
+
 func test_carrying_the_chest_is_no_sprint() -> String:
 	var l := _fresh()
 	l.skip_to("chest in hand")
@@ -207,7 +271,7 @@ func test_carrying_the_chest_is_no_sprint() -> String:
 	return "" if not l.no_sprint() else "the chest set down and he still can't sprint"
 
 
-func test_the_well_glows_on_night_waves_until_the_lantern_is_taken() -> String:
+func test_the_well_glows_at_night_until_the_light_is_in_the_lantern() -> String:
 	var l := _fresh()
 	var by := _wpos(l, "well") + Vector3(3, 0, 0)
 	l.update(0.1, by, DAY)
@@ -219,8 +283,12 @@ func test_the_well_glows_on_night_waves_until_the_lantern_is_taken() -> String:
 	l.update(0.1, by, NIGHT)
 	if not l.well_glows(true) or l.events != [{ "kind": "seen", "line": "lantern_well_glow" }]:
 		return "the glow not sighted at night within 4 m: %s" % [l.events]
-	l.skip_to("lantern in hand")
-	return "" if not l.well_glows(true) else "the well still glows with the lantern gone"
+	l.skip_to("rope tied")
+	l.take_lantern()
+	if not l.well_glows(true):
+		return "the glow went with the dark lantern, but its light is still in the pool"
+	l.dip()
+	return "" if not l.well_glows(true) else "the well still glows with the light in the lantern"
 
 
 func test_climb_down_only_where_the_level_below_exists() -> String:
@@ -235,7 +303,7 @@ func test_each_line_is_said_once() -> String:
 	var l := _fresh()
 	var b := Barks.new(Dialogue.new())
 	var heard := {}
-	var lines := ["lantern_hook", "lantern_board", "lantern_well_dry", "lantern_rope", "lantern_found", "lantern_dry", "lantern_chest",
+	var lines := ["lantern_hook", "lantern_board", "lantern_well_dry", "lantern_rope", "lantern_found", "lantern_woken", "lantern_dry", "lantern_chest",
 		"lantern_day", "lantern_gutter", "lantern_reeve", "lantern_hung", "lantern_morning", "lantern_well_glow"]
 	var said := func() -> void:
 		for e: Dictionary in l.events:
@@ -253,10 +321,11 @@ func test_each_line_is_said_once() -> String:
 		_press(l, _wpos(l, "well"))
 		l.update(0.1, _wpos(l, "well") + Vector3(1, 0, 0), NIGHT)
 		said.call()
-	_press(l, _wpos(l, "cleat"))
+	_press(l, _wpos(l, "capstan"))
 	_press(l, _wpos(l, "well"))
 	_press(l, _wpos(l, "well"))
 	_press(l, _wpos(l, "lantern"))
+	_press(l, _wpos(l, "pool"))
 	_press(l, _wpos(l, "chest"))
 	said.call()
 	for k in 2:

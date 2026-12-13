@@ -1,5 +1,5 @@
 {
-  "feature": "the time lantern and its field looked at, windowed, by night and by day: on its stone in the cistern; carried in the square by the well with the belt lantern on his hip; the field's edge across the reeve's house; and on the inn's hook. Shortcuts: God mode, Hold waves, Open gates and the lantern stages from the debug panel; the belt lantern, the oil, the hour and the spots in the square staged.",
+  "feature": "the time lantern and its field looked at, windowed, by night and by day: dark on its stone in the cistern; carried in the square by the well with the belt lantern on his hip; the field's edge across the reeve's house; and on the inn's hook. Shortcuts: God mode, Hold waves, Open gates and the lantern stages from the debug panel; the belt lantern, the oil, the hour and the spots in the square staged.",
   "timeout": 180,
   "steps": [
     { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
@@ -11,7 +11,7 @@
     { "do": "wait_until", "expr": "dialogue.line == '' and dialogue.heard.has('hallowmere_intro')", "timeout": 30, "label": "the intro has been said" },
     { "do": "stage", "label": "the belt lantern crafted, on his hip", "expr": "player.set('lantern', true)" },
     { "do": "stage", "label": "day", "expr": "daylight.set_time(1.0)" },
-    { "do": "expect", "label": "the lantern on its stone", "expr": "lantern.lamp == 'drowned' and lantern_look.on_stone.visible" },
+    { "do": "expect", "label": "the dark lantern on its stone", "expr": "lantern.lamp == 'drowned' and lantern_look.on_stone.visible and not lantern.lit()" },
     { "do": "walk_to", "x": -47.3, "z": 177.3, "within": 0.3, "label": "north-east of the stone, so it stands in front of him" },
     { "do": "wait", "secs": 0.5 },
     { "do": "shot", "name": "01_day_on_its_stone" },
@@ -27,7 +27,7 @@
     { "do": "walk_to", "x": 1.4, "z": 21.6, "within": 0.3, "timeout": 6, "label": "a step south-east, towards the camera" },
     { "do": "hold", "keys": ["A"], "secs": 0.2, "label": "a step to the left of the screen: both lanterns face the camera" },
     { "do": "wait_until", "expr": "lantern.lit() and slice.era.strength == 1.0 and slice.era.radius > 5.45", "timeout": 3, "label": "the field is up" },
-    { "do": "expect", "label": "the time lantern in his off hand and the belt lantern on his hip", "expr": "lantern.place == 'above' and player.off_hand == 'lantern' and rig.held.has('old_lantern') and rig.lantern != null and rig.lantern.visible" },
+    { "do": "expect", "label": "the time lantern in his off hand and the belt lantern on his hip", "expr": "lantern.place == 'above' and player.lantern_drawn() and rig.held.has('old_lantern') and rig.lantern != null and rig.lantern.visible" },
     { "do": "wait_until", "expr": "dialogue.line == ''", "timeout": 10 },
     { "do": "shot", "name": "03_night_carried_in_the_square" },
     { "do": "stage", "label": "fresh oil", "expr": "lantern.set('fuel', 90.0)" },

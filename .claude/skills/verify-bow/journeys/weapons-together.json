@@ -595,7 +595,7 @@
     {
       "do": "expect",
       "label": "the remade Penitent in hand, named for its form, the censer in its colour",
-      "expr": "player.weapon == 'penitent' and player.melee.name != 'THE PENITENT' and hud.slots[1].name == player.melee.name and rig._pen_color.r > 0.55"
+      "expr": "player.weapon == 'penitent' and player.melee.name != 'THE PENITENT' and hud.slots[1] == player.melee.name and rig._pen_color.r > 0.55"
     },
     {
       "do": "note",
@@ -647,7 +647,7 @@
     {
       "do": "expect",
       "label": "its form survived being laid down: name, slot 2, the censer's colour, the lightning",
-      "expr": "player.weapon == 'penitent' and player.melee.form != '' and player.melee.name != 'THE PENITENT' and hud.slots[1].name == player.melee.name and rig._pen_color.r > 0.55 and player.melee.shock and laid.laid[1].weapon.id == 'machete'"
+      "expr": "player.weapon == 'penitent' and player.melee.form != '' and player.melee.name != 'THE PENITENT' and hud.slots[1] == player.melee.name and rig._pen_color.r > 0.55 and player.melee.shock and laid.laid[1].weapon.id == 'machete'"
     },
     {
       "do": "press",

@@ -3,7 +3,6 @@ extends ChapelDress
 
 const WALL_H := 2.6
 const WATER := "#121918"
-const WATER_Y := 0.07
 const WATER_H := 0.012
 const PUDDLE_Y := 0.045
 const COIN := ["#8a7a4a", "#6e6a5a", "#9a8650"]
@@ -24,13 +23,24 @@ const EAST := 0.0
 const NORTH := PI / 2.0
 const TW := 2.4
 const CISTERN := Rect2(1, 13, 9, 10)
-const POOL := Rect2(1.15, 13.15, 8.7, 9.7)
-const STONE_AT := Vector2(7.6, 15.4)
+const SILT := Rect2(1.15, 13.15, 8.7, 9.7)
+const SILT_TOP := 0.032
+const SILT_COL := "#3a352b"
+const TIDES := [[Vector2(6.1, 16.75), 3.35, "#47402f", "#342f26"], [Vector2(6.75, 15.9), 2.5, "#433c2d", "#2d2a23"], [Vector2(7.25, 15.1), 1.7, "#3c372a", "#262520"]]
+const TIDE_STEP := 0.004
+const TIDE_RIM := 0.07
+const TIDE_ON_THE_WALLS := [[0.42, "#6a6658"], [0.78, "#5c594e"], [1.02, "#56534a"]]
+const POOL := Vector2(7.6, 14.3)
+const POOL_R := 0.8
+const POOL_Y := 0.06
+const SEEPS_UNDER := [[0.0, -0.1, 0.62], [-0.34, 0.16, 0.5], [0.36, 0.12, 0.46], [0.08, -0.52, 0.3], [0.04, -0.8, 0.2]]
+const STONE_AT := Vector2(3.2, 18.4)
 const STONE_R := 0.5
 const STONE_H := 0.32
-const ROPE_AT := Vector2(7.05, 15.85)
+const ROPE_AT := Vector2(7.05, 18.6)
 const RUNS := [Rect2(6.4, 10.6, 23.6, TW), Rect2(27.6, 6.2, 24.4, TW), Rect2(49.6, 1.8, 25.4, TW)]
 const ARCH := [Vector2(7.6, 13.0), NORTH]
+const ARCH_WEST := 6.25
 const FALLS := [[Vector2(28.8, 10.6), NORTH], [Vector2(50.8, 6.2), NORTH]]
 const FALL_W := 2.0
 const BEHIND_THE_FACE := 0.1
@@ -129,8 +139,8 @@ func _on_north_wall(x: float) -> Dictionary:
 
 
 func _cistern() -> void:
-	_ob(Vector3(POOL.get_center().x, WATER_Y, POOL.get_center().y), Vector3(POOL.size.x, WATER_H, POOL.size.y), Vector3.ZERO, WATER)
-	_water_spot(POOL, WATER_Y)
+	_silt()
+	_pool()
 	var s := STONE_AT
 	_round(s.x, s.y, STONE_R + 0.08, 0.1, "#4e4a42", 0.0)
 	_round(s.x, s.y, STONE_R, STONE_H, "#5e594f", 0.0)
@@ -139,26 +149,27 @@ func _cistern() -> void:
 	for k in 4:
 		var a := TAU * k / 4.0 + 0.5
 		_ob(Vector3(s.x + cos(a) * 0.36, STONE_H + 0.025, s.y + sin(a) * 0.36), Vector3(0.1, 0.03, 0.06), Vector3(0, -a, 0), "#2e4a3a")
-	var coins := POOL.grow(-0.25)
-	for k in 16:
+	var coins := SILT.grow(-0.25)
+	for k in 24:
 		var a := rng.randf() * TAU
-		var r := rng.randf_range(0.7, 3.2)
+		var r := rng.randf_range(0.7, 4.2)
 		var c := s + Vector2(cos(a), sin(a)) * r
-		if not coins.has_point(c):
+		if not coins.has_point(c) or c.distance_to(POOL) < POOL_R + 0.2:
 			continue
-		var y := WATER_Y + WATER_H / 2.0 + 0.004
+		var y := _silt_at(c) + 0.002
 		if k % 3 == 0:
 			_ob(Vector3(c.x, y + 0.012, c.y), Vector3(0.06, 0.008, 0.06), Vector3(rng.randf_range(0.3, 0.6), rng.randf() * TAU, 0), COIN[k % COIN.size()])
 		else:
 			_round(c.x, c.y, 0.032, 0.006, COIN[k % COIN.size()], y)
+	_light(s.x, CRACK_Y, s.y + 0.5, "still", CRACK, CRACK_LIGHT.x, CRACK_LIGHT.y)
 	spots.lantern = { "at": W(s.x, STONE_H, s.y), "r": STONE_R }
 	spots.rope_below = rope_below()
-	var bucket := Vector2(3.4, 15.1)
+	var bucket := Vector2(8.7, 19.5)
 	_ob(Vector3(bucket.x, 0.16, bucket.y), Vector3(0.32, 0.26, 0.3), Vector3(PI / 2.0 - 0.2, -0.7, 0), "#3e3226")
 	for k in 2:
 		_ob(Vector3(bucket.x - 0.02, 0.16 + 0.07 * (k * 2 - 1), bucket.y), Vector3(0.34, 0.03, 0.32), Vector3(PI / 2.0 - 0.2, -0.7, 0), IRON)
-	_ob(Vector3(2.4, WATER_Y + 0.02, 21.3), Vector3(0.9, 0.03, 0.05), Vector3(0, -0.4, -0.05), ROTTEN)
-	_ob(Vector3(8.4, WATER_Y + 0.03, 21.6), Vector3(0.12, 0.06, 0.1), Vector3(0, -0.6, -PI / 2.0), "#7a7c76")
+	_ob(Vector3(2.4, SILT_TOP + 0.02, 21.3), Vector3(0.9, 0.03, 0.05), Vector3(0, -0.4, -0.05), ROTTEN)
+	_ob(Vector3(8.4, SILT_TOP + 0.03, 21.6), Vector3(0.12, 0.06, 0.1), Vector3(0, -0.6, -PI / 2.0), "#7a7c76")
 	var north := { "occ": g, "line": [2.0, o.y + CISTERN.position.y] }
 	var west := { "occ": g, "line": [1.0, o.x + CISTERN.position.x] }
 	var nz := CISTERN.position.y
@@ -168,8 +179,41 @@ func _cistern() -> void:
 		_ob(Vector3(x - 0.1, 1.6, nz + 0.17), Vector3(0.12, 1.4, 0.01), Vector3.ZERO, "#2a3a30", north)
 	for z: float in [nz + 1.6, nz + 8.4]:
 		_ob(Vector3(wx + 0.16, 1.2, z), Vector3(0.01, 2.1, 0.36), Vector3.ZERO, SEEP, west)
+	for t: Array in TIDE_ON_THE_WALLS:
+		var y: float = t[0]
+		_ob(Vector3((wx + ARCH_WEST) / 2.0 + 0.1, y, nz + 0.153), Vector3(ARCH_WEST - wx - 0.3, 0.03, 0.006), Vector3(0, 0, 0.002), String(t[1]), north)
+		_ob(Vector3(wx + 0.153, y, CISTERN.get_center().y), Vector3(0.006, 0.03, CISTERN.size.y - 0.4), Vector3.ZERO, String(t[1]), west)
 	for k in 3:
 		_ob(Vector3(2.5 + k * 1.3, 2.35, nz + 0.2), Vector3(0.5, 0.18, 0.08), Vector3(0, 0, rng.randf_range(-0.05, 0.05)), "#3e3a34", north)
+
+
+func _silt() -> void:
+	var c := SILT.get_center()
+	_ob(Vector3(c.x, SILT_TOP - 0.006, c.y), Vector3(SILT.size.x, 0.012, SILT.size.y), Vector3.ZERO, SILT_COL)
+	for k in TIDES.size():
+		var t: Array = TIDES[k]
+		var at: Vector2 = t[0]
+		var top := _tide_top(k)
+		_round(at.x, at.y, t[1], 0.012, t[2], top - TIDE_STEP - 0.012)
+		_round(at.x, at.y, float(t[1]) - TIDE_RIM, 0.012, t[3], top - 0.012)
+
+
+func _tide_top(k: int) -> float:
+	return SILT_TOP + TIDE_STEP * 2.0 * (k + 1)
+
+
+func _silt_at(p: Vector2) -> float:
+	for k in range(TIDES.size() - 1, -1, -1):
+		if p.distance_to(TIDES[k][0]) < TIDES[k][1]:
+			return _tide_top(k)
+	return SILT_TOP
+
+
+func _pool() -> void:
+	for s: Array in SEEPS_UNDER:
+		_round(POOL.x + float(s[0]), POOL.y + float(s[1]), s[2], WATER_H, WATER, POOL_Y - WATER_H)
+	spots.pool = { "at": W(POOL.x, POOL_Y, POOL.y), "r": POOL_R * 0.6, "seeps": SEEPS_UNDER }
+	(spots.water as Array).append(spots.pool.merged({ "place": "below" }))
 
 
 func _arch(f: Transform3D) -> void:

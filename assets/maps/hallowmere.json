@@ -548,7 +548,7 @@
       "rooms": [["The Cistern", 1, 13, 10, 23], ["The Reeve's Way", 6.4, 10.6, 27.6, 13], ["The Reeve's Way", 27.6, 8.6, 30, 13],
         ["The Reeve's Way", 27.6, 6.2, 49.6, 8.6], ["The Reeve's Way", 49.6, 4.2, 52, 8.6], ["The Reeve's Way", 49.6, 1.8, 75, 4.2],
         ["The Strongroom", 37, 0.2, 45, 6.2], ["The Reeve's Way", 75, 0.8, 80, 5.2]],
-      "shallows": [[1, 13, 10, 23]],
+      "silt": [[1, 13, 10, 23]],
       "walls": [
         {"from": [1, 13], "to": [30, 13], "gaps": [[6.4, 8.8, "bare"]], "kind": "wall"},
         {"from": [1, 13], "to": [1, 23], "gaps": [], "kind": "wall"},

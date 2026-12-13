@@ -100,9 +100,6 @@ const GRAVITY := 9.8
 const HAND_JUMP := 1.0
 const HOLD_ARM := Vector3(-0.55, 0.0, 0.3)
 const HOLD_FORE := -0.45
-const LIFT_T := 0.45
-const LIFT_ARM := -0.5
-const LIFT_FORE := -0.55
 
 const STRING_SHADER := """
 shader_type spatial;
@@ -219,10 +216,9 @@ func _hang_frame(dt: float, facing: float) -> void:
 	in_off_hand.global_transform = Transform3D(b, hand - b.y * BAIL)
 
 
-func _hold_off_hand(pl: Player) -> void:
-	var lift := sin(PI * clampf(pl.since_refused / LIFT_T, 0.0, 1.0))
-	set_rot("armUL", HOLD_ARM.x + LIFT_ARM * lift, HOLD_ARM.y, HOLD_ARM.z)
-	set_rot("armLL", HOLD_FORE + LIFT_FORE * lift, 0.0, 0.0)
+func _hold_off_hand() -> void:
+	set_rot("armUL", HOLD_ARM.x, HOLD_ARM.y, HOLD_ARM.z)
+	set_rot("armLL", HOLD_FORE, 0.0, 0.0)
 
 
 func set_lantern(on: bool) -> void:
@@ -553,7 +549,7 @@ func _hammer_pose(pl: Player) -> void:
 				v.append(lerpf(float(a[1][j]), float(b[1][j]), k))
 			break
 	var parts := [["armUR", v[0], v[1]], ["armLR", v[2], 0.0]]
-	if pl.off_hand == "":
+	if not pl.lantern_drawn():
 		parts += [["armUL", v[3], v[4]], ["armLL", v[5], 0.0]]
 	for p: Array in parts:
 		var n: Node3D = P[p[0]]
@@ -725,8 +721,8 @@ func _wield(pl: Player, swing: Dictionary) -> void:
 	var held_blade := wielded()
 	if held_blade:
 		held_blade.transform = in_fist(melee_id, swing.ulnar, swing.pronation)
-	if pl.off_hand != "":
-		_hold_off_hand(pl)
+	if pl.lantern_drawn():
+		_hold_off_hand()
 	else:
 		var ul: Vector3 = swing.armUL
 		var ll: Vector3 = swing.armLL

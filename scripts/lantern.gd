@@ -8,16 +8,17 @@ const FEAST := 60.0
 const BREATH := 40.0
 const GLOW_R := 4.0
 const FACTS := {
-	"rope": ["gibbet", "carried", "tied"],
-	"lamp": ["drowned", "carried", "hung"],
+	"rope": ["capstan", "carried", "tied"],
+	"lamp": ["drowned", "carried", "stowed", "hung"],
+	"light": ["pool", "lantern"],
 	"chest": ["strongroom", "carried", "returned"],
 	"hatch": ["bolted", "open"],
 	"feast": ["none", "on", "done"],
 	"place": ["above", "below", "attic"],
 }
 const SPOTS := {
-	"hook": "above", "board": "above", "cleat": "above", "well": "above", "hatch_above": "above", "ladder": "above", "stand": "above",
-	"rope_below": "below", "lantern": "below", "chest": "below", "hatch_below": "below",
+	"hook": "above", "board": "above", "capstan": "above", "well": "above", "hatch_above": "above", "ladder": "above", "stand": "above",
+	"rope_below": "below", "lantern": "below", "pool": "below", "chest": "below", "hatch_below": "below",
 	"attic_hatch": "attic", "rafter": "attic",
 }
 const FEAST_WAYS := ["well", "rope_below", "hatch_above", "hatch_below", "ladder", "attic_hatch"]
@@ -25,8 +26,9 @@ const STAGES := ["rope in hand", "rope tied", "lantern in hand", "chest in hand"
 	"the morning after"]
 
 var data := {}
-var rope := "gibbet"
+var rope := "capstan"
 var lamp := "drowned"
+var light := "pool"
 var fuel := 0.0
 var chest := "strongroom"
 var hatch := "bolted"
@@ -47,6 +49,10 @@ func done() -> bool:
 	return feast == "done"
 
 
+func with_him() -> bool:
+	return lamp in ["carried", "stowed"]
+
+
 func lit() -> bool:
 	return lamp == "carried" and (fuel > 0.0 or done())
 
@@ -62,7 +68,7 @@ func no_sprint() -> bool:
 
 
 func well_glows(night: bool) -> bool:
-	return night and lamp == "drowned" and data.has("well")
+	return night and light == "pool" and data.has("well")
 
 
 func lamps() -> Array:
@@ -93,7 +99,7 @@ func near(pos: Vector3, ctx := {}) -> Dictionary:
 				best_d = d
 	if not best.is_empty():
 		return best
-	if lamp == "carried" and not done() and (bool(ctx.get("wet", false)) or _at_water(pos)):
+	if lamp == "carried" and light == "lantern" and not done() and (bool(ctx.get("wet", false)) or _at_water(pos)):
 		return { "prompt": "DIP THE LANTERN", "use": dip, "ok": true }
 	return {}
 
@@ -103,18 +109,18 @@ func _offer(id: String) -> Dictionary:
 		"hook":
 			if lamp == "drowned":
 				return { "prompt": "TRY THE HOOK", "use": _say.bind("hook_tried", id), "ok": true }
-			if lamp == "carried":
+			if lamp == "carried" or (lamp == "stowed" and done()):
 				return { "prompt": "HANG THE LANTERN", "use": hang, "ok": true }
 			if done():
 				return { "prompt": "TAKE THE LANTERN", "use": unhook, "ok": true }
 		"board":
 			return { "prompt": "READ THE BOARD", "use": _say.bind("board_read", id), "ok": true }
-		"cleat":
-			if rope == "gibbet":
+		"capstan":
+			if rope == "capstan":
 				return { "prompt": "TAKE THE ROPE", "use": take_rope, "ok": true }
 		"well":
 			match rope:
-				"gibbet":
+				"capstan":
 					return { "prompt": "TRY THE WELL", "use": _say.bind("well_dry", id), "ok": true }
 				"carried":
 					return { "prompt": "LOWER THE ROPE", "use": lower_rope, "ok": true }
@@ -127,6 +133,9 @@ func _offer(id: String) -> Dictionary:
 		"lantern":
 			if lamp == "drowned":
 				return { "prompt": "TAKE THE LANTERN", "use": take_lantern, "ok": true }
+		"pool":
+			if lamp == "carried" and light == "pool":
+				return { "prompt": "DIP THE LANTERN", "use": dip, "ok": true }
 		"chest":
 			if chest == "strongroom" and lit():
 				return { "prompt": "TAKE THE CHEST", "use": take_chest, "ok": true }
@@ -201,10 +210,10 @@ func _say(kind: String, id: String) -> void:
 
 
 func take_rope() -> void:
-	if rope != "gibbet":
+	if rope != "capstan":
 		return
 	rope = "carried"
-	events.append({ "kind": "rope_taken", "at": _at("cleat") })
+	events.append({ "kind": "rope_taken", "at": _at("capstan") })
 
 
 func lower_rope() -> void:
@@ -218,14 +227,28 @@ func take_lantern() -> void:
 	if lamp != "drowned":
 		return
 	lamp = "carried"
-	fuel = BURN
 	events.append({ "kind": "lantern_taken", "at": _at("lantern") })
+
+
+func hold(drawn: bool) -> void:
+	if lamp == "stowed" and drawn:
+		lamp = "carried"
+		events.append({ "kind": "drawn" })
+	elif lamp == "carried" and not drawn:
+		events.append({ "kind": "put_out" if lit() else "stowed" })
+		lamp = "stowed"
+		fuel = 0.0
+		_lose_round(Vector3.INF)
 
 
 func dip() -> void:
 	if lamp != "carried" or done():
 		return
 	fuel = BURN
+	if light == "pool":
+		light = "lantern"
+		events.append({ "kind": "woken", "at": _at("pool") })
+		return
 	events.append({ "kind": "dipped" })
 	_lose_round(Vector3.INF)
 
@@ -272,7 +295,7 @@ func return_chest() -> void:
 
 
 func hang() -> void:
-	if lamp != "carried":
+	if lamp != "carried" and not (lamp == "stowed" and done()):
 		return
 	if done():
 		lamp = "hung"
@@ -312,6 +335,8 @@ func skip_to(stage: String) -> void:
 				lower_rope()
 			"lantern in hand":
 				take_lantern()
+				hold(true)
+				light = "lantern"
 				fuel = BURN
 			"chest in hand":
 				take_chest()

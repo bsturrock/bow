@@ -39,7 +39,7 @@ Preconditions:
 - Carried somewhere its ring doesn't touch (a climb, a staged move), the lantern starts again from dark there: a first wave, nothing left behind.
 - Feast Night drives the ring (`EraWorld.drawn`): it follows `reach` every frame, and the pulses carry only their glow.
 - Lights have an era. A light built inside `MapBuilder.in_era` burns only where its era is shown: the squatters' fire is the present's, so the light puts it out; the Reeve's Way's niche candles are the past's, so only the light lights them.
-- The ring can stand somewhere other than the hunter: `EraWorld.anchor` and `reach`. The drowned lantern on its stone holds a 2.8 m ring of its own.
+- The ring can stand somewhere other than the hunter: `EraWorld.anchor` and `reach`. Only Feast Night uses it, under the hook.
 - When the light goes out the ring closes over `EraWorld.CLOSE_T` (half a second) and what it made solid comes back. `EraWorld.unstuck` moves the hunter out of anything that came back on top of him, to the nearer clear side.
 - People in the light are `Figures` (`scripts/figures.gd`, data under `past` in the map): one MultiMesh per era and roof, unshaded candle-gold tints, edges dissolved with the ring's dither, no shadow, no collider. Their things (tables, maypole, bunks, the reeve's furniture) are ordinary map pieces in `Era.PAST`, built by `scripts/maps/past_dress.gd`. A whole ruin with `"after": false` (the reeve's house) stands in the light only.
 - `Figures.breathe()` moves each figure once to its `then` pose over `Figures.BREATH_T`; the debug action `Lantern: one breath` calls it. Feast Night is meant to.

@@ -210,7 +210,7 @@ func test_the_lantern_stays_in_the_left_hand_through_every_move() -> String:
 		for lit: bool in [true, false]:
 			var pl := _armed(id)
 			if lit:
-				pl.hold_off("lantern")
+				pl.carry_lantern(true)
 			var most := 0.0
 			for swing: Array in _swings(rig, pl, moves):
 				for f: Dictionary in swing:

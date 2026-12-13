@@ -285,11 +285,9 @@ func test_the_odditron_takes_a_blade_and_names_its_gift() -> String:
 	o.wake()
 	var altar := Vector3(o.data.front.x, 0, o.data.front.y)
 	var k := Melee.create("knife")
-	var n := o.near(altar, "knife", k, true)
+	var n := o.near(altar, "knife", k)
 	if String(n.get("prompt", "")) != "OFFER THE KNIFE" or int(n.get("cost", 0)) != Melee.OFFER_FIRST:
 		return "with the knife: %s" % [n]
-	if String(o.near(altar, "knife", k, false).get("prompt", "")) != "TOUCH THE RELIC":
-		return "with the lantern in his other hand: %s" % [o.near(altar, "knife", k, false)]
 	n.use.call()
 	for i in roundi((Odditron.TAKE_T + Odditron.WORK_T + 0.2) / 0.05):
 		o._process(0.05)
@@ -302,7 +300,7 @@ func test_the_odditron_takes_a_blade_and_names_its_gift() -> String:
 		o.free()
 		return "the reel shows %s" % [s]
 	Melee.grant(k, String(g[0].id))
-	var ready := o.near(altar, "bow", Bow.create(), true)
+	var ready := o.near(altar, "bow", Bow.create())
 	if String(ready.get("prompt", "")) != "TAKE THE KNIFE":
 		o.free()
 		return "with the bow drawn, ready: %s" % [ready]
@@ -310,8 +308,8 @@ func test_the_odditron_takes_a_blade_and_names_its_gift() -> String:
 	for i in 20:
 		o._process(0.05)
 	var back := o.use == "" and o.events.any(func(e: Dictionary) -> bool: return e.kind == "returned")
-	var price := int(o.near(altar, "knife", k, true).get("cost", 0))
-	var bow := int(o.near(altar, "bow", Bow.create(), true).get("cost", 0))
+	var price := int(o.near(altar, "knife", k).get("cost", 0))
+	var bow := int(o.near(altar, "bow", Bow.create()).get("cost", 0))
 	o.free()
 	if not back:
 		return "the knife didn't come back"
@@ -326,7 +324,7 @@ func test_the_odditron_remakes_the_penitent() -> String:
 	var altar := Vector3(o.data.front.x, 0, o.data.front.y)
 	var p := Melee.create("penitent")
 	Melee.grant(p, "anchorite")
-	var n := o.near(altar, "penitent", p, true)
+	var n := o.near(altar, "penitent", p)
 	if String(n.get("prompt", "")) != "OFFER THE ANCHORITE":
 		o.free()
 		return "with the Anchorite: %s" % [n]
