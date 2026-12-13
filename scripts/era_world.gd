@@ -18,6 +18,7 @@ var drawn := false
 var reach := LIGHT_R
 var anchor := Vector3.INF
 var centre := Vector2.ZERO
+var floor_y := 0.0
 var radius := LIGHT_R
 var strength := 0.0
 var on_present_change := func(_r: Rect2) -> void: pass
@@ -77,6 +78,7 @@ func update(dt: float, at: Vector3) -> void:
 		if radius <= 0.0:
 			strength = 0.0
 	var c := at if anchor == Vector3.INF else anchor
+	floor_y = c.y
 	ring(Vector2(c.x, c.z), radius, strength)
 
 
@@ -87,6 +89,7 @@ func ring(at: Vector2, r: float, k: float) -> void:
 	var drawn := r + BREATH * sin(TAU * _t / BREATH_T)
 	RenderingServer.global_shader_parameter_set("bh_ring", Vector4(at.x, at.y, drawn, k))
 	RenderingServer.global_shader_parameter_set("bh_ring_pulse", pulse())
+	RenderingServer.global_shader_parameter_set("bh_ring_floor", floor_y)
 	_settle()
 
 

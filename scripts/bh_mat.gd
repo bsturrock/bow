@@ -27,6 +27,7 @@ global uniform float bh_cut_y;   // the lift's ride (Lift): nothing above this i
 global uniform float bh_floor_y; // ...nor below this
 global uniform vec4 bh_ring;
 global uniform float bh_ring_pulse;
+global uniform float bh_ring_floor;
 global uniform vec4 bh_quake;    // a gravity wave through the ground (Heaven's Wrath): x, z of its centre, its
                                  // radius now, how high it heaves (0: none)
 
@@ -64,6 +65,8 @@ const float BH_FIELD_GLOW = 0.24;
 const float BH_PULSE_W = 0.45;
 const float BH_PULSE_GLOW = 0.16;
 const float BH_PULSE_REACH = 6.0;
+const float BH_FIELD_UP = 2.0;
+const float BH_FIELD_HIGH = 0.3;
 const vec3 BH_FIELD = vec3(0.62, 0.95, 0.82);
 
 float bh_shimmer(vec3 p) {
@@ -94,7 +97,8 @@ vec3 bh_field(vec3 p) {
 	float f = bh_ring_pulse;
 	float front = f * min(r, BH_PULSE_REACH);
 	float wave = exp(-pow((d - front) / BH_PULSE_W, 2.0)) * smoothstep(0.0, 0.12, f) * mix(1.0, 0.3, f) * step(d, r);
-	return BH_FIELD * bh_ring.w * (BH_FIELD_GLOW * band * band + BH_PULSE_GLOW * wave);
+	float low = mix(1.0, BH_FIELD_HIGH, smoothstep(0.0, BH_FIELD_UP, p.y - bh_ring_floor));
+	return BH_FIELD * bh_ring.w * low * (BH_FIELD_GLOW * band * band + BH_PULSE_GLOW * wave);
 }
 
 """

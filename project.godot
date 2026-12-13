@@ -68,6 +68,10 @@ bh_ring_pulse={
 "type": "float",
 "value": 0.0
 }
+bh_ring_floor={
+"type": "float",
+"value": 0.0
+}
 bh_player_screen={
 "type": "vec2",
 "value": Vector2(-9999, -9999)
