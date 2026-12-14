@@ -86,7 +86,7 @@ func near(pos: Vector3, ctx := {}) -> Dictionary:
 		var d := _reach(data[id], pos)
 		if d >= best_d:
 			continue
-		var o := _offer(id)
+		var o := _offer(id, lit() or feast == "on" or bool(ctx.get("opened", false)))
 		if not o.is_empty():
 			best = o
 			best_d = d
@@ -104,7 +104,7 @@ func near(pos: Vector3, ctx := {}) -> Dictionary:
 	return {}
 
 
-func _offer(id: String) -> Dictionary:
+func _offer(id: String, in_the_past: bool) -> Dictionary:
 	match id:
 		"hook":
 			if lamp == "drowned":
@@ -151,7 +151,7 @@ func _offer(id: String) -> Dictionary:
 			if data.has("hatch_below"):
 				return { "prompt": "CLIMB DOWN", "use": _climb.bind(id, "hatch_below"), "ok": true }
 		"ladder":
-			if (lit() or feast == "on") and data.has("attic_hatch"):
+			if in_the_past and data.has("attic_hatch"):
 				return { "prompt": "CLIMB THE LADDER", "use": _climb.bind(id, "attic_hatch"), "ok": true }
 		"attic_hatch":
 			if data.has("ladder"):
@@ -180,18 +180,19 @@ func update(dt: float, pos: Vector3, ctx := {}) -> void:
 		if fuel == 0.0:
 			events.append({ "kind": "died", "at": pos })
 			_lose_round(pos)
-	_sights(pos, bool(ctx.get("night", false)), ctx.get("past", _everywhere))
+	_sights(pos, ctx)
 
 
 static func _everywhere(_p: Vector2) -> bool:
 	return true
 
 
-func _sights(pos: Vector3, night: bool, past: Callable) -> void:
-	if place == "above" and well_glows(night) and _flat(_at("well"), pos) < GLOW_R:
+func _sights(pos: Vector3, ctx: Dictionary) -> void:
+	if place == "above" and well_glows(bool(ctx.get("night", false))) and _flat(_at("well"), pos) < GLOW_R:
 		_see("lantern_well_glow")
-	if not lit():
+	if not lit() and not bool(ctx.get("opened", false)):
 		return
+	var past: Callable = ctx.get("past", _everywhere)
 	for s: Dictionary in data.get("sights", []):
 		if String(s.get("place", "above")) == place and _flat(s.at, pos) < float(s.reach) and _within(s, pos) and past.call(Vector2(s.at.x, s.at.z)):
 			_see(String(s.cue))

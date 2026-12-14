@@ -88,6 +88,7 @@ var laid: LaidWeapons
 var edmund: Edmund
 var lantern: Lantern
 var lantern_look: LanternLook
+var drowned_light: DrownedLight
 var figures: Figures
 var climb: Climb
 var feast: FeastNight
@@ -263,6 +264,7 @@ func _ready() -> void:
 			add_child(hand_bell)
 		if builder.quest.has("lantern"):
 			lantern = Lantern.new().setup(builder.quest)
+			drowned_light = DrownedLight.new()
 			lantern_look = LanternLook.new().setup(lantern, sfx, slice.era)
 			lantern_look.fx = fx
 			add_child(lantern_look)
@@ -294,7 +296,7 @@ func _ready() -> void:
 	gore.on_water = func(at: Vector3) -> void:
 		_splash(Vector3(at.x, LakeGlow.SURFACE, at.z), 0.3, false, true)
 	horde.living = Living.new().setup(slice.era)
-	horde.nav.present = slice.era.present
+	horde.nav.present = slice.era.ground_of_the_dead
 	slice.era.on_present_change = horde.nav.rebuild_rect
 	if gates:
 		gates.nav = horde.nav
@@ -470,7 +472,7 @@ func _lantern_offer() -> Dictionary:
 
 func _lantern_ctx() -> Dictionary:
 	return { "night": daylight.night(), "rain": weather.raining(), "outdoors": String(slice.space_at.call(player.pos)) == "",
-		"wet": LakeGlow.wet(player.pos, -SHORE), "past": slice.era.lit_at }
+		"wet": LakeGlow.wet(player.pos, -SHORE), "past": slice.era.lit_at, "opened": drowned_light.shows_past() }
 
 
 func _lantern_frame(dt: float) -> void:
@@ -500,15 +502,41 @@ func _lantern_frame(dt: float) -> void:
 	lantern_look.dress(rig, player.alive)
 	feast.update(dt, player.pos)
 	hud.dark = maxf(hud.dark, feast.dark())
+	_drowned_light_frame(dt)
 	if not feast.on():
-		slice.era.anchor = Vector3.INF
-		slice.era.reach = lantern_look.reach()
-		slice.era.lit = lantern.lit() and not (lab and lab.smothers(player.pos, slice.era.lit))
+		_past_from_him()
 	horde.living.update()
 	if slice.lake:
 		slice.lake.still_falling = slice.era.lit_at(slice.era.crash)
 	if lantern.done() and not slice.era.done:
 		_after_the_quest()
+
+
+func _past_from_him() -> void:
+	var era := slice.era
+	var whole := drowned_light.shows_past()
+	era.anchor = Vector3.INF
+	era.drawn = whole
+	era.everywhere = whole
+	era.reach = drowned_light.radius(era.farthest(Vector2(player.pos.x, player.pos.z))) if whole else lantern_look.reach()
+	era.lit = (whole or lantern.lit()) and not (lab and lab.smothers(player.pos, era.lit))
+
+
+func _drowned_light_frame(dt: float) -> void:
+	if lantern.light == "hunter" and feast.dark() == 0.0:
+		drowned_light.receive()
+	drowned_light.update(dt)
+	drowned_light.events.clear()
+
+
+func _hands_full() -> bool:
+	return not player.alive or player.downed > 0.0 or player.locked or player.riding or player.hammer_t >= 0.0 or climb.busy() or feast.on() \
+		or view.is_open() or dials_open or keys_open or (workbench and workbench.open) or (shrine and shrine.use_t >= 0.0)
+
+
+func _kindle() -> void:
+	if drowned_light and not _hands_full():
+		drowned_light.kindle(lab != null and lab.smothers(player.pos, false))
 
 
 func _wake_at_the_hearth() -> void:
@@ -774,11 +802,11 @@ func _unhandled_input(e: InputEvent) -> void:
 				if not e.echo:
 					_press_e()
 			KEY_F:
-				if shrine and player.alive:
-					shrine.round = horde.round
-					var q := shrine.near(player.pos, player.buffs)
-					if q.has("alt"):
-						(q.alt.use as Callable).call()
+				var q := _shrine_offer() if player.alive else {}
+				if q.has("alt"):
+					(q.alt.use as Callable).call()
+				else:
+					_kindle()
 			KEY_R:
 				if not player.alive:
 					get_tree().reload_current_scene()
@@ -922,6 +950,9 @@ func _process(delta: float) -> void:
 	if lantern and lantern.no_sprint():
 		input.sprint = false
 	fire_pressed = false
+	if drowned_light and drowned_light.state == "kindling":
+		input.fire_down = false
+		input.fire_pressed = false
 	player.carry_lantern(lantern != null and lantern.with_him())
 	var shot := player.update(dt, input, slice.grid)
 	if player.events.has("risen"):
@@ -2488,7 +2519,7 @@ func _lair_cue(lair: String, at: Vector3) -> void:
 
 func _update_zombies(dt: float) -> void:
 	var ctx := { "player": player, "grid": slice.grid, "hurt_player": hurt_player }
-	if lantern and lantern.done() and lantern.lit():
+	if drowned_light and drowned_light.shows_past():
 		ctx.cap = slice.era.pace_at
 	horde.update(dt, ctx)
 	if slice.lake:

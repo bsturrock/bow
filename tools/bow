@@ -50,7 +50,7 @@ Prove
                                      (default HEAD~1 HEAD; worktrees in ../bow-pin, dumps in .verify/pin)
   soak [secs] [area] [shoot] [lit] [--do "<debug action>"]
                                      waves back to back, god mode; counts script errors;
-                                     lit keeps a carried lantern burning (after the quest, takes it off the hook)
+                                     lit keeps a carried lantern burning (after the quest, the drowned light's past open)
   perf [zombies] [bodies] [feast] [at:x:z] [--no-sight] [--map m]   (feast plays on Hallowmere, where the lantern is)
                                      frame-time breakdown (windowed); feast measures 20 s into Feast Night;
                                      at:x:z stands the hunter and the horde there (the square otherwise)

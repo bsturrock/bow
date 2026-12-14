@@ -1455,7 +1455,7 @@ func _soak(secs: float, spot: String, shoot := false, lit := false) -> void:
 		if game.horde.state == "break":
 			game.horde.call_next()
 		if lit:
-			_keep_the_lantern_lit()
+			_keep_the_past_open(Vector3(home.x, 0, home.y))
 		var blade: bool = lit and game.lantern.lamp == "carried"
 		if blade and game.player.weapon == "bow":
 			bow_out += 1.0 / 60.0
@@ -1520,15 +1520,22 @@ func _soak(secs: float, spot: String, shoot := false, lit := false) -> void:
 	print("  ended in wave %d (%s), %s, weather %s" % [game.horde.round, game.horde.state, game.daylight.phase().to_lower(), game.weather.state])
 	if lit:
 		print("  lantern %s, lit %s, quest done %s, ring %.1f m" % [game.lantern.lamp, game.lantern.lit(), game.lantern.done(), game.slice.era.radius])
+		print("  the drowned light %s" % game.drowned_light.state)
 		print("  in his off hand: %s; the %s in hand; %d swings, %d killed by the blade, %d culled; the bow out %.1f s while carrying" % [
 			"the lantern" if game.player.lantern_drawn() else "nothing", game.player.weapon, swings,
 			game.combat.stats.kills - kills0 - culled, culled, bow_out])
 	game.get_tree().quit()
 
 
-func _keep_the_lantern_lit() -> void:
+func _keep_the_past_open(home: Vector3) -> void:
 	if game.lantern.lamp == "carried":
 		game.lantern.fuel = Lantern.BURN
+	if game.drowned_light.state == "ready":
+		game.player.pos = home
+		game.cam.snap(home)
+		game._kindle()
+	if game.drowned_light.state == "open":
+		game.drowned_light.t = minf(game.drowned_light.t, DrownedLight.RUSH_T)
 
 
 func _frames(n: int) -> void:

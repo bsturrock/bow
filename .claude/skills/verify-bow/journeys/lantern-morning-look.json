@@ -1,5 +1,5 @@
 {
-  "feature": "the morning after, looked at: the lantern on its hook, the inn's sign with its lit lantern, the gibbet's empty cage, the dead in his carried light walking beside one running outside it, and the Reeve's Way open in his light. Staged: Open gates, Hold waves, God mode, 'Lantern: the morning after', night, two runners placed.",
+  "feature": "the morning after, looked at: the lantern on its hook, the inn's sign with its lit lantern, the gibbet's empty cage, the dead running today and walking in the drowned light's past, and the Reeve's Way open with no light at all. Staged: Open gates, Hold waves, God mode, 'Lantern: the morning after', night, two runners placed.",
   "timeout": 300,
   "steps": [
     {
@@ -136,131 +136,49 @@
       "name": "02_the_gibbets_empty_cage"
     },
     {
-      "do": "walk_to",
-      "x": 20.0,
-      "z": 22.5,
-      "within": 0.35,
-      "timeout": 25,
-      "label": "back east"
-    },
-    {
-      "do": "walk_to",
-      "x": 34.5,
-      "z": 22.5,
-      "within": 0.35,
-      "timeout": 25,
-      "label": "to the inn's door"
-    },
-    {
-      "do": "walk_to",
-      "x": 34.5,
-      "z": 18.5,
-      "within": 0.35,
-      "timeout": 25
-    },
-    {
-      "do": "walk_to",
-      "x": 32.6,
-      "z": 16.0,
-      "within": 0.35,
-      "timeout": 25
-    },
-    {
-      "do": "walk_to",
-      "x": 32.6,
-      "z": 12.3,
-      "within": 0.35,
-      "timeout": 25
-    },
-    {
-      "do": "walk_to",
-      "x": 29.95,
-      "z": 12.3,
-      "within": 0.25,
-      "timeout": 25,
-      "label": "under the hook"
+      "do": "stage",
+      "expr": "horde.spawn_at('runner', player.pos + Vector3(-14.0, 0, -0.8), 90.0, false)",
+      "label": "a runner coming at him from the west"
     },
     {
       "do": "wait",
-      "secs": 0.3
+      "secs": 0.8
+    },
+    {
+      "do": "note",
+      "expr": "horde.zombies[-1].vel.length()",
+      "label": "its speed today"
     },
     {
       "do": "expect",
-      "expr": "hud.prompt == 'E   TAKE THE LANTERN'",
-      "label": "the hook gives it"
-    },
-    {
-      "do": "press",
-      "key": "E",
-      "label": "take the lantern"
-    },
-    {
-      "do": "wait",
-      "secs": 0.5
-    },
-    {
-      "do": "walk_to",
-      "x": 32.6,
-      "z": 12.3,
-      "within": 0.35,
-      "timeout": 25
-    },
-    {
-      "do": "walk_to",
-      "x": 32.6,
-      "z": 16.0,
-      "within": 0.35,
-      "timeout": 25
-    },
-    {
-      "do": "walk_to",
-      "x": 34.5,
-      "z": 18.5,
-      "within": 0.35,
-      "timeout": 25
-    },
-    {
-      "do": "walk_to",
-      "x": 34.5,
-      "z": 22.5,
-      "within": 0.35,
-      "timeout": 25,
-      "label": "out of the door"
-    },
-    {
-      "do": "walk_to",
-      "x": 20.0,
-      "z": 22.5,
-      "within": 0.35,
-      "timeout": 25,
-      "label": "west along the inn's front"
-    },
-    {
-      "do": "walk_to",
-      "x": 9.0,
-      "z": 19.5,
-      "within": 0.35,
-      "timeout": 25,
-      "label": "into the open square, facing west"
+      "expr": "horde.zombies[-1].vel.length() > 3.5",
+      "label": "today it runs"
     },
     {
       "do": "stage",
-      "expr": "cam.snap(player.pos)",
-      "label": "his light, steady"
+      "expr": "horde.clear(Vector2(player.pos.x, player.pos.z), 60.0)",
+      "label": "gone again"
     },
     {
-      "do": "wait",
-      "secs": 1.0
+      "do": "press",
+      "key": "F",
+      "label": "F: sixty years back"
+    },
+    {
+      "do": "wait_until",
+      "expr": "drowned_light.state == 'open' and slice.era.radius > slice.era.farthest(Vector2(player.pos.x, player.pos.z))",
+      "timeout": 9,
+      "label": "the past everywhere"
     },
     {
       "do": "stage",
       "expr": "horde.spawn_at('runner', player.pos + Vector3(-12.0, 0, -0.8), 90.0, false)",
-      "label": "a runner coming at him from the west, well outside his light"
+      "label": "a runner coming at him from the west"
     },
     {
       "do": "stage",
-      "expr": "horde.spawn_at('runner', player.pos + Vector3(-4.8, 0, 1.2), 90.0, false)",
-      "label": "another coming from the west, already inside it"
+      "expr": "horde.spawn_at('runner', player.pos + Vector3(-5.5, 0, 1.2), 90.0, false)",
+      "label": "and another, nearer"
     },
     {
       "do": "wait",
@@ -269,16 +187,16 @@
     {
       "do": "note",
       "expr": "[horde.zombies[-1].vel.length(), horde.zombies[-2].vel.length(), slice.era.radius]",
-      "label": "their speeds: inside his light, outside it"
+      "label": "their speeds in the past"
     },
     {
       "do": "shot",
-      "name": "03_the_dead_walk_in_his_light_beside_one_running_outside_it"
+      "name": "03_the_dead_walk_in_the_past"
     },
     {
       "do": "expect",
-      "expr": "horde.zombies[-1].vel.length() <= 3.25 and horde.zombies[-2].vel.length() > 3.5",
-      "label": "the one in his light walks, the one outside runs"
+      "expr": "horde.zombies[-1].vel.length() <= 3.25 and horde.zombies[-2].vel.length() <= 3.25",
+      "label": "in the past both walk"
     },
     {
       "do": "stage",
@@ -291,7 +209,7 @@
       "z": 21.28,
       "within": 0.35,
       "timeout": 25,
-      "label": "west to the well, the lantern in hand"
+      "label": "west to the well"
     },
     {
       "do": "walk_to",
@@ -359,8 +277,8 @@
     },
     {
       "do": "expect",
-      "expr": "lantern.lit() and lantern.ebb() == 0.0",
-      "label": "the lantern burns on without water, the way is open"
+      "expr": "not lantern.lit() and lantern.lamp == 'hung'",
+      "label": "no lantern in his hand, and the way is open"
     },
     {
       "do": "shot",

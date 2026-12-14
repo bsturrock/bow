@@ -30,6 +30,14 @@ var crash := Vector2.INF
 var crash_r := 0.0
 var cold := COLD
 var on_present_change := func(_r: Rect2) -> void: pass
+var everywhere := false:
+	set(on):
+		if on == everywhere:
+			return
+		everywhere = on
+		for c: Dictionary in _cols:
+			if _stands(c) != (Era.shown(c.era, done).y > 0.5):
+				on_present_change.call(c.rect)
 var _nodes := {}
 var _cols: Array = []
 var _lights: Array = []
@@ -144,7 +152,10 @@ func ring(at: Vector2, r: float, k: float) -> void:
 	RenderingServer.global_shader_parameter_set("bh_ring_floor", floor_y)
 	RenderingServer.global_shader_parameter_set("bh_cold", Vector4(cold.r, cold.g, cold.b, cold.a))
 	RenderingServer.global_shader_parameter_set("bh_crash", Vector4(crash.x, crash.y, crash_r, 0.0) if crash_r > 0.0 else Vector4.ZERO)
-	_settle()
+	var moved := _settle()
+	if everywhere:
+		for rect: Rect2 in moved:
+			on_present_change.call(rect)
 	_veil()
 
 
@@ -192,6 +203,13 @@ func pace_at(p: Vector3) -> float:
 	return Player.WALK if lit_at(Vector2(p.x, p.z)) else INF
 
 
+func ground_of_the_dead(work: Callable) -> void:
+	if everywhere:
+		work.call()
+	else:
+		present(work)
+
+
 func present(work: Callable) -> void:
 	_settle(false)
 	work.call()
@@ -212,21 +230,29 @@ func unstuck(p: Vector3, r: float) -> Vector3:
 	return p
 
 
-func _settle(burning := true) -> void:
+func _settle(burning := true) -> Array[Rect2]:
+	var moved: Array[Rect2] = []
 	for c: Dictionary in _cols:
-		_hold(c, Era.shown(c.era, done)[0 if burning and _past_within(c.rect) else 1] > 0.5)
+		if _hold(c, Era.shown(c.era, done)[0 if burning and _past_within(c.rect) else 1] > 0.5):
+			moved.append(c.rect)
 	for l: Dictionary in _lights:
 		(l.node as Light3D).visible = Era.shown(l.era, done)[0 if burning and lit_at(l.at) else 1] > 0.5
+	return moved
 
 
-func _hold(c: Dictionary, want: bool) -> void:
-	if want == not (c.live as Dictionary).is_empty():
-		return
+static func _stands(c: Dictionary) -> bool:
+	return not (c.live as Dictionary).is_empty()
+
+
+func _hold(c: Dictionary, want: bool) -> bool:
+	if want == _stands(c):
+		return false
 	if want:
 		c.live = grid.add(c.source)
 	else:
 		grid.remove(c.live)
 		c.live = {}
+	return true
 
 
 func finish() -> void:

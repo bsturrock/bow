@@ -1,5 +1,5 @@
 {
-  "feature": "sixty years ago, looked at: the same eleven places with the lantern on its hook and in his hand. The lantern is taken by its prompt. Staged: 'Lantern: the morning after', night, where he stands, the lamp hung and carried between each pair of shots, seven of the dead.",
+  "feature": "sixty years ago, looked at: the same eleven places today and in the drowned light's past, the whole map gone back round him. The past is opened each time with F. Staged: 'Lantern: the morning after', night, where he stands, the light let go and gathered between each pair of shots, seven of the dead.",
   "timeout": 300,
   "steps": [
     {
@@ -57,35 +57,10 @@
       "secs": 1.0
     },
     {
-      "do": "walk_to",
-      "x": 29.95,
-      "z": 12.3,
-      "within": 0.25,
-      "timeout": 25,
-      "label": "under the hook"
-    },
-    {
-      "do": "wait",
-      "secs": 0.3
-    },
-    {
-      "do": "expect",
-      "expr": "hud.prompt == 'E   TAKE THE LANTERN'",
-      "label": "the hook gives it"
-    },
-    {
-      "do": "press",
-      "key": "E",
-      "label": "take the lantern"
-    },
-    {
-      "do": "wait",
-      "secs": 0.5
-    },
-    {
-      "do": "expect",
-      "expr": "lantern.lit()",
-      "label": "the lantern is up"
+      "do": "wait_until",
+      "expr": "drowned_light.state == 'ready'",
+      "timeout": 6,
+      "label": "the light has come to him"
     },
     {
       "do": "stage",
@@ -94,8 +69,8 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'hung')",
-      "label": "the lantern back on its hook"
+      "expr": "drowned_light.set('t', 30.0)",
+      "label": "the past let go"
     },
     {
       "do": "stage",
@@ -123,12 +98,19 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'carried')",
-      "label": "the lantern in hand"
+      "expr": "drowned_light.refill()",
+      "label": "the light gathered again"
     },
     {
-      "do": "wait",
-      "secs": 1.8
+      "do": "press",
+      "key": "F",
+      "label": "F: sixty years back"
+    },
+    {
+      "do": "wait_until",
+      "expr": "drowned_light.state == 'open' and slice.era.radius > slice.era.farthest(Vector2(player.pos.x, player.pos.z))",
+      "timeout": 9,
+      "label": "the past everywhere"
     },
     {
       "do": "expect",
@@ -146,8 +128,8 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'hung')",
-      "label": "the lantern back on its hook"
+      "expr": "drowned_light.set('t', 30.0)",
+      "label": "the past let go"
     },
     {
       "do": "stage",
@@ -175,12 +157,19 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'carried')",
-      "label": "the lantern in hand"
+      "expr": "drowned_light.refill()",
+      "label": "the light gathered again"
     },
     {
-      "do": "wait",
-      "secs": 1.8
+      "do": "press",
+      "key": "F",
+      "label": "F: sixty years back"
+    },
+    {
+      "do": "wait_until",
+      "expr": "drowned_light.state == 'open' and slice.era.radius > slice.era.farthest(Vector2(player.pos.x, player.pos.z))",
+      "timeout": 9,
+      "label": "the past everywhere"
     },
     {
       "do": "expect",
@@ -198,8 +187,8 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'hung')",
-      "label": "the lantern back on its hook"
+      "expr": "drowned_light.set('t', 30.0)",
+      "label": "the past let go"
     },
     {
       "do": "stage",
@@ -257,12 +246,19 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'carried')",
-      "label": "the lantern in hand"
+      "expr": "drowned_light.refill()",
+      "label": "the light gathered again"
     },
     {
-      "do": "wait",
-      "secs": 1.8
+      "do": "press",
+      "key": "F",
+      "label": "F: sixty years back"
+    },
+    {
+      "do": "wait_until",
+      "expr": "drowned_light.state == 'open' and slice.era.radius > slice.era.farthest(Vector2(player.pos.x, player.pos.z))",
+      "timeout": 9,
+      "label": "the past everywhere"
     },
     {
       "do": "expect",
@@ -285,8 +281,8 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'hung')",
-      "label": "the lantern back on its hook"
+      "expr": "drowned_light.set('t', 30.0)",
+      "label": "the past let go"
     },
     {
       "do": "stage",
@@ -309,12 +305,19 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'carried')",
-      "label": "the lantern in hand"
+      "expr": "drowned_light.refill()",
+      "label": "the light gathered again"
     },
     {
-      "do": "wait",
-      "secs": 1.8
+      "do": "press",
+      "key": "F",
+      "label": "F: sixty years back"
+    },
+    {
+      "do": "wait_until",
+      "expr": "drowned_light.state == 'open' and slice.era.radius > slice.era.farthest(Vector2(player.pos.x, player.pos.z))",
+      "timeout": 9,
+      "label": "the past everywhere"
     },
     {
       "do": "shot",
@@ -327,8 +330,8 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'hung')",
-      "label": "the lantern back on its hook"
+      "expr": "drowned_light.set('t', 30.0)",
+      "label": "the past let go"
     },
     {
       "do": "stage",
@@ -351,12 +354,19 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'carried')",
-      "label": "the lantern in hand"
+      "expr": "drowned_light.refill()",
+      "label": "the light gathered again"
     },
     {
-      "do": "wait",
-      "secs": 1.8
+      "do": "press",
+      "key": "F",
+      "label": "F: sixty years back"
+    },
+    {
+      "do": "wait_until",
+      "expr": "drowned_light.state == 'open' and slice.era.radius > slice.era.farthest(Vector2(player.pos.x, player.pos.z))",
+      "timeout": 9,
+      "label": "the past everywhere"
     },
     {
       "do": "shot",
@@ -369,8 +379,8 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'hung')",
-      "label": "the lantern back on its hook"
+      "expr": "drowned_light.set('t', 30.0)",
+      "label": "the past let go"
     },
     {
       "do": "stage",
@@ -393,12 +403,19 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'carried')",
-      "label": "the lantern in hand"
+      "expr": "drowned_light.refill()",
+      "label": "the light gathered again"
     },
     {
-      "do": "wait",
-      "secs": 1.8
+      "do": "press",
+      "key": "F",
+      "label": "F: sixty years back"
+    },
+    {
+      "do": "wait_until",
+      "expr": "drowned_light.state == 'open' and slice.era.radius > slice.era.farthest(Vector2(player.pos.x, player.pos.z))",
+      "timeout": 9,
+      "label": "the past everywhere"
     },
     {
       "do": "shot",
@@ -411,8 +428,8 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'hung')",
-      "label": "the lantern back on its hook"
+      "expr": "drowned_light.set('t', 30.0)",
+      "label": "the past let go"
     },
     {
       "do": "stage",
@@ -435,12 +452,19 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'carried')",
-      "label": "the lantern in hand"
+      "expr": "drowned_light.refill()",
+      "label": "the light gathered again"
     },
     {
-      "do": "wait",
-      "secs": 1.8
+      "do": "press",
+      "key": "F",
+      "label": "F: sixty years back"
+    },
+    {
+      "do": "wait_until",
+      "expr": "drowned_light.state == 'open' and slice.era.radius > slice.era.farthest(Vector2(player.pos.x, player.pos.z))",
+      "timeout": 9,
+      "label": "the past everywhere"
     },
     {
       "do": "shot",
@@ -453,8 +477,8 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'hung')",
-      "label": "the lantern back on its hook"
+      "expr": "drowned_light.set('t', 30.0)",
+      "label": "the past let go"
     },
     {
       "do": "stage",
@@ -477,12 +501,19 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'carried')",
-      "label": "the lantern in hand"
+      "expr": "drowned_light.refill()",
+      "label": "the light gathered again"
     },
     {
-      "do": "wait",
-      "secs": 1.8
+      "do": "press",
+      "key": "F",
+      "label": "F: sixty years back"
+    },
+    {
+      "do": "wait_until",
+      "expr": "drowned_light.state == 'open' and slice.era.radius > slice.era.farthest(Vector2(player.pos.x, player.pos.z))",
+      "timeout": 9,
+      "label": "the past everywhere"
     },
     {
       "do": "shot",
@@ -495,8 +526,8 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'hung')",
-      "label": "the lantern back on its hook"
+      "expr": "drowned_light.set('t', 30.0)",
+      "label": "the past let go"
     },
     {
       "do": "stage",
@@ -513,12 +544,19 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'carried')",
-      "label": "the lantern in hand"
+      "expr": "drowned_light.refill()",
+      "label": "the light gathered again"
     },
     {
-      "do": "wait",
-      "secs": 1.8
+      "do": "press",
+      "key": "F",
+      "label": "F: sixty years back"
+    },
+    {
+      "do": "wait_until",
+      "expr": "drowned_light.state == 'open' and slice.era.radius > slice.era.farthest(Vector2(player.pos.x, player.pos.z))",
+      "timeout": 9,
+      "label": "the past everywhere"
     },
     {
       "do": "shot",
@@ -531,8 +569,8 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'hung')",
-      "label": "the lantern back on its hook"
+      "expr": "drowned_light.set('t', 30.0)",
+      "label": "the past let go"
     },
     {
       "do": "stage",
@@ -549,12 +587,19 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'carried')",
-      "label": "the lantern in hand"
+      "expr": "drowned_light.refill()",
+      "label": "the light gathered again"
     },
     {
-      "do": "wait",
-      "secs": 1.8
+      "do": "press",
+      "key": "F",
+      "label": "F: sixty years back"
+    },
+    {
+      "do": "wait_until",
+      "expr": "drowned_light.state == 'open' and slice.era.radius > slice.era.farthest(Vector2(player.pos.x, player.pos.z))",
+      "timeout": 9,
+      "label": "the past everywhere"
     },
     {
       "do": "shot",
@@ -586,8 +631,8 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'hung')",
-      "label": "the lantern back on its hook"
+      "expr": "drowned_light.set('t', 30.0)",
+      "label": "the past let go"
     },
     {
       "do": "stage",
@@ -604,8 +649,13 @@
     },
     {
       "do": "stage",
-      "expr": "lantern.set('lamp', 'carried')",
-      "label": "the lantern in hand"
+      "expr": "drowned_light.refill()",
+      "label": "the light gathered again"
+    },
+    {
+      "do": "press",
+      "key": "F",
+      "label": "F: sixty years back"
     },
     {
       "do": "wait",
@@ -613,12 +663,12 @@
     },
     {
       "do": "shot",
-      "name": "11_lab_with_the_lantern"
+      "name": "11_lab_with_the_light"
     },
     {
       "do": "expect",
-      "expr": "lantern.lit() and not slice.era.lit",
-      "label": "in the lab the lantern shows nothing: it was rock"
+      "expr": "drowned_light.state == 'ready' and not slice.era.lit",
+      "label": "in the lab the light shows nothing and keeps itself: it was rock"
     }
   ]
 }

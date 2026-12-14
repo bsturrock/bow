@@ -13,6 +13,7 @@ var lantern: Lantern
 var zone := "village"
 var night := false
 var rain := false
+var opened := false
 var caught: Array = []
 var spots := {}
 var origins := {}
@@ -78,7 +79,7 @@ func _village() -> Dictionary:
 
 
 func _ctx() -> Dictionary:
-	return { "night": night, "rain": rain, "outdoors": lantern.place == "above", "wet": false }
+	return { "night": night, "rain": rain, "outdoors": lantern.place == "above", "wet": false, "opened": opened }
 
 
 func _list_actions() -> void:
@@ -106,6 +107,8 @@ func _list_actions() -> void:
 	actions.append(["%.0f s pass" % DT, func() -> bool: return true, func() -> void: lantern.update(DT, origins[zone], _ctx())])
 	actions.append(["night falls", func() -> bool: return not night, func() -> void: night = true])
 	actions.append(["day breaks", func() -> bool: return night, func() -> void: night = false])
+	actions.append(["the drowned light opens the past", func() -> bool: return lantern.light == "hunter" and not opened, func() -> void: opened = true])
+	actions.append(["the past closes", func() -> bool: return opened, func() -> void: opened = false])
 	actions.append(["rain starts", func() -> bool: return not rain, func() -> void: rain = true])
 	actions.append(["rain stops", func() -> bool: return rain, func() -> void: rain = false])
 
@@ -134,6 +137,7 @@ func _snapshot() -> Dictionary:
 	s["@zone"] = zone
 	s["@night"] = night
 	s["@rain"] = rain
+	s["@opened"] = opened
 	s["@caught"] = caught.duplicate()
 	return s
 
@@ -146,13 +150,14 @@ func _restore(s: Dictionary) -> void:
 	zone = s["@zone"]
 	night = s["@night"]
 	rain = s["@rain"]
+	opened = s["@opened"]
 	caught = (s["@caught"] as Array).duplicate()
 	lantern.events.clear()
 
 
 func _key() -> String:
 	return var_to_str([lantern.rope, lantern.lamp, lantern.light, snappedf(lantern.fuel, 0.001), lantern.chest, lantern.hatch, lantern.round,
-		lantern.feast, lantern.place, snappedf(lantern.feast_t, 0.001), zone, night, rain, caught])
+		lantern.feast, lantern.place, snappedf(lantern.feast_t, 0.001), zone, night, rain, opened, caught])
 
 
 func _progress() -> int:
