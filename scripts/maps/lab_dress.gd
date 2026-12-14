@@ -19,7 +19,6 @@ const METAL_LIGHT := "#34373e"
 const COPPER := "#7a4a2e"
 const PIER := "#4a4743"
 const PAINT := "#5a1a16"
-const ROBE := "#1c1a1e"
 
 
 static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
@@ -34,7 +33,7 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d._piers()
 	d._desk()
 	d._table()
-	d._anselm()
+	d._snapped_bar()
 	d._scripture()
 	d._stores()
 	d._lamps()
@@ -219,16 +218,7 @@ func _table() -> void:
 			Vector3(0, rng.randf() * TAU, 0), "#2a1210")
 
 
-func _anselm() -> void:
-	var p := Vector2(27.35, 10.3)
-	_ob(Vector3(p.x, 0.32, p.y), Vector3(0.42, 0.62, 0.58), Vector3(0, 0, 0.28), ROBE)
-	_ob(Vector3(p.x - 0.55, 0.12, p.y + 0.05), Vector3(0.75, 0.22, 0.5), Vector3.ZERO, ROBE)
-	_ob(Vector3(p.x + 0.05, 0.72, p.y - 0.02), Vector3(0.2, 0.22, 0.2), Vector3(0.3, 0, 0.4), "#e8e0cc")
-	_ob(Vector3(p.x - 0.1, 0.66, p.y), Vector3(0.36, 0.2, 0.36), Vector3(0, 0, 0.35), "#141216")
-	for s: float in [-1.0, 1.0]:
-		_ob(Vector3(p.x - 0.3, 0.14, p.y + s * 0.32), Vector3(0.16, 0.05, 0.08), Vector3(0, 0.3 * s, 0), "#e0d8c4")
-	_ob(Vector3(p.x - 0.95, 0.06, p.y + 0.15), Vector3(0.18, 0.12, 0.3), Vector3(0, 0.4, 0), "#1a1410")
-	_collide(p.x - 0.4, p.y - 0.35, p.x + 0.4, p.y + 0.35, 0.6)
+func _snapped_bar() -> void:
 	_ob(Vector3(26.9, 0.08, DOOR_Z - 1.15), Vector3(0.16, 0.16, 1.6), Vector3(0, 0.25, 0.1), "#2e2f33")
 	_ob(Vector3(26.7, 0.08, DOOR_Z + 1.25), Vector3(0.16, 0.16, 1.4), Vector3(0, -0.35, -0.1), "#2e2f33")
 	for s: float in [-1.0, 1.0]:

@@ -186,16 +186,17 @@ const LINES := {
 		[9.6, "and to render one penny at Michaelmas."],
 		[12.0, "Witness: Aldric, priest."],
 	] },
-	"note_ferryman": { "file": "text/note_ferryman", "who": "A note, hidden in the straw", "end": 42.3, "text_only": true, "subs": [
+	"note_ferryman": { "file": "text/note_ferryman", "who": "A note, hidden in the straw", "end": 50.6, "text_only": true, "subs": [
 		[0.0, "Brother Anselm came again tonight. The gate is to stand open,"],
 		[4.4, "day and night, so the wheel turns for his Lord."],
 		[7.7, "Thirty years I have kept this water. I know what the lake gives up, and what it keeps."],
-		[13.9, "What they hauled out of it is no relic. It does not pray. It hums."],
-		[18.6, "Since the wheel began turning, the eels float belly up and the dog will not cross the yard."],
-		[25.1, "Our Lord was laid in a tomb, not dragged up out of the mud."],
-		[29.3, "Whatever answers Anselm's prayers, it is not God."],
-		[32.8, "Tomorrow I chain the gate and keep the key on me. Let him call it heresy."],
-		[38.0, "If it be heresy to fear the Devil, then I am a heretic. W.C."],
+		[13.9, "My father kept this water before me. The night the hostel burned, he said, there were two lights on the mere."],
+		[22.2, "What they hauled out of it is no relic. It does not pray. It hums."],
+		[26.9, "Since the wheel began turning, the eels float belly up and the dog will not cross the yard."],
+		[33.4, "Our Lord was laid in a tomb, not dragged up out of the mud."],
+		[37.6, "Whatever answers Anselm's prayers, it is not God."],
+		[41.1, "Tomorrow I chain the gate and keep the key on me. Let him call it heresy."],
+		[46.3, "If it be heresy to fear the Devil, then I am a heretic. W.C."],
 	] },
 	"register_cells": { "file": "monk/register_1", "who": "Register of the penitents' cells", "end": 20.92, "subs": [
 		[0.08, "First cell. Walter Crane, ferryman."],
@@ -330,17 +331,19 @@ const LINES := {
 		[15.82, "The pillars are ready. If ever he is let out, they wake and give him all of it at once."],
 		[24.11, "Let him keep this door for me. The work goes on below."],
 	] },
-	"notes_anselm_works": { "file": "text/notes_anselm_works", "who": "Brother Anselm's ledger", "end": 36.5, "text_only": true, "subs": [
-		[0.0, "The Visitors raised these walls in a single night. I watched the copper grow along the stone like ivy, and the lights wake in the glass."],
-		[9.0, "They wanted a place to study the sickness, far from the village, and a man of the place to help them. I was glad to be that man."],
-		[17.5, "They meant to burn it out of the world. Step by step they showed me how, and every step showed me something better."],
-		[25.5, "The brothers fear the place, so I have painted the Word on every wall and nailed Christ to the tallest pillar. Now they call it a chapel."],
-		[32.0, "The Visitors are gone. The house they built is mine."],
+	"notes_anselm_works": { "file": "text/notes_anselm_works", "who": "Brother Anselm's ledger", "end": 44.5, "text_only": true, "subs": [
+		[0.0, "I told them the year. They did not believe me. They had lain in the mere sixty years and thought it one night."],
+		[8.0, "The Visitors raised these walls in a single night. I watched the copper grow along the stone like ivy, and the lights wake in the glass."],
+		[17.0, "They wanted a place to study the sickness, far from the village, and a man of the place to help them. I was glad to be that man."],
+		[25.5, "They meant to burn it out of the world. Step by step they showed me how, and every step showed me something better."],
+		[33.5, "The brothers fear the place, so I have painted the Word on every wall and nailed Christ to the tallest pillar. Now they call it a chapel."],
+		[40.0, "The Visitors are gone. The house they built is mine."],
 	] },
-	"notes_study": { "file": "text/notes_study", "who": "Brother Anselm's notes", "end": 22.0, "text_only": true, "subs": [
+	"notes_study": { "file": "text/notes_study", "who": "Brother Anselm's notes", "end": 26.6, "text_only": true, "subs": [
 		[0.0, "The key to the cage is in the safe. Not on me. A man can be made to talk; a lake cannot."],
-		[7.4, "I sounded the mere from the boat the summer we raised it, and marked where it lay."],
-		[13.6, "Three of the soundings round the place, read as the sun goes. Let them look for the numbers in my books."],
+		[7.4, "I was ten when I saw it fall, and was whipped for saying so."],
+		[12.0, "I sounded the mere from the boat the summer we raised it, and marked where it lay."],
+		[18.2, "Three of the soundings round the place, read as the sun goes. Let them look for the numbers in my books."],
 	] },
 	"notes_anselm_last": { "file": "text/notes_anselm_last", "who": "A torn page", "end": 17.6, "text_only": true, "subs": [
 		[0.0, "A page torn from his notes, under the font:"],
