@@ -41,6 +41,7 @@ const LAID_BELOW_RELIC := 1.2
 const DIP_T := 0.6
 const DIP_FROM_R := 4.0
 const LONG_MOVE := 1.0
+const NAV_STRIPS := 3
 const BENCH_REFUSED_CUE := "hit_metal"
 var combat := Combat.new()
 var gore: Gore
@@ -103,6 +104,7 @@ var machete: Machete
 var _lab_lines: Array = []
 var _edmund_over := false
 var _dip := 0.0
+var _nav_strips: Array[Rect2] = []
 var _shed_t := 0.0
 const SHED_KEEP := 20
 
@@ -576,6 +578,7 @@ func _cave_turned() -> void:
 	var era := slice.era
 	_off_map_shown()
 	slice.occlusion.rebuild_sight()
+	_nav_strips = _strips(era.cave)
 	_give_back_arrows(func(rec: Dictionary) -> bool:
 		return not rec.get("riding", false) and era.cave.has_point(Vector2(rec.at.x, rec.at.z)))
 	if laid:
@@ -583,6 +586,14 @@ func _cave_turned() -> void:
 	if era.cave_open and dialogue.line.begins_with("edmund_"):
 		_lab_lines.push_front(dialogue.line)
 		dialogue.stop()
+
+
+static func _strips(r: Rect2) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var wide := r.size.x / NAV_STRIPS
+	for k in NAV_STRIPS:
+		out.append(Rect2(r.position.x + k * wide, r.position.y, wide, r.size.y))
+	return out
 
 
 func _drowned_light_frame(dt: float) -> void:
@@ -1175,6 +1186,8 @@ func _process(delta: float) -> void:
 	if slice.lake:
 		slice.lake.sfx = sfx
 		slice.lake.night = daylight.t < 0.5
+	if not _nav_strips.is_empty():
+		horde.nav.rebuild_rect(_nav_strips.pop_back())
 	slice.update(dt, player.pos)
 	if not climb or not climb.busy():
 		_put_out_of_the_lab()

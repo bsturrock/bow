@@ -390,3 +390,38 @@ func test_a_weapon_laid_in_the_lab_waits_for_the_lab() -> String:
 		err = "it never comes back"
 	laid.free()
 	return err
+
+
+func _nav_over(w: Dictionary) -> Nav:
+	var nav := Nav.new(w.grid, b.layout.bounds(), 1.0, (w.era as EraWorld).ground_of_the_dead)
+	(w.era as EraWorld).on_cave = func() -> void:
+		for strip: Rect2 in Game._strips(b.quest.cave.rect):
+			nav.rebuild_rect(strip)
+	return nav
+
+
+func test_the_dead_follow_him_in_and_none_rise_there() -> String:
+	var w := _under()
+	var nav := _nav_over(w)
+	var raining_room := Vector2(-5.0, 145.0)
+	nav.update(BEFORE_IT.x, BEFORE_IT.y)
+	var err := "" if nav.dist_at(raining_room.x, raining_room.y) >= Nav.FAR else "the dead walk through the sealed door"
+	_opened(w)
+	nav.update(raining_room.x, raining_room.y)
+	if err == "" and nav.dist_at(BEFORE_IT.x, BEFORE_IT.y) >= Nav.FAR:
+		err = "the dead have no way in to him"
+	var whole := Nav.new(w.grid, b.layout.bounds(), 1.0, (w.era as EraWorld).ground_of_the_dead)
+	if err == "" and (whole.blocked != nav.blocked or whole.edges != nav.edges):
+		err = "rebuilt in strips, the dead's map isn't the cave's"
+	var risen := 0
+	for s: Array in b.spawns:
+		if String(s[2]) == "X":
+			risen += 1
+			if err == "" and nav.dist_at(s[0], s[1]) < Nav.FAR:
+				err = "the dead rise in the cave at %.1f, %.1f" % [s[0], s[1]]
+	_dark(w)
+	nav.update(BEFORE_IT.x, BEFORE_IT.y)
+	if err == "" and nav.dist_at(raining_room.x, raining_room.y) < Nav.FAR:
+		err = "a dead man left in the sealed lab is never given up"
+	_free(w)
+	return err if err != "" or risen > 0 else "the lab has no spawn points to check"
