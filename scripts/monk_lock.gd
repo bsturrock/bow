@@ -22,6 +22,7 @@ var solved := false
 var opened := false
 var events: Array = []
 var sfx: Sfx
+var era: EraWorld
 var _nodes: Array = []
 var _turn_t: Array = []
 var shapes := Shapes.new()
@@ -79,7 +80,7 @@ func near(pos: Vector3) -> Dictionary:
 			if solved:
 				return {}
 			return { "prompt": "TURN THE %s" % MONKS[stand[i]].name, "use": turn.bind(i), "ok": true }
-	if not door.is_empty() and not opened and Quests._to_rect(door.rect, pos) < REACH:
+	if not door.is_empty() and not opened and Quests._to_rect(door.rect, pos) < REACH and EraWorld.shows(era, Era.PRESENT, Vector2(door.at.x, door.at.z)):
 		return { "prompt": "TRY THE DOOR", "use": try_door, "ok": true }
 	return {}
 

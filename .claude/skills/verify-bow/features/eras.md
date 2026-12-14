@@ -30,6 +30,7 @@ Preconditions:
 - **The pulses, looked at:** `tools/bow drive time-field-pulse` (windowed) films them as strips of frames: the first wave from dark opening the cistern's bricked arch, one pulse standing still in the square by night and the rest after it, and walking past the hostel by night and by day.
 - **Whole journey:** `tools/bow drive ring-at-the-hostel [--headless]`.
 - **The old village:** `tools/bow drive lantern-the-old-village [--headless]`: the reeve at the well, the maypole, the reeve's house and its chain, the hostel, one breath. `tools/bow demo past` shoots every picture by day and night, and the breath.
+- **No lab behind the wall:** `tools/bow drive lantern-no-lab-behind-the-wall [--headless]`: the sealed door unlit and lit, the lab entered, the lantern dark inside, the wall closing behind him and stopping him, the door back with the bow. Windowed, it also shoots the hymn windows and a bell in both times.
 - **What sixty years changed, looked at:** `tools/bow drive lantern-sixty-years-look` (windowed): eleven places shot with the lantern on its hook and in his hand.
 
 ## Gotchas
@@ -51,6 +52,9 @@ Preconditions:
 - Live machine parts (glows, lights, hums) take an era through `EraWorld.add_thing`. Their scripts keep their own `visible` and energy. The light hides them by layers, cull mask and pause.
 - The falling star has a second disc of the past, `EraWorld.crash`, so it shows from the jetty while the carried lantern burns.
 - The shrine, the shed's cell, the relic and the mill's belt offer no prompt in the light. Drawing the bow or hanging the lantern brings them back. A weapon left on the relic can always be taken back.
-- `Lab.smothers` puts the light out during the fight with Edmund, because the fight needs the pylons.
+- The lab was built this summer, so in the light its door is plain wall, shut or open (`MapBuilder._wall` fills the `sealed` gap in `Era.PAST`; the frame, leaves and seam are `Era.PRESENT`). Neither `MonkLock` nor `Lab` offers the door there. While the wall stands the lab is shut off: `Occlusion.shut_off` fades it, its dead and its bodies to black, then its area is hidden.
+- `Lab.smothers` keeps the light out anywhere in the lab, and in its doorway until he is clear of the wall, so it can't close on him. Coming the other way with the light lit, the wall stops him; with the bow drawn the door is back.
+- The wall between the Undercroft and the lab belongs to the Undercroft and is only lowered with the lab (`cut_X_U`). Before, hiding the lab hid that wall too.
+- The hymn windows are common glass in the light, and the bells' plinths have no signs: both came after the star. The bells themselves hang in both times.
 - The dead are people in the light (`scripts/living.gd`). Only the look changes: they attack, take damage and wear armour as before.
 - `MapBuilder.in_era` tags pieces by position in the list. Don't remove pieces inside it (`_clear_tufts`); use `_grass_before`.

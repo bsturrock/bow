@@ -613,26 +613,12 @@
     },
     {
       "do": "shot",
-      "name": "11_lab_sixty_years_ago"
-    },
-    {
-      "do": "stage",
-      "expr": "lab.set('state', 'fight')",
-      "label": "the fight for the lab is on"
-    },
-    {
-      "do": "wait",
-      "secs": 1.8
+      "name": "11_lab_with_the_lantern"
     },
     {
       "do": "expect",
-      "expr": "not slice.era.lit",
-      "label": "the lantern gives no light in the fight, so the pylons stand"
-    },
-    {
-      "do": "stage",
-      "expr": "lab.set('state', 'sealed')",
-      "label": "the lab as it was"
+      "expr": "lantern.lit() and not slice.era.lit",
+      "label": "in the lab the lantern shows nothing: it was rock"
     }
   ]
 }

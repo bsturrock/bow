@@ -220,3 +220,179 @@ func test_the_dead_are_people_in_the_light_whole_or_in_pieces() -> String:
 		rd.free()
 	z.get_parent().free()
 	return err
+
+const HYMN_WINDOWS := [9.0, 11.3, 13.6]
+
+
+func _pieces_of(kind: String, area: Rect2, keep: Callable) -> Array:
+	return b.pieces.filter(func(p: Dictionary) -> bool:
+		return p.kind == kind and p.has("rect") and area.encloses(Rect2(p.rect[0], p.rect[1], p.rect[2] - p.rect[0], p.rect[3] - p.rect[1])) and keep.call(p))
+
+
+func test_the_hymn_windows_are_common_glass_in_the_light() -> String:
+	var at: Vector2 = b.layout.buildings["C"].rect.position
+	for x: float in HYMN_WINDOWS:
+		var window := Rect2(at.x + x - 0.6, at.y - 0.2, 1.2, 0.4)
+		if _pieces_of("glass", window, _in_the_light).is_empty():
+			return "no glass in the window at %.1f in the light" % x
+		if not _pieces_of("glass", window, _today).is_empty():
+			return "the window at %.1f keeps the old glass behind the hymn today" % x
+	var look := OdditronLook.new().setup(b.quest, null, null, null, null)
+	var before := look.nave.get_child_count()
+	look.build_hymn([0, 1, 2])
+	var hymn := look.nave.get_children().slice(before)
+	var err := "no hymn glass was built" if hymn.is_empty() else ""
+	for n: Node in hymn:
+		if not look.today.has(n):
+			err = "%s of the hymn stays in the light" % n.name
+	look.free()
+	return err
+
+
+func test_the_bells_hang_unmarked_in_the_light() -> String:
+	for sym: String in b.quest.bells:
+		var at: Vector2 = b.quest.bells[sym].at
+		var signs := func(p: Dictionary) -> bool: return p.kind == "obox" and p.color == "#2a2824"
+		if _near(at, 0.8, func(p: Dictionary) -> bool: return signs.call(p) and _today(p)).is_empty():
+			return "no %s carved by its bell today" % sym
+		if not _near(at, 0.8, func(p: Dictionary) -> bool: return signs.call(p) and _in_the_light(p)).is_empty():
+			return "the %s is carved by its bell sixty years ago" % sym
+	return ""
+
+
+func _under() -> Array:
+	var grid := WorldGrid.new(b.colliders.duplicate())
+	grid.bounds = b.layout.bounds()
+	var gates := Gates.new()
+	gates.setup(b.gates, grid, false)
+	var lab := Lab.new().setup(b.quest, gates, null, null)
+	var monks := MonkLock.new().setup(b.quest, null, 1)
+	var era := EraWorld.new().setup(grid, {}, b.era_colliders)
+	lab.era = era
+	monks.era = era
+	return [grid, gates, lab, monks, era]
+
+
+func _free_under(w: Array) -> void:
+	for n: Node in [w[2], w[3], w[1]]:
+		n.free()
+
+
+func test_the_labs_door_is_wall_in_the_light_shut_or_open() -> String:
+	var w := _under()
+	var grid: WorldGrid = w[0]
+	var lab: Lab = w[2]
+	var era: EraWorld = w[4]
+	var door: Vector3 = lab.data.door_at
+	var gate := (w[1] as Gates).by_id(MapBuilder.LAB_DOOR)
+	var err := ""
+	for open: bool in [false, true]:
+		if open:
+			(w[1] as Gates).open(gate)
+		for z: float in [-1.3, 0.0, 1.3]:
+			era.ring(Vector2(door.x + 2.0, door.z), 5.5, 1.0)
+			if grid.is_clear(door.x, door.z + z, 0.1):
+				err = "open %s: he can walk through the wall at %.1f in the light" % [open, z]
+			era.ring(Vector2.ZERO, 0.0, 0.0)
+			if grid.is_clear(door.x, door.z + z, 0.1) != open:
+				err = "open %s: unlit, the doorway at %.1f is %s" % [open, z, "clear" if not open else "blocked"]
+	_free_under(w)
+	if err != "":
+		return err
+	var doorway := Rect2(door.x - 0.2, door.z - 1.55, 0.4, 3.1)
+	var tall := 0.0
+	for p: Dictionary in _pieces_of("wall", doorway, _in_the_light):
+		if Rect2(p.rect[0], p.rect[1], p.rect[2] - p.rect[0], p.rect[3] - p.rect[1]).size.y > 2.9:
+			tall = maxf(tall, float(p.get("y0", 0.0)) + float(p.h))
+	if tall < 3.9:
+		return "the wall fills the doorway to %.1f m in the light" % tall
+	var metal := func(p: Dictionary) -> bool: return p.kind == "obox" and p.color == UnderDress.METAL_EDGE
+	if not _near(Vector2(door.x + 0.5, door.z), 2.5, func(p: Dictionary) -> bool: return metal.call(p) and _in_the_light(p)).is_empty():
+		return "the door's metal frame stands in the light"
+	return "" if not _near(Vector2(door.x + 0.5, door.z), 2.5, func(p: Dictionary) -> bool: return metal.call(p) and _today(p)).is_empty() else "no metal frame today"
+
+
+func test_no_prompt_for_a_door_that_is_wall() -> String:
+	var w := _under()
+	var lab: Lab = w[2]
+	var monks: MonkLock = w[3]
+	var era: EraWorld = w[4]
+	var at: Vector3 = lab.data.door_at + Vector3(0.9, 0, 0)
+	lab.solved = true
+	lab.powered = true
+	var err := ""
+	if String(monks.near(at).get("prompt", "")) != "TRY THE DOOR" or String(lab.near(at).get("prompt", "")) != "OPEN THE DOOR":
+		err = "unlit, the door offers %s and %s" % [monks.near(at), lab.near(at)]
+	era.ring(Vector2(at.x, at.z), 5.5, 1.0)
+	if err == "" and not (monks.near(at).is_empty() and lab.near(at).is_empty()):
+		err = "in the light the wall offers %s and %s" % [monks.near(at), lab.near(at)]
+	if err == "" and not (lab.today as Array).has((w[1] as Gates).by_id(MapBuilder.LAB_DOOR).node):
+		err = "the door's leaves stay in the light"
+	_free_under(w)
+	return err
+
+
+func test_the_light_is_out_in_the_lab_till_he_is_clear_of_its_door() -> String:
+	var w := _under()
+	var lab: Lab = w[2]
+	var door: Vector3 = lab.data.door_at
+	var inside := door + Vector3(-3, 0, 0)
+	var err := ""
+	for state: String in ["open", "asking", "told", "fight", "done"]:
+		lab.state = state
+		if not lab.smothers(inside, true):
+			err = "the lantern burns in the lab while it is %s" % state
+	var on_the_sill := door + Vector3(0.3, 0, 0)
+	var against_it := door + Vector3(MapBuilder.WALL_T / 2.0 + Player.RADIUS, 0, 0)
+	var against_the_shut_door := door + Vector3(0.45 + Player.RADIUS, 0, 0)
+	if err == "" and not (lab.smothers(on_the_sill, false) and lab.smothers(against_it, false)):
+		err = "coming out with the light down, the wall would close on him"
+	if err == "" and lab.smothers(against_it, true):
+		err = "coming up to the wall with the light lit puts it out"
+	if err == "" and lab.smothers(against_the_shut_door, false):
+		err = "he can't light it standing at the shut door"
+	_free_under(w)
+	return err
+
+
+func test_the_lab_is_out_of_sight_behind_the_wall() -> String:
+	var w := _under()
+	var lab: Lab = w[2]
+	var era: EraWorld = w[4]
+	var door: Vector3 = lab.data.door_at
+	var err := "unlit, the lab is walled off" if lab.walled_off() else ""
+	era.ring(Vector2(door.x + 3.0, door.z), 5.5, 1.0)
+	if err == "" and not lab.walled_off():
+		err = "lit, the lab still shows through the wall"
+	era.ring(Vector2(door.x + 9.0, door.z), 5.5, 1.0)
+	if err == "" and lab.walled_off():
+		err = "the lab is walled off by a light that doesn't reach its door"
+	_free_under(w)
+	return err
+
+
+func _doorway_filled(slice: Slice, named: String) -> bool:
+	var door: Vector3 = b.quest.lab.door_at
+	var across := AABB(Vector3(door.x - 0.1, 0.1, door.z - 1.4), Vector3(0.2, 3.5, 2.8))
+	for n: Node3D in slice.map_meshes.root.get_children():
+		if n.visible and n is MeshInstance3D and String(n.name).begins_with(named) and (n as MeshInstance3D).get_aabb().encloses(across):
+			return true
+	return false
+
+
+func test_the_wall_between_shows_with_the_undercroft_not_the_lab() -> String:
+	var slice := Slice.new()
+	slice.map_meshes = MapMeshes.build(b)
+	slice.add_child(slice.map_meshes.root)
+	var in_the_light := "cut_era%d_" % Era.PAST
+	slice.show_area("X", false)
+	var err := ""
+	if not _doorway_filled(slice, in_the_light):
+		err = "the lab hidden, the wall across its door goes with it"
+	elif not _doorway_filled(slice, "cut_X"):
+		err = "the lab hidden, the antechamber's west wall goes with it"
+	slice.show_area("U", false)
+	if err == "" and (_doorway_filled(slice, in_the_light) or _doorway_filled(slice, "cut_X")):
+		err = "the undercroft hidden, its wall stays"
+	slice.free()
+	return err

@@ -207,3 +207,27 @@ func test_slice_lowers_the_lantern() -> String:
 	root.remove_child(slice)
 	slice.free()
 	return err
+
+
+func test_a_room_shut_off_goes_black_and_hides_its_dead() -> String:
+	var o := _house(true)
+	_run(o, Vector3(3, 0, 3))
+	_run(o, Vector3(3, 0, -3))
+	var dead := Vector2(3, 3)
+	if not (o.knows_at(Vector3(3, 0, 3)) and o.sees_into(dead, Vector3(3, 0, -3))):
+		return "he has been in, and the room is unknown"
+	o.shut_off("h0", true)
+	_run(o, Vector3(3, 0, -3))
+	if o.knows_at(Vector3(3, 0, 3)) or o.sees_into(dead, Vector3(3, 0, -3)):
+		return "shut off, its dead still show"
+	var img := Image.create_empty(24, 24, false, Image.FORMAT_RGBA8)
+	_run(o, Vector3(12, 0, 12))
+	o.paint(img, Vector2.ZERO, 0.25)
+	var px := img.get_pixel(12, 12)
+	if px.r < 0.99 or px.a > 0.0 or not o.blacked_out("h0"):
+		return "shut off and not in his way, it paints %s, blacked out %s" % [px, o.blacked_out("h0")]
+	o.shut_off("h0", false)
+	if not o.dirty or not o.sees_into(dead, Vector3(12, 0, 12)):
+		return "opened again, it stays hidden"
+	o.paint(img, Vector2.ZERO, 0.25)
+	return "" if img.get_pixel(12, 12).r == 0.0 else "opened again, it paints %s" % img.get_pixel(12, 12)

@@ -103,8 +103,10 @@ func setup(quest: Dictionary, fx_: Fx, effects_: Effects, sfx_: Sfx, fires_: Fir
 
 func build_hymn(order: Array) -> void:
 	var wins: Array = q.get("windows", [])
+	var before := nave.get_child_count()
 	for i in mini(wins.size(), order.size()):
 		_hymn_window(wins[i], int(order[i]), i)
+	today.append_array(nave.get_children().slice(before))
 
 
 func note(i: int) -> void:

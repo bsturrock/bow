@@ -37,6 +37,7 @@ var face := Vector2(0, 1)
 var cone_cos := -2.0
 var near := 2.0
 var opened := {}
+var shut := {}
 var present := func(work: Callable) -> void: work.call()
 var _tree_xz := PackedVector2Array()
 var _near := PackedInt32Array()
@@ -210,9 +211,10 @@ func update(dt: float, hunter: Vector3, to_cam: Vector3) -> void:
 			r.seen = true
 		if r.seen:
 			r.seen_at = _clock
-		if o.lowered <= 0.0:
+		var off := shut.has(r.occ)
+		if o.lowered <= 0.0 and not off:
 			continue
-		var lit: bool = _clock - float(r.seen_at) < SEEN_HOLD
+		var lit: bool = not off and _clock - float(r.seen_at) < SEEN_HOLD
 		var d := move_toward(r.dark, 0.0 if lit else 1.0, dt / DARK_T)
 		if d != r.dark:
 			r.dark = d
@@ -243,7 +245,25 @@ static func _dist2(p: Vector3, rc: Array) -> float:
 
 
 func _knows(r: Dictionary) -> bool:
-	return r.visited or opened.has(r.occ)
+	return not shut.has(r.occ) and (r.visited or opened.has(r.occ))
+
+
+func shut_off(id: String, on: bool) -> void:
+	if shut.has(id) == on:
+		return
+	if on:
+		shut[id] = true
+	else:
+		shut.erase(id)
+	dirty = true
+
+
+func blacked_out(id: String) -> bool:
+	return shut.has(id) and rooms.all(func(r: Dictionary) -> bool: return r.occ != id or r.dark >= 1.0)
+
+
+func _hides(r: Dictionary) -> bool:
+	return r.dark > 0.0 and (occ[r.occ].lowered > 0.0 or shut.has(r.occ))
 
 
 func knows_at(p: Vector3) -> bool:
@@ -390,7 +410,7 @@ func roof_off(id: String) -> bool:
 
 func dark_at(x: float, z: float) -> float:
 	for r: Dictionary in rooms:
-		if occ[r.occ].lowered > 0.0 and _inside(Vector3(x, 0, z), r.rect):
+		if _hides(r) and _inside(Vector3(x, 0, z), r.rect):
 			return r.dark
 	return 0.0
 
@@ -399,7 +419,7 @@ func paint(img: Image, origin: Vector2, texel: float) -> void:
 	img.fill(Color(0, 0, 0, 0))
 	var bounds := Rect2i(0, 0, img.get_width(), img.get_height())
 	for r: Dictionary in rooms:
-		if r.dark <= 0.0 or occ[r.occ].lowered <= 0.0:
+		if not _hides(r):
 			continue
 		var rc: Array = r.rect
 		var x0 := roundi((float(rc[0]) - origin.x) / texel)
@@ -408,7 +428,7 @@ func paint(img: Image, origin: Vector2, texel: float) -> void:
 		var z1 := roundi((float(rc[3]) - origin.y) / texel)
 		var px := Rect2i(x0, z0, x1 - x0, z1 - z0).intersection(bounds)
 		if px.has_area():
-			img.fill_rect(px, Color(r.dark, r.top / TOP_SCALE, 0, 1.0 if r.visited else 0.0))
+			img.fill_rect(px, Color(r.dark, r.top / TOP_SCALE, 0, 1.0 if r.visited and not shut.has(r.occ) else 0.0))
 	for i: int in tree_fade:
 		var t: Array = trees[i]
 		var cx := (float(t[0]) - origin.x) / texel

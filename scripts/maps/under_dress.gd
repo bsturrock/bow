@@ -154,13 +154,7 @@ func _antechamber() -> void:
 	var dz := 10.0
 	var half := 1.5
 	var h := 3.2
-	for s: float in [-1.0, 1.0]:
-		_ob(Vector3(0.45, h / 2.0 + 0.1, dz + s * (half + 0.3)), Vector3(0.6, h + 0.2, 0.55), Vector3.ZERO, METAL_EDGE)
-		for k in 7:
-			_ob(Vector3(0.76, 0.3 + k * 0.48, dz + s * (half + 0.3)), Vector3(0.05, 0.06, 0.06), Vector3.ZERO, RIVET)
-	_ob(Vector3(0.45, h + 0.35, dz), Vector3(0.6, 0.5, 2.0 * half + 1.2), Vector3.ZERO, METAL_EDGE)
-	for k in 9:
-		_ob(Vector3(0.76, h + 0.35, dz - half - 0.3 + k * (2.0 * half + 0.6) / 8.0), Vector3(0.05, 0.06, 0.06), Vector3.ZERO, RIVET)
+	mb.in_era(Era.PRESENT, _metal_frame.bind(dz, half, h))
 	var gr := R(-0.15, dz - half, 0.45, dz + half)
 	mb._late_gates.append({ "id": MapBuilder.LAB_DOOR, "between": [g, LAB], "name": "The sealed door", "style": "sealed", "cost": 0,
 		"lock": "sealed", "at": Vector2(o.x, o.y + dz), "axis": "z", "width": 2.0 * half, "building": "", "rect": gr,
@@ -168,11 +162,6 @@ func _antechamber() -> void:
 		"collider": { "type": "box", "min": [gr[0], gr[1]], "max": [gr[2], gr[3]], "h": h, "kind": "building", "surface": "metal" } })
 	var lab_wall := { "occ": LAB, "line": [1.0, o.x] }
 	mb.in_era(Era.PRESENT, _power_to_the_door.bind(dz, half, h, lab_wall))
-	for s: float in [-1.0, 1.0]:
-		_collide(0.0, dz + (half if s > 0 else -half - 0.6), 0.8, dz + (half + 0.6 if s > 0 else -half), h + 0.6, "stone")
-	for k in 9:
-		var a := TAU * k / 9.0
-		_round(2.6 + cos(a) * 1.3, dz + sin(a) * 1.3, 0.05, 0.1 + 0.08 * float(k % 3), WAX[k % 3], 0.0, "candle")
 	for k in 8:
 		var p := Vector3(1.2 + rng.randf_range(0.0, 1.4), 0.0, dz + rng.randf_range(-2.8, 2.8))
 		if absf(p.z - dz) < 1.6:
@@ -184,6 +173,21 @@ func _antechamber() -> void:
 	_ob(Vector3(8.6, 0.25, 3.2), Vector3(0.5, 0.5, 1.7), Vector3(0, 0.5, 0.1), "#8a8474")
 	_ob(Vector3(9.5, 0.17, 2.0), Vector3(0.3, 0.32, 0.3), Vector3(0.3, 0.9, 0.2), "#8a8474")
 	_collide(8.0, 2.2, 9.3, 4.2, 0.5, "stone")
+
+
+func _metal_frame(dz: float, half: float, h: float) -> void:
+	for s: float in [-1.0, 1.0]:
+		_ob(Vector3(0.45, h / 2.0 + 0.1, dz + s * (half + 0.3)), Vector3(0.6, h + 0.2, 0.55), Vector3.ZERO, METAL_EDGE)
+		for k in 7:
+			_ob(Vector3(0.76, 0.3 + k * 0.48, dz + s * (half + 0.3)), Vector3(0.05, 0.06, 0.06), Vector3.ZERO, RIVET)
+	_ob(Vector3(0.45, h + 0.35, dz), Vector3(0.6, 0.5, 2.0 * half + 1.2), Vector3.ZERO, METAL_EDGE)
+	for k in 9:
+		_ob(Vector3(0.76, h + 0.35, dz - half - 0.3 + k * (2.0 * half + 0.6) / 8.0), Vector3(0.05, 0.06, 0.06), Vector3.ZERO, RIVET)
+	for s: float in [-1.0, 1.0]:
+		_collide(0.0, dz + (half if s > 0 else -half - 0.6), 0.8, dz + (half + 0.6 if s > 0 else -half), h + 0.6, "stone")
+	for k in 9:
+		var a := TAU * k / 9.0
+		_round(2.6 + cos(a) * 1.3, dz + sin(a) * 1.3, 0.05, 0.1 + 0.08 * float(k % 3), WAX[k % 3], 0.0, "candle")
 
 
 func _well() -> void:

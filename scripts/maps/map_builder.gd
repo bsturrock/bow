@@ -1285,6 +1285,7 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) ->
 				_bricked(key, vertical, e, op.a, op.b, t)
 			if op.sealed:
 				solid.call(op.a, op.b, 3.85, h, 0.0)
+				in_era(Era.PAST, solid.bind(op.a, op.b, 0.0, 3.85, h))
 			elif walled and not op.bricked and not op.bare:
 				_door_frame(key, vertical, e, op.a, op.b, minf(2.4, wh), kind == "outer")
 			if walled and not op.sealed:
@@ -1569,8 +1570,20 @@ func _window(key: String, band: Callable, op: Dictionary, t: float, trim: String
 	piece("trim", key, band.call(a - 0.07, a + 0.005, -ft, ft), head - sill, trim, sill, ln)
 	piece("trim", key, band.call(b - 0.005, b + 0.07, -ft, ft), head - sill, trim, sill, ln)
 	piece("trim", key, band.call(a - 0.07, b + 0.07, -ft, ft), 0.07, trim, head, ln)
-	if op.get("style", "") in ["rose", "hymn"]:
-		return
+	match String(op.get("style", "")):
+		"rose":
+			return
+		"hymn":
+			in_era(Era.PAST, _mullions.bind(key, band, op, trim, ln))
+		_:
+			_mullions(key, band, op, trim, ln)
+
+
+func _mullions(key: String, band: Callable, op: Dictionary, trim: String, ln: Dictionary) -> void:
+	var a: float = op.a
+	var b: float = op.b
+	var sill: float = op.sill
+	var head: float = op.head
 	var mid := (a + b) / 2.0
 	piece("trim", key, band.call(mid - 0.025, mid + 0.025, -0.03, 0.03), head - sill, trim, sill, ln)
 	piece("trim", key, band.call(a, b, -0.03, 0.03), 0.05, trim, (sill + head) / 2.0 - 0.025, ln)
@@ -1587,7 +1600,16 @@ func _stained(key: String, band: Callable, op: Dictionary, ln: Dictionary) -> vo
 	var lead := "#15181a"
 	piece("trim", key, band.call(a, b, -0.01, 0.01), head - sill, lead, sill, ln)
 	if op.style == "hymn":
-		return
+		in_era(Era.PAST, _panes.bind(key, band, op, ln))
+	else:
+		_panes(key, band, op, ln)
+
+
+func _panes(key: String, band: Callable, op: Dictionary, ln: Dictionary) -> void:
+	var a: float = op.a
+	var b: float = op.b
+	var sill: float = op.sill
+	var head: float = op.head
 	var cols := 2
 	var rows := maxi(2, roundi((head - sill) / 0.42))
 	if op.style == "rose":
@@ -3169,7 +3191,7 @@ func _bell(g: String, d: Dictionary) -> void:
 	_clear_tufts([p.x - 1.3, p.y - 0.9, p.x + 1.3, p.y + 0.9])
 	if d.style == "rope":
 		round_piece("slab", g, p.x, p.y, 0.8, 0.05, "#6a665e")
-		_carve(g, sym, Vector3(p.x, 0.05, p.y), 0.6, 0.07, groove)
+		in_era(Era.PRESENT, _carve.bind(g, sym, Vector3(p.x, 0.05, p.y), 0.6, 0.07, groove))
 		b.rope = Vector3(p.x, 0, p.y)
 		b.ring = Vector3(p.x, 9.0, p.y)
 		b.use = [p.x - 0.1, p.y - 0.1, p.x + 0.1, p.y + 0.1]
@@ -3177,7 +3199,7 @@ func _bell(g: String, d: Dictionary) -> void:
 		var pl := [p.x - 0.5, p.y - 0.5, p.x + 0.5, p.y + 0.5]
 		box(pl, y0 + 0.4, "stone")
 		piece("plinth", g, pl, 0.4, "#77736a", y0)
-		_carve(g, sym, Vector3(p.x, y0 + 0.4, p.y), 0.36, 0.05, groove)
+		in_era(Era.PRESENT, _carve.bind(g, sym, Vector3(p.x, y0 + 0.4, p.y), 0.36, 0.05, groove))
 		var timber := "#3a2a1c"
 		for s: float in [-0.85, 0.85]:
 			circle(p.x + s, p.y, 0.1, 2.8, "prop", { "surface": "wood" })

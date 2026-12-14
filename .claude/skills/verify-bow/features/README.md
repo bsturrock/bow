@@ -38,5 +38,5 @@ Each feature file starts with an H1 and one paragraph on what the player sees, t
 - [Pause](./pause.md): Esc pauses the game, and the menu's RESUME carries on. Journey `pause-menu`.
 - [Places](./places.md): the HUD names the area, building or room the hunter has settled in. Journey `place-names`.
 - [Fires and lamps](./fires.md): open fires burn lower, redder and smokier the harder it rains, lanterns and indoor fires don't; the nearest cast shadows. Journeys `fires-in-the-rain`, `shrine-candles-look` (windowed shots).
-- [Eras](./eras.md): the lantern's ring shows the past; the hostel whole inside it, solid as drawn. Journey `ring-at-the-hostel`.
+- [Eras](./eras.md): the lantern's ring shows the past; the hostel whole inside it, solid as drawn. Journeys `ring-at-the-hostel`, `lantern-no-lab-behind-the-wall`.
 - [The Drowned Lantern](./lantern.md): the inn's empty hook, the gibbet's board, the rope on the strand's capstan, the rope down the well, the well's glow at night; then down into the Reeve's Way: the lantern dark on its stone, woken at the lit puddle, carried, dying and dipped, the falls, the strongroom's chest, the reeve's hatch. The lantern carried in the off hand. Journeys `lantern-the-name`, `lantern-down-the-well`, `lantern-in-the-off-hand`, `lantern-put-away-in-the-tunnel`, `lantern-reeves-way-look` (windowed shots).

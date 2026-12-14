@@ -340,12 +340,12 @@ func _ready() -> void:
 		odditron.look = OdditronLook.new().setup(builder.quest, fx, effects, sfx, slice.fires)
 		add_child(odditron.look)
 		odditron.look.build_hymn(odditron.order)
-	_hide_what_fell_from_the_past()
 	if lift:
 		lift.on_grid_change = func(r: Rect2) -> void: horde.nav.rebuild_rect(r)
 		lift_look = LiftLook.new().setup(lift)
 		add_child(lift_look)
 		horde.gaoler_beat = lift.data.get("gaoler", {})
+	_hide_what_fell_from_the_past()
 	if machete:
 		machete.fx = fx
 		if slice.occlusion:
@@ -503,7 +503,7 @@ func _lantern_frame(dt: float) -> void:
 	if not feast.on():
 		slice.era.anchor = Vector3.INF
 		slice.era.reach = lantern_look.reach()
-		slice.era.lit = lantern.lit() and not (lab and lab.smothers(player.pos))
+		slice.era.lit = lantern.lit() and not (lab and lab.smothers(player.pos, slice.era.lit))
 	slice.era.star_falls = lantern.lit() and slice.era.lit
 	horde.living.update()
 	if slice.lake:
@@ -528,10 +528,10 @@ func _wake_at_the_hearth() -> void:
 
 
 func _hide_what_fell_from_the_past() -> void:
-	for teller: Object in [shrine, odditron, mill]:
+	for teller: Object in [shrine, odditron, mill, lab, monk_lock]:
 		if teller:
 			teller.set("era", slice.era)
-	for look: Object in [shrine.look if shrine else null, odditron.look if odditron else null, mill, cellar, lab]:
+	for look: Object in [shrine.look if shrine else null, odditron.look if odditron else null, mill, cellar, lab, lift_look]:
 		if look:
 			for n: Node3D in look.get("today"):
 				slice.era.add_thing(n, Era.PRESENT)
@@ -1308,7 +1308,8 @@ func _off_map_shown() -> void:
 		var broken := quests != null and quests.bricks.any(func(g: Dictionary) -> bool: return bool(g.open))
 		slice.show_area("P", broken and not away)
 	if lab and builder.layout.buildings.has("X"):
-		slice.show_area("X", lab.state != "sealed" and not away)
+		slice.occlusion.shut_off("X", lab.walled_off())
+		slice.show_area("X", lab.state != "sealed" and not away and not slice.occlusion.blacked_out("X"))
 
 
 func _study_frame(dt: float) -> void:

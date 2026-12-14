@@ -26,6 +26,7 @@ var items := {}
 var known := {}
 var door_mat: ShaderMaterial
 var door_seam: Node3D
+var today: Array[Node] = []
 var lantern: OmniLight3D
 var _t := 0.0
 var _spin := 0.0
@@ -188,6 +189,7 @@ func _build_door() -> void:
 	n.position = dd.at
 	add_child(n)
 	door_seam = n
+	today.append(n)
 	var st := Shapes.begin()
 	var hh := float(dd.h)
 	var x := 0.47

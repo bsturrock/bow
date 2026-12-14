@@ -71,6 +71,13 @@ func _bucket(key: String, mat: Material, occ := "") -> SurfaceTool:
 	return _buckets[key].st
 
 
+static func _cut_or_solid(b: MapBuilder, occ: String, group: String) -> String:
+	if occ == "":
+		return "solid|" + group
+	var party_wall: bool = occ != group and b.layout.buildings.has(occ) and b.layout.buildings.has(group)
+	return "cut|%s|%s" % [occ, group] if party_wall else "cut|" + occ
+
+
 func _piece(b: MapBuilder, p: Dictionary) -> void:
 	var kind: String = p.kind
 	_era = Era.distinct(int(p.get("era", 0)))
@@ -159,7 +166,7 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 		return
 	if kind == "obox":
 		var oc: String = p.get("occ", "")
-		var sto := _bucket(("cut|" + oc) if oc != "" else ("solid|" + String(p.group)), Grey.mat("#ffffff", "cut" if oc != "" else "", true), oc)
+		var sto := _bucket(_cut_or_solid(b, oc, String(p.group)), Grey.mat("#ffffff", "cut" if oc != "" else "", true), oc)
 		if oc != "":
 			sto.set_custom(0, cut_line(p))
 		_obox(sto, p)
@@ -191,8 +198,7 @@ func _piece(b: MapBuilder, p: Dictionary) -> void:
 			p.rect, y0, h, col)
 		return
 	var occ := _occ_at(b, cx, cz) if kind in CUT_KINDS else ""
-	var key := ("cut|" + occ) if occ != "" else ("solid|" + String(p.group))
-	var st := _bucket(key, Grey.mat("#ffffff", "cut" if occ != "" else "", true), occ)
+	var st := _bucket(_cut_or_solid(b, occ, String(p.group)), Grey.mat("#ffffff", "cut" if occ != "" else "", true), occ)
 	if occ != "" and y0 < 0.01:
 		occ_tops[occ] = maxf(float(occ_tops.get(occ, 0.0)), y0 + h)
 	if occ != "":

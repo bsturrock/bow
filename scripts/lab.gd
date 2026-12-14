@@ -3,6 +3,7 @@ extends Node3D
 
 const REACH := 1.3
 const TALK_R := 2.2
+const DOORWAY := Vector2(MapBuilder.WALL_T / 2.0 + Player.RADIUS + 0.2, 1.5)
 const CAP_HITS := 3
 const CAP_R := 0.45
 const REBOOT_T := 28.0
@@ -83,6 +84,7 @@ var _well_mat: StandardMaterial3D
 var _font_light: OmniLight3D
 var _channels: Array = []
 var today: Array[Node] = []
+var era: EraWorld
 var _tanks: Array = []
 var _item_nodes := {}
 
@@ -171,6 +173,8 @@ func _build() -> void:
 		mi.rotation.y = -atan2(b.y - a.y, b.x - a.x)
 		_channels.append([mi, mat])
 	today = get_children()
+	if _gate(int(data.door)).has("node"):
+		today.append(_gate(int(data.door)).node)
 	_bars = Node3D.new()
 	_bars.position = data.cage
 	(_gate(int(data.cage_gate)).get("node", self) as Node).add_child(_bars)
@@ -305,7 +309,7 @@ func near(pos: Vector3) -> Dictionary:
 	if data.is_empty():
 		return {}
 	var door: Vector3 = data.door_at
-	if state == "sealed" and solved and powered and Vector2(pos.x - door.x, pos.z - door.z).length() < 2.2:
+	if state == "sealed" and solved and powered and Vector2(pos.x - door.x, pos.z - door.z).length() < 2.2 and not walled_off():
 		return { "prompt": "OPEN THE DOOR", "use": open_door, "ok": true }
 	var pick := Items.offer(items, data.get("items", {}), pos, REACH, take, TAKE_PROMPTS, "TAKE %s")
 	if not pick.is_empty():
@@ -349,8 +353,18 @@ func cage_dist(pos: Vector3) -> float:
 	return Vector2(maxf(0.0, absf(pos.x - c.x) - h.x), maxf(0.0, absf(pos.z - c.z) - h.y)).length()
 
 
-func smothers(pos: Vector3) -> bool:
-	return state == "fight" and _in_room(pos)
+func smothers(pos: Vector3, burning: bool) -> bool:
+	return _in_room(pos) or (not burning and _in_doorway(pos))
+
+
+func _in_doorway(pos: Vector3) -> bool:
+	var door: Vector3 = data.door_at
+	return pos.x >= door.x and pos.x < door.x + DOORWAY.x and absf(pos.z - door.z) < DOORWAY.y
+
+
+func walled_off() -> bool:
+	var door: Vector3 = data.door_at
+	return era != null and era.drawn_at(Era.PAST, Vector2(door.x, door.z))
 
 
 func _in_room(pos: Vector3) -> bool:
