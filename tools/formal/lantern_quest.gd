@@ -66,7 +66,8 @@ func _village() -> Dictionary:
 			k += 1
 		if bool(zd.water):
 			var w: Vector3 = spots.pool if (zd.spots as Array).has("pool") else o + Vector3(k * SPOT_GAP, 0, 0)
-			(v.water as Array).append({ "at": w, "rect": [w.x - 0.3, w.z - 0.3, w.x + 0.3, w.z + 0.3], "place": zd.place })
+			(v.water as Array).append({ "at": w, "rect": [w.x - 0.3, w.z - 0.3, w.x + 0.3, w.z + 0.3], "place": zd.place,
+				"era": Era.PAST if bool(zd.get("past_only", false)) else Era.ALWAYS })
 			spots["water in " + z] = w
 			k += 1
 		if bool(zd.get("lamps", false)):
@@ -79,7 +80,11 @@ func _village() -> Dictionary:
 
 
 func _ctx() -> Dictionary:
-	return { "night": night, "rain": rain, "outdoors": lantern.place == "above", "wet": false, "opened": opened }
+	return { "night": night, "rain": rain, "outdoors": lantern.place == "above", "wet": false, "opened": opened, "past": _past_shown }
+
+
+func _past_shown(_at := Vector2.ZERO) -> bool:
+	return lantern.lit() or opened
 
 
 func _list_actions() -> void:
@@ -100,7 +105,7 @@ func _list_actions() -> void:
 			var from: String = dir[0]
 			var to: String = dir[1]
 			actions.append(["walk through %s to the %s" % [w.name, to],
-				func() -> bool: return zone == from and LanternZones.passable(w, lantern.lit() or lantern.feast == "on", lantern.done()),
+				func() -> bool: return zone == from and LanternZones.passable(w, _past_shown() or lantern.feast == "on", lantern.done()),
 				func() -> void: zone = to])
 	actions.append(["draw the bow", func() -> bool: return lantern.lamp == "carried", lantern.hold.bind(false)])
 	actions.append(["draw the blade", func() -> bool: return lantern.lamp == "stowed", lantern.hold.bind(true)])
@@ -125,6 +130,8 @@ func _heard() -> void:
 			"round_lost":
 				caught.clear()
 	lantern.events.clear()
+	if bool(LanternZones.ZONES[zone].get("past_only", false)) and not _past_shown():
+		zone = "village"
 
 
 func _snapshot() -> Dictionary:

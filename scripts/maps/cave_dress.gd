@@ -40,6 +40,7 @@ const TONGUE := Rect2(28.0, 11.8, 2.5, 2.4)
 const FALL := Vector2(16.0, 9.0)
 const RAIN := Vector2(6.6, 12.0)
 const RAIN_R := 4.0
+const RAIN_DIP_R := 1.2
 const ALONG := Vector2(0.70711, 0.70711)
 const ACROSS := Vector2(0.70711, -0.70711)
 const POOL_FROM := -2.0
@@ -73,6 +74,7 @@ static func dress(mb_: MapBuilder, o_: Vector2) -> void:
 		"rect": Rect2(o_, SIZE + Vector2(DOOR_DEEP.y, 0)),
 		"door": Rect2(o_ + DOOR - Vector2(DOOR_DEEP.x, DOOR_HALF), Vector2(DOOR_DEEP.x + DOOR_DEEP.y, DOOR_HALF * 2.0)),
 	}
+	mb_.quest.cave.water = d._dips()
 	d._floor()
 	d._far_rock()
 	d._near_rock()
@@ -128,6 +130,14 @@ static func in_pool(p: Vector2, grow := 0.0) -> bool:
 	var d := p - FALL
 	var half := pool_half(d.dot(ALONG))
 	return half > 0.0 and absf(d.dot(ACROSS)) < half + grow
+
+
+func _dips() -> Array:
+	var dips: Array = [{ "at": W(RAIN.x, 0, RAIN.y), "r": RAIN_DIP_R, "era": Era.PAST }]
+	for c: Array in POOL:
+		var at := FALL + ALONG * float(c[0])
+		dips.append({ "at": W(at.x, POOL_TOP, at.y), "r": float(c[1]), "era": Era.PAST })
+	return dips
 
 
 func _floor() -> void:

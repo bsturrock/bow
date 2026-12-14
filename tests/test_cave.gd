@@ -587,3 +587,25 @@ func test_the_caves_light_is_kept_until_the_mouth() -> String:
 	if areas != { "cave": CaveDress.LIGHTS.size(), "U": 1 }:
 		return "the cave's lights: %s" % [areas]
 	return "" if off == 0.0 and half > 0.0 and half < 1.0 and on == 1.0 else "from 4 m %.2f, 2.5 m %.2f, inside %.2f" % [off, half, on]
+
+
+func test_the_caves_water_is_dipped_only_in_the_light() -> String:
+	var w := _under()
+	var era: EraWorld = w.era
+	var lantern := Lantern.new().setup(b.quest)
+	lantern.lamp = "carried"
+	lantern.light = "lantern"
+	var ctx := { "past": era.lit_at }
+	var offers := func(p: Vector2) -> bool: return lantern.near(Vector3(p.x, 0, p.y), ctx).get("prompt", "") == "DIP THE LANTERN"
+	var spots := _spots_of_the_cave(w).filter(_room().has_point)
+	var wet: Array = spots.filter(offers)
+	_dark(w)
+	var today: Array = spots.filter(offers)
+	_free(w)
+	if not today.is_empty():
+		return "in today's lab he can dip at %s" % today[0]
+	var o := _room().position
+	for at: Vector2 in [Vector2(6.6, 12.2), Vector2(20.5, 10.5)]:
+		if not wet.any(func(p: Vector2) -> bool: return p.distance_to(o + at) < 1.5):
+			return "no water to dip in by %s" % at
+	return "" if wet.size() < 0.12 * spots.size() else "the prompt lies over %.0f%% of the floor" % (100.0 * wet.size() / spots.size())

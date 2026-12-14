@@ -99,7 +99,7 @@ func near(pos: Vector3, ctx := {}) -> Dictionary:
 				best_d = d
 	if not best.is_empty():
 		return best
-	if lamp == "carried" and light == "lantern" and (bool(ctx.get("wet", false)) or _at_water(pos)):
+	if lamp == "carried" and light == "lantern" and (bool(ctx.get("wet", false)) or _at_water(pos, ctx.get("past", _everywhere))):
 		return { "prompt": "DIP THE LANTERN", "use": dip, "ok": true }
 	return {}
 
@@ -349,8 +349,10 @@ func _at(id: String) -> Vector3:
 	return (data[id] as Dictionary).get("at", Vector3.ZERO) if data.has(id) else Vector3.ZERO
 
 
-func _at_water(pos: Vector3) -> bool:
+func _at_water(pos: Vector3, past: Callable) -> bool:
 	for w: Dictionary in data.get("water", []):
+		if int(w.get("era", Era.ALWAYS)) == Era.PAST and not past.call(Vector2(w.at.x, w.at.z)):
+			continue
 		if String(w.get("place", "above")) == place and _reach(w, pos) < REACH:
 			return true
 	return false
