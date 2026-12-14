@@ -82,7 +82,7 @@ func _horde_perf_from(rest: PackedStringArray) -> void:
 	for a: String in rest:
 		if a.begins_with("at:"):
 			at = Vector3(float(a.split(":")[1]), 0, float(a.split(":")[2]))
-	_horde_perf(nz, nb, rest.has("feast"), at)
+	_horde_perf(nz, nb, rest.has("feast"), at, rest.has("past"))
 
 
 const FEAST_SWING := 20.0
@@ -91,6 +91,13 @@ const FEAST_SWING := 20.0
 func _feast_in_full_swing() -> void:
 	game._dbg_lantern("Feast Night")
 	while game.lantern.feast_t < FEAST_SWING:
+		await game.get_tree().process_frame
+
+
+func _the_light_in_him() -> void:
+	game.gates.open_all()
+	game._dbg_lantern("the morning after")
+	while game.drowned_light.state != "ready":
 		await game.get_tree().process_frame
 
 
@@ -2402,11 +2409,13 @@ func _gore_demo(dir: String) -> void:
 	game.get_tree().quit()
 
 
-func _horde_perf(n_zombies := 30, n_bodies := 20, feast := false, at := Vector3(4, 0, 20)) -> void:
+func _horde_perf(n_zombies := 30, n_bodies := 20, feast := false, at := Vector3(4, 0, 20), past := false) -> void:
 	game.scripted = true
 	game.horde.timer = INF
 	if feast:
 		await _feast_in_full_swing()
+	if past:
+		await _the_light_in_him()
 	game.player.pos = at
 	game.player.max_hp = 1e9
 	game.player.hp = 1e9
@@ -2432,6 +2441,8 @@ func _horde_perf(n_zombies := 30, n_bodies := 20, feast := false, at := Vector3(
 	var peaks := { "process": 0.0, "physics": 0.0, "render": 0.0 }
 	var spikes: Array = []
 	var ticks0 := game.frame_timer.ticks
+	if past:
+		game._kindle()
 	while Time.get_ticks_usec() - t0 < 6000000:
 		await game.get_tree().process_frame
 		var now := Time.get_ticks_usec()
@@ -2464,6 +2475,8 @@ func _horde_perf(n_zombies := 30, n_bodies := 20, feast := false, at := Vector3(
 	if feast:
 		print("  Feast Night at %.1f s, the ring %.0f m round the hook, %d lamps alight" % [game.lantern.feast_t, game.slice.era.radius,
 			game.lantern_look.lamps_alight().size()])
+	if past:
+		print("  the drowned light %s %.1f s, the past %.0f m round him" % [game.drowned_light.state, game.drowned_light.t, game.slice.era.radius])
 	for sp: String in spikes.slice(0, 6):
 		print("  spike " + sp)
 	game.get_tree().quit()

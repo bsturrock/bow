@@ -22,6 +22,7 @@ const PAL := {
 	"acid": ["#9dff3a", "#c8ff5a", "#6ad020", "#e2ffa0"],
 	"fume": ["#4f6a2a", "#5d7a30", "#3e5222"],
 	"holy": ["#ffffff", "#c8f8ff", "#6ae8ff", "#9fd8ff"],
+	"seaglass": ["#ffffff", "#c9f5e2", "#8fd8bb", "#5fc0a0"],
 	"leaf": ["#2f5a24", "#3d6a2a", "#264a1e", "#4a7a30", "#5a4a2a"],
 	"void": ["#e0c8ff", "#b07aff", "#7a3aff", "#4a1a90"],
 }

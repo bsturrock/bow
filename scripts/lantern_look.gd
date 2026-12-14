@@ -114,6 +114,7 @@ const WISP := { "colors": "steam", "speed": 0.2, "up": 0.6, "size": [0.04, 0.09]
 const WISP_PUFFS := 16
 const OUT_HEARD_WITHIN := 6.0
 const HOOK_DROP := Vector3(-0.07, -0.44, 0)
+const GLASS_UP := Vector3(0, 0.11, 0)
 const HOOK_LIGHT := 2.6
 const HOOK_REACH := RING_FULL + 0.6
 const SWELL := 1.6
@@ -152,6 +153,8 @@ var _refused := -1.0
 var on_stand: Node3D
 var feast_lamps := 0
 var swell := 0.0
+var light: DrownedLight
+var _hook_glass: ShaderMaterial
 
 
 func setup(lantern_: Lantern, sfx_: Sfx, era_: EraWorld = null) -> LanternLook:
@@ -194,6 +197,8 @@ func setup(lantern_: Lantern, sfx_: Sfx, era_: EraWorld = null) -> LanternLook:
 		on_hook = LanternLook.old_lantern()
 		on_hook.name = "LanternOnTheHook"
 		on_hook.position = (d.hook.at as Vector3) + HOOK_DROP
+		_hook_glass = Grey.glow(TIME_GLASS).duplicate()
+		(on_hook.get_node("Glass") as MeshInstance3D).material_override = _hook_glass
 		add_child(on_hook)
 		lifted = LanternLook.old_lantern()
 		lifted.name = "LanternLifted"
@@ -403,7 +408,11 @@ func _hook_frame(dt: float) -> void:
 	var hung := lantern.lamp == "hung"
 	on_hook.visible = hung
 	var steady := lerpf(Crafting.flicker(_t * 1.1 + 2.0), 1.0, swell * STEADY)
-	_light_up(on_hook, HOOK_LIGHT * steady * beat() * (1.0 + SWELL * swell) if hung else 0.0, 1.0 if hung else 0.0, HOOK_REACH * (1.0 + swell))
+	var given := light.given() if light else 0.0
+	var glass := Color(TIME_GLASS).lerp(Color(GLASS_LIT), given)
+	_hook_glass.set_shader_parameter("albedo", glass)
+	_hook_glass.set_shader_parameter("emissive", glass)
+	_light_up(on_hook, HOOK_LIGHT * steady * lerpf(beat(), 1.0, given) * (1.0 + SWELL * swell) if hung else 0.0, 1.0 if hung else 0.0, HOOK_REACH * (1.0 + swell))
 	if _refused < 0.0:
 		return
 	_refused += dt
@@ -422,7 +431,11 @@ func _hook_frame(dt: float) -> void:
 
 
 func _gutter() -> float:
-	var g := sin(_t * 1.9) * sin(_t * 3.7 + 1.1) + 0.5 * sin(_t * 7.3 + 0.4)
+	return guttering(_t)
+
+
+static func guttering(t: float) -> float:
+	var g := sin(t * 1.9) * sin(t * 3.7 + 1.1) + 0.5 * sin(t * 7.3 + 0.4)
 	return clampf(g - 0.2, 0.0, 1.0)
 
 
@@ -453,13 +466,14 @@ func _hum_frame(hunter: Vector3) -> void:
 			w.loop_end = int(w.get_length() * w.mix_rate)
 	if hum.stream == null:
 		return
-	var on := lantern.lit()
+	var past_is_his := light != null and light.shows_past()
+	var on := lantern.lit() or past_is_his
 	if on and not hum.playing:
 		hum.play()
 	elif not on and hum.playing:
 		hum.stop()
 	hum.global_position = hunter
-	var e := lantern.ebb()
+	var e := light.ebb() if past_is_his else lantern.ebb()
 	hum.pitch_scale = 1.0 - 0.22 * e - 0.06 * e * _gutter()
 	hum.volume_db = float(Sfx.CUES.lantern_hum.db) - 4.0 * e
 

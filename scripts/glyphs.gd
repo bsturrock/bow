@@ -113,6 +113,15 @@ static func lines(id: String) -> Array:
 			for c: Vector2 in [Vector2(-0.3, -0.3), Vector2(0.3, -0.3), Vector2(0, 0), Vector2(-0.3, 0.3), Vector2(0.3, 0.3)]:
 				out.append(Transform2D(0, c) * _ring(0.08, 6))
 			return out
+		"drowned_light":
+			var globe := PackedVector2Array()
+			for i in 9:
+				globe.append(Vector2.from_angle(PI * (0.3 - 1.6 * i / 8.0)) * 0.42 + Vector2(0, 0.08))
+			var wave := PackedVector2Array()
+			for i in 9:
+				wave.append(Vector2(-0.8 + 0.2 * i, -0.72 + 0.1 * sin(i * PI * 0.5)))
+			return [globe, PackedVector2Array([Vector2(-0.34, 0.42), Vector2(0.34, 0.42)]), PackedVector2Array([Vector2(-0.2, 0.42), Vector2(0, 0.66), Vector2(0.2, 0.42)]),
+				PackedVector2Array([Vector2(0, 0.66), Vector2(0, 0.92)]), PackedVector2Array([Vector2(0, -0.12), Vector2(0, 0.2)]), wave]
 		"tithe":
 			return [PackedVector2Array([Vector2(-0.55, 0.45), Vector2(-0.42, 0.0), Vector2(0, -0.2), Vector2(0.42, 0.0), Vector2(0.55, 0.45), Vector2(-0.55, 0.45)]),
 				PackedVector2Array([Vector2(0, -0.2), Vector2(0, -0.66)]), PackedVector2Array([Vector2(-0.35, -0.75), Vector2(0.35, -0.75)]),

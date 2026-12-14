@@ -4,6 +4,7 @@ extends RefCounted
 const LIGHT_R := 5.5
 const FADE_T := 0.4
 const CLOSE_T := 0.5
+const SMALLEST := 3.0
 const BREATH := 0.15
 const BREATH_T := 4.0
 const PULSE_T := 2.4
@@ -26,6 +27,8 @@ var centre := Vector2.ZERO
 var radius := 0.0
 var floor_y := 0.0
 var strength := 0.0
+var front := 0.0
+var field := 1.0
 var crash := Vector2.INF
 var crash_r := 0.0
 var cold := COLD
@@ -137,7 +140,7 @@ func update(dt: float, at: Vector3) -> void:
 
 func _close(dt: float) -> void:
 	if _closing == 0.0:
-		_closing = radius / CLOSE_T
+		_closing = maxf(radius, SMALLEST) / CLOSE_T
 	radius = move_toward(radius, 0.0, dt * _closing)
 	if radius <= 0.0:
 		strength = 0.0
@@ -147,9 +150,10 @@ func ring(at: Vector2, r: float, k: float) -> void:
 	centre = at
 	radius = r
 	strength = k
-	RenderingServer.global_shader_parameter_set("bh_ring", Vector4(at.x, at.y, _drawn_radius(), k))
+	RenderingServer.global_shader_parameter_set("bh_ring", Vector4(at.x, at.y, _drawn_radius(), k * field))
 	RenderingServer.global_shader_parameter_set("bh_ring_pulse", pulse())
 	RenderingServer.global_shader_parameter_set("bh_ring_floor", floor_y)
+	RenderingServer.global_shader_parameter_set("bh_ring_front", front)
 	RenderingServer.global_shader_parameter_set("bh_cold", Vector4(cold.r, cold.g, cold.b, cold.a))
 	RenderingServer.global_shader_parameter_set("bh_crash", Vector4(crash.x, crash.y, crash_r, 0.0) if crash_r > 0.0 else Vector4.ZERO)
 	var moved := _settle()

@@ -5,7 +5,7 @@ const INK := Color("#f1ead8")
 const GOLD := Color("#ffcf7a")
 const CONTROLS := [
 	["WASD", "move"], ["SHIFT", "sprint"], ["LEFT MOUSE", "shoot / swing"], ["RIGHT MOUSE", "aim"],
-	["1 / 2 / Q / WHEEL", "switch weapon"], ["E", "use"], ["N", "call the next wave"], ["`", "debug panel"],
+	["1 / 2 / Q / WHEEL", "switch weapon"], ["E", "use"], ["F", "use your power, once you have one"], ["N", "call the next wave"], ["`", "debug panel"],
 ]
 
 var open := false

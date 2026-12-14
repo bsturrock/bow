@@ -80,6 +80,7 @@ var glean := 0.0
 var locked := false
 var riding := false
 var hammer_t := -1.0
+var kindle_t := -1.0
 var walked := false
 var lantern := false
 var downed := 0.0

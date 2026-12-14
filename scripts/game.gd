@@ -8,6 +8,9 @@ const ROUND_START := "res://assets/audio/sfx/round/round_start.wav"
 const ROUND_START_DB := -3.0
 const INTRO_AT := 1.0
 const MAX_SHAKE := 0.8
+const UP_TO_HIS_HEART := Vector3(0, 0.12, 0)
+const KINDLED_SLOW := 0.35
+const KINDLE_CUT_SHORT := 4.0
 const SLICE_RUNS := ["--shots", "--combat", "--waves", "--gore", "--blast", "--perks", "--acid", "--armor", "--powers", "--newpowers", "--walls", "--debug", "--horde-perf"]
 const AIM_HEIGHT := 1.15
 const LINE_TOL := 0.6
@@ -89,6 +92,7 @@ var edmund: Edmund
 var lantern: Lantern
 var lantern_look: LanternLook
 var drowned_light: DrownedLight
+var drowned_light_look: DrownedLightLook
 var figures: Figures
 var climb: Climb
 var feast: FeastNight
@@ -265,8 +269,11 @@ func _ready() -> void:
 		if builder.quest.has("lantern"):
 			lantern = Lantern.new().setup(builder.quest)
 			drowned_light = DrownedLight.new()
+			drowned_light_look = DrownedLightLook.new().setup(drowned_light, fx, sfx, gwave)
+			add_child(drowned_light_look)
 			lantern_look = LanternLook.new().setup(lantern, sfx, slice.era)
 			lantern_look.fx = fx
+			lantern_look.light = drowned_light
 			add_child(lantern_look)
 			figures = Figures.new().setup(builder.layout.data.get("past", {}), slice.era)
 			add_child(figures)
@@ -518,6 +525,9 @@ func _past_from_him() -> void:
 	era.anchor = Vector3.INF
 	era.drawn = whole
 	era.everywhere = whole
+	era.front = drowned_light.front()
+	era.field = DrownedLightLook.FIELD if whole else 1.0
+	era.thaw(drowned_light_look.thaw())
 	era.reach = drowned_light.radius(era.farthest(Vector2(player.pos.x, player.pos.z))) if whole else lantern_look.reach()
 	era.lit = (whole or lantern.lit()) and not (lab and lab.smothers(player.pos, era.lit))
 
@@ -526,7 +536,37 @@ func _drowned_light_frame(dt: float) -> void:
 	if lantern.light == "hunter" and feast.dark() == 0.0:
 		drowned_light.receive()
 	drowned_light.update(dt)
+	var chest: Vector3 = (rig.P["torso"] as Node3D).global_position + UP_TO_HIS_HEART
+	if lantern_look.on_hook:
+		drowned_light_look.hook = lantern_look.on_hook.position + LanternLook.GLASS_UP
+	for e: Dictionary in drowned_light.events:
+		drowned_light_look.heard(e, chest)
+		match String(e.kind):
+			"ready":
+				if e.from == "coming":
+					hud.popup(DrownedLight.NAME.to_upper(), true, DrownedLight.COLOR)
+					_kick(0.35)
+			"kindling":
+				player.kindle_t = 0.0
+			"open":
+				slow_t = maxf(slow_t, KINDLED_SLOW)
+				_kick(0.6)
+			"gathering":
+				_kick(0.15)
 	drowned_light.events.clear()
+	drowned_light_look.update(dt, chest)
+	hud.dark = maxf(hud.dark, drowned_light_look.hush())
+	if player.kindle_t >= 0.0:
+		player.kindle_t += dt * (KINDLE_CUT_SHORT if player.trigger and drowned_light.shows_past() else 1.0)
+		if player.kindle_t >= HunterRig.kindle_lasts():
+			player.kindle_t = -1.0
+
+
+func _power_chip() -> Dictionary:
+	if drowned_light == null or not drowned_light.his():
+		return {}
+	return { "key": "F", "name": DrownedLight.NAME, "color": DrownedLight.COLOR, "fill": drowned_light.fill(), "ebb": drowned_light.ebb(),
+		"ready": drowned_light.state == "ready", "open": drowned_light.state in ["kindling", "open", "closing"] }
 
 
 func _hands_full() -> bool:
@@ -1122,6 +1162,7 @@ func _process(delta: float) -> void:
 	hud.slots = player.slots.map(func(id: String) -> String: return String(player.melee.name) if id == String(player.melee.id) else id.to_upper())
 	hud.slot = player.slot
 	hud.lantern = "" if not player.lantern_in_set else ("lit" if lantern.lit() else "dark")
+	hud.power = _power_chip()
 	hud.melee_hot = player.reaches(zombies)
 	if gates:
 		var at_bench := workbench != null and player.alive and workbench.near(player.pos)
@@ -1895,6 +1936,13 @@ func _build_debug() -> void:
 	debug.heading("BUFFS", "the shrine's gifts", 4)
 	for id: String in Buffs.LIST:
 		debug.toggle(id.capitalize(), func() -> bool: return player.buffs.has(id), _set_buff.bind(id))
+	if drowned_light:
+		debug.toggle(DrownedLight.NAME, func() -> bool: return drowned_light.state != "none", func(on: bool) -> void:
+			if on:
+				drowned_light.receive()
+			else:
+				drowned_light.lose())
+		debug.action("Gather it again", drowned_light.refill)
 	debug.heading("SPAWN", "in front of him", 3)
 	for v: String in Zombie.VARIANTS:
 		debug.action(v.capitalize(), _dbg_spawn.bind(v))
@@ -2519,6 +2567,8 @@ func _lair_cue(lair: String, at: Vector3) -> void:
 
 func _update_zombies(dt: float) -> void:
 	var ctx := { "player": player, "grid": slice.grid, "hurt_player": hurt_player }
+	var years_turn := drowned_light != null and drowned_light.front() > 0.0
+	horde.nav_every = Horde.NAV_EVERY_WHILE_THE_YEARS_TURN if years_turn else Horde.NAV_EVERY
 	if drowned_light and drowned_light.shows_past():
 		ctx.cap = slice.era.pace_at
 	horde.update(dt, ctx)

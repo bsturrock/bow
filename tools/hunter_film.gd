@@ -20,6 +20,8 @@ const FILMS := {
 	"aim": { "facing": "right", "speed": 0.0, "from": 0.3, "every": 8, "aim": true },
 	"melee": { "facing": "away", "speed": 0.0, "from": 0.3, "every": 4, "melee": true },
 	"laden": { "facing": "away", "speed": 3.2, "from": 0.0, "every": 5, "laden": true },
+	"kindle": { "facing": "down", "speed": 0.0, "from": 0.0, "every": 8, "kindles": true },
+	"kindle_walk": { "facing": "right", "speed": 3.2, "from": 1.0, "every": 8, "kindles": true },
 	"death": { "facing": "left", "speed": 3.2, "from": 0.9, "every": 7, "dies": 1.0 },
 }
 
@@ -136,6 +138,8 @@ func _film(name: String, film: Dictionary) -> void:
 			pl.alive = false
 		pl.update(DT, { "move": ahead if go else Vector2.ZERO, "sprint": float(film.speed) > 4.0, "aim_down": film.has("aim"),
 			"fire_down": film.has("melee") or (film.has("aim") and f % 70 == 50), "aim_point": pl.pos + Vector3(ahead.x, 0, ahead.y) * 6.0 }, null)
+		if film.has("kindles") and t >= float(film.from):
+			pl.kindle_t = t - float(film.from) if t - float(film.from) < HunterRig.kindle_lasts() else -1.0
 		rig.pose(DT, pl)
 		if t >= float(film.from) and f % int(film.every) == 0:
 			slice.update(0.016, pl.pos)

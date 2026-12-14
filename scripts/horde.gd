@@ -12,6 +12,7 @@ const LONE_RAMP := 0.05
 const LONE_MAX := 2.6
 const LONE_END := 120.0
 const NAV_EVERY := 0.25
+const NAV_EVERY_WHILE_THE_YEARS_TURN := 1.0
 const EASY := 10
 
 var zombies: Array = []
@@ -35,6 +36,7 @@ var hold := false
 var to_spawn := 0
 var spawn_t := 0.0
 var nav_t := 0.0
+var nav_every := NAV_EVERY
 var events: Array = []
 var gaoler_wanted := false
 var gaoler_beat := {}
@@ -393,7 +395,7 @@ func update(dt: float, ctx: Dictionary) -> void:
 	var pl: Player = ctx.player
 	nav_t -= dt
 	if nav_t <= 0.0:
-		nav_t = NAV_EVERY
+		nav_t = nav_every
 		nav.update(pl.pos.x, pl.pos.z)
 	if pl.alive:
 		_update_waves(dt, pl)

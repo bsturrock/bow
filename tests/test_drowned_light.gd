@@ -238,3 +238,122 @@ func test_it_gutters_at_the_end_and_fills_as_it_gathers() -> String:
 		return "spent, it is %s and %.2f full" % [d.state, d.fill()]
 	_pass(d, 45.0)
 	return "" if absf(d.fill() - 0.5) < 0.02 else "half gathered it is %.2f full" % d.fill()
+
+
+func _rig() -> HunterRig:
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/slice/meta.json"))
+	var rig := HunterRig.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(rig)
+	rig.setup(Slice.load_glb(Slice.DIR + "hunter.glb"), meta.rig, float(meta.hunterLeg), meta.bow)
+	rig.clips = ZombieClips.load_file("res://assets/anims/hunter_clips.json")
+	return rig
+
+
+static func _hands_apart(rig: HunterRig) -> float:
+	var hand := Vector3(0, -HunterRig.HAND_AT, 0)
+	return ((rig.P.armLL as Node3D).global_transform * hand).distance_to((rig.P.armLR as Node3D).global_transform * hand)
+
+
+static func _ankles(rig: HunterRig) -> float:
+	return minf((rig.P.legLL as Node3D).global_position.y, (rig.P.legLR as Node3D).global_position.y)
+
+
+func test_he_curls_in_and_flings_his_arms_wide_with_the_string_at_rest() -> String:
+	var rig := _rig()
+	var pl := Player.new()
+	pl.since_shot = 99.0
+	pl.aim_hold = 1.0
+	for i in 60:
+		rig.pose(DT, pl)
+	var stood := _ankles(rig)
+	var at_rest := _hands_apart(rig)
+	var burst := float(DrownedLight.LASTS.kindling)
+	var curled := INF
+	var flung := 0.0
+	var pulled := 0.0
+	var lifted := 0.0
+	pl.kindle_t = 0.0
+	while pl.kindle_t < HunterRig.kindle_lasts():
+		rig.pose(DT, pl)
+		if pl.kindle_t < burst:
+			curled = minf(curled, _hands_apart(rig))
+		elif pl.kindle_t < HunterRig.KINDLE_OUT:
+			flung = maxf(flung, _hands_apart(rig))
+		if pl.kindle_t > HunterRig.KINDLE_IN and pl.kindle_t < HunterRig.KINDLE_OUT:
+			pulled = maxf(pulled, rig.draw_vis)
+			lifted = maxf(lifted, absf(_ankles(rig) - stood))
+		pl.kindle_t += DT
+	pl.kindle_t = -1.0
+	pl.aim_hold = 0.0
+	for i in 90:
+		rig.pose(DT, pl)
+	var after := _hands_apart(rig)
+	rig.queue_free()
+	if curled > 0.45 or flung < 1.3:
+		return "his hands come to %.2f m apart and then %.2f m, from %.2f" % [curled, flung, at_rest]
+	if pulled > 0.05:
+		return "the bowstring is pulled %.2f while his arms are wide" % pulled
+	if lifted > 0.12:
+		return "his legs swing %.2f m off the ground" % lifted
+	return "" if after < flung - 0.4 else "his arms stay out: %.2f m apart" % after
+
+
+func test_the_light_leaves_the_lantern_and_an_ordinary_flame_stays() -> String:
+	var l := Lantern.new().setup(b.quest)
+	l.skip_to("the morning after")
+	var look := LanternLook.new().setup(l, null)
+	var d := DrownedLight.new()
+	look.light = d
+	var glass := func() -> Color:
+		look.update(DT, true)
+		return (look.on_hook.get_node("Glass") as MeshInstance3D).material_override.get_shader_parameter("albedo")
+	var before: Color = glass.call()
+	d.receive()
+	_pass(d, 1.1)
+	var leaving: Color = glass.call()
+	_pass(d, 1.2)
+	var after: Color = glass.call()
+	var lit := look.on_hook.visible and (look.on_hook.get_node("Light") as Light3D).visible
+	look.free()
+	if not before.is_equal_approx(Color(LanternLook.TIME_GLASS)) or not after.is_equal_approx(Color(LanternLook.GLASS_LIT)):
+		return "the glass goes from %s to %s" % [before, after]
+	if leaving.is_equal_approx(before) or leaving.is_equal_approx(after):
+		return "the light leaves all at once"
+	return "" if lit else "the inn's lantern went dark"
+
+
+func test_every_turn_of_it_is_seen_and_heard_and_then_still() -> String:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var fx := Fx.new()
+	var sfx := Sfx.new()
+	var ground := GravityWave.new()
+	var d := DrownedLight.new()
+	var look := DrownedLightLook.new().setup(d, fx, sfx, ground)
+	for n: Node in [fx, sfx, ground, look]:
+		root.add_child(n)
+	var err := ""
+	var brightest := {}
+	var chest := Vector3(0, 1.2, 0)
+	d.receive()
+	for i in ceili(60.0 / DT):
+		if d.state == "ready":
+			d.kindle(false)
+		d.update(DT)
+		for e: Dictionary in d.events:
+			look.heard(e, chest)
+			if not (DrownedLightLook.SOUNDS.get(e.kind, {}) as Dictionary).keys().all(func(cue: String) -> bool: return sfx.played.has(cue) and Sfx.CUES.has(cue)):
+				err = "%s isn't heard" % e.kind
+			if e.kind == "open" and (ground.waves.size() != 1 or not look.column.visible and fx.n < 100):
+				err = "the burst moves no ground and throws no light"
+		d.events.clear()
+		look.update(DT, chest)
+		fx.update(DT)
+		brightest[d.state] = maxf(float(brightest.get(d.state, 0.0)), look.heart.light_energy)
+	for state: String in ["coming", "kindling", "open", "closing"]:
+		if float(brightest.get(state, 0.0)) < 0.5:
+			err = "no light in his chest while it is %s" % state
+	if err == "" and (d.state != "gathering" or fx.n > 0 or look.heart.visible or look.column.visible or look.hush() > 0.0 or look.thaw() > 0.0):
+		err = "spent, it still shows: %s, %d motes, heart %s" % [d.state, fx.n, look.heart.visible]
+	for n: Node in [look, ground, fx, sfx]:
+		n.free()
+	return err

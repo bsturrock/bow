@@ -77,6 +77,10 @@ bh_ring_pulse={
 "type": "float",
 "value": 0.0
 }
+bh_ring_front={
+"type": "float",
+"value": 0.0
+}
 bh_ring_floor={
 "type": "float",
 "value": 0.0

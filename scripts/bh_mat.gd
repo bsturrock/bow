@@ -29,6 +29,7 @@ global uniform vec4 bh_ring;
 global uniform vec4 bh_crash;
 global uniform float bh_ring_pulse;
 global uniform float bh_ring_floor;
+global uniform float bh_ring_front;
 global uniform vec4 bh_cold;
 global uniform vec4 bh_fire;
 global uniform vec4 bh_quake;    // a gravity wave through the ground (Heaven's Wrath): x, z of its centre, its
@@ -71,6 +72,9 @@ const float BH_FIELD_REACH = 6.0;
 const float BH_FIELD_UP = 1.0;
 const float BH_FIELD_HIGH = 0.12;
 const vec3 BH_FIELD = vec3(0.62, 0.95, 0.82);
+const float BH_FRONT_AHEAD = 0.25;
+const float BH_FRONT_WAKE = 1.5;
+const vec3 BH_FRONT = vec3(0.34, 0.78, 0.66);
 
 float bh_shimmer(vec3 p) {
 	float a = TAU * bh_ring_pulse;
@@ -108,12 +112,15 @@ bool bh_era_drawn(vec2 era, vec3 p, float d, bool shadow_pass) {
 vec3 bh_field(vec3 p) {
 	float d = distance(p.xz, bh_ring.xy);
 	float r = bh_ring.z;
-	float fill = 1.0 - smoothstep(0.0, min(r, BH_FIELD_REACH) + BH_FIELD_OUT, d);
+	float reach = clamp(r, 0.0, BH_FIELD_REACH);
+	float fill = 1.0 - smoothstep(0.0, reach + BH_FIELD_OUT, d);
 	float f = bh_ring_pulse;
-	float front = f * min(r, BH_FIELD_REACH);
+	float front = f * reach;
 	float wave = exp(-pow((d - front) / BH_PULSE_W, 2.0)) * smoothstep(0.0, 0.08, f) * fill;
 	float low = mix(1.0, BH_FIELD_HIGH, smoothstep(0.0, BH_FIELD_UP, p.y - bh_ring_floor));
-	return BH_FIELD * bh_ring.w * low * (BH_FIELD_GLOW * fill + BH_PULSE_GLOW * wave);
+	float past = d - r;
+	float lip = bh_ring_front * (past > 0.0 ? exp(-pow(past / BH_FRONT_AHEAD, 2.0)) : exp(past / BH_FRONT_WAKE));
+	return BH_FIELD * bh_ring.w * low * (BH_FIELD_GLOW * fill + BH_PULSE_GLOW * wave) + BH_FRONT * lip;
 }
 
 """

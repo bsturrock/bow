@@ -2,6 +2,7 @@ class_name DrownedLight
 extends RefCounted
 
 const NAME := "The Drowned Light"
+const COLOR := Color(LanternLook.TIME_GLASS)
 const LASTS := { "coming": 2.2, "kindling": 0.6, "open": 30.0, "closing": 1.1, "gathering": 90.0 }
 const NEXT := { "coming": "ready", "kindling": "open", "open": "closing", "closing": "gathering", "gathering": "ready" }
 const STATES := ["none", "coming", "ready", "kindling", "open", "closing", "gathering"]
@@ -28,6 +29,11 @@ func kindle(smothered: bool) -> void:
 		_enter("kindling")
 
 
+func lose() -> void:
+	state = "none"
+	t = 0.0
+
+
 func refill() -> void:
 	if state == "gathering":
 		_enter("ready")
@@ -49,6 +55,10 @@ func _enter(next: String) -> void:
 
 func his() -> bool:
 	return not state in ["none", "coming"]
+
+
+func given() -> float:
+	return through() if state == "coming" else float(his())
 
 
 func shows_past() -> bool:

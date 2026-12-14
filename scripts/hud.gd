@@ -19,6 +19,8 @@ const SLOT := Vector2(86, 26)
 const SLOT_GAP := 6.0
 const SLOT_NAME_X := 22.0
 const LANTERN_MARK := 18.0
+const POWER_GLYPH_X := 28.0
+const POWER_NAME_X := 42.0
 const LANTERN_LIT := Color(LanternLook.TIME_GLASS)
 const LANTERN_DARK := Color("#6f7a70")
 const LEVEL_COLORS := [[1, Color("#f1ead8")], [10, Color("#6fd36b")], [20, Color("#5aa8ff")], [30, Color("#e05ae0")]]
@@ -70,6 +72,7 @@ var pt_pops: Array = []
 var slots: Array = []
 var slot := 0
 var lantern := ""
+var power := {}
 var melee_hot := false
 var flash_t := 9.0
 var dead_t := -1.0
@@ -337,6 +340,8 @@ func _draw_hud() -> void:
 		_text(r.position + Vector2(SLOT_NAME_X, 17), slots[i], 11, Color(INK, 1.0 if on else 0.55))
 		if carries_lantern:
 			_draw_lantern_mark(Vector2(r.end.x - 13, r.get_center().y + 2), lantern == "lit", on)
+	if not power.is_empty():
+		_draw_power(Vector2(slot_x, vs0.y - 38 - SLOT.y))
 	if _sub_a > 0.01 and _sub_text != "":
 		var sy := vs0.y - 108.0
 		var tw := font.get_string_size(_sub_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
@@ -707,6 +712,23 @@ func bench_row_at(p: Vector2) -> int:
 		if _bench_row(box, i).has_point(p):
 			return i
 	return -1
+
+
+func _draw_power(at: Vector2) -> void:
+	var c := canvas
+	var col: Color = power.color
+	var full := float(power.fill)
+	var ready: bool = power.ready
+	var open: bool = power.open
+	var label := String(power.name).to_upper()
+	var r := Rect2(at, Vector2(POWER_NAME_X + font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 8.0, SLOT.y))
+	var beat := 0.5 + 0.5 * sin(t * (3.0 + 9.0 * float(power.ebb)))
+	c.draw_rect(r, Color(0, 0, 0, 0.45))
+	c.draw_rect(Rect2(r.position, Vector2(r.size.x * full, r.size.y)), Color(col, 0.16 if ready else (0.3 + 0.15 * beat if open else 0.1)))
+	c.draw_rect(r, Color(col, 0.55 + 0.35 * beat) if ready or open else Color(INK, 0.18), false, 1.0)
+	_text(r.position + Vector2(7, 14), String(power.key), 10, Color(INK, 0.7))
+	Glyphs.draw(c, "drowned_light", r.position + Vector2(POWER_GLYPH_X, r.size.y * 0.5), 8.0, Color(col, 1.0 if ready or open else 0.4), 1.3, beat if ready or open else 0.0)
+	_text(r.position + Vector2(POWER_NAME_X, 17), label, 11, Color(INK, 1.0 if ready or open else 0.5))
 
 
 func _draw_lantern_mark(at: Vector2, lit: bool, drawn: bool) -> void:

@@ -349,6 +349,7 @@ func pose(dt: float, pl: Player) -> void:
 		var t: Node3D = P["torso"]
 		t.position = (_snap.hip as Vector3).lerp(t.position, k)
 	_hammer_pose(pl)
+	_kindle_pose(pl)
 	if _to_hand:
 		_string_to_hand(dt)
 	_overload_orb(pl)
@@ -579,6 +580,62 @@ func _hammer_pose(pl: Player) -> void:
 			_pen_show(false)
 		if slung:
 			slung.visible = not bow_away
+
+
+const KINDLE_KEYS := [
+	{ "t": 0.0, "arm": Vector3(-0.3, 0.0, 0.1), "fore": -0.6, "back": 0.0, "head": 0.0 },
+	{ "t": 0.32, "arm": Vector3(-1.05, -0.55, 0.1), "fore": -2.1, "back": 0.5, "head": 0.45 },
+	{ "t": 0.55, "arm": Vector3(-1.1, -0.6, 0.1), "fore": -2.2, "back": 0.58, "head": 0.5 },
+	{ "t": 0.66, "arm": Vector3(0.25, 0.0, 2.0), "fore": -0.12, "back": -0.38, "head": -0.5 },
+	{ "t": 1.05, "arm": Vector3(0.2, 0.0, 1.85), "fore": -0.2, "back": -0.3, "head": -0.4 },
+	{ "t": 1.4, "arm": Vector3(-0.1, 0.0, 0.4), "fore": -0.5, "back": 0.0, "head": 0.0 },
+]
+const KINDLE_IN := 0.16
+const KINDLE_OUT := 1.08
+
+
+static func kindle_lasts() -> float:
+	return float(KINDLE_KEYS[-1].t)
+
+
+func _kindle_pose(pl: Player) -> void:
+	var t := pl.kindle_t
+	if t < 0.0:
+		return
+	var w := smoothstep(0.0, KINDLE_IN, t) * (1.0 - smoothstep(KINDLE_OUT, kindle_lasts(), t))
+	var i := 0
+	while i < KINDLE_KEYS.size() - 2 and t >= float(KINDLE_KEYS[i + 1].t):
+		i += 1
+	var a: Dictionary = KINDLE_KEYS[i]
+	var b: Dictionary = KINDLE_KEYS[i + 1]
+	var k := smoothstep(float(a.t), float(b.t), t)
+	var arm: Vector3 = (a.arm as Vector3).lerp(b.arm, k)
+	for side: Array in [["UL", "LL", 1.0], ["UR", "LR", -1.0]]:
+		_blend_rot("arm" + String(side[0]), Vector3(arm.x, arm.y * float(side[2]), arm.z * float(side[2])), w)
+		_blend_rot("arm" + String(side[1]), Vector3(lerpf(a.fore, b.fore, k), 0, 0), w)
+	var head: Node3D = P["head"]
+	head.quaternion = head.quaternion * Quaternion(Vector3.RIGHT, lerpf(a.head, b.head, k) * w)
+	_bend_at_the_hips(lerpf(a.back, b.back, k) * w)
+	draw_vis *= 1.0 - w
+	_arrow_on = _arrow_on and w < 0.3
+
+
+func _bend_at_the_hips(by: float) -> void:
+	var torso: Node3D = P["torso"]
+	var bend := Quaternion(Vector3.RIGHT, by)
+	var hips: Vector3 = (rest["legUL"] + rest["legUR"]) / 2.0
+	torso.position += torso.quaternion * (hips - bend * hips)
+	torso.quaternion = torso.quaternion * bend
+	for part: String in ["legUL", "legUR"]:
+		var leg_n: Node3D = P[part]
+		leg_n.quaternion = bend.inverse() * leg_n.quaternion
+
+
+func _blend_rot(part: String, to: Vector3, w: float) -> void:
+	var n: Node3D = P[part]
+	var was := n.quaternion
+	set_rot(part, to.x, to.y, to.z)
+	n.quaternion = was.slerp(n.quaternion, w)
 
 
 func _pose_anim(dt: float, pl: Player) -> void:
