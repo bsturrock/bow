@@ -7,34 +7,12 @@ const CLOSE_T := 0.5
 const BREATH := 0.15
 const BREATH_T := 4.0
 const PULSE_T := 2.4
-const WAVE := 9.0
-const FIRST_WAVE := 3.5
+const OPENING := 3.5
+const STAR_OPENING := 9.0
 const EDGE := 0.7
-const STRAYED := 0.6
-const OUTGROWN := 1.5
-const KICK_T := 0.1
-const SETTLE_T := 1.2
 const CLEAR := 0.02
 const CRASH_R := 14.0
 const VEIL := { "light_cull_mask": 0, "layers": 0, "stream_paused": true }
-
-
-class Disc:
-	var at := Vector2.ZERO
-	var r := 0.0
-
-	static func of(at_: Vector2, r_: float) -> Disc:
-		var d := Disc.new()
-		d.at = at_
-		d.r = r_
-		return d
-
-	func shrink(most: float) -> void:
-		r = minf(r, most)
-
-	func drawn(breath: float) -> float:
-		return minf(r, 2.0 * r - EDGE) + breath * minf(r, 1.0)
-
 
 var grid: WorldGrid
 var done := false
@@ -42,21 +20,13 @@ var lit := false
 var drawn := false
 var reach := LIGHT_R
 var anchor := Vector3.INF
-var now := Disc.new()
-var was := Disc.new()
-var front := 0.0
-var since := 0.0
-var kick := 0.0
-var lamp := Vector2.ZERO
+var centre := Vector2.ZERO
+var radius := 0.0
 var floor_y := 0.0
 var strength := 0.0
 var crash := Vector2.INF
 var crash_r := 0.0
 var star_falls := false
-var centre: Vector2:
-	get: return now.at
-var radius: float:
-	get: return now.r if was.r > 0.0 else minf(now.r, front)
 var on_present_change := func(_r: Rect2) -> void: pass
 var _nodes := {}
 var _cols: Array = []
@@ -65,8 +35,6 @@ var _veiled: Array = []
 var _veil_up := true
 var _t := 0.0
 var _closing := 0.0
-var _sweep := 0.0
-var _speed := WAVE
 
 
 func setup(grid_: WorldGrid, nodes: Dictionary, absent: Array) -> EraWorld:
@@ -144,75 +112,44 @@ static func _reach(r: Rect2, p: Vector2) -> float:
 
 func update(dt: float, at: Vector3) -> void:
 	_t += dt
-	since += dt
-	front += dt * _speed
-	kick = move_toward(kick, 1.0, dt / KICK_T) if since < KICK_T else move_toward(kick, 0.0, dt / SETTLE_T)
 	var c := at if anchor == Vector3.INF else anchor
-	lamp = Vector2(c.x, c.z)
 	floor_y = c.y
-	crash_r = move_toward(crash_r, CRASH_R, dt * WAVE) if star_falls and crash != Vector2.INF else move_toward(crash_r, 0.0, dt * CRASH_R / CLOSE_T)
+	crash_r = move_toward(crash_r, CRASH_R, dt * STAR_OPENING) if star_falls and crash != Vector2.INF else move_toward(crash_r, 0.0, dt * CRASH_R / CLOSE_T)
 	if lit:
-		_burn(dt)
+		_closing = 0.0
+		strength = move_toward(strength, 1.0, dt / FADE_T)
+		radius = reach if drawn else minf(reach, radius + dt * OPENING)
 	else:
 		_close(dt)
-	_show()
-
-
-func _burn(dt: float) -> void:
-	_closing = 0.0
-	strength = move_toward(strength, 1.0, dt / FADE_T)
-	now.shrink(reach)
-	was.shrink(reach)
-	var strayed := 0.0 if drawn else lamp.distance_to(now.at) / maxf(STRAYED * now.r, CLEAR)
-	front = maxf(front, _sweep * strayed)
-	if front >= _sweep and (since >= PULSE_T or strayed > 1.0 or reach > now.r * OUTGROWN and not drawn):
-		_pulse()
-	if drawn:
-		now = Disc.of(lamp, reach)
-		was = now
-
-
-func _pulse() -> void:
-	var apart := lamp.distance_to(now.at)
-	was = now if apart < now.r + reach else Disc.new()
-	now = Disc.of(lamp, reach)
-	_speed = WAVE if was.r > 0.0 else FIRST_WAVE
-	_sweep = minf(maxf(now.r, was.r), LIGHT_R) + EDGE + (apart if was.r > 0.0 else 0.0)
-	front = 0.0
-	since = 0.0
+	ring(Vector2(c.x, c.z), radius, strength)
 
 
 func _close(dt: float) -> void:
-	since = maxf(since, PULSE_T)
-	_sweep = 0.0
-	now.shrink(radius)
-	var widest := maxf(now.r, was.r)
 	if _closing == 0.0:
-		_closing = widest / CLOSE_T
-	widest = move_toward(widest, 0.0, dt * _closing)
-	now.shrink(widest)
-	was.shrink(widest)
-	if widest <= 0.0:
+		_closing = radius / CLOSE_T
+	radius = move_toward(radius, 0.0, dt * _closing)
+	if radius <= 0.0:
 		strength = 0.0
 
 
 func ring(at: Vector2, r: float, k: float) -> void:
-	lamp = at
-	now = Disc.of(at, r)
-	was = now
+	centre = at
+	radius = r
 	strength = k
-	_show()
-
-
-func _show() -> void:
-	var breath := BREATH * sin(TAU * _t / BREATH_T)
-	RenderingServer.global_shader_parameter_set("bh_ring", Vector4(now.at.x, now.at.y, now.drawn(breath), strength))
-	RenderingServer.global_shader_parameter_set("bh_ring_was", Vector4(was.at.x, was.at.y, was.drawn(breath), front))
-	RenderingServer.global_shader_parameter_set("bh_ring_lamp", Vector4(lamp.x, floor_y, lamp.y, radius))
-	RenderingServer.global_shader_parameter_set("bh_ring_clock", fposmod(_t / PULSE_T, 1.0))
+	RenderingServer.global_shader_parameter_set("bh_ring", Vector4(at.x, at.y, _drawn_radius(), k))
+	RenderingServer.global_shader_parameter_set("bh_ring_pulse", pulse())
+	RenderingServer.global_shader_parameter_set("bh_ring_floor", floor_y)
 	RenderingServer.global_shader_parameter_set("bh_crash", Vector4(crash.x, crash.y, crash_r, 0.0) if crash_r > 0.0 else Vector4.ZERO)
 	_settle()
 	_veil()
+
+
+func _drawn_radius() -> float:
+	return minf(radius, 2.0 * radius - EDGE) + BREATH * sin(TAU * _t / BREATH_T) * minf(radius, 1.0)
+
+
+func pulse() -> float:
+	return fposmod(_t / PULSE_T, 1.0)
 
 
 func farthest(from: Vector2) -> float:
@@ -224,8 +161,7 @@ func farthest(from: Vector2) -> float:
 
 
 func _past_within(r: Rect2) -> bool:
-	var d := _reach(r, now.at)
-	return d < now.r if d <= front else _reach(r, was.at) < was.r
+	return _reach(r, centre) < radius
 
 
 func lit_at(p: Vector2) -> bool:
@@ -233,7 +169,7 @@ func lit_at(p: Vector2) -> bool:
 
 
 func touches(p: Vector2, r: float) -> bool:
-	return p.distance_to(now.at) < now.r + r or p.distance_to(was.at) < was.r + r or p.distance_to(crash) < crash_r
+	return p.distance_to(centre) < radius + r or p.distance_to(crash) < crash_r + r
 
 
 static func shows(era: EraWorld, tag: int, p: Vector2) -> bool:

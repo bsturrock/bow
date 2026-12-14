@@ -1,5 +1,5 @@
 {
-  "feature": "the lantern's pulses repaint the years, filmed, windowed: the first wave from dark in the cistern, the bricked arch coming apart as it passes; one pulse with him standing still in the square by night; him walking past the hostel by night and by day, each pulse sweeping out from where he is. Shortcuts: God mode, Hold waves, Open gates and the lantern stages from the debug panel; the oil, the hour and the spots above ground staged.",
+  "feature": "the past goes where he goes, filmed, windowed: it opens out from the lantern in the cistern and the bricked arch comes apart as it passes; one pulse of light with him standing still in the square by night, nothing changing but the glow; him walking past the hostel by night and by day, the hostel rising ahead of him and falling behind. Shortcuts: God mode, Hold waves, Open gates and the lantern stages from the debug panel; the oil, the hour and the spots above ground staged.",
   "timeout": 120,
   "steps": [
     { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
@@ -17,7 +17,7 @@
     { "do": "wait", "secs": 0.5 },
     { "do": "expect", "label": "dark, the arch is bricked up", "expr": "not lantern.lit() and not slice.grid.is_clear(-48.4, 176.0, 0.4) and hud.prompt == 'E   DIP THE LANTERN'" },
     { "do": "shot", "name": "00_dark_before_the_arch" },
-    { "do": "film", "name": "01_the_first_wave", "keys": ["E"], "frames": 20, "every": 0.083, "cols": 5, "size": [420, 360], "label": "the first dip wakes the lantern: the first wave runs out" },
+    { "do": "film", "name": "01_the_past_opens_out", "keys": ["E"], "frames": 20, "every": 0.083, "cols": 5, "size": [420, 360], "label": "the first dip wakes the lantern: the past opens out from it" },
     { "do": "expect", "label": "the arch is open", "expr": "slice.grid.is_clear(-48.4, 176.0, 0.4)" },
     { "do": "shot", "name": "01_the_arch_open" },
     { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
@@ -29,9 +29,9 @@
     { "do": "stage", "label": "the camera on him", "expr": "cam.snap(player.pos)" },
     { "do": "wait", "secs": 3.0 },
     { "do": "wait_until", "expr": "dialogue.line == ''", "timeout": 10 },
-    { "do": "wait_until", "expr": "slice.era.since < 0.02", "timeout": 3, "label": "a pulse leaves the lantern; he stands still" },
+    { "do": "wait_until", "expr": "slice.era.pulse() < 0.02", "timeout": 3, "label": "a pulse leaves the lantern; he stands still" },
     { "do": "film", "name": "02_standing_still_by_night", "frames": 16, "every": 0.067, "cols": 4, "size": [480, 340] },
-    { "do": "wait_until", "expr": "slice.era.since < 0.02", "timeout": 3, "label": "another pulse" },
+    { "do": "wait_until", "expr": "slice.era.pulse() < 0.02", "timeout": 3, "label": "another pulse" },
     { "do": "wait", "secs": 0.25 },
     { "do": "shot", "name": "02_a_pulse_half_way" },
     { "do": "wait", "secs": 1.2 },

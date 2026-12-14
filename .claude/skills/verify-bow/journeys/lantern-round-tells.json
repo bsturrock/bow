@@ -109,7 +109,7 @@
     },
     {
       "do": "wait_until",
-      "label": "the next pulse pushes the ring back out",
+      "label": "the ring opens out again",
       "expr": "slice.era.radius > 5.45",
       "timeout": 3
     },

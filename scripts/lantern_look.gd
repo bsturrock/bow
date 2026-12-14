@@ -322,7 +322,7 @@ func update(dt: float, night: bool, hunter := Vector3.ZERO, lamps_k := 1.0) -> v
 
 
 func beat() -> float:
-	return 1.0 + BEAT * (2.0 * smoothstep(0.0, 1.0, era.kick) - 1.0) if era and era.lit else 1.0
+	return 1.0 + BEAT * cos(TAU * era.pulse()) if era and era.lit else 1.0
 
 
 func glowing() -> bool:
