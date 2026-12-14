@@ -16,7 +16,7 @@ The lantern's ring shows Hallowmere as it stood sixty years ago. Inside the ring
 
 ## How to get to it (user POV)
 
-- The ring follows the Drowned Lantern (`scripts/lantern.gd`): lit while `lantern.lit()`, the whole map through Feast Night, the after world from the morning after on. The player gets it by climbing down the well for the lantern. The debug panel's stage actions skip there: `Lantern: lantern in hand`, `Lantern: Feast Night`, `Lantern: the morning after`, and `tools/bow play --do "Lantern: lantern in hand"` starts lit.
+- The ring follows the Drowned Lantern (`scripts/lantern.gd`): lit while `lantern.lit()`, the whole map through Feast Night, the after world from the morning after on. After the quest the hunter opens the past himself, over the whole map ([the Drowned Light](./drowned-light.md)). The player gets it by climbing down the well for the lantern. The debug panel's stage actions skip there: `Lantern: lantern in hand`, `Lantern: Feast Night`, `Lantern: the morning after`, and `tools/bow play --do "Lantern: lantern in hand"` starts lit.
 
 ## Driving it with tools/bow
 
@@ -33,11 +33,11 @@ Preconditions:
 - **Whole journey:** `tools/bow drive ring-at-the-hostel [--headless]`.
 - **The old village:** `tools/bow drive lantern-the-old-village [--headless]`: the reeve at the well, the maypole, the reeve's house and its chain, the hostel, one breath. `tools/bow demo past` shoots every picture by day and night, and the breath.
 - **No lab behind the wall:** `tools/bow drive lantern-no-lab-behind-the-wall [--headless]`: the sealed door unlit and lit, the lab entered, the lantern dark inside, the wall closing behind him and stopping him, the door back with the bow. Windowed, it also shoots the hymn windows and a bell in both times.
-- **What sixty years changed, looked at:** `tools/bow drive lantern-sixty-years-look` (windowed): eleven places shot with the lantern on its hook and in his hand.
+- **What sixty years changed, looked at:** `tools/bow drive lantern-sixty-years-look` (windowed): eleven places shot today and in the Drowned Light's past.
 
 ## Gotchas
 
-- The dead's nav keeps to the present: every rebuild of their map (nav, patrol nav, sight) runs inside `EraWorld.present`, so the light never changes it. Inside the ring the dead still collide with what the ring makes solid.
+- The dead's nav keeps to the present: every rebuild of their map (nav, patrol nav, sight) runs inside `EraWorld.present`, so the lantern's light never changes it. Only the Drowned Light does (`EraWorld.everywhere`). Inside the ring the dead still collide with what the ring makes solid.
 - A collider swaps as the ring reaches its nearest point, always well ahead of him: the ground under him is always the past, and what stands only in the present opens before he touches it, at any pace (`test_era`).
 - The ring shrinks at once (the ebb's gutters, the hook's flinch) and opens again at `OPENING`, so wait for `slice.era.radius` after a dip before checking what it covers.
 - A climb or a staged move takes the ring with him at its full size.
@@ -53,7 +53,7 @@ Preconditions:
 - The years change the whole map, not only the lantern quest's places. Shrine, alien machines, grown trees and the sunken wreck are `Era.PRESENT`; young trees, whole houses and the falling star are `Era.PAST`.
 - Live machine parts (glows, lights, hums) take an era through `EraWorld.add_thing`. Their scripts keep their own `visible` and energy. The light hides them by layers, cull mask and pause.
 - The falling star has a second disc of the past, `EraWorld.crash`, wider than the ring. It opens only with the lantern lit within `STAR_SEEN_FROM` (16 m) of it, which is the outer two thirds of the jetty and nowhere on the shore.
-- The shrine, the shed's cell, the relic and the mill's belt offer no prompt in the light. Drawing the bow or hanging the lantern brings them back. A weapon left on the relic can always be taken back.
+- The shrine, the shed's cell, the relic and the mill's belt offer no prompt in the light. Drawing the bow brings them back. A weapon left on the relic can always be taken back.
 - The lab was built this summer, so in the light its door is plain wall, shut or open (`MapBuilder._wall` fills the `sealed` gap in `Era.PAST`; the frame, leaves and seam are `Era.PRESENT`). Neither `MonkLock` nor `Lab` offers the door there. While the wall stands the lab is shut off: `Occlusion.shut_off` fades it, its dead and its bodies to black, then its area is hidden.
 - `Lab.smothers` keeps the light out anywhere in the lab, and in its doorway until he is clear of the wall, so it can't close on him. Coming the other way with the light lit, the wall stops him; with the bow drawn the door is back.
 - The wall between the Undercroft and the lab belongs to the Undercroft and is only lowered with the lab (`cut_X_U`). Before, hiding the lab hid that wall too.

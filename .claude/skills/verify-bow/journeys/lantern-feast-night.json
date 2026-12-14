@@ -439,13 +439,19 @@
     },
     {
       "do": "expect",
-      "expr": "(hud.pops.slice(0, 1) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and (hud.pops.slice(1, 2) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and (hud.pops.slice(2, 3) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and hud.pt_pops.is_empty()",
-      "label": "no text but place names"
+      "expr": "(hud.pops.slice(0, 1) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"THE DROWNED LIGHT\", \"\"] and (hud.pops.slice(1, 2) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"THE DROWNED LIGHT\", \"\"] and (hud.pops.slice(2, 3) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"THE DROWNED LIGHT\", \"\"] and hud.pt_pops.is_empty()",
+      "label": "no text but place names and the gift's"
     },
     {
       "do": "expect",
       "expr": "lantern_look.lamps_alight().size() == 7",
       "label": "the seven lamps burn on"
+    },
+    {
+      "do": "wait_until",
+      "expr": "drowned_light.state == 'ready' and hud.power.ready",
+      "timeout": 5,
+      "label": "the lantern's light has come to him: the gift, and its chip"
     },
     {
       "do": "wait_until",
@@ -1366,8 +1372,8 @@
     },
     {
       "do": "expect",
-      "expr": "(hud.pops.slice(0, 1) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and (hud.pops.slice(1, 2) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and (hud.pops.slice(2, 3) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"\"] and hud.pt_pops.is_empty()",
-      "label": "no text but place names"
+      "expr": "(hud.pops.slice(0, 1) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"THE DROWNED LIGHT\", \"\"] and (hud.pops.slice(1, 2) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"THE DROWNED LIGHT\", \"\"] and (hud.pops.slice(2, 3) + [{ 'text': '' }])[0].text in [\"THE DROWNED LANTERN\", \"THE LANTERN\", \"VILLAGE SQUARE\", \"TAPROOM\", \"KITCHEN\", \"THE PILGRIMS' HOSTEL\", \"THE REEVE'S HOUSE\", \"THE REEVE'S WAY\", \"THE LAKE\", \"LAKESIDE\", \"THE ORCHARD\", \"THE DROWNED LIGHT\", \"\"] and hud.pt_pops.is_empty()",
+      "label": "no text but place names and the gift's"
     }
   ]
 }

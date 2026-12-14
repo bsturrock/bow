@@ -100,13 +100,13 @@ footer{color:var(--dim);font-size:13px}
 <section class="band">
 <div class="wrap">
 <h2>As built</h2>
-<p class="lede">The quest is in the game and plays from the hook to the morning after. The rest of this page is the plan it was built from, corrected where the build went another way. On 13 December the opening was reworked: the rope moved to the shore, the lantern comes up dark, a lit puddle opens the wall, and the lantern joined the melee set.</p>
+<p class="lede">The quest is in the game and plays from the hook to the morning after. The rest of this page is the plan it was built from, corrected where the build went another way. On 13 December the opening was reworked: the rope moved to the shore, the lantern comes up dark, a lit puddle opens the wall, and the lantern joined the melee set. On 14 December the reward changed: the lantern stays on its hook and its light is yours to open with F.</p>
 <div class="tablebox">
 <table>
 <thead><tr><th>Check</th><th>Result</th></tr></thead>
 <tbody>
 <tr><td><b>The whole quest, played</b></td><td>One journey from a fresh game to the morning after, real walking and real E presses, no stage skips. 73 checks pass, about six and a half minutes of game time. It uses God mode, held waves, open gates and one jump of the clock to night.</td></tr>
-<tr><td><b>Softlock proof</b></td><td>Every order of player actions explored, 6,188 states. Nobody is stranded below ground, nothing is lost, the round and the hook stay honest.</td></tr>
+<tr><td><b>Softlock proof</b></td><td>Every order of player actions explored, 6,416 states. Nobody is stranded below ground, nothing is lost, the round and the hook stay honest.</td></tr>
 <tr><td><b>Unit tests</b></td><td>504 of 504 pass, about 90 of them written for this quest.</td></tr>
 <tr><td><b>Every other journey</b></td><td>Ten more lantern journeys and the fifteen older ones all pass. Five minute soaks through four to eight waves with the lantern lit, before and after the quest, raised no script errors.</td></tr>
 <tr><td><b>Seen in a window</b></td><td>Every stage, shot and looked at: the hook, the gibbet, the well, the Cistern, the Reeve's Way lit and dark, the strongroom, the old village, the attic, the rafter, the round, Feast Night, the morning.</td></tr>
@@ -123,7 +123,7 @@ footer{color:var(--dim);font-size:13px}
 <div class="card" style="--c:#6f9078"><span class="pill">The lantern</span><h3>Part of the melee set</h3><p>It hangs from his left hand beside the blade. Draw the bow and the lantern goes on his belt, out. Draw the blade and it comes back, dark until the next water.</p></div>
 <div class="card" style="--c:#c9a25a"><span class="pill">The chest</span><h3>It can go back</h3><p>Carrying it stops you sprinting. If you cannot find where it belongs, the strongroom's table will take it again.</p></div>
 <div class="card" style="--c:#ffd36b"><span class="pill">The ring</span><h3>It goes where you go</h3><p>The past comes up ahead of you and goes behind you as you walk, in a cooler light than the present. Pulses roll out from the lantern, but they are only light. A version where each pulse repainted the years was built and undone.</p></div>
-<div class="card" style="--c:#ffd36b"><span class="pill">Afterwards</span><h3>It lives on the hook</h3><p>The lantern hangs over the hearth, alight. Take it and hang it whenever you like.</p></div>
+<div class="card" style="--c:#ffd36b"><span class="pill">Afterwards</span><h3>It stays on the hook</h3><p>The lantern hangs over the hearth for good, an ordinary lamp now. Its light has gone into you.</p></div>
 <div class="card" style="--c:#e8e2c8"><span class="pill">Left out</span><h3>The Chandler's</h3><p>The lamplighter's family keeping a light did not earn a place. The house is as it was.</p></div>
 </div>
 <p class="lede">To play it for real you need five gates bought: Bramble Gap, the Mill Door and the Loading Doors to reach the hostel, the Barricade for the round, the Inn Doors for the hook.</p>
@@ -244,11 +244,11 @@ footer{color:var(--dim);font-size:13px}
 <div class="wrap">
 <h2>What you keep</h2>
 <div class="cards">
-<div class="card" style="--c:#ffd36b"><span class="pill">A tool</span><h3>The lantern, dry</h3><p>It burns without water from now on. Every past door on the map is yours whenever you like.</p></div>
+<div class="card" style="--c:#ffd36b"><span class="pill">A power</span><h3>The Drowned Light</h3><p>Press F and the whole map is sixty years back for 30 seconds, with no lantern in your hand. Then it needs 90 seconds to gather.</p></div>
 <div class="card" style="--c:#7fd6ff"><span class="pill">A zone</span><h3>The Reeve's Way</h3><p>A tunnel from the well to the east end of the village. A second way through the square when the square is full.</p></div>
 <div class="card" style="--c:#ffffff"><span class="pill">A building</span><h3>The hostel stands</h3><p>A new place on the far shore, with its own name on the HUD. It holds a second fletcher at the usual price.</p></div>
 <div class="card" style="--c:#e8e2c8"><span class="pill">The map</span><h3>The lamps burn</h3><p>Every post on the round is lit, every night, for the rest of the game. Night stops being the blind hour.</p></div>
-<div class="card" style="--c:#ff5a6e"><span class="pill">The dead</span><h3>They walk in its light</h3><p>Inside the carried lantern's ring the dead move no faster than you walk. The reeve's hatch stops being a lair.</p></div>
+<div class="card" style="--c:#ff5a6e"><span class="pill">The dead</span><h3>They walk in its light</h3><p>While the Drowned Light is open the dead move no faster than you walk. The reeve's hatch stops being a lair.</p></div>
 <div class="card" style="--c:#c9a25a"><span class="pill">The proof</span><h3>The Lantern</h3><p>Walk into the inn and the HUD names it THE LANTERN. The gibbet's cage hangs empty and the sign has a lit lantern painted on it. The game never says why.</p></div>
 </div>
 </div>
@@ -278,7 +278,7 @@ footer{color:var(--dim);font-size:13px}
 <p class="lede">You ordered the build before answering these, so I took my own recommendation on each. Every one is a small change to undo.</p>
 <div class="cards">
 <div class="card"><span class="pill">The people</span><h3>Frozen</h3><p>One instant, posed figures of warm light, no faces. On Feast Night they take a single breath.</p></div>
-<div class="card"><span class="pill">The ring in a fight</span><h3>The dead slow only afterwards</h3><p>During the quest the ring changes nothing about them. With the quest done, inside the carried light they walk.</p></div>
+<div class="card"><span class="pill">The ring in a fight</span><h3>The dead slow only afterwards</h3><p>During the quest the ring changes nothing about them. With the quest done, in the Drowned Light they walk.</p></div>
 <div class="card"><span class="pill">The hostel · kept on your word</span><h3>A second fletcher</h3><p>You said the bench by the lake is good for ammo, and that the Reeve's Way stays open. Both stay.</p></div>
 <div class="card"><span class="pill">The hatch</span><h3>A lair until the morning after</h3><p>The dead keep climbing out of it until the quest is done. Then it is only a door.</p></div>
 <div class="card"><span class="pill">Feast Night</span><h3>Peace</h3><p>One minute with no dead, no wave and no harm. The ring clears the field as it opens: no points, no bodies.</p></div>

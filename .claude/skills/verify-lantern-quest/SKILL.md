@@ -13,17 +13,18 @@ The quest runs from the inn's empty hook to the morning after Feast Night: take 
 |---|---|---|
 | `NO_SOFTLOCK` | From every reachable state the morning after (`done()`) can be reached. | A save that can never finish. |
 | `ALWAYS_A_WAY_UP` | From every reachable state the hunter can get back above ground. | Stranded below with a dead light. |
-| `NEVER_LOST` | Rope, light, hatch and Feast Night only move forward: once in the lantern, the light never goes back to the pool. The chest is on its table or carried until it is put back in the hostel, and stays there from then on. The lantern never goes back in the water: in hand or on his belt it stays with him, and it is on the hook only from Feast Night on. | An item gone for good, a stage undone. |
+| `NEVER_LOST` | Rope, light, hatch and Feast Night only move forward: the light goes from the pool to the lantern to the hunter and never back. The chest is on its table or carried until it is put back in the hostel, and stays there from then on. The lantern never goes back in the water: in hand or on his belt it stays with him, and it is on the hook only from Feast Night on. | An item gone for good, a stage undone. |
 | `ROUND_IS_HONEST` | Before Feast Night, lamps burn only while the lantern is lit, and the lamps caught are the first `round`, in order, as the events told it. | Lamps the look and the machine disagree on. |
 | `LIGHT_IS_ONE` | The lantern never burns while its light is still in the pool. | The pool skipped, the arch opened without it. |
 | `BOW_PUTS_IT_OUT` | A stowed lantern holds no fuel and no light. | A light saved by swapping weapons. |
+| `HUNG_FOR_GOOD` | Once hung, the lantern never comes off its hook, and its light is the hunter's from the morning after on, not before. | The lantern carried again, or the gift never given. |
 | `HOOK_IS_HONEST` | Feast Night starts only with the chest returned and every lamp caught. | The ending without the work. |
 | `CLOSED`, `PLACE` | Every fact stays in its set in `Lantern.FACTS`; the lantern's `place` agrees with the zone the hunter is in. | A state the looks can't draw. |
 
 ## Run it
 
 ```bash
-tools/bow formal lantern        # about 3 s, ~6,500 states
+tools/bow formal lantern        # about 3 s, ~6,400 states
 tools/bow formal                # the lab, then the lantern
 ```
 
@@ -32,7 +33,7 @@ Output: `.verify/formal/<time>/lantern.log` and `lantern_quest.json`. A failure 
 ## What it models
 
 - **The world** is `LanternZones.ZONES` and `WAYS`: the village, the cistern, three tunnel pockets, the strongroom, the attic. Each way is passable while the lantern is lit or the quest is done (`LanternZones.passable`). Nothing else opens the bricked arch. The cistern's only water is the pool. Every zone but the attic has water to dip at. The model lays each zone's spots out on a line far from the next zone's, so `near()` at a spot answers for that spot alone. Three lamps.
-- **Actions:** E at every spot, lamp and water of the hunter's zone, walking each passable way, drawing the bow or the blade anywhere (`Lantern.hold`), 15 s passing (`update`), night falling and breaking, rain starting and stopping. Climbs move the hunter by the `climbed` event's `to` spot.
+- **Actions:** E at every spot, lamp and water of the hunter's zone, walking each passable way, drawing the bow or the blade anywhere (`Lantern.hold`), 15 s passing (`update`), night falling and breaking, rain starting and stopping, and, once the light is his, the Drowned Light opening and closing the past. Climbs move the hunter by the `climbed` event's `to` spot.
 - **Limits:** only the 15 s tick spends fuel, so every other action is instant. Whether the real distances fit in one burn (the round, the tunnel) is the level's to prove, with its journeys. Sights and lines (`seen`) are left out of the state key.
 
 ## Teeth
@@ -45,5 +46,8 @@ Each of these fails with a readable path. Restore with `git checkout --`.
 - `Lantern.hold`, the bow drawn: drop `fuel = 0.0`. Result: `BOW_PUTS_IT_OUT: the bow is drawn and the lantern still holds 90 s of light`.
 - `Lantern.hold`, the bow drawn: drop `_lose_round`. Result: `ROUND_IS_HONEST: 1 lamp(s) burn with the lantern dark`.
 - `Lantern.hold`, the blade drawn: drop `lamp = "carried"`. Result: `ALWAYS_A_WAY_UP: ... (in the pocket_arch, lantern stowed, fuel 0 s)`.
+- `Lantern._offer`, the hook: offer `TAKE THE LANTERN` once `done()`. Result: `HUNG_FOR_GOOD: the lantern came off its hook and is carried`.
+- `Lantern.update`, the end of Feast Night: drop `light = "hunter"`. Result: `HUNG_FOR_GOOD: Feast Night is 'done' and the light is in the lantern`.
+- `Lantern._offer`, the attic's hatch: offer it only `in_the_past`. Result: `ALWAYS_A_WAY_UP: ... (in the attic, lantern stowed, fuel 0 s)`.
 
 `ERROR: Lantern has variables the check doesn't know` means Lantern gained state: add it to `TRACKED` (and `_key`) or `LINES_ONLY` in `tools/formal/lantern_quest.gd`.
