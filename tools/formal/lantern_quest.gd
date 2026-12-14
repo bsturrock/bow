@@ -190,6 +190,10 @@ func _check(before: Dictionary) -> String:
 		return "NEVER_LOST: the lantern went back into the water"
 	if l.lamp == "hung" and l.feast == "none":
 		return "NEVER_LOST: the lantern is on the hook with no Feast Night"
+	if before.lamp == "hung" and l.lamp != "hung":
+		return "HUNG_FOR_GOOD: the lantern came off its hook and is %s" % l.lamp
+	if (l.light == "hunter") != l.done():
+		return "HUNG_FOR_GOOD: Feast Night is '%s' and the light is in the %s" % [l.feast, l.light]
 	if before.feast == "none" and l.feast == "on" and not (before.chest == "returned" and int(before.round) == LAMPS):
 		return "HOOK_IS_HONEST: Feast Night began with the chest %s and %d of %d lamps" % [before.chest, before.round, LAMPS]
 	return ""

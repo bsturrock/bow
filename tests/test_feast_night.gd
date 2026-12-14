@@ -283,10 +283,9 @@ func test_after_the_quest_the_dead_walk_in_his_light_and_run_outside_it() -> Str
 	var n := _night()
 	n.lantern.hang()
 	n.lantern.update(Lantern.FEAST, n.hook())
-	n.lantern.unhook()
 	n.lantern.events.clear()
 	n.era.finish()
-	n.era.lit = n.lantern.lit()
+	n.era.lit = true
 	n.era.reach = EraWorld.LIGHT_R
 	var hunter := Vector3(0, 0, 0)
 	var inside := _runner_speed(n, Vector3(5.0, 0, 0), hunter)

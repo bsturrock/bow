@@ -57,9 +57,9 @@ const POST_X := -1.0
 const TIE_Y := 1.35
 const SOUNDS := {
 	"rope_taken": "lantern_rope_creak", "rope_lowered": "lantern_rope_drop", "hatch_barred": "door_try_locked",
-	"lantern_taken": "lantern_lift", "unhooked": "lantern_lift", "dipped": "lantern_dip", "woken": "lantern_dip", "died": "lantern_die", "put_out": "lantern_die",
+	"lantern_taken": "lantern_lift", "dipped": "lantern_dip", "woken": "lantern_dip", "died": "lantern_die", "put_out": "lantern_die",
 	"lamp_caught": "lantern_lamp_catch", "round_lost": "lantern_lamps_out", "chest_taken": "lantern_chest_lift",
-	"chest_returned": "lantern_chest_set", "chest_set": "lantern_chest_set", "hung": "lantern_hang", "hooked": "lantern_hang",
+	"chest_returned": "lantern_chest_set", "chest_set": "lantern_chest_set", "hung": "lantern_hang",
 }
 const RING_FULL := EraWorld.LIGHT_R
 const RING_LOW := 3.0

@@ -1,5 +1,5 @@
 {
-  "feature": "Feast Night and the morning after, from the round walked, with real walking and E presses: the lantern hung on its hook, the ring opening from the inn over the whole village, the dead on the field gone as it passes (no points, no bodies), no wave, no hurt, the rain cleared and the hour held, the feast's piece; the walk out to the square, the breath at 40 s (the figures, the hostel's fire, the seven lamps catching in order), the ring closing to the hook, the morning at the hearth with the hour, weather, waves and music given back; then the lantern taken and hung again at will and, unlit, the walk to the standing hostel (its plank floor), its fletcher bought from, and the Reeve's Way walked end to end. Shortcuts, all staged: Open gates; 'Lantern: round walked'; night; rain; the hunter placed at the hook; a wave started and four dead placed; after the morning's checks, Hold waves and God mode for the errands; 1000 points and a half-empty quiver.",
+  "feature": "Feast Night and the morning after, from the round walked, with real walking and E presses: the lantern hung on its hook, the ring opening from the inn over the whole village, the dead on the field gone as it passes (no points, no bodies), no wave, no hurt, the rain cleared and the hour held, the feast's piece; the walk out to the square, the breath at 40 s (the figures, the hostel's fire, the seven lamps catching in order), the ring closing to the hook, the morning at the hearth with the hour, weather, waves and music given back; then nothing to press under the hook, and, unlit, the walk to the standing hostel (its plank floor), its fletcher bought from, and the Reeve's Way walked end to end. Shortcuts, all staged: Open gates; 'Lantern: round walked'; night; rain; the hunter placed at the hook; a wave started and four dead placed; after the morning's checks, Hold waves and God mode for the errands; 1000 points and a half-empty quiver.",
   "timeout": 600,
   "steps": [
     {
@@ -459,13 +459,13 @@
     },
     {
       "do": "expect",
-      "expr": "hud.prompt == 'E   TAKE THE LANTERN'",
-      "label": "the prompt: TAKE THE LANTERN"
+      "expr": "hud.prompt == ''",
+      "label": "under the hook there is nothing to press: the lantern is not his to take again"
     },
     {
       "do": "press",
       "key": "E",
-      "label": "take the lantern"
+      "label": "try it all the same"
     },
     {
       "do": "wait",
@@ -473,31 +473,8 @@
     },
     {
       "do": "expect",
-      "expr": "lantern.lamp == 'carried' and lantern.lit() and lantern.ebb() == 0.0",
-      "label": "in hand and alight, no water wanted"
-    },
-    {
-      "do": "wait",
-      "secs": 0.3
-    },
-    {
-      "do": "expect",
-      "expr": "hud.prompt == 'E   HANG THE LANTERN'",
-      "label": "the prompt: HANG THE LANTERN"
-    },
-    {
-      "do": "press",
-      "key": "E",
-      "label": "hang it again"
-    },
-    {
-      "do": "wait",
-      "secs": 0.3
-    },
-    {
-      "do": "expect",
-      "expr": "lantern.lamp == 'hung' and lantern.feast == 'done' and not feast.on()",
-      "label": "back on its hook, and nothing else happens"
+      "expr": "lantern.lamp == 'hung' and lantern.light == 'hunter' and lantern.feast == 'done' and not lantern.lit() and not feast.on()",
+      "label": "it stays on its hook, its light gone into him"
     },
     {
       "do": "press",

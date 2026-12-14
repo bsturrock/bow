@@ -1455,7 +1455,7 @@ func _soak(secs: float, spot: String, shoot := false, lit := false) -> void:
 		if game.horde.state == "break":
 			game.horde.call_next()
 		if lit:
-			_keep_the_lantern_lit(Vector3(home.x, 0, home.y))
+			_keep_the_lantern_lit()
 		var blade: bool = lit and game.lantern.lamp == "carried"
 		if blade and game.player.weapon == "bow":
 			bow_out += 1.0 / 60.0
@@ -1526,11 +1526,7 @@ func _soak(secs: float, spot: String, shoot := false, lit := false) -> void:
 	game.get_tree().quit()
 
 
-func _keep_the_lantern_lit(home: Vector3) -> void:
-	if game.lantern.done() and game.lantern.lamp == "hung":
-		game.lantern.unhook()
-		game.player.pos = home
-		game.cam.snap(home)
+func _keep_the_lantern_lit() -> void:
 	if game.lantern.lamp == "carried":
 		game.lantern.fuel = Lantern.BURN
 

@@ -81,13 +81,27 @@ func test_the_whole_quest_from_the_hook_to_the_morning_after() -> String:
 	l.update(Lantern.FEAST, _wpos(l, "hook"))
 	if _kinds(l) != ["feast_end"] or not l.done() or l.lamp != "hung":
 		return "Feast Night never ended: feast %s, lamp %s" % [l.feast, l.lamp]
-	if _press(l, _wpos(l, "hook")) != "TAKE THE LANTERN" or not l.lit():
-		return "the morning after, the hook doesn't give the lantern"
-	l.update(Lantern.BURN * 3.0, LAMPS[0])
-	if not l.lit() or _prompt(l, Vector3(90, 0, 0)) != "":
-		return "after the quest it should burn without water, and never be dipped"
-	if _press(l, _wpos(l, "hook")) != "HANG THE LANTERN" or l.lamp != "hung" or l.feast != "done":
-		return "the morning after, the hook doesn't take it back"
+	if l.light != "hunter":
+		return "the morning after, the light is still in the %s" % l.light
+	return ""
+
+
+func test_once_hung_the_lantern_is_never_his_again() -> String:
+	var l := _fresh()
+	l.skip_to("the morning after")
+	l.events.clear()
+	for id: String in Lantern.SPOTS:
+		l.place = Lantern.SPOTS[id]
+		if l.data.has(id) and _prompt(l, _wpos(l, id), NIGHT).contains("LANTERN"):
+			return "at the %s E still says '%s'" % [id, _prompt(l, _wpos(l, id), NIGHT)]
+	l.place = "above"
+	if _prompt(l, _wpos(l, "hook"), NIGHT) != "":
+		return "the hook still offers '%s'" % _prompt(l, _wpos(l, "hook"), NIGHT)
+	for ask: Callable in [l.take_lantern, l.dip, l.hang, l.hold.bind(true), l.hold.bind(false)]:
+		ask.call()
+	l.update(1.0, _wpos(l, "hook"), NIGHT)
+	if l.lamp != "hung" or l.light != "hunter" or l.lit() or l.with_him() or not l.events.is_empty():
+		return "lamp %s, light %s, lit %s, said %s" % [l.lamp, l.light, l.lit(), _kinds(l)]
 	return ""
 
 
@@ -242,24 +256,6 @@ func test_drawing_the_bow_puts_the_lantern_out_and_the_blade_brings_it_back_dark
 		return "a dark lantern put away is heard going out"
 	l.hold(true)
 	return "" if _press(l, Vector3(90, 0, 0)) == "DIP THE LANTERN" and l.lit() else "water doesn't relight it"
-
-
-func test_after_the_quest_it_comes_back_burning_and_hangs_with_either_weapon_drawn() -> String:
-	var l := _fresh()
-	l.skip_to("the morning after")
-	_press(l, _wpos(l, "hook"))
-	l.hold(false)
-	if l.lit():
-		return "it burns on his belt"
-	l.hold(true)
-	if not l.lit():
-		return "the blade drawn after the quest, the lantern is dark"
-	for drawn: bool in [true, false]:
-		l.hold(drawn)
-		if _press(l, _wpos(l, "hook")) != "HANG THE LANTERN" or l.lamp != "hung":
-			return "with the %s drawn it won't hang" % ("blade" if drawn else "bow")
-		_press(l, _wpos(l, "hook"))
-	return ""
 
 
 func test_carrying_the_chest_is_no_sprint() -> String:
