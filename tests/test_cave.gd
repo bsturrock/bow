@@ -266,3 +266,127 @@ func test_the_name_is_the_caves_in_the_light() -> String:
 	var then := here._name(here.place_at(2, 146).area)
 	_free(w)
 	return "" if today == "Anselm's Laboratory" and then == "The Cave" else "today %s, then %s" % [today, then]
+
+
+const DOOR_OPEN := ["open", "asking", "told", "done"]
+
+
+func _after_the_light(w: Dictionary, from: Vector3) -> Vector3:
+	var lab: Lab = w.lab
+	return lab.before_the_door(from) if lab.walls_in(from) else (w.era as EraWorld).unstuck(from, Player.RADIUS)
+
+
+func _spots_of_the_cave(w: Dictionary) -> Array:
+	_opened(w)
+	return _flood(w.grid, BEFORE_IT, _room().grow(3.0)).keys().map(_mid).filter((b.quest.cave.rect as Rect2).has_point)
+
+
+func _left_by_the_light(state: String) -> String:
+	var w := _under(state)
+	var grid: WorldGrid = w.grid
+	var spots := _spots_of_the_cave(w)
+	_dark(w)
+	var joined := _flood(grid, BEFORE_IT, Rect2(-12, 132, 66, 28))
+	var err := "" if spots.size() > 4000 and joined.has(_cell(Vector2(45.0, 146.0))) else "only %d spots swept, or the lift is cut off" % spots.size()
+	for p: Vector2 in spots:
+		var from := Vector3(p.x, 0, p.y)
+		var to := grid.resolve(_after_the_light(w, from), Player.RADIUS)
+		if not grid.is_clear(to.x, to.z, Player.RADIUS - 0.03):
+			err = "%s: the light gone at %s, he is stuck at %s" % [state, p, to]
+		elif not _by(joined, to):
+			err = "%s: the light gone at %s, he is cut off at %s" % [state, p, to]
+		elif to.distance_to(from) > 4.0 and state != "sealed":
+			err = "%s: the light gone at %s throws him %.1f m" % [state, p, to.distance_to(from)]
+		elif state == "sealed" and (w.lab as Lab).behind_the_door(to):
+			err = "the light gone at %s, he is walled into the lab at %s" % [p, to]
+		if err != "":
+			break
+	_free(w)
+	return err
+
+
+static func _by(joined: Dictionary, at: Vector3) -> bool:
+	for i in range(-1, 2):
+		for j in range(-1, 2):
+			if joined.has(_cell(Vector2(at.x, at.z)) + Vector2i(i, j)):
+				return true
+	return false
+
+
+func test_the_light_gone_he_is_never_walled_in() -> String:
+	return _left_by_the_light("sealed")
+
+
+func test_the_light_gone_in_an_open_lab_he_stands_clear_and_can_leave() -> String:
+	for state: String in DOOR_OPEN:
+		var err := _left_by_the_light(state)
+		if err != "":
+			return err
+	return ""
+
+
+func test_kindled_at_the_door_and_run_in_no_rock_holds_him() -> String:
+	var w := _under("told")
+	var grid: WorldGrid = w.grid
+	var lab_floor := _flood(grid, BEFORE_IT, _room().grow(3.0))
+	_opened(w)
+	var joined := _flood(grid, BEFORE_IT, _room().grow(3.0))
+	var err := "" if lab_floor.size() > 4000 else "only %d spots of the lab swept" % lab_floor.size()
+	for c: Vector2i in lab_floor:
+		var p := _mid(c)
+		if p.distance_to(Vector2(16.5, 146)) > 4.5:
+			continue
+		var to := grid.resolve((w.era as EraWorld).unstuck(Vector3(p.x, 0, p.y), Player.RADIUS), Player.RADIUS)
+		if not _by(joined, to):
+			err = "the cave opens on him at %s and holds him at %s" % [p, to]
+	_free(w)
+	return err
+
+
+func test_the_open_cave_has_nothing_of_the_lab() -> String:
+	for state: String in ["sealed"] + DOOR_OPEN:
+		var w := _under(state)
+		var lab: Lab = w.lab
+		var era: EraWorld = w.era
+		lab.items.ring = Items.LYING
+		lab.items.key = Items.CARRIED
+		lab.items.stout = Items.CARRIED
+		var offers := func() -> int:
+			var n := 0
+			for j in 26:
+				for i in 28:
+					n += int(not lab.near(Vector3(-11.0 + i, 0, 133.5 + j)).is_empty())
+			return n
+		var today: int = offers.call()
+		_opened(w)
+		var err := "" if offers.call() == 0 else "%s: the lab offers %d things in the cave" % [state, offers.call()]
+		if lab.ramble(60.0, lab.data.font, true) != "":
+			err = "%s: Edmund rambles in the cave" % state
+		for c: Dictionary in (w.grid as WorldGrid).cols:
+			if c.has("source") and int(c.source.era) == Era.PRESENT and _room().has_point(EraWorld.rect_of(c.source).get_center()):
+				err = "%s: a %s of the lab stands in the cave" % [state, c.kind]
+		for j: Dictionary in b.quest.journals:
+			if _room().has_point(j.at) and EraWorld.shows(era, int(j.era), j.at):
+				err = "%s: %s lies in the cave" % [state, j.line]
+		_dark(w)
+		if err == "" and offers.call() != today:
+			err = "%s: the lab offered %d things, and %d after the cave" % [state, today, offers.call()]
+		_free(w)
+		if err != "":
+			return err
+	return ""
+
+
+func test_a_weapon_laid_in_the_lab_waits_for_the_lab() -> String:
+	var laid := LaidWeapons.new()
+	var n := Node3D.new()
+	laid.add_child(n)
+	laid.laid.append({ "weapon": Melee.create("machete"), "at": Vector3(2, 0, 146), "yaw": 0.0, "node": n, "rect": [1.5, 145.5, 2.5, 146.5] })
+	var at := Vector3(2, 0, 146)
+	laid.put_away(_room(), true)
+	var err := "" if laid.near(at).is_empty() and not n.visible else "it lies in the cave"
+	laid.put_away(_room(), false)
+	if err == "" and (laid.near(at).is_empty() or not n.visible):
+		err = "it never comes back"
+	laid.free()
+	return err

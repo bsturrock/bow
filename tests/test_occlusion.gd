@@ -209,25 +209,24 @@ func test_slice_lowers_the_lantern() -> String:
 	return err
 
 
-func test_a_room_shut_off_goes_black_and_hides_its_dead() -> String:
+func test_a_room_standing_aside_is_neither_dark_nor_entered() -> String:
 	var o := _house(true)
-	_run(o, Vector3(3, 0, 3))
-	_run(o, Vector3(3, 0, -3))
+	var inside := Vector3(3, 0, 3)
 	var dead := Vector2(3, 3)
-	if not (o.knows_at(Vector3(3, 0, 3)) and o.sees_into(dead, Vector3(3, 0, -3))):
-		return "he has been in, and the room is unknown"
-	o.shut_off("h0", true)
+	o.stand_aside("h0", true)
+	_run(o, inside)
+	if o.knows_at(inside):
+		return "he walked another time's floor and knows the room"
 	_run(o, Vector3(3, 0, -3))
-	if o.knows_at(Vector3(3, 0, 3)) or o.sees_into(dead, Vector3(3, 0, -3)):
-		return "shut off, its dead still show"
 	var img := Image.create_empty(24, 24, false, Image.FORMAT_RGBA8)
-	_run(o, Vector3(12, 0, 12))
 	o.paint(img, Vector2.ZERO, 0.25)
-	var px := img.get_pixel(12, 12)
-	if px.r < 0.99 or px.a > 0.0 or not o.blacked_out("h0"):
-		return "shut off and not in his way, it paints %s, blacked out %s" % [px, o.blacked_out("h0")]
-	o.shut_off("h0", false)
-	if not o.dirty or not o.sees_into(dead, Vector3(12, 0, 12)):
-		return "opened again, it stays hidden"
+	if img.get_pixel(12, 12).r > 0.0 or o.dark_at(3, 3) > 0.0:
+		return "standing aside, it is painted %s" % img.get_pixel(12, 12)
+	if not o.sees_into(dead, Vector3(3, 0, -3)):
+		return "standing aside, it hides the dead where it was"
+	o.stand_aside("h0", false)
+	if not o.dirty or o.sees_into(dead, Vector3(3, 0, -3)):
+		return "back again, it's known though he never went in"
+	_run(o, Vector3(3, 0, -3))
 	o.paint(img, Vector2.ZERO, 0.25)
-	return "" if img.get_pixel(12, 12).r == 0.0 else "opened again, it paints %s" % img.get_pixel(12, 12)
+	return "" if img.get_pixel(12, 12).r > 0.9 else "back again, its dark is %s" % img.get_pixel(12, 12)

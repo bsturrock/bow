@@ -194,11 +194,11 @@ func ring(at: Vector2, r: float, k: float) -> void:
 	RenderingServer.global_shader_parameter_set("bh_ring_front", front)
 	RenderingServer.global_shader_parameter_set("bh_cold", Vector4(cold.r, cold.g, cold.b, cold.a))
 	RenderingServer.global_shader_parameter_set("bh_crash", Vector4(beyond.x, beyond.y, beyond_r, 0.0) if beyond_r > 0.0 else Vector4.ZERO)
-	_turn_cave()
 	var moved := _settle()
 	if everywhere:
 		for rect: Rect2 in moved:
 			on_present_change.call(rect)
+	_turn_cave()
 	_veil()
 
 

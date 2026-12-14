@@ -37,7 +37,7 @@ var face := Vector2(0, 1)
 var cone_cos := -2.0
 var near := 2.0
 var opened := {}
-var shut := {}
+var aside := {}
 var present := func(work: Callable) -> void: work.call()
 var _tree_xz := PackedVector2Array()
 var _near := PackedInt32Array()
@@ -203,6 +203,8 @@ func update(dt: float, hunter: Vector3, to_cam: Vector3) -> void:
 				return _dist2(hunter, a.rect) < _dist2(hunter, b.rect))
 	_look(hunter)
 	for r: Dictionary in rooms:
+		if aside.has(r.occ):
+			continue
 		var o: Dictionary = occ[r.occ]
 		if _inside(hunter, r.rect) and not r.visited:
 			r.visited = true
@@ -211,10 +213,9 @@ func update(dt: float, hunter: Vector3, to_cam: Vector3) -> void:
 			r.seen = true
 		if r.seen:
 			r.seen_at = _clock
-		var off := shut.has(r.occ)
-		if o.lowered <= 0.0 and not off:
+		if o.lowered <= 0.0:
 			continue
-		var lit: bool = not off and _clock - float(r.seen_at) < SEEN_HOLD
+		var lit: bool = _clock - float(r.seen_at) < SEEN_HOLD
 		var d := move_toward(r.dark, 0.0 if lit else 1.0, dt / DARK_T)
 		if d != r.dark:
 			r.dark = d
@@ -227,17 +228,21 @@ func _look(hunter: Vector3) -> void:
 	var start := rays
 	while not _pending.is_empty() and rays - start < LOS_BUDGET:
 		var r: Dictionary = _pending.pop_front()
-		if _active(occ[r.occ]):
+		if _watched(r):
 			r.seen = _sees(hunter, r)
 	for k in n:
 		if rays - start >= LOS_BUDGET:
 			break
 		var r: Dictionary = rooms[_cursor]
 		_cursor = (_cursor + 1) % n
-		if _active(occ[r.occ]):
+		if _watched(r):
 			r.seen = _sees(hunter, r)
 		else:
 			r.seen = false
+
+
+func _watched(r: Dictionary) -> bool:
+	return _active(occ[r.occ]) and not aside.has(r.occ)
 
 
 static func _dist2(p: Vector3, rc: Array) -> float:
@@ -245,25 +250,21 @@ static func _dist2(p: Vector3, rc: Array) -> float:
 
 
 func _knows(r: Dictionary) -> bool:
-	return not shut.has(r.occ) and (r.visited or opened.has(r.occ))
+	return r.visited or opened.has(r.occ)
 
 
-func shut_off(id: String, on: bool) -> void:
-	if shut.has(id) == on:
+func stand_aside(id: String, on: bool) -> void:
+	if aside.has(id) == on:
 		return
 	if on:
-		shut[id] = true
+		aside[id] = true
 	else:
-		shut.erase(id)
+		aside.erase(id)
 	dirty = true
 
 
-func blacked_out(id: String) -> bool:
-	return shut.has(id) and rooms.all(func(r: Dictionary) -> bool: return r.occ != id or r.dark >= 1.0)
-
-
 func _hides(r: Dictionary) -> bool:
-	return r.dark > 0.0 and (occ[r.occ].lowered > 0.0 or shut.has(r.occ))
+	return r.dark > 0.0 and occ[r.occ].lowered > 0.0 and not aside.has(r.occ)
 
 
 func knows_at(p: Vector3) -> bool:
@@ -283,7 +284,7 @@ func in_occluder(p: Vector3, id: String) -> bool:
 func sees_into(p: Vector2, hunter: Vector3) -> bool:
 	var q := Vector3(p.x, 0, p.y)
 	for r: Dictionary in rooms:
-		if not _inside(q, r.rect):
+		if aside.has(r.occ) or not _inside(q, r.rect):
 			continue
 		if not _knows(r) and not in_occluder(hunter, r.occ):
 			return false
@@ -428,7 +429,7 @@ func paint(img: Image, origin: Vector2, texel: float) -> void:
 		var z1 := roundi((float(rc[3]) - origin.y) / texel)
 		var px := Rect2i(x0, z0, x1 - x0, z1 - z0).intersection(bounds)
 		if px.has_area():
-			img.fill_rect(px, Color(r.dark, r.top / TOP_SCALE, 0, 1.0 if r.visited and not shut.has(r.occ) else 0.0))
+			img.fill_rect(px, Color(r.dark, r.top / TOP_SCALE, 0, 1.0 if r.visited else 0.0))
 	for i: int in tree_fade:
 		var t: Array = trees[i]
 		var cx := (float(t[0]) - origin.x) / texel

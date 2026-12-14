@@ -36,7 +36,7 @@ func lay(w: Dictionary, at: Vector3, yaw: float) -> void:
 func near(pos: Vector3) -> Dictionary:
 	var best := {}
 	var best_d := REACH
-	for spot: Dictionary in laid:
+	for spot: Dictionary in laid.filter(_lies_there):
 		var d := Quests._to_rect(spot.rect, pos)
 		if d < best_d:
 			best = spot
@@ -44,6 +44,16 @@ func near(pos: Vector3) -> Dictionary:
 	if best.is_empty():
 		return {}
 	return { "prompt": "TAKE " + Melee.the(best.weapon), "use": take.bind(best), "ok": true }
+
+
+static func _lies_there(spot: Dictionary) -> bool:
+	return (spot.node as Node3D).visible
+
+
+func put_away(room: Rect2, away: bool) -> void:
+	for spot: Dictionary in laid:
+		if room.has_point(Vector2(spot.at.x, spot.at.z)):
+			(spot.node as Node3D).visible = not away
 
 
 func take(spot: Dictionary) -> void:

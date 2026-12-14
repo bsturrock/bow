@@ -38,6 +38,9 @@ var hud: Hud
 var aim_point := Vector3.ZERO
 const POINT_BLANK := 2.0
 const LAID_BELOW_RELIC := 1.2
+const DIP_T := 0.6
+const DIP_FROM_R := 4.0
+const LONG_MOVE := 1.0
 const BENCH_REFUSED_CUE := "hit_metal"
 var combat := Combat.new()
 var gore: Gore
@@ -99,6 +102,7 @@ var feast: FeastNight
 var machete: Machete
 var _lab_lines: Array = []
 var _edmund_over := false
+var _dip := 0.0
 var _shed_t := 0.0
 const SHED_KEEP := 20
 
@@ -307,6 +311,7 @@ func _ready() -> void:
 	horde.living = Living.new().setup(slice.era)
 	horde.nav.present = slice.era.ground_of_the_dead
 	slice.era.on_present_change = horde.nav.rebuild_rect
+	slice.era.on_cave = _cave_turned
 	if gates:
 		gates.nav = horde.nav
 		slice.occlusion.rebuild_sight()
@@ -514,6 +519,7 @@ func _lantern_frame(dt: float) -> void:
 	_drowned_light_frame(dt)
 	if not feast.on():
 		_past_from_him()
+	_dip_to_black(dt)
 	horde.living.update()
 	if slice.lake:
 		slice.lake.still_falling = slice.era.lit_at(slice.era.crash)
@@ -531,7 +537,52 @@ func _past_from_him() -> void:
 	era.field = DrownedLightLook.FIELD if whole else 1.0
 	era.thaw(drowned_light_look.thaw())
 	era.reach = drowned_light.radius(era.farthest(Vector2(player.pos.x, player.pos.z))) if whole else lantern_look.reach()
-	era.lit = (whole or lantern.lit()) and not (lab and lab.smothers(player.pos, era.lit))
+	era.lit = (whole or lantern.lit()) and not (lab and lab.smothers(player.pos, era.lit or whole))
+
+
+func _dip_to_black(dt: float) -> void:
+	_dip = move_toward(_dip, 0.0, dt / DIP_T)
+	hud.dark = maxf(hud.dark, _dip)
+	var era := slice.era
+	var going := not era.lit or drowned_light.state == "closing"
+	if lab and going and era.cave_open and lab.still_sealed() and lab.behind_the_door(player.pos):
+		hud.dark = maxf(hud.dark, 1.0 - era.radius / DIP_FROM_R)
+
+
+func _blink() -> void:
+	_dip = 1.0
+	hud.dark = 1.0
+	player.vel = Vector3.ZERO
+	cam.snap(player.pos)
+
+
+func _put_out_of_the_lab() -> void:
+	if lab == null or not lab.walls_in(player.pos):
+		return
+	player.pos = lab.before_the_door(player.pos)
+	player.facing = atan2(-1.0, 0.0)
+	sfx.play("door_dead", lab.data.door_at)
+	_blink()
+
+
+func _clear_of_what_came_back() -> void:
+	var was := player.pos
+	player.pos = slice.era.unstuck(was, Player.RADIUS)
+	if player.pos.distance_to(was) > LONG_MOVE:
+		_blink()
+
+
+func _cave_turned() -> void:
+	var era := slice.era
+	_off_map_shown()
+	slice.occlusion.rebuild_sight()
+	_give_back_arrows(func(rec: Dictionary) -> bool:
+		return not rec.get("riding", false) and era.cave.has_point(Vector2(rec.at.x, rec.at.z)))
+	if laid:
+		laid.put_away(era.cave, era.cave_open)
+	if era.cave_open and dialogue.line.begins_with("edmund_"):
+		_lab_lines.push_front(dialogue.line)
+		dialogue.stop()
 
 
 func _drowned_light_frame(dt: float) -> void:
@@ -722,14 +773,17 @@ func _gate_opened(g: Dictionary) -> void:
 		slice.occlusion.opened[g.building] = true
 	var c: Dictionary = g.collider
 	var mid := Gates.mid(g, 0.8)
-	for rec: Dictionary in arrows.stuck.duplicate():
-		var at: Vector3 = rec.at
-		if at.x > float(c.min[0]) - 1.2 and at.x < float(c.max[0]) + 1.2 and at.z > float(c.min[1]) - 1.2 and at.z < float(c.max[1]) + 1.2:
-			arrows.consume(rec.node)
-			if rec.recoverable:
-				player.ammo = mini(player.ammo + 1, int(player.bow.quiver))
+	var by_it := EraWorld.rect_of(c).grow(1.2)
+	_give_back_arrows(func(rec: Dictionary) -> bool: return by_it.has_point(Vector2(rec.at.x, rec.at.z)))
 	fx.burst(mid, 70, { "colors": "dirt", "speed": 6.0, "up": 3.0, "size": [0.1, 0.3], "life": [0.6, 1.4], "grav": 8.0, "drag": 2.0, "spread": 1.4 })
 	_kick(0.5)
+
+
+func _give_back_arrows(which: Callable) -> void:
+	for rec: Dictionary in arrows.stuck.filter(which):
+		arrows.consume(rec.node)
+		if rec.recoverable:
+			player.ammo = mini(player.ammo + 1, int(player.bow.quiver))
 
 
 func _gate_closed(g: Dictionary) -> void:
@@ -1123,7 +1177,8 @@ func _process(delta: float) -> void:
 		slice.lake.night = daylight.t < 0.5
 	slice.update(dt, player.pos)
 	if not climb or not climb.busy():
-		player.pos = slice.era.unstuck(player.pos, Player.RADIUS)
+		_put_out_of_the_lab()
+		_clear_of_what_came_back()
 	daylight.update(dt)
 	for e: Dictionary in daylight.events:
 		if e.kind == "nightfall":
@@ -1381,8 +1436,10 @@ func _off_map_shown() -> void:
 		var broken := quests != null and quests.bricks.any(func(g: Dictionary) -> bool: return bool(g.open))
 		slice.show_area("P", broken and not away)
 	if lab and builder.layout.buildings.has("X"):
-		slice.occlusion.shut_off("X", lab.walled_off())
-		slice.show_area("X", lab.state != "sealed" and not away and not slice.occlusion.blacked_out("X"))
+		var era := slice.era
+		slice.occlusion.stand_aside("X", era.cave_open)
+		slice.show_area(CaveDress.GROUP, era.cave_open)
+		slice.show_area("X", lab.state != "sealed" and not away and not (era.cave_open and era.lit and era.cave_whole()))
 
 
 func _study_frame(dt: float) -> void:
@@ -1629,18 +1686,20 @@ func _lab_frame(dt: float) -> void:
 		edmund.hurt_player = hurt_player
 		edmund.knock = func(d: Vector3, k: float) -> void: player.vel += d * k
 		edmund.shake = func(k: float) -> void: _kick(k)
+		slice.era.add_thing(z, Era.PRESENT)
 	if edmund == null:
 		return
 	var zv := is_instance_valid(edmund.z)
-	var known := slice.occlusion == null or lab.state != "sealed" and slice.occlusion.knows_at(lab.data.font)
+	var gone := lab.walled_off()
+	var known := slice.occlusion == null or not gone and lab.state != "sealed" and slice.occlusion.knows_at(lab.data.font)
 	lab.visible = known
 	edmund.visible = known
 	if zv and edmund.mode != "boss":
 		edmund.z.visible = known
-	if zv and edmund.mode in ["caged", "out", "turning"]:
+	if zv and not gone and edmund.mode in ["caged", "out", "turning"]:
 		edmund.z.update(dt, { "player": player, "grid": slice.grid, "hurt_player": hurt_player, "others": [] })
 	var feed := edmund.chest() if zv and edmund.mode in ["out", "turning", "boss"] else Vector3.INF
-	if lab.cage_live and lab.state != "sealed":
+	if lab.cage_live and lab.state != "sealed" and not gone:
 		for z: Zombie in horde.zombies.duplicate():
 			if z.alive and lab.arc(z.pos):
 				_hurt_through(z, z.hp, _off_the_cage(z.pos), BARS_FLING)
@@ -1702,7 +1761,7 @@ func _lab_frame(dt: float) -> void:
 				horde.zombies.append(edmund.z)
 	edmund.events.clear()
 	var drinking := edmund.drink_t >= 0.0
-	if dialogue.line == "" and not _lab_lines.is_empty() and not drinking:
+	if dialogue.line == "" and not _lab_lines.is_empty() and not drinking and not gone:
 		dialogue.play(String(_lab_lines.pop_front()))
 	var rl := lab.ramble(dt, player.pos, dialogue.line == "" and _lab_lines.is_empty())
 	if rl != "":

@@ -314,7 +314,7 @@ func test_the_labs_door_is_a_broken_gap_in_the_light_shut_or_open() -> String:
 	return "" if not _near(Vector2(door.x + 0.5, door.z), 2.5, func(p: Dictionary) -> bool: return metal.call(p) and _today(p)).is_empty() else "no metal frame today"
 
 
-func test_no_prompt_for_a_door_that_is_wall() -> String:
+func test_no_prompt_for_a_door_that_is_not_there() -> String:
 	var w := _under()
 	var lab: Lab = w[2]
 	var monks: MonkLock = w[3]
@@ -327,37 +327,33 @@ func test_no_prompt_for_a_door_that_is_wall() -> String:
 		err = "unlit, the door offers %s and %s" % [monks.near(at), lab.near(at)]
 	era.ring(Vector2(at.x, at.z), 5.5, 1.0)
 	if err == "" and not (monks.near(at).is_empty() and lab.near(at).is_empty()):
-		err = "in the light the wall offers %s and %s" % [monks.near(at), lab.near(at)]
+		err = "in the light the gap offers %s and %s" % [monks.near(at), lab.near(at)]
 	if err == "" and not (lab.today as Array).has((w[1] as Gates).by_id(MapBuilder.LAB_DOOR).node):
 		err = "the door's leaves stay in the light"
 	_free_under(w)
 	return err
 
 
-func test_the_light_is_out_in_the_lab_till_he_is_clear_of_its_door() -> String:
+func test_the_light_is_carried_into_the_lab_and_never_lit_there() -> String:
 	var w := _under()
 	var lab: Lab = w[2]
 	var door: Vector3 = lab.data.door_at
-	var inside := door + Vector3(-3, 0, 0)
 	var err := ""
-	for state: String in ["open", "asking", "told", "fight", "done"]:
+	for state: String in ["open", "asking", "told", "freed", "fight", "done"]:
 		lab.state = state
-		if not lab.smothers(inside, true):
-			err = "the lantern burns in the lab while it is %s" % state
-	var on_the_sill := door + Vector3(0.3, 0, 0)
-	var against_it := door + Vector3(MapBuilder.WALL_T / 2.0 + Player.RADIUS, 0, 0)
-	var against_the_shut_door := door + Vector3(0.45 + Player.RADIUS, 0, 0)
-	if err == "" and not (lab.smothers(on_the_sill, false) and lab.smothers(against_it, false)):
-		err = "coming out with the light down, the wall would close on him"
-	if err == "" and lab.smothers(against_it, true):
-		err = "coming up to the wall with the light lit puts it out"
-	if err == "" and lab.smothers(against_the_shut_door, false):
-		err = "he can't light it standing at the shut door"
+		for inside: Vector3 in [door + Vector3(-0.5, 0, 0), door + Vector3(-3, 0, 0), lab.data.cage, lab.data.font]:
+			if not lab.smothers(inside, false):
+				err = "he lights it in the lab while it is %s" % state
+			if lab.smothers(inside, true):
+				err = "carried in, the light goes out while the lab is %s" % state
+	for out: float in [0.0, 0.3, 0.45 + Player.RADIUS]:
+		if lab.smothers(door + Vector3(out, 0, 0), false):
+			err = "he can't light it %.2f m before the door" % out
 	_free_under(w)
 	return err
 
 
-func test_the_lab_is_out_of_sight_behind_the_wall() -> String:
+func test_the_lab_is_gone_while_the_light_is_on_its_door() -> String:
 	var w := _under()
 	var lab: Lab = w[2]
 	var era: EraWorld = w[4]
@@ -365,10 +361,10 @@ func test_the_lab_is_out_of_sight_behind_the_wall() -> String:
 	var err := "unlit, the lab is walled off" if lab.walled_off() else ""
 	era.ring(Vector2(door.x + 3.0, door.z), 5.5, 1.0)
 	if err == "" and not lab.walled_off():
-		err = "lit, the lab still shows through the wall"
+		err = "lit, the lab is still there"
 	era.ring(Vector2(door.x + 9.0, door.z), 5.5, 1.0)
 	if err == "" and lab.walled_off():
-		err = "the lab is walled off by a light that doesn't reach its door"
+		err = "the lab is gone by a light that doesn't reach its door"
 	_free_under(w)
 	return err
 

@@ -3,7 +3,8 @@ extends Node3D
 
 const REACH := 1.3
 const TALK_R := 2.2
-const DOORWAY := Vector2(MapBuilder.WALL_T / 2.0 + Player.RADIUS + 0.2, 1.5)
+const BEHIND_THE_DOOR := Vector2(0.8, 2.2)
+const BEFORE_THE_DOOR := Vector2(1.0, 1.0)
 const CAP_HITS := 3
 const CAP_R := 0.45
 const REBOOT_T := 28.0
@@ -290,10 +291,12 @@ func _build() -> void:
 		add_child(al)
 		_alarm.append(al)
 	shapes.free_root()
+	if _gate(int(data.cage_gate)).has("node"):
+		today.append(_gate(int(data.cage_gate)).node)
 
 
 func _sound(cue: String, at: Vector3) -> void:
-	if sfx:
+	if sfx and not walled_off():
 		sfx.play(cue, at)
 
 
@@ -311,6 +314,8 @@ func near(pos: Vector3) -> Dictionary:
 	var door: Vector3 = data.door_at
 	if state == "sealed" and solved and powered and Vector2(pos.x - door.x, pos.z - door.z).length() < 2.2 and not walled_off():
 		return { "prompt": "OPEN THE DOOR", "use": open_door, "ok": true }
+	if walled_off() and _in_room(pos):
+		return {}
 	var pick := Items.offer(items, data.get("items", {}), pos, REACH, take, TAKE_PROMPTS, "TAKE %s")
 	if not pick.is_empty():
 		return pick
@@ -354,17 +359,29 @@ func cage_dist(pos: Vector3) -> float:
 
 
 func smothers(pos: Vector3, burning: bool) -> bool:
-	return _in_room(pos) or (not burning and _in_doorway(pos))
-
-
-func _in_doorway(pos: Vector3) -> bool:
-	var door: Vector3 = data.door_at
-	return pos.x >= door.x and pos.x < door.x + DOORWAY.x and absf(pos.z - door.z) < DOORWAY.y
+	return _in_room(pos) and not burning
 
 
 func walled_off() -> bool:
+	return era != null and era.cave_open
+
+
+func still_sealed() -> bool:
+	return state == "sealed" and not bool(_gate(int(data.door)).get("open", false))
+
+
+func walls_in(pos: Vector3) -> bool:
+	return still_sealed() and not walled_off() and behind_the_door(pos)
+
+
+func behind_the_door(pos: Vector3) -> bool:
 	var door: Vector3 = data.door_at
-	return era != null and era.drawn_at(Era.PAST, Vector2(door.x, door.z))
+	return _in_room(pos) or (absf(pos.z - door.z) < BEHIND_THE_DOOR.y and pos.x < door.x + BEHIND_THE_DOOR.x)
+
+
+func before_the_door(pos: Vector3) -> Vector3:
+	var door: Vector3 = data.door_at
+	return Vector3(door.x + BEFORE_THE_DOOR.x, pos.y, clampf(pos.z, door.z - BEFORE_THE_DOOR.y, door.z + BEFORE_THE_DOOR.y))
 
 
 func _in_room(pos: Vector3) -> bool:
@@ -416,7 +433,7 @@ func give(id: String) -> void:
 
 
 func ramble(dt: float, hunter: Vector3, quiet: bool) -> String:
-	if state != "asking" or not quiet or not _in_room(hunter):
+	if state != "asking" or not quiet or walled_off() or not _in_room(hunter):
 		return ""
 	_ramble_t -= dt
 	if _ramble_t > 0.0:
@@ -497,7 +514,7 @@ func _bolt(from: Vector3, to: Vector3) -> void:
 
 func _relit(i: int) -> void:
 	_sound("cell_pulse", _cell_at(i))
-	if fx:
+	if fx and not walled_off():
 		fx.flash(_cell_at(i), CYAN, 2.0, 0.3, 4.0)
 
 
@@ -720,7 +737,7 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 	if data.is_empty():
 		return
 	_t += dt
-	_hunter_here = _in_room(hunter)
+	_hunter_here = _in_room(hunter) and not walled_off()
 	if feed_to != Vector3.INF:
 		target = feed_to
 	if _freed_t >= 0.0:
@@ -744,7 +761,7 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 		if float(f[1]) <= 0.0 or not cage_live:
 			(f[0] as MeshInstance3D).material_override = _bar_dead
 			_flashes.remove_at(k)
-	if cage_live and _bars.is_visible_in_tree():
+	if cage_live and _bars.is_visible_in_tree() and not walled_off():
 		if randf() < dt * 2.5 and _bar_meshes.size() > 0:
 			var m: MeshInstance3D = _bar_meshes[randi() % _bar_meshes.size()]
 			m.material_override = _bar_live
@@ -766,7 +783,7 @@ func update(dt: float, hunter: Vector3, feed_to := Vector3.INF) -> void:
 	for i in _cell_meshes.size():
 		(_cell_meshes[i] as MeshInstance3D).material_override = _cell_lit if float(cells[i]) == 0.0 else _bar_dead
 	_cage_light.light_energy = 2.6 * (1.0 - CELL_SAG * (CELLS - cells.count(0.0)))
-	if state == "open" and _in_room(hunter) and not met:
+	if state == "open" and _hunter_here and not met:
 		met = true
 		state = "asking"
 		_say("edmund_first")

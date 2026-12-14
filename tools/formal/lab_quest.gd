@@ -11,6 +11,7 @@ const VISUAL_ONLY := ["gates", "sfx", "fx", "_bar_meshes", "_bar_live", "_bar_de
 const DOOR_OPEN_IN := ["open", "asking", "told", "done"]
 const TRAPPED_IN := ["freed", "fight"]
 const CAGE_OPEN_IN := ["freed", "fight", "done"]
+const ELSEWHERE := ["item_key", "item_stout", "door"]
 const STAGES := ["sealed", "open", "asking", "told", "freed", "fight", "done"]
 
 var b: MapBuilder
@@ -19,6 +20,8 @@ var lab: Lab
 var door: Dictionary
 var cage_gate: Dictionary
 var spots := {}
+var era := EraWorld.new()
+var inside := false
 var actions: Array = []
 var max_states := MAX_STATES_DEFAULT
 var _t0 := 0
@@ -64,6 +67,9 @@ func _fresh() -> void:
 		lab.free()
 	lab = Lab.new().setup(b.quest, gates, null, null)
 	root.add_child(lab)
+	lab.era = era
+	era.cave_open = false
+	inside = false
 	door = lab._gate(int(lab.data.door))
 	cage_gate = lab._gate(int(lab.data.cage_gate))
 	_place_spots()
@@ -86,22 +92,24 @@ func _place_spots() -> void:
 
 func _list_actions() -> void:
 	actions = []
-	actions.append(["monks solved", func() -> bool: return not lab.solved, func() -> void: lab.solved = true])
-	actions.append(["mill powered", func() -> bool: return not lab.powered, func() -> void: lab.powered = true])
-	actions.append(["strongbox opened", func() -> bool: return lab.items.get("key", "") == "hidden",
+	_list_the_light()
+	actions.append(["monks solved", func() -> bool: return not inside and not lab.solved, func() -> void: lab.solved = true])
+	actions.append(["mill powered", func() -> bool: return not inside and not lab.powered, func() -> void: lab.powered = true])
+	actions.append(["strongbox opened", func() -> bool: return not inside and lab.items.get("key", "") == "hidden",
 		func() -> void: lab.reveal("key")])
 	for s: String in spots:
 		if s in ["outside", "item_ring"]:
 			continue
 		var at: Vector3 = spots[s]
-		actions.append(["E at " + s, func() -> bool: return not lab.near(at).is_empty(),
+		var there := not s in ELSEWHERE
+		actions.append(["E at " + s, func() -> bool: return inside == there and not lab.near(at).is_empty(),
 			func() -> void: (lab.near(at).use as Callable).call()])
 	var bars: Vector3 = lab.data.cage + Vector3(0, 0, (lab.data.cage_half as Vector2).y + Lab.ARC_R / 2.0)
-	actions.append(["a dead man walks into the bars", func() -> bool: return lab.cage_live and lab.state != "sealed",
+	actions.append(["a dead man walks into the bars", func() -> bool: return lab.cage_live and lab.state != "sealed" and not era.cave_open,
 		func() -> void: lab.arc(bars)])
-	actions.append(["%.0f s pass, he's by the cage" % DT, func() -> bool: return true,
+	actions.append(["%.0f s pass, he's by the cage" % DT, func() -> bool: return inside,
 		func() -> void: lab.update(DT, spots.cage)])
-	actions.append(["%.0f s pass, he's away" % DT, func() -> bool: return true,
+	actions.append(["%.0f s pass, he's away" % DT, func() -> bool: return not inside,
 		func() -> void: lab.update(DT, spots.outside)])
 	actions.append(["Edmund turns: the fight", _edmund_turns_after_the_pylons_wake,
 		func() -> void: lab.start_fight()])
@@ -117,6 +125,26 @@ func _list_actions() -> void:
 		func() -> void: lab.flood()])
 	actions.append(["he dies", _edmund_dies_only_unfed,
 		func() -> void: lab.finish(spots.cage)])
+
+
+func _list_the_light() -> void:
+	actions.append(["he goes in", func() -> bool: return not inside and (door.open or era.cave_open), func() -> void: inside = true])
+	actions.append(["he comes out", func() -> bool: return inside and (door.open or era.cave_open), func() -> void: inside = false])
+	actions.append(["the light comes to the door", func() -> bool: return not inside and not era.cave_open, func() -> void: era.cave_open = true])
+	actions.append(["he lights it inside", func() -> bool: return inside and not era.cave_open and not lab.smothers(spots.cage, false),
+		func() -> void: era.cave_open = true])
+	actions.append(["the light goes out", func() -> bool: return era.cave_open, _the_light_goes])
+
+
+func _the_light_goes() -> void:
+	era.cave_open = false
+	var at: Vector3 = spots.cage if inside else spots.outside
+	if lab.walls_in(at):
+		inside = lab.behind_the_door(lab.before_the_door(at))
+
+
+func _quest() -> String:
+	return var_to_str([lab.state, lab.cage_live, lab.met, lab.last_read, lab.items, lab.solved, lab.powered, door.open, cage_gate.open])
 
 
 func _edmund_turns_after_the_pylons_wake() -> bool:
@@ -135,6 +163,7 @@ func _snapshot() -> Dictionary:
 		var val = lab.get(v)
 		s[v] = val.duplicate(true) if (val is Array or val is Dictionary) else val
 	s["@items_data"] = (lab.data.get("items", {}) as Dictionary).duplicate(true)
+	s["@light"] = [inside, era.cave_open]
 	s["@door"] = [door.open, door.get("live", -1)]
 	s["@cage"] = [cage_gate.open, cage_gate.get("live", -1)]
 	return s
@@ -147,6 +176,8 @@ func _restore(s: Dictionary) -> void:
 		var val = s[v]
 		lab.set(v, val.duplicate(true) if (val is Array or val is Dictionary) else val)
 	lab.data.items = (s["@items_data"] as Dictionary).duplicate(true)
+	inside = s["@light"][0]
+	era.cave_open = s["@light"][1]
 	door.open = s["@door"][0]
 	door.live = s["@door"][1]
 	cage_gate.open = s["@cage"][0]
@@ -174,7 +205,7 @@ func _key() -> String:
 	return var_to_str([lab.state, lab.cage_live, lab.met if lab.state == "open" else false,
 		lab.solved if sealed else true, lab.powered if sealed else true, lab.last_read, it,
 		_r(lab._freed_t), cells, lab.alarm_t >= 0.0, py, lab.pain_t >= 0.0 if fight else _r(lab.pain_t),
-		lab.flooded, lab.channel_phase, _r(lab.channel_t) if channels_live and not fight else 0.0, door.open, cage_gate.open])
+		lab.flooded, lab.channel_phase, _r(lab.channel_t) if channels_live and not fight else 0.0, door.open, cage_gate.open, inside, era.cave_open])
 
 
 func _check() -> String:
@@ -184,6 +215,10 @@ func _check() -> String:
 		return "ALARM: state %s with the alarm %s" % [lab.state, "on" if lab.alarm_t >= 0.0 else "off"]
 	if cage_gate.open != (lab.state in CAGE_OPEN_IN):
 		return "CAGE: state %s with the cage %s" % [lab.state, "open" if cage_gate.open else "shut"]
+	if inside and lab.state == "sealed" and not door.open and not era.cave_open:
+		return "NEVER_WALLED_IN: he is in the sealed lab with the light out"
+	if era.cave_open and lab.state in TRAPPED_IN:
+		return "TRAP_HOLDS_THE_LIGHT: state %s with the cave open" % lab.state
 	if lab.state == "done" and lab.fed() > 0:
 		return "DARK_AFTER: he's dead and %d pylon(s) up" % lab.fed()
 	return ""
@@ -216,8 +251,12 @@ func _explore() -> Dictionary:
 			_restore(here)
 			if not (a[1] as Callable).call():
 				continue
+			var then := _quest() if inside and era.cave_open else ""
 			(a[2] as Callable).call()
 			lab.events.clear()
+			if then != "" and _quest() != then:
+				return { "pass": false, "states": snaps.size(), "path": _path(head, parent, via) + [a[0]],
+					"why": "NOTHING_FROM_THEN: in the cave he changed the quest from %s to %s" % [then, _quest()] }
 			var k := _key()
 			var id: int
 			if ids.has(k):
