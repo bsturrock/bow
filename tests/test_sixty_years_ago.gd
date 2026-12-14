@@ -399,3 +399,23 @@ func test_the_wall_between_shows_with_the_undercroft_not_the_lab() -> String:
 		err = "the undercroft hidden, its wall stays"
 	slice.free()
 	return err
+
+
+func test_a_sapling_never_thins_out_and_a_grown_tree_still_does() -> String:
+	var thins := func(p: Dictionary) -> bool:
+		var m := MapMeshes.new()
+		m._piece(b, p)
+		var any := m._buckets.values().any(func(k: Dictionary) -> bool: return (k.mat as ShaderMaterial).shader.code.contains("#define TREE"))
+		m.root.free()
+		return any
+	var tallest := 0.0
+	var seen := { true: 0, false: 0 }
+	for p: Dictionary in b.pieces:
+		if p.kind != "fruit_tree":
+			continue
+		var sapling: bool = p.style == "young"
+		seen[sapling] += 1
+		tallest = maxf(tallest, float(p.h)) if sapling else tallest
+		if seen[sapling] < 6 and thins.call(p) == sapling:
+			return "a %s of %.1f m %s" % [p.style, p.h, "thins out" if sapling else "hides him and never thins"]
+	return "" if seen[true] > 10 and seen[false] > 10 and tallest < 3.5 else "%s trees, the tallest sapling %.1f m" % [seen, tallest]

@@ -401,7 +401,8 @@ func _ramp(st: SurfaceTool, p0: Vector2, p1: Vector2, inward: Vector3, top: floa
 func _fruit_tree(p: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(p.seed)
-	var st := _bucket("tree|" + String(p.group), Grey.mat("#ffffff", "tree", true))
+	var too_low_to_hide_him: bool = p.style == "young"
+	var st := _bucket("solid|" + String(p.group), Grey.mat("#ffffff", "", true)) if too_low_to_hide_him else _bucket("tree|" + String(p.group), Grey.mat("#ffffff", "tree", true))
 	var at: Array = p.at
 	var x := float(at[0])
 	var z := float(at[1])
