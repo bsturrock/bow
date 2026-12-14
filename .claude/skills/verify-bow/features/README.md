@@ -30,7 +30,7 @@ Each feature file starts with an H1 and one paragraph on what the player sees, t
 ## Features
 
 - [Gates](./gates.md): buying a paid gate with E, and walking through where it stood. Journey `buy-gate`.
-- [Combat](./combat.md): aiming and shooting a zombie until it drops, points and kills. Journey `shoot-zombie`.
+- [Combat](./combat.md): aiming and shooting a zombie until it drops, points and kills; the bow held at full draw. Journeys `shoot-zombie`, `bow-holds-full-draw`.
 - [The hunter](./hunter.md): his look, and the cape that streams behind him as he moves. Journey `hunter-cape-look` (windowed shots).
 - [Weapons](./weapons.md): switching between the bow and the melee weapon (the knife, the Penitent) with 1, 2, Q and the wheel; the lantern that comes with the blade and goes out when the bow is drawn; the knife's one stab; ranks at the workbench for the weapon in hand; a replaced weapon laid down and taken back. Journeys `switch-weapons`, `lantern-in-the-off-hand`, `lantern-with-the-blade-away`, `odditron-with-the-lantern`, `knife-bench-and-penitent`, `bench-refuses-the-relic`.
 - [The Odditron](./odditron.md): the relic on the chapel's altar takes the weapon in hand: a power for the bow, one of its own gifts for the knife or the machete, a new form for the Penitent. Journeys `odditron-melee`, `weapons-together`.

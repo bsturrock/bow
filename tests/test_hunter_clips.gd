@@ -271,6 +271,40 @@ func test_the_string_comes_back_with_the_drawing_hand() -> String:
 	return out
 
 
+func test_the_string_stops_at_full_draw_and_stays_there() -> String:
+	var dt := 1.0 / 60.0
+	for cooldown: float in [0.9, 0.32]:
+		for move: Vector2 in [Vector2.ZERO, Vector2(0, 1), Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0)]:
+			var rig := HunterRig.new()
+			(Engine.get_main_loop() as SceneTree).root.add_child(rig)
+			rig.setup(Slice.load_glb(Slice.DIR + "hunter.glb"), meta.rig, float(meta.hunterLeg), meta.bow)
+			rig.clips = ZombieClips.load_file("res://assets/anims/hunter_clips.json")
+			var pl := Player.new()
+			pl.bow.cooldown = cooldown
+			var furthest := 0.0
+			var given_back := 0.0
+			var full := INF
+			var crept := 0.0
+			for i in 480:
+				var shot := pl.update(dt, { "move": move, "aim_down": true, "fire_down": i == 60, "aim_point": pl.pos + Vector3(0, 0, 6) }, null)
+				if not shot.is_empty():
+					rig.release()
+				rig.pose(dt, pl)
+				var pull := rig.nock.y - float(meta.bow.restY)
+				if i > 60 and pl.reload() > HunterRig.HOLD_AT:
+					furthest = maxf(furthest, pull)
+					given_back = maxf(given_back, furthest - pull)
+				if i > 60 and pl.cool <= 0.0:
+					full = minf(full, pull)
+					crept = maxf(crept, pull - full)
+			rig.queue_free()
+			var sway := 0.005 if move == Vector2.ZERO else 0.05
+			if given_back > sway or crept > sway:
+				return "moving %s, %.2f s a shot: the string came back %.2f m, gave back %.2f m and crept %.2f m in the hold" % [move, cooldown,
+					furthest, given_back, crept]
+	return ""
+
+
 func test_guarding_with_a_blade_the_legs_dont_jump() -> String:
 	var clips := ZombieClips.load_file("res://assets/anims/hunter_clips.json")
 	var dt := 1.0 / 60.0

@@ -99,6 +99,9 @@ func _run(step: Dictionary) -> void:
 				_log("  ok: %s" % step.expr)
 			else:
 				_fail(step, "%s was %s" % [step.expr, _eval(String(step.expr))])
+		"steady":
+			expectations += 1
+			await _steady(step)
 		"note":
 			_log("  %s = %s" % [step.expr, _eval(String(step.expr))])
 		"stage":
@@ -122,6 +125,10 @@ func _run(step: Dictionary) -> void:
 			await _fire_until(step)
 		"click":
 			await _click(int(step.get("button", MOUSE_BUTTON_LEFT)), _screen_point(step))
+		"mouse_down":
+			await _button(int(step.button), true, mouse)
+		"mouse_up":
+			await _button(int(step.button), false, mouse)
 		"click_button":
 			await _click_button(String(step.text))
 		"shot":
@@ -204,14 +211,33 @@ func _click(button: int, at: Vector2) -> void:
 	_move_mouse(at)
 	await _frames(2)
 	for down: bool in [true, false]:
-		var ev := InputEventMouseButton.new()
-		ev.button_index = button as MouseButton
-		ev.pressed = down
-		ev.position = at
-		ev.global_position = at
-		ev.button_mask = (1 << (button - 1)) if down else 0
-		Input.parse_input_event(ev)
-		await _frames(2)
+		await _button(button, down, at)
+
+
+func _button(button: int, down: bool, at: Vector2) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = button as MouseButton
+	ev.pressed = down
+	ev.position = at
+	ev.global_position = at
+	ev.button_mask = (1 << (button - 1)) if down else 0
+	Input.parse_input_event(ev)
+	await _frames(2)
+
+
+func _steady(step: Dictionary) -> void:
+	var end := clock + float(step.secs)
+	var low := INF
+	var high := -INF
+	while clock < end:
+		var v := float(_eval(String(step.expr)))
+		low = minf(low, v)
+		high = maxf(high, v)
+		await _frames(1)
+	if high - low <= float(step.within):
+		_log("  ok: %s stayed between %.3f and %.3f" % [step.expr, low, high])
+	else:
+		_fail(step, "%s went from %.3f to %.3f" % [step.expr, low, high])
 
 
 func _screen_point(step: Dictionary) -> Vector2:

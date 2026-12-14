@@ -47,11 +47,13 @@ A journey is `.claude/skills/verify-bow/journeys/<name>.json`: `{ "feature": "..
 | `walk_to` | `x`, `z` or `expr` (a Vector3), `within`, `timeout`, `sprint` | steers with WASD (the nearest of 8 screen directions) until within reach; fails if stuck 1.5 s |
 | `aim_at` | `x`,`y`,`z` or `expr` (a Vector3) | moves the mouse onto a world point |
 | `click` | `button` (1 left, 2 right, 4/5 wheel), `x`,`y` screen or `world: [x,y,z]` | a mouse click |
+| `mouse_down`, `mouse_up` | `button` | holds a mouse button where the mouse is, and lets it go (2 held is the aim) |
 | `click_button` | `text` | clicks the visible GUI Button whose text starts with `text` (debug panel, pause menu), scrolling it into view |
 | `fire_until` | `until`, `aim`, `every`, `timeout` | left-clicks at `aim` (re-evaluated each shot) until `until` holds |
 | `wait` | `secs` | game time (with `--fixed-fps 60`, independent of the wall clock) |
 | `wait_until` | `expr`, `timeout` | waits for an expression to be true |
 | `expect` | `expr` | an assertion: must evaluate to the bool `true` |
+| `steady` | `expr`, `secs`, `within` | an assertion: read every frame for `secs`, the number never spreads wider than `within` |
 | `note` | `expr` | logs a value |
 | `stage` | `expr` | calls into the game directly to set up a precondition. Logged as `STAGED (not proof)` |
 | `shot` | `name` | a screenshot (skipped headless) |

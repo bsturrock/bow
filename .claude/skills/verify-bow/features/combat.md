@@ -7,6 +7,7 @@ The hunter shoots arrows at the mouse with the left button (right button held to
 - `shoot-click`: a left click fires an arrow toward the mouse, and the quiver count goes down.
 - `shoot-kill`: arrows that hit bring a zombie down. The kill counts and pays points.
 - `shoot-aim`: holding the right button aims (slower walk, tighter spread).
+- `shoot-full-draw`: the string comes back to full draw and stays there for as long as he aims, after the first draw and after every shot.
 
 ## How to get to it (user POV)
 
@@ -24,6 +25,7 @@ Preconditions:
 - **Shoot.** Click until it drops. Step `fire_until until combat.stats.kills == 1, aim (same), every 0.6`. The log shows the number of clicks (about 6 at wave 1's health).
 - **Paid.** `combat.stats.kills == 1`, `combat.points > 0`, `player.ammo < 50`.
 - **Whole journey:** `tools/bow drive shoot-zombie [--headless]`.
+- **Hold the aim.** Steps `mouse_down button 2`, then `steady expr rig.nock.y`. `rig.nock` is the string's middle in the bow's own frame, so it doesn't move with him. Journey `bow-holds-full-draw` does it before a shot and after one, and films the hold when windowed.
 
 ## Gotchas
 
