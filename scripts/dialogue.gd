@@ -348,7 +348,7 @@ const LINES := {
 	"notes_anselm_last": { "file": "text/notes_anselm_last", "who": "A torn page", "end": 17.6, "text_only": true, "subs": [
 		[0.0, "A page torn from his notes, under the font:"],
 		[4.06, "Their vessel still lies in the lake. While it does, they can undo the work."],
-		[10.43, "I go below, to what the first brothers sealed away. Let them come for me there."],
+		[10.43, "I go below, to what the old brothers walled up the year it fell. Let them come for me there."],
 	] },
 	"shrine_heart": { "file": "ranger/shrine_heart", "who": "Ranger", "end": 7.76, "subs": [
 		[0.26, "Stone and metal should not move of their own accord."],
