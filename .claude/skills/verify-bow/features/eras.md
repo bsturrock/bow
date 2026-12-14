@@ -7,6 +7,8 @@ The lantern's ring shows Hallowmere as it stood sixty years ago. Inside the ring
 - `eras-light`: the ring of 5.5 m round the hunter; inside it the hostel stands whole, and walls and floors are solid as drawn.
 - `eras-opening`: lit from dark the ring opens out from the lantern at `EraWorld.OPENING` (3.5 m/s, 1.6 s to the edge), so a wall is seen to come apart as it passes. The same when the light swells back after a dip. It shrinks at once. The lantern's pulses are only light: they change nothing that is drawn or solid (a build where each pulse repainted the years was tried on 2026-12-13 and undone on 2026-12-14, on the user's word).
 - `eras-edge`: the edge is a dithered band 1.4 m wide, the past thinning out across it; it breathes in and out by 0.15 m every four seconds. The look is `lantern-field` in [lantern.md](lantern.md).
+- `eras-cold`: everything in the light is cast cold and blue (`EraWorld.COLD`, `bh_cast` in `scripts/bh_mat.gd`), its colours and the light on them, fading in from the edge over `BH_COLD_FADE` so no line shows. Flames and the people of the light (`Figures`) keep their warmth. It thaws through Feast Night (`EraWorld.thaw`).
+- `eras-saplings`: the orchard's young trees, then and now, are too low to hide him, so they never thin out in front of him. Grown trees do.
 - `eras-inside`: inside the whole hostel its roof goes and its camera-side walls drop, as in the sheds.
 - `eras-whole-map`: the ring grows to cover the map.
 - `eras-done`: the hostel stands outside the ring for good; the ruin is gone.

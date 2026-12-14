@@ -182,6 +182,8 @@ func test_the_weather_and_the_hour_come_back_exactly() -> String:
 		return "the hour moved on Feast Night: %.3f" % n.daylight.t
 	if (n.daylight.look().fog as Vector3).is_equal_approx(looked.fog as Vector3):
 		return "the night isn't the midsummer one"
+	if n.era.cold.a > 0.01:
+		return "the lantern's cold light lies over the feast: %.2f" % n.era.cold.a
 	while not n.lantern.done():
 		n.frame(DT)
 	var after := [n.daylight.t, n.daylight.target, n.daylight.speed, n.weather.state, n.weather.held, n.weather.wet]
@@ -189,6 +191,8 @@ func test_the_weather_and_the_hour_come_back_exactly() -> String:
 		return "before %s, after %s" % [before, after]
 	if n.daylight.warm != 0.0 or n.daylight.look() != Daylight.blend(n.daylight.t):
 		return "the midsummer look stayed"
+	if n.era.cold != EraWorld.COLD:
+		return "after the feast the lantern's light is %s, want %s" % [n.era.cold, EraWorld.COLD]
 	n.run(Weather.EASE + 1.0)
 	return "" if is_equal_approx(float(n.weather.level.rain), 1.0) else "the storm didn't come back: rain %.2f" % float(n.weather.level.rain)
 

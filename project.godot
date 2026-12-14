@@ -81,6 +81,10 @@ bh_ring_floor={
 "type": "float",
 "value": 0.0
 }
+bh_cold={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 bh_player_screen={
 "type": "vec2",
 "value": Vector2(-9999, -9999)

@@ -29,6 +29,7 @@ global uniform vec4 bh_ring;
 global uniform vec4 bh_crash;
 global uniform float bh_ring_pulse;
 global uniform float bh_ring_floor;
+global uniform vec4 bh_cold;
 global uniform vec4 bh_fire;
 global uniform vec4 bh_quake;    // a gravity wave through the ground (Heaven's Wrath): x, z of its centre, its
                                  // radius now, how high it heaves (0: none)
@@ -61,6 +62,7 @@ float bh_dark(vec4 dk, float y) {
 
 const float BH_RING_EDGE = 0.7;
 const float BH_RING_SHIMMER = 0.06;
+const float BH_COLD_FADE = 3.2;
 const float BH_FIELD_OUT = 0.35;
 const float BH_FIELD_GLOW = 0.13;
 const float BH_PULSE_W = 0.6;
@@ -84,6 +86,16 @@ float bh_in_ring(vec3 p) {
 
 float bh_hash(vec2 frag) {
 	return fract(sin(dot(floor(frag), vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+vec3 bh_cast(vec3 c, float k) {
+	return mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * bh_cold.rgb, k);
+}
+
+float bh_cold_at(vec3 p) {
+	float near = 1.0 - smoothstep(bh_ring.z - BH_COLD_FADE, bh_ring.z + BH_RING_EDGE, distance(p.xz, bh_ring.xy));
+	float fell = bh_crash.z > 0.0 ? 1.0 - smoothstep(bh_crash.z - BH_COLD_FADE, bh_crash.z + BH_RING_EDGE, distance(p.xz, bh_crash.xy)) : 0.0;
+	return bh_cold.a * max(near, fell);
 }
 
 bool bh_era_drawn(vec2 era, vec3 p, float d, bool shadow_pass) {
@@ -123,6 +135,7 @@ instance uniform float bh_seen = 1.0;
 instance uniform vec2 bh_era = vec2(1.0);
 
 varying vec3 world_p;
+varying float in_past;
 #ifdef FLAME
 instance uniform float bh_tainted = 0.0;
 varying vec4 flame;
@@ -397,7 +410,15 @@ void fragment() {
 		EMISSION *= k;
 #endif
 	}
+	in_past = 0.0;
 	if (!shadow_pass && bh_ring.w > 0.0) {
+#ifndef BURNS
+		in_past = bh_cold_at(world_p);
+		ALBEDO = bh_cast(ALBEDO, in_past);
+#ifdef LIT
+		EMISSION = bh_cast(EMISSION, in_past);
+#endif
+#endif
 		vec3 field = bh_field(world_p);
 #ifdef LIT
 		EMISSION += field;
@@ -411,7 +432,7 @@ void fragment() {
 const LIGHT := """
 void light() {
 	// Three: directDiffuse += albedo/π · colour·intensity · NdotL · attenuation; Godot's LIGHT_COLOR carries an extra π
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / (PI * PI);
+	DIFFUSE_LIGHT += bh_cast(LIGHT_COLOR, in_past) * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / (PI * PI);
 }
 """
 
@@ -434,6 +455,7 @@ static func shader_for(info: Dictionary, vc: bool, uv: bool, recv: bool, occl :=
 	var burn := String(info.get("burn", ""))
 	if burn != "":
 		defs.append(burn)
+		defs.append("BURNS")
 	if vc:
 		defs.append("VC")
 	if uv and info.map >= 0:

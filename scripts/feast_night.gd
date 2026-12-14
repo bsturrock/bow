@@ -134,6 +134,7 @@ func _end() -> void:
 	era.drawn = false
 	weather.calm = false
 	daylight.warm = 0.0
+	era.thaw(0.0)
 	daylight.held = false
 	if music:
 		music.piece_end()
@@ -157,6 +158,7 @@ func update(dt: float, hunter: Vector3) -> void:
 	era.lit = true
 	era.reach = radius(at, era.farthest(Vector2(hook.x, hook.z)))
 	daylight.warm = warmth(at)
+	era.thaw(warmth(at))
 	if at >= CLOSE_FROM and at - dt < CLOSE_FROM and music:
 		music.piece_falls_away(Lantern.FEAST - CLOSE_FROM)
 	look.feast_lamps = lamps_caught(at, look.street.size())

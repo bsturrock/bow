@@ -145,8 +145,8 @@ void fragment() {
 	ALBEDO = base;"""],
 		["EMISSION = base * mix(bh_hemi_ground, bh_hemi_sky, w) / PI + emissive * emissive_intensity;",
 			"EMISSION = base * mix(bh_hemi_ground, bh_hemi_sky, w) / PI + emissive * emissive_intensity + bh_hemi_sky * bog_sheen * 0.045;"],
-		["DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / (PI * PI);",
-			"""DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / (PI * PI);
+		["DIFFUSE_LIGHT += bh_cast(LIGHT_COLOR, in_past) * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / (PI * PI);",
+			"""DIFFUSE_LIGHT += bh_cast(LIGHT_COLOR, in_past) * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / (PI * PI);
 	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * pow(max(dot(reflect(-LIGHT, NORMAL), VIEW), 0.0), 40.0) * 0.012;"""],
 		["specular_disabled", "specular_schlick_ggx"],
 	]
@@ -279,8 +279,8 @@ void fragment() {
 		["ALBEDO = base;", body],
 		["EMISSION = base * mix(bh_hemi_ground, bh_hemi_sky, w) / PI + emissive * emissive_intensity;",
 			"EMISSION = base * mix(bh_hemi_ground, bh_hemi_sky, w) / PI + mix(emissive * emissive_intensity * glow_k, vec3(%f, %f, %f), mouth_k) + bh_hemi_sky * bog_sheen * %s;" % [other_em.r, other_em.g, other_em.b, "0.09" if river else "0.04"]],
-		["DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / (PI * PI);",
-			"""DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / (PI * PI);
+		["DIFFUSE_LIGHT += bh_cast(LIGHT_COLOR, in_past) * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / (PI * PI);",
+			"""DIFFUSE_LIGHT += bh_cast(LIGHT_COLOR, in_past) * ATTENUATION * max(dot(NORMAL, LIGHT), 0.0) / (PI * PI);
 	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * pow(max(dot(reflect(-LIGHT, NORMAL), VIEW), 0.0), 40.0) * 0.02;"""],
 		["specular_disabled", "specular_schlick_ggx"],
 	]

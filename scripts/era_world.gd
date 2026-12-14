@@ -11,6 +11,7 @@ const OPENING := 3.5
 const STAR_OPENING := 9.0
 const EDGE := 0.7
 const CLEAR := 0.02
+const COLD := Color(0.52, 1.0, 1.52, 0.62)
 const CRASH_R := 14.0
 const STAR_SEEN_FROM := 16.0
 const VEIL := { "light_cull_mask": 0, "layers": 0, "stream_paused": true }
@@ -27,6 +28,7 @@ var floor_y := 0.0
 var strength := 0.0
 var crash := Vector2.INF
 var crash_r := 0.0
+var cold := COLD
 var on_present_change := func(_r: Rect2) -> void: pass
 var _nodes := {}
 var _cols: Array = []
@@ -140,6 +142,7 @@ func ring(at: Vector2, r: float, k: float) -> void:
 	RenderingServer.global_shader_parameter_set("bh_ring", Vector4(at.x, at.y, _drawn_radius(), k))
 	RenderingServer.global_shader_parameter_set("bh_ring_pulse", pulse())
 	RenderingServer.global_shader_parameter_set("bh_ring_floor", floor_y)
+	RenderingServer.global_shader_parameter_set("bh_cold", Vector4(cold.r, cold.g, cold.b, cold.a))
 	RenderingServer.global_shader_parameter_set("bh_crash", Vector4(crash.x, crash.y, crash_r, 0.0) if crash_r > 0.0 else Vector4.ZERO)
 	_settle()
 	_veil()
@@ -147,6 +150,10 @@ func ring(at: Vector2, r: float, k: float) -> void:
 
 func _drawn_radius() -> float:
 	return minf(radius, 2.0 * radius - EDGE) + BREATH * sin(TAU * _t / BREATH_T) * minf(radius, 1.0)
+
+
+func thaw(k: float) -> void:
+	cold.a = COLD.a * (1.0 - k)
 
 
 func pulse() -> float:
