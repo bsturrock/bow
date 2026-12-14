@@ -1454,6 +1454,7 @@ func _off_map_shown() -> void:
 		var era := slice.era
 		slice.occlusion.stand_aside("X", era.cave_open)
 		slice.show_area(CaveDress.GROUP, era.cave_open)
+		slice.fires.dims[CaveDress.GROUP] = CaveDress.lit_for(EraWorld.gap_to(era.cave, Vector2(player.pos.x, player.pos.z)))
 		slice.show_area("X", lab.state != "sealed" and not away and not (era.cave_open and era.lit and era.cave_whole()))
 
 

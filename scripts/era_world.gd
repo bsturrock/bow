@@ -147,7 +147,7 @@ static func rect_of(s: Dictionary) -> Rect2:
 	return Rect2(float(s.pos[0]) - r, float(s.pos[1]) - r, r * 2.0, r * 2.0)
 
 
-static func _reach(r: Rect2, p: Vector2) -> float:
+static func gap_to(r: Rect2, p: Vector2) -> float:
 	return p.distance_to(Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.y, r.position.y, r.end.y)))
 
 
@@ -213,7 +213,7 @@ func _turn_cave() -> void:
 func _cave_shown() -> bool:
 	if not cave.has_area() or strength <= 0.0 or radius <= 0.0:
 		return false
-	return cave.has_point(centre) or _reach(mouth, centre) < radius + (CAVE_HOLD if cave_open else 0.0)
+	return cave.has_point(centre) or gap_to(mouth, centre) < radius + (CAVE_HOLD if cave_open else 0.0)
 
 
 func _settle_cave() -> void:
@@ -248,7 +248,7 @@ func farthest(from: Vector2) -> float:
 
 
 func _past_within(r: Rect2) -> bool:
-	return _reach(r, centre) < radius
+	return gap_to(r, centre) < radius
 
 
 func lit_at(p: Vector2) -> bool:
@@ -301,7 +301,7 @@ func unstuck(p: Vector3, r: float) -> Vector3:
 static func _gap(c: Dictionary, p: Vector2) -> float:
 	if c.source.type == "circle":
 		return p.distance_to((c.rect as Rect2).get_center()) - float(c.source.r)
-	return _reach(c.rect, p)
+	return gap_to(c.rect, p)
 
 
 func _shown_in(dated: Dictionary, in_the_past: bool) -> bool:

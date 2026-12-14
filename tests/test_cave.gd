@@ -502,3 +502,88 @@ func test_no_two_wet_tones_lie_at_one_height() -> String:
 				if not Geometry2D.intersect_polygons(_corners(ps[i]), _corners(ps[j])).is_empty():
 					return "%s and %s lie at one height at %s" % [ps[i].color, ps[j].color, ps[i].at]
 	return ""
+
+
+static func _footprint_gap(p: Dictionary, at: Vector2) -> float:
+	if p.kind == "model":
+		return at.distance_to(Vector2(p.at[0], p.at[2])) - 0.35 * float(p.scale[0])
+	var d := (at - Vector2(p.at[0], p.at[2])).rotated(float(p.rot[1])).abs() - Vector2(p.size[0], p.size[2]) / 2.0
+	return maxf(d.x, d.y)
+
+
+static func _stands_in_his_way(p: Dictionary) -> bool:
+	if p.kind == "model":
+		return p.group == CaveDress.GROUP
+	if p.kind != "obox" or not (p.group == CaveDress.GROUP or String(p.get("occ", "")) == "X") or minf(p.size[0], p.size[2]) <= 0.15:
+		return false
+	var half := float(p.size[1]) / 2.0
+	return float(p.at[1]) + half > 0.35 and float(p.at[1]) - half < 1.0
+
+
+func test_what_stops_him_is_drawn_and_what_is_drawn_stops_him() -> String:
+	var w := _under()
+	var grid: WorldGrid = w.grid
+	var reached := _spots_of_the_cave(w).filter(_room().has_point)
+	var rock := b.pieces.filter(_stands_in_his_way)
+	var o := _room().position
+	var unseen := {}
+	var through := {}
+	for p: Vector2 in reached:
+		if _room().grow(-0.5).has_point(p) and rock.any(func(q: Dictionary) -> bool: return _footprint_gap(q, p) < -0.15):
+			through[(p - o).snapped(Vector2(0.5, 0.5))] = true
+		for d: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			var by := p + d * (Player.RADIUS + 0.15)
+			if grid.is_clear(by.x, by.y, 0.02) or CaveDress.POOL.any(func(c: Array) -> bool: return by.distance_to(o + CaveDress.FALL + CaveDress.ALONG * float(c[0])) < float(c[1]) + 0.05):
+				continue
+			if not rock.any(func(q: Dictionary) -> bool: return _footprint_gap(q, by) < 0.35):
+				unseen[(by - o).snapped(Vector2(0.5, 0.5))] = true
+	_free(w)
+	if not unseen.is_empty():
+		return "nothing is drawn where he's stopped: %s" % [unseen.keys()]
+	return "" if through.is_empty() else "he walks through rock at %s" % [through.keys()]
+
+
+func test_the_rock_seldom_hides_him() -> String:
+	const CELL := 0.5
+	const TO_THE_CAMERA := Vector3(0.61237, 0.5, 0.61237)
+	var on_screen := func(v: Vector3) -> Vector2: return Vector2((v.x - v.z) * 0.70711, v.y * 0.86603 - (v.x + v.z) * 0.35355)
+	var bins := {}
+	for p: Dictionary in b.pieces:
+		if p.group != CaveDress.GROUP or p.kind != "obox" or p.has("occ") or float(p.size[1]) < 0.01:
+			continue
+		var at := Vector3(p.at[0], p.at[1], p.at[2])
+		var half := Vector3(p.size[0], p.size[1], p.size[2]) / 2.0
+		var box := { "xf": Transform3D(Basis.from_euler(Vector3(p.rot[0], p.rot[1], p.rot[2])), at).affine_inverse(), "box": AABB(-half, half * 2.0) }
+		var c: Vector2 = on_screen.call(at)
+		for i in range(floori((c.x - half.length()) / CELL), floori((c.x + half.length()) / CELL) + 1):
+			for j in range(floori((c.y - half.length()) / CELL), floori((c.y + half.length()) / CELL) + 1):
+				if not bins.has(Vector2i(i, j)):
+					bins[Vector2i(i, j)] = []
+				bins[Vector2i(i, j)].append(box)
+	var w := _under()
+	var spots := _spots_of_the_cave(w)
+	_free(w)
+	var hidden: Array = []
+	for p: Vector2 in spots:
+		var covered := 0
+		for y: float in [0.3, 0.75, 1.2, 1.65]:
+			var eye := Vector3(p.x, y, p.y)
+			var s: Vector2 = on_screen.call(eye)
+			covered += int(bins.get(Vector2i(floori(s.x / CELL), floori(s.y / CELL)), []).any(func(q: Dictionary) -> bool:
+				return (q.box as AABB).intersects_segment((q.xf as Transform3D) * eye, (q.xf as Transform3D) * (eye + TO_THE_CAMERA * 20.0)) != null))
+		if covered > 2:
+			hidden.append((p - _room().position))
+	return "" if hidden.size() < spots.size() / 100 and not bins.is_empty() else "%d of %d spots hide him: %s" % [hidden.size(), spots.size(), hidden.slice(0, 40)]
+
+
+func test_the_caves_light_is_kept_until_the_mouth() -> String:
+	var off := CaveDress.lit_for(4.0)
+	var half := CaveDress.lit_for(2.5)
+	var on := CaveDress.lit_for(0.0)
+	var areas := {}
+	for l: Dictionary in b.lights:
+		if _room().has_point(Vector2(l.pos[0], l.pos[2])) and int(l.get("era", 0)) == Era.PAST:
+			areas[l.area] = int(areas.get(l.area, 0)) + 1
+	if areas != { "cave": CaveDress.LIGHTS.size(), "U": 1 }:
+		return "the cave's lights: %s" % [areas]
+	return "" if off == 0.0 and half > 0.0 and half < 1.0 and on == 1.0 else "from 4 m %.2f, 2.5 m %.2f, inside %.2f" % [off, half, on]
