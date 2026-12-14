@@ -13,6 +13,7 @@ The lantern's ring shows Hallowmere as it stood sixty years ago. Inside the ring
 - `eras-whole-map`: the ring grows to cover the map.
 - `eras-done`: the hostel stands outside the ring for good; the ruin is gone.
 - `eras-old-village`: the light shows one Midsummer night: frozen people of the light (`Figures`), the feast and maypole in the square, the reeve at the well, the furnished hostel and its fire, the reeve's house whole (in the light only), a full taproom.
+- `eras-cave`: sixty years ago the lab was a cave. Its sealed door is a broken gap, and the whole room turns at once, not only the ring. Inside: a fall hanging still over a black pool that mirrors it, a rock across the west, and behind it a room of hanging rain. Nothing moves or drips. The floor is wet rock and puddles, and his steps say which. Nothing is in there yet; the west room is kept for the user.
 
 ## How to get to it (user POV)
 
@@ -32,7 +33,8 @@ Preconditions:
 - **The past moving with him, looked at:** `tools/bow drive time-field-moving` (windowed) films it as strips of frames: the past opening out from the first dip through the cistern's bricked arch, one pulse of light standing still in the square by night, and walking past the hostel by night and by day.
 - **Whole journey:** `tools/bow drive ring-at-the-hostel [--headless]`.
 - **The old village:** `tools/bow drive lantern-the-old-village [--headless]`: the reeve at the well, the maypole, the reeve's house and its chain, the hostel, one breath. `tools/bow demo past` shoots every picture by day and night, and the breath.
-- **No lab behind the wall:** `tools/bow drive lantern-no-lab-behind-the-wall [--headless]`: the sealed door unlit and lit, the lab entered, the lantern dark inside, the wall closing behind him and stopping him, the door back with the bow. Windowed, it also shoots the hymn windows and a bell in both times.
+- **The cave:** `tools/bow drive lantern-the-cave [--headless]`: the sealed door, the gap in the light, a puddle underfoot, round both sides of the rock, a dip in the raining room, the bow drawn there and him outside the shut door; then with the lab open, no lighting it inside, the light carried in, the lab and Edmund gone and back. Windowed, it also shoots the hymn windows and a bell in both times, and the cave by lantern.
+- **The cave by the Drowned Light:** `tools/bow drive drowned-light-in-the-cave [--headless]`: F before the sealed door, round to the raining room, the 30 s running out there, him outside the shut door; F refused in the open lab. Windowed, it shoots the cave by that light.
 - **What sixty years changed, looked at:** `tools/bow drive lantern-sixty-years-look` (windowed): eleven places shot today and in the Drowned Light's past.
 
 ## Gotchas
@@ -54,8 +56,11 @@ Preconditions:
 - Live machine parts (glows, lights, hums) take an era through `EraWorld.add_thing`. Their scripts keep their own `visible` and energy. The light hides them by layers, cull mask and pause.
 - The falling star has a second disc of the past, `EraWorld.crash`, wider than the ring. It opens only with the lantern lit within `STAR_SEEN_FROM` (16 m) of it, which is the outer two thirds of the jetty and nowhere on the shore.
 - The shrine, the shed's cell, the relic and the mill's belt offer no prompt in the light. Drawing the bow brings them back. A weapon left on the relic can always be taken back.
-- The lab was built this summer, so in the light its door is plain wall, shut or open (`MapBuilder._wall` fills the `sealed` gap in `Era.PAST`; the frame, leaves and seam are `Era.PRESENT`). Neither `MonkLock` nor `Lab` offers the door there. While the wall stands the lab is shut off: `Occlusion.shut_off` fades it, its dead and its bodies to black, then its area is hidden.
-- `Lab.smothers` keeps the light out anywhere in the lab, and in its doorway until he is clear of the wall, so it can't close on him. Coming the other way with the light lit, the wall stops him; with the bow drawn the door is back.
+- The lab was built this summer: everything in it is `Era.PRESENT`, and `scripts/maps/cave_dress.gd` builds the cave in `Era.PAST` in the same room. The cave opens when the light touches the door and closes when the light is gone, or when he is outside and the ring is 2.5 m short of the door (`EraWorld.cave_open`, `on_cave`). While it is open there is no lab: no Edmund, bars, prompts, sounds or sparks (`Lab.walled_off`, `Occlusion.stand_aside`).
+- The cave's lights are the area `cave`, held at 0 until he is 4 m from the room and full at 1 m (`CaveDress.lit_for`), so the fall isn't seen over the wall.
+- What is underfoot in the cave comes from `MapBuilder.underfoot`, read by `Slice.floor_surface` only where the past is drawn. `wet_stone` and `puddle` have no sounds of their own yet: stone steps and a quiet small splash stand in (`Sfx.STEP_ALIAS`, `Sfx.WADE`).
+- Each wet tone, film, puddle and ring on the cave's floor has its own height (`WET_TOP` to `RINGS_TOP`); `test_cave` holds that, and that whatever stops him there is drawn.
+- `Lab.smothers`: no light can be lit inside the lab, but one lit outside keeps burning in the cave. If it ends there with the lab still sealed, he is set down outside the shut door after a blink of dark (`Lab.walls_in`, `Game._put_out_of_the_lab`). With the lab open he stays, moved clear of anything that came back.
 - The wall between the Undercroft and the lab belongs to the Undercroft and is only lowered with the lab (`cut_X_U`). Before, hiding the lab hid that wall too.
 - The hymn windows are common glass in the light, and the bells' plinths have no signs: both came after the star. The bells themselves hang in both times.
 - The dead are people in the light (`scripts/living.gd`). Only the look changes: they attack, take damage and wear armour as before.

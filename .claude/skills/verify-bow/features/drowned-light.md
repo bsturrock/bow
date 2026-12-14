@@ -10,7 +10,7 @@ The lantern quest's reward. The morning after Feast Night the sea-glass light st
 - `light-rush`: the past's radius grows faster and faster (`DrownedLight.radius`) and covers the map in 3 s (`RUSH_T`).
 - `light-open`: everything the lantern's ring does, everywhere: walls, people, the attic's ladder, the falling star. The lantern's hum plays and soft pulses leave his feet. The dead walk at 3.2 m/s at most and follow the past's walls.
 - `light-gutters`: over the last 4 s the blue falters and the chip beats faster. Then `closing` (1.1 s): the front comes home, `lantern_lamps_out`, `lantern_die`.
-- `light-refused`: F while it gathers, or in the lab: `lantern_die` and a scatter of motes. It costs nothing.
+- `light-refused`: F while it gathers, or inside the lab: `lantern_die` and a scatter of motes. It costs nothing.
 - `light-shrine`: at the shrine, F lays an offering whenever the prompt says so. The light is kindled only when there is nothing to lay.
 
 ## How to get to it (user POV)
@@ -35,7 +35,7 @@ Preconditions:
 ## Gotchas
 
 - One thing drives the ring each frame: Feast Night, else the Drowned Light, else the lantern (`_past_from_him` in `scripts/game.gd`).
-- `Lab.smothers` alone decides whether the light may burn in the lab. The refusal goes through it.
+- `Lab.smothers` alone decides whether the light may be lit in the lab. The refusal goes through it. Kindled outside, the light can be carried into the cave that stood there ([eras](./eras.md)).
 - `EraWorld.everywhere` is on only while this past is open. The dead's nav (`EraWorld.ground_of_the_dead`) then reads the walls that stand, and each wall that comes or goes redraws its patch. Sight still reads the present (`EraWorld.present`).
 - With every gate open, filling the dead's paths takes about 12 ms, as it does whenever he walks into a new metre. While the edge runs they fill once a second, not four times (`Horde.NAV_EVERY_WHILE_THE_YEARS_TURN`).
 - What stands only today is gone for those 30 s: the shrine, the relic, the mill's belt, the hostel's fletcher.

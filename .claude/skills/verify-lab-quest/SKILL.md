@@ -17,12 +17,15 @@ Each is one sentence on what it promises and the harm if broken.
 | `ALARM` | The alarm sounds exactly while the trap holds (`freed`, `fight`). | The alarm never stops, or the trap stays silent. |
 | `CAGE` | The cage is open exactly from the freeing on (`freed`, `fight`, `done`). | Edmund walks out early, or never does. |
 | `DARK_AFTER` | Once he's dead (`done`) no pylon is up. | The pylons feed a dead boss and the room never goes quiet. |
+| `NEVER_WALLED_IN` | With the lab sealed and the cave shut, he is outside. | The light dies on him in the cave and he is shut in a lab he never opened. |
+| `TRAP_HOLDS_THE_LIGHT` | The cave is never open while the trap holds (`freed`, `fight`). | He walks out of the boss fight through the gap. |
+| `NOTHING_FROM_THEN` | Nothing he does inside the open cave changes the quest. | The lab is solved from sixty years ago. |
 | `NO_SOFTLOCK` | From every reachable state, Edmund's death can still be reached. | A save that can never finish the quest. |
 
 ## Run it
 
 ```bash
-tools/bow formal lab             # about 1 s, ~1,100 states (plain `formal` checks the lantern quest too)
+tools/bow formal lab             # about 1 s, ~3,500 states (plain `formal` checks the lantern quest too)
 ```
 
 It exits 0 on `PASS`. Output goes to `.verify/formal/<time>/lab.log` plus `lab_quest.json`. The checker is `tools/formal/lab_quest.gd`, with no tools to install beyond Godot 4.7.2, the same binary `verify-bow` uses. Ignore the engine's `leaked at exit` lines.
@@ -45,6 +48,7 @@ When the whole quest is unwinnable, `NO_SOFTLOCK` says so and gives the path to 
 Actions, in `_list_actions`:
 - **E at a spot**, the way `Game._press_e` reaches Lab: `lab.near(pos)`, then its `use`. Spots: the door, each item in `data.items` (not the ring: nothing reads it), by the cage (with the key and live bars that's the hunter's touch, `touch_bars`), at the desk.
 - **The world:** monks solved and mill powered (`lab.solved` / `lab.powered`, from `game.gd` `_lab_frame`), the strongbox opened (`lab.reveal("key")`, from LightLock), and a dead man walks into the bars (`lab.arc` at the front bars, as `_lab_frame` calls it for every live zombie while the bars are live and the lab is open).
+- **The light:** it comes to the door and the cave opens, he goes in and out, it goes out wherever he is, or he tries to light it inside.
 - **Time:** 1 s of `lab.update` with the hunter by the cage, or away from the lab.
 - **The fight** (from `game.gd` and `edmund.gd`): Edmund turns (`start_fight`), only once the pylons have woken, because `OUT_WAIT` 10.6 s + `TURN_T` 4.5 s > `WAKE_AFTER` 3.6 s. Then an arrow into each lit capacitor (`lab.shot`), his charge into one (`overload(i, true)`), phase two (`burst_tanks`), phase three (`flood`). He dies (`finish`) only while no pylon feeds him, because `Edmund.on_damage` blocks harm while `lab.fed() > 0`.
 
