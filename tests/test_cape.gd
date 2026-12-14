@@ -122,13 +122,38 @@ func test_it_goes_with_him_when_he_is_put_somewhere_else() -> String:
 
 func test_it_streams_alike_at_any_frame_rate() -> String:
 	var trails: Array[float] = []
-	for hz: float in [30.0, 60.0, 144.0]:
+	for hz: float in [30.0, 60.0, 144.0, 265.0]:
 		var rig := _rig()
 		var pl := Player.new()
 		_go(rig, pl, 5.6, 3.0, 1.0 / hz)
 		trails.append(_mean_trail(rig, pl, 5.6, 1.0 / hz))
 		rig.free()
-	return "" if trails.max() - trails.min() < 0.15 else "sprinting at 30, 60 and 144 fps the hem trails %s" % [trails]
+	return "" if trails.max() - trails.min() < 0.15 else "sprinting at 30, 60, 144 and 265 fps the hem trails %s" % [trails]
+
+
+func _turn_round(speed: float, hz: float, by: float, at: float, snaps: bool) -> Vector3:
+	var rig := _rig()
+	var pl := Player.new()
+	var dt := 1.0 / hz
+	_go(rig, pl, speed, at, dt)
+	for i in roundi(2.5 / dt):
+		pl.facing = by if snaps else lerp_angle(pl.facing, by, 1.0 - exp(-dt * 16.0))
+		_go(rig, pl, 0.0, dt, dt)
+	var hem := (rig.cape.hem() - pl.pos).rotated(Vector3.UP, -by)
+	rig.free()
+	return hem
+
+
+func test_it_hangs_down_his_back_again_after_any_turn() -> String:
+	for hz: float in [60.0, 265.0]:
+		for speed: float in [0.0, 5.6]:
+			for by: float in [PI * 0.8, PI, -PI * 0.7]:
+				for snaps: bool in [false, true]:
+					var hem := _turn_round(speed, hz, by, 1.5, snaps)
+					if hem.z > -0.1 or hem.z < -0.45 or hem.y > 0.45:
+						return "%d fps, %.1f m/s, turned %d degrees%s: his hem rests %.2f m ahead of him, %.2f up" % [hz, speed, rad_to_deg(by),
+							" at once" if snaps else "", hem.z, hem.y]
+	return ""
 
 
 func test_it_never_tears_or_stretches_away() -> String:

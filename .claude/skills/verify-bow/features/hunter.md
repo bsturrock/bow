@@ -24,6 +24,7 @@ Preconditions:
 
 ## Gotchas
 
+- The cloth steps at a fixed 120 a second whatever the frame rate, and comes round with his shoulders, at most `Cape.LAGS_AT_MOST` radians behind. Without that a sharp turn leaves it caught in front of him or over his shoulders.
 - The cape runs on game time inside `HunterRig.pose`, so it freezes with the pause.
 - A move of more than `Cape.JUMP` in one frame carries the cape along whole, so being put somewhere never whips it.
 - The body is built by `scripts/hunter_look.gd` over the parts of `hunter.glb`. The hand boxes in `armLR` and the `bow`, `slung`, `nocked` and `machete` nodes are read by the rig and the grip tests: keep their names.

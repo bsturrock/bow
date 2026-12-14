@@ -4,7 +4,7 @@ extends MeshInstance3D
 const COLS := 11
 const ROWS := 9
 const PINNED_ROWS := 3
-const STEP := 1.0 / 110.0
+const STEP := 1.0 / 120.0
 const STEPS_MAX := 5
 const PASSES := 2
 const SETTLE_T := 1.2
@@ -24,6 +24,12 @@ const OFF_THE_FLOOR := 0.025
 const UNDER_QUIVER_Y := 0.2
 const UNDER_QUIVER := 0.205
 const UNDER_QUIVER_ROWS := 5
+const COMES_ROUND := 12.0
+const LAGS_AT_MOST := 1.0
+const AHEAD := 0.1
+const HANGS := 0.3
+const HELD_BACK := 0.5
+const UPRIGHT := 0.5
 const SHAPE := [
 	{ "y": 0.665, "rx": 0.13, "rz": 0.125, "arc": 2.85 },
 	{ "y": 0.71, "rx": 0.34, "rz": 0.185, "arc": 2.5 },
@@ -62,7 +68,11 @@ var _link_k := PackedFloat32Array()
 var _drop := PackedFloat32Array()
 var _corners := PackedInt32Array()
 var _root := Vector3.INF
+var _pins := PackedVector3Array()
+var _owed := 0.0
+var _since_step := Vector3.ZERO
 var _t := 0.0
+var _yaw := 0.0
 
 
 func setup(parts: Dictionary) -> Cape:
@@ -78,14 +88,17 @@ func setup(parts: Dictionary) -> Cape:
 
 
 func points() -> PackedVector3Array:
-	return _at
+	var out := _at.duplicate()
+	for i in range(PINNED_ROWS * COLS, out.size()):
+		out[i] += _since_step
+	return out
 
 
 func hem() -> Vector3:
 	var sum := Vector3.ZERO
 	for c in COLS:
 		sum += _at[(ROWS - 1) * COLS + c]
-	return sum / COLS
+	return sum / COLS + _since_step
 
 
 func _cut_the_cloth() -> void:
@@ -164,27 +177,44 @@ func update(dt: float, root: Vector3) -> void:
 	if moved.length() > JUMP:
 		for i in _at.size():
 			_at[i] += moved
+		for i in _pins.size():
+			_pins[i] += moved
 		moved = Vector3.ZERO
 	_root = root
-	var steps := clampi(ceili(dt / STEP), 1, STEPS_MAX)
-	_run(steps, minf(dt / steps, STEP), moved, root.y + OFF_THE_FLOOR)
+	var first := (STEP - _owed) / dt
+	var each := STEP / dt
+	_owed += dt
+	var steps := floori(_owed / STEP)
+	_owed -= steps * STEP
+	if steps > STEPS_MAX:
+		steps = STEPS_MAX
+		each = 1.0 / steps
+		first = each
+		_owed = 0.0
+	_run(steps, first, each, moved, root.y + OFF_THE_FLOOR)
+	_since_step = moved * (_owed / dt) if steps > 0 else _since_step + moved
 	_draw()
 
 
 func _hang(root: Vector3) -> void:
 	_root = root
+	_yaw = _shoulders()
 	_at = _torso.global_transform * _rest
+	_pins = _at.slice(0, PINNED_ROWS * COLS)
+	_owed = 0.0
+	_since_step = Vector3.ZERO
 	_v.resize(_at.size())
 	_v.fill(Vector3.ZERO)
 	for k in roundi(SETTLE_T / STEP / STEPS_MAX):
-		_run(STEPS_MAX, STEP, Vector3.ZERO, root.y + OFF_THE_FLOOR)
+		_run(STEPS_MAX, 1.0 / STEPS_MAX, 1.0 / STEPS_MAX, Vector3.ZERO, root.y + OFF_THE_FLOOR)
 
 
-func _run(steps: int, h: float, moved: Vector3, floor_y: float) -> void:
+func _run(steps: int, first_at: float, each: float, moved: Vector3, floor_y: float) -> void:
 	var at := _at
 	var v := _v
 	var pins_to := _torso.global_transform * _rest.slice(0, PINNED_ROWS * COLS)
-	var pins_from := at.slice(0, PINNED_ROWS * COLS)
+	var pins_from := _pins
+	var h := STEP
 	var first := PINNED_ROWS * COLS
 	var n := at.size()
 	var caps := _capsules()
@@ -192,9 +222,10 @@ func _run(steps: int, h: float, moved: Vector3, floor_y: float) -> void:
 	var links := _link_a.size()
 	var keep := exp(-DAMP * h)
 	for s in steps:
-		var u := float(s + 1) / steps
+		var u := clampf(first_at + s * each, 0.0, 1.0)
 		var behind := moved * (u - 1.0)
 		_t += h
+		_come_round(at, v, _torso.global_position + behind, h)
 		var was := at.duplicate()
 		for i in first:
 			at[i] = pins_from[i].lerp(pins_to[i], u)
@@ -233,10 +264,41 @@ func _run(steps: int, h: float, moved: Vector3, floor_y: float) -> void:
 				at[i] = top + d.normalized() * far
 		_press(at, caps, behind)
 		_strap_down(at, torso.translated(behind))
+		_keep_behind(at, torso.origin + behind)
 		for i in range(first, n):
 			if at[i].y < floor_y:
 				at[i].y = floor_y
 			v[i] = ((at[i] - was[i]) / h * keep).limit_length(SPEED_MAX)
+	for i in first:
+		at[i] = pins_to[i]
+		at[i].y = maxf(at[i].y, floor_y)
+	_pins = pins_to
+
+
+func _shoulders() -> float:
+	var ahead := _torso.global_basis.z
+	return atan2(ahead.x, ahead.z) if _torso.global_basis.y.y > UPRIGHT else _yaw
+
+
+func _come_round(at: PackedVector3Array, v: PackedVector3Array, about: Vector3, h: float) -> void:
+	var lag := angle_difference(_yaw, _shoulders())
+	var by := lag - clampf(lag * exp(-COMES_ROUND * h), -LAGS_AT_MOST, LAGS_AT_MOST)
+	_yaw += by
+	var turn := Basis(Vector3.UP, by)
+	for i in range(PINNED_ROWS * COLS, at.size()):
+		at[i] = about + turn * (at[i] - about)
+		v[i] = turn * v[i]
+
+
+func _keep_behind(at: PackedVector3Array, about: Vector3) -> void:
+	if _torso.global_basis.y.y <= UPRIGHT:
+		return
+	var ahead := Vector3(sin(_yaw), 0, cos(_yaw))
+	for i in range(PINNED_ROWS * COLS, at.size()):
+		var over := (at[i] - about).dot(ahead) - _rest[i].z * HELD_BACK - AHEAD
+		if over > 0.0:
+			at[i] -= ahead * over
+		at[i].y = minf(at[i].y, at[(PINNED_ROWS - 1) * COLS + i % COLS].y - _drop[i] * HANGS)
 
 
 func _capsules() -> PackedVector3Array:
@@ -278,6 +340,7 @@ func _draw() -> void:
 	global_transform = Transform3D(Basis(), origin)
 	var verts := PackedVector3Array()
 	verts.resize(_corners.size())
+	var cloth := points()
 	for k in _corners.size():
-		verts[k] = _at[_corners[k]] - origin
+		verts[k] = cloth[_corners[k]] - origin
 	(mesh as ArrayMesh).surface_update_vertex_region(0, 0, verts.to_byte_array())
