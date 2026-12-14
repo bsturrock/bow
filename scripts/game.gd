@@ -222,7 +222,9 @@ func _ready() -> void:
 	horde.corpses = corpses
 	add_child(horde)
 	if builder:
-		gates = Gates.new().setup(builder.gates, slice.grid)
+		gates = Gates.new()
+		gates.era = slice.era
+		gates.setup(builder.gates, slice.grid)
 		add_child(gates)
 		gates.opened.connect(_gate_opened)
 		gates.closed.connect(_gate_closed)

@@ -266,11 +266,17 @@ func test_the_bells_hang_unmarked_in_the_light() -> String:
 func _under() -> Array:
 	var grid := WorldGrid.new(b.colliders.duplicate())
 	grid.bounds = b.layout.bounds()
+	var era := EraWorld.new()
+	var room: Dictionary = b.quest.get("cave", {})
+	if not room.is_empty():
+		era.cave = room.rect
+		era.mouth = room.door
+	era.setup(grid, {}, b.era_colliders)
 	var gates := Gates.new()
+	gates.era = era
 	gates.setup(b.gates, grid, false)
 	var lab := Lab.new().setup(b.quest, gates, null, null)
 	var monks := MonkLock.new().setup(b.quest, null, 1)
-	var era := EraWorld.new().setup(grid, {}, b.era_colliders)
 	lab.era = era
 	monks.era = era
 	return [grid, gates, lab, monks, era]

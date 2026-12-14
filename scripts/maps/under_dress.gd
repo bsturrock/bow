@@ -159,7 +159,7 @@ func _antechamber() -> void:
 	mb._late_gates.append({ "id": MapBuilder.LAB_DOOR, "between": [g, LAB], "name": "The sealed door", "style": "sealed", "cost": 0,
 		"lock": "sealed", "at": Vector2(o.x, o.y + dz), "axis": "z", "width": 2.0 * half, "building": "", "rect": gr,
 		"leaves": { "x": o.x + 0.3, "z": o.y + dz, "half": half, "h": h },
-		"collider": { "type": "box", "min": [gr[0], gr[1]], "max": [gr[2], gr[3]], "h": h, "kind": "building", "surface": "metal" } })
+		"collider": { "type": "box", "min": [gr[0], gr[1]], "max": [gr[2], gr[3]], "h": h, "kind": "building", "surface": "metal", "era": Era.PRESENT } })
 	var lab_wall := { "occ": LAB, "line": [1.0, o.x] }
 	mb.in_era(Era.PRESENT, _power_to_the_door.bind(dz, half, h, lab_wall))
 	for k in 8:

@@ -144,7 +144,7 @@ func _cage() -> void:
 	var r := R(CAGE.x - CAGE_HALF.x - 0.1, CAGE.y - CAGE_HALF.y - 0.1, CAGE.x + CAGE_HALF.x + 0.1, CAGE.y + CAGE_HALF.y + 0.1)
 	mb._late_gates.append({ "id": MapBuilder.LAB_CAGE, "between": [g, g], "name": "The cage", "style": "cage", "cost": 0, "lock": "cage",
 		"at": Vector2(o.x + CAGE.x, o.y + CAGE.y), "axis": "x", "width": CAGE_HALF.x * 2.0, "building": "", "rect": r,
-		"collider": { "type": "box", "min": [r[0], r[1]], "max": [r[2], r[3]], "h": 3.0, "kind": "prop", "surface": "metal" } })
+		"collider": { "type": "box", "min": [r[0], r[1]], "max": [r[2], r[3]], "h": 3.0, "kind": "prop", "surface": "metal", "era": Era.PRESENT } })
 
 
 func _tanks() -> void:

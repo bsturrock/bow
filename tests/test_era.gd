@@ -395,7 +395,7 @@ func test_only_what_the_years_changed_has_an_era() -> String:
 		"the burnt house": r.call([-20, 16, -14, 21.5]).grow(1.5),
 		"the eel catcher's house": r.call([-10, -8, 2, -2]).grow(1.5),
 		"the shrine's glade": r.call([-53, 43, -39, 53]),
-		"the lab": b.layout.buildings.X.rect,
+		"the lab": (b.layout.buildings.X.rect as Rect2).grow(0.5),
 		"the lab's door": r.call([13, 130, 22, 150]),
 		"the graveyard's bell": r.call([53, -5, 55, -3]),
 		"the inn's cellar": b.layout.buildings.D.rect,

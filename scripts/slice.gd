@@ -55,7 +55,13 @@ func _ready() -> void:
 		_build_map()
 	else:
 		_build_meshes()
-	era = EraWorld.new().setup(grid, map_meshes.era_nodes if map_meshes else {}, world.get("era_colliders", []))
+	era = EraWorld.new()
+	era.hidden = hidden
+	var room: Dictionary = built.quest.get("cave", {}) if built else {}
+	if not room.is_empty():
+		era.cave = room.rect
+		era.mouth = room.door
+	era.setup(grid, map_meshes.era_nodes if map_meshes else {}, world.get("era_colliders", []))
 	_build_occlusion()
 	if map_meshes and map_meshes.crash != Vector3.INF:
 		era.crash = Vector2(map_meshes.crash.x, map_meshes.crash.z)
@@ -219,7 +225,7 @@ func _build_lights() -> void:
 	for l: Dictionary in world.lights:
 		var node := fires.add(l, built != null and Burn.in_the_rain(l.burn, l.area, built.layout))
 		if int(l.get("era", 0)) != 0:
-			era.add_light(node, int(l.era))
+			era.add_light(node, int(l.era), Vector2.INF, String(l.get("area", "")))
 
 
 func show_area(key: String, on: bool) -> void:

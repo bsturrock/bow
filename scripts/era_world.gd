@@ -15,6 +15,8 @@ const CLEAR := 0.02
 const COLD := Color(0.52, 1.0, 1.52, 0.62)
 const CRASH_R := 14.0
 const STAR_SEEN_FROM := 16.0
+const CAVE_R := 20.2
+const CAVE_HOLD := 2.5
 const VEIL := { "light_cull_mask": 0, "layers": 0, "stream_paused": true }
 
 var grid: WorldGrid
@@ -30,8 +32,14 @@ var strength := 0.0
 var front := 0.0
 var field := 1.0
 var crash := Vector2.INF
-var crash_r := 0.0
+var beyond := Vector2.ZERO
+var beyond_r := 0.0
 var cold := COLD
+var cave := Rect2()
+var mouth := Rect2()
+var cave_open := false
+var on_cave := func() -> void: pass
+var hidden := {}
 var on_present_change := func(_r: Rect2) -> void: pass
 var everywhere := false:
 	set(on):
@@ -43,6 +51,7 @@ var everywhere := false:
 				on_present_change.call(c.rect)
 var _nodes := {}
 var _cols: Array = []
+var _cave_cols: Array = []
 var _lights: Array = []
 var _veiled: Array = []
 var _veil_up := true
@@ -55,16 +64,35 @@ func setup(grid_: WorldGrid, nodes: Dictionary, absent: Array) -> EraWorld:
 	_nodes = nodes
 	for c: Dictionary in grid.cols:
 		if c.has("source"):
-			_cols.append({ "source": c.source, "era": int(c.source.era), "live": c, "rect": rect_of(c.source) })
+			_record(c.source, c)
 	for s: Dictionary in absent:
-		_cols.append({ "source": s, "era": int(s.era), "live": {}, "rect": rect_of(s) })
+		_record(s, {})
 	ring(Vector2.ZERO, 0.0, 0.0)
 	_paint()
 	return self
 
 
-func add_light(node: Light3D, era: int, at := Vector2.INF) -> void:
-	_lights.append({ "node": node, "era": era, "at": Vector2(node.position.x, node.position.z) if at == Vector2.INF else at })
+func _record(source: Dictionary, live: Dictionary) -> Dictionary:
+	var c := { "source": source, "era": int(source.era), "live": live, "rect": rect_of(source) }
+	(_cave_cols if cave.has_point((c.rect as Rect2).get_center()) else _cols).append(c)
+	return c
+
+
+func stand(source: Dictionary) -> Dictionary:
+	var c := _record(source, {})
+	var in_the_past := cave_open if _cave_cols.has(c) else _past_within(c.rect)
+	_hold(c, _shown_in(c, in_the_past))
+	return c
+
+
+func fall(record: Dictionary) -> void:
+	_hold(record, false)
+	_cave_cols.erase(record)
+	_cols.erase(record)
+
+
+func add_light(node: Light3D, era: int, at := Vector2.INF, area := "") -> void:
+	_lights.append({ "node": node, "era": era, "at": Vector2(node.position.x, node.position.z) if at == Vector2.INF else at, "area": area })
 	_settle()
 
 
@@ -127,8 +155,7 @@ func update(dt: float, at: Vector3) -> void:
 	_t += dt
 	var c := at if anchor == Vector3.INF else anchor
 	floor_y = c.y
-	var star_falls := lit and Vector2(c.x, c.z).distance_to(crash) < STAR_SEEN_FROM
-	crash_r = move_toward(crash_r, CRASH_R, dt * STAR_OPENING) if star_falls else move_toward(crash_r, 0.0, dt * CRASH_R / CLOSE_T)
+	_open_beyond(dt, Vector2(c.x, c.z))
 	if lit:
 		_closing = 0.0
 		strength = move_toward(strength, 1.0, dt / FADE_T)
@@ -136,6 +163,17 @@ func update(dt: float, at: Vector3) -> void:
 	else:
 		_close(dt)
 	ring(Vector2(c.x, c.z), radius, strength)
+
+
+func _open_beyond(dt: float, at: Vector2) -> void:
+	var full := 0.0
+	if lit and cave_open and not drawn:
+		beyond = cave.get_center()
+		full = CAVE_R
+	elif lit and at.distance_to(crash) < STAR_SEEN_FROM:
+		beyond = crash
+		full = CRASH_R
+	beyond_r = move_toward(beyond_r, full, dt * (STAR_OPENING if full > 0.0 else CAVE_R / CLOSE_T))
 
 
 func _close(dt: float) -> void:
@@ -155,12 +193,38 @@ func ring(at: Vector2, r: float, k: float) -> void:
 	RenderingServer.global_shader_parameter_set("bh_ring_floor", floor_y)
 	RenderingServer.global_shader_parameter_set("bh_ring_front", front)
 	RenderingServer.global_shader_parameter_set("bh_cold", Vector4(cold.r, cold.g, cold.b, cold.a))
-	RenderingServer.global_shader_parameter_set("bh_crash", Vector4(crash.x, crash.y, crash_r, 0.0) if crash_r > 0.0 else Vector4.ZERO)
+	RenderingServer.global_shader_parameter_set("bh_crash", Vector4(beyond.x, beyond.y, beyond_r, 0.0) if beyond_r > 0.0 else Vector4.ZERO)
+	_turn_cave()
 	var moved := _settle()
 	if everywhere:
 		for rect: Rect2 in moved:
 			on_present_change.call(rect)
 	_veil()
+
+
+func _turn_cave() -> void:
+	if _cave_shown() == cave_open:
+		return
+	cave_open = not cave_open
+	_settle_cave()
+	on_cave.call()
+
+
+func _cave_shown() -> bool:
+	if not cave.has_area() or strength <= 0.0 or radius <= 0.0:
+		return false
+	return cave.has_point(centre) or _reach(mouth, centre) < radius + (CAVE_HOLD if cave_open else 0.0)
+
+
+func _settle_cave() -> void:
+	for c: Dictionary in _cave_cols:
+		_hold(c, _shown_in(c, cave_open))
+
+
+func cave_whole() -> bool:
+	var middle := cave.get_center()
+	var corner := cave.size.length() / 2.0
+	return middle.distance_to(centre) + corner < radius or middle.distance_to(beyond) + corner < beyond_r
 
 
 func _drawn_radius() -> float:
@@ -188,11 +252,11 @@ func _past_within(r: Rect2) -> bool:
 
 
 func lit_at(p: Vector2) -> bool:
-	return _past_within(Rect2(p, Vector2.ZERO)) or (strength > 0.0 and p.distance_to(crash) < crash_r)
+	return _past_within(Rect2(p, Vector2.ZERO)) or (strength > 0.0 and p.distance_to(beyond) < beyond_r) or (cave_open and cave.has_point(p))
 
 
 func touches(p: Vector2, r: float) -> bool:
-	return p.distance_to(centre) < radius + r or p.distance_to(crash) < crash_r + r
+	return p.distance_to(centre) < radius + r or p.distance_to(beyond) < beyond_r + r or (cave_open and cave.has_point(p))
 
 
 static func shows(era: EraWorld, tag: int, p: Vector2) -> bool:
@@ -221,8 +285,8 @@ func present(work: Callable) -> void:
 
 
 func unstuck(p: Vector3, r: float) -> Vector3:
-	for c: Dictionary in _cols:
-		if (c.live as Dictionary).is_empty() or _reach(c.rect, Vector2(p.x, p.z)) >= r - CLEAR:
+	for c: Dictionary in _cols + _cave_cols:
+		if not _stands(c) or _gap(c, Vector2(p.x, p.z)) >= r - CLEAR:
 			continue
 		var rc: Rect2 = c.rect
 		var outs := [Vector3(rc.position.x - r - CLEAR, p.y, p.z), Vector3(rc.end.x + r + CLEAR, p.y, p.z),
@@ -234,13 +298,23 @@ func unstuck(p: Vector3, r: float) -> Vector3:
 	return p
 
 
+static func _gap(c: Dictionary, p: Vector2) -> float:
+	if c.source.type == "circle":
+		return p.distance_to((c.rect as Rect2).get_center()) - float(c.source.r)
+	return _reach(c.rect, p)
+
+
+func _shown_in(dated: Dictionary, in_the_past: bool) -> bool:
+	return Era.shown(int(dated.era), done)[0 if in_the_past else 1] > 0.5
+
+
 func _settle(burning := true) -> Array[Rect2]:
 	var moved: Array[Rect2] = []
 	for c: Dictionary in _cols:
-		if _hold(c, Era.shown(c.era, done)[0 if burning and _past_within(c.rect) else 1] > 0.5):
+		if _hold(c, _shown_in(c, burning and _past_within(c.rect))):
 			moved.append(c.rect)
 	for l: Dictionary in _lights:
-		(l.node as Light3D).visible = Era.shown(l.era, done)[0 if burning and lit_at(l.at) else 1] > 0.5
+		(l.node as Light3D).visible = not hidden.has(l.area) and _shown_in(l, burning and lit_at(l.at))
 	return moved
 
 
@@ -268,6 +342,7 @@ func finish() -> void:
 		if Era.shown(c.era, false).y != Era.shown(c.era, true).y:
 			on_present_change.call(c.rect)
 	_settle()
+	_settle_cave()
 	_paint()
 
 

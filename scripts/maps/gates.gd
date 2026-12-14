@@ -14,6 +14,7 @@ signal closed(gate: Dictionary)
 var list: Array = []
 var grid: WorldGrid
 var nav: Nav
+var era: EraWorld
 
 
 var _bodies := true
@@ -24,7 +25,7 @@ func setup(gates_: Array, grid_: WorldGrid, with_bodies := true) -> Gates:
 	_bodies = with_bodies
 	for src: Dictionary in gates_:
 		var g := src.duplicate()
-		g.live = grid.add(g.collider)
+		g.live = _stand(g.collider)
 		g.open = false
 		g.anim = 0.0
 		g.node = _block(g)
@@ -423,7 +424,7 @@ func open(g: Dictionary, from := Vector3.INF) -> void:
 	g.open = true
 	if from != Vector3.INF and g.has("normal"):
 		g.push = 1.0 if (mid(g) - from).dot(g.normal) >= 0.0 else -1.0
-	grid.remove(g.live)
+	_fall(g.live)
 	if g.has("body"):
 		g.body.queue_free()
 		g.erase("body")
@@ -432,11 +433,22 @@ func open(g: Dictionary, from := Vector3.INF) -> void:
 	opened.emit(g)
 
 
+func _stand(c: Dictionary) -> Dictionary:
+	return era.stand(c) if era and c.has("era") else grid.add(c)
+
+
+func _fall(live: Dictionary) -> void:
+	if era and live.has("source") and live.has("live"):
+		era.fall(live)
+	else:
+		grid.remove(live)
+
+
 func close(g: Dictionary) -> void:
 	if not g.open:
 		return
 	g.open = false
-	g.live = grid.add(g.collider)
+	g.live = _stand(g.collider)
 	if _bodies:
 		g.body = _body(g)
 		add_child(g.body)

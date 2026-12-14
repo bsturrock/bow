@@ -93,6 +93,7 @@ static func build(l: MapLayout, seed_ := 7) -> MapBuilder:
 	b._sixty_years_younger()
 	b._gates()
 	b._lights()
+	b._the_lab_is_this_summers()
 	var grid := b.full_grid()
 	b._spawns(grid)
 	b._homes(grid)
@@ -1912,6 +1913,22 @@ func _ruins_in_the_present() -> void:
 		for c: Dictionary in colliders:
 			if not c.has("era") and inside.has_point(EraWorld.rect_of(c).get_center()):
 				c.era = present
+
+
+func _the_lab_is_this_summers() -> void:
+	if not quest.has("lab"):
+		return
+	var key := String(quest.lab.room)
+	var r: Array = quest.lab.rect
+	var room := Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1])
+	var dated := pieces.filter(func(p: Dictionary) -> bool: return String(p.group) == key)
+	dated.append_array(lights.filter(func(l: Dictionary) -> bool: return String(l.get("area", "")) == key))
+	dated.append_array((quest.get("journals", []) as Array).filter(func(j: Dictionary) -> bool: return room.has_point(j.at)))
+	var within_its_walls := room.grow(-WALL_T)
+	dated.append_array(colliders.filter(func(c: Dictionary) -> bool: return within_its_walls.has_point(EraWorld.rect_of(c).get_center())))
+	for d: Dictionary in dated:
+		if not d.has("era"):
+			d.era = Era.PRESENT
 
 
 const YOUNGER := { "tall": 0.55, "wide": 0.6, "trunk": 0.6, "lighter": 0.12 }
