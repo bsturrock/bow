@@ -154,3 +154,115 @@ func test_a_gate_with_a_year_goes_and_comes_with_the_room() -> String:
 		return "shut in the light, it stands in the light"
 	era.ring(Vector2.ZERO, 0.0, 0.0)
 	return "" if blocked.call() else "shut in the light, it's gone after"
+
+
+const STEP := 0.25
+const BEFORE_IT := Vector2(19.0, 146.0)
+
+
+func _under(state := "sealed") -> Dictionary:
+	var grid := WorldGrid.new(b.colliders)
+	grid.bounds = b.layout.bounds()
+	var era := EraWorld.new()
+	era.cave = b.quest.cave.rect
+	era.mouth = b.quest.cave.door
+	era.setup(grid, {}, b.era_colliders)
+	var gates := Gates.new()
+	gates.era = era
+	gates.setup(b.gates, grid, false)
+	var lab := Lab.new().setup(b.quest, gates, null, null)
+	lab.era = era
+	lab.state = state
+	if state in ["open", "asking", "told", "done"]:
+		gates.open(gates.by_id(MapBuilder.LAB_DOOR))
+	if state in ["freed", "fight", "done"]:
+		gates.open(gates.by_id(MapBuilder.LAB_CAGE))
+	return { "grid": grid, "era": era, "gates": gates, "lab": lab }
+
+
+static func _free(w: Dictionary) -> void:
+	w.lab.free()
+	w.gates.free()
+
+
+static func _cell(p: Vector2) -> Vector2i:
+	return Vector2i(floori(p.x / STEP), floori(p.y / STEP))
+
+
+static func _mid(c: Vector2i) -> Vector2:
+	return (Vector2(c) + Vector2(0.5, 0.5)) * STEP
+
+
+static func _flood(grid: WorldGrid, from: Vector2, within: Rect2) -> Dictionary:
+	var seen := { _cell(from): true }
+	var todo: Array = [_cell(from)]
+	while not todo.is_empty():
+		var c: Vector2i = todo.pop_back()
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var p := _mid(c + d)
+			if not seen.has(c + d) and within.has_point(p) and grid.is_clear(p.x, p.y, Player.RADIUS):
+				seen[c + d] = true
+				todo.append(c + d)
+	return seen
+
+
+static func _opened(w: Dictionary) -> void:
+	(w.era as EraWorld).ring(BEFORE_IT, EraWorld.LIGHT_R, 1.0)
+
+
+static func _dark(w: Dictionary) -> void:
+	(w.era as EraWorld).ring(BEFORE_IT, 0.0, 0.0)
+
+
+func test_the_cave_is_one_floor_shut_but_for_its_mouth() -> String:
+	var w := _under()
+	_opened(w)
+	var grid: WorldGrid = w.grid
+	var walked := _flood(grid, BEFORE_IT, _room().grow(3.0))
+	var err := ""
+	var clear := 0
+	var reached := 0
+	var left: Array = []
+	for j in roundi(26.0 / STEP):
+		for i in roundi(28.0 / STEP):
+			var c := _cell(Vector2(-11.5, 133) + Vector2(i + 0.5, j + 0.5) * STEP)
+			var p := _mid(c)
+			if grid.is_clear(p.x, p.y, Player.RADIUS) and _room().grow(-0.6).has_point(p):
+				clear += 1
+				reached += int(walked.has(c))
+				if not walked.has(c):
+					left.append(p - _room().position)
+	for c: Vector2i in walked:
+		var p := _mid(c)
+		if not _room().has_point(p) and p.x < 16.5:
+			err = "he walks out through the rock at %s" % p
+	for side: Vector2 in [Vector2(-5.0, 145.0), Vector2(8.0, 150.0)]:
+		if not walked.has(_cell(side)):
+			err = "from the antechamber he can't reach %s" % side
+	_free(w)
+	if err != "":
+		return err
+	return "" if reached == clear and clear * STEP * STEP > 300.0 else "he reaches %d of %d clear spots, not %s" % [reached, clear, left]
+
+
+func test_no_rock_of_the_cave_shows_through_the_shared_wall() -> String:
+	for p: Dictionary in b.pieces:
+		if p.group != CaveDress.GROUP or p.kind != "obox":
+			continue
+		var turned := Basis.from_euler(Vector3(p.rot[0], p.rot[1], p.rot[2]))
+		for k in 8:
+			var v := turned * (Vector3(p.size[0], p.size[1], p.size[2]) * Vector3(0.5 if k & 1 else -0.5, 0.5 if k & 2 else -0.5, 0.5 if k & 4 else -0.5))
+			if float(p.at[0]) + v.x > _room().position.x + 27.855:
+				return "rock at %s reaches x %.2f" % [p.at, float(p.at[0]) + v.x]
+	return ""
+
+
+func test_the_name_is_the_caves_in_the_light() -> String:
+	var w := _under()
+	var here := Whereabouts.new(b.layout)
+	here.era = w.era
+	var today := here._name(here.place_at(2, 146).area)
+	_opened(w)
+	var then := here._name(here.place_at(2, 146).area)
+	_free(w)
+	return "" if today == "Anselm's Laboratory" and then == "The Cave" else "today %s, then %s" % [today, then]

@@ -235,7 +235,7 @@ func _poke() -> void:
 		var r: Rect2 = bd.rect
 		var top := float(bd.wall_h)
 		for p: Dictionary in b.pieces:
-			if p.kind in SHELL:
+			if p.kind in SHELL or (bd.has("past") and not Era.meet(int(p.get("era", 0)), Era.PRESENT)):
 				continue
 			var bx := box(p)
 			if bx.is_empty() or bx[4] >= top or bx[5] < 0.1:

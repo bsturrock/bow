@@ -91,7 +91,7 @@ func test_the_alien_machinery_is_gone_in_the_light() -> String:
 		var raised := func(p: Dictionary) -> bool: return p.kind in ["obox", "model"] or float(p.get("h", 0.0)) > 0.3
 		if _near(at, spots[id][1], func(p: Dictionary) -> bool: return _today(p) and raised.call(p)).is_empty():
 			return "%s isn't there today" % id
-		var left := _near(at, spots[id][1], func(p: Dictionary) -> bool: return _in_the_light(p) and raised.call(p) and not p.kind in TREES)
+		var left := _near(at, spots[id][1], func(p: Dictionary) -> bool: return _in_the_light(p) and raised.call(p) and not p.kind in TREES and p.group != CaveDress.GROUP)
 		if not left.is_empty():
 			return "%s leaves %s in the light" % [id, left[0]]
 		for c: Dictionary in b.colliders:
@@ -287,7 +287,7 @@ func _free_under(w: Array) -> void:
 		n.free()
 
 
-func test_the_labs_door_is_wall_in_the_light_shut_or_open() -> String:
+func test_the_labs_door_is_a_broken_gap_in_the_light_shut_or_open() -> String:
 	var w := _under()
 	var grid: WorldGrid = w[0]
 	var lab: Lab = w[2]
@@ -300,21 +300,14 @@ func test_the_labs_door_is_wall_in_the_light_shut_or_open() -> String:
 			(w[1] as Gates).open(gate)
 		for z: float in [-1.3, 0.0, 1.3]:
 			era.ring(Vector2(door.x + 2.0, door.z), 5.5, 1.0)
-			if grid.is_clear(door.x, door.z + z, 0.1):
-				err = "open %s: he can walk through the wall at %.1f in the light" % [open, z]
+			if grid.is_clear(door.x, door.z + z, 0.1) != (z == 0.0):
+				err = "open %s: in the light the gap at %.1f is %s" % [open, z, "stone" if z == 0.0 else "clear"]
 			era.ring(Vector2.ZERO, 0.0, 0.0)
 			if grid.is_clear(door.x, door.z + z, 0.1) != open:
 				err = "open %s: unlit, the doorway at %.1f is %s" % [open, z, "clear" if not open else "blocked"]
 	_free_under(w)
 	if err != "":
 		return err
-	var doorway := Rect2(door.x - 0.2, door.z - 1.55, 0.4, 3.1)
-	var tall := 0.0
-	for p: Dictionary in _pieces_of("wall", doorway, _in_the_light):
-		if Rect2(p.rect[0], p.rect[1], p.rect[2] - p.rect[0], p.rect[3] - p.rect[1]).size.y > 2.9:
-			tall = maxf(tall, float(p.get("y0", 0.0)) + float(p.h))
-	if tall < 3.9:
-		return "the wall fills the doorway to %.1f m in the light" % tall
 	var metal := func(p: Dictionary) -> bool: return p.kind == "obox" and p.color == UnderDress.METAL_EDGE
 	if not _near(Vector2(door.x + 0.5, door.z), 2.5, func(p: Dictionary) -> bool: return metal.call(p) and _in_the_light(p)).is_empty():
 		return "the door's metal frame stands in the light"
@@ -380,28 +373,30 @@ func test_the_lab_is_out_of_sight_behind_the_wall() -> String:
 	return err
 
 
-func _doorway_filled(slice: Slice, named: String) -> bool:
+func _stands_across_the_door(slice: Slice, named: String) -> bool:
 	var door: Vector3 = b.quest.lab.door_at
-	var across := AABB(Vector3(door.x - 0.1, 0.1, door.z - 1.4), Vector3(0.2, 3.5, 2.8))
+	var across := AABB(Vector3(door.x - 0.1, 0.5, door.z - 1.4), Vector3(0.2, 3.0, 2.8))
 	for n: Node3D in slice.map_meshes.root.get_children():
-		if n.visible and n is MeshInstance3D and String(n.name).begins_with(named) and (n as MeshInstance3D).get_aabb().encloses(across):
+		if n.visible and n is MeshInstance3D and String(n.name) == named and (n as MeshInstance3D).get_aabb().encloses(across):
 			return true
 	return false
 
 
-func test_the_wall_between_shows_with_the_undercroft_not_the_lab() -> String:
+func test_the_gap_shows_with_the_undercroft_not_the_lab() -> String:
 	var slice := Slice.new()
 	slice.map_meshes = MapMeshes.build(b)
 	slice.add_child(slice.map_meshes.root)
-	var in_the_light := "cut_era%d_" % Era.PAST
+	var gap := "cut_era%d_X_U" % Era.PAST
+	var wall := "cut_X_U"
 	slice.show_area("X", false)
+	slice.show_area("cave", false)
 	var err := ""
-	if not _doorway_filled(slice, in_the_light):
-		err = "the lab hidden, the wall across its door goes with it"
-	elif not _doorway_filled(slice, "cut_X"):
+	if not _stands_across_the_door(slice, gap):
+		err = "the lab and the cave hidden, the stones of the gap go with them"
+	elif not _stands_across_the_door(slice, wall):
 		err = "the lab hidden, the antechamber's west wall goes with it"
 	slice.show_area("U", false)
-	if err == "" and (_doorway_filled(slice, in_the_light) or _doorway_filled(slice, "cut_X")):
+	if err == "" and (_stands_across_the_door(slice, gap) or _stands_across_the_door(slice, wall)):
 		err = "the undercroft hidden, its wall stays"
 	slice.free()
 	return err

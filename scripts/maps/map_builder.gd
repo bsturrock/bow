@@ -1159,6 +1159,8 @@ func _building(key: String) -> void:
 			StudyDress.dress(self, key, o)
 		"attic":
 			AtticDress.dress(self, key, o)
+	if b.has("past"):
+		in_era(Era.PAST, CaveDress.dress.bind(self, o))
 	if b.has("wheel") and not layout.data.has("mill"):
 		var p := o + Vector2(float(b.wheel[0]), float(b.wheel[1]))
 		piece("wheel", key, [p.x - 0.6, p.y - 3.6, p.x + 0.6, p.y + 3.6], 7.2, "#4a3826", -3.0)
@@ -1286,7 +1288,7 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) ->
 				_bricked(key, vertical, e, op.a, op.b, t)
 			if op.sealed:
 				solid.call(op.a, op.b, 3.85, h, 0.0)
-				in_era(Era.PAST, solid.bind(op.a, op.b, 0.0, 3.85, h))
+				in_era(Era.PAST, CaveDress.mouth.bind(self, key, e, op.a, op.b))
 			elif walled and not op.bricked and not op.bare:
 				_door_frame(key, vertical, e, op.a, op.b, minf(2.4, wh), kind == "outer")
 			if walled and not op.sealed:
@@ -1893,6 +1895,10 @@ static func wholes(layout_: MapLayout) -> Array:
 		if String(d.kind) == "ruin" and d.has("whole"):
 			var r := _floats(d.rect)
 			out.append({ "name": String(d.whole.name), "rect": Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]), "era": whole_era(d) })
+	for key: String in layout_.buildings:
+		var b: Dictionary = layout_.buildings[key]
+		if b.has("past"):
+			out.append({ "name": String(b.past.name), "rect": b.rect, "era": Era.PAST })
 	return out
 
 
