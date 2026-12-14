@@ -50,7 +50,7 @@ Preconditions:
 - The logic is `scripts/era.gd` and `scripts/era_world.gd`, the shader in `scripts/bh_mat.gd`, its unit tests `tests/test_era.gd` and `tests/test_past.gd`.
 - The years change the whole map, not only the lantern quest's places. Shrine, alien machines, grown trees and the sunken wreck are `Era.PRESENT`; young trees, whole houses and the falling star are `Era.PAST`.
 - Live machine parts (glows, lights, hums) take an era through `EraWorld.add_thing`. Their scripts keep their own `visible` and energy. The light hides them by layers, cull mask and pause.
-- The falling star has a second disc of the past, `EraWorld.crash`, so it shows from the jetty while the carried lantern burns.
+- The falling star has a second disc of the past, `EraWorld.crash`, wider than the ring. It opens only with the lantern lit within `STAR_SEEN_FROM` (16 m) of it, which is the outer two thirds of the jetty and nowhere on the shore.
 - The shrine, the shed's cell, the relic and the mill's belt offer no prompt in the light. Drawing the bow or hanging the lantern brings them back. A weapon left on the relic can always be taken back.
 - The lab was built this summer, so in the light its door is plain wall, shut or open (`MapBuilder._wall` fills the `sealed` gap in `Era.PAST`; the frame, leaves and seam are `Era.PRESENT`). Neither `MonkLock` nor `Lab` offers the door there. While the wall stands the lab is shut off: `Occlusion.shut_off` fades it, its dead and its bodies to black, then its area is hidden.
 - `Lab.smothers` keeps the light out anywhere in the lab, and in its doorway until he is clear of the wall, so it can't close on him. Coming the other way with the light lit, the wall stops him; with the bow drawn the door is back.

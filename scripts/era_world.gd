@@ -12,6 +12,7 @@ const STAR_OPENING := 9.0
 const EDGE := 0.7
 const CLEAR := 0.02
 const CRASH_R := 14.0
+const STAR_SEEN_FROM := 16.0
 const VEIL := { "light_cull_mask": 0, "layers": 0, "stream_paused": true }
 
 var grid: WorldGrid
@@ -26,7 +27,6 @@ var floor_y := 0.0
 var strength := 0.0
 var crash := Vector2.INF
 var crash_r := 0.0
-var star_falls := false
 var on_present_change := func(_r: Rect2) -> void: pass
 var _nodes := {}
 var _cols: Array = []
@@ -114,7 +114,8 @@ func update(dt: float, at: Vector3) -> void:
 	_t += dt
 	var c := at if anchor == Vector3.INF else anchor
 	floor_y = c.y
-	crash_r = move_toward(crash_r, CRASH_R, dt * STAR_OPENING) if star_falls and crash != Vector2.INF else move_toward(crash_r, 0.0, dt * CRASH_R / CLOSE_T)
+	var star_falls := lit and Vector2(c.x, c.z).distance_to(crash) < STAR_SEEN_FROM
+	crash_r = move_toward(crash_r, CRASH_R, dt * STAR_OPENING) if star_falls else move_toward(crash_r, 0.0, dt * CRASH_R / CLOSE_T)
 	if lit:
 		_closing = 0.0
 		strength = move_toward(strength, 1.0, dt / FADE_T)

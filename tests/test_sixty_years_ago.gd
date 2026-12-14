@@ -149,19 +149,22 @@ static func _height(p: Dictionary) -> float:
 	return float(p.at[1]) if p.kind == "obox" else float(p.y0)
 
 
-func test_the_crash_shows_from_the_shore_while_the_lantern_burns() -> String:
+func test_the_star_shows_only_from_out_on_the_jetty_with_the_lantern_lit() -> String:
 	var grid := WorldGrid.new([])
-	grid.bounds = Rect2(-40, -90, 80, 80)
+	grid.bounds = Rect2(-60, -90, 120, 160)
 	var era := EraWorld.new().setup(grid, {}, [])
 	era.crash = CRASH
-	var jetty := Vector3(-6, 0, -56)
-	for lit: bool in [true, false]:
-		era.lit = lit
-		era.star_falls = lit
+	var jetty: Array = b.layout.data.dressing.filter(func(d: Dictionary) -> bool: return d.kind == "jetty")[0].rect
+	var across: float = (jetty[0] + jetty[2]) / 2.0
+	for c: Array in [["the jetty's end", Vector3(across, 0, jetty[1] + 1.0), true, true], ["the jetty's end", Vector3(across, 0, jetty[1] + 1.0), false, false],
+			["the jetty's foot", Vector3(across, 0, jetty[3]), true, false], ["the shore across from it", Vector3(CRASH.x, 0, -48), true, false],
+			["the hostel", Vector3(-49, 0, -39), true, false], ["the village square", Vector3(1, 0, 21), true, false],
+			["the jetty's end again", Vector3(across, 0, jetty[1] + 1.0), true, true]]:
+		era.lit = c[2]
 		for i in 180:
-			era.update(1.0 / 60.0, jetty)
-		if era.lit_at(CRASH) != lit:
-			return "lantern lit %s: the crash shown %s" % [lit, era.lit_at(CRASH)]
+			era.update(1.0 / 60.0, c[1])
+		if era.lit_at(CRASH) != c[3]:
+			return "from %s, lantern lit %s: the star shown %s" % [c[0], c[2], era.lit_at(CRASH)]
 	return ""
 
 

@@ -504,7 +504,6 @@ func _lantern_frame(dt: float) -> void:
 		slice.era.anchor = Vector3.INF
 		slice.era.reach = lantern_look.reach()
 		slice.era.lit = lantern.lit() and not (lab and lab.smothers(player.pos, slice.era.lit))
-	slice.era.star_falls = lantern.lit() and slice.era.lit
 	horde.living.update()
 	if slice.lake:
 		slice.lake.still_falling = slice.era.lit_at(slice.era.crash)
