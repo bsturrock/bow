@@ -15,6 +15,7 @@ const ARMS := ["armUL", "armLL", "armUR", "armLR", "handL"]
 const BOW_CARRY := 0.5
 const BOW_CARRY_OUT := 0.7
 const BOW_SWING := 0.4
+const FULL_DRAW_AT := 0.0
 const BOW_AT_FULL_DRAW := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))
 const LEGS := ["legUL", "legLL", "legUR", "legLR"]
 const RATE := 1.35
@@ -28,7 +29,8 @@ const SPRINT_AT := 4.8
 const AIM_RUN_FROM := 1.5
 const AIM_RUN_AT := 2.3
 const LIFT := 0.04
-const RECOIL_T := 0.3
+const RECOIL_T := 0.2
+const RECOIL_PLAYED := 2.0 / 3.0
 const HIP_RISE := 1.2
 
 var clips: ZombieClips
@@ -47,7 +49,6 @@ var idle := "idle"
 var dir := 0.0
 var stepped := 0
 var _idle_t := 0.0
-var _aim_t := 0.0
 var _plant := -1
 var _hip_y := -9.0
 var _q: Array[Quaternion] = []
@@ -70,7 +71,7 @@ func setup(clips_: ZombieClips, rig: Array, hunter_leg: float) -> HunterAnim:
 			else:
 				(sets[s] as Array)[0] = UPRIGHT[s]
 	if clips.index("handL") >= 0:
-		var h: Quaternion = sample("aim", 0.0).handL
+		var h: Quaternion = sample("aim", FULL_DRAW_AT).handL
 		bow_in_hand = h.inverse() * BOW_AT_FULL_DRAW.get_rotation_quaternion()
 	return self
 
@@ -240,8 +241,7 @@ func update(dt: float, facing: float, step: Vector2, sprinting: bool, aiming: bo
 		phase = fposmod(phase + minf(dist / maxf(sweep, per_cycle * 0.4), 2.5 * dist / per_cycle), 1.0)
 	var moving := _body(phase, stride, ws, lws)
 	_idle_t += dt
-	_aim_t += dt
-	var aim_still := sample("aim", _aim_t)
+	var aim_still := sample("aim", FULL_DRAW_AT)
 	var still := blend(sample(idle, _idle_t), aim_still, arms_w)
 	if not aim_arms:
 		still = blend(still, aim_still, aim_w, LEGS + ["hip"])
@@ -249,9 +249,9 @@ func update(dt: float, facing: float, step: Vector2, sprinting: bool, aiming: bo
 	if reload >= 0.0:
 		var w := smoothstep(0.0, 0.12, reload) * (1.0 - smoothstep(0.88, 1.0, reload))
 		pose = blend(pose, sample("draw", lerpf(0.12, 1.0, reload) * float(clips.info("draw").length)), w, UPPER)
-	if since_shot < RECOIL_T and aim_w > 0.3:
-		var k := since_shot / RECOIL_T
-		pose = blend(pose, sample("recoil", k * float(clips.info("recoil").length)), sin(PI * minf(1.0, k * 1.5)), UPPER)
+	var recoil := maxf(since_shot / RECOIL_T, reload / HunterRig.NOCK_AT)
+	if recoil < 1.0 and aim_w > 0.3:
+		pose = blend(pose, sample("recoil", recoil * RECOIL_PLAYED * float(clips.info("recoil").length)), sin(PI * recoil), UPPER)
 	var s := _soles(pose)
 	var low: int = s[2]
 	var sway: Vector3 = pose.hip
