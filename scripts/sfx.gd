@@ -126,10 +126,10 @@ const CUES := {
 }
 const MERGE_T := 0.06
 const MERGE_R := 3.0
-const STEP_ALIAS := { "earth": "dry_grass", "grass": "lush_grass" }
-const HIT_ALIAS := { "tile": "stone", "dry_grass": "earth", "lush_grass": "earth", "dirt": "earth", "mud": "earth" }
-const HIT_CUE := { "water": "splash_small" }
-const WADE := { "water": ["splash_small", -13.0] }
+const STEP_ALIAS := { "earth": "dry_grass", "grass": "lush_grass", "wet_stone": "stone" }
+const HIT_ALIAS := { "tile": "stone", "wet_stone": "stone", "dry_grass": "earth", "lush_grass": "earth", "dirt": "earth", "mud": "earth" }
+const HIT_CUE := { "water": "splash_small", "puddle": "splash_small" }
+const WADE := { "water": ["splash_small", -13.0], "puddle": ["splash_small", -15.0] }
 const SPACES := {
 	"hall": { "room_size": 0.75, "damping": 0.35, "wet": 0.28, "predelay": 40.0, "feedback": 0.2, "hipass": 0.1 },
 	"room": { "room_size": 0.4, "damping": 0.7, "wet": 0.18, "predelay": 15.0, "feedback": 0.1, "hipass": 0.15 },

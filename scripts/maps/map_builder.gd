@@ -43,6 +43,7 @@ const TRAIL_DEEP := 3.4
 const TRAIL_W := 2.4
 const EMBER := "#ff5a1e"
 var quest := {}
+var underfoot: Array = []
 var _late_lights: Array = []
 var _late_gates: Array = []
 var rng := RandomNumberGenerator.new()

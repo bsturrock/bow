@@ -1173,6 +1173,8 @@ func _process(delta: float) -> void:
 	if player.alive:
 		for _k in rig.stepped:
 			sfx.step(player.pos, player.sprinting, slice.floor_surface)
+			if slice.floor_surface(player.pos) == "puddle":
+				_drops(player.pos, 4)
 	arrows.update_pickup(dt, player)
 	bombs.update(dt)
 	effects.update(dt)
@@ -2603,9 +2605,7 @@ func _splash(at: Vector3, power: float, glow := false, small := false) -> void:
 		if now - _small_splash_t < 150:
 			return
 		_small_splash_t = now
-		for k in 6:
-			fx.spawn(at + Vector3(randf_range(-0.15, 0.15), 0.05, randf_range(-0.15, 0.15)), Vector3(randf_range(-0.8, 0.8), randf_range(1.0, 2.5), randf_range(-0.8, 0.8)),
-				randf_range(0.03, 0.06), randf_range(0.4, 0.7), Color("#cfe8ec"), 9.0, 0.5)
+		_drops(at, 6)
 		sfx.play("splash_small", at, -5.0 * (1.0 - power))
 		return
 	for k in int(8 + 18 * power):
@@ -2613,6 +2613,12 @@ func _splash(at: Vector3, power: float, glow := false, small := false) -> void:
 		fx.spawn(at + Vector3(randf_range(-0.4, 0.4), 0.05, randf_range(-0.4, 0.4)), v, randf_range(0.04, 0.09),
 			randf_range(0.5, 0.9), Color("#8ffff0") if glow and k % 3 == 0 else Color("#cfe8ec"), 9.0, 0.5)
 	sfx.play("splash_large", at, -6.0 * (1.0 - power))
+
+
+func _drops(at: Vector3, n: int) -> void:
+	for k in n:
+		fx.spawn(at + Vector3(randf_range(-0.15, 0.15), 0.05, randf_range(-0.15, 0.15)), Vector3(randf_range(-0.8, 0.8), randf_range(1.0, 2.5), randf_range(-0.8, 0.8)),
+			randf_range(0.03, 0.06), randf_range(0.4, 0.7), Color("#cfe8ec"), 9.0, 0.5)
 
 
 func _lair_cue(lair: String, at: Vector3) -> void:

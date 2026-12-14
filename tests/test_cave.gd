@@ -425,3 +425,80 @@ func test_the_dead_follow_him_in_and_none_rise_there() -> String:
 		err = "a dead man left in the sealed lab is never given up"
 	_free(w)
 	return err if err != "" or risen > 0 else "the lab has no spawn points to check"
+
+
+func _floor_of(state: bool) -> Slice:
+	var sl := Slice.new()
+	sl.use_map(b)
+	sl.era = EraWorld.new()
+	sl.era.cave = b.quest.cave.rect
+	sl.era.mouth = b.quest.cave.door
+	sl.era.setup(WorldGrid.new(b.colliders), {}, b.era_colliders)
+	if state:
+		sl.era.ring(BEFORE_IT, EraWorld.LIGHT_R, 1.0)
+	return sl
+
+
+func test_the_floor_sounds_as_it_looks() -> String:
+	var o := _room().position
+	var sfx := Sfx.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(sfx)
+	var err := ""
+	for lit: bool in [true, false]:
+		var sl := _floor_of(lit)
+		for j in 52:
+			for i in 56:
+				var p := Vector2(i + 0.5, j + 0.5) * 0.5
+				var want := "tile" if not lit else "puddle" if CaveDress.in_puddle(p) else "wet_stone"
+				var at := Vector3(o.x + p.x, 0, o.y + p.y)
+				if CaveDress.POOL.any(func(c: Array) -> bool: return p.distance_to(CaveDress.FALL + CaveDress.ALONG * float(c[0])) < c[1]):
+					continue
+				if sl.floor_surface(at) != want or sl.space_at(at) != "hall":
+					err = "lit %s, at %s: %s in a %s, not %s" % [lit, p, sl.floor_surface(at), sl.space_at(at), want]
+				sfx.played.clear()
+				if i % 8 == 0:
+					sfx.step(at, false, sl.floor_surface)
+					if sfx.played != [{ "tile": "step_tile", "wet_stone": "step_stone", "puddle": "splash_small" }[want]]:
+						err = "a step on %s plays %s" % [want, sfx.played]
+		sl.free()
+	var no_years := Slice.new()
+	no_years.use_map(b)
+	if err == "" and no_years.floor_surface(Vector3(-5, 0, 145)) != "tile":
+		err = "without the years the lab's floor is %s" % no_years.floor_surface(Vector3(-5, 0, 145))
+	no_years.free()
+	sfx.free()
+	return err
+
+
+static func _flats() -> Callable:
+	return func(p: Dictionary) -> bool: return p.kind == "obox" and float(p.size[1]) < 0.01 and absf(float(p.rot[0])) + absf(float(p.rot[2])) < 0.01
+
+
+static func _corners(p: Dictionary) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		out.append(Vector2(p.at[0], p.at[2]) + (c * Vector2(p.size[0], p.size[2]) / 2.0).rotated(-float(p.rot[1])))
+	return out
+
+
+func test_no_two_wet_tones_lie_at_one_height() -> String:
+	var by_top := {}
+	for p: Dictionary in b.pieces.filter(_flats()):
+		var here := Vector2(p.at[0], p.at[2])
+		if not _room().grow(3.0).has_point(here) or not p.group in [CaveDress.GROUP, "U"] or not Era.shown(int(p.get("era", 0)), false)[0] > 0.5:
+			continue
+		var top := roundi((float(p.at[1]) + float(p.size[1]) / 2.0) * 2000.0)
+		if not by_top.has(top):
+			by_top[top] = []
+		by_top[top].append(p)
+	if by_top.size() < 8:
+		return "only %d heights laid" % by_top.size()
+	for top: int in by_top:
+		var ps: Array = by_top[top]
+		for i in ps.size():
+			for j in range(i + 1, ps.size()):
+				if ps[i].color == ps[j].color or Vector2(ps[i].at[0], ps[i].at[2]).distance_to(Vector2(ps[j].at[0], ps[j].at[2])) > 2.5:
+					continue
+				if not Geometry2D.intersect_polygons(_corners(ps[i]), _corners(ps[j])).is_empty():
+					return "%s and %s lie at one height at %s" % [ps[i].color, ps[j].color, ps[i].at]
+	return ""

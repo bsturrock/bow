@@ -3,6 +3,7 @@ extends Node3D
 
 const DIR := "res://assets/slice/"
 const DARK_TEXEL := 0.25
+const HARD_FLOORS := ["tile", "wet_stone", "puddle"]
 const PATH_HALF := 1.1
 
 var meta: Dictionary
@@ -269,9 +270,22 @@ func silted(p: Vector3) -> bool:
 	return false
 
 
+func _underfoot(p: Vector2) -> String:
+	if era == null or built == null or era.radius <= 0.0:
+		return ""
+	for u: Dictionary in built.underfoot:
+		var on: bool = (u.rect as Rect2).has_point(p) if u.has("rect") else p.distance_to(u.at) < float(u.r)
+		if on and era.drawn_at(int(u.era), p):
+			return u.surface
+	return ""
+
+
 func floor_surface(p: Vector3) -> String:
 	if silted(p):
 		return "mud"
+	var then := _underfoot(Vector2(p.x, p.z))
+	if then != "":
+		return then
 	if built:
 		var key := built.layout.area_at(p.x, p.z)
 		var a: Dictionary = built.layout.areas.get(key, {})
@@ -302,7 +316,7 @@ func space_at(p: Vector3) -> String:
 		var key := built.layout.area_at(p.x, p.z)
 		if built.layout.areas.get(key, {}).get("kind", "") != "building":
 			return ""
-		return "hall" if floor_surface(p) == "tile" else "room"
+		return "hall" if floor_surface(p) in HARD_FLOORS else "room"
 	return "hall" if floor_surface(p) == "stone" else ""
 
 
