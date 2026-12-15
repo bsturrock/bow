@@ -3,8 +3,6 @@ extends Node3D
 
 const REACH := 1.3
 const TALK_R := 2.2
-const BEHIND_THE_DOOR := Vector2(0.8, 2.2)
-const BEFORE_THE_DOOR := Vector2(1.0, 1.0)
 const CAP_HITS := 3
 const CAP_R := 0.45
 const REBOOT_T := 28.0
@@ -17,6 +15,7 @@ const CHANNEL_BURN := 0.9
 const CHANNEL_DMG := 25.0
 const CHANNEL_W := 0.55
 const GIFTS := ["stout"]
+const SHUT_IN := ["freed", "fight"]
 const WANTS_ALE := "edmund_ramble_13"
 const LOOSENED := "edmund_free"
 const TAKE_PROMPTS := { "stout": "DRAW A BOTTLE OF THE LANTERN STOUT", "key": "LOOK IN THE BIBLE", "penitent": "TAKE THE PENITENT" }
@@ -358,30 +357,13 @@ func cage_dist(pos: Vector3) -> float:
 	return Vector2(maxf(0.0, absf(pos.x - c.x) - h.x), maxf(0.0, absf(pos.z - c.z) - h.y)).length()
 
 
-func smothers(pos: Vector3, burning: bool) -> bool:
-	return _in_room(pos) and not burning
+func smothers(pos: Vector3) -> bool:
+	return state in SHUT_IN and _in_room(pos)
 
 
 func walled_off() -> bool:
-	return era != null and era.cave_open
-
-
-func still_sealed() -> bool:
-	return state == "sealed" and not bool(_gate(int(data.door)).get("open", false))
-
-
-func walls_in(pos: Vector3) -> bool:
-	return still_sealed() and not walled_off() and behind_the_door(pos)
-
-
-func behind_the_door(pos: Vector3) -> bool:
 	var door: Vector3 = data.door_at
-	return _in_room(pos) or (absf(pos.z - door.z) < BEHIND_THE_DOOR.y and pos.x < door.x + BEHIND_THE_DOOR.x)
-
-
-func before_the_door(pos: Vector3) -> Vector3:
-	var door: Vector3 = data.door_at
-	return Vector3(door.x + BEFORE_THE_DOOR.x, pos.y, clampf(pos.z, door.z - BEFORE_THE_DOOR.y, door.z + BEFORE_THE_DOOR.y))
+	return era != null and (era.cave_open or era.drawn_at(Era.PAST, Vector2(door.x, door.z)))
 
 
 func _in_room(pos: Vector3) -> bool:

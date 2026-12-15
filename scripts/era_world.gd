@@ -16,7 +16,8 @@ const COLD := Color(0.52, 1.0, 1.52, 0.62)
 const CRASH_R := 14.0
 const STAR_SEEN_FROM := 16.0
 const CAVE_R := 20.2
-const CAVE_HOLD := 2.5
+const SEARCH_STEP := 0.25
+const SEARCH_RINGS := 24
 const VEIL := { "light_cull_mask": 0, "layers": 0, "stream_paused": true }
 
 var grid: WorldGrid
@@ -36,7 +37,6 @@ var beyond := Vector2.ZERO
 var beyond_r := 0.0
 var cold := COLD
 var cave := Rect2()
-var mouth := Rect2()
 var cave_open := false
 var on_cave := func() -> void: pass
 var hidden := {}
@@ -211,9 +211,7 @@ func _turn_cave() -> void:
 
 
 func _cave_shown() -> bool:
-	if not cave.has_area() or strength <= 0.0 or radius <= 0.0:
-		return false
-	return cave.has_point(centre) or gap_to(mouth, centre) < radius + (CAVE_HOLD if cave_open else 0.0)
+	return strength > 0.0 and radius > 0.0 and cave.has_point(centre)
 
 
 func _settle_cave() -> void:
@@ -293,9 +291,24 @@ func unstuck(p: Vector3, r: float) -> Vector3:
 			Vector3(p.x, p.y, rc.position.y - r - CLEAR), Vector3(p.x, p.y, rc.end.y + r + CLEAR)]
 		outs.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_to(p) < b.distance_to(p))
 		for o: Vector3 in outs:
-			if grid.is_clear(o.x, o.z, r):
+			if grid.is_clear(o.x, o.z, r) and _same_side(p, o):
+				return o
+		return _nearest_clear(p, r)
+	return p
+
+
+func _nearest_clear(p: Vector3, r: float) -> Vector3:
+	for k in range(1, SEARCH_RINGS + 1):
+		var n := 8 * k
+		for i in n:
+			var o := p + Vector3(cos(TAU * i / n), 0.0, sin(TAU * i / n)) * (k * SEARCH_STEP)
+			if grid.is_clear(o.x, o.z, r) and _same_side(p, o):
 				return o
 	return p
+
+
+func _same_side(a: Vector3, b: Vector3) -> bool:
+	return cave.has_point(Vector2(a.x, a.z)) == cave.has_point(Vector2(b.x, b.z))
 
 
 static func _gap(c: Dictionary, p: Vector2) -> float:

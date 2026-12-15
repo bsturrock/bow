@@ -61,7 +61,6 @@ func _ready() -> void:
 	var room: Dictionary = built.quest.get("cave", {}) if built else {}
 	if not room.is_empty():
 		era.cave = room.rect
-		era.mouth = room.door
 	era.setup(grid, map_meshes.era_nodes if map_meshes else {}, world.get("era_colliders", []))
 	_build_occlusion()
 	if map_meshes and map_meshes.crash != Vector3.INF:

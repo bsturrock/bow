@@ -67,7 +67,6 @@ static func _small(solids: Array = []) -> EraWorld:
 	grid.bounds = Rect2(-60, -60, 120, 120)
 	var era := EraWorld.new()
 	era.cave = Rect2(0, 0, 20, 20)
-	era.mouth = Rect2(19, 8, 1, 4)
 	return era.setup(grid, {}, solids.filter(func(s: Dictionary) -> bool: return not Era.in_present(s)))
 
 
@@ -90,25 +89,31 @@ static func _ground(era: EraWorld) -> String:
 	return "cave" if rock and not bench else ("lab" if bench and not rock else "both" if bench else "neither")
 
 
-func test_the_cave_opens_whole_at_the_lights_touch_and_holds() -> String:
+func test_the_cave_comes_only_to_him_already_inside() -> String:
 	var era := _small([_bench(), _rock()])
 	var turns: Array = []
 	era.on_cave = func() -> void: turns.append(era.cave_open)
-	era.reach = 5.5
+	era.reach = 30.0
 	era.lit = true
-	_stand(era, Vector3(26, 0, 10), 3.0)
-	if era.cave_open or _ground(era) != "lab":
-		return "6 m off, the light already turned it: %s" % _ground(era)
-	_stand(era, Vector3(24, 0, 10), 1.0)
+	for x: float in [26.0, 22.0, 20.2]:
+		_stand(era, Vector3(x, 0, 10), 1.0)
+		if era.cave_open or not era.grid.is_clear(11, 6, 0.1):
+			return "the past %.1f m from the room turned it" % (x - 20.0)
+	era.lit = false
+	_stand(era, Vector3(26, 0, 10), EraWorld.CLOSE_T + 0.1)
+	era.lit = true
+	era.reach = 5.5
+	_stand(era, Vector3(18, 0, 10), 1.0)
 	if not era.cave_open or _ground(era) != "cave":
-		return "the light on the door leaves %s" % _ground(era)
+		return "the past come to him inside leaves %s" % _ground(era)
 	for i in 600:
 		era.reach = 4.25 + 1.25 * sin(i * 0.3)
-		era.update(DT, Vector3(25, 0, 10))
+		era.update(DT, Vector3(18, 0, 10))
 	if turns != [true]:
 		return "a guttering light turned it %s" % [turns]
-	_stand(era, Vector3(30, 0, 10), 1.0)
-	return "" if turns == [true, false] and _ground(era) == "lab" else "out of the light's reach: %s, %s" % [turns, _ground(era)]
+	era.lit = false
+	_stand(era, Vector3(18, 0, 10), EraWorld.CLOSE_T + 0.1)
+	return "" if turns == [true, false] and _ground(era) == "lab" else "the past gone: %s, %s" % [turns, _ground(era)]
 
 
 func test_in_the_cave_the_light_holds_it_and_its_end_closes_it() -> String:
@@ -141,14 +146,14 @@ func test_a_gate_with_a_year_goes_and_comes_with_the_room() -> String:
 	var live := era.stand(door)
 	if not blocked.call():
 		return "the door doesn't stand"
-	era.ring(Vector2(22, 10), 5.5, 1.0)
+	era.ring(Vector2(18, 10), 5.5, 1.0)
 	if blocked.call():
 		return "the door stands in the light"
 	era.fall(live)
 	era.ring(Vector2.ZERO, 0.0, 0.0)
 	if blocked.call():
 		return "opened in the light, it's shut again after"
-	era.ring(Vector2(22, 10), 5.5, 1.0)
+	era.ring(Vector2(18, 10), 5.5, 1.0)
 	live = era.stand(door)
 	if blocked.call():
 		return "shut in the light, it stands in the light"
@@ -158,6 +163,7 @@ func test_a_gate_with_a_year_goes_and_comes_with_the_room() -> String:
 
 const STEP := 0.25
 const BEFORE_IT := Vector2(19.0, 146.0)
+const INSIDE := Vector2(13.5, 146.0)
 
 
 func _under(state := "sealed") -> Dictionary:
@@ -165,7 +171,6 @@ func _under(state := "sealed") -> Dictionary:
 	grid.bounds = b.layout.bounds()
 	var era := EraWorld.new()
 	era.cave = b.quest.cave.rect
-	era.mouth = b.quest.cave.door
 	era.setup(grid, {}, b.era_colliders)
 	var gates := Gates.new()
 	gates.era = era
@@ -207,18 +212,35 @@ static func _flood(grid: WorldGrid, from: Vector2, within: Rect2) -> Dictionary:
 
 
 static func _opened(w: Dictionary) -> void:
-	(w.era as EraWorld).ring(BEFORE_IT, EraWorld.LIGHT_R, 1.0)
+	(w.era as EraWorld).ring(INSIDE, EraWorld.LIGHT_R, 1.0)
 
 
 static func _dark(w: Dictionary) -> void:
 	(w.era as EraWorld).ring(BEFORE_IT, 0.0, 0.0)
 
 
-func test_the_cave_is_one_floor_shut_but_for_its_mouth() -> String:
-	var w := _under()
+func test_no_way_into_the_past_through_the_basement_wall() -> String:
+	for state: String in ["sealed"] + DOOR_OPEN:
+		var w := _under(state)
+		(w.era as EraWorld).ring(BEFORE_IT, EraWorld.LIGHT_R, 1.0)
+		var walked := _flood(w.grid, BEFORE_IT, _room().grow(3.0))
+		var cave_open := (w.era as EraWorld).cave_open
+		_free(w)
+		if cave_open:
+			return "%s: the past outside the wall opens the cave" % state
+		for c: Vector2i in walked:
+			if _room().has_point(_mid(c)):
+				return "%s: in the past he walks into the lab at %s" % [state, _mid(c)]
+		if walked.size() < 400:
+			return "%s: only %d spots before the wall" % [state, walked.size()]
+	return ""
+
+
+func test_the_cave_is_one_floor_shut_all_round() -> String:
+	var w := _under("told")
 	_opened(w)
 	var grid: WorldGrid = w.grid
-	var walked := _flood(grid, BEFORE_IT, _room().grow(3.0))
+	var walked := _flood(grid, INSIDE, _room().grow(3.0))
 	var err := ""
 	var clear := 0
 	var reached := 0
@@ -234,11 +256,11 @@ func test_the_cave_is_one_floor_shut_but_for_its_mouth() -> String:
 					left.append(p - _room().position)
 	for c: Vector2i in walked:
 		var p := _mid(c)
-		if not _room().has_point(p) and p.x < 16.5:
-			err = "he walks out through the rock at %s" % p
+		if not _room().has_point(p):
+			err = "he walks out of the cave at %s" % p
 	for side: Vector2 in [Vector2(-5.0, 145.0), Vector2(8.0, 150.0)]:
 		if not walked.has(_cell(side)):
-			err = "from the antechamber he can't reach %s" % side
+			err = "from the east of the cave he can't reach %s" % side
 	_free(w)
 	if err != "":
 		return err
@@ -272,13 +294,12 @@ const DOOR_OPEN := ["open", "asking", "told", "done"]
 
 
 func _after_the_light(w: Dictionary, from: Vector3) -> Vector3:
-	var lab: Lab = w.lab
-	return lab.before_the_door(from) if lab.walls_in(from) else (w.era as EraWorld).unstuck(from, Player.RADIUS)
+	return (w.era as EraWorld).unstuck(from, Player.RADIUS)
 
 
 func _spots_of_the_cave(w: Dictionary) -> Array:
 	_opened(w)
-	return _flood(w.grid, BEFORE_IT, _room().grow(3.0)).keys().map(_mid).filter((b.quest.cave.rect as Rect2).has_point)
+	return _flood(w.grid, INSIDE, _room().grow(3.0)).keys().map(_mid).filter((b.quest.cave.rect as Rect2).has_point)
 
 
 func _left_by_the_light(state: String) -> String:
@@ -295,10 +316,8 @@ func _left_by_the_light(state: String) -> String:
 			err = "%s: the light gone at %s, he is stuck at %s" % [state, p, to]
 		elif not _by(joined, to):
 			err = "%s: the light gone at %s, he is cut off at %s" % [state, p, to]
-		elif to.distance_to(from) > 4.0 and state != "sealed":
+		elif to.distance_to(from) > 4.0:
 			err = "%s: the light gone at %s throws him %.1f m" % [state, p, to.distance_to(from)]
-		elif state == "sealed" and (w.lab as Lab).behind_the_door(to):
-			err = "the light gone at %s, he is walled into the lab at %s" % [p, to]
 		if err != "":
 			break
 	_free(w)
@@ -313,10 +332,6 @@ static func _by(joined: Dictionary, at: Vector3) -> bool:
 	return false
 
 
-func test_the_light_gone_he_is_never_walled_in() -> String:
-	return _left_by_the_light("sealed")
-
-
 func test_the_light_gone_in_an_open_lab_he_stands_clear_and_can_leave() -> String:
 	for state: String in DOOR_OPEN:
 		var err := _left_by_the_light(state)
@@ -325,20 +340,32 @@ func test_the_light_gone_in_an_open_lab_he_stands_clear_and_can_leave() -> Strin
 	return ""
 
 
-func test_kindled_at_the_door_and_run_in_no_rock_holds_him() -> String:
+func test_wherever_the_past_comes_to_him_in_the_lab_no_rock_holds_him() -> String:
 	var w := _under("told")
 	var grid: WorldGrid = w.grid
+	var era: EraWorld = w.era
 	var lab_floor := _flood(grid, BEFORE_IT, _room().grow(3.0))
 	_opened(w)
-	var joined := _flood(grid, BEFORE_IT, _room().grow(3.0))
-	var err := "" if lab_floor.size() > 4000 else "only %d spots of the lab swept" % lab_floor.size()
+	var joined := _flood(grid, INSIDE, _room())
+	var err := "" if lab_floor.size() > 4000 and joined.size() > 4000 else "only %d spots of the lab, %d of the cave swept" % [lab_floor.size(), joined.size()]
 	for c: Vector2i in lab_floor:
 		var p := _mid(c)
-		if p.distance_to(Vector2(16.5, 146)) > 4.5:
+		if not _room().has_point(p):
 			continue
-		var to := grid.resolve((w.era as EraWorld).unstuck(Vector3(p.x, 0, p.y), Player.RADIUS), Player.RADIUS)
+		var to := grid.resolve(era.unstuck(Vector3(p.x, 0, p.y), Player.RADIUS), Player.RADIUS)
 		if not _by(joined, to):
-			err = "the cave opens on him at %s and holds him at %s" % [p, to]
+			err = "the cave comes on him at %s and holds him at %s" % [p, to]
+	for c: Vector2i in lab_floor:
+		var p := _mid(c)
+		if _room().has_point(p) or p.distance_to(Vector2(16.9, 146)) > 1.5 or err != "":
+			continue
+		era.ring(p, EraWorld.LIGHT_R, 1.0)
+		var to := grid.resolve(era.unstuck(Vector3(p.x, 0, p.y), Player.RADIUS), Player.RADIUS)
+		era.ring(Vector2(to.x, to.z), EraWorld.LIGHT_R, 1.0)
+		to = grid.resolve(era.unstuck(to, Player.RADIUS), Player.RADIUS)
+		var outside := _flood(grid, BEFORE_IT, _room().grow(3.0))
+		if not grid.is_clear(to.x, to.z, Player.RADIUS - 0.03) or not (_by(joined, to) or _by(outside, to)):
+			err = "the past comes on him in the doorway at %s and holds him at %s" % [p, to]
 	_free(w)
 	return err
 
@@ -400,7 +427,7 @@ func _nav_over(w: Dictionary) -> Nav:
 	return nav
 
 
-func test_the_dead_follow_him_in_and_none_rise_there() -> String:
+func test_the_dead_have_no_way_into_the_cave_and_none_rise_there() -> String:
 	var w := _under()
 	var nav := _nav_over(w)
 	var raining_room := Vector2(-5.0, 145.0)
@@ -408,8 +435,8 @@ func test_the_dead_follow_him_in_and_none_rise_there() -> String:
 	var err := "" if nav.dist_at(raining_room.x, raining_room.y) >= Nav.FAR else "the dead walk through the sealed door"
 	_opened(w)
 	nav.update(raining_room.x, raining_room.y)
-	if err == "" and nav.dist_at(BEFORE_IT.x, BEFORE_IT.y) >= Nav.FAR:
-		err = "the dead have no way in to him"
+	if err == "" and nav.dist_at(BEFORE_IT.x, BEFORE_IT.y) < Nav.FAR:
+		err = "the dead walk into the cave through the wall"
 	var whole := Nav.new(w.grid, b.layout.bounds(), 1.0, (w.era as EraWorld).ground_of_the_dead)
 	if err == "" and (whole.blocked != nav.blocked or whole.edges != nav.edges):
 		err = "rebuilt in strips, the dead's map isn't the cave's"
@@ -432,10 +459,9 @@ func _floor_of(state: bool) -> Slice:
 	sl.use_map(b)
 	sl.era = EraWorld.new()
 	sl.era.cave = b.quest.cave.rect
-	sl.era.mouth = b.quest.cave.door
 	sl.era.setup(WorldGrid.new(b.colliders), {}, b.era_colliders)
 	if state:
-		sl.era.ring(BEFORE_IT, EraWorld.LIGHT_R, 1.0)
+		sl.era.ring(INSIDE, EraWorld.LIGHT_R, 1.0)
 	return sl
 
 
@@ -576,36 +602,9 @@ func test_the_rock_seldom_hides_him() -> String:
 	return "" if hidden.size() < spots.size() / 100 and not bins.is_empty() else "%d of %d spots hide him: %s" % [hidden.size(), spots.size(), hidden.slice(0, 40)]
 
 
-func test_the_caves_light_is_kept_until_the_mouth() -> String:
-	var off := CaveDress.lit_for(4.0)
-	var half := CaveDress.lit_for(2.5)
-	var on := CaveDress.lit_for(0.0)
+func test_the_cave_has_its_own_lights() -> String:
 	var areas := {}
 	for l: Dictionary in b.lights:
 		if _room().has_point(Vector2(l.pos[0], l.pos[2])) and int(l.get("era", 0)) == Era.PAST:
 			areas[l.area] = int(areas.get(l.area, 0)) + 1
-	if areas != { "cave": CaveDress.LIGHTS.size(), "U": 1 }:
-		return "the cave's lights: %s" % [areas]
-	return "" if off == 0.0 and half > 0.0 and half < 1.0 and on == 1.0 else "from 4 m %.2f, 2.5 m %.2f, inside %.2f" % [off, half, on]
-
-
-func test_the_caves_water_is_dipped_only_in_the_light() -> String:
-	var w := _under()
-	var era: EraWorld = w.era
-	var lantern := Lantern.new().setup(b.quest)
-	lantern.lamp = "carried"
-	lantern.light = "lantern"
-	var ctx := { "past": era.lit_at }
-	var offers := func(p: Vector2) -> bool: return lantern.near(Vector3(p.x, 0, p.y), ctx).get("prompt", "") == "DIP THE LANTERN"
-	var spots := _spots_of_the_cave(w).filter(_room().has_point)
-	var wet: Array = spots.filter(offers)
-	_dark(w)
-	var today: Array = spots.filter(offers)
-	_free(w)
-	if not today.is_empty():
-		return "in today's lab he can dip at %s" % today[0]
-	var o := _room().position
-	for at: Vector2 in [Vector2(6.6, 12.2), Vector2(20.5, 10.5)]:
-		if not wet.any(func(p: Vector2) -> bool: return p.distance_to(o + at) < 1.5):
-			return "no water to dip in by %s" % at
-	return "" if wet.size() < 0.12 * spots.size() else "the prompt lies over %.0f%% of the floor" % (100.0 * wet.size() / spots.size())
+	return "" if areas == { "cave": CaveDress.LIGHTS.size() } else "the cave's lights: %s" % [areas]

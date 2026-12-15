@@ -35,7 +35,7 @@ Preconditions:
 ## Gotchas
 
 - One thing drives the ring each frame: Feast Night, else the Drowned Light, else the lantern (`_past_from_him` in `scripts/game.gd`).
-- `Lab.smothers` alone decides whether the light may be lit in the lab. The refusal goes through it. Kindled outside, the light can be carried into the cave that stood there ([eras](./eras.md)).
+- `Lab.smothers` alone decides whether the light may be lit in the lab: anywhere in it but while the trap holds him (`freed`, `fight`). The refusal goes through it. Lit in the open lab, it brings the cave that stood there round him ([eras](./eras.md)).
 - `EraWorld.everywhere` is on only while this past is open. The dead's nav (`EraWorld.ground_of_the_dead`) then reads the walls that stand, and each wall that comes or goes redraws its patch. Sight still reads the present (`EraWorld.present`).
 - With every gate open, filling the dead's paths takes about 12 ms, as it does whenever he walks into a new metre. While the edge runs they fill once a second, not four times (`Horde.NAV_EVERY_WHILE_THE_YEARS_TURN`).
 - What stands only today is gone for those 30 s: the shrine, the relic, the mill's belt, the hostel's fletcher.

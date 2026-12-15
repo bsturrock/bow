@@ -39,7 +39,6 @@ var aim_point := Vector3.ZERO
 const POINT_BLANK := 2.0
 const LAID_BELOW_RELIC := 1.2
 const DIP_T := 0.6
-const DIP_FROM_R := 4.0
 const LONG_MOVE := 1.0
 const NAV_STRIPS := 3
 const BENCH_REFUSED_CUE := "hit_metal"
@@ -539,16 +538,12 @@ func _past_from_him() -> void:
 	era.field = DrownedLightLook.FIELD if whole else 1.0
 	era.thaw(drowned_light_look.thaw())
 	era.reach = drowned_light.radius(era.farthest(Vector2(player.pos.x, player.pos.z))) if whole else lantern_look.reach()
-	era.lit = (whole or lantern.lit()) and not (lab and lab.smothers(player.pos, era.lit or whole))
+	era.lit = (whole or lantern.lit()) and not (lab and lab.smothers(player.pos))
 
 
 func _dip_to_black(dt: float) -> void:
 	_dip = move_toward(_dip, 0.0, dt / DIP_T)
 	hud.dark = maxf(hud.dark, _dip)
-	var era := slice.era
-	var going := not era.lit or drowned_light.state == "closing"
-	if lab and going and era.cave_open and lab.still_sealed() and lab.behind_the_door(player.pos):
-		hud.dark = maxf(hud.dark, 1.0 - era.radius / DIP_FROM_R)
 
 
 func _blink() -> void:
@@ -556,15 +551,6 @@ func _blink() -> void:
 	hud.dark = 1.0
 	player.vel = Vector3.ZERO
 	cam.snap(player.pos)
-
-
-func _put_out_of_the_lab() -> void:
-	if lab == null or not lab.walls_in(player.pos):
-		return
-	player.pos = lab.before_the_door(player.pos)
-	player.facing = atan2(-1.0, 0.0)
-	sfx.play("door_dead", lab.data.door_at)
-	_blink()
 
 
 func _clear_of_what_came_back() -> void:
@@ -640,7 +626,7 @@ func _hands_full() -> bool:
 
 func _kindle() -> void:
 	if drowned_light and not _hands_full():
-		drowned_light.kindle(lab != null and lab.smothers(player.pos, false))
+		drowned_light.kindle(lab != null and lab.smothers(player.pos))
 
 
 func _wake_at_the_hearth() -> void:
@@ -1192,7 +1178,6 @@ func _process(delta: float) -> void:
 		horde.nav.rebuild_rect(_nav_strips.pop_back())
 	slice.update(dt, player.pos)
 	if not climb or not climb.busy():
-		_put_out_of_the_lab()
 		_clear_of_what_came_back()
 	daylight.update(dt)
 	for e: Dictionary in daylight.events:
@@ -1454,7 +1439,6 @@ func _off_map_shown() -> void:
 		var era := slice.era
 		slice.occlusion.stand_aside("X", era.cave_open)
 		slice.show_area(CaveDress.GROUP, era.cave_open)
-		slice.fires.dims[CaveDress.GROUP] = CaveDress.lit_for(EraWorld.gap_to(era.cave, Vector2(player.pos.x, player.pos.z)))
 		slice.show_area("X", lab.state != "sealed" and not away and not (era.cave_open and era.lit and era.cave_whole()))
 
 

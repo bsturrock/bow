@@ -63,7 +63,6 @@ static func dress(mb_: MapBuilder) -> void:
 			spots.water.append_array(below.water)
 		else:
 			spots[id] = below[id]
-	spots.water.append_array(mb_.quest.get("cave", {}).get("water", []))
 	var attic: Dictionary = mb_.quest.get("attic", {})
 	for id: String in attic:
 		spots[id] = attic[id]

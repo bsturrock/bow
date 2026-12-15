@@ -128,19 +128,11 @@ func _list_actions() -> void:
 
 
 func _list_the_light() -> void:
-	actions.append(["he goes in", func() -> bool: return not inside and (door.open or era.cave_open), func() -> void: inside = true])
-	actions.append(["he comes out", func() -> bool: return inside and (door.open or era.cave_open), func() -> void: inside = false])
-	actions.append(["the light comes to the door", func() -> bool: return not inside and not era.cave_open, func() -> void: era.cave_open = true])
-	actions.append(["he lights it inside", func() -> bool: return inside and not era.cave_open and not lab.smothers(spots.cage, false),
+	actions.append(["he goes in", func() -> bool: return not inside and door.open and not era.cave_open, func() -> void: inside = true])
+	actions.append(["he comes out", func() -> bool: return inside and door.open and not era.cave_open, func() -> void: inside = false])
+	actions.append(["the past comes to him inside", func() -> bool: return inside and not era.cave_open and not lab.smothers(spots.cage),
 		func() -> void: era.cave_open = true])
-	actions.append(["the light goes out", func() -> bool: return era.cave_open, _the_light_goes])
-
-
-func _the_light_goes() -> void:
-	era.cave_open = false
-	var at: Vector3 = spots.cage if inside else spots.outside
-	if lab.walls_in(at):
-		inside = lab.behind_the_door(lab.before_the_door(at))
+	actions.append(["the past ends", func() -> bool: return era.cave_open, func() -> void: era.cave_open = false])
 
 
 func _quest() -> String:
@@ -217,6 +209,8 @@ func _check() -> String:
 		return "CAGE: state %s with the cage %s" % [lab.state, "open" if cage_gate.open else "shut"]
 	if inside and lab.state == "sealed" and not door.open and not era.cave_open:
 		return "NEVER_WALLED_IN: he is in the sealed lab with the light out"
+	if era.cave_open and not inside:
+		return "NO_WAY_IN: the cave is open and he is outside it"
 	if era.cave_open and lab.state in TRAPPED_IN:
 		return "TRAP_HOLDS_THE_LIGHT: state %s with the cave open" % lab.state
 	if lab.state == "done" and lab.fed() > 0:

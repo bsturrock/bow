@@ -1289,7 +1289,7 @@ func _wall(key: String, o: Vector2, wall: Dictionary, wh: float, look_ := {}) ->
 				_bricked(key, vertical, e, op.a, op.b, t)
 			if op.sealed:
 				solid.call(op.a, op.b, 3.85, h, 0.0)
-				in_era(Era.PAST, CaveDress.mouth.bind(self, key, e, op.a, op.b))
+				in_era(Era.PAST, solid.bind(op.a, op.b, 0.0, 3.85, h))
 			elif walled and not op.bricked and not op.bare:
 				_door_frame(key, vertical, e, op.a, op.b, minf(2.4, wh), kind == "outer")
 			if walled and not op.sealed:
