@@ -48,7 +48,7 @@
     { "do": "wait", "secs": 0.8 },
     { "do": "expect", "label": "he is in the cave, the light still lit", "expr": "whereabouts.area == 'The Cave' and slice.era.lit and player.pos.x < 14.0 and not lab.visible" },
     { "do": "shot", "name": "07_in_the_gap_the_fall" },
-    { "do": "expect", "label": "he stands in a puddle, and it sounds like one", "expr": "slice.floor_surface(player.pos) == 'puddle' and sfx.played.has('splash_small') and slice.space_at(player.pos) == 'hall'" },
+    { "do": "expect", "label": "he stands in a puddle, and it sounds like one", "expr": "slice.floor_surface(player.pos) == 'puddle' and sfx.played.has('step_puddle') and slice.space_at(player.pos) == 'hall'" },
     { "do": "expect", "label": "the cave's own light is up", "expr": "slice.fires.dims.cave == 1.0" },
     { "do": "walk_to", "x": 12.5, "z": 142, "within": 0.5, "label": "north, past the pool" },
     { "do": "walk_to", "x": 9.5, "z": 138, "within": 0.5, "label": "under the flowstone" },
