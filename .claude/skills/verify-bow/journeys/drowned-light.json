@@ -1,5 +1,5 @@
 {
-  "feature": "The Drowned Light, the lantern quest's reward, with real keys: on the morning after, the light leaves the lantern on its hook and comes to him, and the chip after the weapon slots shows F. E under the hook offers nothing. F draws the light in and flings it out: the whole map is sixty years back, its edge running out from him, with no lantern in hand. The one runner is at peace and strolls like a villager, an arrow flies and kills in the past, F again changes nothing. After 15 s the past rushes back into him and the runner's successor runs. F while it gathers is refused and costs nothing; gathered, it works again. At the shrine F lays an offering first. In the lab it is refused and kept. Shortcuts: Open gates, Hold waves, God mode, 'Lantern: the morning after', 'Gather it again', 'Wake shrine', 'Lab: go in' from the debug panel. Staged: night, where he stands, the dead, the offering, most of the wait while it gathers.",
+  "feature": "The Drowned Light, the lantern quest's reward, with real keys: on the morning after, the light leaves the lantern on its hook and comes to him, and the chip after the weapon slots shows F. E under the hook offers nothing. F draws the light in and flings it out: the whole map is sixty years back, its edge running out from him, with no lantern in hand. The one runner is at peace and strolls like a villager, an arrow flies and kills in the past, F again changes nothing. After 15 s the past rushes back into him and the runner's successor runs. F while it gathers is refused and costs nothing; gathered, it works again. At the shrine F lays an offering first. Shortcuts: Open gates, Hold waves, God mode, 'Lantern: the morning after', 'Gather it again', 'Wake shrine' from the debug panel. Staged: night, where he stands, the dead, the offering, most of the wait while it gathers.",
   "timeout": 280,
   "steps": [
     { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
@@ -52,7 +52,7 @@
     { "do": "wait_until", "label": "it gutters", "expr": "drowned_light.ebb() > 0.4", "timeout": 17 },
     { "do": "film", "name": "07_it_gutters_and_comes_home", "frames": 24, "every": 0.15, "cols": 6, "size": [320, 260] },
     { "do": "wait_until", "label": "spent", "expr": "drowned_light.state == 'gathering'", "timeout": 5 },
-    { "do": "wait", "secs": 0.3 },
+    {"do": "wait_until", "label": "the past settles", "expr": "not slice.era.lit and slice.era.strength == 0.0 and not slice.era.everywhere and slice.era.front == 0.0 and not lantern_look.hum.playing and hud.power.fill < 0.02 and sfx.played.has('lantern_die')", "timeout": 2},
     { "do": "expect", "label": "the present everywhere, the edge unlit", "expr": "not slice.era.lit and slice.era.strength == 0.0 and not slice.era.everywhere and slice.era.front == 0.0 and not lantern_look.hum.playing and hud.power.fill < 0.02 and sfx.played.has('lantern_die')" },
     { "do": "stage", "label": "a runner today", "expr": "horde.spawn_at('runner', player.pos + Vector3(-16.0, 0, 2.0), 60.0, false)" },
     { "do": "wait", "secs": 0.9 },
@@ -86,16 +86,6 @@
     { "do": "expect", "label": "the fleece is laid and the light kept", "expr": "shrine.placed == 'flesh' and drowned_light.state == 'ready' and not hud.prompt.contains('F   LAY')" },
     { "do": "press", "key": "F", "label": "F with nothing to lay" },
     { "do": "wait", "secs": 2.0 },
-    { "do": "expect", "label": "the past, and no shrine in it", "expr": "drowned_light.state == 'open' and not hud.prompt.contains('SHRINE') and not hud.prompt.contains('JUDGEMENT')" },
-    { "do": "stage", "label": "let go", "expr": "drowned_light.set('t', 15.0)" },
-    { "do": "wait", "secs": 1.6 },
-    { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
-    { "do": "click_button", "text": "Gather it again", "label": "shortcut: gathered" },
-    { "do": "click_button", "text": "Lab: go in", "label": "shortcut: in the lab" },
-    { "do": "press", "key": "BACKTICK", "label": "close the debug panel" },
-    { "do": "wait", "secs": 1.0 },
-    { "do": "press", "key": "F", "label": "F in the lab" },
-    { "do": "wait", "secs": 1.0 },
-    { "do": "expect", "label": "refused, and kept", "expr": "drowned_light.state == 'ready' and not slice.era.lit and sfx.played.slice(-4).has('lantern_die')" }
+    { "do": "expect", "label": "the past, and no shrine in it", "expr": "drowned_light.state == 'open' and not hud.prompt.contains('SHRINE') and not hud.prompt.contains('JUDGEMENT')" }
   ]
 }

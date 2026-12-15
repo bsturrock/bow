@@ -658,17 +658,14 @@
       "label": "F: sixty years back"
     },
     {
-      "do": "wait",
-      "secs": 1.8
+      "do": "wait_until",
+      "expr": "whereabouts.area == 'The Cave' and slice.era.cave_whole()",
+      "timeout": 5,
+      "label": "in the lab the light brings the cave it was"
     },
     {
       "do": "shot",
-      "name": "11_lab_with_the_light"
-    },
-    {
-      "do": "expect",
-      "expr": "drowned_light.state == 'ready' and not slice.era.lit",
-      "label": "in the lab the light shows nothing and keeps itself: it was rock"
+      "name": "11_the_cave_sixty_years_ago"
     }
   ]
 }
