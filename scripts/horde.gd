@@ -292,6 +292,8 @@ func _lone(dt: float) -> void:
 	if to_spawn + alive_count() != 1:
 		lone_t = 0.0
 		return
+	if the_dead_at_peace():
+		return
 	var was := lone_t
 	lone_t += dt
 	for z: Zombie in zombies:

@@ -27,6 +27,7 @@ class World:
 	var horde: Horde
 	var light := DrownedLight.new()
 	var him := Player.new()
+	var voices := Voices.new()
 	var hits := 0
 	var ctx: Dictionary
 
@@ -49,6 +50,7 @@ class World:
 			era.update(DT, him.pos)
 			horde.update(DT, ctx)
 			horde.living.update()
+			voices.update(DT, horde.zombies)
 
 	func run_open(secs: float) -> int:
 		var was := hits
@@ -70,6 +72,13 @@ func _world(spawns: Array = []) -> World:
 	w.him.pos = HIM
 	w.ctx = { "player": w.him, "grid": grid, "hurt_player": func(_d: float, _z: Zombie) -> void: w.hits += 1 }
 	return w
+
+
+func _wave_down_to(w: World, z: Zombie) -> void:
+	w.horde.hold = false
+	w.horde.start_wave(1)
+	w.horde.to_spawn = 0
+	w.horde.zombies = [z]
 
 
 func _open_now(w: World) -> void:
@@ -172,3 +181,97 @@ func test_no_dead_rise_while_the_past_is_everywhere_and_they_rise_after() -> Str
 		return "%d rose while the past was open" % w.horde.zombies.size()
 	w.run(1.0 + float(DrownedLight.LASTS.closing) + 4.0)
 	return "" if not w.horde.zombies.is_empty() else "the past gone, none rose"
+
+
+func test_at_peace_the_dead_are_silent_and_snarl_again_after() -> String:
+	var w := _world()
+	w.zombie("walker", HIM + Vector3(1.0, 0, 0))
+	w.zombie("runner", HIM + Vector3(-1.5, 0, 0))
+	_open_now(w)
+	w.voices.played.clear()
+	w.run(float(DrownedLight.LASTS.open) - 0.5)
+	if not w.voices.played.is_empty():
+		return "at peace they made %s" % [w.voices.played]
+	w.run(float(DrownedLight.LASTS.closing) + 6.0)
+	return "" if w.voices.played.has("zombie_aggro") else "the past gone, they never snarled: %s" % [w.voices.played]
+
+
+func test_a_lurker_and_a_crawler_at_his_feet_neither_leap_nor_bite() -> String:
+	var w := _world()
+	var lurker := w.zombie("lurker", HIM + Vector3(3.0, 0, 0))
+	var crawler := w.zombie("walker", HIM + Vector3(-1.0, 0, 0))
+	crawler.sever("legUL")
+	_open_now(w)
+	w.hits = 0
+	var highest := 0.0
+	var crept := 0.0
+	var was := Vector2(crawler.pos.x, crawler.pos.z)
+	for i in ceili(float(DrownedLight.LASTS.open) / DT) - 30:
+		w.run(DT)
+		highest = maxf(highest, lurker.hop)
+		crept = maxf(crept, Vector2(crawler.pos.x, crawler.pos.z).distance_to(was))
+	if w.hits > 0 or highest > 0.0:
+		return "at peace they hurt him %d times, the lurker leapt %.2f m" % [w.hits, highest]
+	if not lurker.at_peace or not crawler.at_peace or crept > 0.3:
+		return "the lurker at peace %s, the crawler at peace %s and crept %.2f m" % [lurker.at_peace, crawler.at_peace, crept]
+	w.run(float(DrownedLight.LASTS.closing) + 6.0)
+	return "" if w.hits > 0 else "the past gone, neither hurt him"
+
+
+func test_a_knights_plate_is_hidden_in_the_past_like_his_dead_body() -> String:
+	var w := _world()
+	var knight := w.zombie("knight", HIM + Vector3(6.0, 0, 0))
+	Armor.dress(knight, "plate", Armor.PARTS, 100.0)
+	var body: Variant = knight.mesh_of("torso").get_instance_shader_parameter("bh_era")
+	for p: String in knight.armor:
+		for n: Node in (knight.armor[p].node as Node).find_children("*", "GeometryInstance3D", true, false):
+			var era: Variant = (n as GeometryInstance3D).get_instance_shader_parameter("bh_era")
+			if era != body:
+				return "the %s plate is drawn %s, the dead body %s" % [p, era, body]
+	return ""
+
+
+func test_the_last_one_at_peace_neither_runs_nor_fades() -> String:
+	var w := _world()
+	var z := w.zombie("walker", HIM + Vector3(3.0, 0, 0))
+	_wave_down_to(w, z)
+	w.horde.lone_t = Horde.LONE_RUN - 5.0
+	_open_now(w)
+	w.horde.events.clear()
+	w.run(float(DrownedLight.LASTS.open) - 0.5)
+	var told := w.horde.events.map(func(e: Dictionary) -> String: return e.kind)
+	if told.has("lone_runs") or told.has("lone_gone") or z.fade_t >= 0.0:
+		return "at peace the last one was told %s, fading %s" % [told, z.fade_t >= 0.0]
+	w.run(float(DrownedLight.LASTS.closing) + 8.0)
+	told = w.horde.events.map(func(e: Dictionary) -> String: return e.kind)
+	return "" if told.has("lone_runs") else "the past gone, the last one never ran: %s" % [told]
+
+
+func test_one_at_peace_far_from_him_is_not_taken_for_lost() -> String:
+	var w := _world()
+	var far := w.zombie("walker", HIM + Vector3(46.0, 0, 46.0))
+	_wave_down_to(w, far)
+	w.horde.to_spawn = 1
+	_open_now(w)
+	w.run(float(DrownedLight.LASTS.open) - 0.5)
+	if not is_instance_valid(far) or not w.horde.zombies.has(far):
+		return "at peace, far off, it was taken for lost"
+	w.run(float(DrownedLight.LASTS.closing) + Horde.LOST_T + 1.0)
+	return "" if not w.horde.zombies.has(far) else "the past gone, far off, it was never taken for lost"
+
+
+func test_a_lurker_caught_mid_leap_comes_down_at_peace() -> String:
+	var w := _world()
+	_open_now(w)
+	w.run(0.2)
+	var lurker := w.zombie("lurker", HIM + Vector3(6.0, 0, 0))
+	lurker.leap_cd = 0.0
+	var leapt := 0.0
+	while not lurker.at_peace and w.light.state == "open":
+		w.run(DT)
+		leapt = maxf(leapt, lurker.hop)
+	if leapt <= 0.0:
+		return "the lurker never leapt before the past reached it"
+	w.hits = 0
+	w.run(0.5)
+	return "" if lurker.hop == 0.0 and w.hits == 0 else "at peace the lurker hangs %.2f m up, %d bites" % [lurker.hop, w.hits]
