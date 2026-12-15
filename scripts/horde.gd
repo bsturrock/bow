@@ -401,6 +401,8 @@ func update(dt: float, ctx: Dictionary) -> void:
 		_update_waves(dt, pl)
 	ctx.nav = nav
 	ctx.others = zombies
+	if living:
+		ctx.peace = living.at_peace
 	for i in range(zombies.size() - 1, -1, -1):
 		var z: Zombie = zombies[i]
 		z.update(dt, ctx)
@@ -414,6 +416,10 @@ func update(dt: float, ctx: Dictionary) -> void:
 			z.queue_free()
 
 
+func the_dead_at_peace() -> bool:
+	return living != null and living.era.everywhere
+
+
 func _update_waves(dt: float, pl: Player) -> void:
 	if hold:
 		return
@@ -422,11 +428,12 @@ func _update_waves(dt: float, pl: Player) -> void:
 		if timer <= 0.0:
 			start_wave(round + 1)
 		return
+	var risen := not the_dead_at_peace()
 	spawn_t -= dt
 	_gaoler_t -= dt
-	if gaoler_due() and _gaoler_t <= 0.0 and not _spawn_gaoler(pl.pos):
+	if risen and gaoler_due() and _gaoler_t <= 0.0 and not _spawn_gaoler(pl.pos):
 		_gaoler_t = 1.0
-	if to_spawn > 0 and spawn_t <= 0.0 and alive_count() < max_alive(round):
+	if risen and to_spawn > 0 and spawn_t <= 0.0 and alive_count() < max_alive(round):
 		if spawn(pick_variant(round), wave_hp(round), pl.pos):
 			to_spawn -= 1
 			spawn_t = spawn_gap(round) * randf_range(0.6, 1.3)
@@ -435,7 +442,8 @@ func _update_waves(dt: float, pl: Player) -> void:
 	_lone(dt)
 	for i in range(zombies.size() - 1, -1, -1):
 		var z: Zombie = zombies[i]
-		if not z.alive or z.rise > 0.0 or not z.patrol.is_empty() or z.resident != "":
+		if not z.alive or z.rise > 0.0 or not z.patrol.is_empty() or z.resident != "" or z.at_peace:
+			z.lost = 0.0
 			continue
 		var far := float(nav.dist_at(z.pos.x, z.pos.z)) * nav.cell > LOST_PATH
 		z.lost = z.lost + dt if far else 0.0

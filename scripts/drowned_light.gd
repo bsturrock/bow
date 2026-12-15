@@ -3,7 +3,7 @@ extends RefCounted
 
 const NAME := "The Drowned Light"
 const COLOR := Color(LanternLook.TIME_GLASS)
-const LASTS := { "coming": 2.2, "kindling": 0.6, "open": 30.0, "closing": 1.1, "gathering": 90.0 }
+const LASTS := { "coming": 2.2, "kindling": 0.6, "open": 15.0, "closing": 1.1, "gathering": 90.0 }
 const NEXT := { "coming": "ready", "kindling": "open", "open": "closing", "closing": "gathering", "gathering": "ready" }
 const STATES := ["none", "coming", "ready", "kindling", "open", "closing", "gathering"]
 const RUSH_T := 3.0

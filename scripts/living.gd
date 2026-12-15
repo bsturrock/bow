@@ -43,6 +43,14 @@ func dress(z: Zombie) -> void:
 	bodies.append({ "skins": skins, "eyes": z.eyes })
 
 
+func worn_at(p: Vector2) -> bool:
+	return era.strength > 0.0 and era.touches(p, NEAR)
+
+
+func at_peace(p: Vector2) -> bool:
+	return era.everywhere and worn_at(p)
+
+
 func update() -> void:
 	var up := era.strength > 0.0
 	if not up and not _shown:
@@ -54,7 +62,7 @@ func update() -> void:
 		for s: Variant in b.skins:
 			if is_instance_valid(s):
 				left = true
-				(s as MeshInstance3D).visible = up and era.touches(_flat(s), NEAR)
+				(s as MeshInstance3D).visible = worn_at(_flat(s))
 		for e: Variant in b.eyes:
 			if is_instance_valid(e):
 				(e as MeshInstance3D).layers = 0 if era.lit_at(_flat(e)) else 1

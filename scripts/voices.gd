@@ -32,7 +32,7 @@ func update(dt: float, zombies: Array) -> void:
 		if not is_instance_valid(item):
 			continue
 		var z := item as Zombie
-		if not z.alive or z.rise > 0.0:
+		if not z.alive or z.rise > 0.0 or z.at_peace:
 			continue
 		var id := z.get_instance_id()
 		seen[id] = true

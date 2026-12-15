@@ -19,6 +19,14 @@ const CRAWL_SPEED := { "knight": 0.9, "walker": 0.9, "brute": 0.95, "hulk": 1.0,
 const BITE := 1.1
 const DOWN_T := 0.4
 const CRAWL_STRIDE := 0.55
+const PEACE_T := 0.4
+const FOLK_SCALE := Vector2(0.95, 1.05)
+const STROLL := Vector2(1.2, 1.6)
+const WANDER := Vector2(1.5, 4.5)
+const LINGER := Vector2(1.5, 4.0)
+const FOLK_LEAN := 0.04
+const FOLK_SWING := 0.32
+const STROLL_GIVE_UP := 6.0
 const VARIANTS := {
 	"walker": { "speed": [0.85, 1.35], "hp": 1.0, "dmg": 40.0, "scale": [0.9, 1.05], "lean": 0.2, "arms": -1.35,
 		"walks": ["walk_a", "walk_b", "walk_c"], "attacks": ["attack_a", "attack_b"] },
@@ -160,6 +168,14 @@ var melting := false
 var armor := {}
 var armor_fell: Array = []
 var crust: Array = []
+var at_peace := false
+var calm := 0.0
+var own_scale := 1.0
+var folk_scale := 1.0
+var stroll_speed := 1.4
+var stroll_to := Vector2.INF
+var stroll_t := 0.0
+var linger := 0.0
 
 
 static func load_looks(slice: Slice) -> Array:
@@ -189,6 +205,9 @@ func setup(look_: Node3D, defs: Array, clips_: ZombieClips, variant_: String, ba
 	variant = variant_
 	V = VARIANTS[variant]
 	body_scale = randf_range(V.scale[0], V.scale[1])
+	own_scale = body_scale
+	folk_scale = randf_range(FOLK_SCALE.x, FOLK_SCALE.y) if Living.BIG.has(variant) else body_scale
+	stroll_speed = randf_range(STROLL.x, STROLL.y)
 	speed = randf_range(V.speed[0], V.speed[1])
 	dmg = V.dmg
 	hp = base_hp * float(V.hp)
@@ -409,6 +428,11 @@ func update(dt: float, ctx: Dictionary) -> void:
 		_animate(dt)
 		_sync()
 		return
+	at_peace = ctx.has("peace") and bool((ctx.peace as Callable).call(Vector2(pos.x, pos.z)))
+	_ease_size(dt)
+	if at_peace:
+		_stroll(dt, ctx)
+		return
 	var pl: Player = ctx.player
 	var tx: float
 	var tz: float
@@ -436,19 +460,9 @@ func update(dt: float, ctx: Dictionary) -> void:
 			steer_dir = grid.steer(pos, d.x, d.y, radius, 1.4)
 		else:
 			steer_dir = Vector2(tx, tz)
-	var dx := steer_dir.x
-	var dz := steer_dir.y
-	for o: Zombie in ctx.others:
-		if o == self or not o.alive or o.rise > 0.0:
-			continue
-		var ox := pos.x - o.pos.x
-		var oz := pos.z - o.pos.z
-		var d2 := ox * ox + oz * oz
-		var m := radius + o.radius + 0.15
-		if d2 < m * m and d2 > 1e-6:
-			var d := sqrt(d2)
-			dx += ox / d * (m - d) * 3.0
-			dz += oz / d * (m - d) * 3.0
+	var apart := _apart(steer_dir, ctx.others)
+	var dx := apart.x
+	var dz := apart.y
 	var reach := BITE if crawler else 1.15 * body_scale
 	if crawler:
 		crawl_k = minf(1.0, crawl_k + dt / DOWN_T)
@@ -498,6 +512,83 @@ func update(dt: float, ctx: Dictionary) -> void:
 			atk = -1.0
 	_animate(dt)
 	_sync()
+
+
+func _apart(d: Vector2, others: Array) -> Vector2:
+	for o: Zombie in others:
+		if o == self or not o.alive or o.rise > 0.0:
+			continue
+		var ox := pos.x - o.pos.x
+		var oz := pos.z - o.pos.z
+		var d2 := ox * ox + oz * oz
+		var m := radius + o.radius + 0.15
+		if d2 < m * m and d2 > 1e-6:
+			var k := sqrt(d2)
+			d += Vector2(ox, oz) / k * (m - k) * 3.0
+	return d
+
+
+func _ease_size(dt: float) -> void:
+	calm = move_toward(calm, 1.0 if at_peace else 0.0, dt / PEACE_T)
+	var k := calm * calm * (3.0 - 2.0 * calm)
+	var s := lerpf(own_scale, folk_scale, k)
+	if s == body_scale:
+		return
+	body_scale = s
+	look.scale = Vector3.ONE * s
+	radius = RADIUS * s
+
+
+func _stroll(dt: float, ctx: Dictionary) -> void:
+	var grid: WorldGrid = ctx.grid
+	dist = 99.0
+	los = false
+	atk = -1.0
+	attack_t = ATTACK_EVERY
+	leap_t = -1.0
+	hop = 0.0
+	stagger = maxf(0.0, stagger - dt)
+	if crawler:
+		crawl_k = minf(1.0, crawl_k + dt / DOWN_T)
+	var here := Vector2(pos.x, pos.z)
+	var d := Vector2.ZERO
+	var sp := 0.0
+	if crawler:
+		stroll_to = Vector2.INF
+	elif linger > 0.0:
+		linger -= dt
+		facing += sin(t * 0.9 + seed_) * dt * 0.4
+	elif stroll_to == Vector2.INF:
+		stroll_to = _somewhere(grid, here)
+		stroll_t = STROLL_GIVE_UP
+		if stroll_to == Vector2.INF:
+			linger = LINGER.x
+	elif here.distance_to(stroll_to) < 0.5 or stroll_t <= 0.0:
+		stroll_to = Vector2.INF
+		linger = randf_range(LINGER.x, LINGER.y)
+	else:
+		stroll_t -= dt
+		steer_t -= dt
+		if steer_t <= 0.0:
+			steer_t = 0.25 + randf() * 0.1
+			var to := (stroll_to - here).normalized()
+			steer_dir = grid.steer(pos, to.x, to.y, radius, 1.4)
+		d = _apart(steer_dir, ctx.others)
+		sp = stroll_speed * (0.1 if stagger > 0.0 else 1.0)
+	_move_toward(d.x, d.y, sp, 4.0, dt, grid)
+	if sp > 0.0:
+		facing = lerp_angle(facing, atan2(d.x, d.y), 1.0 - exp(-dt * 4.0))
+	_animate(dt)
+	_sync()
+
+
+func _somewhere(grid: WorldGrid, here: Vector2) -> Vector2:
+	for k in 8:
+		var a := randf() * TAU
+		var p := here + Vector2(sin(a), cos(a)) * randf_range(WANDER.x, WANDER.y)
+		if grid.is_clear(p.x, p.y, radius) and not grid.wall_between(here.x, here.y, p.x, p.y):
+			return p
+	return Vector2.INF
 
 
 func _move_toward(dx: float, dz: float, sp: float, accel: float, dt: float, grid: WorldGrid) -> void:
@@ -709,11 +800,17 @@ func _animate(dt: float) -> void:
 	if quad:
 		_apply(_quad(dt, along, sp))
 		return
-	var hip: Vector3
-	if walk != "":
-		hip = _walk_clip(dt, along, sp)
-	else:
-		hip = _walk_procedural(dt, along, sp)
+	var shambles := walk != "" and calm < 1.0
+	var hip := _walk_clip(dt, along, sp) if shambles else Vector3.ZERO
+	if walk == "" or calm > 0.0:
+		if shambles:
+			_stand_q.assign(q)
+		var folk := _walk_procedural(dt, along, sp)
+		if shambles:
+			for i in parts.size():
+				q[i] = _stand_q[i].slerp(q[i], calm)
+			folk = hip.lerp(folk, calm)
+		hip = folk
 	w_atk += ((1.0 if atk >= 0.0 else 0.0) - w_atk) * (1.0 - exp(-dt * 14.0))
 	if attack != "" and w_atk > 0.002:
 		var h2 := clips.sample_into(attack, atk if atk >= 0.0 else atk_len, 1.0, q_tmp)
@@ -888,9 +985,9 @@ func _walk_clip(dt: float, along: float, sp: float) -> Vector3:
 
 
 func _walk_procedural(dt: float, along: float, sp: float) -> Vector3:
-	var runner := variant == "runner"
+	var runner := variant == "runner" and calm < 0.5
 	var L := LEG * body_scale
-	var lean: float = float(V.lean) - stagger * 0.9
+	var lean: float = lerpf(float(V.lean), FOLK_LEAN, calm) - stagger * 0.9
 	var legs := _gait(along, sp, L, 0.85 if runner else 0.6, (0.15 if runner else 0.2) / body_scale, dt, lean)
 	var drop: float = legs[4]
 	var roll := sin(phase) * (0.05 + sw * 0.18) + sin(t * 0.6 + seed_) * 0.04
@@ -899,17 +996,21 @@ func _walk_procedural(dt: float, along: float, sp: float) -> Vector3:
 	q[idx.legLL] = _e(legs[1], 0, 0)
 	q[idx.legUR] = _e(legs[2], 0, -roll)
 	q[idx.legLR] = _e(legs[3], 0, 0)
-	q[idx.head] = _e(-0.15 + sin(t * 0.9 + seed_) * 0.15, sin(t * 0.7) * 0.2, sin(t * 1.3 + seed_) * 0.3)
+	var lolls := 1.0 - 0.7 * calm
+	q[idx.head] = _e(-0.15 * lolls + sin(t * 0.9 + seed_) * 0.15 * lolls, sin(t * 0.7) * 0.2, sin(t * 1.3 + seed_) * 0.3 * lolls)
 	var base: float = V.arms if V.arms != null else -0.6
 	var al := base + sin(phase * 0.5 + seed_) * 0.15
 	var ar := base + sin(phase * 0.5 + seed_ + 2.0) * 0.15
-	if runner:
+	if variant == "runner":
 		al = -sin(phase) * 0.9 - 0.3
 		ar = sin(phase) * 0.9 - 0.3
+	al = lerpf(al, -sin(phase) * FOLK_SWING - 0.05, calm)
+	ar = lerpf(ar, sin(phase) * FOLK_SWING - 0.05, calm)
+	var fore := lerpf(-0.25, -0.15, calm)
 	q[idx.armUL] = _e(al, 0, 0.15)
 	q[idx.armUR] = _e(ar, 0, -0.15)
-	q[idx.armLL] = _e(-0.25, 0, 0)
-	q[idx.armLR] = _e(-0.25, 0, 0)
+	q[idx.armLL] = _e(fore, 0, 0)
+	q[idx.armLR] = _e(fore, 0, 0)
 	return Vector3(0, 0.95 - drop / body_scale, 0)
 
 

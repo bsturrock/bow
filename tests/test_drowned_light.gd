@@ -227,10 +227,11 @@ func test_it_gutters_at_the_end_and_fills_as_it_gathers() -> String:
 	if d.fill() != 1.0 or d.ebb() != 0.0:
 		return "ready it is %.2f full and %.2f gone" % [d.fill(), d.ebb()]
 	d.kindle(false)
-	_pass(d, float(DrownedLight.LASTS.kindling) + 15.0)
+	var open := float(DrownedLight.LASTS.open)
+	_pass(d, float(DrownedLight.LASTS.kindling) + open / 2.0)
 	if absf(d.fill() - 0.5) > 0.02 or d.ebb() != 0.0:
 		return "half way it is %.2f full and %.2f gone" % [d.fill(), d.ebb()]
-	_pass(d, 13.0)
+	_pass(d, open / 2.0 - 2.0)
 	if absf(d.ebb() - 0.5) > 0.03:
 		return "two seconds from the end it is %.2f gone" % d.ebb()
 	_pass(d, 3.2)

@@ -48,6 +48,7 @@ static func dress(z: Zombie, kind: String, parts: Array, base_hp: float) -> void
 		_build(shapes, st, p, h, kind, col)
 		var mi := shapes.mesh(st, mat, node)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.set_instance_shader_parameter("bh_era", Era.shown(Era.PRESENT, false))
 		node.rotation = Vector3(randf_range(-0.06, 0.06), randf_range(-0.1, 0.1), randf_range(-0.06, 0.06))
 		var hp := base_hp * float(k.hp)
 		z.armor[p] = { "kind": kind, "hp": hp, "max": hp, "node": node, "mat": mat, "rest": node.rotation }
