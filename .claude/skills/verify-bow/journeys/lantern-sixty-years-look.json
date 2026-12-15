@@ -69,7 +69,7 @@
     },
     {
       "do": "stage",
-      "expr": "drowned_light.set('t', 30.0)",
+      "expr": "drowned_light.set('t', 15.0)",
       "label": "the past let go"
     },
     {
@@ -128,7 +128,7 @@
     },
     {
       "do": "stage",
-      "expr": "drowned_light.set('t', 30.0)",
+      "expr": "drowned_light.set('t', 15.0)",
       "label": "the past let go"
     },
     {
@@ -187,7 +187,7 @@
     },
     {
       "do": "stage",
-      "expr": "drowned_light.set('t', 30.0)",
+      "expr": "drowned_light.set('t', 15.0)",
       "label": "the past let go"
     },
     {
@@ -281,7 +281,7 @@
     },
     {
       "do": "stage",
-      "expr": "drowned_light.set('t', 30.0)",
+      "expr": "drowned_light.set('t', 15.0)",
       "label": "the past let go"
     },
     {
@@ -330,7 +330,7 @@
     },
     {
       "do": "stage",
-      "expr": "drowned_light.set('t', 30.0)",
+      "expr": "drowned_light.set('t', 15.0)",
       "label": "the past let go"
     },
     {
@@ -379,7 +379,7 @@
     },
     {
       "do": "stage",
-      "expr": "drowned_light.set('t', 30.0)",
+      "expr": "drowned_light.set('t', 15.0)",
       "label": "the past let go"
     },
     {
@@ -428,7 +428,7 @@
     },
     {
       "do": "stage",
-      "expr": "drowned_light.set('t', 30.0)",
+      "expr": "drowned_light.set('t', 15.0)",
       "label": "the past let go"
     },
     {
@@ -477,7 +477,7 @@
     },
     {
       "do": "stage",
-      "expr": "drowned_light.set('t', 30.0)",
+      "expr": "drowned_light.set('t', 15.0)",
       "label": "the past let go"
     },
     {
@@ -526,7 +526,7 @@
     },
     {
       "do": "stage",
-      "expr": "drowned_light.set('t', 30.0)",
+      "expr": "drowned_light.set('t', 15.0)",
       "label": "the past let go"
     },
     {
@@ -569,7 +569,7 @@
     },
     {
       "do": "stage",
-      "expr": "drowned_light.set('t', 30.0)",
+      "expr": "drowned_light.set('t', 15.0)",
       "label": "the past let go"
     },
     {
@@ -631,7 +631,7 @@
     },
     {
       "do": "stage",
-      "expr": "drowned_light.set('t', 30.0)",
+      "expr": "drowned_light.set('t', 15.0)",
       "label": "the past let go"
     },
     {

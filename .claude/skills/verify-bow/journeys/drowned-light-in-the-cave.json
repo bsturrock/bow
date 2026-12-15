@@ -1,5 +1,5 @@
 {
-  "feature": "The cave by the Drowned Light, with real keys. The lab was built this summer inside a cave that was there sixty years ago, and in the past its door is wall to the church basement. F before the door sends the map back and leaves a wall there, no way in. With the lab open he walks in today and presses F: the cave is round him, nothing of the lab or Edmund, and rock where the door will be. He walks behind the fall and round the rock to the raining room. The 30 s run out there and the lab comes back round him. With Edmund loose and the door shut on him, F is refused and kept. Shortcuts: Open gates, Hold waves, God mode, 'Lantern: the morning after', 'Gather it again', 'Lab: the live bars', 'Lab: boss now' from the debug panel. Staged: the sealed door shut, where he stands.",
+  "feature": "The cave by the Drowned Light, with real keys. The lab was built this summer inside a cave that was there sixty years ago, and in the past its door is wall to the church basement. F before the door sends the map back and leaves a wall there, no way in. With the lab open he walks in today and presses F: the cave is round him, nothing of the lab or Edmund, and rock where the door will be. He walks behind the fall and round the rock to the raining room. The 15 s run out there and the lab comes back round him. With Edmund loose and the door shut on him, F is refused and kept. Shortcuts: Open gates, Hold waves, God mode, 'Lantern: the morning after', 'Gather it again', 'Lab: the live bars', 'Lab: boss now' from the debug panel. Staged: the sealed door shut, where he stands.",
   "timeout": 200,
   "steps": [
     { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
@@ -24,7 +24,7 @@
     { "do": "shot", "name": "02_the_wall_in_the_past" },
     { "do": "hold", "keys": ["W", "A"], "secs": 2.0, "label": "walk at the wall" },
     { "do": "expect", "label": "the wall stops him", "expr": "player.pos.x > 16.9 and not slice.era.cave_open" },
-    { "do": "wait_until", "label": "the 30 s have run out", "expr": "drowned_light.state == 'gathering'", "timeout": 32 },
+    { "do": "wait_until", "label": "the 15 s have run out", "expr": "drowned_light.state == 'gathering'", "timeout": 17 },
     { "do": "wait", "secs": 1.5 },
     { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
     { "do": "click_button", "text": "Gather it again", "label": "shortcut: the light gathered" },
@@ -52,7 +52,7 @@
     { "do": "expect", "label": "nothing to do there", "expr": "hud.prompt == ''" },
     { "do": "shot", "name": "06_the_raining_room" },
     { "do": "film", "name": "07_the_light_runs_out", "frames": 18, "every": 0.5, "cols": 6, "size": [320, 260] },
-    { "do": "wait_until", "label": "the 30 s have run out", "expr": "drowned_light.state == 'gathering'", "timeout": 32 },
+    { "do": "wait_until", "label": "the 15 s have run out", "expr": "drowned_light.state == 'gathering'", "timeout": 17 },
     { "do": "wait", "secs": 1.8 },
     { "do": "expect", "label": "the lab is back round him, and he stands clear in it", "expr": "lab.state == 'told' and not slice.era.cave_open and lab.visible and edmund.z.visible and hud.dark == 0.0 and player.pos.x < 16.0 and slice.grid.is_clear(player.pos.x, player.pos.z, 0.39)" },
     { "do": "shot", "name": "08_the_lab_is_back" },

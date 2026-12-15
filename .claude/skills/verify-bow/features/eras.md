@@ -34,7 +34,7 @@ Preconditions:
 - **Whole journey:** `tools/bow drive ring-at-the-hostel [--headless]`.
 - **The old village:** `tools/bow drive lantern-the-old-village [--headless]`: the reeve at the well, the maypole, the reeve's house and its chain, the hostel, one breath. `tools/bow demo past` shoots every picture by day and night, and the breath.
 - **The wall:** `tools/bow drive lantern-no-lab-behind-the-wall [--headless]`: the lab's door, sealed and then opened, is plain wall in the lantern's light: no prompt, no way through, no cave behind it, nothing of the lab. The bow drawn, the open door is back and he walks in. Windowed, it also shoots the hymn windows and a bell in both times.
-- **The cave:** `tools/bow drive drowned-light-in-the-cave [--headless]`: F before the sealed door leaves wall there; in through the open door today and F in the lab: the cave round him, rock where the door will be; behind the fall and round to the raining room, the 30 s running out there and the lab back round him; F refused with Edmund loose. Windowed, it shoots the cave.
+- **The cave:** `tools/bow drive drowned-light-in-the-cave [--headless]`: F before the sealed door leaves wall there; in through the open door today and F in the lab: the cave round him, rock where the door will be; behind the fall and round to the raining room, the 15 s running out there and the lab back round him; F refused with Edmund loose. Windowed, it shoots the cave.
 - **What sixty years changed, looked at:** `tools/bow drive lantern-sixty-years-look` (windowed): eleven places shot today and in the Drowned Light's past.
 
 ## Gotchas
