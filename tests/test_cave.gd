@@ -458,7 +458,7 @@ func test_the_floor_sounds_as_it_looks() -> String:
 				sfx.played.clear()
 				if i % 8 == 0:
 					sfx.step(at, false, sl.floor_surface)
-					if sfx.played != [{ "tile": "step_tile", "wet_stone": "step_stone", "puddle": "splash_small" }[want]]:
+					if sfx.played != [{ "tile": "step_tile", "wet_stone": "step_wet_stone", "puddle": "step_puddle" }[want]]:
 						err = "a step on %s plays %s" % [want, sfx.played]
 		sl.free()
 	var no_years := Slice.new()

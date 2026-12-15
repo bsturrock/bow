@@ -49,6 +49,8 @@ const CUES := {
 	"step_stone": { "files": ["footsteps/stone/stone_01", "footsteps/stone/stone_02", "footsteps/stone/stone_03"], "db": -20.0 },
 	"step_tile": { "files": ["footsteps/tile/tile_01", "footsteps/tile/tile_02", "footsteps/tile/tile_03"], "db": -20.0 },
 	"step_wood": { "files": ["footsteps/wood/wood_01", "footsteps/wood/wood_02", "footsteps/wood/wood_03"], "db": -20.0 },
+	"step_wet_stone": { "files": ["footsteps/wet_stone/wet_stone_01", "footsteps/wet_stone/wet_stone_02", "footsteps/wet_stone/wet_stone_03"], "db": -20.0 },
+	"step_puddle": { "files": ["footsteps/puddle/puddle_01", "footsteps/puddle/puddle_02", "footsteps/puddle/puddle_03"], "db": -18.0 },
 	"door_try_locked": { "files": ["doors/try_locked_01"], "db": 0.0 },
 	"lock_break": { "files": ["arrow/impact_metal/hit_metal_01", "arrow/impact_metal/hit_metal_03"], "db": 2.0, "pitch": 0.75 },
 	"key_pickup": { "files": ["pickups/key_01"], "db": -2.0 },
@@ -126,10 +128,10 @@ const CUES := {
 }
 const MERGE_T := 0.06
 const MERGE_R := 3.0
-const STEP_ALIAS := { "earth": "dry_grass", "grass": "lush_grass", "wet_stone": "stone" }
+const STEP_ALIAS := { "earth": "dry_grass", "grass": "lush_grass" }
 const HIT_ALIAS := { "tile": "stone", "wet_stone": "stone", "dry_grass": "earth", "lush_grass": "earth", "dirt": "earth", "mud": "earth" }
 const HIT_CUE := { "water": "splash_small", "puddle": "splash_small" }
-const WADE := { "water": ["splash_small", -13.0], "puddle": ["splash_small", -15.0] }
+const WADE := { "water": ["splash_small", -13.0] }
 const SPACES := {
 	"hall": { "room_size": 0.75, "damping": 0.35, "wet": 0.28, "predelay": 40.0, "feedback": 0.2, "hipass": 0.1 },
 	"room": { "room_size": 0.4, "damping": 0.7, "wet": 0.18, "predelay": 15.0, "feedback": 0.1, "hipass": 0.15 },
