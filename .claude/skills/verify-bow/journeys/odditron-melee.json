@@ -49,11 +49,11 @@
     { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
     { "do": "click_button", "text": "Walker", "label": "a round-1 walker in front of him" },
     { "do": "press", "key": "BACKTICK", "label": "close the debug panel" },
-    { "do": "aim_at", "expr": "horde.zombies[0].pos + Vector3(0, 1.2, 0)", "label": "face it" },
+    { "do": "aim_at", "expr": "horde.zombies[-1].pos + Vector3(0, 1.2, 0)", "label": "face it" },
     { "do": "wait_until", "expr": "hud.melee_hot", "timeout": 15, "label": "it comes into the knife's reach" },
     { "do": "click", "button": 1, "x": 640, "y": 400, "label": "one stab with the gifted knife" },
     { "do": "wait", "secs": 0.4 },
-    { "do": "expect", "label": "one stab, one kill, 130 points", "expr": "combat.stats.kills == 1 and horde.zombies.is_empty() and combat.points == 7130" },
+    { "do": "expect", "label": "one stab, one kill, 130 points", "expr": "combat.stats.kills == 1 and horde.alive_count() == 0 and combat.points == 7130" },
     { "do": "walk_to", "expr": "Vector3(odditron.data.front.x, 0, odditron.data.front.y + 0.3)", "within": 0.3, "timeout": 30, "label": "back up to the altar" },
     { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
     { "do": "click_button", "text": "Penitent in hand", "label": "shortcut: the Penitent in his hand, the knife laid at his feet" },
@@ -79,10 +79,10 @@
     { "do": "press", "key": "BACKTICK", "label": "open the debug panel" },
     { "do": "click_button", "text": "Walker", "label": "a walker" },
     { "do": "press", "key": "BACKTICK", "label": "close the debug panel" },
-    { "do": "aim_at", "expr": "horde.zombies[0].pos + Vector3(0, 1.2, 0)", "label": "face it" },
+    { "do": "aim_at", "expr": "horde.zombies[-1].pos + Vector3(0, 1.2, 0)", "label": "face it" },
     { "do": "wait_until", "expr": "hud.melee_hot", "timeout": 15, "label": "in the remade Penitent's reach" },
-    { "do": "fire_until", "until": "combat.stats.kills == 2", "aim": "horde.zombies[0].pos + Vector3(0, 1.2, 0)", "every": 1.5, "timeout": 1.4, "label": "one blow with the remade Penitent, clicked on the walker" },
-    { "do": "expect", "label": "one blow, one kill, 150 points", "expr": "combat.stats.kills == 2 and horde.zombies.is_empty() and combat.points == 4130 + 150" },
+    { "do": "fire_until", "until": "combat.stats.kills == 2", "aim": "horde.zombies[-1].pos + Vector3(0, 1.2, 0)", "every": 1.5, "timeout": 1.4, "label": "one blow with the remade Penitent, clicked on the walker" },
+    { "do": "expect", "label": "one blow, one kill, 150 points", "expr": "combat.stats.kills == 2 and horde.alive_count() == 0 and combat.points == 4130 + 150" },
     { "do": "shot", "name": "03_the_form_in_hand" }
   ]
 }

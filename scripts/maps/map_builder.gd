@@ -12,7 +12,7 @@ const FOREST_GROUND := "#1b2a1e"
 const BLOCKED := ["#", "~", "=", ","]
 const SMITHY_DOOR := 101
 const SHED_DOOR := 103
-const VINES_DOOR := 102
+const KEEPER_DOOR := 102
 const BRICKS := 105
 const LAB_DOOR := 121
 const LAB_CAGE := 122
@@ -2991,12 +2991,11 @@ func _shrine(g: String, d: Dictionary) -> void:
 
 func _keeper_shed(g: String, d: Dictionary) -> void:
 	var id := "keeper"
-	var gate := _small_building(id, g, d, VINES_DOOR)
+	var gate := _small_building(id, g, d, KEEPER_DOOR)
 	var r := _floats(d.rect)
 	var wh := float(d.wall_h)
 	var at: Vector2 = gate.at
 	var dw: float = gate.width
-	var gr: Array = gate.rect
 	var greens := ["#2f5a24", "#3d6a2a", "#264a1e", "#4a7a30"]
 	var faces := [[Vector3(0, 0, 1), Vector3(1, 0, 0), r[3] + WALL_T / 2.0 + 0.02, r[0], r[2], { "occ": id, "line": [2.0, r[3]] }],
 		[Vector3(1, 0, 0), Vector3(0, 0, 1), r[2] + WALL_T / 2.0 + 0.02, r[1], r[3], { "occ": id, "line": [1.0, r[2]] }]]
@@ -3040,7 +3039,7 @@ func _keeper_shed(g: String, d: Dictionary) -> void:
 	obox(id, Vector3(bench[0] + 0.45, 0.9, bench[1] + 0.4), Vector3(0.4, 0.1, 0.3), Vector3(0, 0.3, 0), "#7a6a52")
 	for k in 2:
 		round_piece("sack", id, r[0] + 0.5 + k * 0.55, r[3] - 0.6, 0.26, 0.55 - k * 0.1, "#8a7a5a")
-	quest.shed = { "rect": r, "door": VINES_DOOR, "vines": gr, "bench": bench, "cell": Vector3(bench[0] + 1.6, 0.85, bench[1] + 0.4) }
+	quest.shed = { "rect": r, "door": KEEPER_DOOR, "beat": (d.beat as Array).map(MapLayout._v2), "bench": bench, "cell": Vector3(bench[0] + 1.6, 0.85, bench[1] + 0.4) }
 
 
 func _tomb_building(g: String, d: Dictionary) -> void:

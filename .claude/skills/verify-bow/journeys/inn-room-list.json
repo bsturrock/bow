@@ -1,0 +1,29 @@
+{
+  "feature": "the inn's room list on the ground floor names the blacksmith's room, and nobody is waiting in that room",
+  "timeout": 90,
+  "steps": [
+    {"do": "press", "key": "BACKTICK"},
+    {"do": "click_button", "text": "Hold waves"},
+    {"do": "click_button", "text": "Open gates"},
+    {"do": "press", "key": "BACKTICK"},
+    {"do": "wait_until", "label": "the intro has been said", "expr": "dialogue.line == '' and dialogue.heard.has('hallowmere_intro')", "timeout": 30},
+    {"do": "stage", "label": "stand before the list", "expr": "player.set('pos', Vector3(41.6, 0, 1.2))"},
+    {"do": "wait", "secs": 1.5},
+    {"do": "expect", "label": "it can be read", "expr": "hud.prompt == 'E   READ THE ROOM LIST'"},
+    {"do": "shot", "name": "01_the_list"},
+    {"do": "press", "key": "E"},
+    {"do": "wait", "secs": 6.0},
+    {"do": "expect", "label": "it names the blacksmith", "expr": "dialogue.line == 'inn_rooms' and dialogue.sub.contains('blacksmith')"},
+    {"do": "shot", "name": "02_the_blacksmith"},
+    {"do": "stage", "label": "in the kitchen", "expr": "player.set('pos', Vector3(55.2, 0, 12.0))"},
+    {"do": "walk_to", "x": 55.25, "z": 10.0, "within": 0.25, "timeout": 10, "label": "into the stair's foot"},
+    {"do": "hold", "keys": ["W", "A"], "secs": 0.5, "label": "walk west up the stair"},
+    {"do": "wait", "secs": 4.0},
+    {"do": "note", "label": "where he stands", "expr": "player.pos"},
+    {"do": "expect", "label": "upstairs", "expr": "player.pos.z > 135"},
+    {"do": "stage", "label": "into the blacksmith's room", "expr": "player.set('pos', Vector3(-47.3, 0, 145.0))"},
+    {"do": "wait", "secs": 1.5},
+    {"do": "expect", "label": "nobody home", "expr": "horde.zombies.size() == 1 and horde.zombies[0].carries == 'shed'"},
+    {"do": "shot", "name": "03_the_blacksmiths_room"}
+  ]
+}

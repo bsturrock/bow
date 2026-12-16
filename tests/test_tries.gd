@@ -100,8 +100,7 @@ func test_the_organ_tries() -> String:
 
 func test_the_shrine_tries() -> String:
 	var errs: Array = []
-	var gates := _gates()
-	var s := Shrine.new().setup(b.quest, gates, null, null, 3)
+	var s := Shrine.new().setup(b.quest, null, null, 3)
 	var events := func() -> Array: return s.events
 	var f: Vector2 = b.quest.shrine.front
 	var front := Vector3(f.x - 0.4, 0, f.y)
@@ -114,7 +113,6 @@ func test_the_shrine_tries() -> String:
 		s.ring(s.order[1])
 	errs.append(_says("shrine", wrong, events, "shrine_wrong"))
 	s.free()
-	gates.free()
 	return "; ".join(errs.filter(func(e: String) -> bool: return e != ""))
 
 

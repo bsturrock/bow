@@ -332,8 +332,7 @@ func _spawn_gaoler(hunter: Vector3) -> bool:
 	var beat_pts: Array = gaoler_beat.get("patrol", [])
 	if not beat_pts.is_empty():
 		if patrol_nav == null:
-			patrol_nav = Nav.new(nav.grid, nav.grid.bounds, nav.cell, nav.present)
-			nav.mirror = patrol_nav
+			patrol_nav = _own_nav()
 		z.patrol = beat_pts
 		z.patrol_nav = patrol_nav
 		var near_i := 0
@@ -344,6 +343,25 @@ func _spawn_gaoler(hunter: Vector3) -> bool:
 	gaoler = z
 	events.append({ "kind": "gaoler", "at": z.pos })
 	return true
+
+
+func _own_nav() -> Nav:
+	var own := Nav.new(nav.grid, nav.grid.bounds, nav.cell, nav.present)
+	own.mirror = nav.mirror
+	nav.mirror = own
+	return own
+
+
+func send_on_rounds(area: String, beat: Array, hp: float) -> Zombie:
+	var from: Vector2 = beat[0]
+	var to: Vector2 = beat[1]
+	var z := spawn_at("walker", Vector3(from.x, 0, from.y), hp, false, Vector3(to.x, 0, to.y))
+	z.resident = area
+	z.stood = z.pos
+	z.patrol = beat
+	z.patrol_nav = _own_nav()
+	z.patrol_to(1)
+	return z
 
 
 func set_lake(rects: Array) -> void:
@@ -414,6 +432,8 @@ func update(dt: float, ctx: Dictionary) -> void:
 					events.append({ "kind": "gaoler_killed", "at": z.pos })
 					gaoler_walks = false
 				gaoler = null
+			if z.carries != "" and not z.alive:
+				events.append({ "kind": "dropped", "what": z.carries, "at": z.stood })
 			zombies.remove_at(i)
 			z.queue_free()
 

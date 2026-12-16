@@ -16,8 +16,8 @@
     { "do": "press", "key": "E", "label": "open it with E" },
     { "do": "wait_until", "expr": "quests.latched[1].open", "timeout": 3, "label": "the door opens" },
     { "do": "expect", "label": "its collider left the grid", "expr": "not gates.grid.cols.has(quests.latched[1].live)" },
-    { "do": "wait", "secs": 1.0 },
-    { "do": "expect", "label": "the door has finished lowering", "expr": "quests.latched[1].anim == 1.0" },
+    { "do": "wait", "secs": 1.8 },
+    { "do": "expect", "label": "the door has finished swinging", "expr": "quests.latched[1].anim == 1.0" },
     { "do": "expect", "label": "the prompt moved on", "expr": "hud.prompt != 'E   OPEN THE ' + String(quests.latched[1].name).to_upper()" },
     { "do": "shot", "name": "02_open" }
   ]

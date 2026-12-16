@@ -322,9 +322,9 @@ func _smithy_demo(dir: String) -> void:
 	game.scripted = true
 	game.horde.timer = INF
 	game.player.god = true
-	var door: Dictionary = game.quests.door
+	var door: Dictionary = game.quests.keyed.smithy.door
 	var at: Vector2 = door.at
-	var kr: Array = game.builder.quest.smith_key.rect
+	var kr: Array = game.builder.quest.smithy_key.rect
 	var cart := Vector2((float(kr[0]) + float(kr[2])) / 2.0, (float(kr[1]) + float(kr[3])) / 2.0)
 	var cr := kr
 	var go := func(p: Vector3, look: Vector3) -> void:
@@ -352,7 +352,7 @@ func _smithy_demo(dir: String) -> void:
 	go.call(Vector3(at.x + 1.2, 0, at.y), Vector3(-3, 0, 0))
 	await _secs(0.5)
 	game.quests.near(game.player.pos).use.call()
-	while not game.quests.door.open:
+	while not game.quests.keyed.smithy.door.open:
 		await game.get_tree().process_frame
 	print("the opened line in %.2f s" % game.quests._say_t)
 	await _secs(1.0)
@@ -381,7 +381,7 @@ func _smithy_demo(dir: String) -> void:
 	go.call(Vector3(at.x + 7.0, 0, at.y + 3.0), Vector3(-3, 0, -1))
 	await _secs(1.5)
 	await _shot(out, "s_front_night")
-	print("smithy: key %s, open %s, events %s" % [game.quests.has_key, game.quests.door.open, game.quests.events])
+	print("smithy: key %s, open %s, events %s" % [game.quests.keyed.smithy.has, game.quests.keyed.smithy.door.open, game.quests.events])
 	game.get_tree().quit()
 
 
@@ -1188,18 +1188,15 @@ func _shrine_demo(dir: String) -> void:
 	use.call()
 	await _secs(1.5)
 	await _shot(out, "sh_journal")
-	var v: Array = q.shed.vines
+	var v: Array = game.quests.keyed.shed.door.rect
 	var vm := Vector3((float(v[0]) + float(v[2])) / 2.0, 0, float(v[3]) + 0.9)
-	game.player.select(1)
 	go.call(vm + Vector3(1.5, 0, 2.5), Vector3(-1, 0, -2))
 	await _secs(1.0)
 	await _shot(out, "sh_shed")
+	game.quests.drop_key("shed", vm)
 	go.call(vm, Vector3(0, 0, -2))
-	for k in 3:
-		await _secs(0.5)
-		print("  blow %d: %s" % [k + 1, game.shrine.strike(game.player.pos, PI)])
+	game.quests.take_key("shed")
 	await _secs(1.0)
-	await _shot(out, "sh_vines_cut")
 	use.call()
 	await _secs(1.2)
 	await _shot(out, "sh_shed_open")
@@ -1484,6 +1481,8 @@ func _soak(secs: float, spot: String, shoot := false, lit := false) -> void:
 			if not is_instance_valid(item) or not (item as Zombie).alive:
 				continue
 			var z := item as Zombie
+			if not z.patrol.is_empty():
+				continue
 			var zid := z.get_instance_id()
 			if not info.has(zid):
 				info[zid] = { "z": z, "from": z.pos, "area": game.builder.layout.area_at(z.pos.x, z.pos.z) if game.builder else "",

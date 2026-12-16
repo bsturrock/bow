@@ -186,6 +186,15 @@ const LINES := {
 		[9.6, "and to render one penny at Michaelmas."],
 		[12.0, "Witness: Aldric, priest."],
 	] },
+	"inn_rooms": { "file": "text/inn_rooms", "who": "The room list, behind the bar", "end": 28.6, "text_only": true, "subs": [
+		[0.0, "Upstairs, north room: pilgrims. Four to a bed, paid in advance."],
+		[4.8, "Next along: the blacksmith, by the month. Not to hammer after dark."],
+		[9.8, "South room: the gentleman with the cough. Paid to Friday."],
+		[14.2, "Small room: the maids. Knock."],
+		[17.2, "Corner room: not to let. Do not ask."],
+		[20.6, "The groundskeeper: owes for nine. Let him sleep in his shed."],
+		[24.8, "He wears the key to it on his belt."],
+	] },
 	"note_ferryman": { "file": "text/note_ferryman", "who": "A note, hidden in the straw", "end": 50.6, "text_only": true, "subs": [
 		[0.0, "Brother Anselm came again tonight. The gate is to stand open,"],
 		[4.4, "day and night, so the wheel turns for his Lord."],

@@ -8,7 +8,6 @@ const JAMB := 0.02
 const MEET := 0.01
 const SILL := 0.26
 const GATE_TOP := 2.3
-const VINES_DEEP := 0.22
 const BRAMBLE_DEEP := 1.5
 const LEAF_LAG := 0.07
 const GATE_WIDE := deg_to_rad(112.0)
@@ -101,9 +100,6 @@ func _hung(g: Dictionary) -> Node3D:
 	if make.get("posts", false):
 		DoorLook.mesh(DoorLook.posts(w, h, String(make.trim)), root)
 	_obstruct(g, root, w, h)
-	if g.style == "vines":
-		var size := Vector3(w, h, VINES_DEEP)
-		_vines(root, Vector3(0, h / 2.0, 0), size, true)
 	root.add_child(_price(g))
 	return root
 
@@ -391,47 +387,6 @@ func _put_back(g: Dictionary) -> void:
 		c.erase("rest")
 
 
-func _vines(root: Node3D, c: Vector3, size: Vector3, along_x: bool) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
-	var along := Vector3(1, 0, 0) if along_x else Vector3(0, 0, 1)
-	var across := Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0)
-	var w := size.dot(along)
-	var d := size.dot(across)
-	var mm := MapMeshes.new()
-	mm._role = MapMeshes.ROLE_FLOOR
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var greens := ["#2f5a24", "#3d6a2a", "#264a1e", "#4a7a30", "#355f26"]
-	var put := func(at: Vector3, sz: Vector3, b: Basis, col: String) -> void:
-		mm._obox(st, { "at": [at.x, at.y, at.z], "size": [sz.x, sz.y, sz.z], "rot": [b.get_euler().x, b.get_euler().y, b.get_euler().z],
-			"color": col })
-	var base := c - along * w / 2.0 - Vector3(0, size.y / 2.0, 0)
-	for k in 9:
-		var s := (k + 0.5) / 9.0 * w
-		var p := base + along * s + Vector3(0, size.y + 0.1, 0)
-		for side: float in [-1.0, 1.0]:
-			var q0 := p + across * side * (d / 2.0 + 0.01)
-			var y := size.y + 0.1
-			while y > 0.05:
-				var l := minf(0.3, y)
-				var q1 := q0 + Vector3(0, -l, 0) + along * rng.randf_range(-0.1, 0.1)
-				var dir := (q0 - q1).normalized()
-				put.call((q0 + q1) / 2.0, Vector3(0.05, q0.distance_to(q1) + 0.02, 0.035), Basis(dir.cross(across).normalized(), dir, across), "#2a3a1c")
-				for j in 3:
-					var lp := q0.lerp(q1, rng.randf()) + along * rng.randf_range(-0.08, 0.08) + across * side * 0.02
-					put.call(lp, Vector3(rng.randf_range(0.12, 0.2), rng.randf_range(0.08, 0.13), 0.03),
-						Basis(along, Vector3.UP, across).rotated(across, rng.randf_range(-1.3, 1.3)), greens[rng.randi() % greens.size()])
-				q0 = q1
-				y -= l
-	mm.root.free()
-	var vm := MeshInstance3D.new()
-	vm.name = "Vines"
-	vm.mesh = st.commit()
-	vm.material_override = Grey.mat("#ffffff", "", true)
-	root.add_child(vm)
-
-
 func _body(g: Dictionary) -> StaticBody3D:
 	var c: Dictionary = g.collider
 	var b := StaticBody3D.new()
@@ -576,8 +531,6 @@ func _pose(g: Dictionary, dt: float) -> void:
 				_clear_thicket(g, a)
 			if g.has("chunks"):
 				_fly(g, dt) if g.open else _put_back(g)
-			if n.has_node("Vines"):
-				(n.get_node("Vines") as Node3D).visible = not g.open
 
 
 static func swung(a: float) -> float:

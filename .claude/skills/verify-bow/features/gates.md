@@ -39,5 +39,5 @@ Preconditions:
 
 - The campfire at (2, 48) blocks the straight line from the start. `walk_to` reports it as `stuck at (2.0, 49.0)`.
 - `gates.list` follows the map's order (`assets/maps/hallowmere.json` `gates`), so index 0 is the Barricade. Assert the name before relying on the index.
-- Quest doors are gates with a `lock` (the smithy, the cell). E never buys them, and `gates.near` still returns them.
+- Quest doors are gates with a `lock` (the smithy, the groundskeeper's shed, the cell). E never buys them, and `gates.near` still returns them.
 - `NOT ENOUGH POINTS` is only a popup, so prove `gate-poor` by the gate staying shut and the points not changing.

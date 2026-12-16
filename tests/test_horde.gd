@@ -486,3 +486,40 @@ func test_dead_eyes_go_grey() -> String:
 			err = "an eye still red"
 	h.queue_free()
 	return err
+
+
+func test_the_keeper_keeps_the_peace_and_drops_what_he_carries() -> String:
+	var h := _horde([[20, 0, "v"]])
+	var pl := Player.new()
+	var hp := pl.hp
+	h.nav.update(0, 0)
+	var beat := [Vector2(2, 0), Vector2(8, 0), Vector2(8, 8)]
+	var z := h.send_on_rounds("G", beat, 60.0)
+	Keeper.dress(z)
+	var hurts: Array = []
+	var ctx := _ctx(pl)
+	ctx.hurt_player = func(d: float, _z: Zombie) -> void: hurts.append(d)
+	ctx.grid = h.grid
+	h.hold = true
+	var seen := {}
+	for i in 60 * 40:
+		h.update(DT, ctx)
+		pl.pos = z.pos + Vector3(0.6, 0, 0)
+		for k in beat.size():
+			if Vector2(z.pos.x, z.pos.z).distance_to(beat[k]) < 1.2:
+				seen[k] = true
+	var err := ""
+	if not hurts.is_empty() or pl.hp != hp:
+		err = "he struck the hunter %d times" % hurts.size()
+	elif seen.size() != beat.size():
+		err = "he reached only %s of his rounds" % [seen.keys()]
+	elif h.alive_count() != 0:
+		err = "he counts in the wave"
+	else:
+		z.die(Vector3.ZERO, 0.0)
+		h.update(DT, ctx)
+		var fell: Array = h.events.filter(func(e: Dictionary) -> bool: return e.kind == "dropped")
+		if fell.size() != 1 or fell[0].what != "shed" or (fell[0].at as Vector3).distance_to(z.pos) > 0.5:
+			err = "dropped: %s" % [fell]
+	h.queue_free()
+	return err

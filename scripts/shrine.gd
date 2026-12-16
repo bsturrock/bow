@@ -2,8 +2,6 @@ class_name Shrine
 extends Node
 
 const REACH := 1.0
-const CUT_REACH := 1.8
-const CUTS := 3
 const RING_EVERY := 1.6
 const ANSWER_AFTER := 1.2
 const ARC_T := 3.4
@@ -16,18 +14,14 @@ const NOTICE := 4.0
 const LINES := { "powered": "shrine_heart", "awake": "shrine_bells", "near": "shrine_awake", "gift": "shrine_first_buff" }
 
 var data := {}
-var gates: Gates
 var dialogue: Dialogue
 var sfx: Sfx
 var look: ShrineLook
-var vines := {}
 var state := "dormant"
 var order: Array = []
 var got := 0
 var has_cell := false
 var cell_taken := false
-var cuts := 0
-var vines_cleared := false
 var bought := 0
 var round := 0
 var bought_round := -1
@@ -47,9 +41,8 @@ var said := {}
 var _to_say := 0
 
 
-func setup(quest: Dictionary, gates_: Gates, dialogue_: Dialogue, sfx_: Sfx, seed_ := -1) -> Shrine:
+func setup(quest: Dictionary, dialogue_: Dialogue, sfx_: Sfx, seed_ := -1) -> Shrine:
 	data = quest
-	gates = gates_
 	dialogue = dialogue_
 	sfx = sfx_
 	var rng := RandomNumberGenerator.new()
@@ -63,7 +56,6 @@ func setup(quest: Dictionary, gates_: Gates, dialogue_: Dialogue, sfx_: Sfx, see
 		var t: String = order[i]
 		order[i] = order[j]
 		order[j] = t
-	vines = gates.by_id(int(quest.get("shed", {}).get("door", -1)))
 	return self
 
 
@@ -86,8 +78,6 @@ func near(pos: Vector3, held: Array = []) -> Dictionary:
 	for j: Dictionary in data.get("journals", []):
 		if Quests._to_rect(j.rect, pos) < REACH and EraWorld.shows(era, int(j.get("era", Era.ALWAYS)), j.at):
 			return { "prompt": String(j.get("prompt", "READ THE JOURNAL")), "use": read.bind(String(j.line)) }
-	if vines_cleared and not vines.open and is_same(gates.near(pos), vines):
-		return { "prompt": "OPEN THE DOOR", "use": open_shed }
 	var shed: Dictionary = data.get("shed", {})
 	if not shed.is_empty() and not cell_taken and _inside(shed.rect, pos) and EraWorld.shows(era, Era.PRESENT, Vector2(pos.x, pos.z)):
 		var c: Vector3 = shed.cell
@@ -132,37 +122,6 @@ func read(line: String) -> void:
 func click() -> void:
 	_sound("shrine_click", _dial())
 	events.append({ "kind": "waiting" if state == "powered" else "click" })
-
-
-func strike(pos: Vector3, facing: float) -> bool:
-	if vines.is_empty() or vines.open or vines_cleared:
-		return false
-	var r: Array = vines.rect
-	var mid := Vector2((float(r[0]) + float(r[2])) / 2.0, (float(r[1]) + float(r[3])) / 2.0)
-	var to := mid - Vector2(pos.x, pos.z)
-	if Quests._to_rect(r, pos) > CUT_REACH or (to.length() > 0.3 and to.normalized().dot(Vector2(sin(facing), cos(facing))) < 0.3):
-		return false
-	cuts += 1
-	var at := Vector3(mid.x, 1.2, mid.y)
-	if cuts >= CUTS:
-		vines_cleared = true
-		_sound("vines_fall", at)
-		var vn: Node = (vines.node as Node).get_node_or_null("Vines") if vines.has("node") else null
-		if vn:
-			(vn as Node3D).visible = false
-		events.append({ "kind": "vines", "at": at, "shake": 0.15 })
-	else:
-		_sound("vine_cut", at)
-		events.append({ "kind": "vines_cut", "at": at })
-	return true
-
-
-func open_shed() -> void:
-	if not vines_cleared or vines.open:
-		return
-	_sound("door_open", Gates.mid(vines, 1.2))
-	gates.open(vines)
-	events.append({ "kind": "shed_open" })
 
 
 func take_cell() -> void:

@@ -9,14 +9,8 @@ func setup() -> void:
 	b = MapBuilder.build(MapLayout.load_file(PATH))
 
 
-func _gates() -> Gates:
-	var gates := Gates.new()
-	gates.setup(b.gates, WorldGrid.new(b.colliders.duplicate()), false)
-	return gates
-
-
-func _shrine(gates: Gates) -> Shrine:
-	return Shrine.new().setup(b.quest, gates, null, null, 3)
+func _shrine() -> Shrine:
+	return Shrine.new().setup(b.quest, null, null, 3)
 
 
 func _front() -> Vector3:
@@ -76,17 +70,17 @@ func test_all_of_it_can_be_reached() -> String:
 	return ""
 
 
-func test_the_vines_shut_the_shed() -> String:
-	var vines := {}
+func test_the_locked_door_shuts_the_shed() -> String:
+	var door := {}
 	for g: Dictionary in b.gates:
-		if int(g.id) == MapBuilder.VINES_DOOR:
-			vines = g
-	if vines.is_empty() or String(vines.get("lock", "")) == "" or vines.collider.kind != "building" or vines.style != "vines":
-		return "vines gate %s" % [vines]
+		if int(g.id) == MapBuilder.KEEPER_DOOR:
+			door = g
+	if door.is_empty() or String(door.get("lock", "")) == "" or door.collider.kind != "building" or door.style != "door":
+		return "door gate %s" % [door]
 	if not b.occluders.has("keeper") or (b.occluders.keeper.rooms as Array).size() != 1:
 		return "the shed has no room"
 	var all: Array = b.colliders.duplicate()
-	all.append(vines.collider)
+	all.append(door.collider)
 	var grid := WorldGrid.new(all)
 	grid.bounds = b.layout.bounds()
 	var nav := Nav.new(grid, grid.bounds)
@@ -94,13 +88,12 @@ func test_the_vines_shut_the_shed() -> String:
 	nav.update(home.x, home.y)
 	var c: Vector3 = b.quest.shed.cell
 	if nav.dist_at(c.x, c.z + 1.0) < Nav.FAR:
-		return "walked into the shed through the vines"
+		return "walked into the shed through the shut door"
 	return ""
 
 
 func test_the_heart_goes_back() -> String:
-	var gates := _gates()
-	var s := _shrine(gates)
+	var s := _shrine()
 	var err := ""
 	var n := s.near(_front())
 	if n.get("prompt", "") != "TOUCH THE SHRINE":
@@ -109,24 +102,6 @@ func test_the_heart_goes_back() -> String:
 		(n.use as Callable).call()
 		if s.state != "dormant" or s.events.back().kind != "click":
 			err = "touching it did something: %s" % [s.events]
-	var v: Array = s.vines.rect
-	var at := Vector3((float(v[0]) + float(v[2])) / 2.0, 0, float(v[3]) + 0.9)
-	if err == "" and (s.strike(at + Vector3(0, 0, 3.0), PI) or s.strike(at, 0.0)):
-		err = "a blow landed from 3 m off, or facing away"
-	for k in 3:
-		if err == "" and not s.strike(at, PI):
-			err = "blow %d missed" % (k + 1)
-	if err == "" and (not s.vines_cleared or s.vines.open):
-		err = "three blows: cleared %s, door open %s (it should stay shut)" % [s.vines_cleared, s.vines.open]
-	if err == "" and s.strike(at, PI):
-		err = "a blow landed on the bare door"
-	n = s.near(at)
-	if err == "" and n.get("prompt", "") != "OPEN THE DOOR":
-		err = "at the cleared door: %s" % [n]
-	if err == "":
-		(n.use as Callable).call()
-		if not s.vines.open:
-			err = "E didn't open the shed's door"
 	var c: Vector3 = b.quest.shed.cell
 	n = s.near(Vector3(c.x, 0, c.z + 0.85))
 	if err == "" and n.get("prompt", "") != "TAKE THE STRANGE OBJECT":
@@ -141,13 +116,11 @@ func test_the_heart_goes_back() -> String:
 		if s.state != "powered" or s.has_cell:
 			err = "placed: %s" % s.state
 	s.free()
-	gates.free()
 	return err
 
 
 func test_the_bells_in_its_order() -> String:
-	var gates := _gates()
-	var s := _shrine(gates)
+	var s := _shrine()
 	var err := ""
 	var order: Array = s.order
 	if order.duplicate().map(func(x: String) -> String: return x) != order or not (order.has("sun") and order.has("water") and order.has("earth")):
@@ -176,26 +149,22 @@ func test_the_bells_in_its_order() -> String:
 	if err == "" and s.state != "awake":
 		err = "the energy never landed: %s" % s.state
 	s.free()
-	gates.free()
 	return err
 
 
 func test_a_bell_rings_once_at_a_time() -> String:
-	var gates := _gates()
-	var s := _shrine(gates)
+	var s := _shrine()
 	s.has_cell = true
 	s.place_cell()
 	s.ring(s.order[0])
 	s.ring(s.order[0])
 	var err := "" if s.got == 1 else "rung twice at once: got %d" % s.got
 	s.free()
-	gates.free()
 	return err
 
 
 func test_its_gifts() -> String:
-	var gates := _gates()
-	var s := _shrine(gates)
+	var s := _shrine()
 	s.wake()
 	var pl := Player.new()
 	var err := ""
@@ -237,7 +206,6 @@ func test_its_gifts() -> String:
 	if err == "" and s.near(_front(), pl.buffs).get("prompt", "") != "TOUCH THE SHRINE":
 		err = "holding all: %s" % [s.near(_front(), pl.buffs)]
 	s.free()
-	gates.free()
 	return err
 
 
@@ -319,8 +287,7 @@ func test_held_in_place() -> String:
 
 
 func test_his_say() -> String:
-	var gates := _gates()
-	var s := _shrine(gates)
+	var s := _shrine()
 	var said := func() -> Array:
 		var out: Array = []
 		for e: Dictionary in s.events:
@@ -361,7 +328,6 @@ func test_his_say() -> String:
 		if err == "" and got != want:
 			err = "gift %d: %s" % [k + 1, got]
 	s.free()
-	gates.free()
 	return err
 
 
@@ -383,3 +349,38 @@ func test_the_watchmans_eye_widens_the_cone() -> String:
 		return "straight behind, seen with the Eye"
 	Buffs.take(pl, "watch")
 	return "" if pl.cone == Sight.CONE else "taken, cone %.0f" % pl.cone
+
+
+func test_the_keeper_can_walk_his_rounds() -> String:
+	var all: Array = b.colliders.duplicate()
+	for g: Dictionary in b.gates:
+		all.append(g.collider)
+	var grid := WorldGrid.new(all)
+	grid.bounds = b.layout.bounds()
+	var nav := Nav.new(grid, grid.bounds)
+	var beat: Array = b.quest.shed.beat
+	nav.update(beat[0].x, beat[0].y)
+	for p: Vector2 in beat:
+		if b.layout.area_at(p.x, p.y) != "G" or p.x < 44.0:
+			return "%s isn't in the east graveyard" % p
+		if not grid.is_clear(p.x, p.y, 0.4) or nav.dist_at(p.x, p.y) >= Nav.FAR:
+			return "he can't stand at %s" % p
+	return ""
+
+
+func test_the_room_list_can_be_read() -> String:
+	var list: Array = b.quest.journals.filter(func(j: Dictionary) -> bool: return j.line == "inn_rooms")
+	if list.size() != 1:
+		return "%d room lists" % list.size()
+	var at: Vector2 = list[0].at
+	var grid := WorldGrid.new(b.colliders.duplicate())
+	grid.bounds = b.layout.bounds()
+	var nav := Nav.new(grid, grid.bounds)
+	nav.update(b.homes["I"].x, b.homes["I"].y)
+	var s := _shrine()
+	var stand := Vector3(at.x, 0, at.y + 0.7)
+	var n := s.near(stand)
+	s.free()
+	if nav.dist_at(stand.x, stand.z) >= Nav.FAR:
+		return "nobody can get to it"
+	return "" if n.get("prompt", "") == "READ THE ROOM LIST" else "before it: %s" % [n]

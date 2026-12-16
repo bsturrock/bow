@@ -44,7 +44,7 @@
     { "do": "wait", "secs": 0.7 },
     { "do": "shot", "name": "06_one_of_the_living_comes_walking" },
     { "do": "mouse_up", "button": 2 },
-    { "do": "fire_until", "until": "combat.stats.kills == 1", "aim": "horde.zombies[0].pos + Vector3(0, 1.2, 0)", "every": 0.6, "timeout": 14, "label": "shot down with the bow, in the past" },
+    { "do": "fire_until", "until": "combat.stats.kills == 1", "aim": "horde.zombies[-1].pos + Vector3(0, 1.2, 0)", "every": 0.6, "timeout": 14, "label": "shot down with the bow, in the past" },
     { "do": "expect", "label": "arrows spent, still the past", "expr": "player.ammo < 50 and drowned_light.state == 'open'" },
     { "do": "stage", "label": "remember the time left", "expr": "set_meta('left', drowned_light.t)" },
     { "do": "press", "key": "F", "label": "F again" },

@@ -4,16 +4,19 @@ extends Node
 const CART_REACH := 1.0
 const RATTLE_EVERY := 1.2
 const SAY_GAP := 1.0
-const LINES := { "locked": "smithy_locked", "key": "smithy_key", "opened": "smithy_open" }
+const OLD_IRON := "#5a5a5e"
+const WORN_BRASS := "#d8b25a"
+const KEYED := {
+	"smithy": { "name": "SMITHY KEY", "try": "TRY THE SMITHY DOOR", "unlock": "UNLOCK THE SMITHY",
+		"lines": { "locked": "smithy_locked", "key": "smithy_key", "opened": "smithy_open" } },
+	"shed": { "name": "SHED KEY", "try": "TRY THE SHED DOOR", "unlock": "UNLOCK THE SHED",
+		"lines": { "locked": "smithy_locked", "key": "smithy_key" } },
+}
 
 var gates: Gates
 var dialogue: Dialogue
 var sfx: Sfx
-var door := {}
-var key_spot := {}
-var key_n: Node3D
-var has_key := false
-var opened := false
+var keyed := {}
 var events: Array = []
 var _rattle_t := 0.0
 var said := {}
@@ -33,8 +36,10 @@ func setup(quest: Dictionary, gates_: Gates, dialogue_: Dialogue, sfx_: Sfx) -> 
 	gates = gates_
 	dialogue = dialogue_
 	sfx = sfx_
-	key_spot = quest.get("smith_key", {})
-	door = gates.by_id(int(quest.get("smithy", {}).get("door", -1)))
+	for id: String in KEYED:
+		var door := gates.by_id(int(quest.get(id, {}).get("door", -1)))
+		if not door.is_empty():
+			keyed[id] = { "door": door, "spot": quest.get(id + "_key", {}), "node": null, "has": false, "opened": false }
 	latched = gates.list.filter(func(g: Dictionary) -> bool: return String(g.get("lock", "")) in ["latch", "bar"])
 	bricks = gates.list.filter(func(g: Dictionary) -> bool: return String(g.get("lock", "")) == "bricks")
 	var cq: Dictionary = quest.get("cell", {})
@@ -54,18 +59,9 @@ func place_tool(tool_name: String, spot: Array) -> void:
 
 
 func _ready() -> void:
-	if not key_spot.is_empty():
-		key_n = Node3D.new()
-		add_child(key_n)
-		key_n.position = key_spot.at
-		key_n.rotation.y = 0.5
-		var ks := Shapes.begin()
-		var ksh := Shapes.new()
-		ksh.ring(ks, Vector3(-0.07, 0.008, 0), Vector3.UP, 0.02, 0.035, 0.012, Color("#5a5a5e"), 10)
-		ksh.ob(ks, Vector3(0.03, 0.008, 0), Vector3(0.14, 0.014, 0.016), Vector3.ZERO, "#5a5a5e")
-		ksh.ob(ks, Vector3(0.09, 0.008, 0.015), Vector3(0.03, 0.014, 0.03), Vector3.ZERO, "#5a5a5e")
-		ksh.mesh(ks, Grey.mat("#ffffff", "", true), key_n)
-		key_n.scale = Vector3.ONE * 1.6
+	for id: String in keyed:
+		if not (keyed[id].spot as Dictionary).is_empty():
+			_show_key(id, OLD_IRON, 1.6)
 	if tool.is_empty():
 		return
 	tool_n = Node3D.new()
@@ -81,12 +77,43 @@ func _ready() -> void:
 	tool_n.visible = false
 
 
+func _show_key(id: String, metal: String, size: float) -> void:
+	var n := Node3D.new()
+	add_child(n)
+	n.position = keyed[id].spot.at
+	n.rotation.y = 0.5
+	n.scale = Vector3.ONE * size
+	keyed[id].node = n
+	var st := Shapes.begin()
+	var shapes := Shapes.new()
+	shapes.ring(st, Vector3(-0.07, 0.008, 0), Vector3.UP, 0.02, 0.035, 0.012, Color(metal), 10)
+	shapes.ob(st, Vector3(0.03, 0.008, 0), Vector3(0.14, 0.014, 0.016), Vector3.ZERO, metal)
+	shapes.ob(st, Vector3(0.09, 0.008, 0.015), Vector3(0.03, 0.014, 0.03), Vector3.ZERO, metal)
+	shapes.mesh(st, Grey.mat("#ffffff", "", true), n)
+
+
+func drop_key(id: String, at: Vector3) -> void:
+	if not keyed.has(id) or not (keyed[id].spot as Dictionary).is_empty():
+		return
+	keyed[id].spot = { "at": at + Vector3(0, 0.07, 0), "rect": [at.x - 0.3, at.z - 0.3, at.x + 0.3, at.z + 0.3] }
+	_show_key(id, WORN_BRASS, 3.2)
+	var glint := OmniLight3D.new()
+	glint.light_color = Color(WORN_BRASS)
+	glint.light_energy = 1.1
+	glint.omni_range = 1.8
+	glint.position = Vector3(0, 0.14, 0)
+	keyed[id].node.add_child(glint)
+
+
+func carried_keys() -> Array:
+	return keyed.keys().filter(func(id: String) -> bool:
+		return keyed[id].has and not keyed[id].opened and not keyed[id].door.open)
+
+
 func _process(dt: float) -> void:
 	_rattle_t = maxf(0.0, _rattle_t - dt)
 	if tool_n:
 		tool_n.visible = tool_known and not has_tool
-	if key_n:
-		key_n.visible = not has_key
 	for i in range(_then.size() - 1, -1, -1):
 		_then[i][0] -= dt
 		if _then[i][0] <= 0.0:
@@ -113,10 +140,12 @@ func near(pos: Vector3) -> Dictionary:
 		if has_tool:
 			return { "prompt": "SMASH THE PADLOCK", "use": smash_cell, "hammer": Gates.mid(cell) }
 		return { "prompt": "TRY THE PADLOCK", "use": rattle_cell }
-	if not key_spot.is_empty() and not has_key and _to_rect(key_spot.rect, pos) < CART_REACH:
-		return { "prompt": "TAKE THE KEY", "use": take_key }
-	if not door.is_empty() and not opened and is_same(gates.near(pos), door):
-		return { "prompt": "UNLOCK THE SMITHY" if has_key else "TRY THE SMITHY DOOR", "use": use_door }
+	for id: String in keyed:
+		var k: Dictionary = keyed[id]
+		if not (k.spot as Dictionary).is_empty() and not k.has and _to_rect(k.spot.rect, pos) < CART_REACH:
+			return { "prompt": "TAKE THE KEY", "use": take_key.bind(id) }
+		if not k.opened and is_same(gates.near(pos), k.door):
+			return { "prompt": KEYED[id].unlock if k.has else KEYED[id]["try"], "use": use_door.bind(id) }
 	return {}
 
 
@@ -188,32 +217,34 @@ func smash_cell() -> void:
 	events.append({ "kind": "smashed", "at": at })
 
 
-func take_key() -> void:
-	if has_key:
+func take_key(id: String) -> void:
+	var k: Dictionary = keyed[id]
+	if k.has:
 		return
-	has_key = true
-	if key_n:
-		key_n.visible = false
-	_then_say(_sound("key_pickup", key_spot.at if not key_spot.is_empty() else Vector3.ZERO), LINES.key)
-	events.append({ "kind": "key" })
+	k.has = true
+	if k.node:
+		k.node.visible = false
+	_then_say(_sound("key_pickup", k.spot.get("at", Vector3.ZERO)), KEYED[id].lines.key)
+	events.append({ "kind": "key", "id": id })
 
 
-func use_door() -> void:
-	if door.is_empty() or door.open or opened:
+func use_door(id: String) -> void:
+	var k: Dictionary = keyed[id]
+	if k.door.open or k.opened:
 		return
-	var at := Gates.mid(door, 1.2)
-	if has_key:
-		opened = true
+	var at := Gates.mid(k.door, 1.2)
+	if k.has:
+		k.opened = true
 		_when(_sound("key_unlock", at), func() -> void:
-			gates.open(door)
-			_then_say(_sound("door_open", at), LINES.opened))
-		events.append({ "kind": "opened" })
+			gates.open(k.door)
+			_then_say(_sound("door_open", at), KEYED[id].lines.get("opened", "")))
+		events.append({ "kind": "opened", "id": id })
 		return
 	if _rattle_t > 0.0:
 		return
 	_rattle_t = RATTLE_EVERY
-	_then_say(_sound("door_try_locked", at), LINES.locked)
-	events.append({ "kind": "locked" })
+	_then_say(_sound("door_try_locked", at), KEYED[id].lines.locked)
+	events.append({ "kind": "locked", "id": id })
 
 
 func _sound(cue: String, at: Vector3) -> float:
@@ -229,7 +260,7 @@ func _when(after: float, f: Callable) -> void:
 
 
 func _then_say(after: float, id: String) -> void:
-	if said.has(id):
+	if id == "" or said.has(id):
 		return
 	said[id] = true
 	say_id = id

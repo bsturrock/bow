@@ -35,6 +35,7 @@ static func dress(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 	d._tables()
 	mb_.in_era(Era.PRESENT, d._regular)
 	d._taproom_odds()
+	d._room_list()
 	d._wake_room()
 	d._kitchen()
 	d._stair()
@@ -91,6 +92,8 @@ static func upstairs(mb_: MapBuilder, key: String, o_: Vector2) -> void:
 
 
 const LINEN := "#d8d0bc"
+const ROOMS_LET := 6
+const KEYS_LEFT_ON_THE_BOARD := [0, 4]
 const TICKING := "#b8ad90"
 const WOOL := ["#6a3a2a", "#4a5a6a", "#6a6a4a", "#5a4a6a"]
 
@@ -208,7 +211,7 @@ func _smiths_room() -> void:
 	_box(10.83, 0.38, 11.47, 0.97, 0.04, WOOD_DARK, 0.58)
 	_collide(10.85, 0.4, 11.45, 0.95, 0.62)
 	_candle(11.3, 0.55, 0.62, 0.025, 0.06)
-	mb.quest.smith_key = { "at": W(11.08, 0.63, 0.7), "rect": R(10.85, 0.4, 11.45, 0.95) }
+	mb.quest.smithy_key = { "at": W(11.08, 0.63, 0.7), "rect": R(10.85, 0.4, 11.45, 0.95) }
 	_chest(10.1, 3.1, true)
 	_ob(Vector3(9.9, 0.5, 3.1), Vector3(0.45, 0.05, 0.05), Vector3(0, 0.3, 0), "#6b5236")
 	_ob(Vector3(10.08, 0.53, 3.02), Vector3(0.09, 0.09, 0.16), Vector3(0, 0.3, 0), IRON)
@@ -243,7 +246,6 @@ func _smiths_room() -> void:
 			south_wall)
 	_ob(Vector3(12.0, 2.05, 9.1), Vector3(0.14, 0.06, 0.3), Vector3.ZERO, IRON)
 	_light(13.0, 2.0, 4.0, "still", "ffb46a", 3.4, 9.0)
-	mb.quest.smith = { "at": W(14.0, 0, 6.6), "face": W(12.75, 0, 9.0), "in": g }
 
 
 func _model(name: String, at: Vector3, rot := Vector3.ZERO) -> void:
@@ -809,6 +811,23 @@ func _taproom_odds() -> void:
 	_ob(Vector3(16.68, 2.0, 8.9), Vector3(0.015, 0.09, 0.015), Vector3.ZERO, IRON, kitchen_wall)
 	_ob(Vector3(16.68, 1.86, 8.9), Vector3(0.14, 0.2, 0.14), Vector3.ZERO, "#3a3a36", kitchen_wall)
 	_ob(Vector3(16.68, 1.86, 8.9), Vector3(0.1, 0.14, 0.15), Vector3.ZERO, "#8a8a70", kitchen_wall)
+
+
+func _room_list() -> void:
+	var x := 13.45
+	var north_wall := { "occ": g, "line": [2.0, o.y] }
+	_ob(Vector3(x, 1.6, 0.18), Vector3(1.0, 1.1, 0.04), Vector3.ZERO, WOOD_DARK, north_wall)
+	_ob(Vector3(x, 2.17, 0.2), Vector3(1.1, 0.06, 0.09), Vector3.ZERO, OAK, north_wall)
+	_ob(Vector3(x - 0.13, 1.6, 0.205), Vector3(0.6, 0.94, 0.008), Vector3(0, 0, 0.015), "#d8cca8", north_wall)
+	for k in ROOMS_LET:
+		var y := 1.94 - k * 0.14
+		var ink := 0.3 + 0.05 * (k * 2 % 3)
+		_ob(Vector3(x - 0.36 + ink / 2.0, y, 0.212), Vector3(ink, 0.022, 0.004), Vector3.ZERO, "#2a2018", north_wall)
+		_ob(Vector3(x - 0.39, y, 0.212), Vector3(0.02, 0.04, 0.004), Vector3.ZERO, "#7a2a22", north_wall)
+		_ob(Vector3(x + 0.33, y, 0.22), Vector3(0.02, 0.02, 0.06), Vector3.ZERO, IRON, north_wall)
+		if k in KEYS_LEFT_ON_THE_BOARD:
+			_ob(Vector3(x + 0.33, y - 0.06, 0.235), Vector3(0.018, 0.1, 0.012), Vector3.ZERO, BRASS, north_wall)
+	mb._journal("inn_rooms", Vector2(o.x + x, o.y + 0.25), R(x - 0.5, 0.15, x + 0.5, 0.3), "READ THE ROOM LIST")
 
 
 func _wake_room() -> void:

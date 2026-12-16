@@ -24,7 +24,7 @@ func _at_door() -> Vector3:
 
 
 func test_the_smithy_is_closed_with_wide_doors_the_camera_sees() -> String:
-	if not b.quest.has("smithy") or not b.quest.has("smith_key"):
+	if not b.quest.has("smithy") or not b.quest.has("smithy_key"):
 		return "quest data: %s" % [b.quest.keys()]
 	if not b.occluders.has("smithy") or b.occluders.smithy.rooms.size() != 1 or not b.roofs.has("smithy"):
 		return "the smithy has no room or roof"
@@ -74,26 +74,26 @@ func test_the_key_opens_the_smithy() -> String:
 		err = "at the door: %s" % [n]
 	if err == "":
 		(n.use as Callable).call()
-		if q.door.open or q.events.back().kind != "locked":
+		if q.keyed.smithy.door.open or q.events.back().kind != "locked":
 			err = "the locked door opened (%s)" % [q.events]
-	if err == "" and gates.buy(q.door, 99999) != 0:
+	if err == "" and gates.buy(q.keyed.smithy.door, 99999) != 0:
 		err = "the smithy's doors could be bought"
-	var cr: Array = b.quest.smith_key.rect
+	var cr: Array = b.quest.smithy_key.rect
 	var by_cart := Vector3((float(cr[0]) + float(cr[2])) / 2.0, 0, float(cr[3]) + 0.45)
 	n = q.near(by_cart)
 	if err == "" and n.get("prompt", "") != "TAKE THE KEY":
 		err = "by the smith's nightstand: %s" % [n]
 	if err == "":
 		(n.use as Callable).call()
-		if not q.has_key or not q.near(by_cart).is_empty():
-			err = "searched: key %s, still %s" % [q.has_key, q.near(by_cart)]
+		if not q.keyed.smithy.has or not q.near(by_cart).is_empty():
+			err = "searched: key %s, still %s" % [q.keyed.smithy.has, q.near(by_cart)]
 	n = q.near(at)
 	if err == "" and n.get("prompt", "") != "UNLOCK THE SMITHY":
 		err = "back at the door: %s" % [n]
 	if err == "":
 		(n.use as Callable).call()
-		if not q.door.open or not q.opened or not q.near(at).is_empty():
-			err = "unlocked: open %s, still %s" % [q.door.open, q.near(at)]
+		if not q.keyed.smithy.door.open or not q.keyed.smithy.opened or not q.near(at).is_empty():
+			err = "unlocked: open %s, still %s" % [q.keyed.smithy.door.open, q.near(at)]
 	if err == "" and q.events.map(func(e: Dictionary) -> String: return e.kind) != ["locked", "key", "opened"]:
 		err = "events %s" % [q.events]
 	q.free()
@@ -104,7 +104,7 @@ func test_the_key_opens_the_smithy() -> String:
 func test_prompts_only_up_close() -> String:
 	var gates := _gates()
 	var q := Quests.new().setup(b.quest, gates, null, null)
-	var cr: Array = b.quest.smith_key.rect
+	var cr: Array = b.quest.smithy_key.rect
 	var cx := (float(cr[0]) + float(cr[2])) / 2.0
 	var door := _at_door()
 	var err := ""
@@ -122,10 +122,10 @@ func test_prompts_only_up_close() -> String:
 func test_the_locked_line_only_once() -> String:
 	var gates := _gates()
 	var q := Quests.new().setup(b.quest, gates, null, null)
-	q.use_door()
+	q.use_door("smithy")
 	var first := q.say_id
 	q._process(Quests.RATTLE_EVERY + Quests.SAY_GAP + 0.1)
-	q.use_door()
+	q.use_door("smithy")
 	var err := "" if first == "smithy_locked" and q.say_id == "" and q.events.size() == 2 else 		"first %s, then %s, %d rattles" % [first, q.say_id, q.events.size()]
 	q.free()
 	gates.free()
@@ -136,7 +136,7 @@ func test_a_mashed_door_rattles_now_and_then() -> String:
 	var gates := _gates()
 	var q := Quests.new().setup(b.quest, gates, null, null)
 	for i in 5:
-		q.use_door()
+		q.use_door("smithy")
 	var n := q.events.size()
 	q.free()
 	gates.free()
@@ -144,7 +144,10 @@ func test_a_mashed_door_rattles_now_and_then() -> String:
 
 
 func test_its_lines_and_sounds_load() -> String:
-	for id: String in Quests.LINES.values():
+	var lines: Array = []
+	for lock: Dictionary in Quests.KEYED.values():
+		lines.append_array(lock.lines.values())
+	for id: String in lines:
 		if not Dialogue.LINES.has(id) or not ResourceLoader.exists(Dialogue.DIR + String(Dialogue.LINES[id].file) + ".wav"):
 			return "line %s" % id
 	for cue: String in ["door_try_locked", "key_pickup", "key_unlock", "door_open"]:
@@ -161,7 +164,7 @@ func test_lines_wait_for_their_sounds() -> String:
 	var d := Dialogue.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(d)
 	var q := Quests.new().setup(b.quest, gates, d, null)
-	q.take_key()
+	q.take_key("smithy")
 	var err := "" if d.line == "" and q.say_id == "smithy_key" else "said at once: %s" % d.line
 	q._process(Quests.SAY_GAP - 0.05)
 	if err == "" and d.line != "":
@@ -233,3 +236,39 @@ func test_the_workbench_charges() -> String:
 		Workbench.upgrade(bow, "bow", "damage", 99999)
 	r = Workbench.upgrade(bow, "bow", "damage", 99999)
 	return "" if r.error == "DAMAGE MAXED" and int(r.spent) == 0 else "a seventh rank: %s" % [r]
+
+
+func test_the_shed_stays_locked_until_the_keeper_drops_its_key() -> String:
+	var gates := _gates()
+	var q := Quests.new().setup(b.quest, gates, null, null)
+	var door: Dictionary = q.keyed.shed.door
+	var at := Gates.mid(door) + Vector3(0, 0, 0.9)
+	var err := ""
+	var n := q.near(at)
+	if n.get("prompt", "") != "TRY THE SHED DOOR":
+		err = "at the door: %s" % [n]
+	if err == "":
+		(n.use as Callable).call()
+		if door.open:
+			err = "it opened with no key"
+	var fell := Vector3(60.0, 0, -7.0)
+	if err == "" and not q.near(fell).is_empty():
+		err = "a key before he dropped one: %s" % [q.near(fell)]
+	q.drop_key("shed", fell)
+	n = q.near(fell + Vector3(0.6, 0, 0))
+	if err == "" and n.get("prompt", "") != "TAKE THE KEY":
+		err = "where he fell: %s" % [n]
+	if err == "":
+		(n.use as Callable).call()
+		if q.carried_keys() != ["shed"] or q.keyed.smithy.has:
+			err = "carried: %s" % [q.carried_keys()]
+	n = q.near(at)
+	if err == "" and n.get("prompt", "") != "UNLOCK THE SHED":
+		err = "back with the key: %s" % [n]
+	if err == "":
+		(n.use as Callable).call()
+		if not door.open or not q.carried_keys().is_empty() or q.keyed.smithy.door.open:
+			err = "unlocked: open %s, carried %s" % [door.open, q.carried_keys()]
+	q.free()
+	gates.free()
+	return err

@@ -75,6 +75,9 @@ var max_hp := 100.0
 var alive := true
 var lost := 0.0
 var resident := ""
+var carries := ""
+var jangle_t := 0.0
+var stood := Vector3.ZERO
 var dormant := false
 var patrol: Array = []
 var patrol_i := 0
@@ -352,6 +355,9 @@ func _update_patrol(dt: float, grid: WorldGrid) -> void:
 	dist = 99.0
 	los = false
 	stagger = maxf(0.0, stagger - dt)
+	stood = pos
+	if crawler:
+		crawl_k = minf(1.0, crawl_k + dt / DOWN_T)
 	var p: Vector2 = patrol[patrol_i]
 	var to := p - Vector2(pos.x, pos.z)
 	var sp := 0.0

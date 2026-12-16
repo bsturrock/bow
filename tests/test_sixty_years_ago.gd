@@ -39,9 +39,7 @@ func test_the_shrine_is_gone_in_the_light() -> String:
 
 
 func test_its_prompts_go_with_it_and_come_back() -> String:
-	var gates := Gates.new()
-	gates.setup(b.gates, WorldGrid.new(b.colliders.duplicate()), false)
-	var shrine := Shrine.new().setup(b.quest, gates, null, null, 1)
+	var shrine := Shrine.new().setup(b.quest, null, null, 1)
 	var r: Array = b.quest.shrine.rect
 	var at := Vector3(float(r[2]) + 0.3, 0, (r[1] + r[3]) / 2.0)
 	var grid := WorldGrid.new([])
@@ -53,7 +51,6 @@ func test_its_prompts_go_with_it_and_come_back() -> String:
 	shrine.era.ring(Vector2(at.x, at.z), 0.0, 0.0)
 	var after := shrine.near(at)
 	shrine.free()
-	gates.free()
 	if dark.is_empty() or after.is_empty():
 		return "unlit, the shrine offers %s then %s" % [dark, after]
 	return "" if lit.is_empty() else "in the light it still offers %s" % lit.prompt

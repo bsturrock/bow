@@ -126,7 +126,6 @@ var _study_hp := 0.0
 var _flame_t := 0.0
 var _ride_off := Vector3.ZERO
 var _chain_t := 0.0
-var _jangle_t := 0.0
 var keys_open := false
 var _keys_hp := 0.0
 var _gaoler_at := Vector3.INF
@@ -240,7 +239,7 @@ func _ready() -> void:
 		add_child(quests)
 		workbench = Workbench.new().setup(builder.quest)
 		fletcher = Fletcher.new().setup(builder.quest, slice.era)
-		shrine = Shrine.new().setup(builder.quest, gates, dialogue, sfx, fixed_seed)
+		shrine = Shrine.new().setup(builder.quest, dialogue, sfx, fixed_seed)
 		add_child(shrine)
 		if builder.quest.has("odditron"):
 			odditron = Odditron.new().setup(builder.quest, sfx, fixed_seed)
@@ -365,6 +364,8 @@ func _ready() -> void:
 		lift_look = LiftLook.new().setup(lift)
 		add_child(lift_look)
 		horde.gaoler_beat = lift.data.get("gaoler", {})
+	if builder and builder.quest.has("shed"):
+		Keeper.dress(horde.send_on_rounds("G", builder.quest.shed.beat, Horde.wave_hp(1) * Keeper.TOUGH))
 	_hide_what_fell_from_the_past()
 	if machete:
 		machete.fx = fx
@@ -1071,8 +1072,6 @@ func _process(delta: float) -> void:
 	if shot.has("strike"):
 		if combat.melee_strike(player, zombies, slice.grid) > 0:
 			_kick(0.28)
-		if shrine and shrine.strike(player.pos, player.facing):
-			_kick(0.15)
 	elif not shot.is_empty():
 		var origin := rig.bow_tip()
 		var dir := Player.lead(origin, aim_point, player.aim_yaw(), shot.speed, shot.range)
@@ -1092,6 +1091,7 @@ func _process(delta: float) -> void:
 		rig.release()
 	var t1 := _lap("hunter", t0)
 	_update_zombies(dt)
+	_keeper_frame(dt)
 	voices.update(dt, zombies)
 	_barks_frame(dt)
 	dialogue.update(dt)
@@ -1274,11 +1274,6 @@ func _shrine_events() -> void:
 				debug.refresh()
 			"done":
 				player.locked = false
-			"vines_cut":
-				fx.burst(e.at, 30, { "colors": "leaf", "speed": 3.0, "up": 1.5, "size": [0.05, 0.12], "life": [0.6, 1.4], "grav": 4.0, "drag": 2.5 })
-			"vines":
-				fx.burst(e.at, 140, { "colors": "leaf", "speed": 4.0, "up": 2.0, "size": [0.06, 0.16], "life": [0.8, 1.8],
-					"grav": 4.0, "drag": 2.5, "spread": 1.2 })
 	shrine.events.clear()
 
 
@@ -1404,8 +1399,6 @@ func _upstairs_frame(dt: float, u: Upstairs) -> void:
 				was = to
 				player.vel = Vector3.ZERO
 				cam.snap(player.pos)
-				if String(e.to) == "up" and u != loft:
-					_raise_smith()
 			"landed":
 				player.locked = false
 				player.walked = false
@@ -1482,19 +1475,6 @@ func _study_frame(dt: float) -> void:
 	hud.safe = { "dials": study.dials.duplicate(), "sel": study.sel } if dials_open else {}
 
 
-var _smith_raised := false
-
-
-func _raise_smith() -> void:
-	var sd: Dictionary = builder.quest.get("smith", {})
-	if _smith_raised or sd.is_empty():
-		return
-	_smith_raised = true
-	var z := horde.spawn_at("brute", sd.at, Horde.wave_hp(maxi(horde.round, 3)) * 3.0, false, sd.face)
-	z.resident = String(sd.in)
-	Smith.dress(z)
-
-
 const HAMMER_T := 1.35
 const HAMMER_HIT := 0.74
 var _hammer_blow := Callable()
@@ -1540,6 +1520,9 @@ func _bell_near() -> Dictionary:
 	return hand_bell.near(player.pos, crafting.parts.get("bell", "") == Items.CARRIED, horde.round)
 
 
+const KEEPER_JANGLE := -5.0
+
+
 func _gaoler_frame(dt: float) -> void:
 	horde.gaoler_wanted = lift.held()
 	if hand_bell:
@@ -1561,10 +1544,20 @@ func _gaoler_frame(dt: float) -> void:
 	if g.alive:
 		if g.rise <= 0.0 and slice.grid.is_clear(g.pos.x, g.pos.z, 0.3):
 			_gaoler_at = g.pos
-		_jangle_t -= dt
-		if _jangle_t <= 0.0 and g.rise <= 0.0 and g.fade_t < 0.0 and g.patrol_wait <= 0.0:
-			_jangle_t = randf_range(0.25, 0.6) if randf() < Gaoler.JANGLE_AGAIN else randf_range(Gaoler.JANGLE_EVERY[0], Gaoler.JANGLE_EVERY[1])
-			sfx.play("keys_jangle", g.pos + Vector3(0, 0.9, 0))
+		_jangle(g, dt)
+
+
+func _keeper_frame(dt: float) -> void:
+	for z: Zombie in horde.zombies:
+		if z.alive and z.carries != "":
+			_jangle(z, dt, KEEPER_JANGLE)
+
+
+func _jangle(z: Zombie, dt: float, db := 0.0) -> void:
+	z.jangle_t -= dt
+	if z.jangle_t <= 0.0 and z.rise <= 0.0 and z.fade_t < 0.0 and z.patrol_wait <= 0.0:
+		z.jangle_t = randf_range(0.25, 0.6) if randf() < Gaoler.JANGLE_AGAIN else randf_range(Gaoler.JANGLE_EVERY[0], Gaoler.JANGLE_EVERY[1])
+		sfx.play("keys_jangle", z.pos + Vector3(0, 0.9, 0), db)
 
 
 func _cog_spot(at: Vector3) -> Vector3:
@@ -1651,8 +1644,8 @@ func _inventory() -> Array:
 	var key := Color("#d8b25a")
 	var out: Array = []
 	if quests:
-		if quests.has_key and not quests.opened:
-			out.append({ "name": "SMITHY KEY", "color": key })
+		for id: String in quests.carried_keys():
+			out.append({ "name": String(Quests.KEYED[id].name), "color": key })
 		if quests.has_tool and not (quests.cell.is_empty() or quests.cell.open):
 			out.append({ "name": String(quests.tool.name), "color": Color("#8a8c92") })
 	if mill and mill.has_key:
@@ -2670,6 +2663,9 @@ func _update_zombies(dt: float) -> void:
 		elif e.kind == "lone_runs":
 			sfx.play("zombie_aggro", e.at, 4.0)
 			hud.popup("THE LAST ONE RUNS", false, Color("#d86a4a"))
+		elif e.kind == "dropped":
+			if quests:
+				quests.drop_key(String(e.what), e.at)
 		elif e.kind == "gaoler_killed":
 			if lift:
 				lift.drop("cog", _cog_spot(e.at))

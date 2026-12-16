@@ -59,7 +59,7 @@ A journey is `.claude/skills/verify-bow/journeys/<name>.json`: `{ "feature": "..
 | `shot` | `name` | a screenshot (skipped headless) |
 | `film` | `name`, `frames`, `every`, `cols`, `size`, `keys` (held meanwhile), `x`,`y`,`z` or `expr` (else the hunter) | a strip of frames cropped round him, as one PNG (headless only passes the time) |
 
-Expressions are Godot `Expression`s with the Game node as `self`: `player.pos`, `player.weapon`, `player.ammo`, `combat.points`, `combat.stats.kills`, `gates.list[0].open`, `gates.near(player.pos).name`, `horde.zombies`, `quests.has_key`, `pause_menu.visible`, `get_tree().paused`. `and`/`or` do **not** short-circuit, so guard indexes with state that persists (e.g. `combat.stats.kills`), not `list.is_empty() or list[0]...`.
+Expressions are Godot `Expression`s with the Game node as `self`: `player.pos`, `player.weapon`, `player.ammo`, `combat.points`, `combat.stats.kills`, `gates.list[0].open`, `gates.near(player.pos).name`, `horde.zombies`, `quests.keyed.smithy.has`, `pause_menu.visible`, `get_tree().paused`. `and`/`or` do **not** short-circuit, so guard indexes with state that persists (e.g. `combat.stats.kills`), not `list.is_empty() or list[0]...`.
 
 Preconditions a player could set themselves go through the debug panel (backtick, then `click_button` on `God mode`, `Hold waves`, `+5000 pts`, `Open gates`, `Walker`...). That's a user path, so it counts. Use `stage` only for what no player could do, and never let a `stage` step stand in for the behaviour under test.
 
