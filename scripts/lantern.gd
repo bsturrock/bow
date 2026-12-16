@@ -68,7 +68,7 @@ func no_sprint() -> bool:
 
 
 func well_glows(night: bool) -> bool:
-	return night and light == "pool" and data.has("well")
+	return night and light == "pool" and data.has("well") and data.has("pool")
 
 
 func lamps() -> Array:

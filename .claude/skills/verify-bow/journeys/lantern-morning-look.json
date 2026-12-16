@@ -1,4 +1,5 @@
 {
+  "args": ["--lantern"],
   "feature": "the morning after, looked at: the lantern on its hook, the inn's sign with its lit lantern, the gibbet's empty cage, the dead running today and walking in the drowned light's past, and the Reeve's Way open with no light at all. Staged: Open gates, Hold waves, God mode, 'Lantern: the morning after', night, two runners placed.",
   "timeout": 300,
   "steps": [

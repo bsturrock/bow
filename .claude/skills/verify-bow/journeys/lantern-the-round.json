@@ -1,4 +1,5 @@
 {
+  "args": ["--lantern"],
   "feature": "the lamplighter's round at night: the alms chest set back on its stand in the hostel, the seven dark lamps lit in order from the hostel's porch by the lake, through the mill, the orchard and the camp to the square, the well and the inn's door, walked in one burn with real E presses, then the lantern hung on its hook in the inn",
   "timeout": 300,
   "steps": [

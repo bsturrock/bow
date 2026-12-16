@@ -1,4 +1,5 @@
 {
+  "args": ["--lantern"],
   "feature": "The Drowned Light, the lantern quest's reward, with real keys: on the morning after, the light leaves the lantern on its hook and comes to him, and the chip after the weapon slots shows F. E under the hook offers nothing. F draws the light in and flings it out: the whole map is sixty years back, its edge running out from him, with no lantern in hand. The one runner is at peace and strolls like a villager, an arrow flies and kills in the past, F again changes nothing. After 15 s the past rushes back into him and the runner's successor runs. F while it gathers is refused and costs nothing; gathered, it works again. At the shrine F lays an offering first. Shortcuts: Open gates, Hold waves, God mode, 'Lantern: the morning after', 'Gather it again', 'Wake shrine' from the debug panel. Staged: night, where he stands, the dead, the offering, most of the wait while it gathers.",
   "timeout": 280,
   "steps": [

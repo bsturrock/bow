@@ -147,6 +147,8 @@ func _ready() -> void:
 	slice = Slice.new()
 	if map_name == "hallowmere":
 		builder = MapBuilder.build(MapLayout.load_file(HALLOWMERE))
+		if LanternBench.wanted(args):
+			LanternBench.put_away(builder)
 		whereabouts = Whereabouts.new(builder.layout)
 		slice.use_map(builder)
 	add_child(slice)
@@ -1692,7 +1694,7 @@ func _lab_frame(dt: float) -> void:
 	var zv := is_instance_valid(edmund.z)
 	var gone := lab.walled_off()
 	var known := slice.occlusion == null or not gone and lab.state != "sealed" and slice.occlusion.knows_at(lab.data.font)
-	lab.visible = known
+	lab.reveal_room(known)
 	edmund.visible = known
 	if zv and edmund.mode != "boss":
 		edmund.z.visible = known
@@ -1997,7 +1999,7 @@ func _build_debug() -> void:
 	debug.heading("BUFFS", "the shrine's gifts", 4)
 	for id: String in Buffs.LIST:
 		debug.toggle(id.capitalize(), func() -> bool: return player.buffs.has(id), _set_buff.bind(id))
-	if drowned_light:
+	if drowned_light and lantern.data.has("hook"):
 		debug.toggle(DrownedLight.NAME, func() -> bool: return drowned_light.state != "none", func(on: bool) -> void:
 			if on:
 				drowned_light.receive()
@@ -2105,7 +2107,9 @@ func _build_debug() -> void:
 		debug.action("Lab: wound Edmund", func() -> void:
 			if edmund and edmund.mode == "boss" and is_instance_valid(edmund.z) and edmund.z.alive:
 				_hurt_through(edmund.z, edmund.z.max_hp * 0.2, Vector3.FORWARD, 0.5, { "quiet": true }))
-	if lantern:
+	if lantern and not lantern.data.has("hook"):
+		debug.action("Rope and well", _dbg_lantern.bind("rope tied"))
+	elif lantern:
 		for stage: String in Lantern.STAGES:
 			debug.action("Lantern: " + stage, _dbg_lantern.bind(stage))
 		debug.action("Lantern: one breath", func() -> void: figures.breathe())

@@ -1,4 +1,5 @@
 {
+  "args": ["--lantern"],
   "feature": "The Drowned Light as a reprieve, with real keys. Two walkers, a runner and a hulk close round the hunter in the square; F sends the map sixty years back, and as the past reaches each of them it turns into the villager it was, stops hunting and strolls like folk going about their day, the hulk shrunk to a man's size. For the 15 s he stands among them and isn't touched, and an arrow still kills one. When the past rushes back into him they are the dead again, the hulk full size, and they hunt and hurt him. Shortcuts: Hold waves, 'Lantern: the morning after' from the debug panel. Staged: night, where he stands, the dead round him.",
   "timeout": 140,
   "steps": [

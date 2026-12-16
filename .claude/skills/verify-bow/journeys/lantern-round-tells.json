@@ -1,4 +1,5 @@
 {
+  "args": ["--lantern"],
   "feature": "the round's tells and refusals: the hook lifts the lantern and the ring flinches while the chest is on his back; a dark lamp by day draws only the Ranger's line, once; a lamp caught at night goes out in a wisp of smoke when the round is lost to a dip",
   "timeout": 150,
   "steps": [

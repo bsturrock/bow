@@ -1,4 +1,5 @@
 {
+  "args": ["--lantern"],
   "feature": "The cave by the Drowned Light, with real keys. The lab was built this summer inside a cave that was there sixty years ago, and in the past its door is wall to the church basement. F before the door sends the map back and leaves a wall there, no way in. With the lab open he walks in today and presses F: the cave is round him, nothing of the lab or Edmund, and rock where the door will be. He walks behind the fall and round the rock to the raining room. The 15 s run out there and the lab comes back round him. With Edmund loose and the door shut on him, F is refused and kept. Shortcuts: Open gates, Hold waves, God mode, 'Lantern: the morning after', 'Gather it again', 'Lab: the live bars', 'Lab: boss now' from the debug panel. Staged: the sealed door shut, where he stands.",
   "timeout": 200,
   "steps": [

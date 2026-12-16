@@ -1,4 +1,5 @@
 {
+  "args": ["--lantern"],
   "feature": "the Drowned Lantern begins: E at the empty hook over the inn's hearth (the Ranger on the name, once), at the gibbet the board (his reading of the sentence), on the strand the capstan that holds the beached boat (its rope comes off the drum and onto him, the boat left loose), at the well the rope goes down and stays, and by night the light in the pool below breathes up its shaft. Shortcuts: the hunter is staged from the gibbet to the strand and back to the square.",
   "timeout": 240,
   "steps": [

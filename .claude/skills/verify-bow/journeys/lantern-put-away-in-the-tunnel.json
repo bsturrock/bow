@@ -1,4 +1,5 @@
 {
+  "args": ["--lantern"],
   "feature": "The lantern put away below ground: in the Reeve's Way he draws the bow, the lantern goes out on his belt and the arch behind him is bricks again; he shoots, finds the puddle in the dark, draws the blade and the lantern with it, dips it, and goes back through the arch, up the well's rope and out, where he draws the bow. Shortcuts: God mode, Hold waves and 'Lantern: in the tunnel' from the debug panel.",
   "timeout": 180,
   "steps": [

@@ -361,6 +361,11 @@ func smothers(pos: Vector3) -> bool:
 	return state in SHUT_IN and _in_room(pos)
 
 
+func reveal_room(known: bool) -> void:
+	visible = known
+	_bars.visible = known
+
+
 func walled_off() -> bool:
 	var door: Vector3 = data.door_at
 	return era != null and (era.cave_open or era.drawn_at(Era.PAST, Vector2(door.x, door.z)))

@@ -1,4 +1,5 @@
 {
+  "args": ["--lantern"],
   "feature": "The lab was built this summer, inside a cave that was there sixty years ago, so in the lantern's light its door is plain wall to the church basement, opened or not: no frame, no prompt, no way through, and no cave behind it for him to reach. Draw the bow and the door is back. The hymn windows and the signs on the bells go in the light too. Shortcuts: God mode, Hold waves, 'Lantern: lantern in hand', 'Lab: go in' from the debug panel. Staged: where he stands, the water for each dip.",
   "timeout": 200,
   "steps": [

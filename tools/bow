@@ -166,6 +166,7 @@ case "$cmd" in
     demo_names | grep -qx "$name" || { echo "no demo '$name'. tools/bow demos lists them"; exit 2; }
     headless=0; [ "${1:-}" = "--headless" ] && { headless=1; shift; }
     [ $headless = 1 ] || refuse_if_user_playing "Rerun with --headless (no screenshots)."
+    [ "$name" = past ] && set -- "$@" --lantern
     out="$(out_dir "demo/$name")"
     flags=(--path "$ROOT")
     if [ $headless = 1 ]; then flags=(--headless "${flags[@]}"); else flags=(--resolution 1280x800 "${flags[@]}"); fi
@@ -241,6 +242,7 @@ case "$cmd" in
     out="$(out_dir "$name")"
     flags=(--path "$ROOT" --fixed-fps 60)
     if [ $headless = 1 ]; then flags=(--headless "${flags[@]}"); else flags=(--resolution 1280x800 "${flags[@]}"); fi
+    while read -r a; do [ -n "$a" ] && set -- "$@" "$a"; done < <(sed -n 's/^  "args": \["\(.*\)"\],.*$/\1/p' "$journey")
     run_godot "$out/stdout.log" "${flags[@]}" -s res://tools/verify/drive.gd -- \
       --journey "$(winpath "$journey")" --out "$(winpath "$out")" "$@"
     grep -E "FAIL|SCRIPT ERROR" "$out/stdout.log" | head -20
@@ -306,6 +308,7 @@ case "$cmd" in
 
   soak)
     out="$(out_dir soak)"
+    case " $* " in *" lit "*) set -- "$@" --lantern;; esac
     run_godot "$out/stdout.log" --headless --fixed-fps 60 --path "$ROOT" -- --soak "$@"
     n="$(grep -c "SCRIPT ERROR" "$out/stdout.log")"
     tail -n 15 "$out/stdout.log"
@@ -316,7 +319,7 @@ case "$cmd" in
     refuse_if_user_playing
     sight=(); args=()
     for a in "$@"; do if [ "$a" = "--no-sight" ]; then sight=(--no-sight); else args+=("$a"); fi; done
-    case " ${args[*]} " in *" feast "*|*" past "*) case " ${args[*]} " in *" --map "*) ;; *) args+=(--map hallowmere);; esac;; esac
+    case " ${args[*]} " in *" feast "*|*" past "*) case " ${args[*]} " in *" --map "*) ;; *) args+=(--map hallowmere);; esac; args+=(--lantern);; esac
     out="$(out_dir perf)"
     run_godot "$out/stdout.log" --disable-vsync --path "$ROOT" -- --horde-perf "${args[@]}" "${sight[@]}"
     grep -vE "^$|leaked|still in use|^   at: " "$out/stdout.log" | tail -n 30

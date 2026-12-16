@@ -1,4 +1,5 @@
 {
+  "args": ["--lantern"],
   "feature": "the lamplighter's alibi: in the linen store the lantern's light shows a ladder up to the bolted trap; up it, Thomas Wick sleeps it off in the attic and the Ranger says so once; his round is scratched on the rafter over the pallet and opens in a close view; the light dies and the hatch still lets him down",
   "timeout": 150,
   "steps": [

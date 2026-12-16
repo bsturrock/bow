@@ -36,7 +36,7 @@ static func dress(mb_: MapBuilder) -> void:
 		if String(mb_.layout.buildings[key].get("dress", "")) == "inn":
 			d.g = key
 			d.o = MapLayout._v2(mb_.layout.buildings[key].at)
-			spots.hook = d._hook()
+			spots.hook = mb_.for_quest(LanternBench.QUEST, d._hook)
 	d.o = Vector2.ZERO
 	if mb_.layout.areas.has("L"):
 		spots.capstan = ShoreDress.capstan()
@@ -49,7 +49,7 @@ static func dress(mb_: MapBuilder) -> void:
 		d.g = String(p.area)
 		match String(p.kind):
 			"gibbet":
-				mb_.in_era(Era.PRESENT, func() -> void: spots.board = d._gibbet_board(at + Vector2(MapBuilder.GIBBET_POST, 0)))
+				mb_.in_era(Era.PRESENT, func() -> void: spots.board = mb_.for_quest(LanternBench.QUEST, d._gibbet_board.bind(at + Vector2(MapBuilder.GIBBET_POST, 0))))
 			"well":
 				spots.well = d._well_shaft(at, float(p.r))
 				spots.water.append({ "at": Vector3(at.x + BUCKET.x, 1.15, at.y + BUCKET.y), "r": 0.17 })
@@ -73,7 +73,7 @@ static func dress(mb_: MapBuilder) -> void:
 		spots.climbs.append({ "ends": ["hatch_below", "hatch_above"], "t": STAIR_T, "sound": "lantern_ladder" })
 	if spots.has("ladder") and spots.has("attic_hatch"):
 		spots.climbs.append({ "ends": ["ladder", "attic_hatch"], "t": STAIR_T, "sound": "lantern_ladder" })
-	spots.lamps = ROUND.map(func(r: Array) -> Vector3: return d._round_lamp(r[0], r[1]))
+	spots.lamps = ROUND.map(func(r: Array) -> Vector3: return mb_.for_quest(LanternBench.QUEST, d._round_lamp.bind(r[0], r[1])))
 	spots.rafter_map = RafterMap.plan(mb_, spots.lamps, (spots.hook.at as Vector3) if spots.has("hook") else Vector3.INF)
 	spots.sights = []
 	mb_.quest.lantern = spots

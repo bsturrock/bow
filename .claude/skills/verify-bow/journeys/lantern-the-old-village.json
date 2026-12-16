@@ -1,4 +1,5 @@
 {
+  "args": ["--lantern"],
   "feature": "the lantern's light shows the old village of one Midsummer night: the reeve letting the lantern fall into the well, the maypole and its dancers where the gibbet stands, the reeve's house whole with his chain by the door, the hostel furnished; each sight's line is said once, the whole ruins are named while drawn, and one breath moves the figures once",
   "timeout": 150,
   "steps": [

@@ -1,4 +1,5 @@
 {
+  "args": ["--lantern"],
   "feature": "The lantern is part of the melee set: the Drowned Lantern hangs plumb from the hunter's left hand with the knife in his right and the bow on his back; 1, Q and the wheel draw the bow, and the lantern goes out and hangs dark on his belt; 2, Q and the wheel bring it back beside the knife, dark until it finds water; he fights a walker with the knife, no arrow loosed; 1 takes the bow again. Shortcuts: Hold waves, God mode, Open gates and 'Lantern: lantern in hand' from the debug panel. Staged: him under the inn's hook, one dip.",
   "timeout": 120,
   "steps": [

@@ -169,6 +169,15 @@ func in_era(tag: int, build: Callable) -> void:
 			occluders[id].era = tag
 
 
+func for_quest(name: String, make: Callable) -> Variant:
+	var from_piece := pieces.size()
+	var from_collider := colliders.size()
+	var spot: Variant = make.call()
+	for made: Dictionary in pieces.slice(from_piece) + colliders.slice(from_collider):
+		made.quest = name
+	return spot
+
+
 static var trace := false
 
 

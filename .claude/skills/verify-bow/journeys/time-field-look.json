@@ -1,4 +1,5 @@
 {
+  "args": ["--lantern"],
   "feature": "the time lantern and its field looked at, windowed, by night and by day: dark on its stone in the cistern; carried in the square by the well with the belt lantern on his hip; the field's edge across the reeve's house; and on the inn's hook. Shortcuts: God mode, Hold waves, Open gates and the lantern stages from the debug panel; the belt lantern, the oil, the hour and the spots in the square staged.",
   "timeout": 180,
   "steps": [

@@ -1,4 +1,5 @@
 {
+  "args": ["--lantern"],
   "feature": "The melee set with the blade away: the knife offered at the Odditron leaves the bow in hand; the Drowned Lantern then comes alone, his weapon hand empty: no arrow, no swing. 1 draws the bow and puts it out, 2 brings it back dark with nothing beside it, and the knife taken back from the relic goes in his hand beside the lantern. Shortcuts: Hold waves, God mode, +5000 pts, Open gates, Wake relic and Lantern: lantern in hand from the debug panel; the walk from the camp to the chapel and the offering are by input.",
   "timeout": 240,
   "steps": [

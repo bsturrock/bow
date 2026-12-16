@@ -1,4 +1,5 @@
 {
+  "args": ["--lantern"],
   "feature": "The Odditron takes the blade with the Drowned Lantern burning in his other hand: E offers the knife, the relic takes it, and the lantern stays in hand and lit with his weapon hand empty, the bow left on his back; the reel lands on a gift, and E puts the gifted knife back beside the lantern. Then the bow: drawing it puts the lantern out, the relic takes it and the melee set is drawn, and taken back with the lantern burning it goes to his back, not his hands. Shortcuts: Hold waves, God mode, +5000 pts, Open gates, Wake relic and Lantern: lantern in hand from the debug panel; the lantern's oil is staged once, as if dipped; the walk from the camp to the chapel and the offering are by input.",
   "timeout": 240,
   "steps": [

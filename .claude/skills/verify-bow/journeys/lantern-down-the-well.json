@@ -1,4 +1,5 @@
 {
+  "args": ["--lantern"],
   "feature": "the Drowned Lantern's middle: down the well's rope into the cistern, the dark lantern taken off its stone with the arch still bricked, dipped in the lit puddle at the arch's foot, north through the arch open in its light, east along the tunnel, the light dying in the first pocket and the fall shut in the dark, a dip at the puddle, past the fall, into the strongroom for the chest (no sprint under it), along to the stair, up through the reeve's hatch into his ruin and back down",
   "timeout": 420,
   "steps": [

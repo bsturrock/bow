@@ -1,0 +1,16 @@
+{
+  "feature": "nothing of the laboratory shows before its door opens: not the cage, its bars or its lights",
+  "timeout": 90,
+  "steps": [
+    {"do": "press", "key": "BACKTICK"},
+    {"do": "click_button", "text": "God mode"},
+    {"do": "click_button", "text": "Hold waves"},
+    {"do": "press", "key": "BACKTICK"},
+    {"do": "stage", "label": "in the antechamber, nearest the cage", "expr": "player.set('pos', Vector3(18.2, 0, 142.0))"},
+    {"do": "wait", "secs": 1.0},
+    {"do": "shot", "name": "01_before_the_door_opens"},
+    {"do": "expect", "label": "the door is still sealed", "expr": "lab.state == 'sealed'"},
+    {"do": "expect", "label": "the laboratory is hidden", "expr": "not lab.visible"},
+    {"do": "expect", "label": "the cage's bars and lights are hidden with it", "expr": "not lab._bars.is_visible_in_tree()"}
+  ]
+}

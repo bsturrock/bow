@@ -1,4 +1,5 @@
 {
+  "args": ["--lantern"],
   "feature": "the lantern's ring: lit by the lantern in hand (the machine, through its debug stage), it shows the hostel whole where the ruin stands, solid where it is drawn; inside it the roof goes and the front walls drop; the light dies with its fuel; Feast Night covers the map; the morning after leaves the hostel standing",
   "timeout": 150,
   "steps": [
