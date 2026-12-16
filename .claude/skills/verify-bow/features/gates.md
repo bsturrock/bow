@@ -9,6 +9,14 @@ Paid gates (barricades, brambles, doors) close the paths between Hallowmere's ar
 - `gate-poor`: E without enough points pops `NOT ENOUGH POINTS` and the gate stays shut.
 - `gate-through`: the opened gate no longer blocks the walk.
 
+- `gate-swing`: every door is hinged and swings away from the hunter. The Barricade's boards and bales break off and its gates swing. The brambles at Bramble Gap draw back to the sides.
+
+## The looks
+
+Each gate in `hallowmere.json` names a `make`, a row in `DoorLook.MAKES` (`scripts/maps/door_look.gd`): wood, trim, bracing, straps and extras. `Gates` hangs and swings it. The cell, the sealed lab door, the bricked doorways and the cage have builders of their own.
+
+`tools/bow demo doors` films every one of them shut, opening and open.
+
 ## How to get to it (user POV)
 
 - Walk up to a gate. The first, `The Barricade` (750), is north of the camp at (2, 36).

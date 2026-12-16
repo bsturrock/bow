@@ -4,6 +4,8 @@ A Godot 4.7 port (GDScript, Forward+, Jolt) of the web game Bowhunter: an isomet
 
 Run everything through `tools/bow` in Git Bash: play, demos, tests, journeys, the formal check, soak, perf, audits, asset builds. `tools/bow help` lists the commands. Godot isn't on PATH on this PC.
 
+The Drowned Lantern quest, the past and the Drowned Light are benched (2026-12-15, the user's call). `LanternBench` takes them out of the built map and leaves the rope and the well. `--lantern` after `--` brings them back, and their journeys pass it themselves (`"args"`).
+
 ## Rules
 
 | Rule | Enforced by |

@@ -1216,8 +1216,7 @@ func _small_building(id: String, g: String, d: Dictionary, gate_id: int) -> Dict
 		"lock": String(door.lock), "at": at, "axis": "z" if across else "x", "width": dw, "building": id, "rect": gr,
 		"collider": { "type": "box", "min": [gr[0], gr[1]], "max": [gr[2], gr[3]], "h": wh, "kind": "building",
 			"surface": String(door.get("surface", "wood")) } }
-	if door.get("double", false):
-		gate["double"] = true
+	gate.make = String(door.get("make", "plank"))
 	_late_gates.append(gate)
 	return gate
 

@@ -34,6 +34,7 @@ const RUNS := [
 	["--tour", &"_tour", "res://compare/tour"],
 	["--soak", &"_soak_from"],
 	["--past", &"_past_demo", "res://compare/past", &"figures"],
+	["--doors", &"_doors_demo", "res://compare/doors"],
 ]
 
 const PAST_SPOTS := [
@@ -2479,4 +2480,49 @@ func _horde_perf(n_zombies := 30, n_bodies := 20, feast := false, at := Vector3(
 		print("  the drowned light %s %.1f s, the past %.0f m round him" % [game.drowned_light.state, game.drowned_light.t, game.slice.era.radius])
 	for sp: String in spikes.slice(0, 6):
 		print("  spike " + sp)
+	game.get_tree().quit()
+
+
+const DOOR_MOMENTS := [0.0, 0.25, 0.5, 0.9, 2.6]
+const DOOR_CELL := Vector2i(460, 460)
+const DOOR_STAND := 2.4
+
+
+func _doors_demo(out: String) -> void:
+	DirAccess.make_dir_recursive_absolute(out)
+	game.scripted = true
+	game.horde.timer = INF
+	game.player.god = true
+	game.sight.on = false
+	game.daylight.set_time(1.0)
+	await _secs(1.0)
+	for g: Dictionary in game.gates.list:
+		if g.style in ["cage", "bricks"]:
+			continue
+		var away := Vector3(0, 0, DOOR_STAND) if g.axis == "x" else Vector3(DOOR_STAND, 0, 0)
+		game.player.pos = Gates.mid(g, 0.0) + away
+		game.player.vel = Vector3.ZERO
+		game.script_target = Gates.mid(g, 1.0)
+		game.cam.snap(game.player.pos)
+		await _secs(0.8)
+		var name := "%d_%s" % [int(g.id), String(g.name).to_snake_case().replace(" ", "_")]
+		if g.style == "sealed":
+			await _shot(out, "before_the_lab_opens")
+		var strip := Image.create(DOOR_CELL.x * DOOR_MOMENTS.size(), DOOR_CELL.y, false, Image.FORMAT_RGB8)
+		var began := Time.get_ticks_msec()
+		for k in DOOR_MOMENTS.size():
+			while Time.get_ticks_msec() - began < float(DOOR_MOMENTS[k]) * 1000.0:
+				await game.get_tree().process_frame
+			if DisplayServer.get_name() != "headless":
+				await RenderingServer.frame_post_draw
+				var img := game.get_viewport().get_texture().get_image()
+				img.convert(Image.FORMAT_RGB8)
+				var c := game.cam.unproject_position(Gates.mid(g, 1.0)) * Vector2(img.get_size()) / game.get_viewport().get_visible_rect().size
+				strip.blit_rect(img, Rect2i(Vector2i(c) - DOOR_CELL / 2, DOOR_CELL), Vector2i(DOOR_CELL.x * k, 0))
+			if k == 0:
+				game.gates.open(g, game.player.pos)
+				began = Time.get_ticks_msec()
+		if DisplayServer.get_name() != "headless":
+			strip.save_png("%s/%s.png" % [out, name])
+		print("door ", name)
 	game.get_tree().quit()

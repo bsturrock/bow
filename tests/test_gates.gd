@@ -89,3 +89,53 @@ func test_any_door_closes_again() -> String:
 		err = "its price is hidden"
 	gs.free()
 	return err
+
+
+func _tip(g: Dictionary, k: int) -> Vector3:
+	var hinge: Node3D = g.swings[k].node
+	return (g.node as Node3D).transform * hinge.transform * Vector3(1, 0, 0)
+
+
+func _settle(gs: Gates) -> void:
+	for k in 180:
+		gs._process(1.0 / 60.0)
+
+
+func test_every_door_swings_away_from_him_and_shuts_again() -> String:
+	var gs := _gates()
+	var err := ""
+	for g: Dictionary in gs.list:
+		if g.style in ["cell", "sealed", "bricks", "cage"]:
+			continue
+		for side: float in [-1.0, 1.0]:
+			var from := Gates.mid(g, 0.0) + (g.normal as Vector3) * side * 1.5
+			var shut := _tip(g, 0)
+			gs.open(g, from)
+			_settle(gs)
+			for k in (g.swings as Array).size():
+				if (_tip(g, k) - Gates.mid(g, 0.0)).dot(g.normal) * side > -0.8:
+					err = "%s leaf %d didn't swing away from side %d" % [g.name, k, side]
+			gs.close(g)
+			_settle(gs)
+			if _tip(g, 0).distance_to(shut) > 0.01:
+				err = "%s didn't shut flat" % g.name
+	gs.free()
+	return err
+
+
+func test_a_cleared_barricade_leaves_the_way_low_enough_to_walk() -> String:
+	var gs := _gates()
+	var err := ""
+	for id: int in [1, 2]:
+		var g := gs.by_id(id)
+		gs.open(g, Gates.mid(g, 0.0) + (g.normal as Vector3) * 1.5)
+		_settle(gs)
+		for c: Dictionary in g.get("chunks", []):
+			var mi: MeshInstance3D = c.node
+			if (mi.transform * mi.get_aabb()).end.y > 0.35:
+				err = "%s: debris stands %.2f m high" % [g.name, (mi.transform * mi.get_aabb()).end.y]
+		for c: Dictionary in g.get("clumps", []):
+			if absf((c.node as Node3D).position.x) < float(g.width) / 2.0 - 0.3:
+				err = "%s: brambles still in the way" % g.name
+	gs.free()
+	return err

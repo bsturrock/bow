@@ -2,11 +2,25 @@ class_name Gates
 extends Node3D
 
 const REACH := 1.2
-const LOWER_T := [0.8, 0.8]
+const DOOR_T := [1.5, 0.8]
+const LINTEL := 2.17
+const JAMB := 0.02
+const MEET := 0.01
+const SILL := 0.26
+const GATE_TOP := 2.3
+const VINES_DEEP := 0.22
+const BRAMBLE_DEEP := 1.5
+const LEAF_LAG := 0.07
+const GATE_WIDE := deg_to_rad(112.0)
+const DOOR_WIDE := deg_to_rad(94.0)
+const HITS_THE_STOP := 0.72
+const BOUNCE := 0.07
+const BALES: Array[Vector3] = [Vector3(-1.15, 0, 0.78), Vector3(1.2, 0, 0.8), Vector3(-1.1, 0, -0.8), Vector3(1.1, 0, -0.78), Vector3(1.15, 0.6, 0.76)]
 const CAGE_T := 1.7
 const CAGE_FALL_T := 1.6
 const CAGE_DROP := 2.9
-const MOTION_T := { "cell": [0.8, 0.8], "sealed": [3.2, 0.7], "bricks": [1.6, 0.0], "cage": [CAGE_T, CAGE_T] }
+const MOTION_T := { "cell": [0.8, 0.8], "sealed": [3.2, 0.7], "bricks": [1.6, 0.0], "cage": [CAGE_T, CAGE_T],
+	"carts and hay": [2.2, 0.8], "bramble": [2.4, 0.8] }
 
 signal opened(gate: Dictionary)
 signal closed(gate: Dictionary)
@@ -15,7 +29,7 @@ var list: Array = []
 var grid: WorldGrid
 var nav: Nav
 var era: EraWorld
-
+var hunter: Callable
 
 var _bodies := true
 
@@ -50,46 +64,73 @@ func _block(g: Dictionary) -> Node3D:
 		g.label.visible = false
 		empty.add_child(g.label)
 		return empty
+	return _hung(g)
+
+
+func _hung(g: Dictionary) -> Node3D:
+	var make: Dictionary = DoorLook.MAKES[g.get("make", "plank")]
+	var indoors: bool = g.building != ""
+	var h := minf(float(g.collider.h), LINTEL) if indoors else GATE_TOP
+	var w := float(g.width) - (JAMB * 2.0 if indoors else 0.0)
 	var root := Node3D.new()
-	var c: Dictionary = g.collider
-	var lo := Vector3(float(c.min[0]), 0, float(c.min[1]))
-	var hi := Vector3(float(c.max[0]), float(c.h), float(c.max[1]))
-	var color: String = { "door": "#5a3d24", "bramble": "#2f4a24", "carts and hay": "#8a6a3a", "vines": "#5a3d24" }.get(g.style, "#6a5a44")
-	var door: bool = g.building != ""
-	var top := hi.y if not door else minf(hi.y, 2.4) - 0.22
-	if door:
-		if g.axis == "x":
-			lo.z += 0.03
-			hi.z -= 0.03
-		else:
-			lo.x += 0.03
-			hi.x -= 0.03
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(hi.x - lo.x, top, hi.z - lo.z)
-	mi.mesh = bm
-	mi.position = Vector3((lo.x + hi.x) / 2.0, top / 2.0, (lo.z + hi.z) / 2.0)
-	mi.material_override = Grey.mat(color)
-	root.add_child(mi)
-	if g.get("double", false):
-		var along := Vector3(1, 0, 0) if g.axis == "x" else Vector3(0, 0, 1)
-		var across := Vector3(0, 0, 1) if g.axis == "x" else Vector3(1, 0, 0)
-		var depth := (hi - lo).dot(across) + 0.04
-		var bits := [
-			[mi.position, along * 0.05 + Vector3(0, top, 0), "#2a1c10"],
-			[Vector3(mi.position.x, 1.05, mi.position.z) - along * 0.3, along * 0.12 + Vector3(0, 0.12, 0), "#2e2f33"],
-			[Vector3(mi.position.x, 1.05, mi.position.z) + along * 0.3, along * 0.12 + Vector3(0, 0.12, 0), "#2e2f33"],
-		]
-		for b: Array in bits:
-			var part := MeshInstance3D.new()
-			var pm := BoxMesh.new()
-			pm.size = (b[1] as Vector3) + across * depth
-			part.mesh = pm
-			part.position = b[0]
-			part.material_override = Grey.mat(String(b[2]))
-			root.add_child(part)
+	root.position = mid(g, 0.0)
+	root.rotation.y = 0.0 if g.axis == "x" else -PI / 2.0
+	g.normal = root.basis.z
+	g.along = root.basis.x
+	g.parts = []
+	g.swings = []
+	g.reach = SILL if indoors else 0.0
+	g.wide = DOOR_WIDE if indoors else GATE_WIDE
+	var count := int(make.leaves)
+	var leaf_w := w / count - MEET
+	for k in count:
+		var side := -1.0 if k == 0 else 1.0
+		var hinge := Node3D.new()
+		hinge.name = "Leaf%d" % k
+		hinge.position = Vector3(side * w / 2.0, 0, 0)
+		hinge.rotation.y = 0.0 if k == 0 else PI
+		root.add_child(hinge)
+		var parts := DoorLook.leaf(make, leaf_w, h)
+		if g.style == "carts and hay" and k == 0:
+			parts.append_array(DoorLook.cartwheel(Vector3(leaf_w * 0.5, 0.75, 0.42), 0.62))
+		DoorLook.mesh(parts, hinge)
+		for p: Dictionary in parts:
+			if (p.rot as Vector3) == Vector3.ZERO:
+				g.parts.append([root.transform * hinge.transform * (p.at as Vector3), (root.basis * hinge.basis * (p.size as Vector3)).abs()])
+		g.swings.append({ "node": hinge, "shut": hinge.rotation.y, "way": side, "lag": LEAF_LAG * k })
+	if make.get("posts", false):
+		DoorLook.mesh(DoorLook.posts(w, h, String(make.trim)), root)
+	_obstruct(g, root, w, h)
 	if g.style == "vines":
-		_vines(root, mi.position, Vector3(hi.x - lo.x, top, hi.z - lo.z), g.axis == "x")
+		var size := Vector3(w, h, VINES_DEEP)
+		_vines(root, Vector3(0, h / 2.0, 0), size, true)
+	root.add_child(_price(g))
+	return root
+
+
+func _obstruct(g: Dictionary, root: Node3D, w: float, h: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(g.id) * 7919
+	match String(g.style):
+		"carts and hay":
+			g.chunks = DoorLook.nailed_across(w, h, rng)
+			for at: Vector3 in BALES:
+				g.chunks.append_array(DoorLook.hay_bale(at, rng))
+			for c: Dictionary in g.chunks:
+				var mi := DoorLook.mesh([DoorLook.part(Vector3.ZERO, c.size, String(c.c))], root)
+				mi.position = c.p
+				mi.rotation = c.rot
+				c.node = mi
+		"bramble":
+			g.clumps = DoorLook.thicket(w, BRAMBLE_DEEP, rng)
+			for c: Dictionary in g.clumps:
+				var mi := DoorLook.mesh(c.parts, root)
+				mi.position = c.at
+				mi.rotation.y = c.turn
+				c.node = mi
+
+
+func _price(g: Dictionary) -> Label3D:
 	var label := Label3D.new()
 	label.text = "%s\n%d" % [String(g.name).to_upper(), int(g.cost)]
 	label.font_size = 40
@@ -99,11 +140,10 @@ func _block(g: Dictionary) -> Node3D:
 	label.outline_modulate = Color(0, 0, 0, 0.8)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
-	label.position = Vector3((lo.x + hi.x) / 2.0, 3.4, (lo.z + hi.z) / 2.0)
+	label.position = Vector3(0, 3.4, 0)
 	label.visible = not locked(g)
-	root.add_child(label)
 	g.label = label
-	return root
+	return label
 
 
 func _sealed(g: Dictionary) -> Node3D:
@@ -303,11 +343,17 @@ func _bricks_fly(g: Dictionary, dt: float) -> void:
 	(n.get_node("Wall") as Node3D).visible = false
 	(n.get_node("Broken") as Node3D).visible = true
 	(n.get_node("Chunks") as Node3D).visible = true
+	_fly(g, dt)
+
+
+func _fly(g: Dictionary, dt: float) -> void:
+	var across := (g.node as Node3D).basis.inverse() * (g.normal as Vector3)
+	var along := (g.node as Node3D).basis.inverse() * (g.along as Vector3)
 	var push := float(g.get("push", 1.0))
 	for c: Dictionary in g.chunks:
 		var mi: MeshInstance3D = c.node
 		if not c.has("vel"):
-			c.vel = (g.normal as Vector3) * push * float(c.v) + (g.along as Vector3) * float(c.side) + Vector3(0, float(c.up), 0)
+			c.vel = across * push * float(c.v) + along * float(c.side) + Vector3(0, float(c.up), 0)
 			c.rest = false
 		if c.rest:
 			continue
@@ -321,10 +367,10 @@ func _bricks_fly(g: Dictionary, dt: float) -> void:
 			c.spin = float(c.spin) * 0.4
 			if (c.vel as Vector3).length() < 0.4 or g.anim >= 1.0:
 				c.rest = true
-				mi.rotation = Vector3(0, mi.rotation.y, 0)
+				mi.rotation = Vector3(float(c.get("lay", 0.0)), mi.rotation.y, 0)
 		if float(g.anim) >= 1.0 and not c.rest:
 			mi.position.y = half
-			mi.rotation = Vector3(0, mi.rotation.y, 0)
+			mi.rotation = Vector3(float(c.get("lay", 0.0)), mi.rotation.y, 0)
 			c.rest = true
 
 
@@ -333,10 +379,14 @@ func _bricks_mend(g: Dictionary) -> void:
 	(n.get_node("Wall") as Node3D).visible = true
 	(n.get_node("Broken") as Node3D).visible = false
 	(n.get_node("Chunks") as Node3D).visible = false
+	_put_back(g)
+
+
+func _put_back(g: Dictionary) -> void:
 	for c: Dictionary in g.chunks:
 		var mi: MeshInstance3D = c.node
 		mi.position = c.p
-		mi.rotation = Vector3.ZERO
+		mi.rotation = c.get("rot", Vector3.ZERO)
 		c.erase("vel")
 		c.erase("rest")
 
@@ -422,6 +472,8 @@ func open(g: Dictionary, from := Vector3.INF) -> void:
 	if g.open:
 		return
 	g.open = true
+	if from == Vector3.INF and hunter.is_valid():
+		from = hunter.call()
 	if from != Vector3.INF and g.has("normal"):
 		g.push = 1.0 if (mid(g) - from).dot(g.normal) >= 0.0 else -1.0
 	_fall(g.live)
@@ -493,7 +545,7 @@ func _process(dt: float) -> void:
 		var to := 1.0 if g.open else 0.0
 		if float(g.anim) == to:
 			continue
-		var t: float = MOTION_T.get(g.style, LOWER_T)[0 if g.open else 1]
+		var t: float = MOTION_T.get(g.style, DOOR_T)[0 if g.open else 1]
 		g.anim = move_toward(float(g.anim), to, dt / t) if t > 0.0 else to
 		_pose(g, dt)
 
@@ -519,5 +571,34 @@ func _pose(g: Dictionary, dt: float) -> void:
 			else:
 				_bricks_mend(g)
 		_:
-			n.position.y = -a * a * float(g.collider.h)
-			n.visible = a < 1.0
+			_swing(g, a)
+			if g.has("clumps"):
+				_clear_thicket(g, a)
+			if g.has("chunks"):
+				_fly(g, dt) if g.open else _put_back(g)
+			if n.has_node("Vines"):
+				(n.get_node("Vines") as Node3D).visible = not g.open
+
+
+static func swung(a: float) -> float:
+	if a < HITS_THE_STOP:
+		return smoothstep(0.0, 1.0, a / HITS_THE_STOP)
+	return 1.0 - BOUNCE * sin(PI * (a - HITS_THE_STOP) / (1.0 - HITS_THE_STOP))
+
+
+func _swing(g: Dictionary, a: float) -> void:
+	var push := float(g.get("push", 1.0))
+	for s: Dictionary in g.swings:
+		var k := swung(clampf((a - float(s.lag)) / (1.0 - LEAF_LAG), 0.0, 1.0))
+		var hinge: Node3D = s.node
+		hinge.rotation.y = float(s.shut) + float(s.way) * push * float(g.wide) * k
+		hinge.position.z = push * float(g.reach) * smoothstep(0.0, 0.5, k)
+
+
+func _clear_thicket(g: Dictionary, a: float) -> void:
+	for c: Dictionary in g.clumps:
+		var k := smoothstep(float(c.lag), float(c.lag) + 0.6, a)
+		var mi: Node3D = c.node
+		mi.position = (c.at as Vector3).lerp(c.to, k)
+		mi.scale = Vector3(1.0, lerpf(1.0, 0.3, k), 1.0)
+		mi.rotation.y = float(c.turn) + k * signf((c.to as Vector3).x) * 0.8

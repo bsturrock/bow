@@ -231,6 +231,7 @@ func _ready() -> void:
 	if builder:
 		gates = Gates.new()
 		gates.era = slice.era
+		gates.hunter = func() -> Vector3: return player.pos
 		gates.setup(builder.gates, slice.grid)
 		add_child(gates)
 		gates.opened.connect(_gate_opened)
@@ -763,7 +764,16 @@ func _gate_offer() -> Dictionary:
 	var g := gates.near(player.pos)
 	if g.is_empty() or Gates.locked(g):
 		return {}
-	return { "prompt": String(g.name).to_upper(), "cost": int(g.cost), "use": gates.open.bind(g) }
+	return { "prompt": String(g.name).to_upper(), "cost": int(g.cost), "use": _clear_the_way.bind(g) }
+
+
+const CLEARED := { "carts and hay": ["log_break", "door_open"], "bramble": ["vines_fall", "door_open"] }
+
+
+func _clear_the_way(g: Dictionary) -> void:
+	gates.open(g)
+	for cue: String in CLEARED.get(g.style, ["door_open"]):
+		sfx.play(cue, Gates.mid(g, 1.2))
 
 
 func _gate_opened(g: Dictionary) -> void:
@@ -774,8 +784,9 @@ func _gate_opened(g: Dictionary) -> void:
 	var mid := Gates.mid(g, 0.8)
 	var by_it := EraWorld.rect_of(c).grow(1.2)
 	_give_back_arrows(func(rec: Dictionary) -> bool: return by_it.has_point(Vector2(rec.at.x, rec.at.z)))
-	fx.burst(mid, 70, { "colors": "dirt", "speed": 6.0, "up": 3.0, "size": [0.1, 0.3], "life": [0.6, 1.4], "grav": 8.0, "drag": 2.0, "spread": 1.4 })
-	_kick(0.5)
+	var swings: bool = g.building != "" and g.style != "bricks"
+	fx.burst(mid, 12 if swings else 70, { "colors": "dirt", "speed": 6.0, "up": 3.0, "size": [0.1, 0.3], "life": [0.6, 1.4], "grav": 8.0, "drag": 2.0, "spread": 1.4 })
+	_kick(0.12 if swings else 0.5)
 
 
 func _give_back_arrows(which: Callable) -> void:

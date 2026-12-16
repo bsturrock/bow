@@ -184,12 +184,10 @@ func test_no_flush_faces_in_different_colours() -> String:
 	var grid := WorldGrid.new(b.colliders.duplicate())
 	gates.setup(b.gates, grid, false)
 	for g: Dictionary in gates.list:
-		if g.style in ["bricks", "sealed", "cage"]:
-			continue
-		var mi: MeshInstance3D = g.node.get_child(0)
-		var s: Vector3 = (mi.mesh as BoxMesh).size
-		var c := mi.position
-		boxes.append([c.x - s.x / 2, c.z - s.z / 2, c.x + s.x / 2, c.z + s.z / 2, c.y - s.y / 2, c.y + s.y / 2, "gate%d" % g.id, String(g.name), Era.ALWAYS])
+		for p: Array in g.get("parts", []):
+			var c: Vector3 = p[0]
+			var s: Vector3 = p[1]
+			boxes.append([c.x - s.x / 2, c.z - s.z / 2, c.x + s.x / 2, c.z + s.z / 2, c.y - s.y / 2, c.y + s.y / 2, "gate%d" % g.id, String(g.name), Era.ALWAYS])
 	gates.free()
 	var faces := {}
 	var add := func(key: String, f: Array) -> void:
